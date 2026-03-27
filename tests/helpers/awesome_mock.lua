@@ -20,7 +20,7 @@ local fake_clients = {
   { window = 12345, name = "Terminal", class = "xterm", instance = "xterm",
     pid = 1001, minimized = false, maximized = false, floating = false,
     sticky = false, ontop = false, fullscreen = false,
-    screen = 1, focused = true,
+    screen = { index = 1 }, focused = true,
     geometry = function(self) return { x=0, y=0, width=800, height=600 } end,
     tags    = function(self) return {
       { name = "1", index = 1, selected = true, layout = { name = "tile" }, screen = 1 }
@@ -31,7 +31,7 @@ local fake_clients = {
   { window = 67890, name = "Firefox", class = "firefox", instance = "Navigator",
     pid = 1002, minimized = false, maximized = false, floating = true,
     sticky = false, ontop = false, fullscreen = false,
-    screen = 1, focused = false,
+    screen = { index = 1 }, focused = false,
     geometry = function(self) return { x=100, y=100, width=1200, height=800 } end,
     tags    = function(self) return {
       { name = "2", index = 2, selected = false, layout = { name = "floating" }, screen = 1 }
@@ -55,6 +55,7 @@ beautiful = {
   -- Non-serializable values that should be filtered:
   wallpaper    = function() end,  -- function (should be skipped)
 }
+beautiful.get = function() return beautiful end  -- mimic AwesomeWM's beautiful.get()
 
 -- Fake awful (minimal stubs)
 awful = {

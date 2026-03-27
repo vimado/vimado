@@ -44,7 +44,7 @@ function M.snapshot_state()
       instance   = c.instance,
       pid        = c.pid,
       tags       = tags,
-      screen     = c.screen,
+      screen     = c.screen and c.screen.index or nil,
       minimized  = c.minimized  == true,
       maximized  = c.maximized  == true,
       floating   = c.floating   == true,
@@ -57,7 +57,8 @@ function M.snapshot_state()
   end
 
   -- Theme: only serializable scalar values
-  for k, v in pairs(beautiful) do
+  local theme_data = type(beautiful.get) == "function" and beautiful.get() or beautiful
+  for k, v in pairs(theme_data) do
     local t = type(v)
     if t == "string" or t == "number" or t == "boolean" then
       snap.theme[k] = v
