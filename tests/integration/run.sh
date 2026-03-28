@@ -23,7 +23,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Preflight: xdotool is required for the prompt input test
+command -v xdotool >/dev/null 2>&1 \
+  || { echo "ERROR: xdotool not found — install it to run prompt input tests"; exit 1; }
+
 # Start mock Ollama
+# MOCK_RESPONSE must be a raw JSON envelope string: mock_ollama.py places it verbatim
+# into message.content, and ollama.parse_response() does a second json.decode on that field.
 MOCK_RESPONSE='{"type":"answer","text":"2 clients: Terminal, Firefox"}' \
   python3 tests/integration/mock_ollama.py $MOCK_PORT &
 MOCK_PID=$!
@@ -56,7 +62,8 @@ awesome-client '
   || (echo "TEST FAIL: _chat is nil after setup" && exit 1)
 
 # Show the widget — this starts awful.prompt and grabs keyboard focus
-awesome-client 'package.loaded["fllowm"]._chat:show()'
+awesome-client 'package.loaded["fllowm"]._chat:show()' \
+  || (echo "TEST FAIL: could not call _chat:show()" && exit 1)
 sleep 0.5   # allow X keygrab to establish
 
 # Type a message and submit
