@@ -1,6 +1,8 @@
 -- fllowm/init.lua
 local gears   = require("gears")
 local awful   = require("awful")
+local naughty = require("naughty")
+local json    = require("dkjson")
 local config  = require("fllowm.config")
 local history = require("fllowm.history")
 local context = require("fllowm.context")
@@ -40,12 +42,12 @@ function M.setup(user_cfg)
     -- Show user message immediately
     chat:add_message("user", input)
 
-    -- Append to in-memory history and persist
+    -- Build message list for Ollama BEFORE appending current input to hist
+    local msgs = context.build_messages(cfg, actions.descriptions(), hist, input)
+
+    -- Now append to in-memory history and persist
     hist[#hist + 1] = { role = "user", content = input, ts = os.time() }
     history.save(hist_path, hist)
-
-    -- Build message list for Ollama
-    local msgs = context.build_messages(cfg, actions.descriptions(), hist, input)
 
     -- Send to Ollama (async)
     chat:set_loading(true)
@@ -157,7 +159,7 @@ function M._dispatch(chat, cfg, hist, hist_path, envelope)
     )
   else
     -- Unknown type: show raw
-    chat:add_message("assistant", require("dkjson").encode(envelope))
+    chat:add_message("assistant", json.encode(envelope))
   end
 end
 

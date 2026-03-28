@@ -148,3 +148,12 @@ awful.spawn = setmetatable(
   { easy_async = function() end },
   { __call = function(_, ...) end }
 )
+
+-- Register AwesomeWM globals in package.preload so that
+-- require("gears"), require("awful"), etc. resolve correctly
+-- in modules that use top-level require() calls.
+package.preload["gears"]     = function() return gears end
+package.preload["awful"]     = function() return awful end
+package.preload["naughty"]   = function() return naughty end
+package.preload["wibox"]     = function() return wibox end
+package.preload["beautiful"] = function() return beautiful end

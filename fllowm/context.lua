@@ -1,4 +1,5 @@
 -- fllowm/context.lua
+local gears   = require("gears")
 local json    = require("dkjson")
 local history = require("fllowm.history")
 

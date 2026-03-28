@@ -26,5 +26,6 @@ build = {
     ["fllowm.ollama"]   = "fllowm/ollama.lua",
     ["fllowm.actions"]  = "fllowm/actions.lua",
     ["fllowm.widget"]   = "fllowm/widget.lua",
+    ["fllowm.spec"]     = "fllowm/spec.lua",
   },
 }
