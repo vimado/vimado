@@ -190,7 +190,7 @@ for i in $(seq 1 10); do
 done
 
 if [ "$DISPATCH_XTERM_FOUND" -eq 1 ]; then
-  echo "TEST PASS: spawn action executed — xterm with title fllowm_dispatch_test appeared"
+  echo "TEST PASS: spawn action executed — xterm with instance fllowm_dispatch_test appeared"
 else
   echo "TEST FAIL: spawn action not executed — xterm not found after 5 s"
   exit 1
