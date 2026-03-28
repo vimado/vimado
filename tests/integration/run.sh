@@ -28,8 +28,9 @@ command -v xdotool >/dev/null 2>&1 \
   || { echo "ERROR: xdotool not found — install it to run prompt input tests"; exit 1; }
 
 # Start mock Ollama
-# MOCK_RESPONSE must be a raw JSON envelope string: mock_ollama.py places it verbatim
-# into message.content, and ollama.parse_response() does a second json.decode on that field.
+# MOCK_RESPONSE must be a valid fllowm JSON envelope with at least a "type" field:
+# mock_ollama.py places it verbatim into message.content, and ollama.parse_response()
+# does a second json.decode on that field and checks the resulting "type" key.
 MOCK_RESPONSE='{"type":"answer","text":"2 clients: Terminal, Firefox"}' \
   python3 tests/integration/mock_ollama.py $MOCK_PORT &
 MOCK_PID=$!
@@ -62,8 +63,10 @@ awesome-client '
   || (echo "TEST FAIL: _chat is nil after setup" && exit 1)
 
 # Show the widget — this starts awful.prompt and grabs keyboard focus
+# Note: || only catches D-Bus transport failures; Lua runtime errors in :show()
+# return exit 0 from awesome-client and are not caught here.
 awesome-client 'package.loaded["fllowm"]._chat:show()' \
-  || (echo "TEST FAIL: could not call _chat:show()" && exit 1)
+  || { echo "TEST FAIL: could not call _chat:show()"; exit 1; }
 sleep 0.5   # allow X keygrab to establish
 
 # Type a message and submit
@@ -75,6 +78,7 @@ sleep 1
 
 # Verify the assistant response appears in the message list
 awesome-client '
+  -- _messages is a semi-private field; accessed here intentionally for test observability.
   local msgs = package.loaded["fllowm"]._chat._messages
   local last = msgs[#msgs]
   if last and last.role == "assistant" and last.text:find("2 clients") then
@@ -85,6 +89,6 @@ awesome-client '
   end
 ' | grep -q "PASS" \
   && echo "TEST PASS: prompt input round-trip" \
-  || (echo "TEST FAIL: prompt input round-trip did not produce expected response" && exit 1)
+  || { echo "TEST FAIL: prompt input round-trip did not produce expected response"; exit 1; }
 
 echo "All integration tests passed."
