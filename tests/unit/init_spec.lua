@@ -54,14 +54,14 @@ describe("on_error notification", function()
     assert.is_not_nil(captured_on_error)
     captured_on_error("ollama: empty response")
 
+    -- Restore
+    ollama.send = orig_send
+    widget.create = orig_create
+
     -- naughty.notify should have been called once
     assert.equals(1, #notified)
     assert.equals("fllowm: Ollama error", notified[1].title)
     assert.equals("ollama: empty response", notified[1].text)
-
-    -- Restore
-    ollama.send = orig_send
-    widget.create = orig_create
   end)
 
   it("does NOT call naughty.notify when widget is visible", function()
@@ -111,9 +111,10 @@ describe("on_error notification", function()
     assert.is_not_nil(captured_on_error)
     captured_on_error("ollama: empty response")
 
-    assert.equals(0, #notified)
-
+    -- Restore
     ollama.send = orig_send
     widget.create = orig_create
+
+    assert.equals(0, #notified)
   end)
 end)
