@@ -20,6 +20,7 @@ end)
 local fllowm = require("fllowm")
 fllowm.setup({
   keybinding = { "Mod4", "F1" },
+  widget     = { type = "full" },
   ollama = {
     host  = "127.0.0.1",
     port  = 19999,
