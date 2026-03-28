@@ -1,0 +1,45 @@
+-- tests/integration/rc_test_prompt.lua
+-- Minimal AwesomeWM config that loads fllowm with widget.type = "simple".
+-- The prompt textbox is embedded in a wibar so awful.prompt.run can grab input.
+-- Used by xvfb-run integration tests for the prompt_widget.
+
+pcall(require, "luarocks.loader")
+
+awful     = require("awful")     -- global: actions.lua references awful as a global
+beautiful = require("beautiful") -- global: actions.lua (set_beautiful) references beautiful as a global
+naughty   = require("naughty")   -- global: prompt_widget.lua accesses naughty as _G.naughty
+local wibox = require("wibox")
+local gears = require("gears")
+
+beautiful.init(gears.filesystem.get_themes_dir() .. "default/theme.lua")
+
+-- Basic screen setup
+awful.layout.layouts = { awful.layout.suit.tile }
+screen.connect_signal("request::desktop_decoration", function(s)
+  awful.tag({ "1" }, s, awful.layout.layouts[1])
+end)
+
+-- Load fllowm with simple widget type, pointing at mock Ollama on port 19999
+local fllowm = require("fllowm")
+local fl = fllowm.setup({
+  keybinding = { "Mod4", "F1" },
+  widget     = { type = "simple" },
+  ollama = {
+    host  = "127.0.0.1",
+    port  = 19999,
+    model = "mock",
+  },
+})
+
+-- Embed fl.textbox in a wibar so awful.prompt.run can grab keyboard input.
+-- The textbox must be visible/attached to display the prompt cursor and accept keys.
+awful.screen.connect_for_each_screen(function(s)
+  s.mywibox = awful.wibar({ position = "top", screen = s })
+  s.mywibox:setup {
+    layout = wibox.layout.fixed.horizontal,
+    fl and fl.textbox or wibox.widget.textbox(),
+  }
+end)
+
+-- Signal that startup is complete (integration tests wait for this)
+awful.spawn.easy_async("echo fllowm_test_ready", function() end)

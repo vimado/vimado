@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# tests/integration/run_prompt.sh
+# Integration tests for the simple prompt widget (widget.type = "simple").
+# Verifies: fllowm loads, _chat is a prompt_widget instance, and the
+# registered keybinding (Super+F1) activates the prompt.
+set -e
+
+# Re-exec under a D-Bus session if not already in one.
+[ -z "$DBUS_SESSION_BUS_ADDRESS" ] && exec dbus-run-session -- "$0" "$@"
+
+MOCK_PORT=19999
+AWESOME_CONF="$(pwd)/tests/integration/rc_test_prompt.lua"
+
+# Build Lua search path the same way the main integration tests do.
+LUA_VER=$(awesome --version 2>&1 | grep -oP 'running with Lua \K[0-9]+\.[0-9]+') || true
+LR_PATH=$(luarocks --lua-version "${LUA_VER:-5.3}" path --lr-path 2>/dev/null) || true
+export LUA_PATH="$(pwd)/?.lua;$(pwd)/?/init.lua;${LR_PATH};;"
+
+cleanup() {
+  kill "$MOCK_PID" 2>/dev/null || true
+  kill "$AWESOME_PID" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+# Preflight: xdotool is required to simulate the keypress
+command -v xdotool >/dev/null 2>&1 \
+  || { echo "ERROR: xdotool not found — install it to run prompt widget tests"; exit 1; }
+
+# Start mock Ollama (needed so setup() doesn't error on first request)
+MOCK_RESPONSE='{"type":"answer","text":"hello from fllowm"}' \
+  python3 tests/integration/mock_ollama.py $MOCK_PORT &
+MOCK_PID=$!
+sleep 0.5
+
+# Start AwesomeWM with the simple-widget config
+awesome --config "$AWESOME_CONF" &
+AWESOME_PID=$!
+sleep 2
+
+# ── TEST 1: fllowm loads ──────────────────────────────────────────────────────
+awesome-client '
+  if package.loaded["fllowm"] then
+    return "PASS: fllowm loaded"
+  else
+    return "FAIL: fllowm not loaded"
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: fllowm loads with widget.type=simple" \
+  || { echo "TEST FAIL: fllowm did not load"; exit 1; }
+
+# ── TEST 2: _chat is a prompt_widget instance ─────────────────────────────────
+# prompt_widget instances have a _prompting field; full widget instances do not.
+awesome-client '
+  local chat = package.loaded["fllowm"]._chat
+  if chat and chat._prompting ~= nil then
+    return "PASS: prompt_widget instance"
+  else
+    return "FAIL: not a prompt_widget instance"
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: _chat is a prompt_widget instance" \
+  || { echo "TEST FAIL: _chat is not a prompt_widget instance"; exit 1; }
+
+# ── TEST 3: prompt is inactive before any keypress ────────────────────────────
+awesome-client '
+  local chat = package.loaded["fllowm"]._chat
+  if not chat._prompting then
+    return "PASS: not prompting yet"
+  else
+    return "FAIL: already prompting before keypress"
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: prompt inactive before keypress" \
+  || { echo "TEST FAIL: prompt was already active before keypress"; exit 1; }
+
+# ── TEST 4: Super+F1 keypress activates the prompt ───────────────────────────
+# Simulate the Mod4+F1 keybinding at the root window so AwesomeWM handles it.
+xdotool key --clearmodifiers super+F1
+sleep 0.5   # allow awful.prompt.run to start and set _prompting = true
+
+awesome-client '
+  local chat = package.loaded["fllowm"]._chat
+  if chat._prompting then
+    return "PASS: prompting after keypress"
+  else
+    return "FAIL: not prompting after keypress"
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: Super+F1 keypress activates the prompt widget" \
+  || { echo "TEST FAIL: Super+F1 did not activate the prompt widget"; exit 1; }
+
+echo "All prompt widget integration tests passed."
