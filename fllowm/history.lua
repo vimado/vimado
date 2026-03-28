@@ -80,9 +80,9 @@ end
 function M.ensure_dir(path)
   local dir = path:match("^(.*)/[^/]+$")
   if dir then
-    -- gears.filesystem.make_dirs creates all intermediate directories
+    -- gears.filesystem.make_directories creates all intermediate directories
     local gears = require("gears")
-    gears.filesystem.make_dirs(dir)
+    gears.filesystem.make_directories(dir)
   end
 end
 

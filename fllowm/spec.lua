@@ -54,7 +54,7 @@ return [[
 ## gears
 - `gears.table.join(t1, t2, ...)` — merge tables.
 - `gears.filesystem.get_xdg_data_home()` — returns `$XDG_DATA_HOME` or `~/.local/share/`.
-- `gears.filesystem.make_dirs(path)` — create directory and parents.
+- `gears.filesystem.make_directories(path)` — create directory and parents.
 - `gears.debug.print_warning(msg)` — log a warning.
 
 ## awful.prompt

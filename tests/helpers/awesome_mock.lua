@@ -94,7 +94,7 @@ gears = {
   },
   filesystem = {
     get_xdg_data_home  = function() return "/tmp/fllowm_test/" end,
-    make_dirs          = function() end,
+    make_directories   = function() end,
     get_themes_dir     = function() return "/usr/share/awesome/themes/" end,
   },
   debug = {
