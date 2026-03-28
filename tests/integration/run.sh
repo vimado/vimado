@@ -44,4 +44,40 @@ awesome-client '
   end
 ' | grep -q "PASS" && echo "TEST PASS: fllowm loads in AwesomeWM" || (echo "TEST FAIL: fllowm did not load" && exit 1)
 
+# Guard: ensure _chat was initialised before interacting with it
+awesome-client '
+  if package.loaded["fllowm"]._chat then
+    return "PASS: _chat ready"
+  else
+    return "FAIL: _chat is nil"
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: _chat initialised" \
+  || (echo "TEST FAIL: _chat is nil after setup" && exit 1)
+
+# Show the widget — this starts awful.prompt and grabs keyboard focus
+awesome-client 'package.loaded["fllowm"]._chat:show()'
+sleep 0.5   # allow X keygrab to establish
+
+# Type a message and submit
+xdotool type --clearmodifiers "hello fllowm"
+xdotool key Return
+
+# Wait for async Ollama round-trip (mock server responds instantly; 1 s has ample margin)
+sleep 1
+
+# Verify the assistant response appears in the message list
+awesome-client '
+  local msgs = package.loaded["fllowm"]._chat._messages
+  local last = msgs[#msgs]
+  if last and last.role == "assistant" and last.text:find("2 clients") then
+    return "PASS: got assistant response"
+  else
+    local got = last and (last.role .. ": " .. tostring(last.text)) or "no messages"
+    return "FAIL: expected assistant response, got: " .. got
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: prompt input round-trip" \
+  || (echo "TEST FAIL: prompt input round-trip did not produce expected response" && exit 1)
+
 echo "All integration tests passed."
