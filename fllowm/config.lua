@@ -3,16 +3,16 @@ local M = {}
 
 M.defaults = {
   ollama = {
-    host          = "127.0.0.1",
-    port          = 11434,
-    model         = "qwen2.5:3b",
-    timeout       = 30,
+    host = "127.0.0.1",
+    port = 11434,
+    model = "qwen3.5:2b",
+    timeout = 30,
     history_limit = 20,
   },
   keybinding = { "Mod4", "F1" },
   widget = {
-    type   = "simple",
-    width  = 600,
+    type = "simple",
+    width = 600,
     height = 400,
   },
   spec_path = nil,
@@ -23,19 +23,27 @@ function M.merge(user)
   local cfg = {}
   -- ollama
   cfg.ollama = {}
-  for k, v in pairs(M.defaults.ollama) do cfg.ollama[k] = v end
+  for k, v in pairs(M.defaults.ollama) do
+    cfg.ollama[k] = v
+  end
   if user.ollama then
-    for k, v in pairs(user.ollama) do cfg.ollama[k] = v end
+    for k, v in pairs(user.ollama) do
+      cfg.ollama[k] = v
+    end
   end
   -- widget
   cfg.widget = {}
-  for k, v in pairs(M.defaults.widget) do cfg.widget[k] = v end
+  for k, v in pairs(M.defaults.widget) do
+    cfg.widget[k] = v
+  end
   if user.widget then
-    for k, v in pairs(user.widget) do cfg.widget[k] = v end
+    for k, v in pairs(user.widget) do
+      cfg.widget[k] = v
+    end
   end
   -- flat fields
   cfg.keybinding = user.keybinding or M.defaults.keybinding
-  cfg.spec_path  = user.spec_path  -- nil is valid (use bundled)
+  cfg.spec_path = user.spec_path -- nil is valid (use bundled)
   return cfg
 end
 
