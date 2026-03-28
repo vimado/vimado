@@ -84,6 +84,7 @@ function M.setup(user_cfg)
     function() chat:toggle() end,
     { description = "Toggle fllowm chat", group = "fllowm" }
   )))
+  M._chat = chat
 end
 
 -- Dispatch an Ollama response envelope.
