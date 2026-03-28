@@ -142,3 +142,9 @@ awesome = {
   quit    = function() end,
   version = "v4.3",
 }
+
+-- Make awful.spawn callable while preserving easy_async
+awful.spawn = setmetatable(
+  { easy_async = function() end },
+  { __call = function(_, ...) end }
+)

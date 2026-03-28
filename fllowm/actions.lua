@@ -126,7 +126,7 @@ M.registry = {
     description = "Spawn a program",
     params      = { "cmd" },
     execute     = function(params)
-      awful.spawn(params.cmd)
+      if params.cmd then awful.spawn(params.cmd) end
     end,
   },
   {
@@ -143,7 +143,9 @@ M.registry = {
     params      = { "tag", "layout" },
     execute     = function(params)
       local t = find_tag(params.tag)
-      if t then awful.layout.set(resolve_layout(params.layout), t) end
+      if t and params.layout then
+        awful.layout.set(resolve_layout(params.layout), t)
+      end
     end,
   },
   {
