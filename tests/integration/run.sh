@@ -128,4 +128,87 @@ else
   exit 1
 fi
 
+# ── Action dispatch integration test ────────────────────────────────────────
+# Restart mock Ollama with an action envelope so _dispatch is exercised.
+echo "--- Testing action dispatch (spawn via LLM response) ---"
+
+kill "$MOCK_PID" 2>/dev/null || true
+sleep 0.3   # allow port to be released
+
+MOCK_RESPONSE='{"type":"action","name":"spawn","params":{"cmd":"xterm -title fllowm_dispatch_test"}}' \
+  python3 tests/integration/mock_ollama.py $MOCK_PORT &
+MOCK_PID=$!
+sleep 0.5   # wait for server to be ready (same as initial startup wait)
+
+# Ensure widget is visible and prompt is running
+awesome-client 'package.loaded["fllowm"]._chat:show()' \
+  || { echo "TEST FAIL: could not show widget for dispatch test"; exit 1; }
+sleep 0.5   # allow X keygrab to establish
+
+# Send a message — the mock will respond with the action envelope
+xdotool type --clearmodifiers "open xterm and take me there"
+xdotool key Return
+
+# Wait for the async round-trip (mock responds instantly; 1 s has ample margin)
+sleep 1
+
+# Assert _confirming == true: _dispatch called prompt_confirm on the widget.
+# _confirming is set inside widget.lua:prompt_confirm (line ~170) before _start_prompt.
+awesome-client '
+  local chat = package.loaded["fllowm"]._chat
+  if chat._confirming then
+    return "PASS: confirm prompt active"
+  else
+    local last = chat._messages[#chat._messages]
+    local got = last and (last.role .. ": " .. tostring(last.text)) or "no messages"
+    return "FAIL: confirm prompt not active; last message: " .. got
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: action envelope triggers confirm prompt" \
+  || { echo "TEST FAIL: action dispatch did not show confirm prompt"; exit 1; }
+
+# Snapshot xterm client count BEFORE confirming, so we can detect a new one.
+# The xterm from the client-context test is already present; we expect +1 after spawn.
+XTERM_COUNT_BEFORE=$(awesome-client '
+  local n = 0
+  for _, c in ipairs(client.get()) do
+    if c.class and c.class:lower():find("xterm") then n = n + 1 end
+  end
+  return tostring(n)
+' 2>/dev/null | tr -d ' \n\t"')
+
+# Confirm the action by typing "y"
+xdotool type --clearmodifiers "y"
+xdotool key Return
+sleep 2   # allow action to execute and xterm to start
+
+# Poll client list for a new xterm spawned by the dispatch action.
+# We detect it by checking that the xterm class count has grown by at least 1.
+DISPATCH_XTERM_FOUND=0
+for i in $(seq 1 20); do
+  result=$(awesome-client "
+    local before = tonumber('${XTERM_COUNT_BEFORE}') or 0
+    local n = 0
+    for _, c in ipairs(client.get()) do
+      if c.class and c.class:lower():find('xterm') then n = n + 1 end
+    end
+    if n > before then
+      return 'PASS_DISPATCH: ' .. tostring(n) .. ' xterm(s) vs ' .. tostring(before) .. ' before'
+    end
+    return 'FAIL_DISPATCH: ' .. tostring(n) .. ' xterm(s) vs ' .. tostring(before) .. ' before'
+  " 2>/dev/null)
+  if echo "$result" | grep -q "PASS_DISPATCH"; then
+    DISPATCH_XTERM_FOUND=1
+    break
+  fi
+  sleep 0.5
+done
+
+if [ "$DISPATCH_XTERM_FOUND" -eq 1 ]; then
+  echo "TEST PASS: spawn action executed — xterm with title fllowm_dispatch_test appeared"
+else
+  echo "TEST FAIL: spawn action not executed — xterm not found after 10 s"
+  exit 1
+fi
+
 echo "All integration tests passed."

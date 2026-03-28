@@ -4,7 +4,7 @@
 
 pcall(require, "luarocks.loader")
 
-local awful     = require("awful")
+awful           = require("awful")   -- global: actions.lua and other modules reference awful as a global
 local beautiful = require("beautiful")
 local gears     = require("gears")
 
