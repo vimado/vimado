@@ -218,7 +218,7 @@ function M.create(cfg)
           self._on_clear_cb()
           return
         end
-        self:_on_input_cb(input)
+        self._on_input_cb(input)
       end,
       done_callback = function()
         self:hide()

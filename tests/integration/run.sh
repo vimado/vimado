@@ -27,6 +27,10 @@ trap cleanup EXIT
 command -v xdotool >/dev/null 2>&1 \
   || { echo "ERROR: xdotool not found — install it to run prompt input tests"; exit 1; }
 
+# Preflight: xterm is required for the client context test
+command -v xterm >/dev/null 2>&1 \
+  || { echo "ERROR: xterm not found — install it to run the client context test"; exit 1; }
+
 # Start mock Ollama
 # MOCK_RESPONSE must be a valid fllowm JSON envelope with at least a "type" field:
 # mock_ollama.py places it verbatim into message.content, and ollama.parse_response()
@@ -90,5 +94,38 @@ awesome-client '
 ' | grep -q "PASS" \
   && echo "TEST PASS: prompt input round-trip" \
   || { echo "TEST FAIL: prompt input round-trip did not produce expected response"; exit 1; }
+
+# Spawn an xterm inside AwesomeWM and verify it appears in the context snapshot.
+# This confirms that live client state is included in the system prompt sent to Ollama.
+# awful is not a global in awesome-client; require it explicitly.
+awesome-client 'require("awful").spawn("xterm")' \
+  || { echo "TEST FAIL: could not spawn xterm"; exit 1; }
+
+# Poll until xterm is registered as a client (up to 5 s)
+XTERM_FOUND=0
+for i in $(seq 1 10); do
+  result=$(awesome-client '
+    local ctx = require("fllowm.context")
+    local snap = ctx.snapshot_state()
+    for _, c in ipairs(snap.clients) do
+      if c.class and c.class:lower():find("xterm") then
+        return "PASS_XTERM"
+      end
+    end
+    return "FAIL_XTERM"
+  ' 2>/dev/null)
+  if echo "$result" | grep -q "PASS_XTERM"; then
+    XTERM_FOUND=1
+    break
+  fi
+  sleep 0.5
+done
+
+if [ "$XTERM_FOUND" -eq 1 ]; then
+  echo "TEST PASS: xterm client appears in context snapshot"
+else
+  echo "TEST FAIL: xterm not found in context snapshot after 5 s"
+  exit 1
+fi
 
 echo "All integration tests passed."
