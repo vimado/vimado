@@ -45,7 +45,7 @@ describe("on_error notification", function()
     _G.root = { keys = function() return {} end }
 
     package.loaded["fllowm.init"] = nil
-    require("fllowm.init").setup({})
+    require("fllowm.init").setup({ widget = { type = "full" } })
 
     -- Trigger _on_input_cb so ollama.send is called and on_error is captured
     fake_chat._on_input_cb("test input")
@@ -103,7 +103,7 @@ describe("on_error notification", function()
 
     -- Reset module cache so setup() runs fresh
     package.loaded["fllowm.init"] = nil
-    require("fllowm.init").setup({})
+    require("fllowm.init").setup({ widget = { type = "full" } })
 
     -- Trigger _on_input_cb so ollama.send is called and on_error is captured
     fake_chat._on_input_cb("test input")

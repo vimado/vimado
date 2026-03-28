@@ -8,7 +8,6 @@ local history = require("fllowm.history")
 local context = require("fllowm.context")
 local ollama  = require("fllowm.ollama")
 local actions = require("fllowm.actions")
-local widget  = require("fllowm.widget")
 
 local M = {}
 
@@ -33,8 +32,11 @@ function M.setup(user_cfg)
   -- Load initial history from disk
   local hist = history.load(hist_path)
 
-  -- Create widget instance
-  local chat = widget.create(cfg)
+  -- Select and create widget instance
+  local widget_mod = cfg.widget.type == "full"
+    and require("fllowm.widget")
+    or  require("fllowm.prompt_widget")
+  local chat = widget_mod.create(cfg)
 
   -- ── Input handler ──────────────────────────────────────────────────────────
 
@@ -88,6 +90,7 @@ function M.setup(user_cfg)
     { description = "Toggle fllowm chat", group = "fllowm" }
   )))
   M._chat = chat
+  return chat
 end
 
 -- Dispatch an Ollama response envelope.
