@@ -116,4 +116,28 @@ describe("_dispatch: action envelope", function()
     awful.spawn = orig_spawn
     history.save = orig_save
   end)
+
+  it("shows error for unknown action name (test 6)", function()
+    local chat, hist, cfg, path = make_args()
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "action", name = "nonexistent_action", params = {} })
+    assert.equals("error", chat._messages[#chat._messages].role)
+    assert.is_true(
+      chat._messages[#chat._messages].text:find("nonexistent_action") ~= nil)
+  end)
+
+  it("shows error when execute() raises (test 7)", function()
+    local chat, hist, cfg, path = make_args()
+    local orig_find = actions.find
+    actions.find = function(name)
+      return { name = name, execute = function() error("boom") end }
+    end
+
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "action", name = "any_action", params = {} })
+    chat._confirms[1].yes()
+
+    assert.equals("error", chat._messages[#chat._messages].role)
+    actions.find = orig_find
+  end)
 end)
