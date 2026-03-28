@@ -22,6 +22,7 @@ function M.create(cfg)
   instance.textbox        = wibox.widget.textbox()
   instance._visible       = true    -- always in wibar; suppresses init.lua fallback notify
   instance._confirming    = false
+  instance._prompting     = false
   instance._confirm_notif = nil
   instance._on_input_cb   = function(input) end  -- stub; replaced by init.lua
   instance._on_clear_cb   = function()      end  -- stub; replaced by init.lua
@@ -46,7 +47,7 @@ function M.create(cfg)
   function instance:hide() end    -- prompt ends itself on Escape/Enter
 
   function instance:show()
-    if self._confirming then return end
+    if self._confirming or self._prompting then return end
     self:_start_prompt()
   end
 
@@ -98,11 +99,13 @@ function M.create(cfg)
   -- ── Internal ─────────────────────────────────────────────────────────────
 
   function instance:_start_prompt()
+    self._prompting = true
     awful.prompt.run({
       prompt       = "fllowm> ",
       textbox      = self.textbox,
       history_path = gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history",
       exe_callback = function(input)
+        self._prompting = false
         if input == nil or input:match("^%s*$") then
           self:_start_prompt()
           return
@@ -113,9 +116,11 @@ function M.create(cfg)
           return
         end
         self._on_input_cb(input)
+        self:_start_prompt()   -- restart immediately; response arrives via notification
       end,
       done_callback = function()
         -- Escape: clear textbox; user presses keybinding to re-activate
+        self._prompting = false
         self.textbox:set_text("")
       end,
     })
