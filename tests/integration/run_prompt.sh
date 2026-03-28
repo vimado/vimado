@@ -89,4 +89,42 @@ awesome-client '
   && echo "TEST PASS: Super+F1 keypress activates the prompt widget" \
   || { echo "TEST FAIL: Super+F1 did not activate the prompt widget"; exit 1; }
 
+# ── TEST 5: type a message and submit — prompt restarts immediately ───────────
+# The prompt is still active from TEST 4. Type and submit a message.
+xdotool type --clearmodifiers "hello fllowm"
+xdotool key Return
+
+# exe_callback sets _prompting = false then calls _start_prompt() synchronously,
+# so _prompting should be true again before awesome-client even returns.
+sleep 0.3
+
+awesome-client '
+  local chat = package.loaded["fllowm"]._chat
+  if chat._prompting then
+    return "PASS: prompt restarted after submit"
+  else
+    return "FAIL: prompt did not restart after submit"
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: prompt restarts after user input submitted" \
+  || { echo "TEST FAIL: prompt did not restart after submit"; exit 1; }
+
+# ── TEST 6: Ollama round-trip — assistant reply saved to history ──────────────
+# Wait for the async Ollama call to complete (mock responds instantly; 1 s is ample).
+sleep 1
+
+awesome-client '
+  local history = require("fllowm.history")
+  local hist = history.load(history.default_path())
+  local last = hist[#hist]
+  if last and last.role == "assistant" and last.content:find("hello from fllowm") then
+    return "PASS: assistant reply in history"
+  else
+    local got = last and (last.role .. ": " .. tostring(last.content)) or "no entries"
+    return "FAIL: expected assistant reply, got: " .. got
+  end
+' | grep -q "PASS" \
+  && echo "TEST PASS: prompt input round-trip — assistant reply saved to history" \
+  || { echo "TEST FAIL: prompt input round-trip did not produce expected history entry"; exit 1; }
+
 echo "All prompt widget integration tests passed."

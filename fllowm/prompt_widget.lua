@@ -68,11 +68,15 @@ function M.create(cfg)
     })
     self._confirming = true
 
+    -- awful.prompt always calls done_callback after exe_callback on Enter.
+    -- Use a closure flag so done_callback is a no-op when called post-submission.
+    local submitted = false
     awful.prompt.run({
       prompt       = "[y/n] ",
       textbox      = self.textbox,
       history_path = nil,
       exe_callback = function(input)
+        submitted = true
         local notif = self._confirm_notif
         self._confirming    = false
         self._confirm_notif = nil
@@ -85,6 +89,7 @@ function M.create(cfg)
         self:_start_prompt()
       end,
       done_callback = function()
+        if submitted then return end
         -- Escape: treat as cancellation (no)
         local notif = self._confirm_notif
         self._confirming    = false
@@ -100,11 +105,15 @@ function M.create(cfg)
 
   function instance:_start_prompt()
     self._prompting = true
+    -- awful.prompt always calls done_callback after exe_callback on Enter.
+    -- Use a closure flag so done_callback is a no-op when called post-submission.
+    local submitted = false
     awful.prompt.run({
       prompt       = "fllowm> ",
       textbox      = self.textbox,
       history_path = gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history",
       exe_callback = function(input)
+        submitted = true
         self._prompting = false
         if input == nil or input:match("^%s*$") then
           self:_start_prompt()
@@ -119,7 +128,8 @@ function M.create(cfg)
         self:_start_prompt()   -- restart immediately; response arrives via notification
       end,
       done_callback = function()
-        -- Escape: clear textbox; user presses keybinding to re-activate
+        if submitted then return end
+        -- Genuine Escape cancellation: clear textbox; user re-activates via keybinding
         self._prompting = false
         self.textbox:set_text("")
       end,
