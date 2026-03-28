@@ -135,7 +135,7 @@ echo "--- Testing action dispatch (spawn via LLM response) ---"
 kill "$MOCK_PID" 2>/dev/null || true
 sleep 0.3   # allow port to be released
 
-MOCK_RESPONSE='{"type":"action","name":"spawn","params":{"cmd":"xterm -title fllowm_dispatch_test"}}' \
+MOCK_RESPONSE='{"type":"action","name":"spawn","params":{"cmd":"xterm -name fllowm_dispatch_test"}}' \
   python3 tests/integration/mock_ollama.py $MOCK_PORT &
 MOCK_PID=$!
 sleep 0.5   # wait for server to be ready (same as initial startup wait)
@@ -167,36 +167,21 @@ awesome-client '
   && echo "TEST PASS: action envelope triggers confirm prompt" \
   || { echo "TEST FAIL: action dispatch did not show confirm prompt"; exit 1; }
 
-# Snapshot xterm client count BEFORE confirming, so we can detect a new one.
-# The xterm from the client-context test is already present; we expect +1 after spawn.
-XTERM_COUNT_BEFORE=$(awesome-client '
-  local n = 0
-  for _, c in ipairs(client.get()) do
-    if c.class and c.class:lower():find("xterm") then n = n + 1 end
-  end
-  return tostring(n)
-' 2>/dev/null | tr -d ' \n\t"')
-
 # Confirm the action by typing "y"
 xdotool type --clearmodifiers "y"
 xdotool key Return
 sleep 2   # allow action to execute and xterm to start
 
-# Poll client list for a new xterm spawned by the dispatch action.
-# We detect it by checking that the xterm class count has grown by at least 1.
 DISPATCH_XTERM_FOUND=0
-for i in $(seq 1 20); do
-  result=$(awesome-client "
-    local before = tonumber('${XTERM_COUNT_BEFORE}') or 0
-    local n = 0
+for i in $(seq 1 10); do
+  result=$(awesome-client '
     for _, c in ipairs(client.get()) do
-      if c.class and c.class:lower():find('xterm') then n = n + 1 end
+      if c.instance and c.instance:find("fllowm_dispatch_test") then
+        return "PASS_DISPATCH"
+      end
     end
-    if n > before then
-      return 'PASS_DISPATCH: ' .. tostring(n) .. ' xterm(s) vs ' .. tostring(before) .. ' before'
-    end
-    return 'FAIL_DISPATCH: ' .. tostring(n) .. ' xterm(s) vs ' .. tostring(before) .. ' before'
-  " 2>/dev/null)
+    return "FAIL_DISPATCH"
+  ' 2>/dev/null)
   if echo "$result" | grep -q "PASS_DISPATCH"; then
     DISPATCH_XTERM_FOUND=1
     break
@@ -207,7 +192,7 @@ done
 if [ "$DISPATCH_XTERM_FOUND" -eq 1 ]; then
   echo "TEST PASS: spawn action executed — xterm with title fllowm_dispatch_test appeared"
 else
-  echo "TEST FAIL: spawn action not executed — xterm not found after 10 s"
+  echo "TEST FAIL: spawn action not executed — xterm not found after 5 s"
   exit 1
 fi
 
