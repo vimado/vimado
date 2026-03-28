@@ -105,6 +105,40 @@ menubar.utils.terminal = terminal -- Set the terminal for applications that requ
 -- Keyboard map indicator and switcher
 mykeyboardlayout = awful.widget.keyboardlayout()
 
+-- {{{ fllowm — natural-language WM control via Ollama
+-- See README.md for full documentation and Ollama setup instructions.
+-- Setup is called before the wibar so fl.textbox can be embedded below.
+local fllowm = require("fllowm")
+local fl = fllowm.setup({
+  -- Keybinding to activate the fllowm prompt.
+  -- Format: { modifier, key }  (default: { "Mod4", "F1" })
+  keybinding = { "Mod4", "F1" },
+
+  ollama = {
+    -- Ollama server address (default: "127.0.0.1")
+    host          = "127.0.0.1",
+    -- Ollama server port (default: 11434)
+    port          = 11434,
+    -- Model to use — must be pulled in Ollama first (default: "qwen2.5:3b")
+    model         = "qwen2.5:3b",
+    -- Seconds before an Ollama request times out (default: 30)
+    timeout       = 30,
+    -- Number of past messages to include in each request (default: 20)
+    history_limit = 20,
+  },
+
+  -- widget.type = "simple" (default): prompt textbox embeddable in wibar;
+  --                                    AI responses arrive as naughty notifications.
+  -- widget.type = "full":             floating wibox chat panel.
+  widget = {
+    type = "simple",
+  },
+
+  -- Path to a custom AwesomeWM API spec file; nil uses the bundled spec.
+  spec_path = nil,
+})
+-- }}}
+
 -- {{{ Wibar
 -- Create a textclock widget
 mytextclock = wibox.widget.textclock()
@@ -206,6 +240,7 @@ awful.screen.connect_for_each_screen(function(s)
             mylauncher,
             s.mytaglist,
             s.mypromptbox,
+            fl and fl.textbox or nil,  -- fllowm prompt (nil-safe for config errors)
         },
         s.mytasklist, -- Middle widget
         { -- Right widgets
@@ -439,39 +474,6 @@ clientbuttons = gears.table.join(
 
 -- Set keys
 root.keys(globalkeys)
-
--- {{{ fllowm — natural-language WM control via Ollama
--- See README.md for full documentation and Ollama setup instructions.
-local fllowm = require("fllowm")
-fllowm.setup({
-  -- Keybinding to toggle the fllowm chat widget.
-  -- Format: { modifier, key }  (default: { "Mod4", "F1" })
-  keybinding = { "Mod4", "F1" },
-
-  ollama = {
-    -- Ollama server address (default: "127.0.0.1")
-    host          = "127.0.0.1",
-    -- Ollama server port (default: 11434)
-    port          = 11434,
-    -- Model to use — must be pulled in Ollama first (default: "qwen2.5:3b")
-    model         = "qwen2.5:3b",
-    -- Seconds before an Ollama request times out (default: 30)
-    timeout       = 30,
-    -- Number of past messages to include in each request (default: 20)
-    history_limit = 20,
-  },
-
-  widget = {
-    -- Width of the chat panel in pixels (default: 600)
-    width  = 600,
-    -- Height of the chat panel in pixels (default: 400)
-    height = 400,
-  },
-
-  -- Path to a custom AwesomeWM API spec file; nil uses the bundled spec.
-  spec_path = nil,
-})
--- }}}
 
 -- }}}
 

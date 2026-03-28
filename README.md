@@ -19,17 +19,30 @@ luarocks install fllowm
 
 ## Setup
 
-In your `rc.lua`, after setting `root.keys()`:
+In your `rc.lua`, before the wibar setup:
 
 ```lua
 local fllowm = require("fllowm")
-fllowm.setup({
+local fl = fllowm.setup({
   keybinding = { modkey, "F1" },
   ollama     = { model = "qwen2.5:3b" },
 })
 ```
 
-Press the keybinding to open the chat widget, type your request, and press Enter.
+Then embed the prompt textbox in your wibar:
+
+```lua
+s.mywibox:setup {
+  layout = wibox.layout.align.horizontal,
+  { layout = wibox.layout.fixed.horizontal,
+    s.mytaglist,
+    fl and fl.textbox or nil,  -- fllowm prompt
+  },
+  ...
+}
+```
+
+The prompt is always visible in the wibar. Press the keybinding to focus it, type your request, and press Enter. AI responses arrive as naughty notifications.
 
 ## Configuration
 
@@ -37,7 +50,7 @@ All fields are optional — shown with their defaults:
 
 ```lua
 fllowm.setup({
-  keybinding = { "Mod4", "F1" },        -- toggle keybinding
+  keybinding = { "Mod4", "F1" },        -- keybinding to focus the prompt
   ollama = {
     host          = "127.0.0.1",
     port          = 11434,
@@ -46,12 +59,19 @@ fllowm.setup({
     history_limit = 20,                 -- max past messages sent to LLM
   },
   widget = {
-    width  = 600,
-    height = 400,
+    type   = "simple",                  -- "simple" (wibar prompt) or "full" (floating wibox)
+    width  = 600,                       -- used by "full" only
+    height = 400,                       -- used by "full" only
   },
   spec_path = nil,                      -- path to custom AwesomeWM API spec (nil = bundled)
 })
 ```
+
+### Widget types
+
+**`"simple"` (default)** — an `awful.prompt` textbox you embed in your wibar. AI responses arrive as naughty notifications. `setup()` returns the chat instance; embed `fl.textbox` in your wibar layout.
+
+**`"full"`** — a floating wibox chat panel that toggles open/closed with the keybinding. `setup()` still returns the instance but the textbox does not need to be embedded.
 
 ## Predefined Actions
 
@@ -74,14 +94,16 @@ fllowm maps LLM responses to these actions when possible:
 
 For anything not covered, the LLM falls back to arbitrary Lua code execution.
 
-## Widget Controls
+## Prompt Controls
 
 | Key | Action |
 |---|---|
 | Enter | Submit |
-| Escape | Close widget |
-| Page Up / Page Down | Scroll chat history |
+| Escape | Dismiss prompt (re-focus with keybinding) |
+| Up / Down | Browse prompt history |
 | `/clear` | Archive and clear session |
+
+The `"full"` widget also supports Page Up / Page Down to scroll chat history.
 
 ## Response Types
 
