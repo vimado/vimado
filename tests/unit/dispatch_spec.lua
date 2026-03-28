@@ -141,3 +141,42 @@ describe("_dispatch: action envelope", function()
     actions.find = orig_find
   end)
 end)
+
+describe("_dispatch: lua envelope", function()
+  it("executes Lua code when confirmed (test 8)", function()
+    local chat, hist, cfg, path = make_args()
+    _G._dispatch_test_marker = false
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "lua", code = "_G._dispatch_test_marker = true" })
+    -- After _dispatch: code block added, confirm pending
+    assert.equals(1, #chat._messages)   -- code block
+    assert.equals(1, #chat._confirms)   -- confirm prompt
+    chat._confirms[1].yes()
+    assert.is_true(_G._dispatch_test_marker)
+    assert.equals("assistant", chat._messages[#chat._messages].role)
+    assert.equals("Lua executed.", chat._messages[#chat._messages].text)
+    _G._dispatch_test_marker = nil
+  end)
+
+  it("shows Cancelled when denied (test 9)", function()
+    local chat, hist, cfg, path = make_args()
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "lua", code = "local x = 1" })
+    chat._confirms[1].no()
+    assert.equals("Cancelled.", chat._messages[#chat._messages].text)
+  end)
+
+  it("shows error when load() fails on syntax error (test 10)", function()
+    local chat, hist, cfg, path = make_args()
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "lua", code = "invalid @@@ syntax" })
+    -- After _dispatch: 1 code-block message, 1 confirm
+    assert.equals(1, #chat._messages)
+    assert.equals(1, #chat._confirms)
+    chat._confirms[1].yes()
+    -- After yes(): 2 messages (code block + error)
+    assert.equals(2, #chat._messages)
+    assert.equals("error", chat._messages[2].role)
+    assert.is_true(chat._messages[2].text:find("Lua syntax error") ~= nil)
+  end)
+end)
