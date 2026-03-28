@@ -2,7 +2,12 @@ BUSTED    = ~/.luarocks/bin/busted
 LUA       = /usr/bin/lua5.3
 BUSTED_FLAGS = --lua=$(LUA) --output=TAP
 
-.PHONY: test test-unit test-integration gen-spec install clean
+DEMO_CONF   = $(CURDIR)/examples/rc.lua
+DEMO_SIZE   = 1280x800
+XEPHYR_DISP = :1
+XPRA_DISP   = :2
+
+.PHONY: test test-unit test-integration gen-spec install clean demo-xephyr demo-xpra demo-stop
 
 gen-spec:
 	@echo "Generating fllowm/spec.lua from spec/awesome-api.md"
@@ -21,3 +26,29 @@ install: gen-spec
 
 clean:
 	rm -f fllowm/spec.lua
+
+demo-xephyr demo-xpra: export LUA_PATH := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(shell lua5.3 -e 'print(package.path)')
+
+demo-xephyr:
+	@echo "Starting AwesomeWM in Xephyr on $(XEPHYR_DISP) ($(DEMO_SIZE))"
+	@echo "Press Mod4+F1 inside the window to open fllowm."
+	@Xephyr $(XEPHYR_DISP) -screen $(DEMO_SIZE) -resizeable & \
+	  XPID=$$!; \
+	  sleep 0.5; \
+	  DISPLAY=$(XEPHYR_DISP) awesome --config $(DEMO_CONF); \
+	  kill $$XPID 2>/dev/null || true
+
+demo-xpra:
+	@echo "Starting AwesomeWM under xpra on $(XPRA_DISP)"
+	@echo "Ctrl-C detaches without stopping the session."
+	@echo "Press Mod4+F1 inside the window to open fllowm."
+	xpra start-desktop $(XPRA_DISP) \
+	  --start="awesome --config $(DEMO_CONF)" \
+	  --exit-with-children=yes
+	xpra attach $(XPRA_DISP)
+
+demo-stop:
+	@echo "Stopping demo processes..."
+	@pkill -f "Xephyr $(XEPHYR_DISP)" 2>/dev/null || true
+	@pkill -f "xpra.*$(XPRA_DISP)" 2>/dev/null || true
+	@echo "Done."
