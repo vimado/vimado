@@ -4,8 +4,8 @@
 
 pcall(require, "luarocks.loader")
 
-awful           = require("awful")   -- global: actions.lua and other modules reference awful as a global
-local beautiful = require("beautiful")
+awful     = require("awful")     -- global: actions.lua references awful as a global
+beautiful = require("beautiful") -- global: actions.lua (set_beautiful) references beautiful as a global
 local gears     = require("gears")
 
 beautiful.init(gears.filesystem.get_themes_dir() .. "default/theme.lua")

@@ -133,7 +133,7 @@ fi
 echo "--- Testing action dispatch (spawn via LLM response) ---"
 
 kill "$MOCK_PID" 2>/dev/null || true
-sleep 0.3   # allow port to be released
+sleep 0.5   # allow port to be released
 
 MOCK_RESPONSE='{"type":"action","name":"spawn","params":{"cmd":"xterm -name fllowm_dispatch_test"}}' \
   python3 tests/integration/mock_ollama.py $MOCK_PORT &
