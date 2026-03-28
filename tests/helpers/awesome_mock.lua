@@ -103,7 +103,10 @@ gears = {
 }
 
 -- Fake naughty
-naughty = { notify = function() end }
+naughty = {
+  notify  = function() return {} end,   -- returns a handle (empty table)
+  destroy = function(n) end,
+}
 
 -- Fake root
 root = {
