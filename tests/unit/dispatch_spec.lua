@@ -34,3 +34,25 @@ local function make_args()
          config.merge({}),                     -- cfg
          "/tmp/fllowm_test_dispatch.json"      -- hist_path
 end
+
+describe("_dispatch: answer envelope", function()
+  it("adds assistant message and saves to history", function()
+    local chat, hist, cfg, path = make_args()
+    fllowm._dispatch(chat, cfg, hist, path, { type = "answer", text = "hello world" })
+    assert.equals("assistant", chat._messages[1].role)
+    assert.equals("hello world", chat._messages[1].text)
+    assert.equals(1, #hist)
+    assert.equals("assistant", hist[1].role)
+  end)
+end)
+
+describe("_dispatch: question envelope", function()
+  it("behaves identically to answer", function()
+    local chat, hist, cfg, path = make_args()
+    fllowm._dispatch(chat, cfg, hist, path, { type = "question", text = "what layout?" })
+    assert.equals("assistant", chat._messages[1].role)
+    assert.equals("what layout?", chat._messages[1].text)
+    assert.equals(1, #hist)
+    assert.equals("assistant", hist[1].role)
+  end)
+end)
