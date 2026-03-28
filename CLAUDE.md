@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 This is a plugin for AwesomeWM.
 
 Read the AwesomeWM doc in /usr/share/doc/awesome
@@ -19,15 +21,26 @@ Always check which version of lua is using the current awesome environment when 
 | `fllowm/widget.lua` | wibox chat UI: `create(cfg)` returns instance with `show/hide/toggle/add_message/...` |
 | `fllowm/init.lua` | `setup(cfg)` entry point — wires all modules, registers keybinding |
 
-## Running Tests
+## Common Make Targets
+
+| Target | Purpose |
+|---|---|
+| `make test-unit` | Unit tests, no X required |
+| `make test-integration` | Smoke tests via Xvfb + awesome-client |
+| `make test` | Both |
+| `make gen-spec` | Regenerate `fllowm/spec.lua` from `spec/awesome-api.md` |
+| `make install` | Runs `gen-spec` then `luarocks make fllowm-scm-1.rockspec` |
+| `make demo-xephyr` | Run demo in Xephyr window on `:1` |
+| `make demo-xpra` | Run demo under xpra on `:2` |
+| `make demo-stop` | Kill Xephyr/xpra demo processes |
+
+Run a single test file directly:
 
 ```bash
-# All unit tests (no X required)
-make test-unit
-
-# Directly
-lua5.3 run_tests.lua tests/unit/
+lua5.3 run_tests.lua tests/unit/config_spec.lua --output=TAP
 ```
+
+## Running Tests
 
 - Test runner: `busted` via `run_tests.lua` (sets up Lua 5.3 package path)
 - Mocks: `tests/helpers/awesome_mock.lua` — sets up all AwesomeWM globals
@@ -43,10 +56,12 @@ lua5.3 run_tests.lua tests/unit/
 
 ## Integration Tests
 
-Located in `tests/integration/`. Require Xvfb and `awesome-client`:
+Located in `tests/integration/`. Require Xvfb and `awesome-client`. Uses `tests/integration/mock_ollama.py` (Python 3 HTTP server on port 19999) to stub Ollama responses. These are smoke tests only — they verify fllowm loads inside a live AwesomeWM instance.
 
-```bash
-make test-integration
-```
+## Spec Generation
 
-These are smoke tests only — they verify fllowm loads inside a live AwesomeWM instance against a mock Ollama server.
+`fllowm/spec.lua` is auto-generated — do not edit it directly. Edit `spec/awesome-api.md` and run `make gen-spec`. The file is a Lua module returning a raw string (long bracket syntax) containing the API spec.
+
+## lua_modules/
+
+The `lua_modules/` directory contains LuaRocks-installed dependencies (dkjson for both Lua 5.3 and 5.4). It is not in `.gitignore` but should generally not be edited directly.

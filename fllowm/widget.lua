@@ -10,6 +10,10 @@
 --   instance:set_loading(bool)
 --   instance:clear()
 
+local wibox  = require("wibox")
+local awful  = require("awful")
+local gears  = require("gears")
+
 local M = {}
 
 local COLORS = {

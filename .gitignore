@@ -1,0 +1,13 @@
+# LuaRocks local dependencies
+lua_modules/
+
+# LuaRocks build artifacts
+*.so
+*.o
+
+# Busted test output
+luacov.stats.out
+luacov.report.out
+
+# OS
+.DS_Store
