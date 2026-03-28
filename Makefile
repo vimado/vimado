@@ -1,6 +1,5 @@
-BUSTED    = ~/.luarocks/bin/busted
-LUA       = /usr/bin/lua5.3
-BUSTED_FLAGS = --lua=$(LUA) --output=TAP
+LUA         = /usr/bin/lua5.3
+LUA_VERSION = 5.3
 
 DEMO_CONF   = $(CURDIR)/examples/rc.lua
 DEMO_SIZE   = 1280x800
@@ -11,10 +10,10 @@ XPRA_DISP   = :2
 
 gen-spec:
 	@echo "Generating fllowm/spec.lua from spec/awesome-api.md"
-	@lua5.3 -e 'local f = io.open("spec/awesome-api.md", "r"); local content = f:read("*a"); f:close(); local out = io.open("fllowm/spec.lua", "w"); out:write("-- AUTO-GENERATED from spec/awesome-api.md. Do not edit.\n"); out:write("return [[\n"); out:write(content); out:write("]]\n"); out:close(); print("Generated fllowm/spec.lua")'
+	@$(LUA) -e 'local f = io.open("spec/awesome-api.md", "r"); local content = f:read("*a"); f:close(); local out = io.open("fllowm/spec.lua", "w"); out:write("-- AUTO-GENERATED from spec/awesome-api.md. Do not edit.\n"); out:write("return [[\n"); out:write(content); out:write("]]\n"); out:close(); print("Generated fllowm/spec.lua")'
 
 test-unit:
-	lua5.3 run_tests.lua tests/unit/ --output=TAP
+	$(LUA) run_tests.lua tests/unit/ --output=TAP
 
 test-integration:
 	xvfb-run -a bash tests/integration/run.sh
@@ -22,12 +21,12 @@ test-integration:
 test: test-unit test-integration
 
 install: gen-spec
-	luarocks make fllowm-scm-1.rockspec
+	luarocks --lua-version $(LUA_VERSION) make fllowm-scm-1.rockspec
 
 clean:
 	rm -f fllowm/spec.lua
 
-demo-xephyr demo-xpra: export LUA_PATH := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(shell lua5.3 -e 'print(package.path)')
+demo-xephyr demo-xpra: export LUA_PATH := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(shell $(LUA) -e 'print(package.path)')
 
 demo-xephyr:
 	@echo "Starting AwesomeWM in Xephyr on $(XEPHYR_DISP) ($(DEMO_SIZE))"
