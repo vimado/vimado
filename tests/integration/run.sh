@@ -60,7 +60,7 @@ awesome-client '
   end
 ' | grep -q "PASS" \
   && echo "TEST PASS: _chat initialised" \
-  || (echo "TEST FAIL: _chat is nil after setup" && exit 1)
+  || { echo "TEST FAIL: _chat is nil after setup"; exit 1; }
 
 # Show the widget — this starts awful.prompt and grabs keyboard focus
 # Note: || only catches D-Bus transport failures; Lua runtime errors in :show()
