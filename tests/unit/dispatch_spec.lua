@@ -56,3 +56,64 @@ describe("_dispatch: question envelope", function()
     assert.equals("assistant", hist[1].role)
   end)
 end)
+
+describe("_dispatch: action envelope", function()
+  it("calls prompt_confirm before executing (test 3)", function()
+    local chat, hist, cfg, path = make_args()
+    local orig_spawn = awful.spawn
+    awful.spawn = function(cmd) end  -- no-op; we just check it wasn't called
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "action", name = "spawn", params = { cmd = "xterm" } })
+    assert.equals(1, #chat._confirms)
+    assert.is_true(chat._confirms[1].msg:find("spawn") ~= nil)
+    assert.equals(0, #chat._messages)  -- no message added yet; confirm pending
+    awful.spawn = orig_spawn
+  end)
+
+  it("executes action and shows Done when confirmed (test 4)", function()
+    local chat, hist, cfg, path = make_args()
+    local spawned = nil
+    local orig_spawn = awful.spawn
+    awful.spawn = function(cmd) spawned = cmd end
+
+    local save_calls = 0
+    local orig_save = history.save
+    history.save = function() save_calls = save_calls + 1 end
+
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "action", name = "spawn", params = { cmd = "xterm" } })
+    chat._confirms[1].yes()
+
+    assert.equals("xterm", spawned)
+    assert.equals("assistant", chat._messages[#chat._messages].role)
+    assert.equals("Done.", chat._messages[#chat._messages].text)
+    assert.is_true(hist[#hist].executed)
+    assert.equals(1, save_calls)
+
+    awful.spawn = orig_spawn
+    history.save = orig_save
+  end)
+
+  it("shows Cancelled and does not execute when denied (test 5)", function()
+    local chat, hist, cfg, path = make_args()
+    local spawned = nil
+    local orig_spawn = awful.spawn
+    awful.spawn = function(cmd) spawned = cmd end
+
+    local save_calls = 0
+    local orig_save = history.save
+    history.save = function() save_calls = save_calls + 1 end
+
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "action", name = "spawn", params = { cmd = "xterm" } })
+    chat._confirms[1].no()
+
+    assert.is_nil(spawned)
+    assert.equals("assistant", chat._messages[#chat._messages].role)
+    assert.equals("Cancelled.", chat._messages[#chat._messages].text)
+    assert.equals(0, save_calls)
+
+    awful.spawn = orig_spawn
+    history.save = orig_save
+  end)
+end)
