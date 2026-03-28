@@ -180,3 +180,15 @@ describe("_dispatch: lua envelope", function()
     assert.is_true(chat._messages[2].text:find("Lua syntax error") ~= nil)
   end)
 end)
+
+describe("_dispatch: unknown envelope type", function()
+  it("displays raw JSON of the envelope (test 11)", function()
+    local chat, hist, cfg, path = make_args()
+    fllowm._dispatch(chat, cfg, hist, path, { type = "mystery", foo = "bar" })
+    assert.equals(1, #chat._messages)
+    assert.equals("assistant", chat._messages[1].role)
+    -- dkjson.encode includes the type value "mystery" in the output;
+    -- asserting on the value (not the key) makes this order-independent.
+    assert.is_true(chat._messages[1].text:find("mystery") ~= nil)
+  end)
+end)
