@@ -61,6 +61,9 @@ function M.setup(user_cfg)
         -- Failure: show inline error
         chat:set_loading(false)
         chat:add_message("error", error_msg)
+        if not chat._visible then
+          naughty.notify({ title = "fllowm: Ollama error", text = error_msg })
+        end
       end
     )
   end
