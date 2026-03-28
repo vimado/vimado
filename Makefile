@@ -6,7 +6,7 @@ DEMO_SIZE   = 1280x800
 XEPHYR_DISP = :1
 XPRA_DISP   = :2
 
-.PHONY: test test-unit test-integration gen-spec install clean demo-xephyr demo-xpra demo-stop
+.PHONY: test test-unit test-integration test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop
 
 gen-spec:
 	@echo "Generating fllowm/spec.lua from spec/awesome-api.md"
@@ -17,6 +17,9 @@ test-unit:
 
 test-integration:
 	xvfb-run -a bash tests/integration/run.sh
+
+test-integration-real:
+	xvfb-run -a bash tests/integration/run_real.sh
 
 test: test-unit test-integration
 
