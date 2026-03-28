@@ -11,6 +11,7 @@ M.defaults = {
   },
   keybinding = { "Mod4", "F1" },
   widget = {
+    type   = "simple",
     width  = 600,
     height = 400,
   },
@@ -51,6 +52,10 @@ function M.validate(cfg)
   end
   if type(cfg.ollama.history_limit) ~= "number" or cfg.ollama.history_limit < 1 then
     return "config error: ollama.history_limit must be >= 1"
+  end
+  local wtype = cfg.widget and cfg.widget.type
+  if wtype ~= "simple" and wtype ~= "full" then
+    return "config error: widget.type must be 'simple' or 'full'"
   end
   return nil
 end
