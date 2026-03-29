@@ -5,7 +5,7 @@ M.defaults = {
   ollama = {
     host = "127.0.0.1",
     port = 11434,
-    model = "qwen3.5:2b",
+    model = "qwen2.5:3b",
     timeout = 30,
     history_limit = 20,
   },
