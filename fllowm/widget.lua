@@ -36,7 +36,11 @@ end
 
 -- Create a single message label widget.
 local function make_message_widget(role, text)
-  local label = wibox.widget.textbox()
+   local label = wibox.widget.textbox()
+   local prompt_text = cfg and cfg.widget and cfg.widget.prompt or "> "
+   if role == "prompt" then
+     label:set_text(prompt_text)
+   end
   label.wrap = "word"
   local color = COLORS.fg
   if role == "user" then
@@ -113,6 +117,7 @@ function M.create(cfg)
   instance._wibox       = wb
   instance._chat_layout = chat_layout
   instance._prompt_box  = prompt_box
+   instance._cfg = cfg
 
   -- ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -178,7 +183,7 @@ function M.create(cfg)
   function instance:_start_prompt()
     if self._confirming then
       awful.prompt.run({
-        prompt        = "> ",
+        prompt        = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "> "),
         textbox       = self._prompt_box,
         history_path  = nil,  -- no history for confirmation prompts
         exe_callback  = function(input)
@@ -206,7 +211,7 @@ function M.create(cfg)
 
     -- Normal prompt
     awful.prompt.run({
-      prompt       = "> ",
+      prompt       = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "> "),
       textbox      = self._prompt_box,
       history_path = gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history",
       exe_callback = function(input)

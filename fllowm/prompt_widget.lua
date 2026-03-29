@@ -16,7 +16,8 @@ local function get_naughty() return naughty end  -- naughty is _G.naughty at cal
 local M = {}
 
 function M.create(cfg)
-  local instance = {}
+local instance = {}
+   instance._cfg = cfg
 
   -- ── Fields ────────────────────────────────────────────────────────────────
   instance.textbox        = wibox.widget.textbox()
@@ -109,7 +110,7 @@ function M.create(cfg)
     -- Use a closure flag so done_callback is a no-op when called post-submission.
     local submitted = false
     awful.prompt.run({
-      prompt       = "fllowm> ",
+      prompt       = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "fllowm> "),
       textbox      = self.textbox,
       history_path = gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history",
       exe_callback = function(input)
