@@ -42,12 +42,12 @@ describe("config", function()
       local cfg = config.merge({ ollama = { model = "llama3:8b", port = 9999 } })
       assert.equals("llama3:8b", cfg.ollama.model)
       assert.equals(9999, cfg.ollama.port)
-      assert.equals("127.0.0.1", cfg.ollama.host)  -- unchanged default
+      assert.equals("127.0.0.1", cfg.ollama.host) -- unchanged default
     end)
     it("overrides widget fields", function()
       local cfg = config.merge({ widget = { width = 800 } })
       assert.equals(800, cfg.widget.width)
-      assert.equals(400, cfg.widget.height)  -- unchanged default
+      assert.equals(400, cfg.widget.height) -- unchanged default
     end)
     it("sets spec_path when provided", function()
       local cfg = config.merge({ spec_path = "/home/user/spec.md" })
@@ -58,7 +58,7 @@ describe("config", function()
   describe("validate()", function()
     it("accepts valid config", function()
       local cfg = config.merge({})
-      assert.is_nil(config.validate(cfg))  -- returns nil on success
+      assert.is_nil(config.validate(cfg)) -- returns nil on success
     end)
     it("errors on invalid ollama port", function()
       local cfg = config.merge({ ollama = { port = -1 } })
