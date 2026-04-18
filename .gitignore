@@ -10,4 +10,5 @@ luacov.stats.out
 luacov.report.out
 
 # OS
-.DS_Store
+ .DS_Store
+fllowm.tmuxp

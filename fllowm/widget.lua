@@ -10,9 +10,9 @@
 --   instance:set_loading(bool)
 --   instance:clear()
 
-local wibox  = require("wibox")
-local awful  = require("awful")
-local gears  = require("gears")
+local wibox = require("wibox")
+local awful = require("awful")
+local gears = require("gears")
 
 local M = {}
 
@@ -22,14 +22,14 @@ local function colors()
     gears.debug.print_warning("fllowm: beautiful not fully initialized — widget colors will use Nahui fallbacks")
   end
   return {
-    bg           = beautiful.bg_normal     or "#141619",
-    fg           = beautiful.fg_focus      or "#F2EEE6",
-    user_fg      = beautiful.bg_focus      or "#F5A524",
-    assistant_fg = beautiful.fg_normal     or "#B4B0A8",
-    error_fg     = beautiful.border_urgent or "#E26D6D",
-    border       = beautiful.border_focus  or "#F5A524",
+    bg = beautiful.bg_normal or "#141619",
+    fg = beautiful.fg_focus or "#F2EEE6",
+    user_fg = beautiful.bg_focus or "#F5A524",
+    assistant_fg = beautiful.fg_normal or "#B4B0A8",
+    error_fg = beautiful.border_urgent or "#E26D6D",
+    border = beautiful.border_focus or "#F5A524",
     -- surface-2 (live theme) / near-black (fallback)
-    code_bg      = beautiful.bg_minimize   or "#0E1012",
+    code_bg = beautiful.bg_minimize or "#0E1012",
   }
 end
 
@@ -42,24 +42,29 @@ end
 
 -- Create a single message label widget.
 local function make_message_widget(C, role, text)
-   local label = wibox.widget.textbox()
-   local prompt_text = cfg and cfg.widget and cfg.widget.prompt or "> "
-   if role == "prompt" then
-     label:set_text(prompt_text)
-   end
+  local label = wibox.widget.textbox()
+  local prompt_text = cfg and cfg.widget and cfg.widget.prompt or "> "
+  if role == "prompt" then
+    label:set_text(prompt_text)
+  end
   label.wrap = "word"
   local color = C.fg
   if role == "user" then
     color = C.user_fg
-    label:set_markup(markup(color, "You: ") .. tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))
+    label:set_markup(markup(color, "You: ") .. tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
   elseif role == "assistant" then
     color = C.assistant_fg
-    label:set_markup(markup(color, "fllowm: ") .. tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))
+    label:set_markup(markup(color, "fllowm: ") .. tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
   elseif role == "error" then
     label:set_markup(markup(C.error_fg, "Error: " .. tostring(text)))
   elseif role == "code" then
-    label:set_markup('<span font_desc="monospace 9" background="' .. C.code_bg .. '">' ..
-      tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;") .. "</span>")
+    label:set_markup(
+      '<span font_desc="monospace 9" background="'
+        .. C.code_bg
+        .. '">'
+        .. tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+        .. "</span>"
+    )
   else
     label:set_text(tostring(text))
   end
@@ -69,19 +74,21 @@ end
 function M.create(cfg)
   local C = colors()
   local instance = {}
-  instance._messages     = {}   -- array of {role, text}
-  instance._scroll_offset = 0   -- how many messages from top are hidden
-  instance._visible      = false
-  instance._loading      = false
-  instance._confirming   = false
+  instance._messages = {} -- array of {role, text}
+  instance._scroll_offset = 0 -- how many messages from top are hidden
+  instance._visible = false
+  instance._loading = false
+  instance._confirming = false
 
   -- ── Layout ────────────────────────────────────────────────────────────────
 
   -- Chat area: fixed vertical layout inside a constrained container
   local chat_layout = wibox.layout.fixed.vertical()
-  local chat_area   = wibox.container.constraint(
+  local chat_area = wibox.container.constraint(
     wibox.container.margin(chat_layout, 4, 4, 4, 4),
-    "exact", cfg.widget.width, cfg.widget.height - 60
+    "exact",
+    cfg.widget.width,
+    cfg.widget.height - 60
   )
 
   -- Input line
@@ -110,23 +117,23 @@ function M.create(cfg)
   local sw, sh = s.geometry.width, s.geometry.height
   local ww, wh = cfg.widget.width, cfg.widget.height
   local wb = wibox({
-    x            = math.floor((sw - ww) / 2),
-    y            = math.floor((sh - wh) / 2),
-    width        = ww,
-    height       = wh,
-    visible      = false,
-    ontop        = true,
-    type         = "dialog",
-    bg           = C.bg,
-    fg           = C.fg,
+    x = math.floor((sw - ww) / 2),
+    y = math.floor((sh - wh) / 2),
+    width = ww,
+    height = wh,
+    visible = false,
+    ontop = true,
+    type = "dialog",
+    bg = C.bg,
+    fg = C.fg,
     border_width = 2,
     border_color = C.border,
   })
   wb:set_widget(root_layout)
-  instance._wibox       = wb
+  instance._wibox = wb
   instance._chat_layout = chat_layout
-  instance._prompt_box  = prompt_box
-   instance._cfg = cfg
+  instance._prompt_box = prompt_box
+  instance._cfg = cfg
 
   -- ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -148,7 +155,7 @@ function M.create(cfg)
 
   function instance:add_message(role, text)
     self._messages[#self._messages + 1] = { role = role, text = text }
-    self._scroll_offset = 0  -- scroll to bottom on new message
+    self._scroll_offset = 0 -- scroll to bottom on new message
     rebuild_chat()
   end
 
@@ -158,24 +165,29 @@ function M.create(cfg)
   end
 
   function instance:clear()
-    self._messages      = {}
+    self._messages = {}
     self._scroll_offset = 0
     rebuild_chat()
   end
 
   function instance:show()
     self._wibox.visible = true
-    self._visible       = true
+    self._visible = true
     self:_start_prompt()
   end
 
   function instance:hide()
     self._wibox.visible = false
-    self._visible       = false
+    self._visible = false
   end
 
   function instance:toggle()
-    if self._visible then self:hide() else self:show() end
+    print("bar")
+    if self._visible then
+      self:hide()
+    else
+      self:show()
+    end
   end
 
   -- Show a confirm prompt "question [y/n]" in chat; call on_yes or on_no.
@@ -192,17 +204,21 @@ function M.create(cfg)
   function instance:_start_prompt()
     if self._confirming then
       awful.prompt.run({
-        prompt        = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "> "),
-        textbox       = self._prompt_box,
-        history_path  = nil,  -- no history for confirmation prompts
-        exe_callback  = function(input)
+        prompt = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "> "),
+        textbox = self._prompt_box,
+        history_path = nil, -- no history for confirmation prompts
+        exe_callback = function(input)
           local cbs = self._confirm_cb
           self._confirming = false
           self._confirm_cb = nil
           if input:lower() == "y" or input:lower() == "yes" then
-            if cbs and cbs.yes then cbs.yes() end
+            if cbs and cbs.yes then
+              cbs.yes()
+            end
           else
-            if cbs and cbs.no  then cbs.no()  end
+            if cbs and cbs.no then
+              cbs.no()
+            end
           end
           -- Re-start normal prompt
           self:_start_prompt()
@@ -212,7 +228,9 @@ function M.create(cfg)
           self:hide()
         end,
         keypressed_callback = function(mod, key)
-          if key == "Escape" then self:hide() end
+          if key == "Escape" then
+            self:hide()
+          end
         end,
       })
       return
@@ -220,8 +238,8 @@ function M.create(cfg)
 
     -- Normal prompt
     awful.prompt.run({
-      prompt       = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "> "),
-      textbox      = self._prompt_box,
+      prompt = (self._cfg and self._cfg.widget and self._cfg.widget.prompt or "> "),
+      textbox = self._prompt_box,
       history_path = gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history",
       exe_callback = function(input)
         if input == nil or input:match("^%s*$") then
@@ -238,7 +256,9 @@ function M.create(cfg)
         self:hide()
       end,
       keypressed_callback = function(mod, key, event)
-        if key == "Escape" then self:hide() end
+        if key == "Escape" then
+          self:hide()
+        end
         -- Scroll: Page Up / Page Down
         if key == "Prior" then
           instance._scroll_offset = instance._scroll_offset + 5
@@ -255,12 +275,12 @@ function M.create(cfg)
   -- instance._on_input_cb(input_string)  → called when user submits text
   -- instance._on_clear_cb()              → called for /clear command
 
-  instance._on_input_cb = function(input) end  -- stub; replaced by init.lua
-  instance._on_clear_cb = function()       end  -- stub; replaced by init.lua
+  instance._on_input_cb = function(input) end -- stub; replaced by init.lua
+  instance._on_clear_cb = function() end -- stub; replaced by init.lua
 
   return instance
 end
 
-M._colors = colors  -- exposed for unit tests
+M._colors = colors -- exposed for unit tests
 
 return M
