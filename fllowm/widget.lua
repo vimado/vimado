@@ -16,16 +16,22 @@ local gears  = require("gears")
 
 local M = {}
 
-local COLORS = {
-  bg        = "#1e1e2e",
-  fg        = "#cdd6f4",
-  user_fg   = "#89b4fa",
-  assistant_fg = "#a6e3a1",
-  error_fg  = "#f38ba8",
-  input_bg  = "#313244",
-  border    = "#6c7086",
-  code_bg   = "#181825",
-}
+local function colors()
+  local beautiful = require("beautiful")
+  if beautiful.bg_normal == nil or beautiful.bg_focus == nil then
+    gears.debug.print_warning("fllowm: beautiful not fully initialized — widget colors will use Nahui fallbacks")
+  end
+  return {
+    bg           = beautiful.bg_normal     or "#141619",
+    fg           = beautiful.fg_focus      or "#F2EEE6",
+    user_fg      = beautiful.bg_focus      or "#F5A524",
+    assistant_fg = beautiful.fg_normal     or "#B4B0A8",
+    error_fg     = beautiful.border_urgent or "#E26D6D",
+    border       = beautiful.border_focus  or "#F5A524",
+    -- surface-2 (live theme) / near-black (fallback)
+    code_bg      = beautiful.bg_minimize   or "#0E1012",
+  }
+end
 
 -- Wrap text with Pango markup for coloring.
 local function markup(color, text)
@@ -35,24 +41,24 @@ local function markup(color, text)
 end
 
 -- Create a single message label widget.
-local function make_message_widget(role, text)
+local function make_message_widget(C, role, text)
    local label = wibox.widget.textbox()
    local prompt_text = cfg and cfg.widget and cfg.widget.prompt or "> "
    if role == "prompt" then
      label:set_text(prompt_text)
    end
   label.wrap = "word"
-  local color = COLORS.fg
+  local color = C.fg
   if role == "user" then
-    color = COLORS.user_fg
+    color = C.user_fg
     label:set_markup(markup(color, "You: ") .. tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))
   elseif role == "assistant" then
-    color = COLORS.assistant_fg
+    color = C.assistant_fg
     label:set_markup(markup(color, "fllowm: ") .. tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;"))
   elseif role == "error" then
-    label:set_markup(markup(COLORS.error_fg, "Error: " .. tostring(text)))
+    label:set_markup(markup(C.error_fg, "Error: " .. tostring(text)))
   elseif role == "code" then
-    label:set_markup('<span font_desc="monospace 9" background="' .. COLORS.code_bg .. '">' ..
+    label:set_markup('<span font_desc="monospace 9" background="' .. C.code_bg .. '">' ..
       tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;") .. "</span>")
   else
     label:set_text(tostring(text))
@@ -61,6 +67,7 @@ local function make_message_widget(role, text)
 end
 
 function M.create(cfg)
+  local C = colors()
   local instance = {}
   instance._messages     = {}   -- array of {role, text}
   instance._scroll_offset = 0   -- how many messages from top are hidden
@@ -87,7 +94,7 @@ function M.create(cfg)
 
   -- Title bar
   local title_label = wibox.widget.textbox()
-  title_label:set_markup(markup(COLORS.user_fg, "fllowm"))
+  title_label:set_markup(markup(C.user_fg, "fllowm"))
   local title_bar = wibox.container.margin(title_label, 8, 8, 4, 4)
 
   -- Root layout
@@ -103,15 +110,17 @@ function M.create(cfg)
   local sw, sh = s.geometry.width, s.geometry.height
   local ww, wh = cfg.widget.width, cfg.widget.height
   local wb = wibox({
-    x       = math.floor((sw - ww) / 2),
-    y       = math.floor((sh - wh) / 2),
-    width   = ww,
-    height  = wh,
-    visible = false,
-    ontop   = true,
-    type    = "dialog",
-    bg      = COLORS.bg,
-    fg      = COLORS.fg,
+    x            = math.floor((sw - ww) / 2),
+    y            = math.floor((sh - wh) / 2),
+    width        = ww,
+    height       = wh,
+    visible      = false,
+    ontop        = true,
+    type         = "dialog",
+    bg           = C.bg,
+    fg           = C.fg,
+    border_width = 2,
+    border_color = C.border,
   })
   wb:set_widget(root_layout)
   instance._wibox       = wb
@@ -128,10 +137,10 @@ function M.create(cfg)
     local msgs = instance._messages
     local start = math.max(1, #msgs - VISIBLE_LINES - instance._scroll_offset + 1)
     for i = start, #msgs do
-      chat_layout:add(make_message_widget(msgs[i].role, msgs[i].text))
+      chat_layout:add(make_message_widget(C, msgs[i].role, msgs[i].text))
     end
     if instance._loading then
-      chat_layout:add(make_message_widget("assistant", "…"))
+      chat_layout:add(make_message_widget(C, "assistant", "…"))
     end
   end
 
@@ -251,5 +260,7 @@ function M.create(cfg)
 
   return instance
 end
+
+M._colors = colors  -- exposed for unit tests
 
 return M

@@ -73,6 +73,22 @@ fllowm.setup({
 
 **`"full"`** — a floating wibox chat panel that toggles open/closed with the keybinding. `setup()` still returns the instance but the textbox does not need to be embedded.
 
+## Theming
+
+fllowm ships the Nahui OS design system as a ready-made awesomewm theme.
+
+```lua
+-- dark mode (default)
+beautiful.init(require("fllowm.theme").dark)
+
+-- light mode
+beautiful.init(require("fllowm.theme").light)
+```
+
+The chat widget reads its colors from `beautiful.*` at creation time,
+so it adapts automatically to whichever theme is active.
+Call `beautiful.init()` before `fllowm.setup()`.
+
 ## Predefined Actions
 
 fllowm maps LLM responses to these actions when possible:
