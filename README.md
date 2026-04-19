@@ -89,6 +89,20 @@ The chat widget reads its colors from `beautiful.*` at creation time,
 so it adapts automatically to whichever theme is active.
 Call `beautiful.init()` before `fllowm.setup()`.
 
+## Shared Macros
+
+The project provides two shared Fennel macros for idiomatic table manipulation:
+
+| Macro | Use when |
+|---|---|
+| `(push! t val)` | Appending to a sequential table |
+| `(with-file [f err path mode] on-fail & body)` | Opening a file with nil-guard and automatic close |
+
+Import at the top of any `.fnl` file:
+```fennel
+(import-macros {: push! : with-file} :fllowm.macros)
+```
+
 ## Predefined Actions
 
 fllowm maps LLM responses to these actions when possible:
@@ -140,14 +154,49 @@ The LLM responds with a typed JSON envelope:
 # Run unit tests
 make test-unit
 
+# Run integration tests (requires Xvfb + awesome-client)
+make test-integration
+
+# Run both
+make test
+
+# Generate spec from markdown
+make gen-spec
+
+# Compile all Fennel source to Lua
+make compile-fennel
+
+# Verify compiled output matches source (CI drift guard)
+make check-compiled
+
 # Verify rockspec
 luarocks lint fllowm-scm-1.rockspec
 
 # Install locally from source
 luarocks make fllowm-scm-1.rockspec --local
+
+# Demo in Xephyr
+make demo-xephyr
 ```
 
 Unit test command directly:
 ```bash
 lua5.3 run_tests.lua tests/unit/
 ```
+
+## Contributing
+
+Editing source requires [Fennel](https://fennel-lang.org/) 1.5.1:
+
+```bash
+luarocks --lua-version 5.3 install fennel 1.5.1-1
+```
+
+All 11 modules are written in Fennel (`.fnl`) under `src/fllowm/`. After editing, compile and run tests:
+
+```bash
+make compile-fennel
+make test-unit
+```
+
+`fllowm/*.lua` is generated output -- do not edit it directly.

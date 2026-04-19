@@ -1,4 +1,3 @@
--- fllowm/init.lua
 local gears = require("gears")
 local awful = require("awful")
 local naughty = require("naughty")
@@ -8,157 +7,134 @@ local history = require("fllowm.history")
 local context = require("fllowm.context")
 local ollama = require("fllowm.ollama")
 local actions = require("fllowm.actions")
-
 local M = {}
-
--- Called by the user in rc.lua with their config table.
--- Must be called AFTER root.keys() is set so the keybinding appends cleanly.
-function M.setup(user_cfg)
-  user_cfg = user_cfg or {}
-
-  -- Merge and validate config
-  local cfg = config.merge(user_cfg)
+M.setup = function(user_cfg)
+  local user_cfg0 = (user_cfg or {})
+  local cfg = config.merge(user_cfg0)
   local err = config.validate(cfg)
   if err then
-    gears.debug.print_warning("fllowm: " .. err)
-    naughty.notify({ title = "fllowm error", text = err })
+    gears.debug.print_warning(("fllowm: " .. err))
+    naughty.notify({title = "fllowm error", text = err})
     return
+  else
   end
-
-  -- Resolve history path and ensure directory exists
   local hist_path = history.default_path()
   history.ensure_dir(hist_path)
-
-  -- Load initial history from disk
   local hist = history.load(hist_path)
-
-  -- Select and create widget instance
-  local widget_mod = cfg.widget.type == "full" and require("fllowm.widget") or require("fllowm.prompt_widget")
+  local widget_mod
+  if (cfg.widget.type == "full") then
+    widget_mod = require("fllowm.widget")
+  else
+    widget_mod = require("fllowm.prompt_widget")
+  end
   local chat = widget_mod.create(cfg)
-
-  -- ── Input handler ──────────────────────────────────────────────────────────
-
-  chat._on_input_cb = function(input)
-    -- Show user message immediately
+  local function _3_(input)
     chat:add_message("user", input)
-
-    -- Build message list for Ollama BEFORE appending current input to hist
     local msgs = context.build_messages(cfg, actions.descriptions(), hist, input)
-
-    -- Now append to in-memory history and persist
-    hist[#hist + 1] = { role = "user", content = input, ts = os.time() }
+    hist[(#hist + 1)] = {role = "user", content = input, ts = os.time()}
     history.save(hist_path, hist)
-
-    -- Send to Ollama (async)
     chat:set_loading(true)
-    ollama.send(cfg, msgs, function(envelope)
-      -- Success: dispatch on envelope type
+    local function _4_(envelope)
       chat:set_loading(false)
-      M._dispatch(chat, cfg, hist, hist_path, envelope)
-    end, function(error_msg)
-      -- Failure: show inline error
+      return M._dispatch(chat, cfg, hist, hist_path, envelope)
+    end
+    local function _5_(error_msg)
       chat:set_loading(false)
       chat:add_message("error", error_msg)
       if not chat._visible then
-        naughty.notify({ title = "fllowm: Ollama error", text = error_msg })
+        return naughty.notify({title = "fllowm: Ollama error", text = error_msg})
+      else
+        return nil
       end
-    end)
+    end
+    return ollama.send(cfg, msgs, _4_, _5_)
   end
-
-  -- ── Clear handler ──────────────────────────────────────────────────────────
-
-  chat._on_clear_cb = function()
+  chat._on_input_cb = _3_
+  local function _7_()
     history.archive(hist_path)
     hist = {}
     chat:clear()
-    chat:add_message("assistant", "Session cleared.")
+    return chat:add_message("assistant", "Session cleared.")
   end
-
-  -- ── Register keybinding ───────────────────────────────────────────────────
-
-  local mod = cfg.keybinding[1]
-  local key = cfg.keybinding[2]
-
-  root.keys(gears.table.join(
-    root.keys(),
-    awful.key({ mod }, key, function()
-      print("fba")
-      chat:toggle()
-    end, { description = "Toggle fllowm chat", group = "fllowm" })
-  ))
+  chat._on_clear_cb = _7_
+  do
+    local mod = cfg.keybinding[1]
+    local key = cfg.keybinding[2]
+    local function _8_()
+      return chat:toggle()
+    end
+    root.keys(gears.table.join(root.keys(), awful.key({mod}, key, _8_, {description = "Toggle fllowm chat", group = "fllowm"})))
+  end
   M._chat = chat
   return chat
 end
-
--- Dispatch an Ollama response envelope.
-function M._dispatch(chat, cfg, hist, hist_path, envelope)
-  if envelope.type == "answer" or envelope.type == "question" then
-    -- Just display text
-    chat:add_message("assistant", envelope.text or "")
-    hist[#hist + 1] = { role = "assistant", content = envelope.text or "", ts = os.time() }
-    history.save(hist_path, hist)
-  elseif envelope.type == "action" then
+M._dispatch = function(chat, cfg, hist, hist_path, envelope)
+  if ((envelope.type == "answer") or (envelope.type == "question")) then
+    chat:add_message("assistant", (envelope.text or ""))
+    hist[(#hist + 1)] = {role = "assistant", content = (envelope.text or ""), ts = os.time()}
+    return history.save(hist_path, hist)
+  elseif (envelope.type == "action") then
     local action = actions.find(envelope.name)
     if not action then
-      chat:add_message("error", "Unknown action: " .. tostring(envelope.name))
-      return
-    end
-    -- Build a human-readable description for confirmation
-    local params_str = ""
-    if envelope.params then
-      local parts = {}
-      for k, v in pairs(envelope.params) do
-        parts[#parts + 1] = k .. "=" .. tostring(v)
-      end
-      params_str = " (" .. table.concat(parts, ", ") .. ")"
-    end
-    local confirm_text = string.format("Execute action `%s`%s?", envelope.name, params_str)
-
-    chat:prompt_confirm(confirm_text, function() -- yes
-      local ok, exec_err = pcall(action.execute, envelope.params or {})
-      if ok then
-        chat:add_message("assistant", "Done.")
-        hist[#hist + 1] = { role = "assistant", content = confirm_text, ts = os.time(), executed = true }
+      return chat:add_message("error", ("Unknown action: " .. tostring(envelope.name)))
+    else
+      local params_str
+      if envelope.params then
+        local parts = {}
+        for k, v in pairs(envelope.params) do
+          parts[(#parts + 1)] = (k .. "=" .. tostring(v))
+        end
+        params_str = (" (" .. table.concat(parts, ", ") .. ")")
       else
-        chat:add_message("error", tostring(exec_err))
-        hist[#hist + 1] = { role = "assistant", content = "Error: " .. tostring(exec_err), ts = os.time() }
+        params_str = ""
       end
-      history.save(hist_path, hist)
-    end, function() -- no
-      chat:add_message("assistant", "Cancelled.")
-    end)
-  elseif envelope.type == "lua" then
-    -- Show code block, ask for confirmation
-    local code = envelope.code or ""
+      local confirm_text = string.format("Execute action `%s`%s?", envelope.name, params_str)
+      local function _10_()
+        local ok, exec_err = pcall(action.execute, (envelope.params or {}))
+        if ok then
+          chat:add_message("assistant", "Done.")
+          hist[(#hist + 1)] = {role = "assistant", content = confirm_text, ts = os.time(), executed = true}
+        else
+          chat:add_message("error", tostring(exec_err))
+          hist[(#hist + 1)] = {role = "assistant", content = ("Error: " .. tostring(exec_err)), ts = os.time()}
+        end
+        return history.save(hist_path, hist)
+      end
+      local function _12_()
+        return chat:add_message("assistant", "Cancelled.")
+      end
+      return chat:prompt_confirm(confirm_text, _10_, _12_)
+    end
+  elseif (envelope.type == "lua") then
+    local code = (envelope.code or "")
     chat:add_message("code", code)
-    chat:prompt_confirm("EXECUTE the Lua code shown above?", function() -- yes
-      -- 5.1-compatible: use loadstring if load doesn't accept string args
-      local fn, load_err
-      if _VERSION == "Lua 5.1" then
-        fn, load_err = loadstring(code)
+    local function _14_()
+      local fn_val, load_err
+      if (_VERSION == "Lua 5.1") then
+        fn_val, load_err = loadstring(code)
       else
-        fn, load_err = load(code, "fllowm_lua", "t", _ENV)
+        fn_val, load_err = load(code, "fllowm_lua", "t", _ENV)
       end
-      if not fn then
-        chat:add_message("error", "Lua syntax error: " .. tostring(load_err))
-        return
-      end
-      local ok, run_err = pcall(fn)
-      if ok then
-        chat:add_message("assistant", "Lua executed.")
-        hist[#hist + 1] = { role = "assistant", content = "Executed: " .. code, ts = os.time(), executed = true }
+      if not fn_val then
+        return chat:add_message("error", ("Lua syntax error: " .. tostring(load_err)))
       else
-        chat:add_message("error", "Lua runtime error: " .. tostring(run_err))
-        hist[#hist + 1] = { role = "assistant", content = "Error: " .. tostring(run_err), ts = os.time() }
+        local ok, run_err = pcall(fn_val)
+        if ok then
+          chat:add_message("assistant", "Lua executed.")
+          hist[(#hist + 1)] = {role = "assistant", content = ("Executed: " .. code), ts = os.time(), executed = true}
+        else
+          chat:add_message("error", ("Lua runtime error: " .. tostring(run_err)))
+          hist[(#hist + 1)] = {role = "assistant", content = ("Error: " .. tostring(run_err)), ts = os.time()}
+        end
+        return history.save(hist_path, hist)
       end
-      history.save(hist_path, hist)
-    end, function() -- no
-      chat:add_message("assistant", "Cancelled.")
-    end)
+    end
+    local function _18_()
+      return chat:add_message("assistant", "Cancelled.")
+    end
+    return chat:prompt_confirm("EXECUTE the Lua code shown above?", _14_, _18_)
   else
-    -- Unknown type: show raw
-    chat:add_message("assistant", json.encode(envelope))
+    return chat:add_message("assistant", json.encode(envelope))
   end
 end
-
 return M

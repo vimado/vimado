@@ -1,12 +1,52 @@
 LUA         = /usr/bin/lua5.3
 LUA_VERSION = 5.3
 
+FENNEL         ?= fennel
+FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
+FENNEL_MACRO_PATH = src/?.fnl
+
 DEMO_CONF   = $(CURDIR)/examples/rc.lua
 DEMO_SIZE   = 1280x800
 XEPHYR_DISP = :1
 XPRA_DISP   = :2
 
-.PHONY: test test-unit test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop
+.PHONY: test test-unit test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop compile-fennel check-compiled
+
+compile-fennel:
+	@command -v $(FENNEL) >/dev/null 2>&1 || { \
+	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
+	  exit 1; \
+	}
+	@for f in src/fllowm/*.fnl; do \
+	  [ -f "$$f" ] || continue; \
+	  out=fllowm/$$(basename "$${f%.fnl}.lua"); \
+	  echo "  FNC $$f -> $$out"; \
+	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out.tmp" && mv "$$out.tmp" "$$out" || { rm -f "$$out.tmp"; exit 1; }; \
+	done
+	@$(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" \
+	  --compile examples/rc.fnl > examples/rc.lua.tmp && mv examples/rc.lua.tmp examples/rc.lua \
+	  || { rm -f examples/rc.lua.tmp; exit 1; }
+
+check-compiled:
+	@command -v $(FENNEL) >/dev/null 2>&1 || { \
+	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
+	  exit 1; \
+	}
+	@tmpdir=$$(mktemp -d); \
+	ok=true; \
+	for f in src/fllowm/*.fnl; do \
+	  [ -f "$$f" ] || continue; \
+	  base=$$(basename "$${f%.fnl}.lua"); \
+	  out=$$tmpdir/$$base; \
+	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out" || { rm -rf "$$tmpdir"; exit 1; }; \
+	  diff -u "fllowm/$$base" "$$out" || ok=false; \
+	done; \
+	$(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" \
+	  --compile examples/rc.fnl > "$$tmpdir/rc.lua" || { rm -rf "$$tmpdir"; exit 1; }; \
+	diff -u "examples/rc.lua" "$$tmpdir/rc.lua" || ok=false; \
+	rm -rf "$$tmpdir"; \
+	$$ok || exit 1; \
+	echo "check-compiled: all compiled outputs are up to date"
 
 gen-spec:
 	@echo "Generating fllowm/spec.lua from spec/awesome-api.md"
@@ -26,7 +66,7 @@ test-integration-real:
 
 test: test-unit test-integration
 
-install: gen-spec
+install: compile-fennel gen-spec
 	luarocks --lua-version $(LUA_VERSION) make fllowm-scm-1.rockspec
 
 clean:

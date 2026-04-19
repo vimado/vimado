@@ -1,623 +1,337 @@
--- If LuaRocks is installed, make sure that packages installed through it are
--- found (e.g. lgi). If LuaRocks is not installed, do nothing.
 pcall(require, "luarocks.loader")
-
--- Standard awesome library
 local gears = require("gears")
 local awful = require("awful")
 require("awful.autofocus")
--- Widget and layout library
 local wibox = require("wibox")
--- Theme handling library
 local beautiful = require("beautiful")
--- Notification library
 local naughty = require("naughty")
 local menubar = require("menubar")
 local hotkeys_popup = require("awful.hotkeys_popup")
--- Enable hotkeys help widget for VIM and other apps
--- when client with a matching name is opened:
 require("awful.hotkeys_popup.keys")
-
--- {{{ Error handling
--- Check if awesome encountered an error during startup and fell back to
--- another config (This code will only ever execute for the fallback config)
 if awesome.startup_errors then
-  naughty.notify({
-    preset = naughty.config.presets.critical,
-    title = "Oops, there were errors during startup!",
-    text = awesome.startup_errors,
-  })
+  naughty.notify({preset = naughty.config.presets.critical, title = "Oops, there were errors during startup!", text = awesome.startup_errors})
+else
 end
-
--- Handle runtime errors after startup
 do
   local in_error = false
-  awesome.connect_signal("debug::error", function(err)
-    -- Make sure we don't go into an endless error loop
+  local function _2_(err)
     if in_error then
       return
+    else
     end
     in_error = true
-
-    naughty.notify({
-      preset = naughty.config.presets.critical,
-      title = "Oops, an error happened!",
-      text = tostring(err),
-    })
+    naughty.notify({preset = naughty.config.presets.critical, title = "Oops, an error happened!", text = tostring(err)})
     in_error = false
-  end)
+    return nil
+  end
+  awesome.connect_signal("debug::error", _2_)
 end
--- }}}
-
--- {{{ Variable definitions
--- Themes define colours, icons, font and wallpapers.
-beautiful.init(require("fllowm.theme").dark)
-
--- This is used later as the default terminal and editor to run.
+beautiful.init((gears.filesystem.get_themes_dir() .. "default/theme.lua"))
 terminal = "xterm"
-editor = os.getenv("EDITOR") or "nano"
-editor_cmd = terminal .. " -e " .. editor
-
--- Default modkey.
--- Usually, Mod4 is the key with a logo between Control and Alt.
--- If you do not like this or do not have such a key,
--- I suggest you to remap Mod4 to another key using xmodmap or other tools.
--- However, you can use another modifier like Mod1, but it may interact with others.
+editor = (os.getenv("EDITOR") or "nano")
+editor_cmd = (terminal .. " -e " .. editor)
 modkey = "Mod4"
-
--- Table of layouts to cover with awful.layout.inc, order matters.
-awful.layout.layouts = {
-  awful.layout.suit.floating,
-  awful.layout.suit.tile,
-  awful.layout.suit.tile.left,
-  awful.layout.suit.tile.bottom,
-  awful.layout.suit.tile.top,
-  awful.layout.suit.fair,
-  awful.layout.suit.fair.horizontal,
-  awful.layout.suit.spiral,
-  awful.layout.suit.spiral.dwindle,
-  awful.layout.suit.max,
-  awful.layout.suit.max.fullscreen,
-  awful.layout.suit.magnifier,
-  awful.layout.suit.corner.nw,
-  -- awful.layout.suit.corner.ne,
-  -- awful.layout.suit.corner.sw,
-  -- awful.layout.suit.corner.se,
-}
--- }}}
-
--- {{{ Menu
--- Create a launcher widget and a main menu
-myawesomemenu = {
-  {
-    "hotkeys",
-    function()
-      hotkeys_popup.show_help(nil, awful.screen.focused())
-    end,
-  },
-  { "manual", terminal .. " -e man awesome" },
-  { "edit config", editor_cmd .. " " .. awesome.conffile },
-  { "restart", awesome.restart },
-  {
-    "quit",
-    function()
-      awesome.quit()
-    end,
-  },
-}
-
-mymainmenu = awful.menu({
-  items = {
-    { "awesome", myawesomemenu, beautiful.awesome_icon },
-    { "open terminal", terminal },
-  },
-})
-
-mylauncher = awful.widget.launcher({ image = beautiful.awesome_icon, menu = mymainmenu })
-
--- Menubar configuration
-menubar.utils.terminal = terminal -- Set the terminal for applications that require it
--- }}}
-
--- Keyboard map indicator and switcher
+awful.layout.layouts = {awful.layout.suit.floating, awful.layout.suit.tile, awful.layout.suit.tile.left, awful.layout.suit.tile.bottom, awful.layout.suit.tile.top, awful.layout.suit.fair, awful.layout.suit.fair.horizontal, awful.layout.suit.spiral, awful.layout.suit.spiral.dwindle, awful.layout.suit.max, awful.layout.suit.max.fullscreen, awful.layout.suit.magnifier, awful.layout.suit.corner.nw}
+local function _4_()
+  return hotkeys_popup.show_help(nil, awful.screen.focused())
+end
+local function _5_()
+  return awesome.quit()
+end
+myawesomemenu = {{"hotkeys", _4_}, {"manual", (terminal .. " -e man awesome")}, {"edit config", (editor_cmd .. " " .. awesome.conffile)}, {"restart", awesome.restart}, {"quit", _5_}}
+mymainmenu = awful.menu({items = {{"awesome", myawesomemenu, beautiful.awesome_icon}, {"open terminal", terminal}}})
+mylauncher = awful.widget.launcher({image = beautiful.awesome_icon, menu = mymainmenu})
+menubar.utils.terminal = terminal
 mykeyboardlayout = awful.widget.keyboardlayout()
-
--- {{{ fllowm — natural-language WM control via Ollama
--- See README.md for full documentation and Ollama setup instructions.
--- Setup is called before the wibar so fl.textbox can be embedded below.
 local fllowm = require("fllowm")
-local fl = fllowm.setup({
-  -- Keybinding to activate the fllowm prompt.
-  -- Format: { modifier, key }  (default: { "Mod4", "F1" })
-  keybinding = { "Mod4", ";" },
-
-  ollama = {
-    -- Ollama server address (default: "127.0.0.1")
-    host = "127.0.0.1",
-    -- Ollama server port (default: 11434)
-    port = 11434,
-    -- Model to use — must be pulled in Ollama first (default: "qwen2.5:3b")
-    model = "qwen2.5:3b",
-    -- Seconds before an Ollama request times out (default: 30)
-    timeout = 30,
-    -- Number of past messages to include in each request (default: 20)
-    history_limit = 20,
-  },
-
-  -- widget.type = "simple" (default): prompt textbox embeddable in wibar;
-  --                                    AI responses arrive as naughty notifications.
-  -- widget.type = "full":             floating wibox chat panel.
-  widget = {
-    type = "simple",
-  },
-
-  -- Path to a custom AwesomeWM API spec file; nil uses the bundled spec.
-  spec_path = nil,
-})
--- }}}
-
--- {{{ Wibar
--- Create a textclock widget
+local fl = fllowm.setup({keybinding = {"Mod4", "F1"}, ollama = {host = "127.0.0.1", port = 11434, model = "qwen2.5:3b", timeout = 30, history_limit = 20}, widget = {type = "simple"}, spec_path = nil})
 mytextclock = wibox.widget.textclock()
-
--- Create a wibox for each screen and add it
-local taglist_buttons = gears.table.join(
-  awful.button({}, 1, function(t)
-    t:view_only()
-  end),
-  awful.button({ modkey }, 1, function(t)
-    if client.focus then
-      client.focus:move_to_tag(t)
-    end
-  end),
-  awful.button({}, 3, awful.tag.viewtoggle),
-  awful.button({ modkey }, 3, function(t)
-    if client.focus then
-      client.focus:toggle_tag(t)
-    end
-  end),
-  awful.button({}, 4, function(t)
-    awful.tag.viewnext(t.screen)
-  end),
-  awful.button({}, 5, function(t)
-    awful.tag.viewprev(t.screen)
-  end)
-)
-
-local tasklist_buttons = gears.table.join(
-  awful.button({}, 1, function(c)
-    if c == client.focus then
-      c.minimized = true
-    else
-      c:emit_signal("request::activate", "tasklist", { raise = true })
-    end
-  end),
-  awful.button({}, 3, function()
-    awful.menu.client_list({ theme = { width = 250 } })
-  end),
-  awful.button({}, 4, function()
-    awful.client.focus.byidx(1)
-  end),
-  awful.button({}, 5, function()
-    awful.client.focus.byidx(-1)
-  end)
-)
-
-local function set_wallpaper(s)
-  -- Wallpaper
-  if beautiful.wallpaper then
-    local wallpaper = beautiful.wallpaper
-    -- If wallpaper is a function, call it with the screen
-    if type(wallpaper) == "function" then
-      wallpaper = wallpaper(s)
-    end
-    gears.wallpaper.maximized(wallpaper, s, true)
+local taglist_buttons
+local function _6_(t)
+  return t:view_only()
+end
+local function _7_(t)
+  if client.focus then
+    return client.focus:move_to_tag(t)
+  else
+    return nil
   end
 end
-
--- Re-set wallpaper when a screen's geometry changes (e.g. different resolution)
-screen.connect_signal("property::geometry", set_wallpaper)
-
-awful.screen.connect_for_each_screen(function(s)
-  -- Wallpaper
-  set_wallpaper(s)
-
-  -- Each screen has its own tag table.
-  awful.tag({ "1", "2", "3", "4", "5", "6", "7", "8", "9" }, s, awful.layout.layouts[1])
-
-  -- Create a promptbox for each screen
-  s.mypromptbox = awful.widget.prompt()
-  -- Create an imagebox widget which will contain an icon indicating which layout we're using.
-  -- We need one layoutbox per screen.
-  s.mylayoutbox = awful.widget.layoutbox(s)
-  s.mylayoutbox:buttons(gears.table.join(
-    awful.button({}, 1, function()
-      awful.layout.inc(1)
-    end),
-    awful.button({}, 3, function()
-      awful.layout.inc(-1)
-    end),
-    awful.button({}, 4, function()
-      awful.layout.inc(1)
-    end),
-    awful.button({}, 5, function()
-      awful.layout.inc(-1)
-    end)
-  ))
-  -- Create a taglist widget
-  s.mytaglist = awful.widget.taglist({
-    screen = s,
-    filter = awful.widget.taglist.filter.all,
-    buttons = taglist_buttons,
-  })
-
-  -- Create a tasklist widget
-  s.mytasklist = awful.widget.tasklist({
-    screen = s,
-    filter = awful.widget.tasklist.filter.currenttags,
-    buttons = tasklist_buttons,
-  })
-
-  -- Create the wibox
-  s.mywibox = awful.wibar({ position = "top", screen = s })
-
-  -- Add widgets to the wibox
-  s.mywibox:setup({
-    layout = wibox.layout.align.horizontal,
-    { -- Left widgets
-      layout = wibox.layout.fixed.horizontal,
-      mylauncher,
-      s.mytaglist,
-      s.mypromptbox,
-      fl and fl.textbox or nil, -- fllowm prompt (nil-safe for config errors)
-    },
-    s.mytasklist, -- Middle widget
-    { -- Right widgets
-      layout = wibox.layout.fixed.horizontal,
-      mykeyboardlayout,
-      wibox.widget.systray(),
-      mytextclock,
-      s.mylayoutbox,
-    },
-  })
-end)
--- }}}
-
--- {{{ Mouse bindings
-root.buttons(gears.table.join(
-  awful.button({}, 3, function()
-    mymainmenu:toggle()
-  end),
-  awful.button({}, 4, awful.tag.viewnext),
-  awful.button({}, 5, awful.tag.viewprev)
-))
--- }}}
-
--- {{{ Key bindings
-globalkeys = gears.table.join(
-  awful.key({ modkey }, "s", hotkeys_popup.show_help, { description = "show help", group = "awesome" }),
-  awful.key({ modkey }, "Left", awful.tag.viewprev, { description = "view previous", group = "tag" }),
-  awful.key({ modkey }, "Right", awful.tag.viewnext, { description = "view next", group = "tag" }),
-  awful.key({ modkey }, "Escape", awful.tag.history.restore, { description = "go back", group = "tag" }),
-
-  awful.key({ modkey }, "j", function()
-    awful.client.focus.byidx(1)
-  end, { description = "focus next by index", group = "client" }),
-  awful.key({ modkey }, "k", function()
-    awful.client.focus.byidx(-1)
-  end, { description = "focus previous by index", group = "client" }),
-  awful.key({ modkey }, "w", function()
-    mymainmenu:show()
-  end, { description = "show main menu", group = "awesome" }),
-
-  -- Layout manipulation
-  awful.key({ modkey, "Shift" }, "j", function()
-    awful.client.swap.byidx(1)
-  end, { description = "swap with next client by index", group = "client" }),
-  awful.key({ modkey, "Shift" }, "k", function()
-    awful.client.swap.byidx(-1)
-  end, { description = "swap with previous client by index", group = "client" }),
-  awful.key({ modkey, "Control" }, "j", function()
-    awful.screen.focus_relative(1)
-  end, { description = "focus the next screen", group = "screen" }),
-  awful.key({ modkey, "Control" }, "k", function()
-    awful.screen.focus_relative(-1)
-  end, { description = "focus the previous screen", group = "screen" }),
-  awful.key({ modkey }, "u", awful.client.urgent.jumpto, { description = "jump to urgent client", group = "client" }),
-  awful.key({ modkey }, "Tab", function()
-    awful.client.focus.history.previous()
-    if client.focus then
-      client.focus:raise()
-    end
-  end, { description = "go back", group = "client" }),
-
-  -- Standard program
-  awful.key({ modkey }, "Return", function()
-    awful.spawn(terminal)
-  end, { description = "open a terminal", group = "launcher" }),
-  awful.key({ modkey, "Control" }, "r", awesome.restart, { description = "reload awesome", group = "awesome" }),
-  awful.key({ modkey, "Shift" }, "q", awesome.quit, { description = "quit awesome", group = "awesome" }),
-
-  awful.key({ modkey }, "l", function()
-    awful.tag.incmwfact(0.05)
-  end, { description = "increase master width factor", group = "layout" }),
-  awful.key({ modkey }, "h", function()
-    awful.tag.incmwfact(-0.05)
-  end, { description = "decrease master width factor", group = "layout" }),
-  awful.key({ modkey, "Shift" }, "h", function()
-    awful.tag.incnmaster(1, nil, true)
-  end, { description = "increase the number of master clients", group = "layout" }),
-  awful.key({ modkey, "Shift" }, "l", function()
-    awful.tag.incnmaster(-1, nil, true)
-  end, { description = "decrease the number of master clients", group = "layout" }),
-  awful.key({ modkey, "Control" }, "h", function()
-    awful.tag.incncol(1, nil, true)
-  end, { description = "increase the number of columns", group = "layout" }),
-  awful.key({ modkey, "Control" }, "l", function()
-    awful.tag.incncol(-1, nil, true)
-  end, { description = "decrease the number of columns", group = "layout" }),
-  awful.key({ modkey }, "space", function()
-    awful.layout.inc(1)
-  end, { description = "select next", group = "layout" }),
-  awful.key({ modkey, "Shift" }, "space", function()
-    awful.layout.inc(-1)
-  end, { description = "select previous", group = "layout" }),
-
-  awful.key({ modkey, "Control" }, "n", function()
-    local c = awful.client.restore()
-    -- Focus restored client
-    if c then
-      c:emit_signal("request::activate", "key.unminimize", { raise = true })
-    end
-  end, { description = "restore minimized", group = "client" }),
-
-  -- Prompt
-  awful.key({ modkey }, "r", function()
-    awful.screen.focused().mypromptbox:run()
-  end, { description = "run prompt", group = "launcher" }),
-
-  awful.key({ modkey }, "x", function()
-    awful.prompt.run({
-      prompt = "Run Lua code: ",
-      textbox = awful.screen.focused().mypromptbox.widget,
-      exe_callback = awful.util.eval,
-      history_path = awful.util.get_cache_dir() .. "/history_eval",
-    })
-  end, { description = "lua execute prompt", group = "awesome" }),
-  -- Menubar
-  awful.key({ modkey }, "p", function()
-    menubar.show()
-  end, { description = "show the menubar", group = "launcher" })
-)
-
-clientkeys = gears.table.join(
-  awful.key({ modkey }, "f", function(c)
-    c.fullscreen = not c.fullscreen
-    c:raise()
-  end, { description = "toggle fullscreen", group = "client" }),
-  awful.key({ modkey, "Shift" }, "c", function(c)
-    c:kill()
-  end, { description = "close", group = "client" }),
-  awful.key(
-    { modkey, "Control" },
-    "space",
-    awful.client.floating.toggle,
-    { description = "toggle floating", group = "client" }
-  ),
-  awful.key({ modkey, "Control" }, "Return", function(c)
-    c:swap(awful.client.getmaster())
-  end, { description = "move to master", group = "client" }),
-  awful.key({ modkey }, "o", function(c)
-    c:move_to_screen()
-  end, { description = "move to screen", group = "client" }),
-  awful.key({ modkey }, "t", function(c)
-    c.ontop = not c.ontop
-  end, { description = "toggle keep on top", group = "client" }),
-  awful.key({ modkey }, "n", function(c)
-    -- The client currently has the input focus, so it cannot be
-    -- minimized, since minimized clients can't have the focus.
+local function _9_(t)
+  if client.focus then
+    return client.focus:toggle_tag(t)
+  else
+    return nil
+  end
+end
+local function _11_(t)
+  return awful.tag.viewnext(t.screen)
+end
+local function _12_(t)
+  return awful.tag.viewprev(t.screen)
+end
+taglist_buttons = gears.table.join(awful.button({}, 1, _6_), awful.button({modkey}, 1, _7_), awful.button({}, 3, awful.tag.viewtoggle), awful.button({modkey}, 3, _9_), awful.button({}, 4, _11_), awful.button({}, 5, _12_))
+local tasklist_buttons
+local function _13_(c)
+  if (c == client.focus) then
     c.minimized = true
-  end, { description = "minimize", group = "client" }),
-  awful.key({ modkey }, "m", function(c)
-    c.maximized = not c.maximized
-    c:raise()
-  end, { description = "(un)maximize", group = "client" }),
-  awful.key({ modkey, "Control" }, "m", function(c)
-    c.maximized_vertical = not c.maximized_vertical
-    c:raise()
-  end, { description = "(un)maximize vertically", group = "client" }),
-  awful.key({ modkey, "Shift" }, "m", function(c)
-    c.maximized_horizontal = not c.maximized_horizontal
-    c:raise()
-  end, { description = "(un)maximize horizontally", group = "client" })
-)
-
--- Bind all key numbers to tags.
--- Be careful: we use keycodes to make it work on any keyboard layout.
--- This should map on the top row of your keyboard, usually 1 to 9.
-for i = 1, 9 do
-  globalkeys = gears.table.join(
-    globalkeys,
-    -- View tag only.
-    awful.key({ modkey }, "#" .. i + 9, function()
-      local screen = awful.screen.focused()
-      local tag = screen.tags[i]
-      if tag then
-        tag:view_only()
-      end
-    end, { description = "view tag #" .. i, group = "tag" }),
-    -- Toggle tag display.
-    awful.key({ modkey, "Control" }, "#" .. i + 9, function()
-      local screen = awful.screen.focused()
-      local tag = screen.tags[i]
-      if tag then
-        awful.tag.viewtoggle(tag)
-      end
-    end, { description = "toggle tag #" .. i, group = "tag" }),
-    -- Move client to tag.
-    awful.key({ modkey, "Shift" }, "#" .. i + 9, function()
-      if client.focus then
-        local tag = client.focus.screen.tags[i]
-        if tag then
-          client.focus:move_to_tag(tag)
-        end
-      end
-    end, { description = "move focused client to tag #" .. i, group = "tag" }),
-    -- Toggle tag on focused client.
-    awful.key({ modkey, "Control", "Shift" }, "#" .. i + 9, function()
-      if client.focus then
-        local tag = client.focus.screen.tags[i]
-        if tag then
-          client.focus:toggle_tag(tag)
-        end
-      end
-    end, { description = "toggle focused client on tag #" .. i, group = "tag" })
-  )
-end
-
-clientbuttons = gears.table.join(
-  awful.button({}, 1, function(c)
-    c:emit_signal("request::activate", "mouse_click", { raise = true })
-  end),
-  awful.button({ modkey }, 1, function(c)
-    c:emit_signal("request::activate", "mouse_click", { raise = true })
-    awful.mouse.client.move(c)
-  end),
-  awful.button({ modkey }, 3, function(c)
-    c:emit_signal("request::activate", "mouse_click", { raise = true })
-    awful.mouse.client.resize(c)
-  end)
-)
-
--- Set keys
-root.keys(gears.table.join(root.keys(), globalkeys))
-
--- }}}
-
--- {{{ Rules
--- Rules to apply to new clients (through the "manage" signal).
-awful.rules.rules = {
-  -- All clients will match this rule.
-  {
-    rule = {},
-    properties = {
-      border_width = beautiful.border_width,
-      border_color = beautiful.border_normal,
-      focus = awful.client.focus.filter,
-      raise = true,
-      keys = clientkeys,
-      buttons = clientbuttons,
-      screen = awful.screen.preferred,
-      placement = awful.placement.no_overlap + awful.placement.no_offscreen,
-    },
-  },
-
-  -- Floating clients.
-  {
-    rule_any = {
-      instance = {
-        "DTA", -- Firefox addon DownThemAll.
-        "copyq", -- Includes session name in class.
-        "pinentry",
-      },
-      class = {
-        "Arandr",
-        "Blueman-manager",
-        "Gpick",
-        "Kruler",
-        "MessageWin", -- kalarm.
-        "Sxiv",
-        "Tor Browser", -- Needs a fixed window size to avoid fingerprinting by screen size.
-        "Wpa_gui",
-        "veromix",
-        "xtightvncviewer",
-      },
-
-      -- Note that the name property shown in xprop might be set slightly after creation of the client
-      -- and the name shown there might not match defined rules here.
-      name = {
-        "Event Tester", -- xev.
-      },
-      role = {
-        "AlarmWindow", -- Thunderbird's calendar.
-        "ConfigManager", -- Thunderbird's about:config.
-        "pop-up", -- e.g. Google Chrome's (detached) Developer Tools.
-      },
-    },
-    properties = { floating = true },
-  },
-
-  -- Add titlebars to normal clients and dialogs
-  { rule_any = { type = { "normal", "dialog" } }, properties = { titlebars_enabled = true } },
-
-  -- Set Firefox to always map on the tag named "2" on screen 1.
-  -- { rule = { class = "Firefox" },
-  --   properties = { screen = 1, tag = "2" } },
-}
--- }}}
-
--- {{{ Signals
--- Signal function to execute when a new client appears.
-client.connect_signal("manage", function(c)
-  -- Set the windows at the slave,
-  -- i.e. put it at the end of others instead of setting it master.
-  -- if not awesome.startup then awful.client.setslave(c) end
-
-  if awesome.startup and not c.size_hints.user_position and not c.size_hints.program_position then
-    -- Prevent clients from being unreachable after screen count changes.
-    awful.placement.no_offscreen(c)
+    return nil
+  else
+    return c:emit_signal("request::activate", "tasklist", {raise = true})
   end
-end)
-
--- Add a titlebar if titlebars_enabled is set to true in the rules.
-client.connect_signal("request::titlebars", function(c)
-  -- buttons for the titlebar
-  local buttons = gears.table.join(
-    awful.button({}, 1, function()
-      c:emit_signal("request::activate", "titlebar", { raise = true })
-      awful.mouse.client.move(c)
-    end),
-    awful.button({}, 3, function()
-      c:emit_signal("request::activate", "titlebar", { raise = true })
-      awful.mouse.client.resize(c)
-    end)
-  )
-
-  awful.titlebar(c):setup({
-    { -- Left
-      awful.titlebar.widget.iconwidget(c),
-      buttons = buttons,
-      layout = wibox.layout.fixed.horizontal,
-    },
-    { -- Middle
-      { -- Title
-        align = "center",
-        widget = awful.titlebar.widget.titlewidget(c),
-      },
-      buttons = buttons,
-      layout = wibox.layout.flex.horizontal,
-    },
-    { -- Right
-      awful.titlebar.widget.floatingbutton(c),
-      awful.titlebar.widget.maximizedbutton(c),
-      awful.titlebar.widget.stickybutton(c),
-      awful.titlebar.widget.ontopbutton(c),
-      awful.titlebar.widget.closebutton(c),
-      layout = wibox.layout.fixed.horizontal(),
-    },
-    layout = wibox.layout.align.horizontal,
-  })
-end)
-
--- Enable sloppy focus, so that focus follows mouse.
-client.connect_signal("mouse::enter", function(c)
-  c:emit_signal("request::activate", "mouse_enter", { raise = false })
-end)
-
-client.connect_signal("focus", function(c)
+end
+local function _15_()
+  return awful.menu.client_list({theme = {width = 250}})
+end
+local function _16_()
+  return awful.client.focus.byidx(1)
+end
+local function _17_()
+  return awful.client.focus.byidx(-1)
+end
+tasklist_buttons = gears.table.join(awful.button({}, 1, _13_), awful.button({}, 3, _15_), awful.button({}, 4, _16_), awful.button({}, 5, _17_))
+local function set_wallpaper(s)
+  if beautiful.wallpaper then
+    local wallpaper
+    if (type(beautiful.wallpaper) == "function") then
+      wallpaper = beautiful.wallpaper(s)
+    else
+      wallpaper = beautiful.wallpaper
+    end
+    return gears.wallpaper.maximized(wallpaper, s, true)
+  else
+    return nil
+  end
+end
+screen.connect_signal("property::geometry", set_wallpaper)
+local function _20_(s)
+  set_wallpaper(s)
+  awful.tag({"1", "2", "3", "4", "5", "6", "7", "8", "9"}, s, awful.layout.layouts[1])
+  s.mypromptbox = awful.widget.prompt()
+  s.mylayoutbox = awful.widget.layoutbox(s)
+  local function _21_()
+    return awful.layout.inc(1)
+  end
+  local function _22_()
+    return awful.layout.inc(-1)
+  end
+  local function _23_()
+    return awful.layout.inc(1)
+  end
+  local function _24_()
+    return awful.layout.inc(-1)
+  end
+  s.mylayoutbox:buttons(gears.table.join(awful.button({}, 1, _21_), awful.button({}, 3, _22_), awful.button({}, 4, _23_), awful.button({}, 5, _24_)))
+  s.mytaglist = awful.widget.taglist({screen = s, filter = awful.widget.taglist.filter.all, buttons = taglist_buttons})
+  s.mytasklist = awful.widget.tasklist({screen = s, filter = awful.widget.tasklist.filter.currenttags, buttons = tasklist_buttons})
+  s.mywibox = awful.wibar({position = "top", screen = s})
+  return s.mywibox:setup({{mylauncher, s.mytaglist, s.mypromptbox, (fl and fl.textbox), layout = wibox.layout.fixed.horizontal}, s.mytasklist, {mykeyboardlayout, wibox.widget.systray(), mytextclock, s.mylayoutbox, layout = wibox.layout.fixed.horizontal}, layout = wibox.layout.align.horizontal})
+end
+awful.screen.connect_for_each_screen(_20_)
+local function _25_()
+  return mymainmenu:toggle()
+end
+root.buttons(gears.table.join(awful.button({}, 3, _25_), awful.button({}, 4, awful.tag.viewnext), awful.button({}, 5, awful.tag.viewprev)))
+local function _26_()
+  return awful.client.focus.byidx(1)
+end
+local function _27_()
+  return awful.client.focus.byidx(-1)
+end
+local function _28_()
+  return mymainmenu:show()
+end
+local function _29_()
+  return awful.client.swap.byidx(1)
+end
+local function _30_()
+  return awful.client.swap.byidx(-1)
+end
+local function _31_()
+  return awful.screen.focus_relative(1)
+end
+local function _32_()
+  return awful.screen.focus_relative(-1)
+end
+local function _33_()
+  awful.client.focus.history.previous()
+  if client.focus then
+    return client.focus:raise()
+  else
+    return nil
+  end
+end
+local function _35_()
+  return awful.spawn(terminal)
+end
+local function _36_()
+  return awful.tag.incmwfact(0.05)
+end
+local function _37_()
+  return awful.tag.incmwfact(-0.05)
+end
+local function _38_()
+  return awful.tag.incnmaster(1, nil, true)
+end
+local function _39_()
+  return awful.tag.incnmaster(-1, nil, true)
+end
+local function _40_()
+  return awful.tag.incncol(1, nil, true)
+end
+local function _41_()
+  return awful.tag.incncol(-1, nil, true)
+end
+local function _42_()
+  return awful.layout.inc(1)
+end
+local function _43_()
+  return awful.layout.inc(-1)
+end
+local function _44_()
+  local c = awful.client.restore()
+  if c then
+    return c:emit_signal("request::activate", "key.unminimize", {raise = true})
+  else
+    return nil
+  end
+end
+local function _46_()
+  return awful.screen.focused().mypromptbox:run()
+end
+local function _47_()
+  return awful.prompt.run({prompt = "Run Lua code: ", textbox = awful.screen.focused().mypromptbox.widget, exe_callback = awful.util.eval, history_path = (awful.util.get_cache_dir() .. "/history_eval")})
+end
+local function _48_()
+  return menubar.show()
+end
+globalkeys = gears.table.join(awful.key({modkey}, "s", hotkeys_popup.show_help, {description = "show help", group = "awesome"}), awful.key({modkey}, "Left", awful.tag.viewprev, {description = "view previous", group = "tag"}), awful.key({modkey}, "Right", awful.tag.viewnext, {description = "view next", group = "tag"}), awful.key({modkey}, "Escape", awful.tag.history.restore, {description = "go back", group = "tag"}), awful.key({modkey}, "j", _26_, {description = "focus next by index", group = "client"}), awful.key({modkey}, "k", _27_, {description = "focus previous by index", group = "client"}), awful.key({modkey}, "w", _28_, {description = "show main menu", group = "awesome"}), awful.key({modkey, "Shift"}, "j", _29_, {description = "swap with next client by index", group = "client"}), awful.key({modkey, "Shift"}, "k", _30_, {description = "swap with previous client by index", group = "client"}), awful.key({modkey, "Control"}, "j", _31_, {description = "focus the next screen", group = "screen"}), awful.key({modkey, "Control"}, "k", _32_, {description = "focus the previous screen", group = "screen"}), awful.key({modkey}, "u", awful.client.urgent.jumpto, {description = "jump to urgent client", group = "client"}), awful.key({modkey}, "Tab", _33_, {description = "go back", group = "client"}), awful.key({modkey}, "Return", _35_, {description = "open a terminal", group = "launcher"}), awful.key({modkey, "Control"}, "r", awesome.restart, {description = "reload awesome", group = "awesome"}), awful.key({modkey, "Shift"}, "q", awesome.quit, {description = "quit awesome", group = "awesome"}), awful.key({modkey}, "l", _36_, {description = "increase master width factor", group = "layout"}), awful.key({modkey}, "h", _37_, {description = "decrease master width factor", group = "layout"}), awful.key({modkey, "Shift"}, "h", _38_, {description = "increase the number of master clients", group = "layout"}), awful.key({modkey, "Shift"}, "l", _39_, {description = "decrease the number of master clients", group = "layout"}), awful.key({modkey, "Control"}, "h", _40_, {description = "increase the number of columns", group = "layout"}), awful.key({modkey, "Control"}, "l", _41_, {description = "decrease the number of columns", group = "layout"}), awful.key({modkey}, "space", _42_, {description = "select next", group = "layout"}), awful.key({modkey, "Shift"}, "space", _43_, {description = "select previous", group = "layout"}), awful.key({modkey, "Control"}, "n", _44_, {description = "restore minimized", group = "client"}), awful.key({modkey}, "r", _46_, {description = "run prompt", group = "launcher"}), awful.key({modkey}, "x", _47_, {description = "lua execute prompt", group = "awesome"}), awful.key({modkey}, "p", _48_, {description = "show the menubar", group = "launcher"}))
+local function _49_(c)
+  c.fullscreen = not c.fullscreen
+  return c:raise()
+end
+local function _50_(c)
+  return c:kill()
+end
+local function _51_(c)
+  return c:swap(awful.client.getmaster())
+end
+local function _52_(c)
+  return c:move_to_screen()
+end
+local function _53_(c)
+  c.ontop = not c.ontop
+  return nil
+end
+local function _54_(c)
+  c.minimized = true
+  return nil
+end
+local function _55_(c)
+  c.maximized = not c.maximized
+  return c:raise()
+end
+local function _56_(c)
+  c.maximized_vertical = not c.maximized_vertical
+  return c:raise()
+end
+local function _57_(c)
+  c.maximized_horizontal = not c.maximized_horizontal
+  return c:raise()
+end
+clientkeys = gears.table.join(awful.key({modkey}, "f", _49_, {description = "toggle fullscreen", group = "client"}), awful.key({modkey, "Shift"}, "c", _50_, {description = "close", group = "client"}), awful.key({modkey, "Control"}, "space", awful.client.floating.toggle, {description = "toggle floating", group = "client"}), awful.key({modkey, "Control"}, "Return", _51_, {description = "move to master", group = "client"}), awful.key({modkey}, "o", _52_, {description = "move to screen", group = "client"}), awful.key({modkey}, "t", _53_, {description = "toggle keep on top", group = "client"}), awful.key({modkey}, "n", _54_, {description = "minimize", group = "client"}), awful.key({modkey}, "m", _55_, {description = "(un)maximize", group = "client"}), awful.key({modkey, "Control"}, "m", _56_, {description = "(un)maximize vertically", group = "client"}), awful.key({modkey, "Shift"}, "m", _57_, {description = "(un)maximize horizontally", group = "client"}))
+for i = 1, 9 do
+  local function _58_()
+    local screen = awful.screen.focused()
+    local tag = screen.tags[i]
+    if tag then
+      return tag:view_only()
+    else
+      return nil
+    end
+  end
+  local function _60_()
+    local screen = awful.screen.focused()
+    local tag = screen.tags[i]
+    if tag then
+      return awful.tag.viewtoggle(tag)
+    else
+      return nil
+    end
+  end
+  local function _62_()
+    if client.focus then
+      local tag = client.focus.screen.tags[i]
+      if tag then
+        return client.focus:move_to_tag(tag)
+      else
+        return nil
+      end
+    else
+      return nil
+    end
+  end
+  local function _65_()
+    if client.focus then
+      local tag = client.focus.screen.tags[i]
+      if tag then
+        return client.focus:toggle_tag(tag)
+      else
+        return nil
+      end
+    else
+      return nil
+    end
+  end
+  globalkeys = gears.table.join(globalkeys, awful.key({modkey}, ("#" .. (i + 9)), _58_, {description = ("view tag #" .. i), group = "tag"}), awful.key({modkey, "Control"}, ("#" .. (i + 9)), _60_, {description = ("toggle tag #" .. i), group = "tag"}), awful.key({modkey, "Shift"}, ("#" .. (i + 9)), _62_, {description = ("move focused client to tag #" .. i), group = "tag"}), awful.key({modkey, "Control", "Shift"}, ("#" .. (i + 9)), _65_, {description = ("toggle focused client on tag #" .. i), group = "tag"}))
+end
+local function _68_(c)
+  return c:emit_signal("request::activate", "mouse_click", {raise = true})
+end
+local function _69_(c)
+  c:emit_signal("request::activate", "mouse_click", {raise = true})
+  return awful.mouse.client.move(c)
+end
+local function _70_(c)
+  c:emit_signal("request::activate", "mouse_click", {raise = true})
+  return awful.mouse.client.resize(c)
+end
+clientbuttons = gears.table.join(awful.button({}, 1, _68_), awful.button({modkey}, 1, _69_), awful.button({modkey}, 3, _70_))
+root.keys(globalkeys)
+awful.rules.rules = {{rule = {}, properties = {border_width = beautiful.border_width, border_color = beautiful.border_normal, focus = awful.client.focus.filter, raise = true, keys = clientkeys, buttons = clientbuttons, screen = awful.screen.preferred, placement = (awful.placement.no_overlap + awful.placement.no_offscreen)}}, {rule_any = {instance = {"DTA", "copyq", "pinentry"}, class = {"Arandr", "Blueman-manager", "Gpick", "Kruler", "MessageWin", "Sxiv", "Tor Browser", "Wpa_gui", "veromix", "xtightvncviewer"}, name = {"Event Tester"}, role = {"AlarmWindow", "ConfigManager", "pop-up"}}, properties = {floating = true}}, {rule_any = {type = {"normal", "dialog"}}, properties = {titlebars_enabled = true}}}
+local function _71_(c)
+  if (awesome.startup and not c.size_hints.user_position and not c.size_hints.program_position) then
+    return awful.placement.no_offscreen(c)
+  else
+    return nil
+  end
+end
+client.connect_signal("manage", _71_)
+local function _73_(c)
+  local buttons
+  local function _74_()
+    c:emit_signal("request::activate", "titlebar", {raise = true})
+    return awful.mouse.client.move(c)
+  end
+  local function _75_()
+    c:emit_signal("request::activate", "titlebar", {raise = true})
+    return awful.mouse.client.resize(c)
+  end
+  buttons = gears.table.join(awful.button({}, 1, _74_), awful.button({}, 3, _75_))
+  return awful.titlebar(c):setup({{awful.titlebar.widget.iconwidget(c), layout = wibox.layout.fixed.horizontal, buttons = buttons}, {{align = "center", widget = awful.titlebar.widget.titlewidget(c)}, layout = wibox.layout.flex.horizontal, buttons = buttons}, {awful.titlebar.widget.floatingbutton(c), awful.titlebar.widget.maximizedbutton(c), awful.titlebar.widget.stickybutton(c), awful.titlebar.widget.ontopbutton(c), awful.titlebar.widget.closebutton(c), layout = wibox.layout.fixed.horizontal()}, layout = wibox.layout.align.horizontal})
+end
+client.connect_signal("request::titlebars", _73_)
+local function _76_(c)
+  return c:emit_signal("request::activate", "mouse_enter", {raise = false})
+end
+client.connect_signal("mouse::enter", _76_)
+local function _77_(c)
   c.border_color = beautiful.border_focus
-end)
-client.connect_signal("unfocus", function(c)
+  return nil
+end
+client.connect_signal("focus", _77_)
+local function _78_(c)
   c.border_color = beautiful.border_normal
-end)
--- }}}
+  return nil
+end
+return client.connect_signal("unfocus", _78_)

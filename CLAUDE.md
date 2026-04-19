@@ -12,14 +12,53 @@ Always check which version of lua is using the current awesome environment when 
 
 | File | Responsibility |
 |---|---|
-| `fllowm/config.lua` | Defaults, `merge(user_cfg)`, `validate(cfg)` |
-| `fllowm/history.lua` | Persistent JSON chat log: `load`, `save`, `append`, `trim`, `archive` |
-| `fllowm/spec.lua` | Embedded AwesomeWM API mini-spec string (generated from `spec/awesome-api.md`) |
-| `fllowm/context.lua` | `snapshot_state()`, `build_system_prompt()`, `build_messages()` |
-| `fllowm/ollama.lua` | `build_request()`, `parse_response()`, `send()` via `awful.spawn.easy_async` |
+| `src/fllowm/` | Fennel source files (`.fnl`) — the source of truth for all compiled modules |
 | `fllowm/actions.lua` | Registry of 12 predefined actions; `find(name)`, `descriptions()` |
-| `fllowm/widget.lua` | wibox chat UI: `create(cfg)` returns instance with `show/hide/toggle/add_message/...` |
+| `fllowm/config.lua` | Defaults, `merge(user_cfg)`, `validate(cfg)` |
+| `fllowm/context.lua` | `snapshot_state()`, `build_system_prompt()`, `build_messages()` |
+| `fllowm/history.lua` | Persistent JSON chat log: `load`, `save`, `append`, `trim`, `archive` |
 | `fllowm/init.lua` | `setup(cfg)` entry point — wires all modules, registers keybinding |
+| `fllowm/macros.lua` | Compiled shared macros: `push!`, `with-file` |
+| `fllowm/ollama.lua` | `build_request()`, `parse_response()`, `send()` via `awful.spawn.easy_async` |
+| `fllowm/prompt_widget.lua` | `awful.prompt`-based wibox textbox |
+| `fllowm/spec.lua` | Embedded AwesomeWM API mini-spec string (generated from `spec/awesome-api.md`) |
+| `fllowm/theme.lua` | Nahui OS design system: dark/light palettes |
+| `fllowm/widget.lua` | Full floating wibox chat panel: `show/hide/toggle/add_message/...` |
+
+## Fennel Source
+
+Fennel (`.fnl`) files are the source of truth and live in `src/fllowm/`. The compiled Lua output in `fllowm/` is checked into git. End users never need Fennel installed. All 11 modules (`actions`, `config`, `context`, `history`, `init`, `macros`, `ollama`, `prompt_widget`, `theme`, `widget`, plus `spec` auto-generated) are written in Fennel.
+
+- Edit `.fnl` files in `src/fllowm/`, not the compiled `fllowm/*.lua` directly.
+- `fllowm/spec.lua` is the only `fllowm/*.lua` with no `.fnl` counterpart — it is auto-generated via `make gen-spec`.
+- Compiled Lua output will look structurally different from hand-written Lua (Fennel emits `do...end` wrappers and `_0_` temporaries). This is expected — do not reformat it.
+- Set `FENNEL=/path/to/fennel` if the binary is not on your PATH.
+
+## Makefile Macro Path
+
+The `compile-fennel` and `check-compiled` targets now pass `--add-macro-path src/?.fnl` so that `import-macros` resolves correctly during compilation.
+
+## Macros
+
+Shared macros live in `src/fllowm/macros.fnl`. Import them at the top of any `.fnl` file that needs them:
+
+```fennel
+(import-macros {: push!} :fllowm.macros)
+(import-macros {: push! : with-file} :fllowm.macros)
+```
+
+Current macros:
+
+| Macro | Expands from | Use when |
+|---|---|---|
+| `(push! t val)` | `(tset t (+ (# t) 1) val)` | Appending to a sequential table (`t` must be a variable, not an expression) |
+| `(with-file [f err path mode] on-fail & body)` | `(let [(f err) (io.open ...)] ...)` | Opening a file with nil-guard and automatic close |
+
+When adding new code:
+- Use `push!` instead of the raw `tset` append idiom.
+- Use `with-file` instead of inline `io.open` guard blocks.
+- Prefer `icollect`/`fcollect`/`collect` over manual collector loops when there are no pre-initialized elements or mixed side effects.
+- If a new pattern appears 3+ times across files, add a macro to `macros.fnl` rather than repeating it.
 
 ## Common Make Targets
 
@@ -33,6 +72,8 @@ Always check which version of lua is using the current awesome environment when 
 | `make demo-xephyr` | Run demo in Xephyr window on `:1` |
 | `make demo-xpra` | Run demo under xpra on `:2` |
 | `make demo-stop` | Kill Xephyr/xpra demo processes |
+| `make compile-fennel` | Compile all `src/fllowm/*.fnl` → `fllowm/*.lua` |
+| `make check-compiled` | CI drift guard: fail if compiled output doesn't match `.fnl` sources |
 
 Run a single test file directly:
 

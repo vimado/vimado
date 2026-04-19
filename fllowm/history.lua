@@ -1,89 +1,104 @@
--- fllowm/history.lua
 local json = require("dkjson")
-
 local M = {}
-
--- Load messages from path. Returns {} on missing or malformed file.
-function M.load(path)
-  local f = io.open(path, "r")
-  if not f then return {} end
-  local raw = f:read("*a")
-  f:close()
-  if not raw or raw == "" then return {} end
-  local data, _, err = json.decode(raw)
-  if err or type(data) ~= "table" then return {} end
-  return data
+M.load = function(path)
+  local f, _ = io.open(path, "r")
+  if not f then
+    return {}
+  else
+    local _1_
+    do
+      local raw = f:read("*a")
+      if (not raw or (raw == "")) then
+        _1_ = {}
+      else
+        local data, _0, err = json.decode(raw)
+        if (err or (type(data) ~= "table")) then
+          _1_ = {}
+        else
+          _1_ = data
+        end
+      end
+    end
+    f:close()
+    return _1_
+  end
 end
-
--- Save messages to path atomically (write to tmp, rename).
-function M.save(path, msgs)
-  local tmp = path .. ".tmp"
+M.save = function(path, msgs)
+  local tmp = (path .. ".tmp")
   local f, err = io.open(tmp, "w")
   if not f then
-    return nil, "history: cannot write to " .. tmp .. ": " .. tostring(err)
+    return nil, ("history: cannot write to " .. tmp .. ": " .. tostring(err))
+  else
+    f:write(json.encode(msgs))
+    f:close()
+    local ok = os.rename(tmp, path)
+    if ok then
+      return true
+    else
+      os.remove(tmp)
+      return nil, ("history: rename failed for " .. path)
+    end
   end
-  f:write(json.encode(msgs))
-  f:close()
-  local ok = os.rename(tmp, path)
-  if not ok then
-    os.remove(tmp)
-    return nil, "history: rename failed for " .. path
-  end
-  return true
 end
-
--- Append one message to the history file.
-function M.append(path, msg)
+M.append = function(path, msg)
   local msgs = M.load(path)
-  msgs[#msgs + 1] = msg
+  msgs[(#msgs + 1)] = msg
   return M.save(path, msgs)
 end
-
--- Return the last `limit` messages from the list.
-function M.trim(msgs, limit)
-  if #msgs <= limit then return msgs end
-  local result = {}
-  local start = #msgs - limit + 1
-  for i = start, #msgs do result[#result + 1] = msgs[i] end
-  return result
+M.trim = function(msgs, limit)
+  if (#msgs <= limit) then
+    return msgs
+  else
+    local start = ((#msgs - limit) + 1)
+    local tbl_26_ = {}
+    local i_27_ = 0
+    for i = start, #msgs do
+      local val_28_ = msgs[i]
+      if (nil ~= val_28_) then
+        i_27_ = (i_27_ + 1)
+        tbl_26_[i_27_] = val_28_
+      else
+      end
+    end
+    return tbl_26_
+  end
 end
-
--- Archive: rename history file to history-TIMESTAMP.json, start fresh.
--- Falls back to copy+delete if os.rename fails (different filesystems).
-function M.archive(path)
-  local dir  = path:match("^(.*)/[^/]+$") or "."
-  local ts   = os.time()
-  local dest = dir .. "/history-" .. ts .. ".json"
+M.archive = function(path)
+  local dir = (path:match("^(.*)/[^/]+$") or ".")
+  local ts = os.time()
+  local dest = (dir .. "/history-" .. ts .. ".json")
   local ok = os.rename(path, dest)
   if not ok then
-    -- Cross-filesystem fallback: copy then delete
     local src = io.open(path, "r")
     if src then
       local content = src:read("*a")
       src:close()
-      local dst = io.open(dest, "w")
-      if dst then dst:write(content); dst:close() end
+      do
+        local dst = io.open(dest, "w")
+        if dst then
+          dst:write(content)
+          dst:close()
+        else
+        end
+      end
       os.remove(path)
+    else
     end
+  else
   end
-  -- Create new empty history file for fresh session
-  M.save(path, {})
+  return M.save(path, {})
 end
-
--- Resolve default history path using gears (only called inside AwesomeWM).
-function M.default_path()
+M.default_path = function()
   local gears = require("gears")
-  return gears.filesystem.get_xdg_data_home() .. "/fllowm/history.json"
+  return (gears.filesystem.get_xdg_data_home() .. "/fllowm/history.json")
 end
-
--- Ensure history directory exists (called at widget init inside AwesomeWM).
-function M.ensure_dir(path)
+M.ensure_dir = function(path)
   local dir = path:match("^(.*)/[^/]+$")
   if dir then
-    -- gears.filesystem.make_directories creates all intermediate directories
     local gears = require("gears")
-    gears.filesystem.make_directories(dir)
+    return gears.filesystem.make_directories(dir)
+  else
+    return nil
   end
 end
-
 return M
