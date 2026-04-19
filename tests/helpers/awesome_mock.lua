@@ -140,11 +140,26 @@ wibox = {
 }
 
 -- Fake awesome global
-awesome = {
-  restart = function() end,
-  quit    = function() end,
-  version = "v4.3",
-}
+do
+  local _signals = {}
+  awesome = {
+    restart = function() end,
+    quit    = function() end,
+    version = "v4.3",
+    connect_signal = function(name, fn)
+      if not _signals[name] then _signals[name] = {} end
+      table.insert(_signals[name], fn)
+    end,
+    emit_signal = function(name, ...)
+      if _signals[name] then
+        for _, fn in ipairs(_signals[name]) do fn(...) end
+      end
+    end,
+    _reset_signals = function()
+      _signals = {}
+    end,
+  }
+end
 
 -- Make awful.spawn callable while preserving easy_async
 awful.spawn = setmetatable(

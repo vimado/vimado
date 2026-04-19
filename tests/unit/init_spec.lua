@@ -118,3 +118,81 @@ describe("on_error notification", function()
     assert.equals(0, #notified)
   end)
 end)
+
+describe("keybinding registration", function()
+  it("defers to startup signal so root.keys(globalkeys) does not overwrite it", function()
+    _G.naughty = { notify = function() end }
+
+    -- Simulate globalkeys already registered when startup signal fires
+    local current_root_keys = {"existing_global_key"}
+    local root_setter_calls = {}
+    _G.root = {
+      keys = function(k)
+        if k ~= nil then
+          table.insert(root_setter_calls, k)
+          current_root_keys = k
+        end
+        return current_root_keys
+      end
+    }
+
+    local join_first_arg = nil
+    local orig_join = gears.table.join
+    gears.table.join = function(a, b)
+      join_first_arg = a
+      return {a, b}
+    end
+
+    local awful_key_mods, awful_key_key = nil, nil
+    local orig_awful_key = awful.key
+    awful.key = function(mods, key, fn, opts)
+      awful_key_mods = mods
+      awful_key_key  = key
+      return {"mock_fllowm_key"}
+    end
+
+    local fake_chat = {
+      _visible = false, _messages = {},
+      set_loading = function() end,
+      add_message = function() end,
+      toggle      = function(self) self._visible = not self._visible end,
+      _start_prompt = function() end,
+      _on_input_cb  = function() end,
+      _on_clear_cb  = function() end,
+    }
+
+    local widget = require("fllowm.widget")
+    local orig_create = widget.create
+    widget.create = function() return fake_chat end
+
+    awesome._reset_signals()
+    package.loaded["fllowm.init"] = nil
+    require("fllowm.init").setup({keybinding = {"Mod4", "F1"}, widget = {type = "full"}})
+
+    -- Before startup: keybinding must NOT be registered yet
+    assert.equals(0, #root_setter_calls,
+      "root.keys setter called before startup signal — keybinding would be lost when rc.lua calls root.keys(globalkeys)")
+
+    -- Simulate rc.lua completing: root.keys(globalkeys) is the last thing that runs
+    -- The startup signal fires after that, so current_root_keys still has globalkeys
+    awesome.emit_signal("startup")
+
+    assert.equals(1, #root_setter_calls,
+      "keybinding should be registered exactly once after startup signal")
+
+    -- gears.table.join received the existing globalkeys as first arg
+    assert.is_not_nil(join_first_arg)
+    assert.equals("existing_global_key", join_first_arg[1],
+      "existing root keys must be passed to table.join so they are preserved")
+
+    -- awful.key built with correct binding config
+    assert.is_not_nil(awful_key_mods)
+    assert.equals("Mod4", awful_key_mods[1])
+    assert.equals("F1", awful_key_key)
+
+    -- Restore
+    gears.table.join = orig_join
+    awful.key        = orig_awful_key
+    widget.create    = orig_create
+  end)
+end)

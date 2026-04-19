@@ -54,10 +54,14 @@
 
         (let [mod (. cfg.keybinding 1)
               key (. cfg.keybinding 2)]
-          (root.keys (gears.table.join (root.keys)
-            (awful.key [mod] key
-              (fn [] (: chat :toggle))
-              {:description "Toggle fllowm chat" :group :fllowm}))))
+          ;; Defer until after rc.lua completes so root.keys(globalkeys) doesn't
+          ;; overwrite our keybinding (startup signal fires after config is loaded).
+          (awesome.connect_signal :startup
+            (fn []
+              (root.keys (gears.table.join (root.keys)
+                (awful.key [mod] key
+                  (fn [] (: chat :toggle))
+                  {:description "Toggle fllowm chat" :group :fllowm}))))))
 
         (set M._chat chat)
         chat))))
