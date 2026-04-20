@@ -24,7 +24,7 @@ In your `rc.lua`, before the wibar setup:
 ```lua
 local fllowm = require("fllowm")
 local fl = fllowm.setup({
-  keybinding = { modkey, "F1" },
+  keybinding = { modkey, "g" },
   ollama     = { model = "qwen2.5:3b" },
 })
 ```
@@ -50,7 +50,7 @@ All fields are optional — shown with their defaults:
 
 ```lua
 fllowm.setup({
-  keybinding = { "Mod4", "F1" },        -- keybinding to focus the prompt
+  keybinding = { "Mod4", "g" },          -- keybinding to focus the prompt
   ollama = {
     host          = "127.0.0.1",
     port          = 11434,

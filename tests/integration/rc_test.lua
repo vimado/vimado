@@ -19,7 +19,7 @@ end)
 -- Load fllowm pointing at mock Ollama on port 19999
 local fllowm = require("fllowm")
 fllowm.setup({
-  keybinding = { "Mod4", "F1" },
+  keybinding = { "Mod4", "g" },
   widget     = { type = "full" },
   ollama = {
     host  = "127.0.0.1",

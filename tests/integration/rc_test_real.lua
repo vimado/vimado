@@ -19,7 +19,7 @@ end)
 -- Load fllowm pointing at real Ollama on port 11434
 local fllowm = require("fllowm")
 fllowm.setup({
-  keybinding = { "Mod4", "F1" },
+  keybinding = { "Mod4", "g" },
   ollama = {
     host    = "127.0.0.1",
     port    = 11434,

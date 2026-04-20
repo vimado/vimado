@@ -2,7 +2,7 @@
 # tests/integration/run_prompt.sh
 # Integration tests for the simple prompt widget (widget.type = "simple").
 # Verifies: fllowm loads, _chat is a prompt_widget instance, and the
-# registered keybinding (Super+F1) activates the prompt.
+# registered keybinding (Super+g) activates the prompt.
 set -e
 
 # Re-exec under a D-Bus session if not already in one.
@@ -73,9 +73,9 @@ awesome-client '
   && echo "TEST PASS: prompt inactive before keypress" \
   || { echo "TEST FAIL: prompt was already active before keypress"; exit 1; }
 
-# ── TEST 4: Super+F1 keypress activates the prompt ───────────────────────────
-# Simulate the Mod4+F1 keybinding at the root window so AwesomeWM handles it.
-xdotool key --clearmodifiers super+F1
+# ── TEST 4: Super+g keypress activates the prompt ───────────────────────────
+# Simulate the Mod4+g keybinding at the root window so AwesomeWM handles it.
+xdotool key --clearmodifiers super+g
 sleep 0.5   # allow awful.prompt.run to start and set _prompting = true
 
 awesome-client '
@@ -86,8 +86,8 @@ awesome-client '
     return "FAIL: not prompting after keypress"
   end
 ' | grep -q "PASS" \
-  && echo "TEST PASS: Super+F1 keypress activates the prompt widget" \
-  || { echo "TEST FAIL: Super+F1 did not activate the prompt widget"; exit 1; }
+  && echo "TEST PASS: Super+g keypress activates the prompt widget" \
+  || { echo "TEST FAIL: Super+g did not activate the prompt widget"; exit 1; }
 
 # ── TEST 5: type a message and submit — prompt restarts immediately ───────────
 # The prompt is still active from TEST 4. Type and submit a message.

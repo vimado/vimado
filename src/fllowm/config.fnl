@@ -7,7 +7,7 @@
                :model "qwen2.5:3b"
                :timeout 30
                :history_limit 20}
-      :keybinding ["Mod4" "F1"]
+      :keybinding ["Mod4" "g"]
       :widget {:type "simple"
                :width 600
                :height 400}

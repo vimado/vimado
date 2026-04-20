@@ -76,7 +76,7 @@ demo-xephyr demo-xpra: export LUA_PATH := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$
 
 demo-xephyr:
 	@echo "Starting AwesomeWM in Xephyr on $(XEPHYR_DISP) ($(DEMO_SIZE))"
-	@echo "Press Mod4+F1 inside the window to open fllowm."
+	@echo "Press Mod4+g inside the window to open fllowm."
 	@Xephyr $(XEPHYR_DISP) -screen $(DEMO_SIZE) -resizeable & \
 	  XPID=$$!; \
 	  sleep 0.5; \
@@ -86,7 +86,7 @@ demo-xephyr:
 demo-xpra:
 	@echo "Starting AwesomeWM under xpra on $(XPRA_DISP)"
 	@echo "Ctrl-C detaches without stopping the session."
-	@echo "Press Mod4+F1 inside the window to open fllowm."
+	@echo "Press Mod4+g inside the window to open fllowm."
 	xpra start-desktop $(XPRA_DISP) \
 	  --start="awesome --config $(DEMO_CONF)" \
 	  --exit-with-children=yes

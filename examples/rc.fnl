@@ -85,7 +85,7 @@
 ;; {{{ fllowm — natural-language WM control via Ollama
 (local fllowm (require :fllowm))
 (local fl (fllowm.setup
-  {:keybinding [:Mod4 :F1]
+  {:keybinding [:Mod4 :g]
    :ollama {:host "127.0.0.1"
             :port 11434
             :model "qwen2.5:3b"
