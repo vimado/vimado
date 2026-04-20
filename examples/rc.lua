@@ -26,7 +26,8 @@ do
   end
   awesome.connect_signal("debug::error", _2_)
 end
-beautiful.init((gears.filesystem.get_themes_dir() .. "default/theme.lua"))
+local fllowm_theme = require("fllowm.theme")
+beautiful.init(fllowm_theme.dark)
 terminal = "xterm"
 editor = (os.getenv("EDITOR") or "nano")
 editor_cmd = (terminal .. " -e " .. editor)

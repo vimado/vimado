@@ -38,7 +38,8 @@
 ;; }}}
 
 ;; {{{ Variable definitions
-(beautiful.init (.. (gears.filesystem.get_themes_dir) "default/theme.lua"))
+(local fllowm-theme (require :fllowm.theme))
+(beautiful.init fllowm-theme.dark)
 
 (global terminal "xterm")
 (global editor (or (os.getenv :EDITOR) :nano))

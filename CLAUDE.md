@@ -29,7 +29,7 @@ Always check which version of lua is using the current awesome environment when 
 
 Fennel (`.fnl`) files are the source of truth and live in `src/fllowm/`. The compiled Lua output in `fllowm/` is checked into git. End users never need Fennel installed. All 11 modules (`actions`, `config`, `context`, `history`, `init`, `macros`, `ollama`, `prompt_widget`, `theme`, `widget`, plus `spec` auto-generated) are written in Fennel.
 
-- Edit `.fnl` files in `src/fllowm/`, not the compiled `fllowm/*.lua` directly.
+- **Never edit `.lua` files directly.** Always edit the `.fnl` source and recompile. This applies to `src/fllowm/*.fnl`, `examples/rc.fnl`, and any other `.fnl` file in the repo. The compiled `.lua` output is regenerated via `make compile-fennel`.
 - `fllowm/spec.lua` is the only `fllowm/*.lua` with no `.fnl` counterpart — it is auto-generated via `make gen-spec`.
 - Compiled Lua output will look structurally different from hand-written Lua (Fennel emits `do...end` wrappers and `_0_` temporaries). This is expected — do not reformat it.
 - Set `FENNEL=/path/to/fennel` if the binary is not on your PATH.
