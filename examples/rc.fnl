@@ -87,9 +87,9 @@
 (local fllowm (require :fllowm))
 (local fl (fllowm.setup
   {:keybinding [:Mod4 :g]
-   :ollama {:host "127.0.0.1"
-            :port 11434
-            :model "qwen2.5:3b"
+   :ollama {:host (or (os.getenv "OLLAMA_HOST") "127.0.0.1")
+            :port (tonumber (or (os.getenv "OLLAMA_PORT") "11434"))
+            :model (or (os.getenv "OLLAMA_MODEL") "qwen2.5:3b")
             :timeout 30
             :history_limit 20}
    :widget {:type :simple

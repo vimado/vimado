@@ -2,6 +2,10 @@ LUA         = /usr/bin/lua5.3
 LUA_VERSION = 5.3
 
 FENNEL         ?= fennel
+
+OLLAMA_HOST  ?= 127.0.0.1
+OLLAMA_PORT  ?= 11434
+OLLAMA_MODEL ?= qwen2.5:3b
 FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
 FENNEL_MACRO_PATH = src/?.fnl
 
@@ -72,7 +76,10 @@ install: compile-fennel gen-spec
 clean:
 	rm -f fllowm/spec.lua
 
-demo-xephyr demo-xpra: export LUA_PATH := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(shell $(LUA) -e 'print(package.path)')
+demo-xephyr demo-xpra: export LUA_PATH    := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(shell $(LUA) -e 'print(package.path)')
+demo-xephyr demo-xpra: export OLLAMA_HOST  := $(OLLAMA_HOST)
+demo-xephyr demo-xpra: export OLLAMA_PORT  := $(OLLAMA_PORT)
+demo-xephyr demo-xpra: export OLLAMA_MODEL := $(OLLAMA_MODEL)
 
 demo-xephyr:
 	@echo "Starting AwesomeWM in Xephyr on $(XEPHYR_DISP) ($(DEMO_SIZE))"
