@@ -4,7 +4,8 @@
 (local gears (require :gears))
 (local naughty (require :naughty))
 
-(fn get-naughty [] naughty)
+(fn get-naughty []
+  (or _G.naughty (require :naughty)))
 
 (local M {})
 

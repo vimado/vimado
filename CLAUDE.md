@@ -72,8 +72,27 @@ When adding new code:
 | `make demo-xephyr` | Run demo in Xephyr window on `:1` |
 | `make demo-xpra` | Run demo under xpra on `:2000` |
 | `make demo-stop` | Kill Xephyr/xpra demo processes |
+| `make dev` | Compile Fennel then launch `demo-xpra` with log at `./awesome-dev.log`; override with `OLLAMA_HOST`, `OLLAMA_PORT`, `OLLAMA_MODEL` |
+| `make watch` | Watch `src/fllowm/` for `.fnl` changes, recompile and hot-reload via `awesome-client` |
 | `make compile-fennel` | Compile all `src/fllowm/*.fnl` → `fllowm/*.lua` |
 | `make check-compiled` | CI drift guard: fail if compiled output doesn't match `.fnl` sources |
+| `make test-fennel-ls` | Run Fennel LSP server tests (requires `lua5.4`) |
+
+Ollama connection vars (default values shown) apply to `demo-xephyr`, `demo-xpra`, and `dev`. Override defaults by editing `.make.env` in the repo root:
+
+```bash
+# .make.env
+OLLAMA_HOST=ollama.local
+OLLAMA_PORT=11435
+OLLAMA_MODEL=qwen36
+LLM_API=openai
+```
+
+Or override inline:
+
+```bash
+OLLAMA_HOST=127.0.0.1 OLLAMA_PORT=11434 OLLAMA_MODEL=qwen2.5:3b make dev
+```
 
 Run a single test file directly:
 
@@ -106,3 +125,12 @@ Located in `tests/integration/`. Require Xvfb and `awesome-client`. Uses `tests/
 ## lua_modules/
 
 The `lua_modules/` directory contains LuaRocks-installed dependencies (dkjson for both Lua 5.3 and 5.4). It is not in `.gitignore` but should generally not be edited directly.
+
+## Fennel Language Server
+
+The repo includes a minimal LSP server (`fennel-ls.fnl`) for in-editor Fennel compilation diagnostics. It reads JSON-RPC over stdin/stdout and provides compile-time error diagnostics via `textDocument/publishDiagnostics`.
+
+- **`fennel-ls.fnl`** — Standalone LSP server that compiles Fennel strings and reports errors as diagnostics
+- **`opencode.json`** — Configures the `fennel-ls` LSP in opencode, using `fennel` with the correct Lua 5.5 package path for AwesomeWM
+
+The LSP server requires `dkjson` (already bundled with this project) and the `fennel` module. It syncs diagnostics on file open and change, and shuts down cleanly on `:shutdown`/`:exit` requests.

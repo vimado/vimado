@@ -3,7 +3,7 @@ local awful = require("awful")
 local gears = require("gears")
 local naughty = require("naughty")
 local function get_naughty()
-  return naughty
+  return (_G.naughty or require("naughty"))
 end
 local M = {}
 M.create = function(cfg)

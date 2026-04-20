@@ -89,9 +89,10 @@
   {:keybinding [:Mod4 :g]
    :ollama {:host (or (os.getenv "OLLAMA_HOST") "127.0.0.1")
             :port (tonumber (or (os.getenv "OLLAMA_PORT") "11434"))
-            :model (or (os.getenv "OLLAMA_MODEL") "qwen2.5:3b")
-            :timeout 30
-            :history_limit 20}
+:model (or (os.getenv "OLLAMA_MODEL") "qwen2.5:3b")
+             :api (or (os.getenv "LLM_API") "ollama")
+             :timeout 30
+             :history_limit 20}
    :widget {:type :simple
             ;; :prompt "ask> "      -- custom prompt string
             ;; :type :full          -- floating wibox chat panel

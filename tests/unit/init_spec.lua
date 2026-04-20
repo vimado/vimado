@@ -196,3 +196,97 @@ describe("keybinding registration", function()
     widget.create    = orig_create
   end)
 end)
+
+describe("_on_input_cb loading guard", function()
+  local function make_fake_chat()
+    return {
+      _visible    = false,
+      _loading    = false,
+      _messages   = {},
+      set_loading = function(self, v) self._loading = v end,
+      add_message = function(self, role, text)
+        self._messages[#self._messages+1] = { role=role, text=text }
+      end,
+      show          = function(self) self._visible = true end,
+      hide          = function(self) self._visible = false end,
+      toggle        = function(self)
+        if self._visible then self:hide() else self:show() end
+      end,
+      _start_prompt = function() end,
+      _on_input_cb  = function() end,
+      _on_clear_cb  = function() end,
+    }
+  end
+
+  local function setup_init(fake_chat)
+    _G.naughty = { notify = function() end }
+    _G.root    = { keys  = function() return {} end }
+
+    local ollama = require("fllowm.ollama")
+    local orig_send = ollama.send
+    local send_calls = {}
+    ollama.send = function(c, msgs, on_response, on_error)
+      send_calls[#send_calls+1] = { on_response = on_response, on_error = on_error }
+    end
+
+    local widget = require("fllowm.widget")
+    local orig_create = widget.create
+    widget.create = function() return fake_chat end
+
+    package.loaded["fllowm.init"] = nil
+    require("fllowm.init").setup({ widget = { type = "full" } })
+
+    return ollama, send_calls, orig_send, widget, orig_create
+  end
+
+  it("does NOT call ollama.send and adds one error message when _loading=true", function()
+    local chat = make_fake_chat()
+    local ollama, send_calls, orig_send, widget, orig_create = setup_init(chat)
+
+    chat._loading = true
+    chat._on_input_cb("hello")
+
+    assert.equals(0, #send_calls, "ollama.send must not be called while loading")
+    assert.equals(1, #chat._messages)
+    assert.equals("error", chat._messages[1].role)
+    assert.truthy(chat._messages[1].text:find("still thinking"),
+      "error text must contain 'still thinking'")
+
+    ollama.send   = orig_send
+    widget.create = orig_create
+  end)
+
+  it("adds two error messages when called twice while _loading=true", function()
+    local chat = make_fake_chat()
+    local ollama, send_calls, orig_send, widget, orig_create = setup_init(chat)
+
+    chat._loading = true
+    chat._on_input_cb("first")
+    chat._on_input_cb("second")
+
+    assert.equals(0, #send_calls)
+    assert.equals(2, #chat._messages,
+      "each rejected input produces its own error message")
+
+    ollama.send   = orig_send
+    widget.create = orig_create
+  end)
+
+  it("calls ollama.send normally after set_loading(false)", function()
+    local chat = make_fake_chat()
+    local ollama, send_calls, orig_send, widget, orig_create = setup_init(chat)
+
+    chat._loading = true
+    chat._on_input_cb("blocked")   -- rejected
+    chat:set_loading(false)
+    chat._on_input_cb("allowed")   -- should go through
+
+    assert.equals(1, #send_calls, "ollama.send called once after loading cleared")
+    -- messages: [1]=error from blocked call, [2]=user from allowed call
+    assert.equals("user", chat._messages[2].role,
+      "a :user message must appear for the allowed input")
+
+    ollama.send   = orig_send
+    widget.create = orig_create
+  end)
+end)

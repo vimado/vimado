@@ -30,6 +30,9 @@
 
         (set chat._on_input_cb
              (fn [input]
+               (when chat._loading
+                 (: chat :add_message :error "still thinking...")
+                 (lua "return"))
                (: chat :add_message :user input)
                (let [msgs (context.build_messages cfg (actions.descriptions) hist input)]
                  (push! hist {:role :user :content input :ts (os.time)})
@@ -61,10 +64,18 @@
               (root.keys (gears.table.join (root.keys)
                 (awful.key [mod] key
                   (fn [] (: chat :toggle))
-                  {:description "Toggle fllowm chat" :group :fllowm}))))))
+{:description "Toggle fllowm chat" :group :fllowm}))))))
 
-        (set M._chat chat)
-        chat))))
+(ollama.list_models cfg
+                     (fn [models-text]
+                       (: chat :add_message :assistant (.. "fllowm — Available models:\n" models-text))
+                       (naughty.notify {:title "fllowm" :text (.. "fllowm — Available models:\n" models-text) :timeout 5}))
+                     (fn [err]
+                       (: chat :add_message :assistant err)
+                       (naughty.notify {:title "fllowm" :text err :timeout 5})))
+
+          (set M._chat chat)
+          chat))))
 
 (fn M._dispatch [chat cfg hist hist-path envelope]
   (if (or (= envelope.type :answer) (= envelope.type :question))
@@ -110,7 +121,8 @@
             (let [(fn-val load-err)
                   (if (= _VERSION "Lua 5.1")
                       (loadstring code)
-                      (load code "fllowm_lua" "t" _ENV))]
+                      (let [exec-env {"awful" (require "awful") "gears" (require "gears") "client" _G.client "beautiful" _G.beautiful "awesome" _G.awesome "tag" _G.tag "screen" _G.screen "mouse" _G.mouse "spawn" awful.spawn "_G" _G}]
+                        (load code "fllowm_lua" "t" exec-env)))]
               (if (not fn-val)
                   (: chat :add_message :error
                      (.. "Lua syntax error: " (tostring load-err)))

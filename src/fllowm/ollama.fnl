@@ -3,8 +3,9 @@
 (local M {})
 
 (fn M.build_request [cfg messages]
-  (let [url (string.format "http://%s:%d/api/chat"
-                           cfg.ollama.host cfg.ollama.port)
+  (let [api (or cfg.ollama.api "ollama")
+        endpoint (if (= api "openai") "/v1/chat/completions" "/api/chat")
+        url (string.format "http://%s:%d%s" cfg.ollama.host cfg.ollama.port endpoint)
         body (json.encode {:model cfg.ollama.model
                            :stream false
                            :messages messages})]
@@ -15,43 +16,91 @@
      "-d" body
      url]))
 
-(fn M.parse_response [raw host port model]
-  (if (or (not raw) (= raw ""))
-      (values nil (.. "ollama [host:" host ":" port " model:" model "] empty response"))
-      (let [(wrapper _ err) (json.decode raw)]
-        (if (or err (not= (type wrapper) :table))
-            (values nil (.. "ollama [host:" host ":" port " model:" model "] malformed JSON response: " (tostring err)))
-            (if (or (not wrapper.message)
-                    (not= (type wrapper.message.content) :string))
-                (values nil (.. "ollama [host:" host ":" port " model:" model "] API error: "
-                                (tostring (or wrapper.error "missing message.content"))))
-                (let [raw-content wrapper.message.content
-                      stripped (or (: raw-content :match
-                                      "^%s*```[^\n]*\n(.-)```%s*$")
-                                   raw-content)
-                      content (: stripped :match "^%s*(.-)%s*$")
-                      (envelope _ inner-err) (json.decode content)]
-                  (if (or inner-err (not= (type envelope) :table))
-                      (values nil (.. "ollama [host:" host ":" port " model:" model "] LLM response content is not valid JSON: "
-                                      (: content :sub 1 200)))
-(if (not envelope.type)
-                           (values nil (.. "ollama [host:" host ":" port " model:" model "] envelope missing 'type' field"))
-                           (values envelope nil)))))))))
+(fn M.parse_response [raw host port model api]
+  (let [api (or api "ollama")]
+    (if (or (not raw) (= raw ""))
+        (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] empty response"))
+        (let [(wrapper _ err) (json.decode raw)]
+          (if (or err (not= (type wrapper) :table))
+              (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] malformed JSON response: " (tostring err)))
+              (let [c1 (and wrapper.choices (. wrapper.choices 1))
+                    content (if (= api "openai")
+                                (and c1 c1.message c1.message.content)
+                                (and wrapper.message wrapper.message.content))
+                    api-err (if (= api "openai")
+                                (and wrapper.error
+                                     (or wrapper.error.message (tostring wrapper.error)))
+                                wrapper.error)]
+                (if (not= (type content) :string)
+                    (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] API error: "
+                                    (tostring (or api-err "missing content"))))
+                    (let [stripped (or (: content :match "^%s*```[^\n]*\n(.-)```%s*$") content)
+                          trimmed (: stripped :match "^%s*(.-)%s*$")
+                          (envelope _ inner-err) (json.decode trimmed)]
+                      (if (or inner-err (not= (type envelope) :table))
+                          (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] LLM response content is not valid JSON: "
+                                          (: trimmed :sub 1 200)))
+                          (if (not envelope.type)
+                              (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] envelope missing 'type' field"))
+                              (values envelope nil)))))))))))
 
 (fn M.send [cfg messages on_response on_error]
   (let [awful (require :awful)
         cmd (M.build_request cfg messages)
         host cfg.ollama.host
         port cfg.ollama.port
-        model cfg.ollama.model]
+        model cfg.ollama.model
+        api (or cfg.ollama.api "ollama")]
     (awful.spawn.easy_async cmd
       (fn [stdout stderr _ code]
         (if (not= code 0)
             (on_error (string.format "ollama [host:" host ":" port " model:" model "] curl failed (exit %d): %s"
                                      code (or stderr "")))
-            (let [(envelope err) (M.parse_response stdout host port model)]
+            (let [(envelope err) (M.parse_response stdout host port model api)]
               (if err
                   (on_error err)
                   (on_response envelope))))))))
+
+(fn M.ping [cfg on-success on-fail]
+  (local awful (require :awful))
+  (let [host cfg.ollama.host
+        port cfg.ollama.port
+        api (or cfg.ollama.api "ollama")
+        endpoint (if (= api "openai") "/v1/models" "/api/tags")
+        url (string.format "http://%s:%d%s" host port endpoint)]
+    (awful.spawn.easy_async
+      ["curl" "--silent" "--max-time" (tostring cfg.ollama.timeout) url]
+      (fn [stdout stderr _ code]
+        (if (not= code 0)
+            (on-fail (.. "Ollama unreachable at " host ":" (tostring port)))
+            (on-success (.. "Ollama connected at " host ":" (tostring port) " — " (or stdout "no models"))))))))
+
+(fn M.list_models [cfg on-success on-fail]
+  (local awful (require :awful))
+  (let [host cfg.ollama.host
+        port cfg.ollama.port
+        api (or cfg.ollama.api "ollama")
+        endpoint (if (= api "openai") "/v1/models" "/api/tags")
+        url (string.format "http://%s:%d%s" host port endpoint)]
+    (awful.spawn.easy_async
+      ["curl" "--silent" "--max-time" (tostring cfg.ollama.timeout) url]
+      (fn [stdout stderr _ code]
+        (if (not= code 0)
+            (on-fail (.. "Ollama unreachable at " host ":" (tostring port)))
+            (let [(models _ err) (json.decode stdout)]
+              (if err
+                  (on-fail (.. "Ollama [host:" host ":" port "] malformed response: " (tostring err)))
+                  (let [names (if (= api "openai")
+                                  (and models.data
+                                       (table.concat
+                                         (icollect [_ m (ipairs models.data)]
+                                           (string.format "  - %s" m.id))
+                                         "\n"))
+                                  (and models.models
+                                       (table.concat
+                                         (icollect [_ m (ipairs models.models)]
+                                           (string.format "  - %s" m.name))
+                                         "\n")))]
+                    (on-success (or names "No models available"))))))))))
 
 M

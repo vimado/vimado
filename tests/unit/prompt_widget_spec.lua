@@ -223,4 +223,144 @@ describe("prompt_widget", function()
         "_prompting must be false after Escape — prompt was genuinely cancelled")
     end)
   end)
+
+  describe("idempotency and double-call guards", function()
+    local saved_prompt_run
+
+    before_each(function()
+      saved_prompt_run = awful.prompt.run
+      _G.naughty = {
+        notify  = function() return {} end,
+        destroy = function() end,
+      }
+      package.loaded["fllowm.prompt_widget"] = nil
+    end)
+
+    after_each(function()
+      awful.prompt.run = saved_prompt_run
+      package.loaded["fllowm.prompt_widget"] = nil
+    end)
+
+    it("show() while already prompting does not call awful.prompt.run a second time", function()
+      local call_count = 0
+      awful.prompt.run = function() call_count = call_count + 1 end
+
+      local inst = require("fllowm.prompt_widget").create(
+        make_cfg())
+
+      inst:show()   -- _prompting becomes true, call_count = 1
+      inst:show()   -- guard: _prompting=true, must not call again
+
+      assert.equals(1, call_count,
+        "awful.prompt.run must not be called a second time while prompting")
+    end)
+
+    it("show() while confirming does not call awful.prompt.run", function()
+      local call_count = 0
+      awful.prompt.run = function() call_count = call_count + 1 end
+
+      local inst = require("fllowm.prompt_widget").create(
+        make_cfg())
+
+      -- Put widget into confirming state directly
+      inst._confirming = true
+      inst:show()
+
+      assert.equals(0, call_count,
+        "awful.prompt.run must not be called when confirming")
+    end)
+
+    it("prompt_confirm called twice: old notif destroyed, new callbacks active, _confirming=true", function()
+      local destroyed = {}
+      local notif_counter = 0
+      _G.naughty = {
+        notify  = function() notif_counter = notif_counter + 1; return notif_counter end,
+        destroy = function(n) destroyed[#destroyed+1] = n end,
+      }
+      -- reload after custom naughty so the module picks up the new mock
+      package.loaded["fllowm.prompt_widget"] = nil
+
+      local prompt_calls = {}
+      awful.prompt.run = function(args)
+        prompt_calls[#prompt_calls+1] = { exe = args.exe_callback, done = args.done_callback }
+      end
+
+      local inst = require("fllowm.prompt_widget").create(
+        make_cfg())
+
+      local yes1, yes2 = 0, 0
+      inst:prompt_confirm("First?",  function() yes1 = yes1 + 1 end, function() end)
+      inst:prompt_confirm("Second?", function() yes2 = yes2 + 1 end, function() end)
+
+      -- First notif (value=1) must have been destroyed when second prompt_confirm ran
+      local first_notif_destroyed = false
+      for _, v in ipairs(destroyed) do if v == 1 then first_notif_destroyed = true end end
+      assert.is_true(first_notif_destroyed,
+        "first notification must be destroyed when prompt_confirm is called a second time")
+
+      assert.is_true(inst._confirming, "_confirming must be true after second call")
+
+      -- The active callbacks belong to the second call
+      prompt_calls[#prompt_calls].exe("y")
+      assert.equals(1, yes2, "second on_yes must fire")
+      assert.equals(0, yes1, "first on_yes must NOT fire")
+    end)
+
+    it("confirm done_callback without exe_callback (Escape) calls on_no and sets _confirming=false", function()
+      local captured = {}
+      awful.prompt.run = function(args)
+        captured.exe  = args.exe_callback
+        captured.done = args.done_callback
+      end
+
+      local inst = require("fllowm.prompt_widget").create(
+        make_cfg())
+
+      local no_count = 0
+      inst:prompt_confirm("Do it?", function() end, function() no_count = no_count + 1 end)
+
+      -- Simulate Escape: done fires, exe never called
+      captured.done()
+
+      assert.equals(1, no_count, "on_no must fire on Escape")
+      assert.is_false(inst._confirming, "_confirming must be false after Escape")
+    end)
+
+    it("set_loading(true) called twice sends two notifications (no dedup)", function()
+      local calls = {}
+      _G.naughty = {
+        notify  = function(t) calls[#calls+1] = t; return {} end,
+        destroy = function() end,
+      }
+      -- reload after custom naughty so the module picks up the new mock
+      package.loaded["fllowm.prompt_widget"] = nil
+
+      local inst = require("fllowm.prompt_widget").create(
+        make_cfg())
+
+      inst:set_loading(true)
+      inst:set_loading(true)
+
+      assert.equals(2, #calls,
+        "each set_loading(true) call produces its own notification")
+    end)
+
+    it("show() while not prompting and not confirming calls awful.prompt.run exactly once", function()
+      local call_count = 0
+      awful.prompt.run = function() call_count = call_count + 1 end
+
+      local inst = require("fllowm.prompt_widget").create(
+        make_cfg())
+
+      assert.is_false(inst._prompting)
+      assert.is_false(inst._confirming)
+
+      inst:show()
+
+      assert.is_true(inst._prompting,
+        "show() must set _prompting=true so the prompt is active")
+      assert.equals(1, call_count,
+        "awful.prompt.run must be called exactly once on a fresh show()")
+    end)
+  end)
 end)

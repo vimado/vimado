@@ -45,7 +45,7 @@ mylauncher = awful.widget.launcher({image = beautiful.awesome_icon, menu = mymai
 menubar.utils.terminal = terminal
 mykeyboardlayout = awful.widget.keyboardlayout()
 local fllowm = require("fllowm")
-local fl = fllowm.setup({keybinding = {"Mod4", "g"}, ollama = {host = (os.getenv("OLLAMA_HOST") or "127.0.0.1"), port = tonumber((os.getenv("OLLAMA_PORT") or "11434")), model = (os.getenv("OLLAMA_MODEL") or "qwen2.5:3b"), timeout = 30, history_limit = 20}, widget = {type = "simple"}, spec_path = nil})
+local fl = fllowm.setup({keybinding = {"Mod4", "g"}, ollama = {host = (os.getenv("OLLAMA_HOST") or "127.0.0.1"), port = tonumber((os.getenv("OLLAMA_PORT") or "11434")), model = (os.getenv("OLLAMA_MODEL") or "qwen2.5:3b"), api = (os.getenv("LLM_API") or "ollama"), timeout = 30, history_limit = 20}, widget = {type = "simple"}, spec_path = nil})
 mytextclock = wibox.widget.textclock()
 local taglist_buttons
 local function _6_(t)

@@ -15,3 +15,6 @@ luacov.report.out
 
 # Log files
 awesome-dev.log
+
+# Local make environment
+.make.env

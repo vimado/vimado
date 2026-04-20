@@ -179,6 +179,24 @@ describe("_dispatch: lua envelope", function()
     assert.equals("error", chat._messages[2].role)
     assert.is_true(chat._messages[2].text:find("Lua syntax error") ~= nil)
   end)
+
+  it("executes Lua code using package.loaded modules (test 12)", function()
+    -- Regression test: _G.awful is nil in AwesomeWM, only package.loaded.awful exists.
+    -- The Lua code execution path must use package.loaded modules in exec_env.
+    local chat, hist, cfg, path = make_args()
+    local original_awful = _G.awful
+    _G.awful = nil  -- simulate AwesomeWM where _G.awful is nil
+
+    fllowm._dispatch(chat, cfg, hist, path,
+      { type = "lua", code = "_G._test_awful = awful" })
+    assert.equals(1, #chat._messages)
+    assert.equals(1, #chat._confirms)
+    chat._confirms[1].yes()
+    assert.is_true(_G._test_awful ~= nil)
+    assert.equals("table", type(_G._test_awful))
+    _G._test_awful = nil
+    _G.awful = original_awful
+  end)
 end)
 
 describe("_dispatch: unknown envelope type", function()

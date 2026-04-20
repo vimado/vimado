@@ -177,6 +177,18 @@ luarocks make fllowm-scm-1.rockspec --local
 
 # Demo in Xephyr
 make demo-xephyr
+
+# Dev workflow: compile + launch xpra demo (log at ./awesome-dev.log)
+make dev
+
+# Override Ollama connection for any demo/dev target
+OLLAMA_HOST=192.168.1.10 OLLAMA_PORT=11434 OLLAMA_MODEL=llama3 make dev
+
+# Watch src/fllowm/ and hot-reload AwesomeWM on .fnl changes
+make watch
+
+# Run Fennel LSP tests (requires lua5.4)
+make test-fennel-ls
 ```
 
 Unit test command directly:

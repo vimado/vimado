@@ -1,4 +1,6 @@
 local M = {}
+local awful = require("awful")
+local beautiful = require("beautiful")
 local function find_clients(params)
   if params.window then
     local tbl_26_ = {}

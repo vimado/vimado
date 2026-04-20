@@ -6,7 +6,8 @@
                :port 11434
                :model "qwen2.5:3b"
                :timeout 30
-               :history_limit 20}
+               :history_limit 20
+               :api "ollama"}
       :keybinding ["Mod4" "g"]
       :widget {:type "simple"
                :width 600
@@ -32,7 +33,8 @@
   cfg)
 
 (fn M.validate [cfg]
-  (let [wtype (and cfg.widget cfg.widget.type)]
+  (let [wtype (and cfg.widget cfg.widget.type)
+        api cfg.ollama.api]
     (if (not= (type cfg.keybinding) :table)
         "config error: keybinding must be a table, e.g. { modkey, 'F1' }"
         (or (not= (type cfg.ollama.port) :number)
@@ -47,6 +49,8 @@
         "config error: ollama.history_limit must be >= 1"
         (and (not= wtype :simple) (not= wtype :full))
         "config error: widget.type must be 'simple' or 'full'"
+        (and (not= api "ollama") (not= api "openai"))
+        "config error: ollama.api must be 'ollama' or 'openai'"
         nil)))
 
 M

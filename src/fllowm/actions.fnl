@@ -1,5 +1,7 @@
 ;; src/fllowm/actions.fnl
 (local M {})
+(local awful (require :awful))
+(local beautiful (require :beautiful))
 
 (fn find-clients [params]
   (if params.window

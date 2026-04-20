@@ -1,5 +1,5 @@
 local M = {}
-M.defaults = {ollama = {host = "127.0.0.1", port = 11434, model = "qwen2.5:3b", timeout = 30, history_limit = 20}, keybinding = {"Mod4", "g"}, widget = {type = "simple", width = 600, height = 400}, spec_path = nil}
+M.defaults = {ollama = {host = "127.0.0.1", port = 11434, model = "qwen2.5:3b", timeout = 30, history_limit = 20, api = "ollama"}, keybinding = {"Mod4", "g"}, widget = {type = "simple", width = 600, height = 400}, spec_path = nil}
 M.merge = function(user)
   local cfg = {}
   cfg.ollama = {}
@@ -28,6 +28,7 @@ M.merge = function(user)
 end
 M.validate = function(cfg)
   local wtype = (cfg.widget and cfg.widget.type)
+  local api = cfg.ollama.api
   if (type(cfg.keybinding) ~= "table") then
     return "config error: keybinding must be a table, e.g. { modkey, 'F1' }"
   elseif ((type(cfg.ollama.port) ~= "number") or (cfg.ollama.port < 1) or (cfg.ollama.port > 65535)) then
@@ -38,6 +39,8 @@ M.validate = function(cfg)
     return "config error: ollama.history_limit must be >= 1"
   elseif ((wtype ~= "simple") and (wtype ~= "full")) then
     return "config error: widget.type must be 'simple' or 'full'"
+  elseif ((api ~= "ollama") and (api ~= "openai")) then
+    return "config error: ollama.api must be 'ollama' or 'openai'"
   else
     return nil
   end

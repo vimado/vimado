@@ -3,9 +3,11 @@ LUA_VERSION = 5.3
 
 FENNEL         ?= fennel
 
+-include .make.env
 OLLAMA_HOST  ?= 127.0.0.1
 OLLAMA_PORT  ?= 11434
 OLLAMA_MODEL ?= qwen2.5:3b
+LLM_API      ?= ollama
 DEV_LOG     ?= $(CURDIR)/awesome-dev.log
 FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
 FENNEL_MACRO_PATH = src/?.fnl
@@ -15,7 +17,7 @@ DEMO_SIZE   = 1280x800
 XEPHYR_DISP = :1
 XPRA_DISP   = :2000
 
-.PHONY: test test-unit test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop compile-fennel check-compiled dev watch
+.PHONY: test test-unit test-fennel-ls test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop compile-fennel check-compiled dev watch
 
 compile-fennel:
 	@command -v $(FENNEL) >/dev/null 2>&1 || { \
@@ -60,6 +62,9 @@ gen-spec:
 test-unit:
 	$(LUA) run_tests.lua tests/unit/ --output=TAP
 
+test-fennel-ls:
+	lua5.4 tests/fennel_ls_test.lua
+
 test-integration:
 	xvfb-run -a bash tests/integration/run.sh
 
@@ -69,7 +74,7 @@ test-integration-prompt:
 test-integration-real:
 	xvfb-run -a bash tests/integration/run_real.sh
 
-test: test-unit test-integration
+test: test-unit test-fennel-ls test-integration
 
 install: compile-fennel gen-spec
 	luarocks --lua-version $(LUA_VERSION) make fllowm-scm-1.rockspec
@@ -82,6 +87,7 @@ demo-xephyr demo-xpra: export LUA_PATH    := $(CURDIR)/?.lua;$(CURDIR)/?/init.lu
 demo-xephyr demo-xpra: export OLLAMA_HOST  := $(OLLAMA_HOST)
 demo-xephyr demo-xpra: export OLLAMA_PORT  := $(OLLAMA_PORT)
 demo-xephyr demo-xpra: export OLLAMA_MODEL := $(OLLAMA_MODEL)
+demo-xephyr demo-xpra: export LLM_API := $(LLM_API)
 
 demo-xephyr:
 	@echo "Starting AwesomeWM in Xephyr on $(XEPHYR_DISP) ($(DEMO_SIZE))"
