@@ -6,6 +6,7 @@ FENNEL         ?= fennel
 OLLAMA_HOST  ?= 127.0.0.1
 OLLAMA_PORT  ?= 11434
 OLLAMA_MODEL ?= qwen2.5:3b
+DEV_LOG     ?= /tmp/awesome-dev.log
 FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
 FENNEL_MACRO_PATH = src/?.fnl
 
@@ -95,7 +96,7 @@ demo-xpra:
 	@echo "Ctrl-C detaches without stopping the session."
 	@echo "Press Mod4+g inside the window to open fllowm."
 	xpra start-desktop $(XPRA_DISP) \
-	  --start-child="awesome --config $(DEMO_CONF)" \
+	  --start-child="$(if $(AWESOME_LOG),sh -c 'awesome --config $(DEMO_CONF) >$(AWESOME_LOG) 2>&1',awesome --config $(DEMO_CONF))" \
 	  --exit-with-children=yes \
 	  --xvfb="Xvfb +extension Composite +extension GLX +extension RANDR +extension RENDER -nolisten tcp -noreset"
 	xpra attach $(XPRA_DISP)
@@ -107,7 +108,8 @@ demo-stop:
 	@echo "Done."
 
 dev: compile-fennel
-	$(MAKE) demo-xpra
+	@echo "awesome log: $(DEV_LOG)"
+	$(MAKE) demo-xpra AWESOME_LOG=$(DEV_LOG)
 
 watch:
 	@command -v inotifywait >/dev/null 2>&1 || { \
