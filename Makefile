@@ -77,7 +77,8 @@ install: compile-fennel gen-spec
 clean:
 	rm -f fllowm/spec.lua
 
-demo-xephyr demo-xpra: export LUA_PATH    := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(shell $(LUA) -e 'print(package.path)')
+LUA_MODULES = $(CURDIR)/lua_modules/share/lua/$(LUA_VERSION)
+demo-xephyr demo-xpra: export LUA_PATH    := $(CURDIR)/?.lua;$(CURDIR)/?/init.lua;$(LUA_MODULES)/?.lua;$(LUA_MODULES)/?/init.lua;$(shell $(LUA) -e 'print(package.path)')
 demo-xephyr demo-xpra: export OLLAMA_HOST  := $(OLLAMA_HOST)
 demo-xephyr demo-xpra: export OLLAMA_PORT  := $(OLLAMA_PORT)
 demo-xephyr demo-xpra: export OLLAMA_MODEL := $(OLLAMA_MODEL)
@@ -96,8 +97,9 @@ demo-xpra:
 	@echo "Ctrl-C detaches without stopping the session."
 	@echo "Press Mod4+g inside the window to open fllowm."
 	xpra start-desktop $(XPRA_DISP) \
-	  --start-child="$(if $(AWESOME_LOG),sh -c 'awesome --config $(DEMO_CONF) >$(AWESOME_LOG) 2>&1',awesome --config $(DEMO_CONF))" \
+	  --start-child="awesome --config $(DEMO_CONF)" \
 	  --exit-with-children=yes \
+	  $(if $(AWESOME_LOG),--log-file=$(AWESOME_LOG),) \
 	  --xvfb="Xvfb +extension Composite +extension GLX +extension RANDR +extension RENDER -nolisten tcp -noreset"
 	xpra attach $(XPRA_DISP)
 
