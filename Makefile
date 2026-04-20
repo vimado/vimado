@@ -88,8 +88,9 @@ demo-xpra:
 	@echo "Ctrl-C detaches without stopping the session."
 	@echo "Press Mod4+g inside the window to open fllowm."
 	xpra start-desktop $(XPRA_DISP) \
-	  --start="awesome --config $(DEMO_CONF)" \
-	  --exit-with-children=yes
+	  --start-child="awesome --config $(DEMO_CONF)" \
+	  --exit-with-children=yes \
+	  --xvfb="Xvfb +extension Composite +extension GLX +extension RANDR +extension RENDER -nolisten tcp -noreset"
 	xpra attach $(XPRA_DISP)
 
 demo-stop:
