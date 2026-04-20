@@ -70,7 +70,7 @@ When adding new code:
 | `make gen-spec` | Regenerate `fllowm/spec.lua` from `spec/awesome-api.md` |
 | `make install` | Runs `gen-spec` then `luarocks make fllowm-scm-1.rockspec` |
 | `make demo-xephyr` | Run demo in Xephyr window on `:1` |
-| `make demo-xpra` | Run demo under xpra on `:2` |
+| `make demo-xpra` | Run demo under xpra on `:2000` |
 | `make demo-stop` | Kill Xephyr/xpra demo processes |
 | `make compile-fennel` | Compile all `src/fllowm/*.fnl` → `fllowm/*.lua` |
 | `make check-compiled` | CI drift guard: fail if compiled output doesn't match `.fnl` sources |

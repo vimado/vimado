@@ -6,14 +6,14 @@ FENNEL         ?= fennel
 OLLAMA_HOST  ?= 127.0.0.1
 OLLAMA_PORT  ?= 11434
 OLLAMA_MODEL ?= qwen2.5:3b
-DEV_LOG     ?= /tmp/awesome-dev.log
+DEV_LOG     ?= $(CURDIR)/awesome-dev.log
 FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
 FENNEL_MACRO_PATH = src/?.fnl
 
 DEMO_CONF   = $(CURDIR)/examples/rc.lua
 DEMO_SIZE   = 1280x800
 XEPHYR_DISP = :1
-XPRA_DISP   = :2
+XPRA_DISP   = :2000
 
 .PHONY: test test-unit test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop compile-fennel check-compiled dev watch
 

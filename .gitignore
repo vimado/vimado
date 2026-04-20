@@ -11,4 +11,7 @@ luacov.report.out
 
 # OS
  .DS_Store
-fllowm.tmuxp
+ fllowm.tmuxp
+
+# Log files
+awesome-dev.log
