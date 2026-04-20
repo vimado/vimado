@@ -10,7 +10,7 @@ DEMO_SIZE   = 1280x800
 XEPHYR_DISP = :1
 XPRA_DISP   = :2
 
-.PHONY: test test-unit test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop compile-fennel check-compiled
+.PHONY: test test-unit test-integration test-integration-prompt test-integration-real gen-spec install clean demo-xephyr demo-xpra demo-stop compile-fennel check-compiled dev watch
 
 compile-fennel:
 	@command -v $(FENNEL) >/dev/null 2>&1 || { \
@@ -98,3 +98,24 @@ demo-stop:
 	@pkill -f "Xephyr $(XEPHYR_DISP)" 2>/dev/null || true
 	@pkill -f "xpra.*$(XPRA_DISP)" 2>/dev/null || true
 	@echo "Done."
+
+dev: compile-fennel
+	$(MAKE) demo-xpra
+
+watch:
+	@command -v inotifywait >/dev/null 2>&1 || { \
+	  echo "inotifywait not found — install inotify-tools (e.g. sudo pacman -S inotify-tools)"; \
+	  exit 1; \
+	}
+	@echo "Watching src/fllowm/ for .fnl changes (Ctrl-C to stop)..."
+	@inotifywait -r -m -e close_write,moved_to --include '\.fnl$$' src/fllowm/ 2>/dev/null | \
+	  while read dir event file; do \
+	    echo "[$$(date +%H:%M:%S)] Changed: $$dir$$file"; \
+	    if $(MAKE) --no-print-directory compile-fennel; then \
+	      DISPLAY=$(XPRA_DISP) awesome-client "awesome.restart()" 2>/dev/null \
+	        || echo "  [warn] awesome-client failed — is xpra running?"; \
+	      echo "  [ok] Reloaded AwesomeWM"; \
+	    else \
+	      echo "  [err] Compile failed — skipping reload"; \
+	    fi; \
+	  done
