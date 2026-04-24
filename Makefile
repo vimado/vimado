@@ -111,8 +111,8 @@ demo-xpra:
 
 demo-stop:
 	@echo "Stopping demo processes..."
-	@pkill -f "Xephyr $(XEPHYR_DISP)" 2>/dev/null || true
-	@pkill -f "xpra.*$(XPRA_DISP)" 2>/dev/null || true
+	@xpra stop $(XPRA_DISP) 2>/dev/null || true
+	@pgrep -f "Xephyr $(XEPHYR_DISP)" 2>/dev/null | grep -v $$ | xargs kill 2>/dev/null || true
 	@echo "Done."
 
 dev: compile-fennel
