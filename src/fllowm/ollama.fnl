@@ -6,8 +6,10 @@
   (let [api (or cfg.ollama.api "ollama")
         endpoint (if (= api "openai") "/v1/chat/completions" "/api/chat")
         url (string.format "http://%s:%d%s" cfg.ollama.host cfg.ollama.port endpoint)
+        max-tokens (or cfg.ollama.max_tokens 1024)
         body (json.encode {:model cfg.ollama.model
                            :stream false
+                           :max_tokens max-tokens
                            :messages messages})]
     ["curl"
      "--silent"

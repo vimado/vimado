@@ -9,7 +9,8 @@ M.build_request = function(cfg, messages)
     endpoint = "/api/chat"
   end
   local url = string.format("http://%s:%d%s", cfg.ollama.host, cfg.ollama.port, endpoint)
-  local body = json.encode({model = cfg.ollama.model, messages = messages, stream = false})
+  local max_tokens = (cfg.ollama.max_tokens or 1024)
+  local body = json.encode({model = cfg.ollama.model, max_tokens = max_tokens, messages = messages, stream = false})
   return {"curl", "--silent", "--max-time", tostring(cfg.ollama.timeout), "-H", "Content-Type: application/json", "-d", body, url}
 end
 M.parse_response = function(raw, host, port, model, api)
