@@ -33,10 +33,7 @@ Fennel (`.fnl`) files are the source of truth and live in `src/fllowm/`. The com
 - `fllowm/spec.lua` is the only `fllowm/*.lua` with no `.fnl` counterpart — it is auto-generated via `make gen-spec`.
 - Compiled Lua output will look structurally different from hand-written Lua (Fennel emits `do...end` wrappers and `_0_` temporaries). This is expected — do not reformat it.
 - Set `FENNEL=/path/to/fennel` if the binary is not on your PATH.
-
-## Makefile Macro Path
-
-The `compile-fennel` and `check-compiled` targets now pass `--add-macro-path src/?.fnl` so that `import-macros` resolves correctly during compilation.
+- `compile-fennel` and `check-compiled` pass `--add-macro-path src/?.fnl` so `import-macros` resolves correctly.
 
 ## Macros
 
@@ -66,9 +63,11 @@ When adding new code:
 |---|---|
 | `make test-unit` | Unit tests, no X required |
 | `make test-integration` | Smoke tests via Xvfb + awesome-client |
+| `make test-integration-prompt` | Integration test for prompt widget via Xvfb |
+| `make test-integration-real` | Integration test with real Ollama connection via Xvfb |
 | `make test` | Both |
 | `make gen-spec` | Regenerate `fllowm/spec.lua` from `spec/awesome-api.md` |
-| `make install` | Runs `gen-spec` then `luarocks make fllowm-scm-1.rockspec` |
+| `make install` | Compiles Fennel, generates spec, then runs `luarocks make fllowm-scm-1.rockspec` |
 | `make demo-xephyr` | Run demo in Xephyr window on `:1` |
 | `make demo-xpra` | Run demo under xpra on `:2000` |
 | `make demo-stop` | Kill Xephyr/xpra demo processes |
