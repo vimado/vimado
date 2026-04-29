@@ -32,10 +32,18 @@ M.create = function(cfg)
     local title
     if (role == "code") then
       title = "fllowm [lua]"
+    elseif (role == "assistant") then
+      title = "fllowm suggestion"
     else
       title = "fllowm"
     end
-    return get_naughty().notify({title = title, text = tostring(text), urgency = urgency})
+    local ai_fg = (self._cfg and self._cfg.theme_ai and self._cfg.theme_ai.fg)
+    local use_ai = ((role == "assistant") and ai_fg)
+    if use_ai then
+      return get_naughty().notify({title = title, text = tostring(text), urgency = urgency, border_color = ai_fg})
+    else
+      return get_naughty().notify({title = title, text = tostring(text), urgency = urgency})
+    end
   end
   instance.set_loading = function(self, is_loading)
     if is_loading then
@@ -69,7 +77,7 @@ M.create = function(cfg)
     self._confirm_notif = get_naughty().notify({title = "fllowm", text = question, timeout = 0})
     self._confirming = true
     local submitted = false
-    local function _8_(input)
+    local function _9_(input)
       submitted = true
       local notif = self._confirm_notif
       self._confirming = false
@@ -91,7 +99,7 @@ M.create = function(cfg)
       end
       return self:_start_prompt()
     end
-    local function _13_()
+    local function _14_()
       if not submitted then
         local notif = self._confirm_notif
         self._confirming = false
@@ -109,12 +117,20 @@ M.create = function(cfg)
         return nil
       end
     end
-    return awful.prompt.run({prompt = "[y/n] ", textbox = self.textbox, history_path = nil, exe_callback = _8_, done_callback = _13_})
+    return awful.prompt.run({prompt = "[y/n] ", textbox = self.textbox, history_path = nil, exe_callback = _9_, done_callback = _14_})
   end
   instance._start_prompt = function(self)
     self._prompting = true
     local submitted = false
-    local function _17_(input)
+    local or_18_ = (self._cfg and self._cfg.widget and self._cfg.widget.prompt)
+    if not or_18_ then
+      if (self._cfg and self._cfg.theme_ai) then
+        or_18_ = string.format("<span foreground='%s'>\226\156\166</span> ", (self._cfg.theme_ai.fg or "#B488E8"))
+      else
+        or_18_ = "> "
+      end
+    end
+    local function _20_(input)
       submitted = true
       self._prompting = false
       if ((input == nil) or input:match("^%s*$")) then
@@ -127,7 +143,7 @@ M.create = function(cfg)
         return self:_start_prompt()
       end
     end
-    local function _19_()
+    local function _22_()
       if not submitted then
         self._prompting = false
         return self.textbox:set_text("")
@@ -135,7 +151,7 @@ M.create = function(cfg)
         return nil
       end
     end
-    return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "fllowm> "), textbox = self.textbox, history_path = (gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history"), exe_callback = _17_, done_callback = _19_})
+    return awful.prompt.run({prompt = or_18_, textbox = self.textbox, history_path = (gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history"), exe_callback = _20_, done_callback = _22_})
   end
   return instance
 end
