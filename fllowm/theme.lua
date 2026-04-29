@@ -1,7 +1,10 @@
 local M = {}
 local function dark()
-  local surface_1 = "#141619"
+  local surface_0 = "#141619"
+  local surface_1 = "#1A1D21"
   local surface_2 = "#22262B"
+  local surface_3 = "#2B3036"
+  local surface_4 = "#363C44"
   local bg = "#0E1012"
   local fg_1 = "#F2EEE6"
   local fg_2 = "#B4B0A8"
@@ -17,7 +20,7 @@ local function dark()
   t.bg_normal = surface_1
   t.bg_focus = accent
   t.bg_urgent = danger
-  t.bg_minimize = bg
+  t.bg_minimize = surface_0
   t.bg_systray = surface_1
   t.fg_normal = fg_2
   t.fg_focus = fg_1
@@ -81,12 +84,21 @@ local function dark()
   t.hotkeys_font = "Inter Tight 11"
   t.hotkeys_description_font = "JetBrains Mono 9"
   t.wallpaper = nil
+  t.surface_0 = surface_0
+  t.surface_1 = surface_1
+  t.surface_2 = surface_2
+  t.surface_3 = surface_3
+  t.surface_4 = surface_4
+  t.ai = {fg = "#B488E8", hover = "#C9A4F5", press = "#9A6ED4", soft = "rgba(180,136,232,0.12)", surface = "rgba(180,136,232,0.06)", border = "rgba(180,136,232,0.22)", border_glow = "rgba(180,136,232,0.45)", on_ai = "#0E1012", ready = "#5CC2B3", ready_soft = "rgba(92,194,179,0.14)", thinking = "#B488E8", thinking_soft = "rgba(180,136,232,0.14)", stream_dur = 1.6, tag_colors = {"#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8"}}
   return t
 end
 local function light()
+  local surface_0 = "#F3F0EA"
   local surface_1 = "#FFFFFF"
   local surface_2 = "#F7F4EE"
-  local wibar_bg = "#F3F0EA"
+  local surface_3 = "#EFEBE2"
+  local surface_4 = "#FFFFFF"
+  local wibar_bg = surface_0
   local fg_1 = "#1A1815"
   local fg_2 = "#54524C"
   local fg_3 = "#84827B"
@@ -101,7 +113,7 @@ local function light()
   t.bg_normal = surface_1
   t.bg_focus = accent
   t.bg_urgent = danger
-  t.bg_minimize = surface_2
+  t.bg_minimize = surface_0
   t.bg_systray = surface_1
   t.fg_normal = fg_2
   t.fg_focus = fg_1
@@ -165,6 +177,12 @@ local function light()
   t.hotkeys_font = "Inter Tight 11"
   t.hotkeys_description_font = "JetBrains Mono 9"
   t.wallpaper = nil
+  t.surface_0 = surface_0
+  t.surface_1 = surface_1
+  t.surface_2 = surface_2
+  t.surface_3 = surface_3
+  t.surface_4 = surface_4
+  t.ai = {fg = "#7A52B8", hover = "#9570D0", press = "#6040A0", soft = "rgba(122,82,184,0.10)", surface = "rgba(122,82,184,0.05)", border = "rgba(122,82,184,0.18)", border_glow = "rgba(122,82,184,0.35)", on_ai = "#FFFFFF", ready = "#2E8C7E", ready_soft = "rgba(46,140,126,0.12)", thinking = "#7A52B8", thinking_soft = "rgba(122,82,184,0.12)", stream_dur = 1.6, tag_colors = {"#B87516", "#2E8C7E", "#7A52B8", "#B05070", "#7A9830", "#4878A0"}}
   return t
 end
 M.dark = dark()

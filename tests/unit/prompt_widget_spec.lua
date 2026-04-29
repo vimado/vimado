@@ -57,7 +57,7 @@ describe("prompt_widget", function()
         inst:add_message("assistant", "hello")
 
         assert.equals(1, #calls)
-        assert.equals("fllowm", calls[1].title)
+        assert.equals("fllowm suggestion", calls[1].title)
         assert.equals("hello",  calls[1].text)
       end)
 

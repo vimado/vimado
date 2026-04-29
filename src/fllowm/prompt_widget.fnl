@@ -21,9 +21,19 @@
   (set instance._on_clear_cb   (fn [] nil))
 
   (fn instance.add_message [self role text]
-    (let [urgency (if (= role :error) :critical :normal)
-          title   (if (= role :code) "fllowm [lua]" "fllowm")]
-      ((. (get-naughty) :notify) {:title title :text (tostring text) :urgency urgency})))
+    (let [urgency   (if (= role :error) :critical :normal)
+          title     (if (= role :code)      "fllowm [lua]"
+                        (= role :assistant) "fllowm suggestion"
+                                            "fllowm")
+          ai-fg     (and self._cfg self._cfg.theme_ai
+                         (. self._cfg.theme_ai :fg))
+          use-ai    (and (= role :assistant) ai-fg)]
+      (if use-ai
+          ((. (get-naughty) :notify)
+            {:title title :text (tostring text) :urgency urgency
+             :border_color ai-fg})
+          ((. (get-naughty) :notify)
+            {:title title :text (tostring text) :urgency urgency}))))
 
   (fn instance.set_loading [self is-loading]
     (when is-loading
@@ -76,7 +86,10 @@
     (var submitted false)
     (awful.prompt.run
       {:prompt       (or (and self._cfg self._cfg.widget self._cfg.widget.prompt)
-                         "fllowm> ")
+                         (if (and self._cfg self._cfg.theme_ai)
+                             (string.format "<span foreground='%s'>\u{2726}</span> "
+                               (or (. self._cfg.theme_ai :fg) "#B488E8"))
+                             "> "))
        :textbox      self.textbox
        :history_path (.. (gears.filesystem.get_xdg_data_home) "/fllowm/prompt-history")
        :exe_callback  (fn [input]

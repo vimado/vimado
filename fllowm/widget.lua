@@ -8,7 +8,20 @@ local function colors()
     gears.debug.print_warning("fllowm: beautiful not fully initialized \226\128\148 widget colors will use Nahui fallbacks")
   else
   end
-  return {bg = (beautiful.bg_normal or "#141619"), fg = (beautiful.fg_focus or "#F2EEE6"), user_fg = (beautiful.bg_focus or "#F5A524"), assistant_fg = (beautiful.fg_normal or "#B4B0A8"), error_fg = (beautiful.border_urgent or "#E26D6D"), border = (beautiful.border_focus or "#F5A524"), code_bg = (beautiful.bg_minimize or "#0E1012")}
+  return {bg = (beautiful.bg_normal or "#1A1D21"), fg = (beautiful.fg_focus or "#F2EEE6"), fg3 = (beautiful.fg_normal or "#7A7870"), user_fg = (beautiful.bg_focus or "#F5A524"), assistant_fg = (beautiful.fg_normal or "#B4B0A8"), error_fg = (beautiful.border_urgent or "#E26D6D"), border = (beautiful.border_focus or "#F5A524"), code_bg = (beautiful.bg_minimize or "#141619"), ai = (beautiful.ai or {fg = "#B488E8", hover = "#C9A4F5", ready = "#5CC2B3", soft = "rgba(180,136,232,0.12)", surface = "rgba(180,136,232,0.06)", border = "rgba(180,136,232,0.22)", thinking = "#B488E8", thinking_soft = "rgba(180,136,232,0.14)", ready_soft = "rgba(92,194,179,0.14)", tag_colors = {"#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8"}})}
+end
+local function set_source(cr, color)
+  local rh, gh, bh = color:match("^#(%x%x)(%x%x)(%x%x)$")
+  if rh then
+    return cr:set_source_rgb((tonumber(rh, 16) / 255), (tonumber(gh, 16) / 255), (tonumber(bh, 16) / 255))
+  else
+    local rv, gv, bv, av = color:match("rgba%((%d+),(%d+),(%d+),([\\.%d]+)%)")
+    if rv then
+      return cr:set_source_rgba((tonumber(rv) / 255), (tonumber(gv) / 255), (tonumber(bv) / 255), tonumber(av))
+    else
+      return cr:set_source_rgb(0, 0, 0)
+    end
+  end
 end
 local function markup(color, text)
   local escaped = tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
@@ -17,25 +30,67 @@ end
 local function escape_text(text)
   return tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
 end
+local function make_avatar(C, role)
+  local avatar = wibox.widget.base.make_widget()
+  avatar.draw = function(_, cr, w, h)
+    local cx = (w / 2)
+    local cy = (h / 2)
+    if (role == "user") then
+      cr:arc(cx, cy, 10, 0, (2 * math.pi))
+      set_source(cr, C.user_fg)
+      cr:fill()
+      set_source(cr, C.code_bg)
+      cr:select_font_face("monospace", 0, 1)
+      cr:set_font_size(10)
+      cr:move_to((cx - 3.5), (cy + 4))
+      return cr:show_text("U")
+    elseif (role == "assistant") then
+      cr:arc(cx, cy, 10, 0, (2 * math.pi))
+      set_source(cr, (C.ai.soft or "rgba(180,136,232,0.12)"))
+      cr:fill_preserve()
+      set_source(cr, (C.ai.fg or "#B488E8"))
+      cr:set_line_width(1)
+      cr:stroke()
+      set_source(cr, (C.ai.fg or "#B488E8"))
+      cr:select_font_face("monospace", 0, 0)
+      cr:set_font_size(9)
+      cr:move_to((cx - 4), (cy + 3.5))
+      return cr:show_text("\226\156\166")
+    else
+      cr:arc(cx, cy, 10, 0, (2 * math.pi))
+      set_source(cr, C.error_fg)
+      return cr:fill()
+    end
+  end
+  avatar.fit = function(_, _0, _1, _2)
+    return 20, 20
+  end
+  return avatar
+end
 local function make_message_widget(C, role, text)
-  local label = wibox.widget.textbox()
-  if (role == "prompt") then
-    label:set_text("> ")
-  else
-  end
-  label.wrap = "word"
-  if (role == "user") then
-    label:set_markup((markup(C.user_fg, "You: ") .. escape_text(text)))
-  elseif (role == "assistant") then
-    label:set_markup((markup(C.assistant_fg, "fllowm: ") .. escape_text(text)))
-  elseif (role == "error") then
-    label:set_markup(markup(C.error_fg, ("Error: " .. tostring(text))))
-  elseif (role == "code") then
+  if (role == "code") then
+    local label = wibox.widget.textbox()
+    label.wrap = "word"
     label:set_markup(("<span font_desc=\"monospace 9\" background=\"" .. C.code_bg .. "\">" .. escape_text(text) .. "</span>"))
+    return wibox.container.margin(label, 4, 4, 2, 2)
   else
-    label:set_text(tostring(text))
+    local row = wibox.layout.fixed.horizontal()
+    local avatar = make_avatar(C, role)
+    local label = wibox.widget.textbox()
+    label.wrap = "word"
+    if (role == "user") then
+      label:set_markup(escape_text(text))
+    elseif (role == "assistant") then
+      label:set_markup(escape_text(text))
+    elseif (role == "error") then
+      label:set_markup(markup(C.error_fg, tostring(text)))
+    else
+      label:set_text(tostring(text))
+    end
+    row:add(wibox.container.margin(avatar, 4, 4, 2, 2))
+    row:add(wibox.container.margin(label, 0, 4, 2, 2))
+    return row
   end
-  return wibox.container.margin(label, 4, 4, 2, 2)
 end
 M.create = function(cfg)
   local C = colors()
@@ -45,19 +100,71 @@ M.create = function(cfg)
   instance._visible = false
   instance._loading = false
   instance._confirming = false
+  instance._tags = {}
+  local think_timer = nil
+  local dot_frame = 1
+  local dot_frames = {". ", ".. ", "..."}
   local chat_layout = wibox.layout.fixed.vertical()
   local chat_area = wibox.container.constraint(wibox.container.margin(chat_layout, 4, 4, 4, 4), "exact", cfg.widget.width, (cfg.widget.height - 60))
   local prompt_box = wibox.widget.textbox()
   prompt_box:set_text("> ")
   local input_area = wibox.container.margin(prompt_box, 6, 6, 4, 4)
   local sep = wibox.widget.separator()
+  local status_dot = wibox.widget.base.make_widget()
+  status_dot._color = (C.ai.ready or "#5CC2B3")
+  status_dot.draw = function(self, cr, w, h)
+    cr:arc((w / 2), (h / 2), 4, 0, (2 * math.pi))
+    set_source(cr, self._color)
+    return cr:fill()
+  end
+  status_dot.fit = function(_, _0, _1, _2)
+    return 8, 8
+  end
+  local sparkle_label = wibox.widget.textbox()
+  sparkle_label:set_markup(string.format("<span foreground='%s'>\226\156\166</span>", (C.ai.fg or "#B488E8")))
   local title_label = wibox.widget.textbox()
-  title_label:set_markup(markup(C.user_fg, "fllowm"))
-  local title_bar = wibox.container.margin(title_label, 8, 8, 4, 4)
+  title_label:set_text("fllowm")
+  local hint_label = wibox.widget.textbox()
+  hint_label:set_markup(string.format("<span font_desc='monospace 9' foreground='%s'>Mod4+space \194\183 active</span>", (C.fg3 or "#7A7870")))
+  local close_btn = wibox.widget.textbox()
+  close_btn:set_text("\195\151")
+  local header_left = wibox.layout.fixed.horizontal()
+  header_left:add(wibox.container.margin(status_dot, 8, 4, 3, 3))
+  header_left:add(wibox.container.margin(sparkle_label, 0, 4, 0, 0))
+  header_left:add(title_label)
+  local header_right = wibox.layout.fixed.horizontal()
+  header_right:add(wibox.container.margin(hint_label, 0, 8, 0, 0))
+  header_right:add(wibox.container.margin(close_btn, 0, 8, 0, 0))
+  local header_bar = wibox.layout.align.horizontal()
+  header_bar:set_first(wibox.container.margin(header_left, 0, 0, 4, 4))
+  header_bar:set_third(wibox.container.margin(header_right, 0, 0, 4, 4))
+  local function _7_(_, _0, _1, btn)
+    if (btn == 1) then
+      return instance:hide()
+    else
+      return nil
+    end
+  end
+  close_btn:connect_signal("button::press", _7_)
+  local thinking_dots_label = wibox.widget.textbox()
+  thinking_dots_label:set_text(". ")
+  local thinking_text = wibox.widget.textbox()
+  thinking_text:set_markup(markup((C.ai.fg or "#B488E8"), "thinking..."))
+  local thinking_row
+  local _9_
+  do
+    local row = wibox.layout.fixed.horizontal()
+    row:add(thinking_dots_label)
+    row:add(wibox.container.margin(thinking_text, 4, 0, 0, 0))
+    _9_ = row
+  end
+  thinking_row = wibox.container.margin(_9_, 4, 4, 2, 2)
+  local tag_strip = wibox.layout.fixed.horizontal()
   local root_layout = wibox.layout.fixed.vertical()
-  root_layout:add(title_bar)
+  root_layout:add(header_bar)
   root_layout:add(wibox.widget.separator())
   root_layout:add(chat_area)
+  root_layout:add(tag_strip)
   root_layout:add(sep)
   root_layout:add(input_area)
   local s = awful.screen.focused()
@@ -82,7 +189,7 @@ M.create = function(cfg)
       chat_layout:add(make_message_widget(C, msgs[i].role, msgs[i].text))
     end
     if instance._loading then
-      return chat_layout:add(make_message_widget(C, "assistant", "\226\128\166"))
+      return chat_layout:add(thinking_row)
     else
       return nil
     end
@@ -92,9 +199,78 @@ M.create = function(cfg)
     self._scroll_offset = 0
     return rebuild_chat()
   end
-  instance.set_loading = function(self, is_loading)
-    self._loading = is_loading
+  instance.set_thinking = function(self, enabled)
+    self._loading = enabled
+    if enabled then
+      status_dot._color = (C.ai.fg or "#B488E8")
+      status_dot:emit_signal("widget::redraw_needed")
+      self._wibox.border_color = (C.ai.border or C.border)
+      dot_frame = 1
+      thinking_dots_label:set_text(". ")
+      if think_timer then
+        think_timer:stop()
+        think_timer = nil
+      else
+      end
+      local function _12_()
+        dot_frame = ((dot_frame % 3) + 1)
+        return thinking_dots_label:set_text(dot_frames[dot_frame])
+      end
+      think_timer = gears.timer({timeout = 0.4, autostart = true, callback = _12_, call_now = false})
+    else
+      if think_timer then
+        think_timer:stop()
+      else
+      end
+      think_timer = nil
+      status_dot._color = (C.ai.ready or "#5CC2B3")
+      status_dot:emit_signal("widget::redraw_needed")
+      self._wibox.border_color = C.border
+    end
     return rebuild_chat()
+  end
+  instance.set_loading = function(self, is_loading)
+    return self:set_thinking(is_loading)
+  end
+  instance.set_tags = function(self, tag_list)
+    self._tags = (tag_list or {})
+    tag_strip:reset()
+    if (tag_list and (#tag_list > 0)) then
+      do
+        local lbl = wibox.widget.textbox()
+        lbl:set_markup(string.format("<span font_size='9000' letter_spacing='500' foreground='%s'>auto-tags</span>", (C.ai.surface or "#4B4A46")))
+        tag_strip:add(wibox.container.margin(lbl, 8, 8, 2, 2))
+      end
+      for _, tag in ipairs(tag_list) do
+        local chip = wibox.layout.fixed.horizontal()
+        local d = wibox.widget.base.make_widget()
+        local color = ((C.ai.tag_colors and C.ai.tag_colors[tag.color]) or "#F5A524")
+        d.draw = function(_0, cr, w, h)
+          cr:arc((w / 2), (h / 2), 2.5, 0, (2 * math.pi))
+          set_source(cr, color)
+          return cr:fill()
+        end
+        d.fit = function(_0, _1, _2, _3)
+          return 5, 5
+        end
+        chip:add(wibox.container.margin(d, 4, 2, 0, 0))
+        do
+          local txt = wibox.widget.textbox()
+          txt:set_text(string.format("%d \194\183 %s", tag.n, tag.name))
+          chip:add(txt)
+        end
+        if tag.ai_managed then
+          local badge = wibox.widget.textbox()
+          badge:set_markup(markup((C.ai.fg or "#B488E8"), " \226\156\166"))
+          chip:add(badge)
+        else
+        end
+        tag_strip:add(wibox.container.margin(chip, 4, 4, 2, 2))
+      end
+      return nil
+    else
+      return nil
+    end
   end
   instance.clear = function(self)
     self._messages = {}
@@ -126,7 +302,7 @@ M.create = function(cfg)
   end
   instance._start_prompt = function(self)
     if self._confirming then
-      local function _6_(input)
+      local function _18_(input)
         local cbs = self._confirm_cb
         self._confirming = false
         self._confirm_cb = nil
@@ -143,19 +319,19 @@ M.create = function(cfg)
         end
         return self:_start_prompt()
       end
-      local function _10_()
+      local function _22_()
         return self:hide()
       end
-      local function _11_(_mod, key)
+      local function _23_(_mod, key)
         if (key == "Escape") then
           return self:hide()
         else
           return nil
         end
       end
-      return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "> "), textbox = self._prompt_box, history_path = nil, exe_callback = _6_, done_callback = _10_, keypressed_callback = _11_})
+      return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "> "), textbox = self._prompt_box, history_path = nil, exe_callback = _18_, done_callback = _22_, keypressed_callback = _23_})
     else
-      local function _13_(input)
+      local function _25_(input)
         if ((input == nil) or input:match("^%s*$")) then
           return self:_start_prompt()
         elseif (input:lower() == "/clear") then
@@ -164,10 +340,10 @@ M.create = function(cfg)
           return self._on_input_cb(input)
         end
       end
-      local function _15_()
+      local function _27_()
         return self:hide()
       end
-      local function _16_(_mod, key, _event)
+      local function _28_(_mod, key, _event)
         if (key == "Escape") then
           self:hide()
         else
@@ -182,17 +358,17 @@ M.create = function(cfg)
           return nil
         end
       end
-      return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "> "), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history"), exe_callback = _13_, done_callback = _15_, keypressed_callback = _16_})
+      return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "> "), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history"), exe_callback = _25_, done_callback = _27_, keypressed_callback = _28_})
     end
   end
-  local function _20_(_input)
+  local function _32_(_input)
     return nil
   end
-  instance._on_input_cb = _20_
-  local function _21_()
+  instance._on_input_cb = _32_
+  local function _33_()
     return nil
   end
-  instance._on_clear_cb = _21_
+  instance._on_clear_cb = _33_
   return instance
 end
 M._colors = colors
