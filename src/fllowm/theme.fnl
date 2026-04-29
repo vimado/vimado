@@ -2,8 +2,11 @@
 (local M {})
 
 (fn dark []
-  (let [surface-1 "#141619"
+  (let [surface-0 "#141619"
+        surface-1 "#1A1D21"
         surface-2 "#22262B"
+        surface-3 "#2B3036"
+        surface-4 "#363C44"
         bg        "#0E1012"
         fg-1      "#F2EEE6"
         fg-2      "#B4B0A8"
@@ -19,7 +22,7 @@
     (set t.bg_normal   surface-1)
     (set t.bg_focus    accent)
     (set t.bg_urgent   danger)
-    (set t.bg_minimize bg)
+    (set t.bg_minimize surface-0)
     (set t.bg_systray  surface-1)
     (set t.fg_normal   fg-2)
     (set t.fg_focus    fg-1)
@@ -83,12 +86,35 @@
     (set t.hotkeys_font             "Inter Tight 11")
     (set t.hotkeys_description_font "JetBrains Mono 9")
     (set t.wallpaper nil)
+    (set t.surface_0 surface-0)
+    (set t.surface_1 surface-1)
+    (set t.surface_2 surface-2)
+    (set t.surface_3 surface-3)
+    (set t.surface_4 surface-4)
+    (set t.ai
+      {:fg            "#B488E8"
+       :hover         "#C9A4F5"
+       :press         "#9A6ED4"
+       :soft          "rgba(180,136,232,0.12)"
+       :surface       "rgba(180,136,232,0.06)"
+       :border        "rgba(180,136,232,0.22)"
+       :border_glow   "rgba(180,136,232,0.45)"
+       :on_ai         "#0E1012"
+       :ready         "#5CC2B3"
+       :ready_soft    "rgba(92,194,179,0.14)"
+       :thinking      "#B488E8"
+       :thinking_soft "rgba(180,136,232,0.14)"
+       :stream_dur    1.6
+       :tag_colors    ["#F5A524" "#5CC2B3" "#B488E8" "#D98BA8" "#B8CC6E" "#6BA7C8"]})
     t))
 
 (fn light []
-  (let [surface-1   "#FFFFFF"
+  (let [surface-0   "#F3F0EA"
+        surface-1   "#FFFFFF"
         surface-2   "#F7F4EE"
-        wibar-bg    "#F3F0EA"
+        surface-3   "#EFEBE2"
+        surface-4   "#FFFFFF"
+        wibar-bg    surface-0
         fg-1        "#1A1815"
         fg-2        "#54524C"
         fg-3        "#84827B"
@@ -103,7 +129,7 @@
     (set t.bg_normal   surface-1)
     (set t.bg_focus    accent)
     (set t.bg_urgent   danger)
-    (set t.bg_minimize surface-2)
+    (set t.bg_minimize surface-0)
     (set t.bg_systray  surface-1)
     (set t.fg_normal   fg-2)
     (set t.fg_focus    fg-1)
@@ -167,6 +193,26 @@
     (set t.hotkeys_font             "Inter Tight 11")
     (set t.hotkeys_description_font "JetBrains Mono 9")
     (set t.wallpaper nil)
+    (set t.surface_0 surface-0)
+    (set t.surface_1 surface-1)
+    (set t.surface_2 surface-2)
+    (set t.surface_3 surface-3)
+    (set t.surface_4 surface-4)
+    (set t.ai
+      {:fg            "#7A52B8"
+       :hover         "#9570D0"
+       :press         "#6040A0"
+       :soft          "rgba(122,82,184,0.10)"
+       :surface       "rgba(122,82,184,0.05)"
+       :border        "rgba(122,82,184,0.18)"
+       :border_glow   "rgba(122,82,184,0.35)"
+       :on_ai         "#FFFFFF"
+       :ready         "#2E8C7E"
+       :ready_soft    "rgba(46,140,126,0.12)"
+       :thinking      "#7A52B8"
+       :thinking_soft "rgba(122,82,184,0.12)"
+       :stream_dur    1.6
+       :tag_colors    ["#B87516" "#2E8C7E" "#7A52B8" "#B05070" "#7A9830" "#4878A0"]})
     t))
 
 (set M.dark  (dark))
