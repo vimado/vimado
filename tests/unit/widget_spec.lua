@@ -19,7 +19,7 @@ describe("widget _colors()", function()
   it("returns a table with a bg key using fallback when beautiful.bg_normal is nil", function()
     beautiful.bg_normal = nil
     local C = widget._colors()
-    assert.equals("#141619", C.bg)
+    assert.equals("#1A1D21", C.bg)
   end)
 
   it("returns a table with a border key using fallback when beautiful.border_focus is nil", function()
