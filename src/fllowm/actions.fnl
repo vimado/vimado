@@ -7,11 +7,14 @@
   (if params.window
       (icollect [_ c (ipairs (client.get))]
         (when (= c.window params.window) c))
+      (or params.class params.name)
       (icollect [_ c (ipairs (client.get))]
         (if (and params.class (= c.class params.class))
             c
             (and params.name (= c.name params.name))
-            c))))
+            c))
+      ;; no matcher specified - return all clients
+      (icollect [_ c (ipairs (client.get))] c)))
 
 (fn find-tag [name-or-index]
   (let [s (awful.screen.focused)]
@@ -55,13 +58,13 @@
                   (each [_ c (ipairs (find-clients params))]
                     (set c.minimized true)))}
       {:name :unminimize_client
-       :description "Restore minimized client(s)"
+       :description "Restore (unminimize) minimized client(s). Use window/class/name to match; omit all to restore every minimized client"
        :params [:window :class :name]
        :execute (fn [params]
                   (each [_ c (ipairs (find-clients params))]
                     (set c.minimized false)))}
       {:name :move_client_to_tag
-       :description "Move a client to a tag"
+       :description "Move a client to a tag. window/class/name match the client; tag is the destination tag name or index number"
        :params [:window :class :name :tag]
        :execute (fn [params]
                   (let [t (find-tag params.tag)]
@@ -106,7 +109,7 @@
                     (when (and t params.layout)
                       (awful.layout.set (resolve-layout params.layout) t))))}
       {:name :set_beautiful
-       :description "Change a theme property at runtime (does not persist across restarts)"
+       :description "Change a theme property at runtime (does not persist across restarts). key is the beautiful property name (e.g. border_color, border_width, bg_normal, fg_focus); value is the new value (e.g. #ff0000)"
        :params [:key :value]
        :execute (fn [params]
                   (when (and params.key (not= params.value nil))
