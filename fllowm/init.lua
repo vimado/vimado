@@ -130,7 +130,7 @@ M._dispatch = function(chat, cfg, hist, hist_path, envelope)
       if (_VERSION == "Lua 5.1") then
         fn_val, load_err = loadstring(code)
       else
-        local exec_env = {awful = require("awful"), gears = require("gears"), client = _G.client, beautiful = _G.beautiful, awesome = _G.awesome, tag = _G.tag, screen = _G.screen, mouse = _G.mouse, spawn = awful.spawn, _G = _G}
+        local exec_env = setmetatable({awful = require("awful"), gears = require("gears"), client = _G.client, beautiful = _G.beautiful, awesome = _G.awesome, tag = _G.tag, screen = _G.screen, mouse = _G.mouse, spawn = awful.spawn, _G = _G}, {__index = _G})
         fn_val, load_err = load(code, "fllowm_lua", "t", exec_env)
       end
       if not fn_val then

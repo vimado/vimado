@@ -124,7 +124,7 @@
             (let [(fn-val load-err)
                   (if (= _VERSION "Lua 5.1")
                       (loadstring code)
-                      (let [exec-env {"awful" (require "awful") "gears" (require "gears") "client" _G.client "beautiful" _G.beautiful "awesome" _G.awesome "tag" _G.tag "screen" _G.screen "mouse" _G.mouse "spawn" awful.spawn "_G" _G}]
+                      (let [exec-env (setmetatable {"awful" (require "awful") "gears" (require "gears") "client" _G.client "beautiful" _G.beautiful "awesome" _G.awesome "tag" _G.tag "screen" _G.screen "mouse" _G.mouse "spawn" awful.spawn "_G" _G} {:__index _G})]
                         (load code "fllowm_lua" "t" exec-env)))]
               (if (not fn-val)
                   (: chat :add_message :error
