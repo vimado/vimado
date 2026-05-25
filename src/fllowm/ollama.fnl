@@ -36,8 +36,9 @@
                 (if (not= (type content) :string)
                     (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] API error: "
                                     (tostring (or api-err "missing content"))))
-                    (let [stripped (or (: content :match "^%s*```[^\n]*\n(.-)```%s*$") content)
-                          trimmed (: stripped :match "^%s*(.-)%s*$")
+                    (let [no-open  (: content :gsub "^%s*```[^\n]*\n?" "")
+                          stripped (: no-open :gsub "```%s*$" "")
+                          trimmed  (: stripped :match "^%s*(.-)%s*$")
                           (envelope _ inner-err) (json.decode trimmed)]
                       (if (or inner-err (not= (type envelope) :table))
                           (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] LLM response content is not valid JSON: "
@@ -56,8 +57,8 @@
     (awful.spawn.easy_async cmd
       (fn [stdout stderr _ code]
         (if (not= code 0)
-            (on_error (string.format "ollama [host:" host ":" port " model:" model "] curl failed (exit %d): %s"
-                                     code (or stderr "")))
+            (on_error (string.format "ollama [host:%s:%d model:%s] curl failed (exit %d): %s"
+                                     host port model code (or stderr "")))
             (let [(envelope err) (M.parse_response stdout host port model api)]
               (if err
                   (on_error err)

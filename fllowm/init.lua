@@ -110,7 +110,7 @@ M._dispatch = function(chat, cfg, hist, hist_path, envelope)
         local ok, exec_err = pcall(action.execute, (envelope.params or {}))
         if ok then
           chat:add_message("assistant", "Done.")
-          hist[(#hist + 1)] = {role = "assistant", content = confirm_text, ts = os.time(), executed = true}
+          hist[(#hist + 1)] = {role = "assistant", content = json.encode({type = "action", name = envelope.name, params = (envelope.params or {})}), ts = os.time(), executed = true}
         else
           chat:add_message("error", tostring(exec_err))
           hist[(#hist + 1)] = {role = "assistant", content = ("Error: " .. tostring(exec_err)), ts = os.time()}

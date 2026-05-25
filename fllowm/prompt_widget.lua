@@ -11,6 +11,7 @@ M.create = function(cfg)
   instance._cfg = cfg
   instance.textbox = wibox.widget.textbox()
   instance._visible = true
+  instance._loading = false
   instance._confirming = false
   instance._prompting = false
   instance._confirm_notif = nil
@@ -46,6 +47,7 @@ M.create = function(cfg)
     end
   end
   instance.set_loading = function(self, is_loading)
+    self._loading = is_loading
     if is_loading then
       return get_naughty().notify({title = "fllowm", text = "thinking\226\128\166"})
     else

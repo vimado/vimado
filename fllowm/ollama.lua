@@ -38,7 +38,8 @@ M.parse_response = function(raw, host, port, model, api)
       if (type(content) ~= "string") then
         return nil, ("ollama [host:" .. tostring(host) .. ":" .. tostring(port) .. " model:" .. tostring(model) .. "] API error: " .. tostring((api_err or "missing content")))
       else
-        local stripped = (content:match("^%s*```[^\n]*\n(.-)```%s*$") or content)
+        local no_open = content:gsub("^%s*```[^\n]*\n?", "")
+        local stripped = no_open:gsub("```%s*$", "")
         local trimmed = stripped:match("^%s*(.-)%s*$")
         local envelope, _0, inner_err = json.decode(trimmed)
         if (inner_err or (type(envelope) ~= "table")) then
@@ -63,7 +64,7 @@ M.send = function(cfg, messages, on_response, on_error)
   local api = (cfg.ollama.api or "ollama")
   local function _9_(stdout, stderr, _, code)
     if (code ~= 0) then
-      return on_error(string.format("ollama [host:", host, ":", port, " model:", model, "] curl failed (exit %d): %s", code, (stderr or "")))
+      return on_error(string.format("ollama [host:%s:%d model:%s] curl failed (exit %d): %s", host, port, model, code, (stderr or "")))
     else
       local envelope, err = M.parse_response(stdout, host, port, model, api)
       if err then

@@ -37,7 +37,7 @@
         (: cr :set_source_rgb (/ (tonumber rh 16) 255)
                                (/ (tonumber gh 16) 255)
                                (/ (tonumber bh 16) 255))
-        (let [(rv gv bv av) (: color :match "rgba%((%d+),(%d+),(%d+),([\\.%d]+)%)")]
+        (let [(rv gv bv av) (: color :match "rgba%(%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)%s*,%s*([%.%d]+)%s*%)")]
           (if rv
               (: cr :set_source_rgba (/ (tonumber rv) 255)
                                       (/ (tonumber gv) 255)
@@ -65,29 +65,35 @@
             cy (/ h 2)]
         (if (= role :user)
             (do
-              (: cr :arc cx cy 10 0 (* 2 math.pi))
+              (: cr :arc cx cy 9 0 (* 2 math.pi))
               (set-source cr C.user_fg)
               (: cr :fill)
               (set-source cr C.code_bg)
-              (: cr :select_font_face "monospace" 0 1)
+              (: cr :select_font_face "sans-serif" 0 1)
               (: cr :set_font_size 10)
               (: cr :move_to (- cx 3.5) (+ cy 4))
               (: cr :show_text "U"))
             (= role :assistant)
             (do
-              (: cr :arc cx cy 10 0 (* 2 math.pi))
+              (: cr :arc cx cy 9 0 (* 2 math.pi))
               (set-source cr (or (. C :ai :soft) "rgba(180,136,232,0.12)"))
               (: cr :fill_preserve)
               (set-source cr (or (. C :ai :fg) "#B488E8"))
               (: cr :set_line_width 1)
               (: cr :stroke)
               (set-source cr (or (. C :ai :fg) "#B488E8"))
-              (: cr :select_font_face "monospace" 0 0)
-              (: cr :set_font_size 9)
-              (: cr :move_to (- cx 4) (+ cy 3.5))
-              (: cr :show_text "\u{2726}"))
+              (: cr :move_to cx       (- cy 4))
+              (: cr :line_to (+ cx 1.5) (- cy 1.5))
+              (: cr :line_to (+ cx 4)   cy)
+              (: cr :line_to (+ cx 1.5) (+ cy 1.5))
+              (: cr :line_to cx        (+ cy 4))
+              (: cr :line_to (- cx 1.5) (+ cy 1.5))
+              (: cr :line_to (- cx 4)   cy)
+              (: cr :line_to (- cx 1.5) (- cy 1.5))
+              (: cr :close_path)
+              (: cr :fill))
             (do
-              (: cr :arc cx cy 10 0 (* 2 math.pi))
+              (: cr :arc cx cy 9 0 (* 2 math.pi))
               (set-source cr C.error_fg)
               (: cr :fill)))))
     (fn avatar.fit [_ _ _ _] (values 20 20))
@@ -127,7 +133,7 @@
   (set instance._tags [])
   (var think-timer nil)
   (var dot-frame   1)
-  (local dot-frames [". " ".. " "..."])
+  (local dot-frames [".  " ".. " "..."])
 
   (local chat-layout (wibox.layout.fixed.vertical))
   (local chat-area
@@ -136,7 +142,6 @@
       :exact cfg.widget.width (- cfg.widget.height 60)))
 
   (local prompt-box (wibox.widget.textbox))
-  (: prompt-box :set_text "> ")
   (local input-area (wibox.container.margin prompt-box 6 6 4 4))
   (local sep (wibox.widget.separator))
 
@@ -156,9 +161,14 @@
   (: title-label :set_text "fllowm")
 
   (local hint-label (wibox.widget.textbox))
-  (: hint-label :set_markup
-    (string.format "<span font_desc='monospace 9' foreground='%s'>Mod4+space \u{00b7} active</span>"
-      (or C.fg3 "#7A7870")))
+  (local kb-text (.. (tostring (or (. cfg.keybinding 1) "Mod4"))
+                     "+"
+                     (tostring (or (. cfg.keybinding 2) "g"))))
+  (fn render-hint [state]
+    (: hint-label :set_markup
+      (string.format "<span font_desc='monospace 9' foreground='%s'>%s \u{00b7} %s</span>"
+        (or C.fg3 "#7A7870") kb-text state)))
+  (render-hint "ready")
 
   (local close-btn (wibox.widget.textbox))
   (: close-btn :set_text "\u{00d7}")
@@ -247,11 +257,12 @@
     (set self._loading enabled)
     (if enabled
         (do
+          (render-hint "thinking")
           (set status-dot._color (or (. C :ai :fg) "#B488E8"))
           (status-dot:emit_signal "widget::redraw_needed")
           (set self._wibox.border_color (or (. C :ai :border) C.border))
           (set dot-frame 1)
-          (: thinking-dots-label :set_text ". ")
+          (: thinking-dots-label :set_text ".  ")
           (when think-timer (think-timer:stop) (set think-timer nil))
           (set think-timer
             (gears.timer
@@ -265,6 +276,7 @@
         (do
           (when think-timer (think-timer:stop))
           (set think-timer nil)
+          (render-hint "ready")
           (set status-dot._color (or (. C :ai :ready) "#5CC2B3"))
           (status-dot:emit_signal "widget::redraw_needed")
           (set self._wibox.border_color C.border)))
@@ -326,47 +338,64 @@
     (set self._confirm_cb {:yes on-yes :no on-no})
     (: self :_start_prompt))
 
+  (fn default-prompt [self]
+    (or (and self._cfg self._cfg.widget self._cfg.widget.prompt)
+        (string.format "<span foreground='%s'>\u{2726}</span> "
+          (or (. C :ai :fg) "#B488E8"))))
+
   (fn instance._start_prompt [self]
     (if self._confirming
-        (awful.prompt.run
-          {:prompt       (or (and self._cfg self._cfg.widget self._cfg.widget.prompt) "> ")
-           :textbox      self._prompt_box
-           :history_path nil
-           :exe_callback  (fn [input]
-                            (let [cbs self._confirm_cb]
-                              (set self._confirming false)
-                              (set self._confirm_cb nil)
-                              (if (or (= (: input :lower) "y")
-                                      (= (: input :lower) "yes"))
-                                  (when (and cbs cbs.yes) (cbs.yes))
-                                  (when (and cbs cbs.no)  (cbs.no)))
-                              (: self :_start_prompt)))
-           :done_callback (fn [] (: self :hide))
-           :keypressed_callback (fn [_mod key]
-                                  (when (= key :Escape) (: self :hide)))})
-        (awful.prompt.run
-          {:prompt       (or (and self._cfg self._cfg.widget self._cfg.widget.prompt) "> ")
-           :textbox      self._prompt_box
-           :history_path (.. (gears.filesystem.get_xdg_data_home) "/fllowm/prompt-history")
-           :exe_callback  (fn [input]
-                            (if (or (= input nil) (: input :match "^%s*$"))
-                                (: self :_start_prompt)
-                                (= (: input :lower) "/clear")
-                                (do (self._on_clear_cb))
-                                (self._on_input_cb input)))
-           :done_callback (fn [] (: self :hide))
-           :keypressed_callback (fn [_mod key _event]
-                                  (when (= key :Escape) (: self :hide))
-                                  (if (= key :Prior)
+        (let [submitted [false]]
+          (awful.prompt.run
+            {:prompt       "[y/n] "
+             :textbox      self._prompt_box
+             :history_path nil
+             :exe_callback  (fn [input]
+                              (tset submitted 1 true)
+                              (let [cbs self._confirm_cb]
+                                (set self._confirming false)
+                                (set self._confirm_cb nil)
+                                (if (or (= (: input :lower) "y")
+                                        (= (: input :lower) "yes"))
+                                    (when (and cbs cbs.yes) (cbs.yes))
+                                    (when (and cbs cbs.no)  (cbs.no)))
+                                (: self :_start_prompt)))
+             :done_callback (fn []
+                              (when (not (. submitted 1))
+                                (let [cbs self._confirm_cb]
+                                  (set self._confirming false)
+                                  (set self._confirm_cb nil)
+                                  (when (and cbs cbs.no) (cbs.no))
+                                  (: self :_start_prompt))))}))
+        (let [submitted [false]
+              max-scroll (fn []
+                           (math.max 0 (- (# instance._messages) VISIBLE_LINES)))]
+          (awful.prompt.run
+            {:prompt       (default-prompt self)
+             :textbox      self._prompt_box
+             :history_path (.. (gears.filesystem.get_xdg_data_home) "/fllowm/prompt-history")
+             :exe_callback  (fn [input]
+                              (tset submitted 1 true)
+                              (if (or (= input nil) (: input :match "^%s*$"))
+                                  (: self :_start_prompt)
+                                  (= (: input :lower) "/clear")
+                                  (do (self._on_clear_cb) (: self :_start_prompt))
+                                  (do (self._on_input_cb input) (: self :_start_prompt))))
+             :done_callback (fn []
+                              (when (not (. submitted 1)) (: self :hide)))
+             :keypressed_callback (fn [_mod key _event]
+                                  (if (= key :Escape) (: self :hide)
+                                      (= key :Prior)
                                       (do
                                         (set instance._scroll_offset
-                                             (+ instance._scroll_offset 5))
+                                             (math.min (max-scroll)
+                                                       (+ instance._scroll_offset 5)))
                                         (rebuild-chat))
                                       (= key :Next)
                                       (do
                                         (set instance._scroll_offset
                                              (math.max 0 (- instance._scroll_offset 5)))
-                                        (rebuild-chat))))})))
+                                        (rebuild-chat))))}))))
 
   (set instance._on_input_cb (fn [_input] nil))
   (set instance._on_clear_cb (fn [] nil))

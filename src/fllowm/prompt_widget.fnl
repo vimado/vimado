@@ -14,6 +14,7 @@
   (set instance._cfg cfg)
   (set instance.textbox        (wibox.widget.textbox))
   (set instance._visible       true)
+  (set instance._loading       false)
   (set instance._confirming    false)
   (set instance._prompting     false)
   (set instance._confirm_notif nil)
@@ -36,6 +37,7 @@
             {:title title :text (tostring text) :urgency urgency}))))
 
   (fn instance.set_loading [self is-loading]
+    (set self._loading is-loading)
     (when is-loading
       ((. (get-naughty) :notify) {:title "fllowm" :text "thinking…"})))
 

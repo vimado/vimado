@@ -15,7 +15,7 @@ local function set_source(cr, color)
   if rh then
     return cr:set_source_rgb((tonumber(rh, 16) / 255), (tonumber(gh, 16) / 255), (tonumber(bh, 16) / 255))
   else
-    local rv, gv, bv, av = color:match("rgba%((%d+),(%d+),(%d+),([\\.%d]+)%)")
+    local rv, gv, bv, av = color:match("rgba%(%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)%s*,%s*([%.%d]+)%s*%)")
     if rv then
       return cr:set_source_rgba((tonumber(rv) / 255), (tonumber(gv) / 255), (tonumber(bv) / 255), tonumber(av))
     else
@@ -36,28 +36,34 @@ local function make_avatar(C, role)
     local cx = (w / 2)
     local cy = (h / 2)
     if (role == "user") then
-      cr:arc(cx, cy, 10, 0, (2 * math.pi))
+      cr:arc(cx, cy, 9, 0, (2 * math.pi))
       set_source(cr, C.user_fg)
       cr:fill()
       set_source(cr, C.code_bg)
-      cr:select_font_face("monospace", 0, 1)
+      cr:select_font_face("sans-serif", 0, 1)
       cr:set_font_size(10)
       cr:move_to((cx - 3.5), (cy + 4))
       return cr:show_text("U")
     elseif (role == "assistant") then
-      cr:arc(cx, cy, 10, 0, (2 * math.pi))
+      cr:arc(cx, cy, 9, 0, (2 * math.pi))
       set_source(cr, (C.ai.soft or "rgba(180,136,232,0.12)"))
       cr:fill_preserve()
       set_source(cr, (C.ai.fg or "#B488E8"))
       cr:set_line_width(1)
       cr:stroke()
       set_source(cr, (C.ai.fg or "#B488E8"))
-      cr:select_font_face("monospace", 0, 0)
-      cr:set_font_size(9)
-      cr:move_to((cx - 4), (cy + 3.5))
-      return cr:show_text("\226\156\166")
+      cr:move_to(cx, (cy - 4))
+      cr:line_to((cx + 1.5), (cy - 1.5))
+      cr:line_to((cx + 4), cy)
+      cr:line_to((cx + 1.5), (cy + 1.5))
+      cr:line_to(cx, (cy + 4))
+      cr:line_to((cx - 1.5), (cy + 1.5))
+      cr:line_to((cx - 4), cy)
+      cr:line_to((cx - 1.5), (cy - 1.5))
+      cr:close_path()
+      return cr:fill()
     else
-      cr:arc(cx, cy, 10, 0, (2 * math.pi))
+      cr:arc(cx, cy, 9, 0, (2 * math.pi))
       set_source(cr, C.error_fg)
       return cr:fill()
     end
@@ -103,11 +109,10 @@ M.create = function(cfg)
   instance._tags = {}
   local think_timer = nil
   local dot_frame = 1
-  local dot_frames = {". ", ".. ", "..."}
+  local dot_frames = {".  ", ".. ", "..."}
   local chat_layout = wibox.layout.fixed.vertical()
   local chat_area = wibox.container.constraint(wibox.container.margin(chat_layout, 4, 4, 4, 4), "exact", cfg.widget.width, (cfg.widget.height - 60))
   local prompt_box = wibox.widget.textbox()
-  prompt_box:set_text("> ")
   local input_area = wibox.container.margin(prompt_box, 6, 6, 4, 4)
   local sep = wibox.widget.separator()
   local status_dot = wibox.widget.base.make_widget()
@@ -125,7 +130,11 @@ M.create = function(cfg)
   local title_label = wibox.widget.textbox()
   title_label:set_text("fllowm")
   local hint_label = wibox.widget.textbox()
-  hint_label:set_markup(string.format("<span font_desc='monospace 9' foreground='%s'>Mod4+space \194\183 active</span>", (C.fg3 or "#7A7870")))
+  local kb_text = (tostring((cfg.keybinding[1] or "Mod4")) .. "+" .. tostring((cfg.keybinding[2] or "g")))
+  local function render_hint(state)
+    return hint_label:set_markup(string.format("<span font_desc='monospace 9' foreground='%s'>%s \194\183 %s</span>", (C.fg3 or "#7A7870"), kb_text, state))
+  end
+  render_hint("ready")
   local close_btn = wibox.widget.textbox()
   close_btn:set_text("\195\151")
   local header_left = wibox.layout.fixed.horizontal()
@@ -202,11 +211,12 @@ M.create = function(cfg)
   instance.set_thinking = function(self, enabled)
     self._loading = enabled
     if enabled then
+      render_hint("thinking")
       status_dot._color = (C.ai.fg or "#B488E8")
       status_dot:emit_signal("widget::redraw_needed")
       self._wibox.border_color = (C.ai.border or C.border)
       dot_frame = 1
-      thinking_dots_label:set_text(". ")
+      thinking_dots_label:set_text(".  ")
       if think_timer then
         think_timer:stop()
         think_timer = nil
@@ -223,6 +233,7 @@ M.create = function(cfg)
       else
       end
       think_timer = nil
+      render_hint("ready")
       status_dot._color = (C.ai.ready or "#5CC2B3")
       status_dot:emit_signal("widget::redraw_needed")
       self._wibox.border_color = C.border
@@ -300,9 +311,14 @@ M.create = function(cfg)
     self._confirm_cb = {yes = on_yes, no = on_no}
     return self:_start_prompt()
   end
+  local function default_prompt(self)
+    return ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or string.format("<span foreground='%s'>\226\156\166</span> ", (C.ai.fg or "#B488E8")))
+  end
   instance._start_prompt = function(self)
     if self._confirming then
+      local submitted = {false}
       local function _18_(input)
+        submitted[1] = true
         local cbs = self._confirm_cb
         self._confirming = false
         self._confirm_cb = nil
@@ -320,36 +336,51 @@ M.create = function(cfg)
         return self:_start_prompt()
       end
       local function _22_()
-        return self:hide()
+        if not submitted[1] then
+          local cbs = self._confirm_cb
+          self._confirming = false
+          self._confirm_cb = nil
+          if (cbs and cbs.no) then
+            cbs.no()
+          else
+          end
+          return self:_start_prompt()
+        else
+          return nil
+        end
       end
-      local function _23_(_mod, key)
-        if (key == "Escape") then
+      return awful.prompt.run({prompt = "[y/n] ", textbox = self._prompt_box, history_path = nil, exe_callback = _18_, done_callback = _22_})
+    else
+      local submitted = {false}
+      local max_scroll
+      local function _25_()
+        return math.max(0, (#instance._messages - VISIBLE_LINES))
+      end
+      max_scroll = _25_
+      local function _26_(input)
+        submitted[1] = true
+        if ((input == nil) or input:match("^%s*$")) then
+          return self:_start_prompt()
+        elseif (input:lower() == "/clear") then
+          self._on_clear_cb()
+          return self:_start_prompt()
+        else
+          self._on_input_cb(input)
+          return self:_start_prompt()
+        end
+      end
+      local function _28_()
+        if not submitted[1] then
           return self:hide()
         else
           return nil
         end
       end
-      return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "> "), textbox = self._prompt_box, history_path = nil, exe_callback = _18_, done_callback = _22_, keypressed_callback = _23_})
-    else
-      local function _25_(input)
-        if ((input == nil) or input:match("^%s*$")) then
-          return self:_start_prompt()
-        elseif (input:lower() == "/clear") then
-          return self._on_clear_cb()
-        else
-          return self._on_input_cb(input)
-        end
-      end
-      local function _27_()
-        return self:hide()
-      end
-      local function _28_(_mod, key, _event)
+      local function _30_(_mod, key, _event)
         if (key == "Escape") then
-          self:hide()
-        else
-        end
-        if (key == "Prior") then
-          instance._scroll_offset = (instance._scroll_offset + 5)
+          return self:hide()
+        elseif (key == "Prior") then
+          instance._scroll_offset = math.min(max_scroll(), (instance._scroll_offset + 5))
           return rebuild_chat()
         elseif (key == "Next") then
           instance._scroll_offset = math.max(0, (instance._scroll_offset - 5))
@@ -358,17 +389,17 @@ M.create = function(cfg)
           return nil
         end
       end
-      return awful.prompt.run({prompt = ((self._cfg and self._cfg.widget and self._cfg.widget.prompt) or "> "), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history"), exe_callback = _25_, done_callback = _27_, keypressed_callback = _28_})
+      return awful.prompt.run({prompt = default_prompt(self), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/fllowm/prompt-history"), exe_callback = _26_, done_callback = _28_, keypressed_callback = _30_})
     end
   end
-  local function _32_(_input)
+  local function _33_(_input)
     return nil
   end
-  instance._on_input_cb = _32_
-  local function _33_()
+  instance._on_input_cb = _33_
+  local function _34_()
     return nil
   end
-  instance._on_clear_cb = _33_
+  instance._on_clear_cb = _34_
   return instance
 end
 M._colors = colors

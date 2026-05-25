@@ -102,7 +102,10 @@
                     (if ok
                         (do
                           (: chat :add_message :assistant "Done.")
-                          (push! hist {:role :assistant :content confirm-text
+                          (push! hist {:role :assistant
+                                       :content (json.encode {:type :action
+                                                              :name envelope.name
+                                                              :params (or envelope.params {})})
                                        :ts (os.time) :executed true}))
                         (do
                           (: chat :add_message :error (tostring exec-err))
