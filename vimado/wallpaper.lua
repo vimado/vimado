@@ -1,0 +1,88 @@
+-- vimado/wallpaper.lua — Cairo-rendered manga wallpaper.
+local gears = require("gears")
+local lgi = require("lgi")
+local cairo = lgi.cairo
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+
+local W = {}
+
+local function rgb(c)
+  return tonumber(c:sub(2,3),16)/255, tonumber(c:sub(4,5),16)/255, tonumber(c:sub(6,7),16)/255
+end
+
+local function render(w, h, accent, sfx_text, sfx_jp)
+  local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
+  local cr = cairo.Context(surf)
+
+  -- paper fill
+  cr:set_source_rgb(rgb(palette.paper)); cr:paint()
+
+  -- paper-noise (paper_edge, 3px grid)
+  do
+    cr:set_source_rgb(rgb(palette.paper_edge))
+    for y = 0, h, 3 do for x = 0, w, 3 do cr:rectangle(x, y, 0.7, 0.7) end end
+    cr:fill()
+  end
+
+  -- halftone (ink dots, 8px grid, faint)
+  do
+    local r, g, b = rgb(palette.ink)
+    cr:set_source_rgba(r, g, b, 0.10)
+    for y = 0, h, 8 do for x = 0, w, 8 do
+      cr:arc(x, y, 0.9, 0, 2 * math.pi); cr:fill()
+    end end
+  end
+
+  -- big SFX word, bottom-right, rotated, faint ink
+  if sfx_text and sfx_text ~= "" then
+    cr:save()
+    cr:translate(w * 0.60, h * 0.66)
+    cr:rotate(-8 * math.pi / 180)
+    cr:select_font_face("Permanent Marker", cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+    cr:set_font_size(math.max(140, w * 0.15))
+    local r, g, b = rgb(palette.ink)
+    cr:set_source_rgba(r, g, b, 0.10)
+    cr:show_text(sfx_text)
+    cr:restore()
+    if sfx_jp then
+      cr:save()
+      cr:translate(w * 0.64, h * 0.80)
+      cr:rotate(-8 * math.pi / 180)
+      cr:select_font_face("Yusei Magic", cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+      cr:set_font_size(math.max(40, w * 0.045))
+      local ar, ag, ab = rgb(accent)
+      cr:set_source_rgba(ar, ag, ab, 0.18)
+      cr:show_text(sfx_jp)
+      cr:restore()
+    end
+  end
+
+  -- corner stamp, top-left, accent
+  cr:save()
+  cr:translate(28, 80)
+  cr:rotate(-15 * math.pi / 180)
+  cr:select_font_face("Permanent Marker", cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+  cr:set_font_size(42)
+  local ar, ag, ab = rgb(accent)
+  cr:set_source_rgba(ar, ag, ab, 0.20)
+  cr:show_text("DESK")
+  cr:restore()
+
+  return surf
+end
+
+-- W.set(screen, ink_state, sfx_text?) — paint the wallpaper.
+function W.set(s, ink_state, sfx_text)
+  s = s or (screen and screen.primary) or (screen and screen[1])
+  if not s then return end
+  local geo = s.geometry
+  local text = sfx_text or config.wallpaper_sfx
+  local jp = config.wallpaper_sfx_jp[text]
+  local accent = (ink_state and ink_state.color) or palette.ansi.red
+  local surf = render(geo.width, geo.height, accent, text, jp)
+  gears.wallpaper.maximized(surf, s)
+  surf:finish()
+end
+
+return W
