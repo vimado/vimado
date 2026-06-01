@@ -52,7 +52,12 @@ function M.gpu()
     "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null",
     3, function(_, out)
       local g = parse.gpu(out or "")
-      val.markup = g and paper(g.."%") or "--"
+      if g then
+        local col = g > 80 and palette.ansi.red or palette.paper
+        val.markup = "<span foreground='"..col.."'>"..g.."%</span>"
+      else
+        val.markup = "--"
+      end
     end, w)
   return w
 end

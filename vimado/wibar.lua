@@ -70,6 +70,7 @@ local function build_taglist(s)
         end
         self.render()
       end,
+      -- index/t are captured at create time; safe because the 9-tag set is static
       update_callback = function(self) self.render() end,
     },
   }

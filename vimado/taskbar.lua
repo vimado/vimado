@@ -5,6 +5,7 @@ local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 local layouts = require("vimado.layouts")
 local mpd = require("vimado.widgets.mpd")
+local volume = require("vimado.widgets.volume")
 
 local T = {}
 
@@ -45,6 +46,7 @@ function T.setup(s)
   tag.connect_signal("property::layout", refresh)
   refresh()
 
+  local volw = volume()
   local nptext = mpd(48)
   local npbg = wibox.widget{
     { { { markup = "▶", font = palette.fonts.mono, widget = wibox.widget.textbox },
@@ -58,7 +60,7 @@ function T.setup(s)
     layout = wibox.layout.align.horizontal,
     { tagseg, layseg, focseg, spacing = 0, layout = wibox.layout.fixed.horizontal },
     nil,
-    { npbg, spacing = 0, layout = wibox.layout.fixed.horizontal },
+    { volw, npbg, spacing = 0, layout = wibox.layout.fixed.horizontal },
   }
   return s.mytaskbar
 end
