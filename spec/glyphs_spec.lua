@@ -1,0 +1,21 @@
+local glyphs = require("vimado.glyphs")
+
+describe("glyphs", function()
+  it("has 9 circled tag numbers", function()
+    assert.are.equal(9, #glyphs.tags)
+    assert.are.equal("①", glyphs.tags[1])
+    assert.are.equal("⑨", glyphs.tags[9])
+  end)
+
+  it("maps awesome layout names to manga glyphs", function()
+    assert.are.equal("田", glyphs.layout.tile)
+    assert.are.equal("◰", glyphs.layout.dwindle)
+    assert.are.equal("□", glyphs.layout.max)
+  end)
+
+  it("maps awesome layout names to mockup labels", function()
+    assert.are.equal("master", glyphs.layout_name.tile)
+    assert.are.equal("cols-2", glyphs.layout_name.fairv)
+    assert.are.equal("mono", glyphs.layout_name.max)
+  end)
+end)
