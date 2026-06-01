@@ -1,0 +1,91 @@
+-- vimado/decor.lua — manga print-page decorations (registration marks, page
+-- mark, margin notes, empty-tag speech bubble). All toggled via vimado.config.
+local awful = require("awful")
+local wibox = require("wibox")
+local gears = require("gears")
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+local ink = require("vimado.ink")
+
+local D = {}
+
+local function overlay(s, geo)
+  local w = wibox{ screen = s, x = geo.x, y = geo.y, width = geo.width, height = geo.height,
+    bg = "#00000000", visible = true, ontop = false, type = "desktop" }
+  w.input_passthrough = true
+  return w
+end
+
+local function reg_mark(s, corner)
+  local size = 28
+  local g = s.geometry
+  local pos = {
+    tl = { x = g.x + 14,             y = g.y + 34 },
+    tr = { x = g.x + g.width - 42,   y = g.y + 34 },
+    bl = { x = g.x + 14,             y = g.y + g.height - 70 },
+    br = { x = g.x + g.width - 42,   y = g.y + g.height - 70 },
+  }
+  local p = pos[corner]
+  local w = wibox{ screen = s, x = p.x, y = p.y, width = size, height = size,
+    bg = "#00000000", visible = true, type = "desktop" }
+  w.input_passthrough = true
+  w:setup{
+    {
+      markup = "<span foreground='"..palette.ansi.red.."'>+</span>",
+      font = "Iosevka Charon Bold 24", align = "center", valign = "center",
+      widget = wibox.widget.textbox },
+    widget = wibox.container.background }
+  return w
+end
+
+function D.setup(s)
+  s._decor = s._decor or {}
+
+  if config.show_registration then
+    for _, c in ipairs({ "tl", "tr", "bl", "br" }) do
+      s._decor[#s._decor + 1] = reg_mark(s, c)
+    end
+  end
+
+  -- page mark, top-right margin
+  do
+    local g = s.geometry
+    local w = wibox{ screen = s, x = g.x + g.width - 150, y = g.y + 40,
+      width = 140, height = 44, bg = "#00000000", visible = true, type = "desktop" }
+    w.input_passthrough = true
+    w:setup{
+      {
+        markup = "<span font='"..palette.fonts.hand.."' foreground='"..palette.ink_3.."'>chapter 14</span>\n"..
+                 "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_4.."'>p. 047 → 048</span>",
+        align = "right", widget = wibox.widget.textbox },
+      widget = wibox.container.background }
+    s._decor[#s._decor + 1] = w
+  end
+
+  -- empty-tag speech bubble
+  local bubble = wibox{ screen = s, width = 320, height = 96,
+    x = s.geometry.x + math.floor(s.geometry.width / 2) - 160,
+    y = s.geometry.y + math.floor(s.geometry.height / 2) - 48,
+    bg = palette.paper, border_width = 2, border_color = palette.ink,
+    visible = false, ontop = false, type = "desktop" }
+  bubble.input_passthrough = true
+  bubble:setup{
+    {
+      markup = "<span font='"..palette.fonts.mono.."'>SHIIN.</span>  "..
+               "<span font='"..palette.fonts.jp.."' foreground='"..ink.current().color.."'>シーン</span>\n"..
+               "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_3.."'>nothing running here · mod+r to launch</span>",
+      align = "center", widget = wibox.widget.textbox },
+    margins = 14, widget = wibox.container.margin }
+  local function refresh_bubble()
+    local t = s.selected_tag
+    bubble.visible = (t ~= nil) and (#t:clients() == 0)
+  end
+  s:connect_signal("tag::history::update", refresh_bubble)
+  client.connect_signal("tagged", refresh_bubble)
+  client.connect_signal("untagged", refresh_bubble)
+  client.connect_signal("unmanage", refresh_bubble)
+  refresh_bubble()
+  s._decor.bubble = bubble
+end
+
+return D
