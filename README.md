@@ -1,0 +1,74 @@
+# vimado — an AwesomeWM rice
+
+An ink-on-paper, halftone-and-speed-lines **manga** theme for [AwesomeWM](https://awesomewm.org)
+v4.3. Numbered taglist, glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper,
+a rofi launcher, manga-styled notifications, and print-page decorations.
+
+![screenshot](docs/screenshot.png)
+
+## Features
+
+- **Per-tag ANSI inks** — switching tags reskins the desktop accent (8 manga-tuned ANSI inks).
+- **Cairo wallpaper** — paper noise + halftone + big rotated SFX word per tag. No PNG needed.
+- **Top wibar** — accent launcher, numbered taglist with occupancy, glyph layoutbox, focused
+  tasklist, live cpu/mem/gpu/net/vol widgets, systray, accent clock.
+- **Bottom taskbar** — tag / layout / focus segments + mpd now-playing.
+- **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
+- **Manga notifications** and ASCII `– □ ×` titlebars.
+- Bundled **Iosevka Charon** + **Darumadrop One** fonts.
+
+## Install
+
+```bash
+git clone <this-repo> vimado && cd vimado
+./install.sh            # backs up ~/.config/awesome, installs config + fonts
+#   ./install.sh --symlink     develop in place
+#   ./install.sh --no-fonts    skip font install
+```
+Log out and choose "awesome", or `mod+ctrl+r` to reload.
+
+## Dependencies
+
+| tool | used for | required? |
+|------|----------|-----------|
+| awesome 4.3 | the WM | yes |
+| Iosevka Charon, Darumadrop One | fonts | bundled |
+| rofi | launcher | optional (native fallback) |
+| kitty | terminal | optional (configurable) |
+| pamixer / amixer | volume | optional |
+| nvidia-smi | gpu widget | optional |
+| mpc / playerctl | now-playing | optional |
+
+## Customize
+
+Edit `vimado/config.lua` — modkey, terminal, the 9 tags (name/layout/ink), flavor toggles
+(`tag_inks`, `wallpaper_sfx`, `show_registration`, …). See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
+
+## Use as a library
+
+You don't have to take the whole rice. From your own `rc.lua`:
+```lua
+beautiful.init("/path/to/vimado/theme.lua")
+local wibar = require("vimado.wibar")      -- ensure the repo is on package.path
+awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
+```
+
+## Keybindings (defaults)
+
+| keys | action |
+|------|--------|
+| `mod+r` | launcher |
+| `mod+enter` | terminal |
+| `mod+space` / `mod+shift+space` | next / prev layout |
+| `mod+1..9` | view tag |
+| `mod+shift+1..9` | move client to tag |
+| `mod+j/k` | focus next/prev |
+| `mod+h/l` | shrink/grow master |
+| `mod+shift+c` | close client |
+| `mod+s` | keybinding help |
+| `mod+ctrl+r` | restart awesome |
+
+## License
+
+MIT (code). Bundled fonts under SIL OFL 1.1 — see [docs/CREDITS.md](docs/CREDITS.md).
+Original design: "Awesome WM · Manga Theme" (Claude Design handoff bundle).
