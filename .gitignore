@@ -1,0 +1,22 @@
+# editor / OS
+*~
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# backups produced by install.sh
+*.bak
+*.bak.*
+
+# extracted reference (never committed)
+/tmp/
+manga-ref/
+
+# lua / luarocks
+*.rock
+.luarocks/
+lua_modules/
+
+# fontconfig cache
+.cache/
