@@ -2,6 +2,8 @@ local ink = require("vimado.ink")
 local palette = require("vimado.palette")
 
 describe("ink", function()
+  before_each(function() ink.set("red") end)
+
   it("defaults to red", function()
     assert.are.equal("red", ink.current().name)
     assert.are.equal(palette.ansi.red, ink.current().color)
