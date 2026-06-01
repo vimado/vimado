@@ -13,6 +13,10 @@
 /tmp/
 manga-ref/
 
+# agent / skills tooling
+.agents/
+skills-lock.json
+
 # lua / luarocks
 *.rock
 .luarocks/
