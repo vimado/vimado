@@ -33,20 +33,14 @@ else
   cp -r "$SRC" "$DEST"; echo "copied $SRC -> $DEST"
 fi
 
-# 3. fonts
+# 3. fonts — all bundled as TTF; no network fetch required
 if [ "$NOFONTS" -eq 0 ]; then
   mkdir -p "$FONTDIR"
   cp "$SRC/fonts/IosevkaCharon-Bold.ttf" "$FONTDIR/"
-  daruma="$FONTDIR/DarumadropOne-Regular.ttf"
-  if [ ! -f "$daruma" ]; then
-    url="https://github.com/google/fonts/raw/main/ofl/darumadropone/DarumadropOne-Regular.ttf"
-    echo "fetching Darumadrop One TTF..."
-    if command -v curl >/dev/null 2>&1; then curl -fsSL "$url" -o "$daruma" || echo "  (skip: fetch failed; title font will fall back)"
-    elif command -v wget >/dev/null 2>&1; then wget -qO "$daruma" "$url" || echo "  (skip: fetch failed)"
-    else echo "  (skip: no curl/wget; install Darumadrop One manually)"; fi
-  fi
+  cp "$SRC/fonts/darumadrop-one-v14-latin-regular.ttf" "$FONTDIR/DarumadropOne-Regular.ttf"
+  cp "$SRC/fonts/yusei-magic-v16-japanese_latin-regular.ttf" "$FONTDIR/YuseiMagic-Regular.ttf"
   fc-cache -f "$FONTDIR" >/dev/null 2>&1 || true
-  echo "fonts installed to $FONTDIR"
+  echo "fonts installed to $FONTDIR (Iosevka Charon, Darumadrop One, Yusei Magic)"
 fi
 
 cat <<'EOF'
@@ -61,5 +55,7 @@ Optional dependencies (the rice degrades gracefully without them):
   mpc/playerctl now-playing     (shows -- without it)
   picom         compositing     (optional eye-candy)
 
-Recommended JP/hand fonts (optional): Yusei Magic, Caveat, Permanent Marker.
+Optional extra fonts (the SFX/margin-note look degrades without them):
+  Permanent Marker   big wallpaper onomatopoeia
+  Caveat             handwritten margin notes
 EOF

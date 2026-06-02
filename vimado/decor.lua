@@ -47,8 +47,8 @@ function D.setup(s)
     end
   end
 
-  -- page mark, top-right margin
-  do
+  -- page mark / margin note, top-right margin
+  if config.show_margin_notes then
     local g = s.geometry
     local w = wibox{ screen = s, x = g.x + g.width - 150, y = g.y + 40,
       width = 140, height = 44, bg = "#00000000", visible = true, type = "desktop" }

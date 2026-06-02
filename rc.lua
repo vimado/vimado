@@ -4,13 +4,10 @@ pcall(require, "luarocks.loader")
 local gears     = require("gears")
 local awful     = require("awful")
 require("awful.autofocus")
-local wibox     = require("wibox")
 local beautiful = require("beautiful")
 local naughty   = require("naughty")
-local menubar   = require("menubar")
 require("awful.hotkeys_popup.keys")
 
-local palette   = require("vimado.palette")
 local config    = require("vimado.config")
 local ink       = require("vimado.ink")
 local layouts   = require("vimado.layouts")
@@ -43,6 +40,11 @@ local config_dir = gears.filesystem.get_configuration_dir()
 beautiful.init(config_dir .. "theme.lua")
 notifications.setup()
 titlebars.setup()
+
+if config.show_toast then
+  naughty.notify{ title = "vimado", text = "ink loaded · mod+r to launch",
+    timeout = 4 }
+end
 
 awful.layout.layouts = layouts.list
 
@@ -171,10 +173,24 @@ awful.rules.rules = {
       buttons = clientbuttons,
       screen = awful.screen.preferred,
       placement = awful.placement.no_overlap + awful.placement.no_offscreen,
+      -- build titlebars for every client; visibility is toggled below by
+      -- floating state + config.titlebars_on_tiled.
+      titlebars_enabled = true,
   } },
   { rule_any = { type = { "dialog" }, class = { "Pavucontrol", "Gpick" } },
-    properties = { floating = true, titlebars_enabled = true } },
+    properties = { floating = true } },
 }
+
+-- titlebars: floating clients always show one; tiled honor titlebars_on_tiled.
+local function update_titlebar(c)
+  if c.floating or config.titlebars_on_tiled then
+    awful.titlebar.show(c)
+  else
+    awful.titlebar.hide(c)
+  end
+end
+client.connect_signal("manage", update_titlebar)
+client.connect_signal("property::floating", update_titlebar)
 
 -- app -> tag routing from config.app_tags (class capitalized by convention)
 for app, tagidx in pairs(config.app_tags) do

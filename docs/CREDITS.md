@@ -4,6 +4,7 @@
 - **Fonts:**
   - Iosevka Charon (Bold) — SIL Open Font License 1.1. https://github.com/be5invis/Iosevka
   - Darumadrop One — SIL Open Font License 1.1. https://fonts.google.com/specimen/Darumadrop+One
-  - Optional: Yusei Magic, Caveat, Permanent Marker (Google Fonts, OFL).
+  - Yusei Magic — SIL Open Font License 1.1. https://fonts.google.com/specimen/Yusei+Magic
+  - Optional: Caveat, Permanent Marker (Google Fonts, OFL).
 - **WM:** AwesomeWM — https://awesomewm.org
 - Code: MIT, see LICENSE.
