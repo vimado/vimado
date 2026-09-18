@@ -19,3 +19,6 @@ awesome-dev.log
 # Local make environment
 .make.env
 .worktrees
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
