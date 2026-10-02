@@ -10,11 +10,19 @@ command -v Xephyr >/dev/null || { echo "install xorg-server-xephyr first"; exit 
 echo "config syntax check..."
 awesome -k -c "$SRC/rc.lua"
 
+# set before launching anything; INT/TERM too, since bash skips EXIT traps on
+# untrapped signals and background jobs ignore Ctrl-C -> orphaned Xephyr.
+XPID="" APID=""
+trap 'kill $APID $XPID 2>/dev/null || true' EXIT
+trap 'exit 130' INT TERM
+
 echo "starting Xephyr on $DISP (1280x800)..."
 Xephyr "$DISP" -ac -screen 1280x800 >/dev/null 2>&1 &
 XPID=$!
 sleep 1
-DISPLAY="$DISP" awesome -c "$SRC/rc.lua" &
+# cd first: package.path tries ./?.lua before ~/.config/awesome, so this makes
+# require("vimado.*") load the repo's modules instead of an installed copy.
+(cd "$SRC" && DISPLAY="$DISP" exec awesome -c "$SRC/rc.lua") &
 APID=$!
 
 cat <<EOF
@@ -30,5 +38,4 @@ Xephyr running. Manual smoke checklist:
   [ ] empty tag (mod+8) shows the SHIIN speech bubble
 Close this window or Ctrl-C here to stop.
 EOF
-trap 'kill $APID $XPID 2>/dev/null || true' EXIT
 wait $APID
