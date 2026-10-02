@@ -47,7 +47,7 @@ P.fonts = {
   title   = "Darumadrop One 14",       -- wordmark / headings
   sfx     = "Permanent Marker 80",     -- big wallpaper onomatopoeia
   jp      = "Yusei Magic 24",          -- kana
-  hand    = "Caveat 13",               -- margin notes
+  hand    = "Caveat Brush 13",         -- margin notes
 }
 
 P.metrics = {

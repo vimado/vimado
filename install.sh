@@ -57,5 +57,5 @@ Optional dependencies (the rice degrades gracefully without them):
 
 Optional extra fonts (the SFX/margin-note look degrades without them):
   Permanent Marker   big wallpaper onomatopoeia
-  Caveat             handwritten margin notes
+  Caveat Brush       handwritten margin notes
 EOF
