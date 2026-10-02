@@ -69,13 +69,24 @@ function D.setup(s)
     bg = palette.paper, border_width = 2, border_color = palette.ink,
     visible = false, ontop = false, type = "desktop" }
   bubble.input_passthrough = true
-  bubble:setup{
-    {
-      markup = "<span font='"..palette.fonts.mono.."'>SHIIN.</span>  "..
-               "<span font='"..palette.fonts.jp.."' foreground='"..ink.current().color.."'>シーン</span>\n"..
-               "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_3.."'>nothing running here · mod+r to launch</span>",
-      align = "center", widget = wibox.widget.textbox },
+  -- two textboxes, not one with "\n": pango drops the small second line
+  -- when it shares a layout with the tall Yusei line
+  local title = wibox.widget{ align = "center", widget = wibox.widget.textbox }
+  local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
+    markup = "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_3.."'>nothing running here · mod+r to launch</span>" }
+  local function paint_bubble(state)
+    title.markup = "<span font='"..palette.fonts.mono.."'>SHIIN.</span>  "..
+      "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
+  end
+  paint_bubble(ink.current())
+  ink.subscribe(paint_bubble)
+  bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
     margins = 14, widget = wibox.container.margin }
+  -- size to the rendered text: the jp line's height depends on font metrics + DPI
+  local _, th1 = title:get_preferred_size(s)
+  local _, th2 = hint:get_preferred_size(s)
+  bubble.height = th1 + th2 + 28
+  bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
     local t = s.selected_tag
     bubble.visible = (t ~= nil) and (#t:clients() == 0)
