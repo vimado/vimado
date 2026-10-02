@@ -43,6 +43,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
     cr:set_font_size(math.max(140, w * 0.15))
     local r, g, b = rgb(palette.ink)
     cr:set_source_rgba(r, g, b, 0.10)
+    cr:move_to(0, 0) -- show_text draws at the current point, which translate() does not reset
     cr:show_text(sfx_text)
     cr:restore()
     if sfx_jp then
@@ -53,6 +54,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
       cr:set_font_size(math.max(40, w * 0.045))
       local ar, ag, ab = rgb(accent)
       cr:set_source_rgba(ar, ag, ab, 0.18)
+      cr:move_to(0, 0)
       cr:show_text(sfx_jp)
       cr:restore()
     end
@@ -66,6 +68,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
   cr:set_font_size(42)
   local ar, ag, ab = rgb(accent)
   cr:set_source_rgba(ar, ag, ab, 0.20)
+  cr:move_to(0, 0)
   cr:show_text("DESK")
   cr:restore()
 
