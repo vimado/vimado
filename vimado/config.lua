@@ -2,11 +2,16 @@
 -- Pure data: no AwesomeWM requires.
 local home = os.getenv("HOME") or "~"
 
+-- "paper" (ink on newsprint) or "night" (Solarized Dark). Restart awesome to apply.
+local theme = "paper"
+
 return {
+  theme    = theme,
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
   editor   = "nvim",
-  launcher_cmd = "rofi -show drun -theme " .. home .. "/.config/awesome/rofi/manga.rasi",
+  launcher_cmd = "rofi -show drun -theme " .. home .. "/.config/awesome/rofi/"
+    .. (theme == "night" and "manga-night.rasi" or "manga.rasi"),
 
   -- flavor toggles (mirror mockup TWEAK_DEFAULTS)
   show_registration = false,

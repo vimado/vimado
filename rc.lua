@@ -9,7 +9,11 @@ local naughty   = require("naughty")
 require("awful.hotkeys_popup.keys")
 
 local config    = require("vimado.config")
+local palette   = require("vimado.palette")
+-- before any module reads colors: theme.lua, ink state, bars, wallpaper
+palette.apply(config.theme)
 local ink       = require("vimado.ink")
+ink.set(config.global_ink)
 local layouts   = require("vimado.layouts")
 local wallpaper = require("vimado.wallpaper")
 local wibar     = require("vimado.wibar")

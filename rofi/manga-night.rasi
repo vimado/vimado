@@ -1,0 +1,42 @@
+/* rofi/manga-night.rasi — vimado launcher theme, manga skin, night (Solarized Dark). */
+* {
+    paper:   #002b36;
+    paper2:  #073642;
+    ink:     #93a1a1;
+    ink3:    #657b83;
+    ink4:    #586e75;
+    accent:  #dc322f;
+
+    background-color: transparent;
+    text-color:       @ink;
+    font: "Iosevka Charon Bold 11";
+}
+window {
+    background-color: @paper;
+    border:          2px;
+    border-color:    @ink;
+    width:           380px;
+    padding:         0;
+}
+mainbox { padding: 0; }
+inputbar {
+    background-color: @paper2;
+    border:          0 0 2px 0;
+    border-color:    @ink;
+    padding:         8px 12px;
+    children:        [ prompt, entry ];
+}
+prompt {
+    background-color: @accent;
+    text-color:       @paper;
+    padding:          4px 10px;
+    margin:           0 10px 0 0;
+}
+entry { placeholder: "run a program"; placeholder-color: @ink4; }
+listview { lines: 8; padding: 6px 0; scrollbar: false; }
+element { padding: 6px 14px; text-color: @ink; }
+element selected {
+    background-color: @ink;
+    text-color:       @paper;
+}
+element-text { background-color: transparent; text-color: inherit; }
