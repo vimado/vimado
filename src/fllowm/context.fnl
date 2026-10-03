@@ -8,7 +8,9 @@
 (local M {})
 
 (fn M.snapshot_state []
-  (local snap {:screens [] :tags [] :clients [] :theme {}})
+  (local snap {:screens [] :tags [] :clients [] :theme {}
+               ;; rc.lua convention; lets the LLM spawn the user's terminal
+               :terminal (and (= (type _G.terminal) :string) _G.terminal)})
   (for [i 1 (screen.count)]
     (let [s (. screen i)
           g s.geometry]
@@ -47,7 +49,7 @@
   snap)
 
 (local SYSTEM_PROMPT_TEMPLATE
-  "\nYou are fllowm, an AwesomeWM assistant. You control the window manager via predefined actions or arbitrary Lua code.\n\n## Rules\n1. Respond ONLY with a single JSON object on one line — no prose, no markdown, no code fences.\n2. Use predefined actions when they cover the request. Fall back to `lua` ONLY when no predefined action can fulfill the request.\n3. NEVER call predefined action names (e.g. unminimize_client, set_beautiful) as Lua global functions inside a `lua` envelope — they are not globals. Use the action envelope instead.\n4. If the user's intent is ambiguous, ask a clarifying question.\n5. Client `id` in params refers to the X window ID (`window` field in the state snapshot).\n\n## Response Types\n\n{\"type\":\"action\",   \"name\":\"<action_name>\", \"params\":{<params>}}\n{\"type\":\"lua\",      \"code\":\"<lua code string>\"}\n{\"type\":\"question\", \"text\":\"<clarifying question>\"}\n{\"type\":\"answer\",   \"text\":\"<query result>\"}\n\n## Predefined Actions\n%s\n\n## AwesomeWM Lua API Reference\n%s\n\n## Current AwesomeWM State\n%s\n")
+  "\nYou are fllowm, an AwesomeWM assistant. You control the window manager via predefined actions or arbitrary Lua code.\n\n## Rules\n1. Respond ONLY with a single JSON object on one line — no prose, no markdown, no code fences.\n2. Use predefined actions when they cover the request. Fall back to `lua` ONLY when no predefined action can fulfill the request.\n3. NEVER call predefined action names (e.g. unminimize_client, set_beautiful) as Lua global functions inside a `lua` envelope — they are not globals. Use the action envelope instead.\n4. If the user's intent is ambiguous, ask a clarifying question.\n5. Client `id` in params refers to the X window ID (`window` field in the state snapshot).\n6. To open a terminal, spawn the `terminal` command from the state snapshot.\n\n## Response Types\n\n{\"type\":\"action\",   \"name\":\"<action_name>\", \"params\":{<params>}}\n{\"type\":\"lua\",      \"code\":\"<lua code string>\"}\n{\"type\":\"question\", \"text\":\"<clarifying question>\"}\n{\"type\":\"answer\",   \"text\":\"<query result>\"}\n\n## Predefined Actions\n%s\n\n## AwesomeWM Lua API Reference\n%s\n\n## Current AwesomeWM State\n%s\n")
 
 (fn load-spec [spec-path]
   (if spec-path
