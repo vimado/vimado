@@ -1,5 +1,6 @@
 #!/bin/sh
 # bin/net-rate.sh — prints the default interface's 1s tx rate, human-readable.
+set -eu
 dev=$(ip -o route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')
 [ -z "$dev" ] && { echo "--"; exit 0; }
 f="/sys/class/net/$dev/statistics/tx_bytes"
