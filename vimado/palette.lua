@@ -79,8 +79,10 @@ P.theme = "paper"
 
 -- type families (Pango names). Weights folded into the names.
 P.fonts = {
-  mono    = "Iosevka Charon Bold 9",   -- body / UI
-  mono_sm = "Iosevka Charon Bold 8",
+  -- Yusei Magic backs Iosevka for CJK glyphs it lacks (layout glyph 田), so
+  -- they don't depend on whichever CJK font the system happens to have.
+  mono    = "Iosevka Charon,Yusei Magic Bold 9",   -- body / UI
+  mono_sm = "Iosevka Charon,Yusei Magic Bold 8",
   title   = "Darumadrop One 14",       -- wordmark / headings
   sfx     = "Permanent Marker 80",     -- big wallpaper onomatopoeia
   jp      = "Yusei Magic 24",          -- kana
