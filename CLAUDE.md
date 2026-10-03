@@ -6,10 +6,11 @@ AwesomeWM v4.3 manga rice. Modular `vimado/*` library + standalone `rc.lua`.
 - `vimado/palette.lua` — design tokens (paper/ink, 8 ANSI inks, fonts). Pure.
 - `vimado/config.lua` — user knobs + 9 tags. Pure. Edit this to customize.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
-- `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/widgets/parse.lua` — pure helpers.
+- `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`,
-  `vimado/notifications.lua`, `vimado/titlebars.lua`, `vimado/decor.lua` — AwesomeWM runtime.
+  `vimado/notifications.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`,
+  `vimado/power.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `rc.lua` — wires it together. `rofi/manga.rasi`, `fonts/`, `bin/`, `install.sh`.
 
 ## Conventions

@@ -18,6 +18,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
+- **Desk menu** on right-click of the desktop: launcher, layout cycle, restart, workspaces,
+  and a **power · session** dialog (lock / logout / reboot / shutdown).
 - **Manga notifications** and ASCII `– □ ×` titlebars.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
@@ -93,6 +95,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+shift+c` | close client |
 | `mod+s` | keybinding help |
 | `mod+ctrl+r` | restart awesome |
+| right-click desktop | desk menu (Esc / left-click to close) |
 
 ## License
 
