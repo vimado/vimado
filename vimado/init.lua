@@ -96,18 +96,29 @@ function M.setup(opts)
     if client.focus then client.focus.border_color = state.color end
   end)
 
-  local function apply_tag_ink(s)
-    -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
-    local t = aux.primary_tag(s)
+  -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
+  local function tag_ink(t)
     local name = config.tag_inks and (t and t.manga_ink) or config.global_ink
-    ink.set(name or "red")
+    return palette.ansi[name] and name or "red"
+  end
+
+  -- s's wallpaper in its own tag's ink; leaves the global ink alone
+  local function paint_wall(s)
+    local t = aux.primary_tag(s)
     local wall = settings.wallpaper(config, t and t.index, os.getenv("HOME"))
     wall.tag, wall.aux = t and t.index, not wibar.show_all
-    wallpaper.set(s, ink.current(), t and t.manga_sfx, glyphs.desk(t and t.index, t and t.name), wall)
+    wallpaper.set(s, { color = palette.ansi[tag_ink(t)] }, t and t.manga_sfx,
+      glyphs.desk(t and t.index, t and t.name), wall)
   end
-  -- the image modes fit the desk beside the aux bar: refit when it toggles
+
+  local function apply_tag_ink(s)
+    ink.set(tag_ink(aux.primary_tag(s)))
+    paint_wall(s)
+  end
+  -- the image modes fit the desk beside the aux bar: refit when it toggles.
+  -- Wallpaper only: re-inking every screen would leave the last one's ink.
   awesome.connect_signal("manga::aux_toggled", function()
-    for s in screen do apply_tag_ink(s) end
+    for s in screen do paint_wall(s) end
   end)
 
   -- ── per-screen setup ─────────────────────────────────────────────────────

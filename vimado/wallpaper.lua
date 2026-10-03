@@ -23,7 +23,16 @@ local function family(pango) return (pango:gsub("%s+[%d.]+$", "")) end
 
 -- CSS filter grayscale(1) contrast(1.18) brightness(1.04), approximated with
 -- blend operators (a per-pixel Lua loop is too slow at screen size).
+local function snapshot(img, w, h)
+  local copy = cairo.ImageSurface.create(cairo.Format.ARGB32, w, h)
+  local cc = cairo.Context(copy)
+  cc:set_source_surface(img, 0, 0); cc:paint()
+  return copy
+end
 local function ink_print(img, w, h)
+  -- the opaque-source blends below also fill transparent pixels; keep the
+  -- original alpha to cut them back out at the end
+  local orig = snapshot(img, w, h)
   local cr = cairo.Context(img)
   -- any gray source has zero saturation: keeps the image's luminosity only
   cr:set_operator(cairo.Operator.HSL_SATURATION)
@@ -31,32 +40,40 @@ local function ink_print(img, w, h)
   cr:paint()
   -- overlaying the image on itself steepens the curve around mid-gray;
   -- at alpha .36 the slope is ~1.18
-  local copy = cairo.ImageSurface.create(cairo.Format.ARGB32, w, h)
-  local cc = cairo.Context(copy)
-  cc:set_source_surface(img, 0, 0); cc:paint()
+  local gray = snapshot(img, w, h)
   cr:set_operator(cairo.Operator.OVERLAY)
-  cr:set_source_surface(copy, 0, 0)
+  cr:set_source_surface(gray, 0, 0)
   cr:paint_with_alpha(0.36)
-  copy:finish()
+  gray:finish()
   -- brightness: lift the lights a touch
   cr:set_operator(cairo.Operator.SCREEN)
   cr:set_source_rgb(0.04, 0.04, 0.04)
   cr:paint()
+  cr:set_operator(cairo.Operator.DEST_IN)
+  cr:set_source_surface(orig, 0, 0)
+  cr:paint()
+  orig:finish()
 end
 
 -- path cover-fitted (object-fit: cover) into a w x h surface; nil, err if it
--- doesn't load. Cached: a tag switch repaints the wallpaper every time.
-local cache, warned = {}, {}
-local function cover(path, w, h, print_ink)
-  local key = table.concat({ path, w, h, tostring(print_ink) }, "|")
-  if cache[key] then return cache[key] end
+-- doesn't load. Cached, since a tag switch repaints the wallpaper every time:
+-- one surface per (mode, path), replaced when the size changes so resizes
+-- don't pile up screen-sized surfaces. Failures are cached too (a config
+-- change needs a restart anyway).
+local cache, failed, warned = {}, {}, {}
+local function cover(slot, path, w, h, print_ink)
+  if failed[path] then return nil, failed[path] end
+  local key = slot .. "|" .. path
+  local hit = cache[key]
+  if hit and hit.w == w and hit.h == h then return hit.img end
+  local function fail(err) failed[path] = err; return nil, err end
   local fmt, iw, ih = GdkPixbuf.Pixbuf.get_file_info(path)
-  if not fmt or iw <= 0 or ih <= 0 then return nil, "unreadable image" end
+  if not fmt or iw <= 0 or ih <= 0 then return fail("unreadable image") end
   -- load at the target scale so SVGs render sharp instead of upscaling
   local scale = math.max(w / iw, h / ih)
   local sw, sh = math.ceil(iw * scale), math.ceil(ih * scale)
   local pb, err = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, sw, sh, false)
-  if not pb then return nil, tostring(err) end
+  if not pb then return fail(tostring(err)) end
   local src = awesome.pixbuf_to_surface(pb._native, path)
   if not cairo.Surface:is_type_of(src) then src = cairo.Surface(src, true) end
 
@@ -65,7 +82,9 @@ local function cover(path, w, h, print_ink)
   cr:set_source_surface(src, (w - sw) / 2, (h - sh) / 2)
   cr:paint()
   if print_ink then ink_print(img, w, h) end
-  cache[key] = img
+  -- safe to drop: render() copies it into the wallpaper surface
+  if hit then hit.img:finish() end
+  cache[key] = { w = w, h = h, img = img }
   return img
 end
 
@@ -273,7 +292,7 @@ local function wall_image(wall, box_w, box_h)
     end
     return nil
   end
-  local img, err = cover(wall.image, box_w, box_h, config.wallpaper_ink_print)
+  local img, err = cover(wall.mode, wall.image, box_w, box_h, config.wallpaper_ink_print)
   if not img and not warned[wall.image] then
     warned[wall.image] = true
     gears.debug.print_warning(("manga: wallpaper %s: %s; using pattern"):format(wall.image, err))
@@ -299,14 +318,13 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
   end
   if not img then mode = "pattern" end
 
+  -- the desk shows through transparent images too
+  draw_pattern(cr, w, h)
   if mode == "full" then
     draw_full(cr, img, ax, ay, aw, ah)
-  else
-    draw_pattern(cr, w, h)
-    if mode == "panel" then
-      local caption = ("fig. %02d · %s"):format(wall.tag or 0, wall.custom and "tag" or "desk")
-      draw_panel(cr, img, kx, ky, kw, kh, caption)
-    end
+  elseif mode == "panel" then
+    local caption = ("fig. %02d · %s"):format(wall.tag or 0, wall.custom and "tag" or "desk")
+    draw_panel(cr, img, kx, ky, kw, kh, caption)
   end
 
   draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, sfx_styles(mode, accent))
