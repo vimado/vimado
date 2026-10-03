@@ -21,6 +21,12 @@ describe("config", function()
     assert.are.equal("master", config.tags[2].layout)
   end)
 
+  it("has power commands for the dialog", function()
+    for _, k in ipairs({ "lock", "reboot", "shutdown" }) do
+      assert.is_string(config.power[k])
+    end
+  end)
+
   it("has JP kana for each SFX option", function()
     assert.are.equal("ザワザワ", config.wallpaper_sfx_jp["ZAWA ZAWA"])
   end)
