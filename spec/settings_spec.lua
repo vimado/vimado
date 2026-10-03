@@ -73,6 +73,18 @@ describe("settings.validate", function()
     assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = "3" } }, 1, true)
     assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = 2.5 } }, 1, true)
   end)
+
+  it("rejects bad wallpaper modes and images", function()
+    local function tag(wall) return { tags = { { name = "a", layout = "mono", ink = "red", wallpaper = wall } } } end
+    assert.is_nil(check{ wallpaper_mode = "full", wallpaper_images = { panel = "~/p.png", full = false } })
+    assert.is_nil(check(tag{ mode = "panel", image = "/x.png" }))
+    assert.matches("'wallpaper_mode' must be one of: full, panel, pattern", check{ wallpaper_mode = "tile" }, 1, true)
+    assert.matches("'wallpaper_images.pattern'", check{ wallpaper_images = { pattern = "x.png" } }, 1, true)
+    assert.matches("'wallpaper_images.full' must be a string", check{ wallpaper_images = { full = 3 } }, 1, true)
+    assert.matches("'tags[1].wallpaper.mode'", check(tag{ image = "x.png" }), 1, true)
+    assert.matches("'tags[1].wallpaper.mode'", check(tag("panel")), 1, true)
+    assert.matches("'tags[1].wallpaper.image' must be a string", check(tag{ mode = "full", image = 1 }), 1, true)
+  end)
 end)
 
 describe("settings.load_user", function()
@@ -162,6 +174,34 @@ describe("settings.resolve", function()
 
   it("errors on invalid opts", function()
     assert.has_error(function() settings.resolve({ theme = "sepia" }, { root = root }) end)
+  end)
+end)
+
+describe("settings.wallpaper", function()
+  local cfg = settings.resolve({
+    wallpaper_mode = "panel",
+    wallpaper_images = { full = "~/walls/city.png" },
+    tags = {
+      { name = "a", layout = "mono", ink = "red" },
+      { name = "b", layout = "mono", ink = "red", wallpaper = { mode = "full" } },
+      { name = "c", layout = "mono", ink = "red", wallpaper = { mode = "panel", image = "/srv/c.jpg" } },
+      { name = "d", layout = "mono", ink = "red", wallpaper = { mode = "pattern" } },
+    },
+  }, { root = "/opt/vimado/" })
+
+  it("uses the screen default, resolving relative paths against root", function()
+    assert.are.same({ mode = "panel", image = "/opt/vimado/wallpapers/cat-warrior.svg", custom = false },
+      settings.wallpaper(cfg, 1, "/home/k"))
+  end)
+
+  it("lets a tag override the mode, the image, or neither", function()
+    assert.are.same({ mode = "full", image = "/home/k/walls/city.png", custom = true }, settings.wallpaper(cfg, 2, "/home/k"))
+    assert.are.same({ mode = "panel", image = "/srv/c.jpg", custom = true }, settings.wallpaper(cfg, 3, "/home/k"))
+    assert.are.same({ mode = "pattern", custom = true }, settings.wallpaper(cfg, 4, "/home/k"))
+  end)
+
+  it("falls back to the default for an unknown tag", function()
+    assert.are.equal("panel", settings.wallpaper(cfg, nil, "/home/k").mode)
   end)
 end)
 
