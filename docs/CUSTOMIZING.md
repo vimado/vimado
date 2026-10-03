@@ -8,7 +8,7 @@ later wins:
    Returns a table of just the keys you change (start from `config.example.lua`).
 3. `require("vimado").setup{ ... }` in `rc.lua`.
 
-Merging: maps merge (`app_tags`, `wallpaper_sfx_jp`; set a key to `false` to drop it),
+Merging: maps merge (`app_tags`, `wallpaper_sfx_jp`, `wallpaper_images`; set a key to `false` to drop it),
 lists replace (`tags`). Routes in `app_tags` that point past a shorter `tags` list are dropped.
 
 Validation: an unknown key, wrong type, unknown theme/ink or bad tag skips the *whole user
@@ -22,12 +22,26 @@ Restart awesome (mod+ctrl+r) after changes.
 - `terminal`, `editor`, `launcher_cmd` (unset: rofi with this checkout's `rofi/*.rasi` for the theme).
 
 ## Tags
-`config.tags` is a 9-element list of `{ name, layout, ink }`:
+`config.tags` is a 9-element list of `{ name, layout, ink, wallpaper? }`:
 - `layout` — one of `master, bsp, dwindle, spiral, cols-2, mono`.
 - `ink` — one of `red, green, yellow, blue, magenta, cyan, white, black`.
+- `wallpaper` — optional per-tag override, `{ mode = "panel", image = "~/art.png" }`
+  (`image` optional: the mode's `wallpaper_images` entry). See *Wallpaper modes*.
 
 ## Per-tag inks
 - `tag_inks = true` — each tag uses its own `ink`. `false` — `global_ink` everywhere.
+
+## Wallpaper modes
+- `wallpaper_mode` — the screen default:
+  - `"pattern"` (default) — Cairo paper noise + halftone, no image.
+  - `"panel"` — the image framed as one manga koma on the desk, captioned `fig. NN · desk`
+    (`· tag` when the tag overrides it).
+  - `"full"` — the image full bleed under the bars; the SFX word turns paper-on-ink.
+- `wallpaper_images` — image per mode: `{ panel = ..., full = ... }`. Defaults are the bundled
+  `wallpapers/cat-warrior.svg` and `wallpapers/city.svg`. Relative paths resolve against this
+  checkout, `~/` against `$HOME`; any format gdk-pixbuf reads (PNG, JPEG, SVG, WebP...).
+  An image that doesn't load falls back to `pattern` with a warning in awesome's log.
+- `wallpaper_ink_print` — `true` (default) prints the image in ink: grayscale + contrast.
 
 ## Wallpaper SFX
 - `wallpaper_sfx` — one of the keys in `wallpaper_sfx_jp` (`"ZAWA ZAWA"`, `"KATA KATA"`,

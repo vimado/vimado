@@ -11,6 +11,7 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 
 - **Per-tag ANSI inks** — switching tags reskins the desktop accent (8 manga-tuned ANSI inks).
 - **Cairo wallpaper** — paper noise + halftone + big rotated SFX word per tag. No PNG needed.
+  Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match; per tag.
 - **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed tags, or all 9 with
   occupancy when the aux bar is hidden), glyph layoutbox, tasklist of viewed tags, systray,
   accent clock.
@@ -29,6 +30,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 | **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **Night** theme (Solarized Dark): `theme = "night"` in your `config.lua`. |
 | ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
 | **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
+| ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |
+| `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
 
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 

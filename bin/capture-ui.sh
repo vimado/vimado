@@ -125,6 +125,14 @@ start 1440x900
 apps
 settle 1430 890
 shot night
+
+# image wallpapers on empty tags, so no client covers them
+printf 'return { wallpaper_mode = "panel" }\n' > "$USERCONF"
+start 1440x900
+key super+7; settle 1430 890; shot wall-panel   # magenta ink
+printf 'return { wallpaper_mode = "full" }\n' > "$USERCONF"
+start 1440x900
+key super+1; settle 1430 890; shot wall-full    # blue ink
 stop
 
 if grep -qE "stack traceback| E: awesome" "$TMP/awesome.log"; then
@@ -136,7 +144,7 @@ fi
 mkdir -p "$OUT/screens"
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher empty-tag portrait night; do
+for name in aux-hidden launcher empty-tag portrait night wall-panel wall-full; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,empty-tag,portrait,night}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,empty-tag,portrait,night,wall-panel,wall-full}.png\n' "$OUT/screenshot.png" "$OUT/screens"
