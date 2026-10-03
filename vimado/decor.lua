@@ -55,7 +55,10 @@ local function build(s)
   -- page mark / margin note, top-right margin
   if config.show_margin_notes then
     local g = s.geometry
-    local w = wibox{ screen = s, x = g.x + g.width - 150, y = g.y + 40,
+    -- the mockup puts both this and the top-right reg mark in the corner
+    -- (.awm-pagemark / .awm-reg.tr); with marks on, sit 8px left of the mark
+    local right = config.show_registration and (42 + 8) or 10
+    local w = wibox{ screen = s, x = g.x + g.width - 140 - right, y = g.y + 40,
       width = 140, height = 44, bg = "#00000000", visible = true, type = "desktop" }
     w.input_passthrough = true
     w:setup{
