@@ -5,6 +5,7 @@
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
+local beautiful = require("beautiful")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
@@ -35,9 +36,12 @@ end
 
 -- fill-only boxes (state bar, occupancy dot) get an empty textbox child:
 -- 4.3's background:draw paints nothing without one
-local function build_taglist(s, mode, horiz)
+-- every builder registers its teardown in `trash` (ink subscriptions, the
+-- mpd watcher, poll timers) so a rebuild leaves nothing running behind it
+local function build_taglist(s, mode, horiz, trash)
   local cells = {}
-  ink.subscribe(function() for _, f in ipairs(cells) do f() end end)
+  local sub = ink.subscribe(function() for _, f in ipairs(cells) do f() end end)
+  trash[#trash + 1] = function() ink.unsubscribe(sub) end
 
   return awful.widget.taglist{
     screen = s,
@@ -96,7 +100,7 @@ local function build_taglist(s, mode, horiz)
 
         self.render = function()
           local accent = ink.current()
-          local active = t == s.selected_tag
+          local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
           local occ = #t:clients() > 0
           local fg, name_fg, fill, bar
@@ -127,14 +131,26 @@ local function build_taglist(s, mode, horiz)
   }
 end
 
-local function build_sys(horiz)
-  return section(wibox.widget{
-    sysmon.cpu(horiz), sysmon.mem(horiz), sysmon.gpu(horiz), sysmon.net(horiz), volume(horiz),
-    layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical,
-  }, horiz)
+-- awful.widget.watch re-arms its timer with :again() when an in-flight
+-- command returns, so a plain stop() can be undone (and logs "timer not
+-- started" mid-flight); veto any restart instead
+local function kill(timer)
+  timer:connect_signal("start", function() timer:stop() end)
+  if timer.started then timer:stop() end
 end
 
-local function build_player(mode, horiz)
+local function build_sys(horiz, trash)
+  local box = wibox.widget{
+    layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+  for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume } do
+    local w, timer = make(horiz)
+    box:add(w)
+    trash[#trash + 1] = function() kill(timer) end
+  end
+  return section(box, horiz)
+end
+
+local function build_player(mode, horiz, trash)
   local size = horiz and 20 or 22
   local playtxt = wibox.widget{ align = "center", valign = "center", font = palette.fonts.mono_sm,
     widget = wibox.widget.textbox }
@@ -145,8 +161,14 @@ local function build_player(mode, horiz)
     forced_width = size, forced_height = size, widget = wibox.container.margin }
   play:buttons(gears.table.join(awful.button({}, 1, mpd.toggle)))
 
-  local track = wibox.widget{ font = palette.fonts.mono_sm, ellipsize = "end",
-    valign = "center", widget = wibox.widget.textbox }
+  -- one line tall, or long titles wrap to a second line/column instead of
+  -- ellipsizing (.side-track: white-space: nowrap; text-overflow: ellipsis).
+  -- the place keeps that height: rotate/align lay children out full-size
+  local track_text = wibox.widget{ font = palette.fonts.mono_sm, ellipsize = "end",
+    forced_height = beautiful.get_font_height(palette.fonts.mono_sm),
+    widget = wibox.widget.textbox }
+  local track = wibox.widget{ track_text, valign = "center", halign = "left",
+    widget = wibox.container.place }
 
   local prog_len = horiz and 60 or (mode.compact and 36 or 60)
   local prog_thick = horiz and 8 or 6
@@ -167,17 +189,20 @@ local function build_player(mode, horiz)
     playtxt.markup = span(palette.paper, playing and "∥" or "▶")
   end
   ink.subscribe(paint)
+  trash[#trash + 1] = function() ink.unsubscribe(paint) end
 
-  mpd.watch(function(m)
+  local function on_track(m)
     playing = m.playing
     local art, title = m.track:match("^(.-) %- (.+)$")
-    track.markup = art
+    track_text.markup = art
       and ("<b>"..span(palette.ink, esc(art)).."</b>"..span(palette.ink_4, " — ")..span(palette.ink_2, esc(title)))
       or span(palette.ink_2, esc(m.track))
     prog.value = m.pct
     pct.markup = span(palette.ink_3, m.pct)
     paint()
-  end)
+  end
+  mpd.watch(on_track)
+  trash[#trash + 1] = function() mpd.unwatch(on_track) end
   paint()
 
   if horiz then
@@ -207,28 +232,56 @@ local function build_player(mode, horiz)
   return section(wibox.widget{ items, top = pad, bottom = pad, widget = wibox.container.margin }, horiz)
 end
 
-function S.setup(s)
-  local g = s.geometry
-  local mode = aux.mode(g.width, g.height)
+local function build(s, mode, visible)
   local horiz = mode.orient == "horizontal"
+  local trash = {}
 
-  s.myauxbar = awful.wibar{
+  local bar = awful.wibar{
     position = horiz and "bottom" or "left", screen = s,
     width  = (not horiz) and palette.metrics.sidebar_width or nil,
     height = horiz and palette.metrics.aux_height or nil,
-    bg = palette.paper, fg = palette.ink, visible = config.aux_bar }
+    bg = palette.paper, fg = palette.ink, visible = visible }
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  if mode.sys then tail[#tail + 1] = build_sys(horiz) end
-  tail[#tail + 1] = build_player(mode, horiz)
+  if mode.sys then tail[#tail + 1] = build_sys(horiz, trash) end
+  tail[#tail + 1] = build_player(mode, horiz, trash)
 
-  s.myauxbar:setup{
-    { build_taglist(s, mode, horiz), nil, tail,
+  bar:setup{
+    { build_taglist(s, mode, horiz, trash), nil, tail,
       layout = horiz and wibox.layout.align.horizontal or wibox.layout.align.vertical },
     -- 1.5px ink edge against the desktop (border-right / border-top)
     right = horiz and 0 or 2, top = horiz and 2 or 0,
     color = palette.ink, widget = wibox.container.margin,
   }
+  return bar, trash
+end
+
+local function dispose(s)
+  for _, f in ipairs(s.manga_aux_trash) do f() end
+  s.manga_aux_trash = {}
+end
+
+function S.setup(s)
+  local g = s.geometry
+  s.manga_aux_mode = aux.mode(g.width, g.height)
+  s.myauxbar, s.manga_aux_trash = build(s, s.manga_aux_mode, config.aux_bar)
+
+  -- some RandR changes replace the screen object outright (a fresh setup()
+  -- runs for the new one), so the old bar's timers/watchers must die here
+  s:connect_signal("removed", function() dispose(s) end)
+
+  -- the mockup's container queries are live: rebuild when a resolution change
+  -- or rotation (docking, xrandr) crosses a breakpoint, keeping mod+b state
+  s:connect_signal("property::geometry", function()
+    local ng = s.geometry
+    local mode = aux.mode(ng.width, ng.height)
+    if aux.same_mode(mode, s.manga_aux_mode) then return end
+    local visible = s.myauxbar.visible
+    dispose(s)
+    s.myauxbar:remove()
+    s.manga_aux_mode = mode
+    s.myauxbar, s.manga_aux_trash = build(s, mode, visible)
+  end)
   return s.myauxbar
 end
 

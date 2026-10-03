@@ -27,3 +27,36 @@ describe("aux.mode", function()
     assert.is_true(m.sys)
   end)
 end)
+
+describe("aux.primary", function()
+  local t1, t2, t4 = { index = 1 }, { index = 2 }, { index = 4 }
+  it("keeps the previous primary while it stays selected", function()
+    -- shift-clicking a lower tag must not steal the active tag
+    assert.are.equal(t4, aux.primary(t4, { t1, t4 }))
+  end)
+  it("falls back to the first selected tag", function()
+    assert.are.equal(t1, aux.primary(t4, { t1, t2 }))
+    assert.are.equal(t2, aux.primary(nil, { t2 }))
+  end)
+  it("is nil when nothing is selected", function()
+    assert.is_nil(aux.primary(t4, {}))
+  end)
+end)
+
+describe("aux.primary_tag", function()
+  it("remembers the primary on the screen object", function()
+    local t1, t4 = { index = 1 }, { index = 4 }
+    local s = { selected_tags = { t4 } }
+    assert.are.equal(t4, aux.primary_tag(s))
+    s.selected_tags = { t1, t4 }
+    assert.are.equal(t4, aux.primary_tag(s))
+  end)
+end)
+
+describe("aux.same_mode", function()
+  it("compares every mode field", function()
+    assert.is_true(aux.same_mode(aux.mode(1440, 900), aux.mode(1600, 900)))
+    assert.is_false(aux.same_mode(aux.mode(1440, 900), aux.mode(900, 1440)))
+    assert.is_false(aux.same_mode(nil, aux.mode(1440, 900)))
+  end)
+end)

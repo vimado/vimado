@@ -1,5 +1,6 @@
 -- vimado/widgets/mpd.lua — now-playing poller (mpc, playerctl fallback).
--- watch(cb) calls cb{ track, playing, pct } every 5s; toggle() play/pauses.
+-- watch(cb) calls cb{ track, playing, pct } every 5s (unwatch(cb) stops it);
+-- toggle() play/pauses.
 -- playerctl gives no cheap progress, so pct stays 0 on that path.
 local awful = require("awful")
 local gears = require("gears")
@@ -7,6 +8,7 @@ local parse = require("vimado.widgets.parse")
 
 local M = {}
 local watchers = {}
+local timer
 
 local function poll(cb)
   awful.spawn.easy_async_with_shell("mpc status 2>/dev/null", function(out)
@@ -26,7 +28,14 @@ local function refresh() for _, cb in ipairs(watchers) do poll(cb) end end
 function M.watch(cb)
   watchers[#watchers + 1] = cb
   poll(cb)
-  if #watchers == 1 then gears.timer{ timeout = 5, autostart = true, callback = refresh } end
+  -- one timer for the module: watchers come and go when the aux bar rebuilds
+  timer = timer or gears.timer{ timeout = 5, autostart = true, callback = refresh }
+end
+
+function M.unwatch(cb)
+  for i = #watchers, 1, -1 do
+    if watchers[i] == cb then table.remove(watchers, i) end
+  end
 end
 
 function M.toggle()

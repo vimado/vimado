@@ -1,4 +1,5 @@
 -- vimado/widgets/volume.lua — pamixer/amixer volume cell with scroll + mute.
+-- Returns widget, timer.
 local awful = require("awful")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -22,6 +23,5 @@ return function(horizontal)
     awful.button({}, 1, function() awful.spawn("pamixer -t"); update() end)))
 
   update()
-  gears.timer{ timeout = 3, autostart = true, callback = update }
-  return w
+  return w, gears.timer{ timeout = 3, autostart = true, callback = update }
 end

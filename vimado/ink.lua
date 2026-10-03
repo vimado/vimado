@@ -21,6 +21,12 @@ function ink.subscribe(fn)
   return fn
 end
 
+function ink.unsubscribe(fn)
+  for i = #subscribers, 1, -1 do
+    if subscribers[i] == fn then table.remove(subscribers, i) end
+  end
+end
+
 function ink.set(name)
   state = make(name)
   for _, fn in ipairs(subscribers) do fn(state) end

@@ -36,45 +36,46 @@ local function show(val, s, alert)
   val.markup = "<span foreground='"..col.."'>"..s.."</span>"
 end
 
--- values are compact (no units) to fit the 32px column, like the mockup
+-- values are compact (no units) to fit the 32px column, like the mockup.
+-- each returns widget, timer (the aux bar stops timers when it rebuilds)
 function M.cpu(horizontal)
   local w, val = M.cell("cpu", horizontal)
   local prev
-  awful.widget.watch("cat /proc/stat", 2, function(_, out)
+  local _, timer = awful.widget.watch("cat /proc/stat", 2, function(_, out)
     local first = out:match("[^\n]+") or ""
     local cur = parse.cpu_times(first)
     local pct = parse.cpu_pct(prev, cur); prev = cur
     if pct then show(val, pct) end
   end, w)
-  return w
+  return w, timer
 end
 
 function M.mem(horizontal)
   local w, val = M.cell("mem", horizontal)
-  awful.widget.watch("free -m", 3, function(_, out)
+  local _, timer = awful.widget.watch("free -m", 3, function(_, out)
     local m = parse.mem(out)
     if m then show(val, m.pct, m.pct > 70) end
   end, w)
-  return w
+  return w, timer
 end
 
 function M.gpu(horizontal)
   local w, val = M.cell("gpu", horizontal)
-  awful.widget.watch(
+  local _, timer = awful.widget.watch(
     "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null",
     3, function(_, out)
       local g = parse.gpu(out or "")
       if g then show(val, g, g > 80) else show(val, "--") end
     end, w)
-  return w
+  return w, timer
 end
 
 function M.net(horizontal)
   local w, val = M.cell("net", horizontal)
-  awful.widget.watch(config_dir .. "bin/net-rate.sh", 2, function(_, out)
+  local _, timer = awful.widget.watch(config_dir .. "bin/net-rate.sh", 2, function(_, out)
     show(val, ((out or "--"):gsub("%s+$", "")))
   end, w)
-  return w
+  return w, timer
 end
 
 return M

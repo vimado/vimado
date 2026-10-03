@@ -7,6 +7,7 @@ local glyphs = require("vimado.glyphs")
 local ink = require("vimado.ink")
 local layouts = require("vimado.layouts")
 local config = require("vimado.config")
+local aux = require("vimado.aux")
 local clockw = require("vimado.widgets.clock")
 
 local W = {}
@@ -101,7 +102,7 @@ local function build_taglist(s)
         local hover = false
         self.render = function()
           local accent = ink.current().color
-          local active = t == s.selected_tag
+          local active = t == aux.primary_tag(s)
           local sel = t.selected
           local occ = #t:clients() > 0
           local num, fill, pad

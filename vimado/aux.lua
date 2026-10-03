@@ -15,4 +15,26 @@ function A.mode(w, h)
   }
 end
 
+function A.same_mode(a, b)
+  if not (a and b) then return false end
+  return a.orient == b.orient and a.compact == b.compact
+     and a.names == b.names and a.sys == b.sys
+end
+
+-- The "active" tag among the viewed ones. AwesomeWM's s.selected_tag is just
+-- the lowest selected index, so viewing tag 1 alongside tag 4 would make 1
+-- active; the mockup keeps 4 (activeTag) and treats 1 as an extra.
+function A.primary(prev, selected)
+  for _, t in ipairs(selected) do
+    if t == prev then return prev end
+  end
+  return selected[1]
+end
+
+-- primary for a screen-like table, remembered on it between calls
+function A.primary_tag(s)
+  s.manga_primary = A.primary(s.manga_primary, s.selected_tags)
+  return s.manga_primary
+end
+
 return A

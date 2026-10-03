@@ -13,6 +13,7 @@ local palette   = require("vimado.palette")
 -- before any module reads colors: theme.lua, ink state, bars, wallpaper
 palette.apply(config.theme)
 local ink       = require("vimado.ink")
+local aux       = require("vimado.aux")
 ink.set(config.global_ink)
 local layouts   = require("vimado.layouts")
 local wallpaper = require("vimado.wallpaper")
@@ -63,7 +64,8 @@ ink.subscribe(function(state)
 end)
 
 local function apply_tag_ink(s)
-  local t = s.selected_tag
+  -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
+  local t = aux.primary_tag(s)
   local name = config.tag_inks and (t and t.manga_ink) or config.global_ink
   ink.set(name or "red")
   wallpaper.set(s, ink.current(), t and t.manga_sfx)

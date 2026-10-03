@@ -28,4 +28,12 @@ describe("ink", function()
     assert.are.equal("green", seen.name)
     assert.are.equal(palette.ansi.green, seen.color)
   end)
+
+  it("unsubscribe() stops notifications", function()
+    local calls = 0
+    local fn = ink.subscribe(function() calls = calls + 1 end)
+    ink.unsubscribe(fn)
+    ink.set("blue")
+    assert.are.equal(0, calls)
+  end)
 end)
