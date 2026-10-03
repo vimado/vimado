@@ -1,0 +1,266 @@
+-- vimado/init.lua — the library entry point. A whole rc.lua can be:
+--   require("vimado").setup{ terminal = "foot", theme = "night" }
+-- opts override ~/.config/vimado/config.lua, which overrides vimado/defaults.lua.
+local gears     = require("gears")
+local awful     = require("awful")
+require("awful.autofocus")
+local beautiful = require("beautiful")
+local naughty   = require("naughty")
+require("awful.hotkeys_popup.keys")
+
+local config    = require("vimado.config")
+local settings  = require("vimado.settings")
+local palette   = require("vimado.palette")
+
+local M = {}
+local done = false
+
+-- wire the whole rice: tags, bars, keys, rules. Call once from rc.lua.
+function M.setup(opts)
+  if done then error("vimado.setup: already called", 2) end
+  done = true
+
+  local resolved, warning = settings.resolve(opts,
+    { root = config.root, path = settings.user_path(os.getenv) })
+  settings.replace(config, resolved)
+
+  -- before any module reads colors: theme.lua, ink state, bars, wallpaper
+  palette.apply(config.theme)
+  local ink       = require("vimado.ink")
+  local aux       = require("vimado.aux")
+  local glyphs    = require("vimado.glyphs")
+  ink.set(config.global_ink)
+  local layouts   = require("vimado.layouts")
+  local wallpaper = require("vimado.wallpaper")
+  local wibar     = require("vimado.wibar")
+  local sidebar   = require("vimado.sidebar")
+  local decor     = require("vimado.decor")
+  local launcher  = require("vimado.launcher")
+  local notifications = require("vimado.notifications")
+  local titlebars = require("vimado.titlebars")
+
+  -- ── error handling ───────────────────────────────────────────────────────
+  if awesome.startup_errors then
+    naughty.notify{ preset = naughty.config.presets.critical,
+      title = "vimado · startup error", text = awesome.startup_errors }
+  end
+  do
+    local in_error = false
+    awesome.connect_signal("debug::error", function(err)
+      if in_error then return end
+      in_error = true
+      naughty.notify{ preset = naughty.config.presets.critical,
+        title = "vimado · runtime error", text = tostring(err) }
+      in_error = false
+    end)
+  end
+
+  -- ── theme + notifications ────────────────────────────────────────────────
+  beautiful.init(config.root .. "theme.lua")
+  notifications.setup()
+  titlebars.setup()
+
+  -- layout names live in the runtime layouts module, so settings.validate
+  -- can't check them; an unknown one still falls back to master
+  local warnings = { warning }
+  for i, tdef in ipairs(config.tags) do
+    if not layouts.by_name[tdef.layout] then
+      local names = {}
+      for name in pairs(layouts.by_name) do names[#names + 1] = name end
+      table.sort(names)
+      warnings[#warnings + 1] = ("'tags[%d].layout' '%s' is unknown, using master; one of: %s")
+        :format(i, tdef.layout, table.concat(names, ", "))
+    end
+  end
+  warning = #warnings > 0 and table.concat(warnings, "\n") or nil
+
+  if warning then
+    naughty.notify{ preset = naughty.config.presets.critical,
+      title = "vimado · config", text = warning }
+  end
+
+  if config.show_toast then
+    naughty.notify{ title = "vimado", text = "ink loaded · mod+r to launch",
+      timeout = 4 }
+  end
+
+  awful.layout.layouts = layouts.list
+
+  local modkey = config.modkey
+  local terminal = config.terminal
+
+  -- ── ink data flow ────────────────────────────────────────────────────────
+  -- on ink change: update focus border + repaint wallpaper for the live tag.
+  ink.subscribe(function(state)
+    beautiful.border_focus = state.color
+    if client.focus then client.focus.border_color = state.color end
+  end)
+
+  local function apply_tag_ink(s)
+    -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
+    local t = aux.primary_tag(s)
+    local name = config.tag_inks and (t and t.manga_ink) or config.global_ink
+    ink.set(name or "red")
+    wallpaper.set(s, ink.current(), t and t.manga_sfx, glyphs.desk(t and t.index, t and t.name))
+  end
+
+  -- ── per-screen setup ─────────────────────────────────────────────────────
+  awful.screen.connect_for_each_screen(function(s)
+    -- build the 9 tags from config
+    for i, tdef in ipairs(config.tags) do
+      local t = awful.tag.add(tdef.name, {
+        screen = s, layout = layouts.resolve(tdef.layout),
+        selected = (i == math.min(2, #config.tags)), -- start on tag 2 (ml), like the mockup
+      })
+      t.manga_ink = tdef.ink
+      t.manga_sfx = config.wallpaper_sfx
+    end
+
+    wibar.setup(s, { on_launcher = function() launcher.open() end })
+    sidebar.setup(s)
+    decor.setup(s)
+
+    s:connect_signal("tag::history::update", function() apply_tag_ink(s) end)
+    -- the wallpaper surface is rendered at the screen size; repaint on resize
+    s:connect_signal("property::geometry", function() apply_tag_ink(s) end)
+    apply_tag_ink(s)
+  end)
+
+  -- ── keys ─────────────────────────────────────────────────────────────────
+  local globalkeys = gears.table.join(
+    awful.key({ modkey }, "r", function() launcher.open() end,
+      { description = "launcher", group = "launcher" }),
+    awful.key({ modkey }, "Return", function() awful.spawn(terminal) end,
+      { description = "terminal", group = "launcher" }),
+    awful.key({ modkey }, "space", function() awful.layout.inc(1) end,
+      { description = "next layout", group = "layout" }),
+    awful.key({ modkey, "Shift" }, "space", function() awful.layout.inc(-1) end,
+      { description = "prev layout", group = "layout" }),
+    awful.key({ modkey }, "j", function() awful.client.focus.byidx(1) end,
+      { description = "focus next", group = "client" }),
+    awful.key({ modkey }, "k", function() awful.client.focus.byidx(-1) end,
+      { description = "focus prev", group = "client" }),
+    awful.key({ modkey, "Shift" }, "j", function() awful.client.swap.byidx(1) end,
+      { description = "swap next", group = "client" }),
+    awful.key({ modkey, "Shift" }, "k", function() awful.client.swap.byidx(-1) end,
+      { description = "swap prev", group = "client" }),
+    awful.key({ modkey }, "l", function() awful.tag.incmwfact(0.05) end,
+      { description = "grow master", group = "layout" }),
+    awful.key({ modkey }, "h", function() awful.tag.incmwfact(-0.05) end,
+      { description = "shrink master", group = "layout" }),
+    awful.key({ modkey, "Control" }, "r", awesome.restart,
+      { description = "restart awesome", group = "awesome" }),
+    awful.key({ modkey, "Shift" }, "q", awesome.quit,
+      { description = "quit awesome", group = "awesome" }),
+    awful.key({ modkey }, "b", function() wibar.toggle_aux() end,
+      { description = "toggle aux side bar", group = "awesome" }),
+    awful.key({ modkey }, "s", require("awful.hotkeys_popup").show_help,
+      { description = "show keybinds", group = "awesome" })
+  )
+
+  -- tag switching mod+1..9
+  for i = 1, 9 do
+    globalkeys = gears.table.join(globalkeys,
+      awful.key({ modkey }, "#" .. i + 9, function()
+        local s = awful.screen.focused()
+        local t = s.tags[i]
+        if t then t:view_only() end
+      end, { description = "view tag " .. i, group = "tag" }),
+      awful.key({ modkey, "Control" }, "#" .. i + 9, function()
+        local t = awful.screen.focused().tags[i]
+        if t then awful.tag.viewtoggle(t) end
+      end, { description = "view tag " .. i .. " alongside", group = "tag" }),
+      awful.key({ modkey, "Shift" }, "#" .. i + 9, function()
+        if client.focus then
+          local t = client.focus.screen.tags[i]
+          if t then client.focus:move_to_tag(t) end
+        end
+      end, { description = "move to tag " .. i, group = "tag" }))
+  end
+
+  local clientkeys = gears.table.join(
+    awful.key({ modkey }, "f", function(c)
+      c.fullscreen = not c.fullscreen; c:raise()
+    end, { description = "fullscreen", group = "client" }),
+    awful.key({ modkey, "Shift" }, "c", function(c) c:kill() end,
+      { description = "close", group = "client" }),
+    awful.key({ modkey, "Control" }, "space", awful.client.floating.toggle,
+      { description = "toggle floating", group = "client" }),
+    awful.key({ modkey }, "m", function(c)
+      c.maximized = not c.maximized; c:raise()
+    end, { description = "maximize", group = "client" }),
+    awful.key({ modkey }, "n", function(c) c.minimized = true end,
+      { description = "minimize", group = "client" })
+  )
+
+  local clientbuttons = gears.table.join(
+    awful.button({}, 1, function(c)
+      c:emit_signal("request::activate", "mouse_click", { raise = true })
+    end),
+    awful.button({ modkey }, 1, function(c)
+      c:emit_signal("request::activate", "mouse_click", { raise = true })
+      awful.mouse.client.move(c)
+    end),
+    awful.button({ modkey }, 3, function(c)
+      c:emit_signal("request::activate", "mouse_click", { raise = true })
+      awful.mouse.client.resize(c)
+    end)
+  )
+
+  root.keys(globalkeys)
+
+  -- ── rules ────────────────────────────────────────────────────────────────
+  awful.rules.rules = {
+    { rule = {}, properties = {
+        border_width = beautiful.border_width,
+        border_color = beautiful.border_normal,
+        focus = awful.client.focus.filter,
+        raise = true,
+        keys = clientkeys,
+        buttons = clientbuttons,
+        screen = awful.screen.preferred,
+        placement = awful.placement.no_overlap + awful.placement.no_offscreen,
+        -- build titlebars for every client; visibility is toggled below by
+        -- floating state + config.titlebars_on_tiled.
+        titlebars_enabled = true,
+    } },
+    { rule_any = { type = { "dialog" }, class = { "Pavucontrol", "Gpick" } },
+      properties = { floating = true } },
+  }
+
+  -- titlebars: floating clients always show one; tiled honor titlebars_on_tiled.
+  local function update_titlebar(c)
+    if c.floating or config.titlebars_on_tiled then
+      awful.titlebar.show(c)
+    else
+      awful.titlebar.hide(c)
+    end
+  end
+  client.connect_signal("manage", update_titlebar)
+  client.connect_signal("property::floating", update_titlebar)
+
+  -- app -> tag routing from config.app_tags (class capitalized by convention)
+  for app, tagidx in pairs(config.app_tags) do
+    table.insert(awful.rules.rules, {
+      rule = { class = app:gsub("^%l", string.upper) },
+      callback = function(c)
+        local t = awful.screen.focused().tags[tagidx]
+        if t then c:move_to_tag(t) end
+      end,
+    })
+  end
+
+  -- focus follows the manga border ink
+  client.connect_signal("focus",   function(c) c.border_color = ink.current().color end)
+  client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
+
+  -- only floating clients get a titlebar by default
+  client.connect_signal("manage", function(c)
+    if awesome.startup and not c.size_hints.user_position
+       and not c.size_hints.program_position then
+      awful.placement.no_offscreen(c)
+    end
+  end)
+end
+
+return M

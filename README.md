@@ -26,7 +26,7 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 | | |
 |---|---|
 | ![Aux side bar hidden, all nine tags in the top bar](docs/screens/aux-hidden.png) | ![Night theme](docs/screens/night.png) |
-| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **Night** theme (Solarized Dark): `theme = "night"` in `vimado/config.lua`. |
+| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **Night** theme (Solarized Dark): `theme = "night"` in your `config.lua`. |
 | ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
 | **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
 
@@ -45,10 +45,15 @@ Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr, demo terminals
 
 ```bash
 git clone <this-repo> vimado && cd vimado
-./install.sh            # backs up ~/.config/awesome, installs config + fonts
-#   ./install.sh --symlink     develop in place
+./install.sh            # writes ~/.config/awesome/rc.lua pointing at this checkout,
+                        # seeds ~/.config/vimado/config.lua, installs fonts
+#   ./install.sh --replace-rc  back up an existing rc.lua and replace it
 #   ./install.sh --no-fonts    skip font install
 ```
+The checkout stays where you cloned it (move it => rerun). An existing `rc.lua` is kept unless
+you pass `--replace-rc` (install.sh then exits 1): vimado sets up tags, bars, keys and rules, so it can't be mixed into
+another config. Nothing else in `~/.config/awesome` is touched; older copy/symlink installs are
+migrated.
 Log out and choose "awesome", or `mod+ctrl+r` to reload.
 
 ## Dependencies
@@ -65,12 +70,20 @@ Log out and choose "awesome", or `mod+ctrl+r` to reload.
 
 ## Customize
 
-Edit `vimado/config.lua` — modkey, terminal, the 9 tags (name/layout/ink), flavor toggles
-(`tag_inks`, `wallpaper_sfx`, `show_registration`, …). See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
+Don't edit the checkout. Put overrides in `~/.config/vimado/config.lua` (or `$VIMADO_CONFIG`):
+```lua
+return { theme = "night", terminal = "foot", app_tags = { gimp = 3 } }
+```
+Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 
 ## Use as a library
 
-You don't have to take the whole rice. From your own `rc.lua`:
+The whole rice from your own `rc.lua`, with the checkout anywhere:
+```lua
+package.path = "/path/to/vimado/?.lua;/path/to/vimado/?/init.lua;" .. package.path
+require("vimado").setup{ terminal = "foot", modkey = "Mod1" }   -- overrides config.lua
+```
+Or just pieces (these read the defaults, not your `config.lua`):
 ```lua
 beautiful.init("/path/to/vimado/theme.lua")
 local wibar = require("vimado.wibar")      -- ensure the repo is on package.path

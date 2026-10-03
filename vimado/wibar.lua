@@ -54,7 +54,7 @@ end
 
 -- aux bar visible => list only the viewed tags (the side bar has them all);
 -- hidden => all 9, idle ones compact. Mirrors the mockup's showAllTags.
-W.show_all = not config.aux_bar
+W.show_all = nil -- set from config.aux_bar on the first setup()
 local toggles = {}
 
 local function sep(w, col)
@@ -204,6 +204,7 @@ end
 
 function W.setup(s, opts)
   opts = opts or {}
+  if W.show_all == nil then W.show_all = not config.aux_bar end
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
   s.mytaglist  = build_taglist(s, undo)
