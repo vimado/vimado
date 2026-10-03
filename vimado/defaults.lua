@@ -16,12 +16,22 @@ return {
   tag_inks          = true,   -- per-tag accent inks; false => global_ink everywhere
   global_ink        = "red",
   wallpaper_sfx     = "ZAWA ZAWA",
+  -- "pattern" (Cairo halftone), "panel" (image in one koma on the desk) or
+  -- "full" (image full bleed). A tag can override it: tags[i].wallpaper.
+  wallpaper_mode    = "pattern",
+  wallpaper_ink_print = true, -- grayscale + contrast on the image modes
+  -- image per mode; relative paths resolve against this checkout, "~/" to $HOME
+  wallpaper_images = {
+    panel = "wallpapers/cat-warrior.svg",
+    full  = "wallpapers/city.svg",
+  },
   aux_bar           = true,   -- left side wibar at startup; mod+b toggles
 
   -- titlebars on tiled clients? (floating clients always get one)
   titlebars_on_tiled = false,
 
-  -- 9 tags: display name, default layout (mockup name), accent ink
+  -- 9 tags: display name, default layout (mockup name), accent ink, and an
+  -- optional wallpaper override: wallpaper = { mode = "panel", image = "~/x.png" }
   tags = {
     { name = "dev",  layout = "master", ink = "blue"    },
     { name = "ml",   layout = "master", ink = "red"     },

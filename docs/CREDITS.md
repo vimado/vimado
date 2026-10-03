@@ -1,6 +1,8 @@
 # Credits
 
 - **Design:** "Awesome WM · Manga Theme" — Claude Design handoff bundle.
+- **Wallpapers:** `wallpapers/cat-warrior.svg`, `wallpapers/city.svg` — from the same Claude
+  Design project (they carry its C2PA provenance manifest).
 - **Fonts:**
   - Iosevka Charon (Bold) — SIL Open Font License 1.1. https://github.com/be5invis/Iosevka
   - Darumadrop One — SIL Open Font License 1.1. https://fonts.google.com/specimen/Darumadrop+One

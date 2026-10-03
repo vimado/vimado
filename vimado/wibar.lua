@@ -200,6 +200,7 @@ function W.toggle_aux()
     if s.mytaglist then s.mytaglist._do_taglist_update() end
   end
   for _, f in ipairs(toggles) do f() end
+  awesome.emit_signal("manga::aux_toggled")
 end
 
 function W.setup(s, opts)

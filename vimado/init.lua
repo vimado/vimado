@@ -101,8 +101,14 @@ function M.setup(opts)
     local t = aux.primary_tag(s)
     local name = config.tag_inks and (t and t.manga_ink) or config.global_ink
     ink.set(name or "red")
-    wallpaper.set(s, ink.current(), t and t.manga_sfx, glyphs.desk(t and t.index, t and t.name))
+    local wall = settings.wallpaper(config, t and t.index, os.getenv("HOME"))
+    wall.tag, wall.aux = t and t.index, not wibar.show_all
+    wallpaper.set(s, ink.current(), t and t.manga_sfx, glyphs.desk(t and t.index, t and t.name), wall)
   end
+  -- the image modes fit the desk beside the aux bar: refit when it toggles
+  awesome.connect_signal("manga::aux_toggled", function()
+    for s in screen do apply_tag_ink(s) end
+  end)
 
   -- ── per-screen setup ─────────────────────────────────────────────────────
   awful.screen.connect_for_each_screen(function(s)

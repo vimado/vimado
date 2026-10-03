@@ -45,6 +45,8 @@ end
 
 local function one_of(set) return table.concat(sorted_keys(set), ", ") end
 
+S.WALL_MODES = { pattern = true, panel = true, full = true }
+
 -- nil if `over` (a partial config) is valid and `cfg` (it merged over the
 -- lower layers) is consistent; else the first error, naming the key.
 function S.validate(over, cfg)
@@ -70,6 +72,27 @@ function S.validate(over, cfg)
       if type(t[f]) ~= "string" then return ("'tags[%d].%s' must be a string"):format(i, f) end
     end
     if not palette.ansi[t.ink] then return ("'tags[%d].ink' must be one of: %s"):format(i, inks) end
+    local wall = t.wallpaper
+    if wall ~= nil then
+      if type(wall) ~= "table" or not S.WALL_MODES[wall.mode] then
+        return ("'tags[%d].wallpaper.mode' must be one of: %s"):format(i, one_of(S.WALL_MODES))
+      end
+      if wall.image ~= nil and type(wall.image) ~= "string" then
+        return ("'tags[%d].wallpaper.image' must be a string"):format(i)
+      end
+    end
+  end
+
+  if not S.WALL_MODES[cfg.wallpaper_mode] then
+    return ("'wallpaper_mode' must be one of: %s"):format(one_of(S.WALL_MODES))
+  end
+  for _, mode in ipairs(sorted_keys(cfg.wallpaper_images)) do
+    if mode ~= "panel" and mode ~= "full" then
+      return ("'wallpaper_images.%s': only panel and full take an image"):format(mode)
+    end
+    if type(cfg.wallpaper_images[mode]) ~= "string" then
+      return ("'wallpaper_images.%s' must be a string"):format(mode)
+    end
   end
 
   -- only the routes this layer sets: inherited ones past a shorter tag
@@ -147,6 +170,24 @@ function S.resolve(opts, ctx)
   cfg.launcher_cmd = cfg.launcher_cmd or ("rofi -show drun -theme "
     .. shell_quote(ctx.root .. "rofi/" .. (cfg.theme == "night" and "manga-night.rasi" or "manga.rasi")))
   return cfg, warn
+end
+
+-- the wallpaper for tag `index`: its own override, else the screen default.
+-- Returns { mode, image (absolute path or nil), custom (tag override?) }.
+function S.wallpaper(cfg, index, home)
+  local tdef = cfg.tags[index]
+  local own = tdef and tdef.wallpaper
+  local mode = own and own.mode or cfg.wallpaper_mode
+  local image = own and own.image or cfg.wallpaper_images[mode]
+  if mode == "pattern" then image = nil end
+  if image then
+    if image:sub(1, 2) == "~/" then
+      image = (home or "~") .. image:sub(2)
+    elseif image:sub(1, 1) ~= "/" then
+      image = cfg.root .. image
+    end
+  end
+  return { mode = mode, image = image, custom = own ~= nil }
 end
 
 -- swap t's contents for src's, keeping the identity every module holds.
