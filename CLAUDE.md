@@ -117,6 +117,8 @@ lua5.3 run_tests.lua tests/unit/config_spec.lua --output=TAP
 
 Located in `tests/integration/`. Require Xvfb and `awesome-client`. Uses `tests/integration/mock_ollama.py` (Python 3 HTTP server on port 19999) to stub Ollama responses. These are smoke tests only — they verify fllowm loads inside a live AwesomeWM instance.
 
+Live testing by agents uses Xephyr `:1`, not `make dev`/xpra: `.claude/skills/fllowm-dev-repl/scripts/xephyr-dev.sh` (start/stop/status/llm-check), `repl.sh` (helpers), `suite.sh [MODEL]` (live action suite). See the `fllowm-dev-repl` and `fllowm-test-loop` skills.
+
 ## Spec Generation
 
 `fllowm/spec.lua` is auto-generated — do not edit it directly. Edit `spec/awesome-api.md` and run `make gen-spec`. The file is a Lua module returning a raw string (long bracket syntax) containing the API spec.
