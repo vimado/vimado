@@ -46,6 +46,11 @@ elif [[ -L "$DEST" ]] && is_vimado_tree "$DEST"; then
   write_stub
 elif [[ -d "$DEST" ]] && is_vimado_tree "$DEST"; then
   # old copy install: its vimado/config.lua edits belong in the user config now
+  if [[ "$SRC/" == "$(cd "$DEST" && pwd -P)/"* ]]; then
+    # e.g. a worktree inside it: the mv would take this checkout along
+    echo "install.sh: this checkout is inside $DEST; run it from a checkout outside $DEST" >&2
+    exit 1
+  fi
   bak="$DEST.bak.$(stamp)"
   mv "$DEST" "$bak"; echo "moved old copy install -> $bak (port any config.lua edits)"
   write_stub
