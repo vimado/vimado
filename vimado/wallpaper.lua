@@ -11,6 +11,9 @@ local function rgb(c)
   return tonumber(c:sub(2,3),16)/255, tonumber(c:sub(4,5),16)/255, tonumber(c:sub(6,7),16)/255
 end
 
+-- cairo's toy API wants a bare family; palette fonts are Pango "Family Size".
+local function family(pango) return (pango:gsub("%s+[%d.]+$", "")) end
+
 local function render(w, h, accent, sfx_text, sfx_jp)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
@@ -39,8 +42,13 @@ local function render(w, h, accent, sfx_text, sfx_jp)
     cr:save()
     cr:translate(w * 0.60, h * 0.66)
     cr:rotate(-8 * math.pi / 180)
-    cr:select_font_face("Permanent Marker", cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
-    cr:set_font_size(math.max(140, w * 0.15))
+    cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+    -- shrink to fit: brush faces are wide and words vary ("KIRA KIRA")
+    local size = math.max(140, w * 0.15)
+    cr:set_font_size(size)
+    local avail = w * 0.40 - 24
+    local adv = cr:text_extents(sfx_text).x_advance
+    if adv > avail then cr:set_font_size(size * avail / adv) end
     local r, g, b = rgb(palette.ink)
     cr:set_source_rgba(r, g, b, 0.10)
     cr:move_to(0, 0) -- show_text draws at the current point, which translate() does not reset
@@ -50,7 +58,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
       cr:save()
       cr:translate(w * 0.64, h * 0.80)
       cr:rotate(-8 * math.pi / 180)
-      cr:select_font_face("Yusei Magic", cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+      cr:select_font_face(family(palette.fonts.jp), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
       cr:set_font_size(math.max(40, w * 0.045))
       local ar, ag, ab = rgb(accent)
       cr:set_source_rgba(ar, ag, ab, 0.18)
@@ -64,7 +72,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
   cr:save()
   cr:translate(28, 80)
   cr:rotate(-15 * math.pi / 180)
-  cr:select_font_face("Permanent Marker", cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+  cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
   cr:set_font_size(42)
   local ar, ag, ab = rgb(accent)
   cr:set_source_rgba(ar, ag, ab, 0.20)
