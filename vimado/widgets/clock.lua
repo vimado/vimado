@@ -3,7 +3,9 @@ local wibox = require("wibox")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 
-return function()
+-- undo (optional): list to push the ink unsubscribe onto, run when the
+-- screen is removed (see wibar.setup)
+return function(undo)
   local clock = wibox.widget.textclock(
     "<span foreground='"..palette.paper.."'>%a %H:%M</span>", 30)
   clock.font = palette.fonts.mono
@@ -11,6 +13,8 @@ return function()
     { clock, left = 12, right = 14, widget = wibox.container.margin },
     bg = ink.current().color, fg = palette.paper,
     widget = wibox.container.background }
-  ink.subscribe(function(s) bg.bg = s.color end)
+  local function paint(s) bg.bg = s.color end
+  ink.subscribe(paint)
+  if undo then undo[#undo + 1] = function() ink.unsubscribe(paint) end end
   return bg
 end

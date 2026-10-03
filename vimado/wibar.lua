@@ -218,7 +218,7 @@ function W.setup(s, opts)
       aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
-    { wibox.widget.systray(), clockw(), layout = wibox.layout.fixed.horizontal },
+    { wibox.widget.systray(), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
   return s.mywibar
 end
