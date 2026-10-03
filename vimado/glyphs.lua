@@ -30,6 +30,14 @@ local G = {
   },
 }
 
+-- wallpaper corner stamp: "DESK · <tag name>"; placeholder names ("·") fall
+-- back to the tag number so the stamp never reads "DESK · ·"
+function G.desk(index, name)
+  if name and name ~= "" and name ~= "·" then return "DESK · " .. name end
+  if index then return "DESK · " .. index end
+  return "DESK"
+end
+
 function G.app(class)
   return (class and G.apps[class:lower()]) or "▪"
 end

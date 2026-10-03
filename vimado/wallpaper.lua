@@ -14,7 +14,7 @@ end
 -- cairo's toy API wants a bare family; palette fonts are Pango "Family Size".
 local function family(pango) return (pango:gsub("%s+[%d.]+$", "")) end
 
-local function render(w, h, accent, sfx_text, sfx_jp)
+local function render(w, h, accent, sfx_text, sfx_jp, stamp)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
 
@@ -68,31 +68,36 @@ local function render(w, h, accent, sfx_text, sfx_jp)
     end
   end
 
-  -- corner stamp, top-left, accent
+  -- corner stamp, top-left, accent ("DESK · <tag>", mockup .awm-wallpaper-sfx.corner)
   cr:save()
-  -- the -15deg tilt lifts the word's tail ~60px above its baseline; keep it under the wibar
-  cr:translate(palette.metrics.sidebar_width + 28, palette.metrics.wibar_height + 72)
-  cr:rotate(-15 * math.pi / 180)
   cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
   cr:set_font_size(42)
+  local label = stamp or "DESK"
+  local ext = cr:text_extents(label)
+  -- the -15deg tilt lifts the tail by adv*sin(15deg) above the baseline, plus
+  -- the ascent; size the drop to the label so long tag names clear the wibar
+  local tilt = 15 * math.pi / 180
+  local lift = ext.x_advance * math.sin(tilt) - ext.y_bearing * math.cos(tilt)
+  cr:translate(palette.metrics.sidebar_width + 28, palette.metrics.wibar_height + 12 + lift)
+  cr:rotate(-tilt)
   local ar, ag, ab = rgb(accent)
   cr:set_source_rgba(ar, ag, ab, 0.20)
   cr:move_to(0, 0)
-  cr:show_text("DESK")
+  cr:show_text(label)
   cr:restore()
 
   return surf
 end
 
--- W.set(screen, ink_state, sfx_text?) — paint the wallpaper.
-function W.set(s, ink_state, sfx_text)
+-- W.set(screen, ink_state, sfx_text?, stamp?) — paint the wallpaper.
+function W.set(s, ink_state, sfx_text, stamp)
   s = s or (screen and screen.primary) or (screen and screen[1])
   if not s then return end
   local geo = s.geometry
   local text = sfx_text or config.wallpaper_sfx
   local jp = config.wallpaper_sfx_jp[text]
   local accent = (ink_state and ink_state.color) or palette.ansi.red
-  local surf = render(geo.width, geo.height, accent, text, jp)
+  local surf = render(geo.width, geo.height, accent, text, jp, stamp)
   gears.wallpaper.maximized(surf, s)
   surf:finish()
 end
