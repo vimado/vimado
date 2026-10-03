@@ -1,11 +1,10 @@
 -- theme.lua — vimado beautiful theme. beautiful.init(".../theme.lua") gives a
 -- styled engine; the wibar/sidebar/decor/launcher modules are layered on by rc.lua.
-local gears = require("gears")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 
 local theme = {}
-theme.dir = gears.filesystem.get_configuration_dir()
+theme.dir = require("vimado.config").root
 
 theme.font       = palette.fonts.mono
 theme.font_title = palette.fonts.title

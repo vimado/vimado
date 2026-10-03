@@ -1,13 +1,12 @@
 -- vimado/widgets/sysmon.lua — cpu / mem / gpu / net aux side bar cells.
 local awful = require("awful")
 local wibox = require("wibox")
-local gears = require("gears")
 local palette = require("vimado.palette")
 local parse = require("vimado.widgets.parse")
 local ink = require("vimado.ink")
 
 local M = {}
-local config_dir = gears.filesystem.get_configuration_dir()
+local root = require("vimado.config").root
 
 -- side bar cell (.side-widget): label over value, ink on paper; inline when
 -- the aux bar runs horizontally (portrait). Returns widget, value textbox.
@@ -72,7 +71,7 @@ end
 
 function M.net(horizontal)
   local w, val = M.cell("net", horizontal)
-  local _, timer = awful.widget.watch(config_dir .. "bin/net-rate.sh", 2, function(_, out)
+  local _, timer = awful.widget.watch({ root .. "bin/net-rate.sh" }, 2, function(_, out)
     show(val, ((out or "--"):gsub("%s+$", "")))
   end, w)
   return w, timer

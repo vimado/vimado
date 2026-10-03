@@ -4,7 +4,7 @@
 # Runs the rice from a temp copy of the working tree (so uncommitted changes
 # are captured), with demo-only tweaks: a fake `mpc` that reports a track from
 # the design's playlist, clean terminals (nvim --clean, htop, plain sh) so no
-# personal shell config or paths leak, and the rofi theme read from the copy.
+# personal shell config or paths leak, and a scratch user config.
 # Writes PNG8-quantized images to docs/screenshot.png and docs/screens/.
 #
 # Usage: bin/capture-ui.sh [-d :N] [-o outdir]
@@ -55,10 +55,8 @@ trap 'exit 130' INT TERM
 mkdir -p "$TMP/cfg" "$TMP/bin" "$TMP/home" "$TMP/raw"
 git -C "$SRC" ls-files -z -co --exclude-standard \
   | (cd "$SRC" && tar --null -T - -cf -) | tar -xf - -C "$TMP/cfg"
-CONFIG="$TMP/cfg/vimado/config.lua"
-# rofi theme from the copy, not whatever ~/.config/awesome holds
-sed -i "s|home .. \"/.config/awesome/rofi/\"|\"$TMP/cfg/rofi/\"|" "$CONFIG"
-grep -q "\"$TMP/cfg/rofi/\"" "$CONFIG" || die "could not repoint launcher_cmd in config.lua"
+# a scratch user config: the captures never pick up ~/.config/vimado
+USERCONF="$TMP/user-config.lua"
 
 cat > "$TMP/bin/mpc" <<'EOF'
 #!/usr/bin/env bash
@@ -69,7 +67,7 @@ esac
 EOF
 chmod +x "$TMP/bin/mpc"
 
-set_theme() { sed -i "s/^local theme = \".*\"/local theme = \"$1\"/" "$CONFIG"; }
+set_theme() { printf 'return { theme = "%s" }\n' "$1" > "$USERCONF"; }
 
 # ── session control ─────────────────────────────────────────────────────────
 start() { # start WxH
@@ -79,7 +77,7 @@ start() { # start WxH
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
   # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy
-  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" exec awesome -c "$TMP/cfg/rc.lua") \
+  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" exec awesome -c "$TMP/cfg/rc.lua") \
     >>"$TMP/awesome.log" 2>&1 &
   APID=$!
   sleep 3

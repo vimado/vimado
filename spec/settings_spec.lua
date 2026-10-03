@@ -1,0 +1,176 @@
+local settings = require("vimado.settings")
+local defaults = require("vimado.defaults")
+
+local function tmpfile(body)
+  local path = os.tmpname()
+  local f = assert(io.open(path, "w")); f:write(body); f:close()
+  return path
+end
+
+describe("settings.merge", function()
+  it("deep-merges maps without touching the base", function()
+    local base = { a = 1, m = { x = 1, y = 2 } }
+    local out = settings.merge(base, { m = { y = 3, z = 4 } })
+    assert.are.same({ a = 1, m = { x = 1, y = 3, z = 4 } }, out)
+    assert.are.equal(2, base.m.y)
+  end)
+
+  it("replaces lists whole", function()
+    local out = settings.merge({ l = { 1, 2, 3 } }, { l = { 9 } })
+    assert.are.same({ 9 }, out.l)
+  end)
+
+  it("drops a nested map key set to false", function()
+    local out = settings.merge({ m = { a = 1, b = 2 } }, { m = { a = false } })
+    assert.are.same({ b = 2 }, out.m)
+  end)
+
+  it("keeps top-level false", function()
+    assert.is_false(settings.merge({ t = true }, { t = false }).t)
+  end)
+end)
+
+describe("settings.validate", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("accepts overriding one power command", function()
+    assert.is_nil(check{ power = { lock = "slock" } })
+  end)
+
+  it("rejects dropping or misnaming a power command", function()
+    assert.matches("'power.lock' must be a string", check{ power = { lock = false } })
+    assert.matches("unknown key 'power.suspend'", check{ power = { suspend = "systemctl suspend" } })
+  end)
+
+  it("accepts a valid partial", function()
+    assert.is_nil(check{ theme = "night", app_tags = { gimp = 3, kitty = false } })
+  end)
+
+  it("rejects unknown keys by name", function()
+    assert.matches("unknown key 'temrinal'", check{ temrinal = "foot" })
+  end)
+
+  it("rejects wrong types", function()
+    assert.matches("'show_toast' must be a boolean", check{ show_toast = "yes" })
+  end)
+
+  it("rejects unknown theme and inks", function()
+    assert.matches("theme", check{ theme = "sepia" })
+    assert.matches("global_ink", check{ global_ink = "pink" })
+    assert.matches("tags%[1%]%.ink", check{ tags = { { name = "a", layout = "mono", ink = "pink" } } })
+  end)
+
+  it("rejects malformed tags", function()
+    assert.matches("tags", check{ tags = {} })
+    assert.matches("tags%[1%]%.name", check{ tags = { { layout = "mono", ink = "red" } } })
+  end)
+
+  it("rejects app_tags pointing past the tag list", function()
+    assert.matches("'app_tags.gimp' must be a tag index 1..1", check{
+      tags = { { name = "a", layout = "mono", ink = "red" } }, app_tags = { gimp = 2 } }, 1, true)
+    assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = "3" } }, 1, true)
+    assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = 2.5 } }, 1, true)
+  end)
+end)
+
+describe("settings.load_user", function()
+  it("returns nothing for a missing file", function()
+    local t, err = settings.load_user("/nonexistent/manga.lua")
+    assert.is_nil(t); assert.is_nil(err)
+  end)
+
+  it("loads a table", function()
+    local p = tmpfile('return { theme = "night" }')
+    assert.are.same({ theme = "night" }, (settings.load_user(p)))
+    os.remove(p)
+  end)
+
+  it("reports syntax errors, runtime errors and non-tables", function()
+    for _, body in ipairs{ "return {", "error('boom')", "return 42" } do
+      local p = tmpfile(body)
+      local t, err = settings.load_user(p)
+      assert.is_nil(t); assert.is_string(err)
+      os.remove(p)
+    end
+  end)
+end)
+
+describe("settings.user_path", function()
+  local function env(t) return function(k) return t[k] end end
+
+  it("prefers VIMADO_CONFIG", function()
+    assert.are.equal("/x.lua", settings.user_path(env{ VIMADO_CONFIG = "/x.lua", HOME = "/h" }))
+  end)
+
+  it("falls back to XDG_CONFIG_HOME, then HOME", function()
+    assert.are.equal("/c/vimado/config.lua", settings.user_path(env{ XDG_CONFIG_HOME = "/c" }))
+    assert.are.equal("/h/.config/vimado/config.lua", settings.user_path(env{ HOME = "/h" }))
+  end)
+end)
+
+describe("settings.resolve", function()
+  local root = "/opt/vimado/"
+
+  it("derives root and launcher_cmd from the theme", function()
+    local cfg = settings.resolve(nil, { root = root })
+    assert.are.equal(root, cfg.root)
+    assert.matches("/opt/vimado/rofi/manga%.rasi", cfg.launcher_cmd)
+    cfg = settings.resolve({ theme = "night" }, { root = root })
+    assert.matches("manga%-night%.rasi", cfg.launcher_cmd)
+  end)
+
+  it("keeps an explicit launcher_cmd", function()
+    assert.are.equal("dmenu_run", settings.resolve({ launcher_cmd = "dmenu_run" }, { root = root }).launcher_cmd)
+  end)
+
+  it("layers defaults < user file < opts", function()
+    local p = tmpfile('return { terminal = "foot", editor = "hx" }')
+    local cfg, warn = settings.resolve({ terminal = "alacritty" }, { root = root, path = p })
+    assert.is_nil(warn)
+    assert.are.equal("alacritty", cfg.terminal)
+    assert.are.equal("hx", cfg.editor)
+    assert.are.equal("Mod4", cfg.modkey)
+    os.remove(p)
+  end)
+
+  it("merges app_tags", function()
+    local cfg = settings.resolve({ app_tags = { gimp = 3, kitty = false } }, { root = root })
+    assert.are.equal(3, cfg.app_tags.gimp)
+    assert.is_nil(cfg.app_tags.kitty)
+    assert.are.equal(7, cfg.app_tags.mpv)
+  end)
+
+  it("prunes inherited app_tags past a shorter tag list", function()
+    local cfg = settings.resolve({ tags = {
+      { name = "a", layout = "mono", ink = "red" }, { name = "b", layout = "mono", ink = "red" } } },
+      { root = root })
+    assert.are.equal(1, cfg.app_tags.kitty)
+    assert.are.equal(2, cfg.app_tags.jupyter)
+    assert.is_nil(cfg.app_tags.mpv)
+  end)
+
+  it("skips a broken user file with a warning", function()
+    local p = tmpfile('return { temrinal = "foot" }')
+    local cfg, warn = settings.resolve(nil, { root = root, path = p })
+    assert.matches(p, warn, 1, true)
+    assert.matches("temrinal", warn)
+    assert.are.equal("kitty", cfg.terminal)
+    os.remove(p)
+  end)
+
+  it("errors on invalid opts", function()
+    assert.has_error(function() settings.resolve({ theme = "sepia" }, { root = root }) end)
+  end)
+end)
+
+describe("settings.replace", function()
+  it("swaps the contents of a table in place", function()
+    local live = { a = 1, b = 2 }
+    local ref = live
+    settings.replace(live, { c = 3 })
+    assert.are.equal(ref, live)
+    assert.are.same({ c = 3 }, live)
+  end)
+end)
