@@ -1,0 +1,159 @@
+-- vimado/settings.lua — resolve the live config: defaults < user file < setup opts.
+-- Pure: no AwesomeWM requires.
+local defaults = require("vimado.defaults")
+local palette = require("vimado.palette")
+
+local S = {}
+
+-- keys a user may set that have no default value
+local OPTIONAL = { launcher_cmd = "string" }
+
+local function is_list(t) return type(t) == "table" and t[1] ~= nil end
+
+local function copy(v)
+  if type(v) ~= "table" then return v end
+  local out = {}
+  for k, x in pairs(v) do out[k] = copy(x) end
+  return out
+end
+
+-- new table: base with over applied. Maps merge recursively, lists are
+-- replaced whole, and inside a nested map `false` removes the key (so
+-- `app_tags = { kitty = false }` un-routes one app).
+local function merge(base, over, nested)
+  local out = copy(base)
+  for k, v in pairs(over) do
+    if nested and v == false then
+      out[k] = nil
+    elseif type(v) == "table" and type(out[k]) == "table"
+        and not is_list(v) and not is_list(out[k]) then
+      out[k] = merge(out[k], v, true)
+    else
+      out[k] = copy(v)
+    end
+  end
+  return out
+end
+function S.merge(base, over) return merge(base, over or {}, false) end
+
+local function sorted_keys(t)
+  local keys = {}
+  for k in pairs(t) do keys[#keys + 1] = tostring(k) end
+  table.sort(keys)
+  return keys
+end
+
+local function one_of(set) return table.concat(sorted_keys(set), ", ") end
+
+-- nil if `over` (a partial config) is valid and `cfg` (it merged over the
+-- lower layers) is consistent; else the first error, naming the key.
+function S.validate(over, cfg)
+  for _, k in ipairs(sorted_keys(over)) do
+    local v = over[k]
+    local want = defaults[k] ~= nil and type(defaults[k]) or OPTIONAL[k]
+    if not want then return ("unknown key '%s'"):format(k) end
+    if type(v) ~= want then return ("'%s' must be a %s"):format(k, want) end
+  end
+
+  if not palette.themes[cfg.theme] then
+    return ("'theme' must be one of: %s"):format(one_of(palette.themes))
+  end
+  local inks = one_of(palette.ansi)
+  if not palette.ansi[cfg.global_ink] then
+    return ("'global_ink' must be one of: %s"):format(inks)
+  end
+
+  if not is_list(cfg.tags) or #cfg.tags > 9 then return "'tags' must list 1..9 tags" end
+  for i, t in ipairs(cfg.tags) do
+    if type(t) ~= "table" then return ("'tags[%d]' must be a table"):format(i) end
+    for _, f in ipairs{ "name", "layout", "ink" } do
+      if type(t[f]) ~= "string" then return ("'tags[%d].%s' must be a string"):format(i, f) end
+    end
+    if not palette.ansi[t.ink] then return ("'tags[%d].ink' must be one of: %s"):format(i, inks) end
+  end
+
+  -- only the routes this layer sets: inherited ones past a shorter tag
+  -- list are pruned by resolve(), not blamed on the user
+  for _, app in ipairs(sorted_keys(over.app_tags or {})) do
+    local idx = over.app_tags[app]
+    if idx ~= false and (math.type(idx) ~= "integer" or idx < 1 or idx > #cfg.tags) then
+      return ("'app_tags.%s' must be a tag index 1..%d"):format(app, #cfg.tags)
+    end
+  end
+  for word, kana in pairs(cfg.wallpaper_sfx_jp) do
+    if type(kana) ~= "string" then
+      return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))
+    end
+  end
+  return nil
+end
+
+local function config_home(getenv)
+  local xdg = getenv("XDG_CONFIG_HOME")
+  if not xdg or xdg == "" then xdg = (getenv("HOME") or "~") .. "/.config" end
+  return xdg
+end
+
+-- the user file's path: $VIMADO_CONFIG, else XDG config dir.
+function S.user_path(getenv)
+  local explicit = getenv("VIMADO_CONFIG")
+  if explicit and explicit ~= "" then return explicit end
+  return config_home(getenv) .. "/vimado/config.lua"
+end
+
+-- the table a user file returns; nil, nil if it doesn't exist; nil, err if
+-- it doesn't load, raises or returns something else.
+function S.load_user(path)
+  local f = io.open(path, "r")
+  if not f then return nil, nil end
+  f:close()
+  local chunk, err = loadfile(path)
+  if not chunk then return nil, err end
+  local ok, t = pcall(chunk)
+  if not ok then return nil, path .. ": " .. tostring(t) end
+  if type(t) ~= "table" then return nil, path .. ": must return a table" end
+  return t
+end
+
+local function shell_quote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
+
+-- ctx.root: the checkout dir (with trailing /); ctx.path: user file or nil.
+-- Returns the resolved config and a warning if the user file was skipped.
+-- Invalid opts raise: they come from code, so fail fast.
+function S.resolve(opts, ctx)
+  local cfg, warn = S.merge(defaults), nil
+
+  if ctx.path then
+    local user, err = S.load_user(ctx.path)
+    if user then
+      local merged = S.merge(cfg, user)
+      err = S.validate(user, merged)
+      if err then err = ctx.path .. ": " .. err else cfg = merged end
+    end
+    if err then warn = err .. " (user config skipped)" end
+  end
+
+  if opts then
+    local merged = S.merge(cfg, opts)
+    local err = S.validate(opts, merged)
+    if err then error("vimado.setup: " .. err, 2) end
+    cfg = merged
+  end
+
+  for app, idx in pairs(cfg.app_tags) do
+    if idx > #cfg.tags then cfg.app_tags[app] = nil end
+  end
+  cfg.root = ctx.root
+  cfg.launcher_cmd = cfg.launcher_cmd or ("rofi -show drun -theme "
+    .. shell_quote(ctx.root .. "rofi/" .. (cfg.theme == "night" and "manga-night.rasi" or "manga.rasi")))
+  return cfg, warn
+end
+
+-- swap t's contents for src's, keeping the identity every module holds.
+function S.replace(t, src)
+  for k in pairs(t) do t[k] = nil end
+  for k, v in pairs(src) do t[k] = v end
+  return t
+end
+
+return S
