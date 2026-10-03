@@ -22,6 +22,7 @@ local wibar     = require("vimado.wibar")
 local sidebar   = require("vimado.sidebar")
 local decor     = require("vimado.decor")
 local launcher  = require("vimado.launcher")
+local deskmenu  = require("vimado.deskmenu")
 local notifications = require("vimado.notifications")
 local titlebars = require("vimado.titlebars")
 
@@ -176,6 +177,13 @@ local clientbuttons = gears.table.join(
 )
 
 root.keys(globalkeys)
+
+-- desktop (root window) clicks: right (re)opens the desk menu at the
+-- pointer, left dismisses it
+root.buttons(gears.table.join(
+  awful.button({}, 3, function() deskmenu.show() end),
+  awful.button({}, 1, function() deskmenu.hide() end)
+))
 
 -- ── rules ────────────────────────────────────────────────────────────────
 awful.rules.rules = {
