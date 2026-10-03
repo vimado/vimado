@@ -60,6 +60,20 @@ function M.setup(opts)
   notifications.setup()
   titlebars.setup()
 
+  -- layout names live in the runtime layouts module, so settings.validate
+  -- can't check them; an unknown one still falls back to master
+  local warnings = { warning }
+  for i, tdef in ipairs(config.tags) do
+    if not layouts.by_name[tdef.layout] then
+      local names = {}
+      for name in pairs(layouts.by_name) do names[#names + 1] = name end
+      table.sort(names)
+      warnings[#warnings + 1] = ("'tags[%d].layout' '%s' is unknown, using master; one of: %s")
+        :format(i, tdef.layout, table.concat(names, ", "))
+    end
+  end
+  warning = #warnings > 0 and table.concat(warnings, "\n") or nil
+
   if warning then
     naughty.notify{ preset = naughty.config.presets.critical,
       title = "vimado · config", text = warning }
