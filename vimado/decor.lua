@@ -40,12 +40,15 @@ local function reg_mark(s, corner)
   return w
 end
 
-function D.setup(s)
-  s._decor = s._decor or {}
+-- Builds every decoration for the screen's current geometry. Returns the
+-- wiboxes plus the undo functions for hooks that outlive them (global client
+-- signals, ink subscriptions), so dispose() can tear a build down cleanly.
+local function build(s)
+  local d = { wiboxes = {}, undo = {} }
 
   if config.show_registration then
     for _, c in ipairs({ "tl", "tr", "bl", "br" }) do
-      s._decor[#s._decor + 1] = reg_mark(s, c)
+      d.wiboxes[#d.wiboxes + 1] = reg_mark(s, c)
     end
   end
 
@@ -61,7 +64,7 @@ function D.setup(s)
                  "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_4.."'>p. 047 → 048</span>",
         align = "right", widget = wibox.widget.textbox },
       widget = wibox.container.background }
-    s._decor[#s._decor + 1] = w
+    d.wiboxes[#d.wiboxes + 1] = w
   end
 
   -- empty-tag speech bubble
@@ -82,6 +85,7 @@ function D.setup(s)
   end
   paint_bubble(ink.current())
   ink.subscribe(paint_bubble)
+  d.undo[#d.undo + 1] = function() ink.unsubscribe(paint_bubble) end
   bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
     margins = 14, widget = wibox.container.margin }
   -- size to the rendered text: the jp line's height depends on font metrics + DPI
@@ -97,8 +101,35 @@ function D.setup(s)
   client.connect_signal("tagged", refresh_bubble)
   client.connect_signal("untagged", refresh_bubble)
   client.connect_signal("unmanage", refresh_bubble)
+  d.undo[#d.undo + 1] = function()
+    s:disconnect_signal("tag::history::update", refresh_bubble)
+    client.disconnect_signal("tagged", refresh_bubble)
+    client.disconnect_signal("untagged", refresh_bubble)
+    client.disconnect_signal("unmanage", refresh_bubble)
+  end
   refresh_bubble()
-  s._decor.bubble = bubble
+  d.wiboxes[#d.wiboxes + 1] = bubble
+  return d
+end
+
+local function dispose(s)
+  local d = s._decor
+  if not d then return end
+  for _, f in ipairs(d.undo) do f() end
+  for _, w in ipairs(d.wiboxes) do w.visible = false end
+  s._decor = nil
+end
+
+function D.setup(s)
+  s._decor = build(s)
+  -- everything is placed from s.geometry: rebuild on resolution changes /
+  -- rotation, and tear down when RandR replaces the screen object outright
+  -- (a fresh setup() runs for the new one)
+  s:connect_signal("property::geometry", function()
+    dispose(s)
+    s._decor = build(s)
+  end)
+  s:connect_signal("removed", function() dispose(s) end)
 end
 
 return D

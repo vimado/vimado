@@ -88,6 +88,8 @@ awful.screen.connect_for_each_screen(function(s)
   decor.setup(s)
 
   s:connect_signal("tag::history::update", function() apply_tag_ink(s) end)
+  -- the wallpaper surface is rendered at the screen size; repaint on resize
+  s:connect_signal("property::geometry", function() apply_tag_ink(s) end)
   apply_tag_ink(s)
 end)
 

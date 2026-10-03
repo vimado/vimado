@@ -15,18 +15,23 @@ local W = {}
 local function esc(s) return gears.string.xml_escape(s) end
 local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
 
-local function launcher_button(open_cb)
+-- builders push teardown for hooks that outlive the screen (global tag
+-- signals, ink subscriptions) onto `undo`; W.setup runs it when RandR
+-- replaces the screen, or they fire against the dead screen object
+local function launcher_button(open_cb, undo)
   local bg = wibox.widget{
     { { markup = "▣", font = palette.fonts.mono, widget = wibox.widget.textbox },
       left = 10, right = 10, widget = wibox.container.margin },
     bg = ink.current().color, fg = palette.paper,
     widget = wibox.container.background }
-  ink.subscribe(function(s) bg.bg = s.color end)
+  local function paint(st) bg.bg = st.color end
+  ink.subscribe(paint)
+  undo[#undo + 1] = function() ink.unsubscribe(paint) end
   bg:buttons(gears.table.join(awful.button({}, 1, function() open_cb() end)))
   return bg
 end
 
-local function layoutbox(s)
+local function layoutbox(s, undo)
   local box = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
   local function upd()
     local l = awful.layout.get(s)
@@ -36,6 +41,7 @@ local function layoutbox(s)
   end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)
+  undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end
   upd()
   local wrap = wibox.widget{
     { box, left = 12, right = 12, widget = wibox.container.margin },
@@ -55,7 +61,7 @@ local function sep(w, col)
   return wibox.widget{ w, right = 1, color = col or palette.ink_3, widget = wibox.container.margin }
 end
 
-local function aux_toggle()
+local function aux_toggle(undo)
   local tb = wibox.widget{ align = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
   local bg = wibox.widget{ tb, forced_width = 26, widget = wibox.container.background }
   local function render()
@@ -65,13 +71,18 @@ local function aux_toggle()
   bg:connect_signal("mouse::leave", function() bg.bg = nil end)
   bg:buttons(gears.table.join(awful.button({}, 1, function() W.toggle_aux() end)))
   toggles[#toggles + 1] = render
+  undo[#undo + 1] = function()
+    for i = #toggles, 1, -1 do if toggles[i] == render then table.remove(toggles, i) end end
+  end
   render()
   return sep(bg)
 end
 
-local function build_taglist(s)
+local function build_taglist(s, undo)
   local cells = {}
-  ink.subscribe(function() for _, f in ipairs(cells) do f() end end)
+  local function repaint() for _, f in ipairs(cells) do f() end end
+  ink.subscribe(repaint)
+  undo[#undo + 1] = function() ink.unsubscribe(repaint) end
   return awful.widget.taglist{
     screen = s,
     filter = function(t) return W.show_all or t.selected end,
@@ -193,7 +204,9 @@ end
 
 function W.setup(s, opts)
   opts = opts or {}
-  s.mytaglist  = build_taglist(s)
+  local undo = {}
+  s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
+  s.mytaglist  = build_taglist(s, undo)
   s.mytasklist = build_tasklist(s)
 
   s.mywibar = awful.wibar{ position = "top", screen = s,
@@ -201,8 +214,8 @@ function W.setup(s, opts)
 
   s.mywibar:setup{
     layout = wibox.layout.align.horizontal,
-    { launcher_button(opts.on_launcher or function() end),
-      aux_toggle(), sep(s.mytaglist), sep(layoutbox(s)),
+    { launcher_button(opts.on_launcher or function() end, undo),
+      aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
     { wibox.widget.systray(), clockw(), layout = wibox.layout.fixed.horizontal },
