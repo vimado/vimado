@@ -2,7 +2,8 @@
 # install.sh — install vimado into ~/.config/awesome and the fonts.
 set -euo pipefail
 
-SRC="$(cd "$(dirname "$0")" && pwd)"
+# -P: run via the installed symlink, a logical pwd would make SRC == DEST
+SRC="$(cd "$(dirname "$0")" && pwd -P)"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/awesome"
 FONTDIR="$HOME/.local/share/fonts/vimado"
 SYMLINK=0; NOFONTS=0
@@ -14,6 +15,12 @@ for a in "$@"; do
     -h|--help)  echo "usage: install.sh [--symlink] [--no-fonts]"; exit 0 ;;
   esac
 done
+
+# the installed copy of a copy install: step 1 would move SRC itself away
+if [ -d "$DEST" ] && [ ! -L "$DEST" ] && [ "$(cd "$DEST" && pwd -P)" = "$SRC" ]; then
+  echo "install.sh: this is the installed copy ($DEST); run it from the repo checkout" >&2
+  exit 1
+fi
 
 # 1. back up an existing config
 if [ -e "$DEST" ] && [ ! -L "$DEST" ]; then
