@@ -22,7 +22,7 @@ All knobs live in `vimado/config.lua`.
 - `show_registration`, `show_margin_notes`, `show_toast`, `titlebars_on_tiled`.
 
 ## Real BSP
-Built-in `fair` stands in for `bsp`. For true binary space partitioning, install
+Built-in `fair.horizontal` stands in for `bsp` (`fair` is `cols-2`). For true binary space partitioning, install
 [bling](https://github.com/blingcorp/bling) or [machi](https://github.com/xinhaoyuan/layout-machi)
 and swap `layouts.by_name.bsp` in `vimado/layouts.lua`.
 
