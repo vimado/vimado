@@ -10,9 +10,12 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 
 - **Per-tag ANSI inks** — switching tags reskins the desktop accent (8 manga-tuned ANSI inks).
 - **Cairo wallpaper** — paper noise + halftone + big rotated SFX word per tag. No PNG needed.
-- **Top wibar** — accent launcher, numbered taglist with occupancy, glyph layoutbox, focused
-  tasklist, live cpu/mem/gpu/net/vol widgets, systray, accent clock.
-- **Bottom taskbar** — tag / layout / focus segments + mpd now-playing.
+- **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed tags, or all 9 with
+  occupancy when the aux bar is hidden), glyph layoutbox, tasklist of viewed tags, systray,
+  accent clock.
+- **Aux side bar** (`mod+b`) — 32px paper column: tag indexes, cpu/mem/gpu/net/vol, rotated
+  mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
+  bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
 - **Manga notifications** and ASCII `– □ ×` titlebars.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
@@ -61,6 +64,8 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+enter` | terminal |
 | `mod+space` / `mod+shift+space` | next / prev layout |
 | `mod+1..9` | view tag |
+| `mod+ctrl+1..9`, shift+click tag | view tag alongside |
+| `mod+b` | toggle aux side bar |
 | `mod+shift+1..9` | move client to tag |
 | `mod+j/k` | focus next/prev |
 | `mod+h/l` | shrink/grow master |

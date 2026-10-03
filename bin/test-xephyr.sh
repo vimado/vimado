@@ -28,13 +28,15 @@ APID=$!
 cat <<EOF
 
 Xephyr running. Manual smoke checklist:
-  [ ] top wibar renders (launcher ▣, numbered tags, layout glyph, clock)
+  [ ] top wibar renders (launcher ▣, aux toggle, viewed tags, layout glyph, tasklist, clock)
   [ ] mod+2..mod+5 switches tags -> accent + wallpaper SFX color changes
   [ ] mod+r opens launcher (rofi if installed, else native menu)
   [ ] mod+enter opens the terminal; tiling places it
-  [ ] mod+space cycles layout; glyph updates in wibar + taskbar
+  [ ] mod+space cycles layout; glyph updates in wibar
   [ ] cpu/mem/vol widgets show values or '--'
-  [ ] bottom taskbar shows tag/layout/focus + now-playing
+  [ ] left aux bar: tags, cpu/mem/gpu/net/vol, rotated now-playing + progress
+  [ ] mod+b hides it; top taglist then shows all 9 tags; windows reflow
+  [ ] mod+ctrl+3 / shift+click views a tag alongside (both listed, tasks merged)
   [ ] empty tag (mod+8) shows the SHIIN speech bubble
 Close this window or Ctrl-C here to stop.
 EOF

@@ -1,5 +1,5 @@
 -- theme.lua — vimado beautiful theme. beautiful.init(".../theme.lua") gives a
--- styled engine; the wibar/taskbar/decor/launcher modules are layered on by rc.lua.
+-- styled engine; the wibar/sidebar/decor/launcher modules are layered on by rc.lua.
 local gears = require("gears")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
