@@ -70,7 +70,8 @@ local function render(w, h, accent, sfx_text, sfx_jp)
 
   -- corner stamp, top-left, accent
   cr:save()
-  cr:translate(28, 80)
+  -- the -15deg tilt lifts the word's tail ~60px above its baseline; keep it under the wibar
+  cr:translate(28, palette.metrics.wibar_height + 72)
   cr:rotate(-15 * math.pi / 180)
   cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
   cr:set_font_size(42)
