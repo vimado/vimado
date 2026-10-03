@@ -71,7 +71,7 @@ end
 
 function M.net(horizontal)
   local w, val = M.cell("net", horizontal)
-  local _, timer = awful.widget.watch(root .. "bin/net-rate.sh", 2, function(_, out)
+  local _, timer = awful.widget.watch({ root .. "bin/net-rate.sh" }, 2, function(_, out)
     show(val, ((out or "--"):gsub("%s+$", "")))
   end, w)
   return w, timer
