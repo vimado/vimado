@@ -4,7 +4,8 @@ An ink-on-paper, halftone-and-speed-lines **manga** theme for [AwesomeWM](https:
 v4.3. Numbered taglist, glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper,
 a rofi launcher, manga-styled notifications, and print-page decorations.
 
-![screenshot](docs/screenshot.png)
+![Tag 2 "ml" in the master layout: top wibar, aux side bar with sys widgets and now-playing](docs/screenshot.png)
+<sub>Tag 2 · ml, master layout. Top wibar, aux side bar with sys widgets and the rotated now-playing strip.</sub>
 
 ## Features
 
@@ -19,6 +20,24 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
 - **Manga notifications** and ASCII `– □ ×` titlebars.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Aux side bar hidden, all nine tags in the top bar](docs/screens/aux-hidden.png) | ![Night theme](docs/screens/night.png) |
+| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **Night** theme (Solarized Dark): `theme = "night"` in `vimado/config.lua`. |
+| ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
+| **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
+
+<img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
+
+On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
+now-playing strip with a horizontal progress bar. It also compacts on short screens
+(names hidden below 720px, sys widgets below 540px) and rebuilds live when you rotate or
+change resolution.
+
+<br clear="right">
 
 ## Install
 
