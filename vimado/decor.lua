@@ -75,7 +75,7 @@ function D.setup(s)
   local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
     markup = "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_3.."'>nothing running here · mod+r to launch</span>" }
   local function paint_bubble(state)
-    title.markup = "<span font='"..palette.fonts.mono.."'>SHIIN.</span>  "..
+    title.markup = "<span font='"..palette.fonts.title.."'>SHIIN.</span>  "..
       "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
   end
   paint_bubble(ink.current())
