@@ -25,6 +25,23 @@ AwesomeWM v4.3 manga rice. Modular `vimado/*` library + standalone `rc.lua`.
 - Captures: `bin/capture-ui.sh`            (retakes docs/screenshot.png + docs/screens/; after UI changes)
 
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.
+Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-head can't be tested
+(awesome sees one RandR output). Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
+
+## AwesomeWM 4.3 gotchas
+- Empty `wibox.container.background` paints nothing: give fill-only boxes a child (`wibox.widget.textbox()`).
+- `wibox.container.place` with `fill_*` claims the whole area in fit(); use an `align` layout for edge bars.
+- `rotate` and `align` lay children out full-size: wrap in `place` to keep a `forced_height` (e.g. one-line ellipsize).
+- `rotate` direction `"east"` reads bottom-to-top (mockup `vertical-rl` + 180°).
+- Template id `background_role` gets repainted with `bg_focus` by awful.widget.common; use a private id.
+- `s.selected_tag` is the lowest selected index; use `aux.primary_tag(s)` for the "active" tag.
+- `fair` = "fairv" (side-by-side columns), `fair.horizontal` = "fairh" (rows).
+- RandR can replace the screen object: undo global signals / `ink.subscribe` / timers on `s` "removed".
+- `awful.widget.watch` timers re-arm via `again()` after `stop()`; veto with a "start" handler.
+
+## Design & forge
+- Design source: orphan branch `docs/design` (worktree `.worktrees/docs-design`); diff a new handoff against it.
+- Forgejo at `github.com` (SSH `github.com`): `fj -H github.com pr view 'vimado#2'`.
 
 ## Don't
 - Don't add app/window content (jupyter/btop/vim/etc.) — those are real apps; we theme chrome only.
