@@ -39,6 +39,8 @@ change resolution.
 
 <br clear="right">
 
+Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr, demo terminals, PNG8 output).
+
 ## Install
 
 ```bash

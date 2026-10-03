@@ -22,6 +22,7 @@ AwesomeWM v4.3 manga rice. Modular `vimado/*` library + standalone `rc.lua`.
 - Syntax:   `luac5.3 -p <file>.lua`        (any single module)
 - Config:   `awesome -k -c "$PWD/rc.lua"`  (whole config; PARSE-ONLY, not a runtime test)
 - Behavior: `bin/test-xephyr.sh`           (needs xorg-server-xephyr; the real functional test)
+- Captures: `bin/capture-ui.sh`            (retakes docs/screenshot.png + docs/screens/; after UI changes)
 
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.
 
