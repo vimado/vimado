@@ -40,7 +40,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
   -- big SFX word, bottom-right, rotated, faint ink
   if sfx_text and sfx_text ~= "" then
     cr:save()
-    cr:translate(w * 0.60, h * 0.66)
+    cr:translate(w * 0.60, h * 0.66 + 30) -- +30: the bottom bar is gone
     cr:rotate(-8 * math.pi / 180)
     cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
     -- shrink to fit: brush faces are wide and words vary ("KIRA KIRA")
@@ -56,7 +56,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
     cr:restore()
     if sfx_jp then
       cr:save()
-      cr:translate(w * 0.64, h * 0.80)
+      cr:translate(w * 0.64, h * 0.80 + 20)
       cr:rotate(-8 * math.pi / 180)
       cr:select_font_face(family(palette.fonts.jp), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
       cr:set_font_size(math.max(40, w * 0.045))
@@ -71,7 +71,7 @@ local function render(w, h, accent, sfx_text, sfx_jp)
   -- corner stamp, top-left, accent
   cr:save()
   -- the -15deg tilt lifts the word's tail ~60px above its baseline; keep it under the wibar
-  cr:translate(28, palette.metrics.wibar_height + 72)
+  cr:translate(palette.metrics.sidebar_width + 28, palette.metrics.wibar_height + 72)
   cr:rotate(-15 * math.pi / 180)
   cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
   cr:set_font_size(42)

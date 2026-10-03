@@ -17,7 +17,7 @@ ink.set(config.global_ink)
 local layouts   = require("vimado.layouts")
 local wallpaper = require("vimado.wallpaper")
 local wibar     = require("vimado.wibar")
-local taskbar   = require("vimado.taskbar")
+local sidebar   = require("vimado.sidebar")
 local decor     = require("vimado.decor")
 local launcher  = require("vimado.launcher")
 local notifications = require("vimado.notifications")
@@ -82,7 +82,7 @@ awful.screen.connect_for_each_screen(function(s)
   end
 
   wibar.setup(s, { on_launcher = function() launcher.open() end })
-  taskbar.setup(s)
+  sidebar.setup(s)
   decor.setup(s)
 
   s:connect_signal("tag::history::update", function() apply_tag_ink(s) end)
@@ -115,6 +115,8 @@ local globalkeys = gears.table.join(
     { description = "restart awesome", group = "awesome" }),
   awful.key({ modkey, "Shift" }, "q", awesome.quit,
     { description = "quit awesome", group = "awesome" }),
+  awful.key({ modkey }, "b", function() wibar.toggle_aux() end,
+    { description = "toggle aux side bar", group = "awesome" }),
   awful.key({ modkey }, "s", require("awful.hotkeys_popup").show_help,
     { description = "show keybinds", group = "awesome" })
 )
@@ -127,6 +129,10 @@ for i = 1, 9 do
       local t = s.tags[i]
       if t then t:view_only() end
     end, { description = "view tag " .. i, group = "tag" }),
+    awful.key({ modkey, "Control" }, "#" .. i + 9, function()
+      local t = awful.screen.focused().tags[i]
+      if t then awful.tag.viewtoggle(t) end
+    end, { description = "view tag " .. i .. " alongside", group = "tag" }),
     awful.key({ modkey, "Shift" }, "#" .. i + 9, function()
       if client.focus then
         local t = client.focus.screen.tags[i]

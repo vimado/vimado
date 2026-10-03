@@ -19,11 +19,13 @@ end
 local function reg_mark(s, corner)
   local size = 28
   local g = s.geometry
+  -- clear of the left aux bar; no bottom bar anymore (styles.css .awm-reg)
+  local left = g.x + palette.metrics.sidebar_width + 14
   local pos = {
-    tl = { x = g.x + 14,             y = g.y + 34 },
+    tl = { x = left,                 y = g.y + 34 },
     tr = { x = g.x + g.width - 42,   y = g.y + 34 },
-    bl = { x = g.x + 14,             y = g.y + g.height - 70 },
-    br = { x = g.x + g.width - 42,   y = g.y + g.height - 70 },
+    bl = { x = left,                 y = g.y + g.height - 48 },
+    br = { x = g.x + g.width - 42,   y = g.y + g.height - 48 },
   }
   local p = pos[corner]
   local w = wibox{ screen = s, x = p.x, y = p.y, width = size, height = size,

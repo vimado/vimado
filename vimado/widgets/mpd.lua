@@ -1,23 +1,37 @@
--- vimado/widgets/mpd.lua — "artist — title" now-playing textbox (mpc/playerctl).
+-- vimado/widgets/mpd.lua — now-playing poller (mpc, playerctl fallback).
+-- watch(cb) calls cb{ track, playing, pct } every 5s; toggle() play/pauses.
+-- playerctl gives no cheap progress, so pct stays 0 on that path.
 local awful = require("awful")
-local wibox = require("wibox")
 local gears = require("gears")
-local palette = require("vimado.palette")
+local parse = require("vimado.widgets.parse")
 
-return function(max_len)
-  max_len = max_len or 48
-  local txt = wibox.widget{ markup = "—", font = palette.fonts.mono, widget = wibox.widget.textbox }
-  local function update()
+local M = {}
+local watchers = {}
+
+local function poll(cb)
+  awful.spawn.easy_async_with_shell("mpc status 2>/dev/null", function(out)
+    local m = parse.mpc_status(out or "")
+    if m then return cb(m) end
     awful.spawn.easy_async_with_shell(
-      "mpc current 2>/dev/null || playerctl metadata --format '{{artist}} — {{title}}' 2>/dev/null",
-      function(out)
-        out = (out or ""):gsub("%s+$", "")
-        if out == "" then out = "—" end
-        if #out > max_len then out = out:sub(1, max_len - 1) .. "…" end
-        txt:set_markup("<span foreground='"..palette.paper.."'>"..gears.string.xml_escape(out).."</span>")
+      "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null && playerctl status 2>/dev/null",
+      function(o)
+        local track, st = (o or ""):match("^([^\n]+)\n(%a+)")
+        cb{ track = track or "—", playing = st == "Playing", pct = 0 }
       end)
-  end
-  update()
-  gears.timer{ timeout = 5, autostart = true, callback = update }
-  return txt
+  end)
 end
+
+local function refresh() for _, cb in ipairs(watchers) do poll(cb) end end
+
+function M.watch(cb)
+  watchers[#watchers + 1] = cb
+  poll(cb)
+  if #watchers == 1 then gears.timer{ timeout = 5, autostart = true, callback = refresh } end
+end
+
+function M.toggle()
+  awful.spawn.easy_async_with_shell(
+    "mpc -q toggle 2>/dev/null || playerctl play-pause 2>/dev/null", refresh)
+end
+
+return M

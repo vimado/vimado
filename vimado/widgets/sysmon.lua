@@ -1,71 +1,78 @@
--- vimado/widgets/sysmon.lua — cpu / mem / gpu / net wibar cells.
+-- vimado/widgets/sysmon.lua — cpu / mem / gpu / net aux side bar cells.
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
 local parse = require("vimado.widgets.parse")
+local ink = require("vimado.ink")
 
 local M = {}
 local config_dir = gears.filesystem.get_configuration_dir()
 
-local function cell(label)
+-- side bar cell (.side-widget): label over value, ink on paper; inline when
+-- the aux bar runs horizontally (portrait). Returns widget, value textbox.
+function M.cell(label, horizontal)
   local lbl = wibox.widget{
-    markup = "<span foreground='"..palette.ink_4.."'>"..label.."</span>",
-    font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
-  local val = wibox.widget{ markup = "--", font = palette.fonts.mono, widget = wibox.widget.textbox }
+    markup = "<span foreground='"..palette.ink_3.."'>"..label:upper().."</span>",
+    font = palette.fonts.mono_2xs, align = "center", widget = wibox.widget.textbox }
+  local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, align = "center",
+    widget = wibox.widget.textbox }
+  local inner = horizontal
+    and { lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
+    or  { lbl, val, spacing = 1, layout = wibox.layout.fixed.vertical }
   local w = wibox.widget{
-    { { lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal },
-      left = 6, right = 6, widget = wibox.container.margin },
-    widget = wibox.container.background }
+    { inner,
+      top = horizontal and 0 or 5, bottom = horizontal and 0 or 5,
+      left = horizontal and 8 or 0, right = horizontal and 8 or 0,
+      widget = wibox.container.margin },
+    -- 1px ink_4 rule under (or right of) each cell, like the dashed CSS border
+    bottom = horizontal and 0 or 1, right = horizontal and 1 or 0,
+    color = palette.ink_4, widget = wibox.container.margin }
   return w, val
 end
 
-local function paper(s) return "<span foreground='"..palette.paper.."'>"..s.."</span>" end
+local function show(val, s, alert)
+  local col = alert and ink.current().color or palette.ink
+  val.markup = "<span foreground='"..col.."'>"..s.."</span>"
+end
 
-function M.cpu()
-  local w, val = cell("cpu")
+-- values are compact (no units) to fit the 32px column, like the mockup
+function M.cpu(horizontal)
+  local w, val = M.cell("cpu", horizontal)
   local prev
   awful.widget.watch("cat /proc/stat", 2, function(_, out)
     local first = out:match("[^\n]+") or ""
     local cur = parse.cpu_times(first)
     local pct = parse.cpu_pct(prev, cur); prev = cur
-    if pct then val.markup = paper(pct.."%") end
+    if pct then show(val, pct) end
   end, w)
   return w
 end
 
-function M.mem()
-  local w, val = cell("mem")
+function M.mem(horizontal)
+  local w, val = M.cell("mem", horizontal)
   awful.widget.watch("free -m", 3, function(_, out)
     local m = parse.mem(out)
-    if m then
-      local col = m.pct > 70 and palette.ansi.red or palette.paper
-      val.markup = "<span foreground='"..col.."'>"..m.used.."G/"..m.total.."G</span>"
-    end
+    if m then show(val, m.pct, m.pct > 70) end
   end, w)
   return w
 end
 
-function M.gpu()
-  local w, val = cell("gpu")
+function M.gpu(horizontal)
+  local w, val = M.cell("gpu", horizontal)
   awful.widget.watch(
     "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null",
     3, function(_, out)
       local g = parse.gpu(out or "")
-      if g then
-        local col = g > 80 and palette.ansi.red or palette.paper
-        val.markup = "<span foreground='"..col.."'>"..g.."%</span>"
-      else
-        val.markup = "--"
-      end
+      if g then show(val, g, g > 80) else show(val, "--") end
     end, w)
   return w
 end
 
-function M.net()
-  local w, val = cell("net")
+function M.net(horizontal)
+  local w, val = M.cell("net", horizontal)
   awful.widget.watch(config_dir .. "bin/net-rate.sh", 2, function(_, out)
-    val.markup = paper((out or "--"):gsub("%s+$", ""))
+    show(val, ((out or "--"):gsub("%s+$", "")))
   end, w)
   return w
 end

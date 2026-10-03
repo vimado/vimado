@@ -83,6 +83,8 @@ P.fonts = {
   -- they don't depend on whichever CJK font the system happens to have.
   mono    = "Iosevka Charon,Yusei Magic Bold 9",   -- body / UI
   mono_sm = "Iosevka Charon,Yusei Magic Bold 8",
+  mono_xs = "Iosevka Charon,Yusei Magic Bold 7.5", -- 10px: side bar values
+  mono_2xs = "Iosevka Charon,Yusei Magic Bold 6",  -- 8px: side bar labels
   title   = "Darumadrop One 14",       -- wordmark / headings
   sfx     = "Permanent Marker 80",     -- big wallpaper onomatopoeia
   jp      = "Yusei Magic 24",          -- kana
@@ -93,7 +95,8 @@ P.metrics = {
   border_width   = 2,
   useless_gap    = 6,
   wibar_height   = 28,
-  taskbar_height = 24,
+  sidebar_width  = 32,     -- aux side wibar (left column)
+  aux_height     = 28,     -- aux bar as a bottom row on portrait screens
 }
 
 return P

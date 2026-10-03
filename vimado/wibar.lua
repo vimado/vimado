@@ -6,11 +6,13 @@ local palette = require("vimado.palette")
 local glyphs = require("vimado.glyphs")
 local ink = require("vimado.ink")
 local layouts = require("vimado.layouts")
-local sysmon = require("vimado.widgets.sysmon")
-local volume = require("vimado.widgets.volume")
+local config = require("vimado.config")
 local clockw = require("vimado.widgets.clock")
 
 local W = {}
+
+local function esc(s) return gears.string.xml_escape(s) end
+local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
 
 local function launcher_button(open_cb)
   local bg = wibox.widget{
@@ -43,34 +45,86 @@ local function layoutbox(s)
   return wrap
 end
 
+-- aux bar visible => list only the viewed tags (the side bar has them all);
+-- hidden => all 9, idle ones compact. Mirrors the mockup's showAllTags.
+W.show_all = not config.aux_bar
+local toggles = {}
+
+local function sep(w, col)
+  return wibox.widget{ w, right = 1, color = col or palette.ink_3, widget = wibox.container.margin }
+end
+
+local function aux_toggle()
+  local tb = wibox.widget{ align = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
+  local bg = wibox.widget{ tb, forced_width = 26, widget = wibox.container.background }
+  local function render()
+    tb.markup = W.show_all and span(palette.ink_4, "▯") or span(palette.paper, "▮")
+  end
+  bg:connect_signal("mouse::enter", function() bg.bg = palette.ink_2 end)
+  bg:connect_signal("mouse::leave", function() bg.bg = nil end)
+  bg:buttons(gears.table.join(awful.button({}, 1, function() W.toggle_aux() end)))
+  toggles[#toggles + 1] = render
+  render()
+  return sep(bg)
+end
+
 local function build_taglist(s)
+  local cells = {}
+  ink.subscribe(function() for _, f in ipairs(cells) do f() end end)
   return awful.widget.taglist{
     screen = s,
-    filter = awful.widget.taglist.filter.all,
+    filter = function(t) return W.show_all or t.selected end,
     buttons = gears.table.join(
       awful.button({}, 1, function(t) t:view_only() end),
+      awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
+      awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
     widget_template = {
-      -- not "text_role": awful.widget.common overwrites that with t.name after
-      -- the callbacks, which dropped the index glyph
-      { { id = "label", widget = wibox.widget.textbox },
-        left = 6, right = 6, widget = wibox.container.margin },
-      id = "background_role", widget = wibox.container.background,
-      create_callback = function(self, t, index)
+      {
+        {
+          { id = "label", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+          id = "pad", widget = wibox.container.margin,
+        },
+        { -- occupancy square on idle tags (.tag-occ)
+          { { wibox.widget.textbox(), id = "occ", forced_width = 3, forced_height = 3, widget = wibox.container.background },
+            top = 4, right = 2, widget = wibox.container.margin },
+          halign = "right", valign = "top", widget = wibox.container.place,
+        },
+        layout = wibox.layout.stack,
+      },
+      -- not "background_role": awful.widget.common would repaint selected
+      -- tags with bg_focus after our callbacks
+      id = "fill", widget = wibox.container.background,
+      create_callback = function(self, t)
+        local function one(id) return self:get_children_by_id(id)[1] end
+        local hover = false
         self.render = function()
-          local tb = self:get_children_by_id("label")[1]
+          local accent = ink.current().color
+          local active = t == s.selected_tag
           local sel = t.selected
           local occ = #t:clients() > 0
-          local accent = ink.current().color
-          local col = sel and accent or (occ and palette.paper or palette.ink_4)
-          local num = "<span foreground='"..col.."'>"..(glyphs.tags[index] or tostring(index)).."</span>"
-          tb.markup = num.." <span foreground='"..(sel and palette.ink or col).."'>"..t.name.."</span>"
-          self.bg = sel and palette.paper or palette.ink
+          local num, fill, pad
+          if active then
+            num = span(accent, t.index).."  "..span(palette.ink, esc(t.name))
+            fill, pad = palette.paper, 10
+          elseif sel then
+            num = span(palette.ink_4, t.index).."  "..span(palette.paper, esc(t.name))
+            fill, pad = hover and palette.ink_2 or palette.ink, 10
+          else
+            num = span(occ and palette.paper or palette.ink_4, t.index)
+            fill, pad = hover and palette.ink_2 or palette.ink, 7
+          end
+          one("label").markup = num
+          one("pad").left, one("pad").right = pad, pad
+          one("occ").bg = (occ and not sel) and accent or nil
+          self.bg = fill
         end
+        self:connect_signal("mouse::enter", function() hover = true; self.render() end)
+        self:connect_signal("mouse::leave", function() hover = false; self.render() end)
+        cells[#cells + 1] = self.render
         self.render()
       end,
-      -- index/t are captured at create time; safe because the 9-tag set is static
       update_callback = function(self) self.render() end,
     },
   }
@@ -79,14 +133,61 @@ end
 local function build_tasklist(s)
   return awful.widget.tasklist{
     screen = s,
-    filter = awful.widget.tasklist.filter.focused,
-    layout = { layout = wibox.layout.flex.horizontal },
+    filter = awful.widget.tasklist.filter.currenttags,
+    buttons = gears.table.join(awful.button({}, 1, function(c)
+      if c == client.focus then c.minimized = true
+      else c:emit_signal("request::activate", "tasklist", { raise = true }) end
+    end)),
+    layout = { layout = wibox.layout.fixed.horizontal },
     widget_template = {
-      { { id = "text_role", widget = wibox.widget.textbox },
-        left = 12, right = 12, widget = wibox.container.margin },
-      id = "background_role", widget = wibox.container.background,
+      {
+        {
+          {
+            {
+              { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+              { id = "name", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+              { id = "path", font = palette.fonts.mono_2xs, ellipsize = "end", widget = wibox.widget.textbox },
+              spacing = 6, layout = wibox.layout.fixed.horizontal,
+            },
+            left = 12, right = 12, widget = wibox.container.margin,
+          },
+          id = "line", color = palette.ink, widget = wibox.container.margin,
+        },
+        id = "fill", widget = wibox.container.background,
+      },
+      id = "cap", strategy = "max", widget = wibox.container.constraint,
+      create_callback = function(self, c)
+        local function one(id) return self:get_children_by_id(id)[1] end
+        self.render = function()
+          local f = c == client.focus
+          local accent = ink.current().color
+          local name = (c.class or c.name or "?"):lower()
+          one("icon").markup = span(f and accent or palette.ink_4, glyphs.app(c.class))
+          one("name").markup = span(f and palette.paper or palette.ink_4, esc(name))
+          one("path").markup = f and span(palette.ink_4, "· "..esc(c.name or "")) or ""
+          one("path").visible = f
+          one("fill").bg = f and palette.ink_2 or nil
+          -- 2px accent underline on the focused task (.wibar-task.focused)
+          one("line").bottom = f and 2 or 0
+          one("line").color = accent
+          self.width = (not f) and 180 or nil
+        end
+        self.render()
+      end,
+      update_callback = function(self) self.render() end,
     },
   }
+end
+
+-- mod+b: show/hide the aux side bar on every screen; the top taglist flips
+-- between viewed-only and all tags.
+function W.toggle_aux()
+  W.show_all = not W.show_all
+  for s in screen do
+    if s.myauxbar then s.myauxbar.visible = not W.show_all end
+    if s.mytaglist then s.mytaglist._do_taglist_update() end
+  end
+  for _, f in ipairs(toggles) do f() end
 end
 
 function W.setup(s, opts)
@@ -94,21 +195,16 @@ function W.setup(s, opts)
   s.mytaglist  = build_taglist(s)
   s.mytasklist = build_tasklist(s)
 
-  local right = wibox.widget{
-    sysmon.cpu(), sysmon.mem(), sysmon.gpu(), sysmon.net(), volume(),
-    wibox.widget.systray(), clockw(),
-    spacing = 0, layout = wibox.layout.fixed.horizontal }
-
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = palette.ink, fg = palette.paper }
 
   s.mywibar:setup{
     layout = wibox.layout.align.horizontal,
     { launcher_button(opts.on_launcher or function() end),
-      s.mytaglist, layoutbox(s),
+      aux_toggle(), sep(s.mytaglist), sep(layoutbox(s)),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
-    right,
+    { wibox.widget.systray(), clockw(), layout = wibox.layout.fixed.horizontal },
   }
   return s.mywibar
 end

@@ -20,6 +20,7 @@ return {
   tag_inks          = true,   -- per-tag accent inks; false => global_ink everywhere
   global_ink        = "red",
   wallpaper_sfx     = "ZAWA ZAWA",
+  aux_bar           = true,   -- left side wibar at startup; mod+b toggles
 
   -- titlebars on tiled clients? (floating clients always get one)
   titlebars_on_tiled = false,
