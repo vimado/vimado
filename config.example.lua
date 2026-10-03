@@ -9,6 +9,7 @@ return {
   -- editor   = "hx",
   -- modkey   = "Mod1",
   -- show_toast = false,
+  -- power    = { lock = "slock" },
   -- app_tags = { gimp = 3, weechat = false },
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },

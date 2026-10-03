@@ -19,6 +19,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
+- **Desk menu** on right-click of the desktop: launcher, layout cycle, restart, workspaces,
+  and a **power · session** dialog (lock / logout / reboot / shutdown).
 - **Manga notifications** and ASCII `– □ ×` titlebars.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
@@ -30,6 +32,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 | **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **Night** theme (Solarized Dark): `theme = "night"` in your `config.lua`. |
 | ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
 | **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
+| ![Desk menu on right-click of the desktop](docs/screens/desk-menu.png) | ![Power · session confirm dialog](docs/screens/power.png) |
+| **Right-click** the desktop for the desk menu: launcher, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |
 | `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
 
@@ -109,6 +113,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+shift+c` | close client |
 | `mod+s` | keybinding help |
 | `mod+ctrl+r` | restart awesome |
+| right-click desktop | desk menu (Esc / left-click to close) |
 
 ## License
 

@@ -103,6 +103,15 @@ function S.validate(over, cfg)
       return ("'app_tags.%s' must be a tag index 1..%d"):format(app, #cfg.tags)
     end
   end
+  -- power is a map, so `false` could drop a command the dialog spawns
+  for _, k in ipairs(sorted_keys(over.power or {})) do
+    if not defaults.power[k] then
+      return ("unknown key 'power.%s' (one of: %s)"):format(k, one_of(defaults.power))
+    end
+  end
+  for _, k in ipairs(sorted_keys(defaults.power)) do
+    if type(cfg.power[k]) ~= "string" then return ("'power.%s' must be a string"):format(k) end
+  end
   for word, kana in pairs(cfg.wallpaper_sfx_jp) do
     if type(kana) ~= "string" then
       return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))

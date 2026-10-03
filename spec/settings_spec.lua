@@ -35,6 +35,15 @@ describe("settings.validate", function()
     return settings.validate(over, settings.merge(defaults, over))
   end
 
+  it("accepts overriding one power command", function()
+    assert.is_nil(check{ power = { lock = "slock" } })
+  end)
+
+  it("rejects dropping or misnaming a power command", function()
+    assert.matches("'power.lock' must be a string", check{ power = { lock = false } })
+    assert.matches("unknown key 'power.suspend'", check{ power = { suspend = "systemctl suspend" } })
+  end)
+
   it("accepts a valid partial", function()
     assert.is_nil(check{ theme = "night", app_tags = { gimp = 3, kitty = false } })
   end)

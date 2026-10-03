@@ -27,6 +27,13 @@ return {
   },
   aux_bar           = true,   -- left side wibar at startup; mod+b toggles
 
+  -- power dialog / launcher fallback commands (logout = awesome.quit)
+  power = {
+    lock     = "loginctl lock-session",
+    reboot   = "systemctl reboot",
+    shutdown = "systemctl poweroff",
+  },
+
   -- titlebars on tiled clients? (floating clients always get one)
   titlebars_on_tiled = false,
 
