@@ -6,6 +6,7 @@ local gears = require("gears")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
+local aux = require("vimado.aux")
 
 local D = {}
 
@@ -97,7 +98,7 @@ local function build(s)
   bubble.height = th1 + th2 + 28
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
-    local t = s.selected_tag
+    local t = aux.primary_tag(s)
     bubble.visible = (t ~= nil) and (#t:clients() == 0)
   end
   s:connect_signal("tag::history::update", refresh_bubble)
