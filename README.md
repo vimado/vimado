@@ -15,7 +15,7 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 - **Bottom taskbar** — tag / layout / focus segments + mpd now-playing.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
 - **Manga notifications** and ASCII `– □ ×` titlebars.
-- Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) fonts.
+- Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
 ## Install
 
@@ -32,7 +32,7 @@ Log out and choose "awesome", or `mod+ctrl+r` to reload.
 | tool | used for | required? |
 |------|----------|-----------|
 | awesome 4.3 | the WM | yes |
-| Iosevka Charon, Darumadrop One, Yusei Magic | fonts | bundled |
+| Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled |
 | rofi | launcher | optional (native fallback) |
 | kitty | terminal | optional (configurable) |
 | pamixer / amixer | volume | optional |

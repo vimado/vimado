@@ -20,5 +20,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Bundled fonts retain their own licenses (Iosevka: SIL OFL 1.1; Darumadrop One:
-SIL OFL 1.1). See docs/CREDITS.md.
+Bundled fonts retain their own licenses (Iosevka, Darumadrop One, Yusei Magic,
+Caveat Brush: SIL OFL 1.1; Permanent Marker: Apache 2.0). See docs/CREDITS.md.

@@ -39,8 +39,9 @@ if [ "$NOFONTS" -eq 0 ]; then
   cp "$SRC/fonts/IosevkaCharon-Bold.ttf" "$FONTDIR/"
   cp "$SRC/fonts/darumadrop-one-v14-latin-regular.ttf" "$FONTDIR/DarumadropOne-Regular.ttf"
   cp "$SRC/fonts/yusei-magic-v16-japanese_latin-regular.ttf" "$FONTDIR/YuseiMagic-Regular.ttf"
+  cp "$SRC/fonts/PermanentMarker-Regular.ttf" "$SRC/fonts/CaveatBrush-Regular.ttf" "$FONTDIR/"
   fc-cache -f "$FONTDIR" >/dev/null 2>&1 || true
-  echo "fonts installed to $FONTDIR (Iosevka Charon, Darumadrop One, Yusei Magic)"
+  echo "fonts installed to $FONTDIR (Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush)"
 fi
 
 cat <<'EOF'
@@ -54,8 +55,4 @@ Optional dependencies (the rice degrades gracefully without them):
   nvidia-smi    gpu widget      (shows -- without it)
   mpc/playerctl now-playing     (shows -- without it)
   picom         compositing     (optional eye-candy)
-
-Optional extra fonts (the SFX/margin-note look degrades without them):
-  Permanent Marker   big wallpaper onomatopoeia
-  Caveat Brush       handwritten margin notes
 EOF
