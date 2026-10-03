@@ -21,7 +21,7 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
 - **Desk menu** on right-click of the desktop: launcher, layout cycle, restart, workspaces,
   and a **power · session** dialog (lock / logout / reboot / shutdown).
-- **Manga notifications** and ASCII `– □ ×` titlebars.
+- **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow) and ASCII `– □ ×` titlebars.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
 ## Screenshots
@@ -36,6 +36,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 | **Right-click** the desktop for the desk menu: launcher, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |
 | `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
+| ![Notifications: a normal and a critical toast, top right](docs/screens/notify-paper.png) | ![Notifications in the night theme](docs/screens/notify-night.png) |
+| **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in the **night** theme. |
 
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
