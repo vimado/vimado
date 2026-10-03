@@ -110,7 +110,7 @@ function M.setup(opts)
     for i, tdef in ipairs(config.tags) do
       local t = awful.tag.add(tdef.name, {
         screen = s, layout = layouts.resolve(tdef.layout),
-        selected = (i == 2), -- start on tag 2 (ml), like the mockup
+        selected = (i == math.min(2, #config.tags)), -- start on tag 2 (ml), like the mockup
       })
       t.manga_ink = tdef.ink
       t.manga_sfx = config.wallpaper_sfx
