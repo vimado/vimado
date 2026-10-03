@@ -52,20 +52,20 @@ local function build_taglist(s)
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
     widget_template = {
-      { { id = "text_role", widget = wibox.widget.textbox },
+      -- not "text_role": awful.widget.common overwrites that with t.name after
+      -- the callbacks, which dropped the index glyph
+      { { id = "label", widget = wibox.widget.textbox },
         left = 6, right = 6, widget = wibox.container.margin },
       id = "background_role", widget = wibox.container.background,
       create_callback = function(self, t, index)
         self.render = function()
-          local tb = self:get_children_by_id("text_role")[1]
+          local tb = self:get_children_by_id("label")[1]
           local sel = t.selected
           local occ = #t:clients() > 0
           local accent = ink.current().color
           local col = sel and accent or (occ and palette.paper or palette.ink_4)
           local num = "<span foreground='"..col.."'>"..(glyphs.tags[index] or tostring(index)).."</span>"
-          tb.markup = sel
-            and (num.." <span foreground='"..palette.ink.."'>"..t.name.."</span>")
-            or num
+          tb.markup = num.." <span foreground='"..(sel and palette.ink or col).."'>"..t.name.."</span>"
           self.bg = sel and palette.paper or palette.ink
         end
         self.render()
