@@ -9,5 +9,6 @@ return {
   -- editor   = "hx",
   -- modkey   = "Mod1",
   -- show_toast = false,
+  -- power    = { lock = "slock" },
   -- app_tags = { gimp = 3, weechat = false },
 }

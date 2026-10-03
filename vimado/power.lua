@@ -1,0 +1,137 @@
+-- vimado/power.lua — power · session confirm dialog (mockup app.jsx power
+-- dialog, .mt-dialog.confirm over .awm-power-menu). Opened from the desk menu.
+local awful = require("awful")
+local wibox = require("wibox")
+local gears = require("gears")
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+local ink = require("vimado.ink")
+local ui = require("vimado.ui")
+
+local P = {}
+local backdrop, grabber
+
+function P.hide()
+  if grabber then awful.keygrabber.stop(grabber); grabber = nil end
+  if backdrop then backdrop.visible = false; backdrop = nil end
+end
+
+local function button(label, primary, action)
+  local normal = primary and { bg = palette.ink, fg = palette.paper }
+                          or { bg = palette.paper, fg = palette.ink }
+  local hot = primary and { bg = palette.ink_2, fg = palette.paper }
+                       or { bg = palette.ink, fg = palette.paper }
+  local bgw = wibox.widget{
+    {
+      { text = label, font = palette.fonts.mono, widget = wibox.widget.textbox },
+      left = 12, right = 12, top = 5, bottom = 5, widget = wibox.container.margin,
+    },
+    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.ink,
+    widget = wibox.container.background,
+  }
+  ui.hover(bgw, normal, hot)
+  bgw:buttons(gears.table.join(awful.button({}, 1, function()
+    P.hide()
+    action()
+  end)))
+  return ui.hard_shadow(bgw, 2)
+end
+
+-- real session facts instead of the mockup's training-run copy (chrome only)
+local function summary()
+  local n, tags = 0, {}
+  for _, c in ipairs(client.get()) do
+    n = n + 1
+    for _, t in ipairs(c:tags()) do tags[t] = true end
+  end
+  local m = 0
+  for _ in pairs(tags) do m = m + 1 end
+  if n == 0 then return "nothing open. the desk is clean." end
+  return string.format("you have <b>%d window%s</b> open on <b>%d tag%s</b>.",
+    n, n == 1 and "" or "s", m, m == 1 and "" or "s")
+end
+
+local function dialog()
+  local accent = ink.current().color
+  local close = wibox.widget{ markup = "<span foreground='" .. accent .. "'>×</span>",
+    font = palette.fonts.mono, widget = wibox.widget.textbox }
+  close:buttons(gears.table.join(awful.button({}, 1, P.hide)))
+
+  local function spawn(cmd) return function() awful.spawn.with_shell(cmd) end end
+  local foot = wibox.widget{
+    button("cancel", false, function() end),
+    button("lock", false, spawn(config.power.lock)),
+    button("logout", false, function() awesome.quit() end),
+    button("reboot", false, spawn(config.power.reboot)),
+    button("shutdown", true, spawn(config.power.shutdown)),
+    spacing = 8, layout = wibox.layout.fixed.horizontal,
+  }
+
+  local box = wibox.widget{
+    {
+      -- head: ink bar, uppercase tracked label, accent ×
+      {
+        {
+          nil,
+          { markup = "<span letter_spacing='1400'>POWER · SESSION</span>", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+          close,
+          layout = wibox.layout.align.horizontal,
+        },
+        left = 14, right = 14, top = 6, bottom = 6, widget = wibox.container.margin,
+      },
+      bg = palette.ink, fg = palette.paper, widget = wibox.container.background,
+    },
+    {
+      {
+        -- Pango size steps scale the palette fonts to the mockup's 22px / 28px
+        { markup = "<span size='xx-large' foreground='" .. palette.ink_3 .. "'>(￣ヘ￣)</span>",
+          font = palette.fonts.mono, widget = wibox.widget.textbox },
+        { markup = "<span size='x-large'>really, clock out?</span>", font = palette.fonts.title, widget = wibox.widget.textbox },
+        { markup = summary(), font = palette.fonts.mono, widget = wibox.widget.textbox },
+        { markup = "<span size='large' foreground='" .. palette.ink_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
+          font = palette.fonts.hand, widget = wibox.widget.textbox },
+        spacing = 6, layout = wibox.layout.fixed.vertical,
+      },
+      left = 22, right = 22, top = 18, bottom = 14, widget = wibox.container.margin,
+    },
+    -- 1.5px ink rule above the footer
+    { wibox.widget.textbox(), forced_height = 2, bg = palette.ink, widget = wibox.container.background },
+    {
+      { nil, nil, foot, expand = "inside", layout = wibox.layout.align.horizontal },
+      left = 16, right = 16, top = 10, bottom = 12, widget = wibox.container.margin,
+    },
+    layout = wibox.layout.fixed.vertical,
+  }
+
+  local framed = wibox.widget{
+    box, forced_width = 460, bg = palette.paper, fg = palette.ink,
+    shape = gears.shape.rectangle, shape_border_width = 3, shape_border_color = palette.ink,
+    widget = wibox.container.background,
+  }
+  return ui.hard_shadow(framed, 6)
+end
+
+function P.open()
+  P.hide()
+  local s = awful.screen.focused()
+  local g = s.geometry
+  backdrop = wibox{ screen = s, x = g.x, y = g.y, width = g.width, height = g.height,
+    ontop = true, visible = true, type = "splash",
+    -- dimmed ink wash (.awm-power-menu rgba(20,17,11,.4)); the halftone is skipped
+    bg = palette.ink .. "66" }
+  local d = dialog()
+  backdrop:setup{ d, widget = wibox.container.place }
+  -- presses reach every widget under the pointer, the backdrop included:
+  -- flag presses on the dialog so only a click outside it closes
+  local inside = false
+  d:connect_signal("button::press", function() inside = true end)
+  backdrop:connect_signal("button::release", function()
+    if not inside then P.hide() end
+    inside = false
+  end)
+  grabber = awful.keygrabber.run(function(_, key, event)
+    if event == "press" and key == "Escape" then P.hide() end
+  end)
+end
+
+return P

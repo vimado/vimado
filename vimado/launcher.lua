@@ -24,9 +24,9 @@ local function native_menu()
       { "neovim",  config.terminal .. " -e " .. config.editor },
       { "ncmpcpp", config.terminal .. " -e ncmpcpp" },
       { "power",   {
-        { "lock",     "loginctl lock-session" },
-        { "reboot",   "systemctl reboot" },
-        { "shutdown", "systemctl poweroff" },
+        { "lock",     config.power.lock },
+        { "reboot",   config.power.reboot },
+        { "shutdown", config.power.shutdown },
       } },
     },
   })

@@ -20,6 +20,9 @@ Restart awesome (mod+ctrl+r) after changes.
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
 - `terminal`, `editor`, `launcher_cmd` (unset: rofi with this checkout's `rofi/*.rasi` for the theme).
+- `power` — `lock`, `reboot`, `shutdown` shell commands run by the power dialog
+  (desk menu, right-click the desktop) and the native launcher fallback. A map,
+  so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
 
 ## Tags
 `config.tags` is a 9-element list of `{ name, layout, ink }`:

@@ -38,6 +38,8 @@ Xephyr running. Manual smoke checklist:
   [ ] mod+b hides it; top taglist then shows all 9 tags; windows reflow
   [ ] mod+ctrl+3 / shift+click views a tag alongside (both listed, tasks merged)
   [ ] empty tag (mod+8) shows the SHIIN speech bubble
+  [ ] right-click desktop opens the desk menu; Esc / left-click close it
+  [ ] desk menu "logout / shutdown" opens the power dialog; cancel / Esc close it
 Close this window or Ctrl-C here to stop.
 EOF
 wait $APID
