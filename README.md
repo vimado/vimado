@@ -45,11 +45,15 @@ Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr, demo terminals
 
 ```bash
 git clone <this-repo> vimado && cd vimado
-./install.sh            # backs up ~/.config/awesome, installs config + fonts,
-                        # seeds ~/.config/vimado/config.lua (never overwritten)
-#   ./install.sh --symlink     develop in place
+./install.sh            # writes ~/.config/awesome/rc.lua pointing at this checkout,
+                        # seeds ~/.config/vimado/config.lua, installs fonts
+#   ./install.sh --replace-rc  back up an existing rc.lua and replace it
 #   ./install.sh --no-fonts    skip font install
 ```
+The checkout stays where you cloned it (move it => rerun). An existing `rc.lua` is kept unless
+you pass `--replace-rc`: vimado sets up tags, bars, keys and rules, so it can't be mixed into
+another config. Nothing else in `~/.config/awesome` is touched; older copy/symlink installs are
+migrated.
 Log out and choose "awesome", or `mod+ctrl+r` to reload.
 
 ## Dependencies

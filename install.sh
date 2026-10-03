@@ -1,43 +1,68 @@
 #!/usr/bin/env bash
-# install.sh — install vimado into ~/.config/awesome and the fonts.
+# install.sh — point ~/.config/awesome/rc.lua at this checkout; install the fonts.
 set -euo pipefail
 
-# -P: run via the installed symlink, a logical pwd would make SRC == DEST
+# -P: a symlinked ~/.config/awesome must not make SRC look like DEST
 SRC="$(cd "$(dirname "$0")" && pwd -P)"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/awesome"
 FONTDIR="$HOME/.local/share/fonts/vimado"
-SYMLINK=0; NOFONTS=0
+REPLACE_RC=0; NOFONTS=0
+MARK="-- written by vimado/install.sh"
 
+usage() { echo "usage: install.sh [--replace-rc] [--no-fonts]"; }
 for a in "$@"; do
   case "$a" in
-    --symlink)  SYMLINK=1 ;;
-    --no-fonts) NOFONTS=1 ;;
-    -h|--help)  echo "usage: install.sh [--symlink] [--no-fonts]"; exit 0 ;;
+    --replace-rc) REPLACE_RC=1 ;;
+    --no-fonts)   NOFONTS=1 ;;
+    -h|--help)    usage; exit 0 ;;
+    *)            usage >&2; exit 2 ;;
   esac
 done
 
-# the installed copy of a copy install: step 1 would move SRC itself away
-if [ -d "$DEST" ] && [ ! -L "$DEST" ] && [ "$(cd "$DEST" && pwd -P)" = "$SRC" ]; then
-  echo "install.sh: this is the installed copy ($DEST); run it from the repo checkout" >&2
-  exit 1
-fi
+stamp() { date +%Y%m%d%H%M%S; }
+# a vimado tree: this checkout, or an older copy/symlink install of one
+is_vimado_tree() { [[ -f "$1/vimado/palette.lua" ]]; }
+lua_str() { local s="${1//\\/\\\\}"; printf '"%s"' "${s//\"/\\\"}"; }
 
-# 1. back up an existing config
-if [ -e "$DEST" ] && [ ! -L "$DEST" ]; then
-  bak="$DEST.bak.$(date +%Y%m%d%H%M%S)"
-  echo "backing up existing config -> $bak"
-  mv "$DEST" "$bak"
-elif [ -L "$DEST" ]; then
-  rm -f "$DEST"
-fi
+write_stub() {
+  mkdir -p "$DEST"
+  cat > "$DEST/rc.lua" <<EOF
+$MARK; rerun it to refresh.
+-- Customize in ~/.config/vimado/config.lua, not here (docs/CUSTOMIZING.md).
+package.path = $(lua_str "$SRC/?.lua;$SRC/?/init.lua;") .. package.path
+pcall(require, "luarocks.loader")
+require("vimado").setup()
+EOF
+  echo "wrote $DEST/rc.lua -> $SRC"
+}
 
-mkdir -p "$(dirname "$DEST")"
-
-# 2. install config
-if [ "$SYMLINK" -eq 1 ]; then
-  ln -s "$SRC" "$DEST"; echo "symlinked $SRC -> $DEST"
+# 1-2. ~/.config/awesome/rc.lua: a stub that loads this checkout in place.
+# The rest of ~/.config/awesome is never touched.
+if [[ -d "$DEST" && "$(cd "$DEST" && pwd -P)" == "$SRC" && ! -L "$DEST" ]]; then
+  echo "this checkout is $DEST; its rc.lua is used as-is"
+elif [[ -L "$DEST" ]] && is_vimado_tree "$DEST"; then
+  # old --symlink install: drop the link only, never the checkout behind it
+  rm -f "$DEST"; echo "removed old symlink install $DEST"
+  write_stub
+elif [[ -d "$DEST" ]] && is_vimado_tree "$DEST"; then
+  # old copy install: its vimado/config.lua edits belong in the user config now
+  bak="$DEST.bak.$(stamp)"
+  mv "$DEST" "$bak"; echo "moved old copy install -> $bak (port any config.lua edits)"
+  write_stub
+elif [[ ! -e "$DEST/rc.lua" && ! -L "$DEST/rc.lua" ]] || head -n 1 "$DEST/rc.lua" | grep -qF -- "$MARK"; then
+  write_stub
+elif [[ "$REPLACE_RC" -eq 1 ]]; then
+  bak="$DEST/rc.lua.bak.$(stamp)"
+  mv "$DEST/rc.lua" "$bak"; echo "backed up $DEST/rc.lua -> $bak"
+  write_stub
 else
-  cp -r "$SRC" "$DEST"; echo "copied $SRC -> $DEST"
+  cat <<EOF
+kept your $DEST/rc.lua. vimado replaces a whole config (tags, bars, keys,
+rules), so it can't be added to an existing one. To switch, rerun with
+--replace-rc (backs up rc.lua only), or make your rc.lua:
+  package.path = $(lua_str "$SRC/?.lua;$SRC/?/init.lua;") .. package.path
+  require("vimado").setup()
+EOF
 fi
 
 # 3. user config overlay — seeded once, never overwritten
