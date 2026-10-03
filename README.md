@@ -51,7 +51,7 @@ git clone <this-repo> vimado && cd vimado
 #   ./install.sh --no-fonts    skip font install
 ```
 The checkout stays where you cloned it (move it => rerun). An existing `rc.lua` is kept unless
-you pass `--replace-rc`: vimado sets up tags, bars, keys and rules, so it can't be mixed into
+you pass `--replace-rc` (install.sh then exits 1): vimado sets up tags, bars, keys and rules, so it can't be mixed into
 another config. Nothing else in `~/.config/awesome` is touched; older copy/symlink installs are
 migrated.
 Log out and choose "awesome", or `mod+ctrl+r` to reload.

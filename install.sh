@@ -6,7 +6,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd -P)"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/awesome"
 FONTDIR="$HOME/.local/share/fonts/vimado"
-REPLACE_RC=0; NOFONTS=0
+REPLACE_RC=0; NOFONTS=0; KEPT_RC=0
 MARK="-- written by vimado/install.sh"
 
 usage() { echo "usage: install.sh [--replace-rc] [--no-fonts]"; }
@@ -61,6 +61,7 @@ elif [[ "$REPLACE_RC" -eq 1 ]]; then
   mv "$DEST/rc.lua" "$bak"; echo "backed up $DEST/rc.lua -> $bak"
   write_stub
 else
+  KEPT_RC=1
   cat <<EOF
 kept your $DEST/rc.lua. vimado replaces a whole config (tags, bars, keys,
 rules), so it can't be added to an existing one. To switch, rerun with
@@ -88,6 +89,11 @@ if [ "$NOFONTS" -eq 0 ]; then
   cp "$SRC/fonts/PermanentMarker-Regular.ttf" "$SRC/fonts/CaveatBrush-Regular.ttf" "$FONTDIR/"
   fc-cache -f "$FONTDIR" >/dev/null 2>&1 || true
   echo "fonts installed to $FONTDIR (Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush)"
+fi
+
+if [[ "$KEPT_RC" -eq 1 ]]; then
+  echo "install.sh: config and fonts installed, but vimado is not active: see the rc.lua note above" >&2
+  exit 1
 fi
 
 cat <<'EOF'
