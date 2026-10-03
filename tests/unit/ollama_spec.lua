@@ -111,11 +111,27 @@ describe("ollama", function()
     end)
     it("returns error when envelope missing type field", function()
       local raw = json.encode({
-        message = { role = "assistant", content = '{"name":"foo"}' }
+        message = { role = "assistant", content = '{"foo":"bar"}' }
       })
       local env, err = ollama.parse_response(raw)
       assert.is_nil(env)
       assert.is_string(err)
+    end)
+    it("infers action type from name when type is missing", function()
+      local raw = json.encode({
+        message = { role = "assistant", content = '{"name":"unminimize_client","params":{}}' }
+      })
+      local env, err = ollama.parse_response(raw)
+      assert.is_nil(err)
+      assert.equals("action", env.type)
+    end)
+    it("infers answer type from text when type is missing", function()
+      local raw = json.encode({
+        message = { role = "assistant", content = '{"text":"Which window?"}' }
+      })
+      local env, err = ollama.parse_response(raw)
+      assert.is_nil(err)
+      assert.equals("answer", env.type)
     end)
   end)
 

@@ -41,11 +41,23 @@
                           trimmed  (: stripped :match "^%s*(.-)%s*$")
                           (envelope _ inner-err) (json.decode trimmed)]
                       (if (or inner-err (not= (type envelope) :table))
-                          (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] LLM response content is not valid JSON: "
-                                          (: trimmed :sub 1 200)))
-                          (if (not envelope.type)
-                              (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] envelope missing 'type' field"))
-                              (values envelope nil)))))))))))
+                          (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] LLM response content is not valid JSON"
+                                          ;; "length" here usually means reasoning ate max_tokens
+                                          (if (and c1 c1.finish_reason)
+                                              (.. " (finish_reason=" (tostring c1.finish_reason) ")")
+                                              "")
+                                          ": " (: trimmed :sub 1 200)))
+                          (do
+                           ;; models sometimes drop `type` when the shape is unambiguous
+                           (when (not envelope.type)
+                             (if (= (type envelope.name) :string) (set envelope.type :action)
+                                 (= (type envelope.code) :string) (set envelope.type :lua)
+                                 ;; answer and question dispatch identically
+                                 (= (type envelope.text) :string) (set envelope.type :answer)))
+                           (if (not envelope.type)
+                              (values nil (.. "ollama [host:" (tostring host) ":" (tostring port) " model:" (tostring model) "] envelope missing 'type' field: "
+                                              (: trimmed :sub 1 200)))
+                              (values envelope nil))))))))))))
 
 (fn M.send [cfg messages on_response on_error]
   (let [awful (require :awful)
