@@ -62,6 +62,7 @@ describe("settings.validate", function()
     assert.matches("'app_tags.gimp' must be a tag index 1..1", check{
       tags = { { name = "a", layout = "mono", ink = "red" } }, app_tags = { gimp = 2 } }, 1, true)
     assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = "3" } }, 1, true)
+    assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = 2.5 } }, 1, true)
   end)
 end)
 

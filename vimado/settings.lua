@@ -76,7 +76,7 @@ function S.validate(over, cfg)
   -- list are pruned by resolve(), not blamed on the user
   for _, app in ipairs(sorted_keys(over.app_tags or {})) do
     local idx = over.app_tags[app]
-    if idx ~= false and (math.type(idx) ~= "integer" or idx < 1 or idx > #cfg.tags) then
+    if idx ~= false and (type(idx) ~= "number" or idx % 1 ~= 0 or idx < 1 or idx > #cfg.tags) then
       return ("'app_tags.%s' must be a tag index 1..%d"):format(app, #cfg.tags)
     end
   end
