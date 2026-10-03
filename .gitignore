@@ -1,0 +1,29 @@
+# editor / OS
+*~
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# backups produced by install.sh
+*.bak
+*.bak.*
+
+# extracted reference (never committed)
+/tmp/
+manga-ref/
+
+# agent / skills tooling
+.agents/
+skills-lock.json
+
+# lua / luarocks
+*.rock
+.luarocks/
+lua_modules/
+
+# fontconfig cache
+.cache/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
