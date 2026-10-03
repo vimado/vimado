@@ -124,6 +124,7 @@ describe("_dispatch: action envelope", function()
     assert.equals("error", chat._messages[#chat._messages].role)
     assert.is_true(
       chat._messages[#chat._messages].text:find("nonexistent_action") ~= nil)
+    assert.is_true(hist[#hist].content:find("nonexistent_action") ~= nil)
   end)
 
   it("shows error when execute() raises (test 7)", function()
@@ -203,7 +204,10 @@ describe("_dispatch: unknown envelope type", function()
   it("displays raw JSON of the envelope (test 11)", function()
     local chat, hist, cfg, path = make_args()
     fllowm._dispatch(chat, cfg, hist, path, { type = "mystery", foo = "bar" })
-    assert.equals(1, #chat._messages)
+    assert.equals(2, #chat._messages)
+    assert.equals("error", chat._messages[2].role)
+    -- persisted so the LLM sees its mistake on the next turn
+    assert.is_true(hist[#hist].content:find("mystery") ~= nil)
     assert.equals("assistant", chat._messages[1].role)
     -- dkjson.encode includes the type value "mystery" in the output;
     -- asserting on the value (not the key) makes this order-independent.

@@ -44,6 +44,8 @@
                      (M._dispatch chat cfg hist hist-path envelope))
                    (fn [error-msg]
                      (: chat :set_loading false)
+                     ;; errors are not persisted to history; keep a trace in the log
+                     (gears.debug.print_warning (.. "fllowm: " error-msg))
                      (: chat :add_message :error error-msg)
                      (when (not chat._visible)
                        (naughty.notify {:title "fllowm: Ollama error" :text error-msg})))))))
@@ -77,6 +79,14 @@
           (set M._chat chat)
           chat))))
 
+;; Record a reply the LLM got wrong so it sees the mistake next turn
+;; (and so it leaves a trace in the log instead of vanishing).
+(fn reject [chat hist hist-path msg]
+  (gears.debug.print_warning (.. "fllowm: " msg))
+  (: chat :add_message :error msg)
+  (push! hist {:role :assistant :content (.. "Error: " msg) :ts (os.time)})
+  (history.save hist-path hist))
+
 (fn M._dispatch [chat cfg hist hist-path envelope]
   (if (or (= envelope.type :answer) (= envelope.type :question))
       (do
@@ -87,7 +97,7 @@
       (= envelope.type :action)
       (let [action (actions.find envelope.name)]
         (if (not action)
-            (: chat :add_message :error (.. "Unknown action: " (tostring envelope.name)))
+            (reject chat hist hist-path (.. "Unknown action: " (tostring envelope.name)))
             (let [params-str (if envelope.params
                                  (let [parts []]
                                    (each [k v (pairs envelope.params)]
@@ -146,6 +156,9 @@
           (fn []
             (: chat :add_message :assistant "Cancelled."))))
 
-      (: chat :add_message :assistant (json.encode envelope))))
+      (do
+        (: chat :add_message :assistant (json.encode envelope))
+        (reject chat hist hist-path
+                (.. "Unsupported response type: " (tostring envelope.type))))))
 
 M

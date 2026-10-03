@@ -45,6 +45,7 @@ M.setup = function(user_cfg)
     end
     local function _6_(error_msg)
       chat:set_loading(false)
+      gears.debug.print_warning(("fllowm: " .. error_msg))
       chat:add_message("error", error_msg)
       if not chat._visible then
         return naughty.notify({title = "fllowm: Ollama error", text = error_msg})
@@ -85,6 +86,12 @@ M.setup = function(user_cfg)
   M._chat = chat
   return chat
 end
+local function reject(chat, hist, hist_path, msg)
+  gears.debug.print_warning(("fllowm: " .. msg))
+  chat:add_message("error", msg)
+  hist[(#hist + 1)] = {role = "assistant", content = ("Error: " .. msg), ts = os.time()}
+  return history.save(hist_path, hist)
+end
 M._dispatch = function(chat, cfg, hist, hist_path, envelope)
   if ((envelope.type == "answer") or (envelope.type == "question")) then
     chat:add_message("assistant", (envelope.text or ""))
@@ -93,7 +100,7 @@ M._dispatch = function(chat, cfg, hist, hist_path, envelope)
   elseif (envelope.type == "action") then
     local action = actions.find(envelope.name)
     if not action then
-      return chat:add_message("error", ("Unknown action: " .. tostring(envelope.name)))
+      return reject(chat, hist, hist_path, ("Unknown action: " .. tostring(envelope.name)))
     else
       local params_str
       if envelope.params then
@@ -152,7 +159,8 @@ M._dispatch = function(chat, cfg, hist, hist_path, envelope)
     end
     return chat:prompt_confirm("EXECUTE the Lua code shown above?", _18_, _22_)
   else
-    return chat:add_message("assistant", json.encode(envelope))
+    chat:add_message("assistant", json.encode(envelope))
+    return reject(chat, hist, hist_path, ("Unsupported response type: " .. tostring(envelope.type)))
   end
 end
 return M
