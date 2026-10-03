@@ -57,15 +57,16 @@ end
 
 -- path cover-fitted (object-fit: cover) into a w x h surface; nil, err if it
 -- doesn't load. Cached, since a tag switch repaints the wallpaper every time:
--- one surface per (mode, path), replaced when the size changes so resizes
--- don't pile up screen-sized surfaces. Failures are cached too (a config
--- change needs a restart anyway).
+-- per (mode, path), at most one size per screen, so differently sized heads
+-- don't evict each other and resizes don't pile up screen-sized surfaces.
+-- Failures are cached too (a config change needs a restart anyway).
 local cache, failed, warned = {}, {}, {}
 local function cover(slot, path, w, h, print_ink)
   if failed[path] then return nil, failed[path] end
-  local key = slot .. "|" .. path
-  local hit = cache[key]
-  if hit and hit.w == w and hit.h == h then return hit.img end
+  local key, size = slot .. "|" .. path, w .. "x" .. h
+  local sizes = cache[key] or { n = 0 }
+  cache[key] = sizes
+  if sizes[size] then return sizes[size] end
   local function fail(err) failed[path] = err; return nil, err end
   local fmt, iw, ih = GdkPixbuf.Pixbuf.get_file_info(path)
   if not fmt or iw <= 0 or ih <= 0 then return fail("unreadable image") end
@@ -82,9 +83,15 @@ local function cover(slot, path, w, h, print_ink)
   cr:set_source_surface(src, (w - sw) / 2, (h - sh) / 2)
   cr:paint()
   if print_ink then ink_print(img, w, h) end
-  -- safe to drop: render() copies it into the wallpaper surface
-  if hit then hit.img:finish() end
-  cache[key] = { w = w, h = h, img = img }
+  -- more sizes than screens: a resize left stale ones. Safe to drop, since
+  -- render() copies the image into the wallpaper surface.
+  if sizes.n >= screen.count() then
+    for k, old in pairs(sizes) do
+      if k ~= "n" then old:finish(); sizes[k] = nil end
+    end
+    sizes.n = 0
+  end
+  sizes[size], sizes.n = img, sizes.n + 1
   return img
 end
 
