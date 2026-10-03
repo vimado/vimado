@@ -40,7 +40,16 @@ else
   cp -r "$SRC" "$DEST"; echo "copied $SRC -> $DEST"
 fi
 
-# 3. fonts — all bundled as TTF; no network fetch required
+# 3. user config overlay — seeded once, never overwritten
+USERCONF="${VIMADO_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/vimado/config.lua}"
+if [ ! -e "$USERCONF" ]; then
+  mkdir -p "$(dirname "$USERCONF")"
+  cp "$SRC/config.example.lua" "$USERCONF"; echo "seeded $USERCONF"
+else
+  echo "kept existing $USERCONF"
+fi
+
+# 4. fonts — all bundled as TTF; no network fetch required
 if [ "$NOFONTS" -eq 0 ]; then
   mkdir -p "$FONTDIR"
   cp "$SRC/fonts/IosevkaCharon-Bold.ttf" "$FONTDIR/"
@@ -54,10 +63,11 @@ fi
 cat <<'EOF'
 
 vimado installed. Log out and pick "awesome", or reload with mod+ctrl+r.
+Customize in ~/.config/vimado/config.lua (see docs/CUSTOMIZING.md).
 
 Optional dependencies (the rice degrades gracefully without them):
   rofi          launcher        (falls back to a native menu)
-  kitty         terminal        (set config.terminal to change)
+  kitty         terminal        (set terminal in your config.lua)
   pamixer       volume widget   (falls back to amixer)
   nvidia-smi    gpu widget      (shows -- without it)
   mpc/playerctl now-playing     (shows -- without it)
