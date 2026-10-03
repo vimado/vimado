@@ -1,6 +1,7 @@
 -- vimado/glyphs.lua — pure glyph/label maps for tags and layouts.
+-- apps maps lowercased client class -> tasklist glyph (mockup launcher.jsx).
 -- layout.* keys are AwesomeWM layout .name values (see vimado/layouts.lua).
-return {
+local G = {
   tags = { "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨" },
 
   layout = {
@@ -20,4 +21,17 @@ return {
     fairv    = "cols-2",
     max      = "mono",
   },
+
+  apps = {
+    jupyter = "▣", ["jupyter-lab"] = "▣", kitty = "◐", mpv = "▷",
+    firefox = "◇", btop = "⌬", nvim = "▢", neovim = "▢",
+    zathura = "◈", ncmpcpp = "✦", wireshark = "✚", krita = "◯",
+    weechat = "☄", qbittorrent = "⌑",
+  },
 }
+
+function G.app(class)
+  return (class and G.apps[class:lower()]) or "▪"
+end
+
+return G

@@ -37,4 +37,13 @@ function parse.gpu(out)
   return n and tonumber(n) or nil
 end
 
+-- `mpc status` -> { track, playing, pct } | nil (stopped prints no state line)
+function parse.mpc_status(out)
+  local track, rest = out:match("^([^\n]+)\n([^\n]*)")
+  if not track then return nil end
+  local state, pct = rest:match("^%[(%a+)%].-%((%d+)%%%)")
+  if not state then return nil end
+  return { track = track, playing = state == "playing", pct = tonumber(pct) }
+end
+
 return parse
