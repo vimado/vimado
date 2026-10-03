@@ -17,10 +17,17 @@ return function(horizontal)
       end)
   end
 
+  -- same pamixer -> amixer fallback as the reader, and re-read only once the
+  -- change has landed (a plain spawn races the read and shows the old value)
+  local function change(pamixer_args, amixer_args)
+    awful.spawn.easy_async_with_shell(
+      "pamixer " .. pamixer_args .. " 2>/dev/null || amixer -q set Master " .. amixer_args,
+      function() update() end)
+  end
   w:buttons(gears.table.join(
-    awful.button({}, 4, function() awful.spawn("pamixer -i 5"); update() end),
-    awful.button({}, 5, function() awful.spawn("pamixer -d 5"); update() end),
-    awful.button({}, 1, function() awful.spawn("pamixer -t"); update() end)))
+    awful.button({}, 4, function() change("-i 5", "5%+") end),
+    awful.button({}, 5, function() change("-d 5", "5%-") end),
+    awful.button({}, 1, function() change("-t", "toggle") end)))
 
   update()
   return w, gears.timer{ timeout = 3, autostart = true, callback = update }
