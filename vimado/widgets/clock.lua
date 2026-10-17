@@ -1,20 +1,35 @@
--- vimado/widgets/clock.lua — accent clock block: "tue 14:32"
+-- vimado/widgets/clock.lua — accent clock block (.wibar-clock): an ink "TUE"
+-- chip in 9px tracked caps, then the 12px time.
 local wibox = require("wibox")
+local gears = require("gears")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
+local ui = require("vimado.ui")
 
--- undo (optional): list to push the ink unsubscribe onto, run when the
--- screen is removed (see wibar.setup)
+-- undo (optional): list to push the ink unsubscribe and the timer stop onto,
+-- run when the screen is removed (see wibar.setup)
 return function(undo)
-  local clock = wibox.widget.textclock(
-    "<span foreground='"..palette.paper.."'>%a %H:%M</span>", 30)
-  clock.font = palette.fonts.mono
+  local day = wibox.widget{ font = palette.fonts.mono_2xs, widget = wibox.widget.textbox }
+  local time = wibox.widget{ font = palette.fonts.mono, widget = wibox.widget.textbox }
+  local function tick()
+    ui.set_caps(day, "<span foreground='" .. palette.paper .. "'>" .. os.date("%a"):upper() .. "</span>", 1650)
+    ui.set_caps(time, "<span foreground='" .. palette.paper .. "'>" .. os.date("%H:%M") .. "</span>", 550)
+  end
+  local timer = gears.timer{ timeout = 15, autostart = true, call_now = true, callback = tick }
+  local chip = wibox.widget{
+    { { day, left = 6, right = 6, top = 2, bottom = 2, widget = wibox.container.margin },
+      bg = palette.ink, widget = wibox.container.background },
+    valign = "center", widget = wibox.container.place }
   local bg = wibox.widget{
-    { clock, left = 12, right = 14, widget = wibox.container.margin },
+    { { chip, time, spacing = 8, layout = wibox.layout.fixed.horizontal },
+      left = 14, right = 14, widget = wibox.container.margin },
     bg = ink.current().color, fg = palette.paper,
     widget = wibox.container.background }
   local function paint(s) bg.bg = s.color end
   ink.subscribe(paint)
-  if undo then undo[#undo + 1] = function() ink.unsubscribe(paint) end end
+  if undo then
+    undo[#undo + 1] = function() ink.unsubscribe(paint) end
+    undo[#undo + 1] = function() timer:stop() end
+  end
   return bg
 end

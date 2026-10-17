@@ -13,6 +13,7 @@ local aux = require("vimado.aux")
 local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
 local mpd = require("vimado.widgets.mpd")
+local ui = require("vimado.ui")
 
 local S = {}
 
@@ -56,7 +57,9 @@ local function build_taglist(s, mode, horiz, trash)
       {
         {
           { -- number (+ name)
-            { id = "num", align = "center", font = palette.fonts.mono, widget = wibox.widget.textbox },
+            -- 13px box: .awm-sidebar line-height 1, not Pango's ~16px line
+            { id = "num", align = "center", font = palette.fonts.mono,
+              forced_height = (not horiz) and 13 or nil, widget = wibox.widget.textbox },
             { id = "name_rot", direction = horiz and "north" or "east",
               { id = "name", align = "center", font = palette.fonts.mono_xs, widget = wibox.widget.textbox },
               widget = wibox.container.rotate },
@@ -88,7 +91,7 @@ local function build_taglist(s, mode, horiz, trash)
       },
       id = "cell",
       bottom = horiz and 0 or 1, right = horiz and 1 or 0,
-      color = palette.ink_4, widget = wibox.container.margin,
+      color = ui.dash(palette.ink_4, horiz), widget = wibox.container.margin,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
         local bg = wibox.widget{ widget = wibox.container.background }
@@ -142,11 +145,13 @@ end
 local function build_sys(horiz, trash)
   local box = wibox.widget{
     layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+  local w, timer
   for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume } do
-    local w, timer = make(horiz)
+    w, timer = make(horiz)
     box:add(w)
     trash[#trash + 1] = function() kill(timer) end
   end
+  w.bottom, w.right = 0, 0  -- .side-widget:last-child: no rule
   return section(box, horiz)
 end
 

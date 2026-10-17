@@ -4,6 +4,7 @@ local wibox = require("wibox")
 local palette = require("vimado.palette")
 local parse = require("vimado.widgets.parse")
 local ink = require("vimado.ink")
+local ui = require("vimado.ui")
 
 local M = {}
 local root = require("vimado.config").root
@@ -16,6 +17,8 @@ function M.cell(label, horizontal)
     font = palette.fonts.mono_2xs, align = "center", widget = wibox.widget.textbox }
   local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, align = "center",
     widget = wibox.widget.textbox }
+  -- line-height 1 (8px label, 10px value) instead of Pango's taller lines
+  if not horizontal then lbl.forced_height, val.forced_height = 9, 11 end
   local inner = horizontal
     and { lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
     or  { lbl, val, spacing = 1, layout = wibox.layout.fixed.vertical }
@@ -24,9 +27,9 @@ function M.cell(label, horizontal)
       top = horizontal and 0 or 5, bottom = horizontal and 0 or 5,
       left = horizontal and 8 or 0, right = horizontal and 8 or 0,
       widget = wibox.container.margin },
-    -- 1px ink_4 rule under (or right of) each cell, like the dashed CSS border
+    -- 1px dashed ink_4 rule under (or right of) each cell
     bottom = horizontal and 0 or 1, right = horizontal and 1 or 0,
-    color = palette.ink_4, widget = wibox.container.margin }
+    color = ui.dash(palette.ink_4, horizontal), widget = wibox.container.margin }
   return w, val
 end
 

@@ -17,7 +17,8 @@ trap 'kill $APID $XPID 2>/dev/null || true' EXIT
 trap 'exit 130' INT TERM
 
 echo "starting Xephyr on $DISP (1280x800)..."
-Xephyr "$DISP" -ac -screen 1280x800 >/dev/null 2>&1 &
+# -dpi 96: Xephyr reports 75 otherwise, and awesome scales every font by it
+Xephyr "$DISP" -ac -dpi 96 -screen 1280x800 >/dev/null 2>&1 &
 XPID=$!
 sleep 1
 # cd first: package.path tries ./?.lua before ~/.config/awesome, so this makes
