@@ -9,6 +9,7 @@ local layouts = require("vimado.layouts")
 local config = require("vimado.config")
 local aux = require("vimado.aux")
 local clockw = require("vimado.widgets.clock")
+local ui = require("vimado.ui")
 
 local W = {}
 
@@ -31,13 +32,15 @@ local function launcher_button(open_cb, undo)
   return bg
 end
 
+-- .wibar-layout: 14px glyph, then the name in 10px tracked caps
 local function layoutbox(s, undo)
-  local box = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
+  local glyph = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
+  local label = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono_xs }
+  local box = wibox.widget{ glyph, label, spacing = 6, layout = wibox.layout.fixed.horizontal }
   local function upd()
     local l = awful.layout.get(s)
-    box.markup =
-      "<span foreground='"..palette.paper.."'>"..layouts.glyph(l).."</span> "..
-      "<span foreground='"..palette.ink_4.."' font='"..palette.fonts.mono_sm.."'>"..layouts.label(l).."</span>"
+    glyph.markup = "<span size='larger'>" .. span(palette.paper, layouts.glyph(l)) .. "</span>"
+    ui.set_caps(label, span(palette.ink_4, esc(layouts.label(l):upper())), 620)
   end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)
@@ -142,6 +145,29 @@ local function build_taglist(s, undo)
   }
 end
 
+-- .wibar-tasklist: tasks at their natural width (unfocused capped at 180 by
+-- the template), the focused one stretched over what's left (flex: 1 1 auto)
+local function task_layout()
+  local l = wibox.layout.fixed.horizontal()
+  function l:layout(ctx, width, height)
+    local base = wibox.widget.base
+    local fits, others, flex = {}, 0, nil
+    for i, w in ipairs(self._private.widgets) do
+      fits[i] = base.fit_widget(self, ctx, w, width, height)
+      if w.manga_focused then flex = i else others = others + fits[i] end
+    end
+    if flex then fits[flex] = math.max(0, width - others) end
+    local res, x = {}, 0
+    for i, w in ipairs(self._private.widgets) do
+      local ww = math.max(0, math.min(fits[i], width - x))
+      res[#res + 1] = base.place_widget_at(w, x, 0, ww, height)
+      x = x + ww
+    end
+    return res
+  end
+  return l
+end
+
 local function build_tasklist(s)
   return awful.widget.tasklist{
     screen = s,
@@ -150,22 +176,26 @@ local function build_tasklist(s)
       if c == client.focus then c.minimized = true
       else c:emit_signal("request::activate", "tasklist", { raise = true }) end
     end)),
-    layout = { layout = wibox.layout.fixed.horizontal },
+    layout = task_layout(),
     widget_template = {
       {
         {
           {
             {
-              { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-              { id = "name", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-              { id = "path", font = palette.fonts.mono_2xs, ellipsize = "end", widget = wibox.widget.textbox },
-              spacing = 6, layout = wibox.layout.fixed.horizontal,
+              {
+                { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+                { id = "name", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+                { id = "path", font = palette.fonts.mono_xs, ellipsize = "end", widget = wibox.widget.textbox },
+                spacing = 6, layout = wibox.layout.fixed.horizontal,
+              },
+              left = 12, right = 12, widget = wibox.container.margin,
             },
-            left = 12, right = 12, widget = wibox.container.margin,
+            id = "line", color = palette.ink, widget = wibox.container.margin,
           },
-          id = "line", color = palette.ink, widget = wibox.container.margin,
+          id = "fill", widget = wibox.container.background,
         },
-        id = "fill", widget = wibox.container.background,
+        -- 1px dashed ink_3 divider after every task (.wibar-task border-right)
+        right = 1, color = ui.dash(palette.ink_3, true), widget = wibox.container.margin,
       },
       id = "cap", strategy = "max", widget = wibox.container.constraint,
       create_callback = function(self, c)
@@ -183,6 +213,8 @@ local function build_tasklist(s)
           one("line").bottom = f and 2 or 0
           one("line").color = accent
           self.width = (not f) and 180 or nil
+          self.manga_focused = f
+          self:emit_signal("widget::layout_changed")
         end
         self.render()
       end,
