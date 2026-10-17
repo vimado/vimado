@@ -1,5 +1,6 @@
 -- vimado/ui.lua — small chrome primitives shared by the desk menu and the
 -- power dialog (colors_and_type.css .mt-menu / .mt-dialog / .mt-btn / .mt-kbd).
+local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -51,6 +52,22 @@ function U.kbd(text)
     shape = gears.shape.rectangle, shape_border_width = 1.5, shape_border_color = palette.ink,
     widget = wibox.container.background,
   }
+end
+
+-- tracked caps (letter_spacing, 1/1024 pt): Pango's extents leave out the
+-- spacing, so the box fit() reports ellipsizes the tail. Pin the width with
+-- some slack; set_caps re-pins it when the text changes.
+function U.set_caps(tb, markup, spacing)
+  tb.markup = "<span letter_spacing='" .. (spacing or 1400) .. "'>" .. markup .. "</span>"
+  tb.forced_width = nil
+  local w = tb:get_preferred_size(awful.screen.focused())
+  tb.forced_width = w + math.ceil(#tb.text * 1.5)
+end
+
+function U.caps(markup, font, spacing)
+  local tb = wibox.widget{ font = font or palette.fonts.mono, widget = wibox.widget.textbox }
+  U.set_caps(tb, markup, spacing)
+  return tb
 end
 
 -- escape text for Pango markup
