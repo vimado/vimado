@@ -3,6 +3,7 @@
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
+local cairo = require("lgi").cairo
 local palette = require("vimado.palette")
 
 local U = {}
@@ -41,17 +42,19 @@ function U.hover(bgw, normal, hot, on_hover)
   return paint
 end
 
--- one keycap: bold mono on paper, 1.5px ink border
+-- one keycap (.mt-kbd): bold 11px mono on paper, padding 3/6/4, 1.5px ink
+-- border and a 1.5px hard shadow. The 12px text box stands in for CSS
+-- line-height 1 (Pango's own line is ~15px and would stretch the row).
 function U.kbd(text)
-  return wibox.widget{
+  return U.hard_shadow(wibox.widget{
     {
-      { text = text, font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-      left = 5, right = 5, top = 1, bottom = 2, widget = wibox.container.margin,
+      { text = text, font = palette.fonts.mono_sm, forced_height = 12, widget = wibox.widget.textbox },
+      left = 6, right = 6, top = 3, bottom = 4, widget = wibox.container.margin,
     },
     bg = palette.paper, fg = palette.ink,
     shape = gears.shape.rectangle, shape_border_width = 1.5, shape_border_color = palette.ink,
     widget = wibox.container.background,
-  }
+  }, 1.5)
 end
 
 -- tracked caps (letter_spacing, 1/1024 pt): Pango's extents leave out the
@@ -68,6 +71,21 @@ function U.caps(markup, font, spacing)
   local tb = wibox.widget{ font = font or palette.fonts.mono, widget = wibox.widget.textbox }
   U.set_caps(tb, markup, spacing)
   return tb
+end
+
+-- CSS `1px dashed` as a paint source: 3px on, 3px off, repeating along x
+-- (bottom rules) or y (right rules). Give it to a margin container's
+-- `color` and its border edges come out dashed.
+function U.dash(color, vertical)
+  local w, h = vertical and 1 or 6, vertical and 6 or 1
+  local surf = cairo.ImageSurface(cairo.Format.ARGB32, w, h)
+  local cr = cairo.Context(surf)
+  cr:set_source(gears.color(color))
+  cr:rectangle(0, 0, vertical and 1 or 3, vertical and 3 or 1)
+  cr:fill()
+  local pat = cairo.SurfacePattern(surf)
+  pat:set_extend(cairo.Extend.REPEAT)
+  return pat
 end
 
 -- escape text for Pango markup
