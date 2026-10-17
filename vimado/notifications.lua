@@ -44,7 +44,10 @@ local function restyle(n, args)
   -- the box's bg getter hands back a cairo pattern; resolve the preset's color
   local preset = args.preset or naughty.config.presets.normal
   local bg = args.bg or preset.bg or beautiful.notification_bg
-  local star = bg == accent and palette.paper or accent  -- critical red body
+  -- the design has no critical toast: on the red body the tag accent would be
+  -- illegible, so the ✦ takes the body's text color there
+  local critical = preset == naughty.config.presets.critical
+  local star = critical and (args.fg or preset.fg or palette.paper) or accent
   local head, head_h = header(n, args.appname or "awesome", accent)
 
   local frame = wibox.widget{
@@ -60,7 +63,9 @@ local function restyle(n, args)
   n.box.widget = ui.hard_shadow(frame, SHADOW)
 
   local tb = n.textbox
-  -- naughty escapes the title, so the accent ✦ goes in at the markup level
+  -- naughty escapes the title, so the accent ✦ goes in at the markup level.
+  -- Tied to 4.3's set_text, which builds '<b>title</b>text'; if that markup
+  -- fails to parse, naughty falls back to plain text and the ✦ is dropped.
   if args.title and args.title ~= "" then
     local set = tb.set_markup_silently
     tb.set_markup_silently = function(self, m)
