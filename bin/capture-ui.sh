@@ -67,10 +67,24 @@ esac
 EOF
 chmod +x "$TMP/bin/mpc"
 
+# rc.lua plus demo toasts (the design's dunst toast, and a critical one),
+# fired after the startup notification is gone; timeout 0 keeps them up
+cat > "$TMP/cfg/notify-rc.lua" <<'EOF'
+dofile("rc.lua")
+local naughty, gears = require("naughty"), require("gears")
+gears.timer.start_new(5, function()
+  naughty.notify{ appname = "dunst", title = "ckpt saved — epoch 14", timeout = 0,
+    text = "val_auc <b>0.861</b> · +0.007 since last save." }
+  naughty.notify{ preset = naughty.config.presets.critical, appname = "power", timeout = 0,
+    title = "Battery low", text = "5% left · plug in soon." }
+  return false
+end)
+EOF
+
 set_theme() { printf 'return { theme = "%s" }\n' "$1" > "$USERCONF"; }
 
 # ── session control ─────────────────────────────────────────────────────────
-start() { # start WxH
+start() { # start WxH [rc file in the scratch copy]
   stop
   # -dpi 96: Xephyr reports 75 otherwise and awesome scales every font by it;
   # 96 is what Xorg gives a real desktop (and the pt sizes in palette.lua)
@@ -79,7 +93,7 @@ start() { # start WxH
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
   # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy
-  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" exec awesome -c "$TMP/cfg/rc.lua") \
+  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" exec awesome -c "$TMP/cfg/${2:-rc.lua}") \
     >>"$TMP/awesome.log" 2>&1 &
   APID=$!
   sleep 3
@@ -135,6 +149,14 @@ apps
 settle 1430 890
 shot night
 
+for theme in paper night; do
+  set_theme "$theme"
+  start 1440x900 notify-rc.lua
+  apps
+  settle 1430 890
+  shot "notify-$theme"
+done
+
 # image wallpapers on empty tags, so no client covers them
 printf 'return { wallpaper_mode = "panel" }\n' > "$USERCONF"
 start 1440x900
@@ -153,7 +175,7 @@ fi
 mkdir -p "$OUT/screens"
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette empty-tag desk-menu power portrait night wall-panel wall-full; do
+for name in aux-hidden launcher palette empty-tag desk-menu power portrait night wall-panel wall-full notify-paper notify-night; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,night,wall-panel,wall-full}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,night,wall-panel,wall-full,notify-paper,notify-night}.png\n' "$OUT/screenshot.png" "$OUT/screens"
