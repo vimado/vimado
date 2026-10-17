@@ -34,8 +34,9 @@ return {
     shutdown = "systemctl poweroff",
   },
 
-  -- titlebars on tiled clients? (floating clients always get one)
-  titlebars_on_tiled = false,
+  -- titlebars on tiled clients? (floating clients always get one; the
+  -- mockup draws one on every window)
+  titlebars_on_tiled = true,
 
   -- 9 tags: display name, default layout (mockup name), accent ink, and an
   -- optional wallpaper override: wallpaper = { mode = "panel", image = "~/x.png" }
