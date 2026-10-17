@@ -51,7 +51,8 @@ Restart awesome (mod+ctrl+r) after changes.
   `"KIRA KIRA"`, `"DOON"`, `"SHIIN"`). Add your own `word = "かな"` pairs.
 
 ## Flavor toggles
-- `show_registration`, `show_margin_notes`, `show_toast`, `titlebars_on_tiled`.
+- `show_registration`, `show_margin_notes`, `show_toast`, `titlebars_on_tiled` (default `true`;
+  `false` keeps titlebar + foot on floating clients only).
 
 ## Real BSP
 Built-in `fair.horizontal` stands in for `bsp` (`fair` is `cols-2`). For true binary space partitioning, install

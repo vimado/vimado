@@ -26,14 +26,7 @@ local function text(markup, font)
   return wibox.widget{ markup = markup, font = font or palette.fonts.mono, widget = wibox.widget.textbox }
 end
 
--- tracked caps (letter_spacing): Pango's extents leave out the spacing, so
--- the box fit() reports ellipsizes the tail. Pin the width with some slack.
-local function caps(markup, font)
-  local tb = text("<span letter_spacing='1400'>" .. markup .. "</span>", font)
-  local w = tb:get_preferred_size(awful.screen.focused())
-  tb.forced_width = w + math.ceil(#tb.text * 1.5)
-  return tb
-end
+local caps = ui.caps
 
 function M.hide()
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end

@@ -256,12 +256,12 @@ function M.setup(opts)
       properties = { floating = true } },
   }
 
-  -- titlebars: floating clients always show one; tiled honor titlebars_on_tiled.
+  -- titlebars (+ the foot below): floating clients always show them; tiled
+  -- honor titlebars_on_tiled.
   local function update_titlebar(c)
-    if c.floating or config.titlebars_on_tiled then
-      awful.titlebar.show(c)
-    else
-      awful.titlebar.hide(c)
+    local show = c.floating or config.titlebars_on_tiled
+    for _, pos in ipairs({ "top", "bottom" }) do
+      if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
     end
   end
   client.connect_signal("manage", update_titlebar)
