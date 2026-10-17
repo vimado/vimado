@@ -19,9 +19,13 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
-- **Desk menu** on right-click of the desktop: launcher, layout cycle, restart, workspaces,
+- **Command palette** (`mod+p`): one centred search over the apps, the desk menu's commands
+  and every keybinding.
+- **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
   and a **power · session** dialog (lock / logout / reboot / shutdown).
-- **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow) and ASCII `– □ ×` titlebars.
+- **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow),
+  and ASCII `– □ ×` titlebars on every window (the tiled master wears an `M`) over a foot
+  with `● master · <layout>` and the window title.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
 ## Screenshots
@@ -33,11 +37,16 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 | ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
 | **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
 | ![Desk menu on right-click of the desktop](docs/screens/desk-menu.png) | ![Power · session confirm dialog](docs/screens/power.png) |
-| **Right-click** the desktop for the desk menu: launcher, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
+| **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |
 | `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
 | ![Notifications: a normal and a critical toast, top right](docs/screens/notify-paper.png) | ![Notifications in the night theme](docs/screens/notify-night.png) |
 | **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in the **night** theme. |
+
+![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png)
+
+**`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
+restart), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
 
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
@@ -104,6 +113,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | keys | action |
 |------|--------|
 | `mod+r` | launcher |
+| `mod+p` | command palette |
 | `mod+enter` | terminal |
 | `mod+space` / `mod+shift+space` | next / prev layout |
 | `mod+1..9` | view tag |

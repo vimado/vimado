@@ -86,7 +86,9 @@ set_theme() { printf 'return { theme = "%s" }\n' "$1" > "$USERCONF"; }
 # ── session control ─────────────────────────────────────────────────────────
 start() { # start WxH [rc file in the scratch copy]
   stop
-  DISPLAY="$HOST_DISPLAY" Xephyr "$NDISP" -ac -screen "$1" >"$TMP/xephyr.log" 2>&1 &
+  # -dpi 96: Xephyr reports 75 otherwise and awesome scales every font by it;
+  # 96 is what Xorg gives a real desktop (and the pt sizes in palette.lua)
+  DISPLAY="$HOST_DISPLAY" Xephyr "$NDISP" -ac -dpi 96 -screen "$1" >"$TMP/xephyr.log" 2>&1 &
   XPID=$!
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
@@ -127,11 +129,13 @@ key super+b; sleep 1.5; shot aux-hidden
 key super+b; sleep 1.2
 key super+r; sleep 2.5; shot launcher
 key Escape;  sleep 1
+key super+p; sleep 1.5; shot palette
+key Escape;  sleep 1
 key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
-# desk menu: right-click the desktop; its power row sits 304px below the
+# desk menu: right-click the desktop; its power row sits 425px below the
 # pointer (frame top-left lands on the pointer)
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
-DISPLAY="$NDISP" xdotool mousemove 480 504 click 1; sleep 1.5; shot power
+DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
 key Escape; sleep 1
 
 start 900x1440
@@ -171,7 +175,7 @@ fi
 mkdir -p "$OUT/screens"
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher empty-tag desk-menu power portrait night wall-panel wall-full notify-paper notify-night; do
+for name in aux-hidden launcher palette empty-tag desk-menu power portrait night wall-panel wall-full notify-paper notify-night; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,empty-tag,desk-menu,power,portrait,night,wall-panel,wall-full,notify-paper,notify-night}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,night,wall-panel,wall-full,notify-paper,notify-night}.png\n' "$OUT/screenshot.png" "$OUT/screens"

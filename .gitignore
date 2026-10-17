@@ -16,6 +16,7 @@ manga-ref/
 # agent / skills tooling
 .agents/
 skills-lock.json
+.worktrees/
 
 # lua / luarocks
 *.rock

@@ -4,14 +4,16 @@ local config = require("vimado.config")
 describe("menus.desk", function()
   local items = menus.desk(config.tags)
 
-  it("opens with the awesome wm section and its three actions", function()
+  it("opens with the awesome wm section and its four actions", function()
     assert.are.equal("awesome wm", items[1].section)
     assert.are.equal("launcher", items[2].action)
-    assert.are.equal("layout", items[3].action)
-    assert.are.equal("restart", items[4].action)
-    assert.are.same({ "mod", "ctl", "r" }, items[4].keys)
-    assert.is_true(items[5].sep)
-    assert.are.equal("workspaces", items[6].section)
+    assert.are.equal("palette", items[3].action)
+    assert.are.same({ "mod", "p" }, items[3].keys)
+    assert.are.equal("layout", items[4].action)
+    assert.are.equal("restart", items[5].action)
+    assert.are.same({ "mod", "ctl", "r" }, items[5].keys)
+    assert.is_true(items[6].sep)
+    assert.are.equal("workspaces", items[7].section)
   end)
 
   it("lists the named tags with mod+n", function()
@@ -19,10 +21,11 @@ describe("menus.desk", function()
     for _, it in ipairs(items) do
       if it.action == "tag" then tags[#tags + 1] = it end
     end
-    assert.are.equal(7, #tags)
+    assert.are.equal(8, #tags)
     assert.are.equal("dev", tags[1].label)
     assert.are.equal(1, tags[1].arg)
-    assert.are.same({ "mod", "7" }, tags[7].keys)
+    assert.are.equal("docs", tags[8].label)
+    assert.are.same({ "mod", "8" }, tags[8].keys)
   end)
 
   it("skips placeholder tags but keeps real indices", function()
@@ -38,5 +41,98 @@ describe("menus.desk", function()
     assert.is_true(items[#items - 1].sep)
     assert.are.equal("power", items[#items].action)
     assert.is_true(items[#items].danger)
+  end)
+end)
+
+describe("menus.apps", function()
+  it("builds commands from the terminal and editor", function()
+    local apps = menus.apps({ terminal = "foot", editor = "vim" })
+    local by = {}
+    for _, a in ipairs(apps) do by[a.name] = a end
+    assert.are.equal("foot", by.kitty.cmd)
+    assert.are.same({ "mod", "enter" }, by.kitty.keys)
+    assert.are.equal("foot -e vim", by.neovim.cmd)
+    assert.is_nil(by.firefox.keys)
+  end)
+end)
+
+describe("menus.keys", function()
+  local hk = {
+    { mod = { "Mod4" }, key = "r", description = "launcher", group = "launcher" },
+    { mod = { "Mod4", "Control" }, key = "r", description = "restart", group = "awesome" },
+    { mod = { "Mod4" }, key = "Return", description = "terminal", group = "launcher" },
+    { mod = { "Mod4" }, key = "#10", description = "view tag 1", group = "tag" },
+    { mod = { "Mod4" }, key = "#11", description = "view tag 2", group = "tag" },
+    { mod = { "Mod4", "Shift" }, key = "#10", description = "move to tag 1", group = "tag" },
+    { mod = { "Mod4" }, key = "x" },  -- no description: not listed
+  }
+  local rows = menus.keys(hk, "Mod4")
+
+  it("maps modifiers and keysyms to keycaps and keeps the record index", function()
+    assert.are.same({ "mod", "r" }, rows[1].keys)
+    assert.are.equal(1, rows[1].hotkey)
+    assert.are.same({ "mod", "ctl", "r" }, rows[2].keys)
+    assert.are.same({ "mod", "enter" }, rows[3].keys)
+  end)
+
+  it("collapses the per-tag bindings into one inert row each", function()
+    assert.are.equal("view tag n", rows[4].label)
+    assert.are.same({ "mod", "1..9" }, rows[4].keys)
+    assert.is_nil(rows[4].hotkey)
+    assert.are.equal("move to tag n", rows[5].label)
+    assert.are.same({ "mod", "shift", "1..9" }, rows[5].keys)
+  end)
+
+  it("ends with the reference-only esc and right-click rows", function()
+    assert.are.equal(7, #rows)
+    assert.are.same({ "esc" }, rows[6].keys)
+    assert.are.same({ "right-click" }, rows[7].keys)
+    assert.is_nil(rows[7].hotkey)
+    assert.is_nil(rows[7].action)
+  end)
+end)
+
+describe("menus.palette", function()
+  local sections = menus.palette(config, {}, "Mod4")
+
+  it("has applications, awesome wm and keybindings in order", function()
+    assert.are.equal("applications", sections[1].title)
+    assert.are.equal("awesome wm", sections[2].title)
+    assert.are.equal("keybindings", sections[3].title)
+    assert.are.equal("spawn", sections[1].items[1].action)
+  end)
+
+  it("carries the desk commands minus itself, workspaces spelled out", function()
+    local wm, by = sections[2].items, {}
+    for _, it in ipairs(wm) do by[it.label] = it end
+    assert.is_nil(by["command palette"])
+    assert.are.equal("restart", by["restart awesome"].action)
+    assert.are.equal("tag 8", by["workspace docs"].hint)
+    assert.are.equal(8, by["workspace docs"].arg)
+    assert.is_true(wm[#wm].danger)
+  end)
+end)
+
+describe("menus.filter", function()
+  local sections = menus.palette(config, {
+    { mod = { "Mod4", "Control" }, key = "r", description = "restart", group = "awesome" },
+  }, "Mod4")
+
+  it("keeps everything for an empty query", function()
+    assert.are.equal(3, #menus.filter(sections, "  "))
+  end)
+
+  it("matches keycaps and drops empty sections", function()
+    local got = menus.filter(sections, "CTL")
+    assert.are.equal(2, #got)
+    assert.are.equal("awesome wm", got[1].title)
+    assert.are.equal("restart awesome", got[1].items[1].label)
+    assert.are.equal("restart", got[2].items[1].label)
+  end)
+
+  it("matches hints", function()
+    local got = menus.filter(sections, "editor")
+    assert.are.equal(1, #got)
+    assert.are.equal("neovim", got[1].items[1].label)
   end)
 end)

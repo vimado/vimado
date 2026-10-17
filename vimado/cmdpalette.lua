@@ -1,0 +1,303 @@
+-- vimado/cmdpalette.lua — mod+p command palette (mockup launcher.jsx Palette,
+-- styles.css .awm-palette): the launcher's search box, centred, over the
+-- apps, the desk menu's commands and every keybinding. Rows: vimado.menus.
+local awful = require("awful")
+local wibox = require("wibox")
+local gears = require("gears")
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+local ink = require("vimado.ink")
+local menus = require("vimado.menus")
+local layouts = require("vimado.layouts")
+local ui = require("vimado.ui")
+
+local M = {}
+local popup, grabber
+local state  -- { sections, query, sel, top }
+
+local WIDTH = 560
+local LINES = 16  -- body rows on screen (.launcher-body max-height 420px)
+
+local function span(color, text)
+  return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
+end
+
+local function text(markup, font)
+  return wibox.widget{ markup = markup, font = font or palette.fonts.mono, widget = wibox.widget.textbox }
+end
+
+local caps = ui.caps
+
+function M.hide()
+  if grabber then awful.keygrabber.stop(grabber); grabber = nil end
+  if popup then popup.visible = false; popup = nil end
+  state = nil
+end
+
+-- deskmenu requires this module, so resolve its actions lazily
+local function run(it)
+  local c = client.focus
+  M.hide()
+  if it.action == "spawn" then
+    awful.spawn(it.arg)
+  elseif it.action then
+    require("vimado.deskmenu").actions[it.action](it.arg)
+  elseif it.hotkey then
+    local hk = awful.key.hotkeys[it.hotkey]
+    if not (hk and hk.press) then return end
+    if hk.group == "client" and not c then return end
+    -- after the grabber is gone, so a launcher that grabs the keyboard can
+    -- (rofi); global key callbacks ignore the client argument
+    gears.timer.delayed_call(hk.press, c)
+  end
+end
+
+local function runnable(it) return it.action or it.hotkey end
+
+local function flat(groups)
+  local out = {}
+  for _, g in ipairs(groups) do
+    for _, it in ipairs(g.items) do out[#out + 1] = it end
+  end
+  return out
+end
+
+-- .launcher-head: ink strip, user@host : ~, key hints on the right
+local function head()
+  local user = os.getenv("USER") or "user"
+  return wibox.widget{
+    {
+      {
+        caps(span(ink.current().color, user:upper())
+          .. span(palette.ink_4, "@") .. span(palette.paper, (awesome.hostname or ""):upper())
+          .. "  " .. span(palette.ink_4, ":") .. "  " .. span(ink.current().color, "~"),
+          palette.fonts.mono_sm),
+        nil,
+        caps(span(palette.ink_4, "↑↓ · ENTER · ESC"), palette.fonts.mono_sm),
+        layout = wibox.layout.align.horizontal,
+      },
+      left = 12, right = 12, top = 6, bottom = 6, widget = wibox.container.margin,
+    },
+    bg = palette.ink, widget = wibox.container.background,
+  }
+end
+
+-- .launcher-search: accent ">" block, the query + caret, mod+p hint
+local function search(query)
+  local body = query == ""
+    and span(palette.ink_4, "run a program · a command · a keybinding")
+    or (span(palette.ink, query) .. span(ink.current().color, "▌"))
+  return wibox.widget{
+    {
+      {
+        { text(span(palette.paper, ">"), palette.fonts.mono),
+          left = 12, right = 12, widget = wibox.container.margin },
+        bg = ink.current().color, widget = wibox.container.background,
+      },
+      { text("<span size='larger'>" .. body .. "</span>"),
+        left = 10, right = 10, top = 8, bottom = 8, widget = wibox.container.margin },
+      { text(span(palette.ink_3, "mod+p"), palette.fonts.mono_sm),
+        left = 12, right = 12, widget = wibox.container.margin },
+      layout = wibox.layout.align.horizontal,
+    },
+    bg = palette.paper_2,
+    widget = wibox.container.background,
+  }
+end
+
+local function rule(color, dashed)
+  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+  function w:fit(_, width) return width, dashed and 7 or 1.5 end
+  function w:draw(_, cr, width)
+    cr:set_source(gears.color(color))
+    cr:set_line_width(dashed and 1 or 1.5)
+    if dashed then cr:set_dash({ 3, 3 }, 1, 0) end
+    local y = dashed and 3.5 or 0.75
+    cr:move_to(0, y); cr:line_to(width, y)
+    cr:stroke()
+  end
+  return w
+end
+
+local function title(g)
+  local up = function(s) return s:upper() end
+  return wibox.widget{
+    {
+      caps(span(palette.ink_3, up(g.title .. " · " .. #g.items)), palette.fonts.mono_xs),
+      nil,
+      caps(span(palette.ink_4, up(g.note or "")), palette.fonts.mono_xs),
+      layout = wibox.layout.align.horizontal,
+    },
+    left = 12, right = 12, top = 4, bottom = 4, widget = wibox.container.margin,
+  }
+end
+
+-- .launcher-item: glyph, label · hint, keycaps; .is-active inverts,
+-- .danger is accent, the active danger row fills with accent
+local function item(it, active, index)
+  local accent = ink.current().color
+  local bg = active and (it.danger and accent or palette.ink) or palette.paper
+  local fg = active and palette.paper or (it.danger and accent or palette.ink)
+  local glyph_c = active and palette.paper or accent
+  local hint_c = active and palette.paper or palette.ink_3
+  local keys = wibox.widget{ spacing = 3, layout = wibox.layout.fixed.horizontal }
+  for _, k in ipairs(it.keys or {}) do keys:add(ui.kbd(k)) end
+  local label = span(fg, it.label) .. (it.hint and span(hint_c, " · " .. it.hint) or "")
+  local w = wibox.widget{
+    {
+      {
+        { text(span(glyph_c, it.glyph or "")), forced_width = 16, widget = wibox.container.place },
+        {
+          -- one line, ellipsized: align lays it out full height, place keeps it
+          { { markup = label, font = palette.fonts.mono, ellipsize = "end", wrap = "char",
+              forced_height = 16, widget = wibox.widget.textbox },
+            valign = "center", halign = "left", widget = wibox.container.place },
+          left = 10, right = 10, widget = wibox.container.margin,
+        },
+        keys,
+        layout = wibox.layout.align.horizontal,
+      },
+      left = 12, right = 12, top = 4, bottom = 4, widget = wibox.container.margin,
+    },
+    bg = bg, widget = wibox.container.background,
+  }
+  w:connect_signal("mouse::enter", function()
+    if state and state.sel ~= index then state.sel = index; M.render() end
+  end)
+  w:buttons(gears.table.join(awful.button({}, 1, function()
+    if runnable(it) then run(it) end
+  end)))
+  return w
+end
+
+-- body lines: section titles and rows; scroll so the selection stays shown
+local function body(groups)
+  local lines, sel_line, n = {}, 1, 0
+  for gi, g in ipairs(groups) do
+    if gi > 1 then lines[#lines + 1] = { sep = true } end
+    lines[#lines + 1] = { group = g }
+    for _, it in ipairs(g.items) do
+      n = n + 1
+      lines[#lines + 1] = { it = it, index = n }
+      if n == state.sel then sel_line = #lines end
+    end
+  end
+  if sel_line < state.top then state.top = math.max(1, sel_line - 1) end
+  if sel_line >= state.top + LINES then state.top = sel_line - LINES + 1 end
+  local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
+  for i = state.top, math.min(#lines, state.top + LINES - 1) do
+    local l = lines[i]
+    if l.sep then list:add(rule(palette.ink_4, true))
+    elseif l.group then list:add(title(l.group))
+    else list:add(item(l.it, l.index == state.sel, l.index)) end
+  end
+  if n == 0 then
+    list:add(wibox.widget{
+      text(span(palette.ink_3, 'shiin. nothing matches "' .. state.query .. '". シーン'),
+        palette.fonts.mono_sm),
+      halign = "center", widget = wibox.container.place,
+    })
+  end
+  return wibox.widget{ list, top = 6, bottom = 6, widget = wibox.container.margin }
+end
+
+-- .launcher-foot: match count, launcher hint
+local function foot(count)
+  return wibox.widget{
+    {
+      {
+        caps(span(ink.current().color, "●") .. " " .. span(palette.ink, count .. " MATCHES"),
+          palette.fonts.mono_xs),
+        nil,
+        caps(span(palette.ink, "MOD+R · LAUNCHER"), palette.fonts.mono_xs),
+        layout = wibox.layout.align.horizontal,
+      },
+      left = 10, right = 10, top = 6, bottom = 6, widget = wibox.container.margin,
+    },
+    bg = palette.paper_2, widget = wibox.container.background,
+  }
+end
+
+function M.render()
+  if not (state and popup) then return end
+  local groups = menus.filter(state.sections, state.query)
+  local count = #flat(groups)
+  state.sel = math.max(1, math.min(state.sel, count))
+  local frame = wibox.widget{
+    {
+      head(),
+      search(state.query),
+      rule(palette.ink),
+      body(groups),
+      rule(palette.ink),
+      foot(count),
+      layout = wibox.layout.fixed.vertical,
+    },
+    bg = palette.paper, fg = palette.ink,
+    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.ink,
+    widget = wibox.container.background,
+  }
+  local w = ui.hard_shadow(frame, 6)
+  local s = popup.screen
+  local width = popup.width
+  local _, height = wibox.widget.base.fit_widget(
+    wibox.widget.base.no_parent_I_know_what_I_am_doing,
+    { screen = s, dpi = s.dpi }, w, width, s.workarea.height)
+  local wa = s.workarea
+  -- centre on the frame, not the frame + shadow; keep the top fixed while
+  -- filtering shrinks the list so the search box doesn't jump
+  popup.height = height
+  if not state.y then state.y = wa.y + math.max(0, math.floor((wa.height - height) / 2)) end
+  popup.y = state.y
+  popup.widget = w
+  state.groups = groups
+end
+
+local function key(mods, k)
+  local ctrl = false
+  for _, m in ipairs(mods) do if m == "Control" then ctrl = true end end
+  local count = #flat(state.groups or {})
+  if k == "space" then k = " " end
+  if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.hide(); return end
+  if k == "Return" or k == "KP_Enter" then
+    local it = flat(state.groups or {})[state.sel]
+    if it and runnable(it) then run(it) end
+    return
+  end
+  if k == "Down" or (ctrl and k == "n") then state.sel = math.min(count, state.sel + 1)
+  elseif k == "Up" or (ctrl and k == "p") then state.sel = math.max(1, state.sel - 1)
+  elseif k == "BackSpace" then
+    state.query = state.query:gsub("[\0-\x7F\xC2-\xF4][\x80-\xBF]*$", ""); state.sel, state.top = 1, 1
+  elseif ctrl and k == "u" then state.query = ""; state.sel, state.top = 1, 1
+  elseif not ctrl and #k > 0 and (k == " " or utf8.len(k) == 1) then
+    state.query = state.query .. k; state.sel, state.top = 1, 1
+  else return end
+  M.render()
+end
+
+function M.open()
+  M.hide()
+  local s = awful.screen.focused()
+  local sections = menus.palette(config, awful.key.hotkeys, config.modkey)
+  -- the desk menu's layout row shows the live layout, like the mockup
+  local lay = awful.layout.get(s)
+  for _, it in ipairs(sections[2].items) do
+    if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
+  end
+  state = { sections = sections, query = "", sel = 1, top = 1 }
+  local wa = s.workarea
+  local width = math.min(WIDTH + 6, wa.width - 2 * 40)
+  popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
+    width = width, height = 1, ontop = true, visible = false, type = "dialog",
+    bg = "#00000000" }
+  M.render()
+  popup.visible = true
+  grabber = awful.keygrabber.run(function(mods, k, event)
+    if event == "press" then key(mods, k) end
+  end)
+end
+
+-- clicking into a window (focus moves) dismisses it, like the desk menu
+client.connect_signal("focus", function() M.hide() end)
+
+return M

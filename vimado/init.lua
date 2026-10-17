@@ -37,6 +37,7 @@ function M.setup(opts)
   local decor     = require("vimado.decor")
   local launcher  = require("vimado.launcher")
   local deskmenu  = require("vimado.deskmenu")
+  local cmdpalette = require("vimado.cmdpalette")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
 
@@ -91,11 +92,6 @@ function M.setup(opts)
   local terminal = config.terminal
 
   -- ── ink data flow ────────────────────────────────────────────────────────
-  -- on ink change: update focus border + repaint wallpaper for the live tag.
-  ink.subscribe(function(state)
-    beautiful.border_focus = state.color
-    if client.focus then client.focus.border_color = state.color end
-  end)
 
   -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
   local function tag_ink(t)
@@ -148,6 +144,8 @@ function M.setup(opts)
   local globalkeys = gears.table.join(
     awful.key({ modkey }, "r", function() launcher.open() end,
       { description = "launcher", group = "launcher" }),
+    awful.key({ modkey }, "p", function() cmdpalette.open() end,
+      { description = "command palette", group = "launcher" }),
     awful.key({ modkey }, "Return", function() awful.spawn(terminal) end,
       { description = "terminal", group = "launcher" }),
     awful.key({ modkey }, "space", function() awful.layout.inc(1) end,
@@ -231,7 +229,7 @@ function M.setup(opts)
   -- pointer, left dismisses it
   root.buttons(gears.table.join(
     awful.button({}, 3, function() deskmenu.show() end),
-    awful.button({}, 1, function() deskmenu.hide() end)
+    awful.button({}, 1, function() deskmenu.hide(); cmdpalette.hide() end)
   ))
 
   -- ── rules ────────────────────────────────────────────────────────────────
@@ -253,12 +251,12 @@ function M.setup(opts)
       properties = { floating = true } },
   }
 
-  -- titlebars: floating clients always show one; tiled honor titlebars_on_tiled.
+  -- titlebars (+ the foot below): floating clients always show them; tiled
+  -- honor titlebars_on_tiled.
   local function update_titlebar(c)
-    if c.floating or config.titlebars_on_tiled then
-      awful.titlebar.show(c)
-    else
-      awful.titlebar.hide(c)
+    local show = c.floating or config.titlebars_on_tiled
+    for _, pos in ipairs({ "top", "bottom" }) do
+      if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
     end
   end
   client.connect_signal("manage", update_titlebar)
@@ -275,8 +273,8 @@ function M.setup(opts)
     })
   end
 
-  -- focus follows the manga border ink
-  client.connect_signal("focus",   function(c) c.border_color = ink.current().color end)
+  -- focused window: ink border (.mt-window.focus), else ink_4
+  client.connect_signal("focus",   function(c) c.border_color = beautiful.border_focus end)
   client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
 
   -- only floating clients get a titlebar by default
