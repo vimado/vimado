@@ -23,7 +23,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
   and every keybinding.
 - **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
   and a **power · session** dialog (lock / logout / reboot / shutdown).
-- **Manga notifications** and ASCII `– □ ×` titlebars.
+- **Manga notifications**, and ASCII `– □ ×` titlebars on every window (the tiled master
+  wears an `M`) over a foot with `● master · <layout>` and the window title.
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
 ## Screenshots
