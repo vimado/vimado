@@ -1,7 +1,6 @@
 -- theme.lua — vimado beautiful theme. beautiful.init(".../theme.lua") gives a
 -- styled engine; the wibar/sidebar/decor/launcher modules are layered on by rc.lua.
 local palette = require("vimado.palette")
-local ink = require("vimado.ink")
 
 local theme = {}
 theme.dir = require("vimado.config").root
@@ -24,7 +23,7 @@ theme.useless_gap       = palette.metrics.useless_gap
 theme.gap_single_client = true
 theme.border_width  = palette.metrics.border_width
 theme.border_normal = palette.ink_4
-theme.border_focus  = ink.current().color   -- updated by rc.lua on ink change
+theme.border_focus  = palette.ink   -- .mt-window.focus: ink; .blur: ink_4
 theme.border_marked = palette.ansi.red
 
 theme.taglist_bg_focus    = palette.paper

@@ -92,11 +92,6 @@ function M.setup(opts)
   local terminal = config.terminal
 
   -- ── ink data flow ────────────────────────────────────────────────────────
-  -- on ink change: update focus border + repaint wallpaper for the live tag.
-  ink.subscribe(function(state)
-    beautiful.border_focus = state.color
-    if client.focus then client.focus.border_color = state.color end
-  end)
 
   -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
   local function tag_ink(t)
@@ -278,8 +273,8 @@ function M.setup(opts)
     })
   end
 
-  -- focus follows the manga border ink
-  client.connect_signal("focus",   function(c) c.border_color = ink.current().color end)
+  -- focused window: ink border (.mt-window.focus), else ink_4
+  client.connect_signal("focus",   function(c) c.border_color = beautiful.border_focus end)
   client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
 
   -- only floating clients get a titlebar by default
