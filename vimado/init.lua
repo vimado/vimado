@@ -37,6 +37,7 @@ function M.setup(opts)
   local decor     = require("vimado.decor")
   local launcher  = require("vimado.launcher")
   local deskmenu  = require("vimado.deskmenu")
+  local cmdpalette = require("vimado.cmdpalette")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
 
@@ -148,6 +149,8 @@ function M.setup(opts)
   local globalkeys = gears.table.join(
     awful.key({ modkey }, "r", function() launcher.open() end,
       { description = "launcher", group = "launcher" }),
+    awful.key({ modkey }, "p", function() cmdpalette.open() end,
+      { description = "command palette", group = "launcher" }),
     awful.key({ modkey }, "Return", function() awful.spawn(terminal) end,
       { description = "terminal", group = "launcher" }),
     awful.key({ modkey }, "space", function() awful.layout.inc(1) end,
@@ -231,7 +234,7 @@ function M.setup(opts)
   -- pointer, left dismisses it
   root.buttons(gears.table.join(
     awful.button({}, 3, function() deskmenu.show() end),
-    awful.button({}, 1, function() deskmenu.hide() end)
+    awful.button({}, 1, function() deskmenu.hide(); cmdpalette.hide() end)
   ))
 
   -- ── rules ────────────────────────────────────────────────────────────────
