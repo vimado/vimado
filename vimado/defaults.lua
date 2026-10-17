@@ -47,7 +47,7 @@ return {
     { name = "web",  layout = "cols-2", ink = "cyan"    },
     { name = "chat", layout = "mono",   ink = "yellow"  },
     { name = "mpv",  layout = "mono",   ink = "magenta" },
-    { name = "·",    layout = "mono",   ink = "white"   },
+    { name = "docs", layout = "master", ink = "yellow"  },
     { name = "·",    layout = "mono",   ink = "white"   },
   },
 
@@ -63,6 +63,6 @@ return {
   -- per-app target tag for launcher routing (mockup onLaunch map)
   app_tags = {
     jupyter = 2, kitty = 1, mpv = 7, firefox = 5, btop = 4,
-    neovim = 1, zathura = 5, ncmpcpp = 2, weechat = 6,
+    neovim = 1, zathura = 5, ncmpcpp = 2, weechat = 6, less = 8,
   },
 }

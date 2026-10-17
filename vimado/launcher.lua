@@ -1,6 +1,7 @@
 -- vimado/launcher.lua — rofi launcher with a native awful.menu fallback.
 local awful = require("awful")
 local config = require("vimado.config")
+local menus = require("vimado.menus")
 
 local L = {}
 local has_rofi = nil
@@ -14,22 +15,14 @@ local function detect(cb)
 end
 
 local function native_menu()
-  return awful.menu({
-    theme = { width = 220 },
-    items = {
-      { "jupyter", "jupyter-lab" },
-      { "kitty",   config.terminal },
-      { "firefox", "firefox" },
-      { "btop",    config.terminal .. " -e btop" },
-      { "neovim",  config.terminal .. " -e " .. config.editor },
-      { "ncmpcpp", config.terminal .. " -e ncmpcpp" },
-      { "power",   {
-        { "lock",     config.power.lock },
-        { "reboot",   config.power.reboot },
-        { "shutdown", config.power.shutdown },
-      } },
-    },
-  })
+  local items = {}
+  for _, a in ipairs(menus.apps(config)) do items[#items + 1] = { a.name, a.cmd } end
+  items[#items + 1] = { "power", {
+    { "lock",     config.power.lock },
+    { "reboot",   config.power.reboot },
+    { "shutdown", config.power.shutdown },
+  } }
+  return awful.menu({ theme = { width = 220 }, items = items })
 end
 
 function L.open()

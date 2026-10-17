@@ -9,6 +9,7 @@ local ink = require("vimado.ink")
 local menus = require("vimado.menus")
 local layouts = require("vimado.layouts")
 local launcher = require("vimado.launcher")
+local cmdpalette = require("vimado.cmdpalette")
 local power = require("vimado.power")
 local ui = require("vimado.ui")
 
@@ -19,6 +20,7 @@ local NOTCH = 9  -- room above the frame for the speech-bubble notch (::before)
 
 local actions = {
   launcher = function() launcher.open() end,
+  palette  = function() cmdpalette.open() end,
   layout   = function() awful.layout.inc(1) end,
   restart  = function() awesome.restart() end,
   tag      = function(i)
@@ -173,6 +175,9 @@ function M.show()
     if event == "press" and key == "Escape" then M.hide() end
   end)
 end
+
+-- the mod+p palette runs the same commands
+M.actions = actions
 
 -- clicking into a window (focus moves) dismisses the menu too
 client.connect_signal("focus", function() M.hide() end)
