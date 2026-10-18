@@ -252,15 +252,18 @@ function M.setup(opts)
   }
 
   -- titlebars (+ the foot below): floating clients always show them; tiled
-  -- honor titlebars_on_tiled.
+  -- honor titlebars_on_tiled. Clients that ask for no decorations (Motif
+  -- hints, e.g. frameless Electron/CSD apps) draw their own and get neither.
   local function update_titlebar(c)
-    local show = c.floating or config.titlebars_on_tiled
+    local show = not c.requests_no_titlebar
+      and (c.floating or config.titlebars_on_tiled)
     for _, pos in ipairs({ "top", "bottom" }) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
     end
   end
   client.connect_signal("manage", update_titlebar)
   client.connect_signal("property::floating", update_titlebar)
+  client.connect_signal("property::requests_no_titlebar", update_titlebar)
 
   -- app -> tag routing from config.app_tags (class capitalized by convention)
   for app, tagidx in pairs(config.app_tags) do

@@ -52,7 +52,8 @@ Restart awesome (mod+ctrl+r) after changes.
 
 ## Flavor toggles
 - `show_registration`, `show_margin_notes`, `show_toast`, `titlebars_on_tiled` (default `true`;
-  `false` keeps titlebar + foot on floating clients only).
+  `false` keeps titlebar + foot on floating clients only). Clients that request no titlebar
+  (Motif hints, e.g. frameless Electron apps) never get titlebar or foot.
 
 ## Real BSP
 Built-in `fair.horizontal` stands in for `bsp` (`fair` is `cols-2`). For true binary space partitioning, install
