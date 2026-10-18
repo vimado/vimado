@@ -20,6 +20,14 @@ for a in "$@"; do
 done
 
 stamp() { date +%Y%m%d%H%M%S; }
+# <path>.bak.<ts>, suffixed .N if taken: mv onto an existing backup would nest
+# into it (dir) or overwrite it (file)
+bak_path() {
+  local b n=1
+  b="$1.bak.$(stamp)"
+  while [[ -e "$b" || -L "$b" ]]; do b="$1.bak.$(stamp).$n"; n=$((n + 1)); done
+  printf '%s\n' "$b"
+}
 # a vimado tree: this checkout, or an older copy/symlink install of one
 is_vimado_tree() { [[ -f "$1/vimado/palette.lua" ]]; }
 lua_str() { local s="${1//\\/\\\\}"; printf '"%s"' "${s//\"/\\\"}"; }
@@ -51,13 +59,13 @@ elif [[ -d "$DEST" ]] && is_vimado_tree "$DEST"; then
     echo "install.sh: this checkout is inside $DEST; run it from a checkout outside $DEST" >&2
     exit 1
   fi
-  bak="$DEST.bak.$(stamp)"
+  bak="$(bak_path "$DEST")"
   mv "$DEST" "$bak"; echo "moved old copy install -> $bak (port any config.lua edits)"
   write_stub
 elif [[ ! -e "$DEST/rc.lua" && ! -L "$DEST/rc.lua" ]] || head -n 1 "$DEST/rc.lua" | grep -qF -- "$MARK"; then
   write_stub
 elif [[ "$REPLACE_RC" -eq 1 ]]; then
-  bak="$DEST/rc.lua.bak.$(stamp)"
+  bak="$(bak_path "$DEST/rc.lua")"
   mv "$DEST/rc.lua" "$bak"; echo "backed up $DEST/rc.lua -> $bak"
   write_stub
 else

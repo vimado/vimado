@@ -1,11 +1,24 @@
 #!/usr/bin/env bash
 # bin/test-xephyr.sh — launch this rice in a nested Xephyr X server for testing.
+#
+# Usage: bin/test-xephyr.sh [-d :N]
+#   -d  nested display to use (default :5); must be free
 # Requires: xorg-server-xephyr (Xephyr) + awesome.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DISP=":5"
 
+while getopts "d:h" opt; do
+  case "$opt" in
+    d) DISP="$OPTARG" ;;
+    *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  esac
+done
+
 command -v Xephyr >/dev/null || { echo "install xorg-server-xephyr first"; exit 1; }
+# another nested session may own it; Xephyr would fail late and awesome would
+# then attach to that session instead
+[[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && { echo "display $DISP is in use; pick another with -d" >&2; exit 1; }
 
 echo "config syntax check..."
 awesome -k -c "$SRC/rc.lua"
