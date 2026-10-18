@@ -29,13 +29,16 @@ function M.watch(cb)
   watchers[#watchers + 1] = cb
   poll(cb)
   -- one timer for the module: watchers come and go when the aux bar rebuilds
-  timer = timer or gears.timer{ timeout = 5, autostart = true, callback = refresh }
+  timer = timer or gears.timer{ timeout = 5, callback = refresh }
+  if not timer.started then timer:start() end
 end
 
 function M.unwatch(cb)
   for i = #watchers, 1, -1 do
     if watchers[i] == cb then table.remove(watchers, i) end
   end
+  -- no player in the rebuilt aux bar: don't keep spawning mpc every 5s
+  if #watchers == 0 and timer and timer.started then timer:stop() end
 end
 
 function M.toggle()
