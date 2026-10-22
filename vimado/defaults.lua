@@ -26,6 +26,9 @@ return {
     full  = "wallpapers/city.svg",
   },
   aux_bar           = true,   -- left side wibar at startup; mod+b toggles
+  -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
+  -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md
+  ai                = false,
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

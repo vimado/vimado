@@ -7,6 +7,8 @@ local S = {}
 
 -- keys a user may set that have no default value
 local OPTIONAL = { launcher_cmd = "string" }
+-- keys that take more than one type; vimado.ai validates its own table
+local EITHER = { ai = { boolean = true, table = true } }
 
 local function is_list(t) return type(t) == "table" and t[1] ~= nil end
 
@@ -52,9 +54,15 @@ S.WALL_MODES = { pattern = true, panel = true, full = true }
 function S.validate(over, cfg)
   for _, k in ipairs(sorted_keys(over)) do
     local v = over[k]
-    local want = defaults[k] ~= nil and type(defaults[k]) or OPTIONAL[k]
-    if not want then return ("unknown key '%s'"):format(k) end
-    if type(v) ~= want then return ("'%s' must be a %s"):format(k, want) end
+    if EITHER[k] then
+      if not EITHER[k][type(v)] then
+        return ("'%s' must be a %s"):format(k, table.concat(sorted_keys(EITHER[k]), " or a "))
+      end
+    else
+      local want = defaults[k] ~= nil and type(defaults[k]) or OPTIONAL[k]
+      if not want then return ("unknown key '%s'"):format(k) end
+      if type(v) ~= want then return ("'%s' must be a %s"):format(k, want) end
+    end
   end
 
   if not palette.themes[cfg.theme] then
@@ -175,6 +183,7 @@ function S.resolve(opts, ctx)
   for app, idx in pairs(cfg.app_tags) do
     if idx > #cfg.tags then cfg.app_tags[app] = nil end
   end
+  if cfg.ai == true then cfg.ai = {} end
   cfg.root = ctx.root
   cfg.launcher_cmd = cfg.launcher_cmd or ("rofi -show drun -theme "
     .. shell_quote(ctx.root .. "rofi/" .. (cfg.theme == "night" and "manga-night.rasi" or "manga.rasi")))

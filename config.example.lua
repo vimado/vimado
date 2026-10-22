@@ -13,4 +13,5 @@ return {
   -- app_tags = { gimp = 3, weechat = false },
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },
+  -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
 }

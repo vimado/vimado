@@ -214,3 +214,32 @@ describe("settings.replace", function()
     assert.are.same({ c = 3 }, live)
   end)
 end)
+
+describe("settings ai", function()
+  local root = "/opt/vimado/"
+  local function check(over) return settings.validate(over, settings.merge(defaults, over)) end
+
+  it("is off by default", function()
+    assert.is_false(settings.resolve(nil, { root = root }).ai)
+  end)
+
+  it("turns true into vimado AI's own defaults", function()
+    assert.are.same({}, settings.resolve({ ai = true }, { root = root }).ai)
+  end)
+
+  it("passes an options table through unchanged", function()
+    local ai = { ollama = { model = "qwen2.5:3b", port = 11434 }, keybinding = { "Mod4", "g" } }
+    assert.are.same(ai, settings.resolve({ ai = ai }, { root = root }).ai)
+  end)
+
+  it("rejects anything but a boolean or a table", function()
+    assert.matches("'ai' must be a boolean or a table", check{ ai = "yes" })
+    assert.is_nil(check{ ai = { ollama = { port = 1 } } })
+  end)
+
+  it("never loads vimado.ai itself", function()
+    package.loaded["vimado.ai"] = nil
+    settings.resolve({ ai = true }, { root = root })
+    assert.is_nil(package.loaded["vimado.ai"])
+  end)
+end)
