@@ -1,111 +1,71 @@
-# fllowm
+# vimado AI
 
-Natural language AwesomeWM control via a local Ollama LLM.
+Natural-language control of vimado through a local [Ollama](https://ollama.ai) model.
 
-Type what you want in plain English — fllowm sends your request to Ollama along with a live snapshot of your window manager state, then executes the response (with confirmation for anything destructive).
+Type what you want in plain English. vimado AI sends the request to Ollama with a live
+snapshot of the window manager's state, then runs the reply. Anything that changes
+your session asks for confirmation first.
 
 ## Requirements
 
-- AwesomeWM 4.3+, Lua 5.3
-- [Ollama](https://ollama.ai) running locally
-- A model pulled in Ollama (e.g. `ollama pull qwen2.5:3b`)
-- LuaRocks
+- [Ollama](https://ollama.ai) running locally, with a model pulled (e.g. `ollama pull qwen2.5:3b`)
+- `curl`
 
-## Installation
+JSON comes from the bundled `vimado/vendor/dkjson.lua`; nothing else to install.
 
-```bash
-luarocks install fllowm
-```
+## Enable
 
-## Setup
-
-In your `rc.lua`, before the wibar setup:
+vimado AI is off by default. Turn it on in `~/.config/vimado/config.lua`:
 
 ```lua
-local fllowm = require("fllowm")
-local fl = fllowm.setup({
-  keybinding = { modkey, "g" },
-  ollama     = { model = "qwen2.5:3b" },
-})
-```
-
-Then embed the prompt textbox in your wibar:
-
-```lua
-s.mywibox:setup {
-  layout = wibox.layout.align.horizontal,
-  { layout = wibox.layout.fixed.horizontal,
-    s.mytaglist,
-    fl and fl.textbox or nil,  -- fllowm prompt
-  },
-  ...
+return {
+  ai = true,                                  -- defaults below
+  -- ai = { ollama = { model = "llama3.2:3b" } },  -- or override some of them
 }
 ```
 
-The prompt is always visible in the wibar. Press the keybinding to focus it, type your request, and press Enter. AI responses arrive as naughty notifications.
+Restart awesome (`mod+ctrl+r`), then press `mod+g` to toggle the chat panel. With `ai = false`
+the module isn't even loaded. If Ollama can't be reached, vimado still starts and vimado AI
+says so in a notification.
 
 ## Configuration
 
-All fields are optional — shown with their defaults:
+Every field is optional; these are the defaults:
 
 ```lua
-fllowm.setup({
-  keybinding = { "Mod4", "g" },          -- keybinding to focus the prompt
+ai = {
+  keybinding = { "Mod4", "g" },          -- toggles the chat
   ollama = {
     host          = "127.0.0.1",
     port          = 11434,
     model         = "qwen2.5:3b",       -- any model loaded in Ollama
     timeout       = 30,                 -- curl --max-time (seconds)
-    history_limit = 20,                 -- max past messages sent to LLM
+    history_limit = 20,                 -- max past messages sent to the LLM
   },
   widget = {
-    type   = "simple",                  -- "simple" (wibar prompt) or "full" (floating wibox)
-    width  = 600,                       -- used by "full" only
-    height = 400,                       -- used by "full" only
+    type   = "full",                    -- "full" (floating panel) or "simple" (prompt)
+    width  = 600,                       -- "full" only
+    height = 400,                       -- "full" only
   },
-  spec_path = nil,                      -- path to custom AwesomeWM API spec (nil = bundled)
-})
+  spec_path = nil,                      -- custom AwesomeWM API spec (nil = bundled)
+}
 ```
 
-### Widget types
+**`"full"`** (default) is a floating chat panel that the keybinding opens and closes.
+**`"simple"`** is an `awful.prompt` textbox with replies as notifications. vimado's bar has no
+slot for it, so use it only from your own `rc.lua` (`require("vimado.ai").setup{...}` returns
+the instance; embed its `textbox`).
 
-**`"simple"` (default)** — an `awful.prompt` textbox you embed in your wibar. AI responses arrive as naughty notifications. `setup()` returns the chat instance; embed `fl.textbox` in your wibar layout.
+The chat reads its colours from `beautiful.*` when it is created, so it follows the active
+vimado theme. `vimado.ai.theme` (nahui dark/light) is kept for the upcoming nahui skin.
 
-**`"full"`** — a floating wibox chat panel that toggles open/closed with the keybinding. `setup()` still returns the instance but the textbox does not need to be embedded.
-
-## Theming
-
-fllowm ships the Nahui OS design system as a ready-made awesomewm theme.
-
-```lua
--- dark mode (default)
-beautiful.init(require("fllowm.theme").dark)
-
--- light mode
-beautiful.init(require("fllowm.theme").light)
-```
-
-The chat widget reads its colors from `beautiful.*` at creation time,
-so it adapts automatically to whichever theme is active.
-Call `beautiful.init()` before `fllowm.setup()`.
-
-## Shared Macros
-
-The project provides two shared Fennel macros for idiomatic table manipulation:
-
-| Macro | Use when |
-|---|---|
-| `(push! t val)` | Appending to a sequential table |
-| `(with-file [f err path mode] on-fail & body)` | Opening a file with nil-guard and automatic close |
-
-Import at the top of any `.fnl` file:
-```fennel
-(import-macros {: push! : with-file} :fllowm.macros)
-```
+Chat history is kept in `$XDG_DATA_HOME/vimado/ai-history.json` and prompt history in
+`$XDG_DATA_HOME/vimado/ai-prompt-history`. Before the merge these lived in `~/.local/share/fllowm/`;
+move them over if you want to keep them.
 
 ## Predefined Actions
 
-fllowm maps LLM responses to these actions when possible:
+vimado AI maps LLM responses to these actions when possible:
 
 | Action | Params |
 |---|---|
@@ -150,65 +110,29 @@ The LLM responds with a typed JSON envelope:
 
 ## Development
 
-```bash
-# Run unit tests
-make test-unit
-
-# Run integration tests (requires Xvfb + awesome-client)
-make test-integration
-
-# Run both
-make test
-
-# Generate spec from markdown
-make gen-spec
-
-# Compile all Fennel source to Lua
-make compile-fennel
-
-# Verify compiled output matches source (CI drift guard)
-make check-compiled
-
-# Verify rockspec
-luarocks lint fllowm-scm-1.rockspec
-
-# Install locally from source
-luarocks make fllowm-scm-1.rockspec --local
-
-# Demo in Xephyr
-make demo-xephyr
-
-# Dev workflow: compile + launch xpra demo (log at ./awesome-dev.log)
-make dev
-
-# Override Ollama connection for any demo/dev target
-OLLAMA_HOST=192.168.1.10 OLLAMA_PORT=11434 OLLAMA_MODEL=llama3 make dev
-
-# Watch src/fllowm/ and hot-reload AwesomeWM on .fnl changes
-make watch
-
-# Run Fennel LSP tests (requires lua5.4)
-make test-fennel-ls
-```
-
-Unit test command directly:
-```bash
-lua5.3 run_tests.lua tests/unit/
-```
-
-## Contributing
-
-Editing source requires [Fennel](https://fennel-lang.org/) 1.5.1:
+The source is Fennel in `src/vimado/ai/*.fnl`. `vimado/ai/*.lua` is compiled from it and committed,
+so awesome needs no Fennel at runtime. Never edit the `.lua` side.
 
 ```bash
-luarocks --lua-version 5.3 install fennel 1.5.1-1
+make compile-fennel    # after editing a .fnl
+make check             # includes check-compiled: fails if vimado/ai/*.lua is stale
+make gen-spec          # after editing src/vimado/ai/awesome-api.md
+make test-integration  # awesome under xvfb against a mock Ollama
 ```
 
-All 11 modules are written in Fennel (`.fnl`) under `src/fllowm/`. After editing, compile and run tests:
+Editing needs [Fennel](https://fennel-lang.org/) 1.5.1 or newer (1.6.1 compiles identical output).
+Specs are Lua, in `spec/ai/`, using the awesome mock in `spec/helpers/awesome_mock.lua`.
 
-```bash
-make compile-fennel
-make test-unit
+### Shared macros
+
+The project provides two shared Fennel macros for idiomatic table manipulation:
+
+| Macro | Use when |
+|---|---|
+| `(push! t val)` | Appending to a sequential table |
+| `(with-file [f err path mode] on-fail & body)` | Opening a file with nil-guard and automatic close |
+
+Import at the top of any `.fnl` file:
+```fennel
+(import-macros {: push! : with-file} :vimado.ai.macros)
 ```
-
-`fllowm/*.lua` is generated output -- do not edit it directly.

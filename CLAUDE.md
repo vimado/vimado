@@ -1,6 +1,8 @@
 # vimado — agent notes
 
-AwesomeWM v4.3 manga rice. Modular `vimado/*` library + standalone `rc.lua`.
+AwesomeWM v4.3 WM, two skins (manga ships, nahui to come); design system: the vimado artifact
+(docs/vimado-design). Modular `vimado/*` library + standalone `rc.lua`.
+fllowm is merged in (vimado AI, Fennel).
 
 ## Layout
 - `vimado/palette.lua` — design tokens (paper/ink, 8 ANSI inks, fonts). Pure.
@@ -13,7 +15,15 @@ AwesomeWM v4.3 manga rice. Modular `vimado/*` library + standalone `rc.lua`.
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`,
   `vimado/notifications.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`, `vimado/cmdpalette.lua`,
   `vimado/power.lua`, `vimado/ui.lua` — AwesomeWM runtime.
+- `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
+  NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
+- `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/manga.rasi`, `fonts/`, `bin/`, `install.sh`.
+
+## Naming
+- Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**
+  are skin names: `rofi/manga*.rasi`, palette themes and skin copy keep them.
+- Language: Lua is primary; Fennel only in `src/vimado/ai/` (ADR 0001, branch `docs/adr`).
 
 ## Conventions
 - Pure modules MUST NOT require awful/wibox/gears/beautiful (so busted can load them).
@@ -21,12 +31,14 @@ AwesomeWM v4.3 manga rice. Modular `vimado/*` library + standalone `rc.lua`.
 - Colors are `#rrggbb`; fonts are Pango name strings.
 
 ## Verify
-- Logic:    `busted`                      (pure modules; real assertions)
+- Gate:     `make check`                  (syntax + lint + check-compiled + busted)
+- Logic:    `busted`                      (pure modules + vimado AI with spec/helpers/awesome_mock.lua)
 - Syntax:   `luac5.3 -p <file>.lua`        (any single module)
 - Config:   `awesome -k -c "$PWD/rc.lua"`  (whole config; PARSE-ONLY, not a runtime test)
 - Behavior: `bin/test-xephyr.sh [-d :N]`   (needs xorg-server-xephyr; the real functional test)
 - Captures: `bin/capture-ui.sh`            (retakes docs/screenshot.png + docs/screens/; after UI changes)
 
+busted may run a newer Lua than awesome's 5.3: green specs don't prove 5.3 compatibility; `make syntax` does.
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.
 Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-head can't be tested
 (awesome sees one RandR output). Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
@@ -44,8 +56,24 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 
 ## Design & forge
 - Design source: orphan branch `docs/design` (worktree `.worktrees/docs-design`); diff a new handoff against it.
-- Forgejo at `github.com` (SSH `github.com`): `fj -H github.com pr view 'vimado#2'`.
+- Forgejo at `github.com` (SSH `github.com`). vimado has no forge repo yet; the
+  source repo is `fllowm`.
 
 ## Don't
 - Don't add app/window content (jupyter/btop/vim/etc.) — those are real apps; we theme chrome only.
 - Don't hardcode colors outside `palette.lua`.
+
+<!-- sync:commands:start -->
+## Commands
+- `make check` - syntax, lint, compiled-drift and unit tests (no X server)
+- `make test` - busted unit specs (shell + vimado AI)
+- `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
+- `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
+- `make compile-fennel` - compile src/vimado/ai/*.fnl to vimado/ai/*.lua
+- `make check-compiled` - fail if vimado/ai/*.lua is stale against its .fnl
+- `make gen-spec` - regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
+- `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
+- `make test-integration-prompt` - as test-integration, with the simple prompt widget
+- `make test-integration-real` - vimado AI against a real Ollama on :11434
+- `make xephyr` - run vimado in a nested Xephyr display (functional test)
+<!-- sync:commands:end -->

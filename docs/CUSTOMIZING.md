@@ -55,6 +55,10 @@ Restart awesome (mod+ctrl+r) after changes.
   `false` keeps titlebar + foot on floating clients only). Clients that request no titlebar
   (Motif hints, e.g. frameless Electron apps) never get titlebar or foot.
 
+## vimado AI
+- `ai` — `false` (default), `true`, or vimado AI's options table (`{ ollama = { model = "…" } }`).
+  Needs a local Ollama; `mod+g` toggles the chat. All options: [ai.md](ai.md).
+
 ## Real BSP
 Built-in `fair.horizontal` stands in for `bsp` (`fair` is `cols-2`). For true binary space partitioning, install
 [bling](https://github.com/blingcorp/bling) or [machi](https://github.com/xinhaoyuan/layout-machi)

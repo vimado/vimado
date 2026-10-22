@@ -14,21 +14,21 @@ LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.
 .PHONY: check test lint syntax compile-fennel check-compiled gen-spec test-integration test-integration-prompt test-integration-real xephyr
 
 # the gate: everything below that needs no X server
-check: syntax lint check-compiled test
+check: syntax lint check-compiled test  ## syntax, lint, compiled-drift and unit tests (no X server)
 
-test:
+test:  ## busted unit specs (shell + vimado AI)
 	busted
 
 # awesome runs Lua 5.3 while busted may run a newer Lua: parse with 5.3 too
-syntax:
+syntax:  ## parse every Lua file with Lua 5.3 (awesome's runtime)
 	@for f in $(LUA_FILES); do luac5.3 -p "$$f" || exit 1; done; echo "syntax: $(words $(LUA_FILES)) files ok (lua 5.3)"
 
 # exit 1 = warnings only (3 pre-existing in vimado/decor.lua): reported, not
 # fatal; exit 2+ = errors: fatal
-lint:
+lint:  ## luacheck the shell (vimado/, rc.lua, theme.lua)
 	@luacheck vimado rc.lua theme.lua; rc=$$?; [ $$rc -le 1 ]
 
-compile-fennel:
+compile-fennel:  ## compile src/vimado/ai/*.fnl to vimado/ai/*.lua
 	@command -v $(FENNEL) >/dev/null 2>&1 || { \
 	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
 	  exit 1; \
@@ -40,7 +40,7 @@ compile-fennel:
 	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out.tmp" && mv "$$out.tmp" "$$out" || { rm -f "$$out.tmp"; exit 1; }; \
 	done
 
-check-compiled:
+check-compiled:  ## fail if vimado/ai/*.lua is stale against its .fnl
 	@command -v $(FENNEL) >/dev/null 2>&1 || { \
 	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
 	  exit 1; \
@@ -58,18 +58,18 @@ check-compiled:
 	$$ok || exit 1; \
 	echo "check-compiled: all compiled outputs are up to date"
 
-gen-spec:
+gen-spec:  ## regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
 	@echo "Generating $(AI_OUT)/spec.lua from $(AI_SRC)/awesome-api.md"
 	@$(LUA) -e 'local f = io.open("$(AI_SRC)/awesome-api.md", "r"); local content = f:read("*a"); f:close(); local out = io.open("$(AI_OUT)/spec.lua", "w"); out:write("-- AUTO-GENERATED from $(AI_SRC)/awesome-api.md. Do not edit.\n"); out:write("return [[\n"); out:write(content); out:write("]]\n"); out:close(); print("Generated $(AI_OUT)/spec.lua")'
 
-test-integration:
+test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
 	xvfb-run -a bash spec/ai/integration/run.sh
 
-test-integration-prompt:
+test-integration-prompt:  ## as test-integration, with the simple prompt widget
 	xvfb-run -a bash spec/ai/integration/run_prompt.sh
 
-test-integration-real:
+test-integration-real:  ## vimado AI against a real Ollama on :11434
 	xvfb-run -a bash spec/ai/integration/run_real.sh
 
-xephyr:
+xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh
