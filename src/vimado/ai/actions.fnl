@@ -1,0 +1,167 @@
+;; src/vimado/ai/actions.fnl
+(local M {})
+(local awful (require :awful))
+(local beautiful (require :beautiful))
+
+(fn find-clients [params]
+  (if params.window
+      (icollect [_ c (ipairs (client.get))]
+        (when (= c.window params.window) c))
+      (or params.class params.name)
+      (icollect [_ c (ipairs (client.get))]
+        ;; LLMs rarely get WM_CLASS casing right ("xterm" vs "XTerm")
+        (if (and params.class
+                 (= (: (tostring c.class) :lower) (: (tostring params.class) :lower)))
+            c
+            (and params.name (= c.name params.name))
+            c))
+      ;; no matcher specified - return all clients
+      (icollect [_ c (ipairs (client.get))] c)))
+
+;; Fail loudly so a bad match shows an error instead of a false "Done."
+;; Only callers passing all-ok may act on every client when no matcher is
+;; given; otherwise an empty `{}` from the LLM would e.g. close every window.
+(fn require-clients [params all-ok]
+  (when (and (not all-ok)
+             (not (or params.window params.class params.name)))
+    (error "no client specified: give window, class or name" 0))
+  (let [cs (find-clients params)]
+    (when (= (# cs) 0)
+      (error (.. "no matching client (window=" (tostring params.window)
+                 " class=" (tostring params.class)
+                 " name=" (tostring params.name) ")") 0))
+    cs))
+
+(fn find-tag [name-or-index]
+  (let [s (awful.screen.focused)]
+    (if (= (type name-or-index) :number)
+        (. s.tags name-or-index)
+        (let [t (awful.tag.find_by_name s (tostring name-or-index))]
+          (if t
+              t
+              (let [idx (tonumber name-or-index)]
+                (and idx (. s.tags idx))))))))
+
+(fn require-tag [name-or-index]
+  (or (find-tag name-or-index)
+      (error (.. "no such tag: " (tostring name-or-index)) 0)))
+
+(fn resolve-layout [name]
+  (let [suit awful.layout.suit
+        layout-map {:tile suit.tile
+                    :floating suit.floating
+                    :max suit.max
+                    :spiral suit.spiral
+                    :fair suit.fair}]
+    (or (. layout-map (: name :lower)) suit.tile)))
+
+(set M.registry
+     [{:name :close_client
+       :description "Close matching client(s)"
+       :params [:window :class :name]
+       :execute (fn [params]
+                  (each [_ c (ipairs (require-clients params))]
+                    (: c :kill)))}
+      {:name :focus_client
+       :description "Focus a client"
+       :params [:window :class :name]
+       :execute (fn [params]
+                  (let [c1 (. (require-clients params) 1)]
+                    (set client.focus c1)
+                    (: c1 :raise)))}
+      {:name :minimize_client
+       :description "Minimize client(s)"
+       :params [:window :class :name]
+       :execute (fn [params]
+                  (each [_ c (ipairs (require-clients params))]
+                    (set c.minimized true)))}
+      {:name :unminimize_client
+       :description "Restore (unminimize) minimized client(s). Use window/class/name to match; omit all to restore every minimized client"
+       :params [:window :class :name]
+       :execute (fn [params]
+                  (each [_ c (ipairs (require-clients params true))]
+                    (set c.minimized false)))}
+      {:name :move_client_to_tag
+       :description "Move a client to a tag. window/class/name match the client; tag is the destination tag name or index number"
+       :params [:window :class :name :tag]
+       :execute (fn [params]
+                  (let [t (require-tag params.tag)]
+                    (each [_ c (ipairs (require-clients params))]
+                      (: c :move_to_tag t))))}
+      {:name :create_tag
+       :description "Create a new tag"
+       :params [:name :layout]
+       :execute (fn [params]
+                  (awful.tag.add params.name
+                    {:screen (awful.screen.focused)
+                     :layout (if params.layout
+                                 (resolve-layout params.layout)
+                                 awful.layout.suit.tile)}))}
+      {:name :delete_tag
+       :description "Delete a tag"
+       :params [:name :index]
+       :execute (fn [params]
+                  (let [t (require-tag (or params.name params.index))]
+                    ;; t:delete returns false when it refuses (e.g. last tag)
+                    (when (= (: t :delete) false)
+                      (error (.. "cannot delete tag " (tostring t.name)) 0))))}
+      {:name :focus_tag
+       :description "Switch to a tag"
+       :params [:name :index]
+       :execute (fn [params]
+                  (: (require-tag (or params.name params.index)) :view_only))}
+      {:name :spawn
+       :description "Spawn a program"
+       :params [:cmd]
+       :execute (fn [params]
+                  ;; awful.spawn returns an error string (not a pid) when exec fails
+                  (when params.cmd
+                    (let [r (awful.spawn params.cmd)]
+                      (when (= (type r) :string)
+                        (error (.. "spawn failed: " r) 0)))))}
+      {:name :restart_awesome
+       :description "Restart AwesomeWM"
+       :params []
+       :execute (fn [_] (awesome.restart))}
+      {:name :set_layout
+       :description "Set a tag's layout"
+       :params [:tag :layout]
+       :execute (fn [params]
+                  (when (not params.layout)
+                    (error "no layout specified" 0))
+                  (awful.layout.set (resolve-layout params.layout)
+                                    (require-tag params.tag)))}
+      {:name :set_beautiful
+       :description "Change a theme property at runtime (does not persist across restarts). key is the beautiful property name (e.g. border_color, border_width, bg_normal, fg_focus); value is the new value (e.g. #ff0000)"
+       :params [:key :value]
+       :execute (fn [params]
+                  (when (and params.key (not= params.value nil))
+                    (let [key params.key
+                          ;; LLMs often send numbers as strings ("3")
+                          value (if (= (type (. beautiful key)) :number)
+                                    (or (tonumber params.value) params.value)
+                                    params.value)]
+                      (tset beautiful key value)
+                      ;; borders are copied onto clients only on focus/manage
+                      ;; signals, so re-apply them or the change looks ignored
+                      (when (key:match "^border_")
+                        (each [_ c (ipairs (client.get))]
+                          (when beautiful.border_width
+                            (set c.border_width beautiful.border_width))
+                          (let [col (if (= client.focus c)
+                                        beautiful.border_focus
+                                        beautiful.border_normal)]
+                            (when col (set c.border_color col))))))))}])
+
+(fn M.descriptions []
+  (icollect [_ a (ipairs M.registry)]
+    {:name a.name :description a.description :params a.params}))
+
+(fn M.find [name]
+  (var found nil)
+  (each [_ a (ipairs M.registry) :until found]
+    (when (= a.name name)
+      (set found a)))
+  found)
+
+M
