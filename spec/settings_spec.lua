@@ -224,7 +224,7 @@ describe("settings ai", function()
   end)
 
   it("turns true into vimado AI's own defaults", function()
-    assert.are.same({}, settings.resolve({ ai = true }, { root = root }).ai)
+    assert.are.same({ keybinding = { "Mod4", "g" } }, settings.resolve({ ai = true }, { root = root }).ai)
   end)
 
   it("passes an options table through unchanged", function()
@@ -241,5 +241,18 @@ describe("settings ai", function()
     package.loaded["vimado.ai"] = nil
     settings.resolve({ ai = true }, { root = root })
     assert.is_nil(package.loaded["vimado.ai"])
+  end)
+end)
+
+describe("settings ai keybinding", function()
+  local root = "/opt/vimado/"
+
+  it("defaults the chat key to the configured modkey", function()
+    assert.are.same({ "Mod1", "g" }, settings.resolve({ modkey = "Mod1", ai = true }, { root = root }).ai.keybinding)
+  end)
+
+  it("keeps an explicit chat key", function()
+    local ai = settings.resolve({ modkey = "Mod1", ai = { keybinding = { "Mod4", "F1" } } }, { root = root }).ai
+    assert.are.same({ "Mod4", "F1" }, ai.keybinding)
   end)
 end)

@@ -34,7 +34,7 @@ Every field is optional; these are the defaults:
 
 ```lua
 ai = {
-  keybinding = { "Mod4", "g" },          -- toggles the chat
+  keybinding = { modkey, "g" },          -- toggles the chat (modkey from your config)
   ollama = {
     host          = "127.0.0.1",
     port          = 11434,

@@ -184,6 +184,8 @@ function S.resolve(opts, ctx)
     if idx > #cfg.tags then cfg.app_tags[app] = nil end
   end
   if cfg.ai == true then cfg.ai = {} end
+  -- the chat key follows modkey unless the user picked one
+  if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
   cfg.root = ctx.root
   cfg.launcher_cmd = cfg.launcher_cmd or ("rofi -show drun -theme "
     .. shell_quote(ctx.root .. "rofi/" .. (cfg.theme == "night" and "manga-night.rasi" or "manga.rasi")))
