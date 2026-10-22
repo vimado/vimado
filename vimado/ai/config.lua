@@ -1,5 +1,5 @@
 local M = {}
-M.defaults = {ollama = {host = "127.0.0.1", port = 11434, model = "qwen2.5:3b", timeout = 30, history_limit = 20, api = "ollama"}, keybinding = {"Mod4", "g"}, widget = {type = "simple", width = 600, height = 400}, spec_path = nil}
+M.defaults = {ollama = {host = "127.0.0.1", port = 11434, model = "qwen2.5:3b", timeout = 30, history_limit = 20, api = "ollama"}, keybinding = {"Mod4", "g"}, widget = {type = "full", width = 600, height = 400}, spec_path = nil}
 M.merge = function(user)
   local cfg = {}
   cfg.ollama = {}

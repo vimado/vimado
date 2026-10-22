@@ -9,7 +9,8 @@
                :history_limit 20
                :api "ollama"}
       :keybinding ["Mod4" "g"]
-      :widget {:type "simple"
+      ;; vimado has no wibar slot for the simple prompt: default to the floating panel
+      :widget {:type "full"
                :width 600
                :height 400}
       :spec_path nil})
