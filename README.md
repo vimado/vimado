@@ -108,6 +108,14 @@ return { theme = "night", terminal = "foot", app_tags = { gimp = 3 } }
 ```
 Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 
+## vimado AI
+
+Off by default. With [Ollama](https://ollama.ai) running locally and a model pulled
+(`ollama pull qwen2.5:3b`), set `ai = true` in `~/.config/vimado/config.lua` and restart; `mod+g`
+toggles the chat. Options and the full action list: [docs/ai.md](docs/ai.md).
+
+`type=lua` responses execute arbitrary Lua inside AwesomeWM. User confirmation is the only safety gate — this is intentional for power users. Treat your Ollama model as trusted.
+
 ## Use as a library
 
 The whole rice from your own `rc.lua`, with the checkout anywhere:
