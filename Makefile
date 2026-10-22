@@ -1,3 +1,5 @@
+# vimado — build and checks. The shell (vimado/) is Lua; vimado AI is Fennel in
+# src/vimado/ai/, compiled to the committed vimado/ai/*.lua (never edit those).
 LUA         = /usr/bin/lua5.3
 LUA_VERSION = 5.3
 
@@ -7,8 +9,24 @@ FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome
 FENNEL_MACRO_PATH = src/?.fnl
 AI_SRC = src/vimado/ai
 AI_OUT = vimado/ai
+LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: compile-fennel check-compiled gen-spec test-integration test-integration-prompt test-integration-real
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec test-integration test-integration-prompt test-integration-real xephyr
+
+# the gate: everything below that needs no X server
+check: syntax lint check-compiled test
+
+test:
+	busted
+
+# awesome runs Lua 5.3 while busted may run a newer Lua: parse with 5.3 too
+syntax:
+	@for f in $(LUA_FILES); do luac5.3 -p "$$f" || exit 1; done; echo "syntax: $(words $(LUA_FILES)) files ok (lua 5.3)"
+
+# exit 1 = warnings only (3 pre-existing in vimado/decor.lua): reported, not
+# fatal; exit 2+ = errors: fatal
+lint:
+	@luacheck vimado rc.lua theme.lua; rc=$$?; [ $$rc -le 1 ]
 
 compile-fennel:
 	@command -v $(FENNEL) >/dev/null 2>&1 || { \
@@ -52,3 +70,6 @@ test-integration-prompt:
 
 test-integration-real:
 	xvfb-run -a bash spec/ai/integration/run_real.sh
+
+xephyr:
+	bin/test-xephyr.sh
