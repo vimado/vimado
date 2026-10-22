@@ -1,0 +1,356 @@
+-- vimado/wallpaper.lua — Cairo-rendered manga wallpaper.
+-- Modes (mockup .awm-desktop.wall-*): "pattern" paper + halftone, "panel" an
+-- image in one koma on the desk, "full" an image full bleed. The SFX word and
+-- the corner stamp sit on top in every mode, restyled per mode.
+local gears = require("gears")
+local lgi = require("lgi")
+local cairo = lgi.cairo
+local GdkPixbuf = lgi.GdkPixbuf
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+local aux = require("vimado.aux")
+
+local W = {}
+
+local function rgb(c)
+  return tonumber(c:sub(2,3),16)/255, tonumber(c:sub(4,5),16)/255, tonumber(c:sub(6,7),16)/255
+end
+
+-- cairo's toy API wants a bare family; palette fonts are Pango "Family Size".
+local function family(pango) return (pango:gsub("%s+[%d.]+$", "")) end
+
+-- ── image ───────────────────────────────────────────────────────────────────
+
+-- CSS filter grayscale(1) contrast(1.18) brightness(1.04), approximated with
+-- blend operators (a per-pixel Lua loop is too slow at screen size).
+local function snapshot(img, w, h)
+  local copy = cairo.ImageSurface.create(cairo.Format.ARGB32, w, h)
+  local cc = cairo.Context(copy)
+  cc:set_source_surface(img, 0, 0); cc:paint()
+  return copy
+end
+local function ink_print(img, w, h)
+  -- the opaque-source blends below also fill transparent pixels; keep the
+  -- original alpha to cut them back out at the end
+  local orig = snapshot(img, w, h)
+  local cr = cairo.Context(img)
+  -- any gray source has zero saturation: keeps the image's luminosity only
+  cr:set_operator(cairo.Operator.HSL_SATURATION)
+  cr:set_source_rgb(0.5, 0.5, 0.5)
+  cr:paint()
+  -- overlaying the image on itself steepens the curve around mid-gray;
+  -- at alpha .36 the slope is ~1.18
+  local gray = snapshot(img, w, h)
+  cr:set_operator(cairo.Operator.OVERLAY)
+  cr:set_source_surface(gray, 0, 0)
+  cr:paint_with_alpha(0.36)
+  gray:finish()
+  -- brightness: lift the lights a touch
+  cr:set_operator(cairo.Operator.SCREEN)
+  cr:set_source_rgb(0.04, 0.04, 0.04)
+  cr:paint()
+  cr:set_operator(cairo.Operator.DEST_IN)
+  cr:set_source_surface(orig, 0, 0)
+  cr:paint()
+  orig:finish()
+end
+
+-- path cover-fitted (object-fit: cover) into a w x h surface; nil, err if it
+-- doesn't load. Cached, since a tag switch repaints the wallpaper every time:
+-- per (mode, path), at most one size per screen, so differently sized heads
+-- don't evict each other and resizes don't pile up screen-sized surfaces.
+-- Failures are cached too (a config change needs a restart anyway).
+local cache, failed, warned = {}, {}, {}
+local function cover(slot, path, w, h, print_ink)
+  if failed[path] then return nil, failed[path] end
+  local key, size = slot .. "|" .. path, w .. "x" .. h
+  local sizes = cache[key] or { n = 0 }
+  cache[key] = sizes
+  if sizes[size] then return sizes[size] end
+  local function fail(err) failed[path] = err; return nil, err end
+  local fmt, iw, ih = GdkPixbuf.Pixbuf.get_file_info(path)
+  if not fmt or iw <= 0 or ih <= 0 then return fail("unreadable image") end
+  -- load at the target scale so SVGs render sharp instead of upscaling
+  local scale = math.max(w / iw, h / ih)
+  local sw, sh = math.ceil(iw * scale), math.ceil(ih * scale)
+  local pb, err = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, sw, sh, false)
+  if not pb then return fail(tostring(err)) end
+  local src = awesome.pixbuf_to_surface(pb._native, path)
+  if not cairo.Surface:is_type_of(src) then src = cairo.Surface(src, true) end
+
+  local img = cairo.ImageSurface.create(cairo.Format.ARGB32, w, h)
+  local cr = cairo.Context(img)
+  cr:set_source_surface(src, (w - sw) / 2, (h - sh) / 2)
+  cr:paint()
+  if print_ink then ink_print(img, w, h) end
+  -- more sizes than screens: a resize left stale ones. Safe to drop, since
+  -- render() copies the image into the wallpaper surface.
+  if sizes.n >= screen.count() then
+    for k, old in pairs(sizes) do
+      if k ~= "n" then old:finish(); sizes[k] = nil end
+    end
+    sizes.n = 0
+  end
+  sizes[size], sizes.n = img, sizes.n + 1
+  return img
+end
+
+-- the halftone over the image (.awm-wall-ht): ink dots on a 5px grid,
+-- multiplied, fading in along a 160deg gradient from 35% to 100%
+local function halftone(cr, x, y, w, h, alpha)
+  cr:save()
+  cr:rectangle(x, y, w, h); cr:clip()
+  cr:push_group()
+  cr:set_source_rgb(rgb(palette.ink))
+  for yy = y + 2.5, y + h, 5 do for xx = x + 2.5, x + w, 5 do
+    cr:new_sub_path(); cr:arc(xx, yy, 0.95, 0, 2 * math.pi)
+  end end
+  cr:fill()
+  cr:pop_group_to_source()
+  -- CSS gradient line for 160deg, through the box centre
+  local a = math.rad(160)
+  local dx, dy = math.sin(a), -math.cos(a)
+  local half = (math.abs(w * dx) + math.abs(h * dy)) / 2
+  local cx, cy = x + w / 2, y + h / 2
+  local mask = cairo.Pattern.create_linear(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half)
+  mask:add_color_stop_rgba(0.35, 0, 0, 0, 0)
+  mask:add_color_stop_rgba(1, 0, 0, 0, alpha)
+  cr:set_operator(cairo.Operator.MULTIPLY)
+  cr:mask(mask)
+  cr:restore()
+end
+
+-- the desk area the image modes fill (.awm-wall): below the wibar, beside the
+-- aux bar (or above it on portrait screens) when it's shown
+local function desk_area(w, h, aux_on)
+  local m = palette.metrics
+  local x, y, bottom = 0, m.wibar_height, 0
+  if aux_on then
+    if aux.mode(w, h).orient == "horizontal" then bottom = m.aux_height else x = m.sidebar_width end
+  end
+  return x, y, w - x, h - y - bottom
+end
+
+local function draw_full(cr, img, x, y, w, h)
+  cr:set_source_surface(img, x, y)
+  cr:paint()
+  halftone(cr, x, y, w, h, 0.28)
+end
+
+-- the panel's content box (.awm-wall-koma is content-box: the 5px border sits
+-- outside it), right-aligned and centred in the padded desk area
+local PANEL_BORDER = 5
+local function vimado_box(w, h, ax, ay, aw, ah)
+  local pt, pr, pb, pl = h * 0.05, w * 0.06, h * 0.09, w * 0.05
+  local cw, ch = aw - pl - pr, ah - pt - pb
+  local kw = math.floor(math.min(cw * 0.56, 880))
+  local kh = math.floor(math.min(ch * 0.76, 640))
+  local b = PANEL_BORDER
+  return ax + aw - pr - kw - b, ay + pt + (ch - kh) / 2, kw, kh
+end
+
+local function draw_panel(cr, img, kx, ky, kw, kh, caption)
+  local b = PANEL_BORDER
+  cr:save()
+  cr:translate(kx + kw / 2, ky + kh / 2)
+  cr:rotate(math.rad(-1.2))
+  cr:translate(-kw / 2, -kh / 2)
+
+  cr:set_source_rgb(rgb(palette.paper_2))
+  cr:rectangle(0, 0, kw, kh); cr:fill()
+  cr:set_source_surface(img, 0, 0)
+  cr:rectangle(0, 0, kw, kh); cr:fill()
+  halftone(cr, 0, 0, kw, kh, 0.22)
+  -- 3px paper keyline just inside the border (outline: 3px, offset -8px)
+  cr:set_source_rgb(rgb(palette.paper))
+  cr:set_line_width(3)
+  cr:rectangle(1.5, 1.5, kw - 3, kh - 3); cr:stroke()
+  cr:set_source_rgb(rgb(palette.ink))
+  cr:set_line_width(b)
+  cr:rectangle(-b / 2, -b / 2, kw + b, kh + b); cr:stroke()
+
+  -- caption box at the panel's top-left corner (.awm-wall-cap)
+  cr:select_font_face(family(palette.fonts.hand), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+  cr:set_font_size(18)
+  local fe = cr:font_extents()
+  local adv = cr:text_extents(caption).x_advance
+  local bw, pad_x, pad_y = 2, 10, 3
+  local cw, ch = adv + 2 * (pad_x + bw), fe.height + 2 * (pad_y + bw)
+  cr:set_source_rgb(rgb(palette.paper))
+  cr:rectangle(-2, -2, cw, ch); cr:fill()
+  cr:set_source_rgb(rgb(palette.ink))
+  cr:set_line_width(bw)
+  cr:rectangle(-2 + bw / 2, -2 + bw / 2, cw - bw, ch - bw); cr:stroke()
+  cr:move_to(-2 + bw + pad_x, -2 + bw + pad_y + fe.ascent)
+  cr:show_text(caption)
+  cr:restore()
+end
+
+-- ── SFX ─────────────────────────────────────────────────────────────────────
+
+-- text at the current origin, CSS-style: fill and/or stroke, an optional
+-- drop shadow, and the element's opacity over all of it
+local function ink_text(cr, text, st)
+  cr:push_group()
+  local function glyphs(dx, dy, fill, stroke)
+    cr:move_to(dx, dy) -- show_text/text_path draw at the current point
+    cr:text_path(text)
+    if fill then cr:set_source_rgb(rgb(fill)); cr:fill_preserve() end
+    if stroke then cr:set_source_rgb(rgb(stroke)); cr:set_line_width(st.stroke_width); cr:stroke_preserve() end
+    cr:new_path()
+  end
+  if st.shadow then
+    glyphs(st.shadow_off, st.shadow_off, st.fill and st.shadow, st.stroke and st.shadow)
+  end
+  glyphs(0, 0, st.fill, st.stroke)
+  cr:pop_group_to_source()
+  cr:paint_with_alpha(st.alpha)
+end
+
+-- per-mode SFX styles (styles.css .awm-desktop.wall-* .awm-wallpaper-sfx)
+local function sfx_styles(mode, accent)
+  local ink, paper = palette.ink, palette.paper
+  if mode == "full" then
+    return {
+      main   = { stroke = paper, stroke_width = 3, shadow = ink, shadow_off = 3, alpha = 0.70 },
+      jp     = { fill = paper, shadow = ink, shadow_off = 3, alpha = 0.90 },
+      corner = { fill = accent, stroke = paper, stroke_width = 2, shadow = ink, shadow_off = 3, alpha = 0.95 },
+    }
+  elseif mode == "panel" then
+    return {
+      main   = { stroke = ink, stroke_width = 3, shadow = paper, shadow_off = 2, alpha = 0.35 },
+      jp     = { fill = accent, alpha = 0.18 },
+      corner = { fill = accent, alpha = 0.20 },
+    }
+  end
+  return {
+    main   = { fill = ink, alpha = 0.10 },
+    jp     = { fill = accent, alpha = 0.18 },
+    corner = { fill = accent, alpha = 0.20 },
+  }
+end
+
+local function draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, st)
+  -- big SFX word, bottom-right, rotated
+  if sfx_text and sfx_text ~= "" then
+    cr:save()
+    cr:translate(w * 0.60, h * 0.66 + 30) -- +30: the bottom bar is gone
+    cr:rotate(-8 * math.pi / 180)
+    cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+    -- shrink to fit: brush faces are wide and words vary ("KIRA KIRA")
+    local size = math.max(140, w * 0.15)
+    cr:set_font_size(size)
+    local avail = w * 0.40 - 24
+    local adv = cr:text_extents(sfx_text).x_advance
+    if adv > avail then cr:set_font_size(size * avail / adv) end
+    ink_text(cr, sfx_text, st.main)
+    cr:restore()
+    if sfx_jp then
+      cr:save()
+      cr:translate(w * 0.64, h * 0.80 + 20)
+      cr:rotate(-8 * math.pi / 180)
+      cr:select_font_face(family(palette.fonts.jp), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+      cr:set_font_size(math.max(40, w * 0.045))
+      ink_text(cr, sfx_jp, st.jp)
+      cr:restore()
+    end
+  end
+
+  -- corner stamp, top-left, accent ("DESK · <tag>", mockup .awm-wallpaper-sfx.corner)
+  cr:save()
+  cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+  cr:set_font_size(42)
+  local label = stamp or "DESK"
+  local ext = cr:text_extents(label)
+  -- the -15deg tilt lifts the tail by adv*sin(15deg) above the baseline, plus
+  -- the ascent; size the drop to the label so long tag names clear the wibar
+  local tilt = 15 * math.pi / 180
+  local lift = ext.x_advance * math.sin(tilt) - ext.y_bearing * math.cos(tilt)
+  cr:translate(palette.metrics.sidebar_width + 28, palette.metrics.wibar_height + 12 + lift)
+  cr:rotate(-tilt)
+  ink_text(cr, label, st.corner)
+  cr:restore()
+end
+
+-- ── render ──────────────────────────────────────────────────────────────────
+
+local function draw_pattern(cr, w, h)
+  -- paper-noise (paper_edge, 3px grid)
+  cr:set_source_rgb(rgb(palette.paper_edge))
+  for y = 0, h, 3 do for x = 0, w, 3 do cr:rectangle(x, y, 0.7, 0.7) end end
+  cr:fill()
+
+  -- halftone (ink dots, 8px grid, faint)
+  local r, g, b = rgb(palette.ink)
+  cr:set_source_rgba(r, g, b, 0.10)
+  for y = 0, h, 8 do for x = 0, w, 8 do
+    cr:arc(x, y, 0.9, 0, 2 * math.pi); cr:fill()
+  end end
+end
+
+-- the image for wall's mode, sized for this screen; nil (after one warning
+-- per path) when it can't load, so the caller falls back to the pattern
+local function wall_image(wall, box_w, box_h)
+  if wall.mode == "pattern" then return nil end
+  if not wall.image then
+    if not warned[wall.mode] then
+      warned[wall.mode] = true
+      gears.debug.print_warning(("manga: no wallpaper image for mode %q; using pattern"):format(wall.mode))
+    end
+    return nil
+  end
+  local img, err = cover(wall.mode, wall.image, box_w, box_h, config.wallpaper_ink_print)
+  if not img and not warned[wall.image] then
+    warned[wall.image] = true
+    gears.debug.print_warning(("manga: wallpaper %s: %s; using pattern"):format(wall.image, err))
+  end
+  return img
+end
+
+local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
+  local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
+  local cr = cairo.Context(surf)
+
+  -- paper fill
+  cr:set_source_rgb(rgb(palette.paper)); cr:paint()
+
+  local ax, ay, aw, ah = desk_area(w, h, wall.aux)
+  local mode, img = wall.mode, nil
+  local kx, ky, kw, kh
+  if mode == "panel" then
+    kx, ky, kw, kh = vimado_box(w, h, ax, ay, aw, ah)
+    img = wall_image(wall, kw, kh)
+  elseif mode == "full" then
+    img = wall_image(wall, aw, ah)
+  end
+  if not img then mode = "pattern" end
+
+  -- the desk shows through transparent images too
+  draw_pattern(cr, w, h)
+  if mode == "full" then
+    draw_full(cr, img, ax, ay, aw, ah)
+  elseif mode == "panel" then
+    local caption = ("fig. %02d · %s"):format(wall.tag or 0, wall.custom and "tag" or "desk")
+    draw_panel(cr, img, kx, ky, kw, kh, caption)
+  end
+
+  draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, sfx_styles(mode, accent))
+  return surf
+end
+
+-- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper.
+-- wall: { mode, image, custom, tag, aux } (settings.wallpaper + tag index and
+-- whether the aux bar is shown); nil paints the pattern.
+function W.set(s, ink_state, sfx_text, stamp, wall)
+  s = s or (screen and screen.primary) or (screen and screen[1])
+  if not s then return end
+  local geo = s.geometry
+  local text = sfx_text or config.wallpaper_sfx
+  local jp = config.wallpaper_sfx_jp[text]
+  local accent = (ink_state and ink_state.color) or palette.ansi.red
+  local surf = render(geo.width, geo.height, accent, text, jp, stamp, wall or { mode = "pattern" })
+  gears.wallpaper.maximized(surf, s)
+  surf:finish()
+end
+
+return W

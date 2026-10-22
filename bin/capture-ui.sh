@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# bin/capture-ui.sh — retake the README UI captures in a nested Xephyr.
+#
+# Runs the rice from a temp copy of the working tree (so uncommitted changes
+# are captured), with demo-only tweaks: a fake `mpc` that reports a track from
+# the design's playlist, clean terminals (nvim --clean, htop, plain sh) so no
+# personal shell config or paths leak, and a scratch user config.
+# Writes PNG8-quantized images to docs/screenshot.png and docs/screens/.
+#
+# Usage: bin/capture-ui.sh [-d :N] [-o outdir]
+#   -d  nested display to use (default :6); must be free
+#   -o  output dir (default: <repo>/docs)
+# Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
+# ImageMagick 7 (magick), kitty, nvim, htop, rofi.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+NDISP=":6"
+OUT="$SRC/docs"
+
+while getopts "d:o:h" opt; do
+  case "$opt" in
+    d) NDISP="$OPTARG" ;;
+    o) OUT="$OPTARG" ;;
+    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  esac
+done
+
+die() { printf 'capture-ui: %s\n' "$*" >&2; exit 1; }
+
+[[ -n "${DISPLAY:-}" ]] || die "DISPLAY is unset; Xephyr needs a host X session"
+for cmd in Xephyr awesome xdotool magick kitty nvim htop rofi git; do
+  command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
+done
+[[ -e "/tmp/.X11-unix/X${NDISP#:}" ]] && die "display $NDISP is in use; pick another with -d"
+
+HOST_DISPLAY="$DISPLAY"
+TMP="$(mktemp -d -t manga-capture.XXXX)"
+XPID="" APID=""
+
+stop() {
+  # only our own PIDs: a pattern kill could hit another nested awesome.
+  # awesome first and wait for it, or it logs "X server connection broke"
+  if [[ -n "$APID" ]]; then kill "$APID" 2>/dev/null || true; wait "$APID" 2>/dev/null || true; fi
+  if [[ -n "$XPID" ]]; then kill "$XPID" 2>/dev/null || true; wait "$XPID" 2>/dev/null || true; fi
+  APID="" XPID=""
+  # wait for the server socket to go away before the next start
+  for _ in $(seq 20); do [[ -e "/tmp/.X11-unix/X${NDISP#:}" ]] || break; sleep 0.25; done
+}
+cleanup() { stop; rm -rf "$TMP"; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+# ── scratch copy of the working tree ────────────────────────────────────────
+mkdir -p "$TMP/cfg" "$TMP/bin" "$TMP/home" "$TMP/raw"
+git -C "$SRC" ls-files -z -co --exclude-standard \
+  | (cd "$SRC" && tar --null -T - -cf -) | tar -xf - -C "$TMP/cfg"
+# a scratch user config: the captures never pick up ~/.config/vimado
+USERCONF="$TMP/user-config.lua"
+
+cat > "$TMP/bin/mpc" <<'EOF'
+#!/usr/bin/env bash
+# demo mpc: a playing track from the design's playlist
+case "${*: -1}" in
+  status) printf 'kira-9 - lo-orbit telemetry\n[playing] #2/10   1:47/4:47 (37%%)\nvolume: 64%%\n' ;;
+esac
+EOF
+chmod +x "$TMP/bin/mpc"
+
+# rc.lua plus demo toasts (the design's dunst toast, and a critical one),
+# fired after the startup notification is gone; timeout 0 keeps them up
+cat > "$TMP/cfg/notify-rc.lua" <<'EOF'
+dofile("rc.lua")
+local naughty, gears = require("naughty"), require("gears")
+gears.timer.start_new(5, function()
+  naughty.notify{ appname = "dunst", title = "ckpt saved — epoch 14", timeout = 0,
+    text = "val_auc <b>0.861</b> · +0.007 since last save." }
+  naughty.notify{ preset = naughty.config.presets.critical, appname = "power", timeout = 0,
+    title = "Battery low", text = "5% left · plug in soon." }
+  return false
+end)
+EOF
+
+set_theme() { printf 'return { theme = "%s" }\n' "$1" > "$USERCONF"; }
+
+# ── session control ─────────────────────────────────────────────────────────
+start() { # start WxH [rc file in the scratch copy]
+  stop
+  # -dpi 96: Xephyr reports 75 otherwise and awesome scales every font by it;
+  # 96 is what Xorg gives a real desktop (and the pt sizes in palette.lua)
+  DISPLAY="$HOST_DISPLAY" Xephyr "$NDISP" -ac -dpi 96 -screen "$1" >"$TMP/xephyr.log" 2>&1 &
+  XPID=$!
+  for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
+  DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
+  # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy
+  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" exec awesome -c "$TMP/cfg/${2:-rc.lua}") \
+    >>"$TMP/awesome.log" 2>&1 &
+  APID=$!
+  sleep 3
+}
+
+key() { DISPLAY="$NDISP" xdotool key "$@"; }
+
+apps() { # demo clients on the current tag; the newest becomes master, so nvim goes last
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" ENV=/dev/null kitty -e sh -c \
+    'clear; printf "%s\n\n" "vimado · awesome v4.3"; PS1="kaito@arch-tenshi ~ \$ "; export PS1; exec sh -i' \
+    >/dev/null 2>&1 &)
+  sleep 1.2
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e htop >/dev/null 2>&1 &)
+  sleep 1.2
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e nvim --clean vimado/palette.lua >/dev/null 2>&1 &)
+  sleep 2
+}
+
+settle() { # park the pointer and outlast the startup notification (timeout 4s)
+  DISPLAY="$NDISP" xdotool mousemove "$1" "$2"
+  sleep 4
+}
+
+shot() { DISPLAY="$NDISP" import -window root "$TMP/raw/$1.png"; }
+
+# ── captures ────────────────────────────────────────────────────────────────
+set_theme paper
+start 1440x900
+apps
+settle 1430 890
+shot hero
+key super+b; sleep 1.5; shot aux-hidden
+key super+b; sleep 1.2
+key super+r; sleep 2.5; shot launcher
+key Escape;  sleep 1
+key super+p; sleep 1.5; shot palette
+key Escape;  sleep 1
+key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
+# desk menu: right-click the desktop; its power row sits 425px below the
+# pointer (frame top-left lands on the pointer)
+DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
+DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
+key Escape; sleep 1
+
+start 900x1440
+apps
+settle 890 10
+shot portrait
+
+set_theme night
+start 1440x900
+apps
+settle 1430 890
+shot night
+
+for theme in paper night; do
+  set_theme "$theme"
+  start 1440x900 notify-rc.lua
+  apps
+  settle 1430 890
+  shot "notify-$theme"
+done
+
+# image wallpapers on empty tags, so no client covers them
+printf 'return { wallpaper_mode = "panel" }\n' > "$USERCONF"
+start 1440x900
+key super+7; settle 1430 890; shot wall-panel   # magenta ink
+printf 'return { wallpaper_mode = "full" }\n' > "$USERCONF"
+start 1440x900
+key super+1; settle 1430 890; shot wall-full    # blue ink
+stop
+
+if grep -qE "stack traceback| E: awesome" "$TMP/awesome.log"; then
+  sed -n '1,40p' "$TMP/awesome.log" >&2
+  die "awesome logged errors during capture; nothing written"
+fi
+
+# ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
+mkdir -p "$OUT/screens"
+png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
+png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
+for name in aux-hidden launcher palette empty-tag desk-menu power portrait night wall-panel wall-full notify-paper notify-night; do
+  png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
+done
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,night,wall-panel,wall-full,notify-paper,notify-night}.png\n' "$OUT/screenshot.png" "$OUT/screens"

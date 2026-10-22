@@ -1,0 +1,139 @@
+-- vimado/decor.lua — manga print-page decorations (registration marks, page
+-- mark, margin notes, empty-tag speech bubble). All toggled via vimado.config.
+local awful = require("awful")
+local wibox = require("wibox")
+local gears = require("gears")
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+local ink = require("vimado.ink")
+local aux = require("vimado.aux")
+
+local D = {}
+
+local function overlay(s, geo)
+  local w = wibox{ screen = s, x = geo.x, y = geo.y, width = geo.width, height = geo.height,
+    bg = "#00000000", visible = true, ontop = false, type = "desktop" }
+  w.input_passthrough = true
+  return w
+end
+
+local function reg_mark(s, corner)
+  local size = 28
+  local g = s.geometry
+  -- clear of the left aux bar; no bottom bar anymore (styles.css .awm-reg)
+  local left = g.x + palette.metrics.sidebar_width + 14
+  local pos = {
+    tl = { x = left,                 y = g.y + 34 },
+    tr = { x = g.x + g.width - 42,   y = g.y + 34 },
+    bl = { x = left,                 y = g.y + g.height - 48 },
+    br = { x = g.x + g.width - 42,   y = g.y + g.height - 48 },
+  }
+  local p = pos[corner]
+  local w = wibox{ screen = s, x = p.x, y = p.y, width = size, height = size,
+    bg = "#00000000", visible = true, type = "desktop" }
+  w.input_passthrough = true
+  w:setup{
+    {
+      markup = "<span foreground='"..palette.ansi.red.."'>+</span>",
+      font = "Iosevka Charon Bold 24", align = "center", valign = "center",
+      widget = wibox.widget.textbox },
+    widget = wibox.container.background }
+  return w
+end
+
+-- Builds every decoration for the screen's current geometry. Returns the
+-- wiboxes plus the undo functions for hooks that outlive them (global client
+-- signals, ink subscriptions), so dispose() can tear a build down cleanly.
+local function build(s)
+  local d = { wiboxes = {}, undo = {} }
+
+  if config.show_registration then
+    for _, c in ipairs({ "tl", "tr", "bl", "br" }) do
+      d.wiboxes[#d.wiboxes + 1] = reg_mark(s, c)
+    end
+  end
+
+  -- page mark / margin note, top-right margin
+  if config.show_margin_notes then
+    local g = s.geometry
+    -- the mockup puts both this and the top-right reg mark in the corner
+    -- (.awm-pagemark / .awm-reg.tr); with marks on, sit 8px left of the mark
+    local right = config.show_registration and (42 + 8) or 10
+    local w = wibox{ screen = s, x = g.x + g.width - 140 - right, y = g.y + 40,
+      width = 140, height = 44, bg = "#00000000", visible = true, type = "desktop" }
+    w.input_passthrough = true
+    w:setup{
+      {
+        markup = "<span font='"..palette.fonts.hand.."' foreground='"..palette.ink_3.."'>chapter 14</span>\n"..
+                 "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_4.."'>p. 047 → 048</span>",
+        align = "right", widget = wibox.widget.textbox },
+      widget = wibox.container.background }
+    d.wiboxes[#d.wiboxes + 1] = w
+  end
+
+  -- empty-tag speech bubble
+  local bubble = wibox{ screen = s, width = 320, height = 96,
+    x = s.geometry.x + math.floor(s.geometry.width / 2) - 160,
+    y = s.geometry.y + math.floor(s.geometry.height / 2) - 48,
+    bg = palette.paper, border_width = 2, border_color = palette.ink,
+    visible = false, ontop = false, type = "desktop" }
+  bubble.input_passthrough = true
+  -- two textboxes, not one with "\n": pango drops the small second line
+  -- when it shares a layout with the tall Yusei line
+  local title = wibox.widget{ align = "center", widget = wibox.widget.textbox }
+  local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
+    markup = "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_3.."'>nothing running here · mod+r to launch</span>" }
+  local function paint_bubble(state)
+    title.markup = "<span font='"..palette.fonts.title.."'>SHIIN.</span>  "..
+      "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
+  end
+  paint_bubble(ink.current())
+  ink.subscribe(paint_bubble)
+  d.undo[#d.undo + 1] = function() ink.unsubscribe(paint_bubble) end
+  bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
+    margins = 14, widget = wibox.container.margin }
+  -- size to the rendered text: the jp line's height depends on font metrics + DPI
+  local _, th1 = title:get_preferred_size(s)
+  local _, th2 = hint:get_preferred_size(s)
+  bubble.height = th1 + th2 + 28
+  bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
+  local function refresh_bubble()
+    local t = aux.primary_tag(s)
+    bubble.visible = (t ~= nil) and (#t:clients() == 0)
+  end
+  s:connect_signal("tag::history::update", refresh_bubble)
+  client.connect_signal("tagged", refresh_bubble)
+  client.connect_signal("untagged", refresh_bubble)
+  client.connect_signal("unmanage", refresh_bubble)
+  d.undo[#d.undo + 1] = function()
+    s:disconnect_signal("tag::history::update", refresh_bubble)
+    client.disconnect_signal("tagged", refresh_bubble)
+    client.disconnect_signal("untagged", refresh_bubble)
+    client.disconnect_signal("unmanage", refresh_bubble)
+  end
+  refresh_bubble()
+  d.wiboxes[#d.wiboxes + 1] = bubble
+  return d
+end
+
+local function dispose(s)
+  local d = s._decor
+  if not d then return end
+  for _, f in ipairs(d.undo) do f() end
+  for _, w in ipairs(d.wiboxes) do w.visible = false end
+  s._decor = nil
+end
+
+function D.setup(s)
+  s._decor = build(s)
+  -- everything is placed from s.geometry: rebuild on resolution changes /
+  -- rotation, and tear down when RandR replaces the screen object outright
+  -- (a fresh setup() runs for the new one)
+  s:connect_signal("property::geometry", function()
+    dispose(s)
+    s._decor = build(s)
+  end)
+  s:connect_signal("removed", function() dispose(s) end)
+end
+
+return D

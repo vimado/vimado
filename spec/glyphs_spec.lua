@@ -1,0 +1,38 @@
+local glyphs = require("vimado.glyphs")
+
+describe("glyphs", function()
+  it("has 9 circled tag numbers", function()
+    assert.are.equal(9, #glyphs.tags)
+    assert.are.equal("①", glyphs.tags[1])
+    assert.are.equal("⑨", glyphs.tags[9])
+  end)
+
+  it("maps awesome layout names to manga glyphs", function()
+    assert.are.equal("田", glyphs.layout.tile)
+    assert.are.equal("◰", glyphs.layout.dwindle)
+    assert.are.equal("□", glyphs.layout.max)
+  end)
+
+  it("maps awesome layout names to mockup labels", function()
+    assert.are.equal("master", glyphs.layout_name.tile)
+    assert.are.equal("cols-2", glyphs.layout_name.fairv)
+    assert.are.equal("mono", glyphs.layout_name.max)
+  end)
+
+  it("maps client classes to app glyphs with a fallback", function()
+    assert.are.equal("◐", glyphs.app("kitty"))
+    assert.are.equal("◇", glyphs.app("Firefox"))
+    assert.are.equal("▪", glyphs.app("unknown-thing"))
+    assert.are.equal("▪", glyphs.app(nil))
+  end)
+
+  it("labels the wallpaper DESK stamp with the tag name", function()
+    assert.are.equal("DESK · ml", glyphs.desk(2, "ml"))
+  end)
+
+  it("falls back to the tag number for placeholder names", function()
+    assert.are.equal("DESK · 8", glyphs.desk(8, "·"))
+    assert.are.equal("DESK · 9", glyphs.desk(9, ""))
+    assert.are.equal("DESK", glyphs.desk(nil, nil))
+  end)
+end)
