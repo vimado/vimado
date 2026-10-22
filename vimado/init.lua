@@ -225,6 +225,9 @@ function M.setup(opts)
 
   root.keys(globalkeys)
 
+  -- required only when enabled: vimado AI pings Ollama at startup
+  if config.ai then require("vimado.ai").setup(config.ai) end
+
   -- desktop (root window) clicks: right (re)opens the desk menu at the
   -- pointer, left dismisses it
   root.buttons(gears.table.join(

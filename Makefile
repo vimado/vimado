@@ -1,0 +1,75 @@
+# vimado — build and checks. The shell (vimado/) is Lua; vimado AI is Fennel in
+# src/vimado/ai/, compiled to the committed vimado/ai/*.lua (never edit those).
+LUA         = /usr/bin/lua5.3
+LUA_VERSION = 5.3
+
+FENNEL         ?= fennel
+
+FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
+FENNEL_MACRO_PATH = src/?.fnl
+AI_SRC = src/vimado/ai
+AI_OUT = vimado/ai
+LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
+
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec test-integration test-integration-prompt test-integration-real xephyr
+
+# the gate: everything below that needs no X server
+check: syntax lint check-compiled test  ## syntax, lint, compiled-drift and unit tests (no X server)
+
+test:  ## busted unit specs (shell + vimado AI)
+	busted
+
+# awesome runs Lua 5.3 while busted may run a newer Lua: parse with 5.3 too
+syntax:  ## parse every Lua file with Lua 5.3 (awesome's runtime)
+	@for f in $(LUA_FILES); do luac5.3 -p "$$f" || exit 1; done; echo "syntax: $(words $(LUA_FILES)) files ok (lua 5.3)"
+
+# exit 1 = warnings only (3 pre-existing in vimado/decor.lua): reported, not
+# fatal; exit 2+ = errors: fatal
+lint:  ## luacheck the shell (vimado/, rc.lua, theme.lua)
+	@luacheck vimado rc.lua theme.lua; rc=$$?; [ $$rc -le 1 ]
+
+compile-fennel:  ## compile src/vimado/ai/*.fnl to vimado/ai/*.lua
+	@command -v $(FENNEL) >/dev/null 2>&1 || { \
+	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
+	  exit 1; \
+	}
+	@for f in $(AI_SRC)/*.fnl; do \
+	  [ -f "$$f" ] || continue; \
+	  out=$(AI_OUT)/$$(basename "$${f%.fnl}.lua"); \
+	  echo "  FNC $$f -> $$out"; \
+	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out.tmp" && mv "$$out.tmp" "$$out" || { rm -f "$$out.tmp"; exit 1; }; \
+	done
+
+check-compiled:  ## fail if vimado/ai/*.lua is stale against its .fnl
+	@command -v $(FENNEL) >/dev/null 2>&1 || { \
+	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
+	  exit 1; \
+	}
+	@tmpdir=$$(mktemp -d); \
+	ok=true; \
+	for f in $(AI_SRC)/*.fnl; do \
+	  [ -f "$$f" ] || continue; \
+	  base=$$(basename "$${f%.fnl}.lua"); \
+	  out=$$tmpdir/$$base; \
+	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out" || { rm -rf "$$tmpdir"; exit 1; }; \
+	  diff -u "$(AI_OUT)/$$base" "$$out" || ok=false; \
+	done; \
+	rm -rf "$$tmpdir"; \
+	$$ok || exit 1; \
+	echo "check-compiled: all compiled outputs are up to date"
+
+gen-spec:  ## regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
+	@echo "Generating $(AI_OUT)/spec.lua from $(AI_SRC)/awesome-api.md"
+	@$(LUA) -e 'local f = io.open("$(AI_SRC)/awesome-api.md", "r"); local content = f:read("*a"); f:close(); local out = io.open("$(AI_OUT)/spec.lua", "w"); out:write("-- AUTO-GENERATED from $(AI_SRC)/awesome-api.md. Do not edit.\n"); out:write("return [[\n"); out:write(content); out:write("]]\n"); out:close(); print("Generated $(AI_OUT)/spec.lua")'
+
+test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
+	xvfb-run -a bash spec/ai/integration/run.sh
+
+test-integration-prompt:  ## as test-integration, with the simple prompt widget
+	xvfb-run -a bash spec/ai/integration/run_prompt.sh
+
+test-integration-real:  ## vimado AI against a real Ollama on :11434
+	xvfb-run -a bash spec/ai/integration/run_real.sh
+
+xephyr:  ## run vimado in a nested Xephyr display (functional test)
+	bin/test-xephyr.sh

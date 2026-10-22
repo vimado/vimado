@@ -1,8 +1,16 @@
 # vimado — an AwesomeWM rice
 
-An ink-on-paper, halftone-and-speed-lines **manga** theme for [AwesomeWM](https://awesomewm.org)
-v4.3. Numbered taglist, glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper,
-a rofi launcher, manga-styled notifications, and print-page decorations.
+vimado (vi + 窓, *mado*, a window) is one window manager with two skins: **manga** (ink on newsprint,
+halftone, hard shadows) and **nahui** (dense, calm, amber on near-black). Both share one shell
+model and one keymap. The design system is the
+[vimado artifact](docs/vimado-design).
+
+Today the **manga** skin ships, for [AwesomeWM](https://awesomewm.org) v4.3: numbered taglist,
+glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper, a rofi launcher,
+manga-styled notifications, print-page decorations, and an optional **vimado AI** chat that
+drives the WM through a local Ollama model. nahui follows.
+
+vimado takes in an earlier project: **fllowm** (the AI layer).
 
 ![Tag 2 "ml" in the master layout: top wibar, aux side bar with sys widgets and now-playing](docs/screenshot.png)
 <sub>Tag 2 · ml, master layout. Top wibar, aux side bar with sys widgets and the rotated now-playing strip.</sub>
@@ -26,6 +34,8 @@ a rofi launcher, manga-styled notifications, and print-page decorations.
 - **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow),
   and ASCII `– □ ×` titlebars on every window (the tiled master wears an `M`) over a foot
   with `● master · <layout>` and the window title.
+- **vimado AI** (`mod+g`, opt-in): ask in plain English ("move firefox to tag 3"); a local
+  Ollama model answers, and every change asks for confirmation. See [docs/ai.md](docs/ai.md).
 - Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
 ## Screenshots
@@ -74,6 +84,9 @@ another config. Nothing else in `~/.config/awesome` is touched; older copy/symli
 migrated.
 Log out and choose "awesome", or `mod+ctrl+r` to reload.
 
+**Coming from fllowm?** Set `ai = true`
+([docs/ai.md](docs/ai.md)) and remove `require("fllowm")` from your rc.
+
 ## Dependencies
 
 | tool | used for | required? |
@@ -85,6 +98,7 @@ Log out and choose "awesome", or `mod+ctrl+r` to reload.
 | pamixer / amixer | volume | optional |
 | nvidia-smi | gpu widget | optional |
 | mpc / playerctl | now-playing | optional |
+| Ollama + curl | vimado AI | optional (`ai = true`) |
 
 ## Customize
 
@@ -93,6 +107,14 @@ Don't edit the checkout. Put overrides in `~/.config/vimado/config.lua` (or `$VI
 return { theme = "night", terminal = "foot", app_tags = { gimp = 3 } }
 ```
 Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
+
+## vimado AI
+
+Off by default. With [Ollama](https://ollama.ai) running locally and a model pulled
+(`ollama pull qwen2.5:3b`), set `ai = true` in `~/.config/vimado/config.lua` and restart; `mod+g`
+toggles the chat. Options and the full action list: [docs/ai.md](docs/ai.md).
+
+`type=lua` responses execute arbitrary Lua inside AwesomeWM. User confirmation is the only safety gate — this is intentional for power users. Treat your Ollama model as trusted.
 
 ## Use as a library
 
@@ -125,7 +147,26 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+shift+c` | close client |
 | `mod+s` | keybinding help |
 | `mod+ctrl+r` | restart awesome |
+| `mod+g` | vimado AI chat (when `ai` is on) |
 | right-click desktop | desk menu (Esc / left-click to close) |
+
+<!-- sync:commands:start -->
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `make check` | syntax, lint, compiled-drift and unit tests (no X server) |
+| `make test` | busted unit specs (shell + vimado AI) |
+| `make syntax` | parse every Lua file with Lua 5.3 (awesome's runtime) |
+| `make lint` | luacheck the shell (vimado/, rc.lua, theme.lua) |
+| `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
+| `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
+| `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
+| `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
+| `make test-integration-prompt` | as test-integration, with the simple prompt widget |
+| `make test-integration-real` | vimado AI against a real Ollama on :11434 |
+| `make xephyr` | run vimado in a nested Xephyr display (functional test) |
+<!-- sync:commands:end -->
 
 ## License
 
