@@ -127,3 +127,25 @@ describe("config", function()
     end)
   end)
 end)
+
+-- a typo in config.lua's ai table must reach validate() as an error message,
+-- not raise inside vimado.setup (that drops awesome to its fallback rc)
+describe("config shape errors", function()
+  local function check(user)
+    local ok, cfg = pcall(config.merge, user)
+    assert.is_true(ok, "merge raised: " .. tostring(cfg))
+    return config.validate(cfg)
+  end
+
+  it("reports a non-table ollama", function()
+    assert.matches("ollama must be a table", check{ ollama = "qwen2.5:3b" })
+  end)
+
+  it("reports a non-table widget", function()
+    assert.matches("widget must be a table", check{ widget = 5 })
+  end)
+
+  it("reports a keybinding without a key", function()
+    assert.matches("keybinding must be", check{ keybinding = { "Mod4" } })
+  end)
+end)

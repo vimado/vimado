@@ -15,28 +15,30 @@
                :height 400}
       :spec_path nil})
 
+(fn merge-section [defaults over]
+  ;; a non-table override is kept as-is so validate can name it
+  (if (and (not= over nil) (not= (type over) :table))
+      over
+      (let [out {}]
+        (each [k v (pairs defaults)] (tset out k v))
+        (each [k v (pairs (or over {}))] (tset out k v))
+        out)))
+
 (fn M.merge [user]
   (local cfg {})
-  (set cfg.ollama {})
-  (each [k v (pairs M.defaults.ollama)]
-    (tset cfg.ollama k v))
-  (when user.ollama
-    (each [k v (pairs user.ollama)]
-      (tset cfg.ollama k v)))
-  (set cfg.widget {})
-  (each [k v (pairs M.defaults.widget)]
-    (tset cfg.widget k v))
-  (when user.widget
-    (each [k v (pairs user.widget)]
-      (tset cfg.widget k v)))
+  (set cfg.ollama (merge-section M.defaults.ollama user.ollama))
+  (set cfg.widget (merge-section M.defaults.widget user.widget))
   (set cfg.keybinding (or user.keybinding M.defaults.keybinding))
   (set cfg.spec_path user.spec_path)
   cfg)
 
-(fn M.validate [cfg]
-  (let [wtype (and cfg.widget cfg.widget.type)
-        api cfg.ollama.api]
-    (if (not= (type cfg.keybinding) :table)
+(fn validate-fields [cfg]
+  (let [wtype cfg.widget.type
+        api cfg.ollama.api
+        kb cfg.keybinding]
+    (if (or (not= (type kb) :table)
+            (not= (type (. kb 1)) :string)
+            (not= (type (. kb 2)) :string))
         "config error: keybinding must be a table, e.g. { modkey, 'F1' }"
         (or (not= (type cfg.ollama.port) :number)
             (< cfg.ollama.port 1)
@@ -53,5 +55,12 @@
         (and (not= api "ollama") (not= api "openai"))
         "config error: ollama.api must be 'ollama' or 'openai'"
         nil)))
+
+(fn M.validate [cfg]
+  (if (not= (type cfg.ollama) :table)
+      "config error: ollama must be a table, e.g. { model = 'qwen2.5:3b' }"
+      (not= (type cfg.widget) :table)
+      "config error: widget must be a table, e.g. { type = 'full' }"
+      (validate-fields cfg)))
 
 M
