@@ -17,7 +17,7 @@ M.create = function(widget_instance, theme_ai)
   local thinking = false
   local pulse_on = true
   local pulse_timer = nil
-  dot.draw = function(_, cr, w, h)
+  dot.draw = function(_, _context, cr, w, h)
     cr:arc((w / 2), (h / 2), 2.5, 0, (2 * math.pi))
     if thinking then
       if pulse_on then

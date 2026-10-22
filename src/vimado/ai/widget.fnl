@@ -60,7 +60,7 @@
 
 (fn make-avatar [C role]
   (let [avatar (wibox.widget.base.make_widget)]
-    (fn avatar.draw [_ cr w h]
+    (fn avatar.draw [_ _context cr w h]
       (let [cx (/ w 2)
             cy (/ h 2)]
         (if (= role :user)
@@ -147,7 +147,7 @@
 
   (local status-dot (wibox.widget.base.make_widget))
   (set status-dot._color (or (. C :ai :ready) "#5CC2B3"))
-  (fn status-dot.draw [self cr w h]
+  (fn status-dot.draw [self _context cr w h]
     (: cr :arc (/ w 2) (/ h 2) 4 0 (* 2 math.pi))
     (set-source cr self._color)
     (: cr :fill))
@@ -300,7 +300,7 @@
               d     (wibox.widget.base.make_widget)
               color (or (and (. C :ai :tag_colors) (. (. C :ai :tag_colors) tag.color))
                         "#F5A524")]
-          (fn d.draw [_ cr w h]
+          (fn d.draw [_ _context cr w h]
             (: cr :arc (/ w 2) (/ h 2) 2.5 0 (* 2 math.pi))
             (set-source cr color)
             (: cr :fill))

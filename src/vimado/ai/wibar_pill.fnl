@@ -26,7 +26,7 @@
   (var pulse-on   true)
   (var pulse-timer nil)
 
-  (fn dot.draw [_ cr w h]
+  (fn dot.draw [_ _context cr w h]
     (: cr :arc (/ w 2) (/ h 2) 2.5 0 (* 2 math.pi))
     (if thinking
         (if pulse-on
