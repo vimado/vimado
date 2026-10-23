@@ -9,6 +9,10 @@ local S = {}
 local OPTIONAL = { launcher_cmd = "string" }
 -- keys that take more than one type; vimado.ai validates its own table
 local EITHER = { ai = { boolean = true, table = true } }
+-- pre-design-system theme ids: fail with the new name (no silent alias)
+local RENAMED_THEMES = { paper = "manga-kami", night = "manga-yoru" }
+-- themes that take the dark rofi theme, until #21 ships one .rasi per theme
+local DARK_THEMES = { ["manga-yoru"] = true, ["manga-yami"] = true, ["manga-kuro"] = true }
 
 local function is_list(t) return type(t) == "table" and t[1] ~= nil end
 
@@ -65,6 +69,9 @@ function S.validate(over, cfg)
     end
   end
 
+  if RENAMED_THEMES[cfg.theme] then
+    return ("'theme' %q was renamed to %q"):format(cfg.theme, RENAMED_THEMES[cfg.theme])
+  end
   if not palette.themes[cfg.theme] then
     return ("'theme' must be one of: %s"):format(one_of(palette.themes))
   end
@@ -188,7 +195,7 @@ function S.resolve(opts, ctx)
   if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
   cfg.root = ctx.root
   cfg.launcher_cmd = cfg.launcher_cmd or ("rofi -show drun -theme "
-    .. shell_quote(ctx.root .. "rofi/" .. (cfg.theme == "night" and "manga-night.rasi" or "manga.rasi")))
+    .. shell_quote(ctx.root .. "rofi/" .. (DARK_THEMES[cfg.theme] and "manga-night.rasi" or "manga.rasi")))
   return cfg, warn
 end
 

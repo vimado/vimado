@@ -42,18 +42,29 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 
 | | |
 |---|---|
-| ![Aux side bar hidden, all nine tags in the top bar](docs/screens/aux-hidden.png) | ![Night theme](docs/screens/night.png) |
-| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **Night** theme (Solarized Dark): `theme = "night"` in your `config.lua`. |
+| ![Aux side bar hidden, all nine tags in the top bar](docs/screens/aux-hidden.png) | ![manga-yoru theme](docs/screens/theme-manga-yoru.png) |
+| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **manga-yoru** (indigo night): `theme = "manga-yoru"` in your `config.lua`. All six themes are [below](#themes). |
 | ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
 | **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
 | ![Desk menu on right-click of the desktop](docs/screens/desk-menu.png) | ![Power · session confirm dialog](docs/screens/power.png) |
 | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |
 | `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
-| ![Notifications: a normal and a critical toast, top right](docs/screens/notify-paper.png) | ![Notifications in the night theme](docs/screens/notify-night.png) |
-| **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in the **night** theme. |
+| ![Notifications: a normal and a critical toast, top right](docs/screens/notify-manga-kami.png) | ![Notifications in the manga-yoru theme](docs/screens/notify-manga-yoru.png) |
+| **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in **manga-yoru**. |
 
 ![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png)
+
+### Themes
+
+`theme = "<id>"` in your `config.lua` picks one of the six manga themes of the vimado design system.
+
+| | | |
+|---|---|---|
+| ![manga-kami](docs/screens/theme-manga-kami.png) | ![manga-yoru](docs/screens/theme-manga-yoru.png) | ![manga-yami](docs/screens/theme-manga-yami.png) |
+| `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `manga-yami` 闇 sumi night |
+| ![manga-kuro](docs/screens/theme-manga-kuro.png) | ![manga-shiro](docs/screens/theme-manga-shiro.png) | ![manga-sakura](docs/screens/theme-manga-sakura.png) |
+| `manga-kuro` 黒 true black (OLED) | `manga-shiro` 白 true white (print) | `manga-sakura` 桜 blossom pink |
 
 **`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
 restart), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
@@ -104,7 +115,7 @@ Log out and choose "awesome", or `mod+ctrl+r` to reload.
 
 Don't edit the checkout. Put overrides in `~/.config/vimado/config.lua` (or `$VIMADO_CONFIG`):
 ```lua
-return { theme = "night", terminal = "foot", app_tags = { gimp = 3 } }
+return { theme = "manga-yoru", terminal = "foot", app_tags = { gimp = 3 } }
 ```
 Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 
@@ -162,6 +173,8 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
 | `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
 | `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
+| `make gen-tokens` | regenerate vimado/tokens.lua from the design system's tokens.json |
+| `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |

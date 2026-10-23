@@ -5,7 +5,8 @@ AwesomeWM v4.3 WM, two skins (manga ships, nahui to come); design system: the vi
 fllowm is merged in (vimado AI, Fennel).
 
 ## Layout
-- `vimado/palette.lua` — design tokens (paper/ink, 8 ANSI inks, fonts). Pure.
+- `vimado/palette.lua` — design tokens (themes, 8 ANSI inks, fonts). Pure.
+- `vimado/tokens.lua` — GENERATED from docs/vimado-design tokens.json (`make gen-tokens`); never edit. Pure.
 - `vimado/defaults.lua` — built-in knobs + 9 tags. Pure data.
 - `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Pure.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
@@ -73,6 +74,8 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 - `make compile-fennel` - compile src/vimado/ai/*.fnl to vimado/ai/*.lua
 - `make check-compiled` - fail if vimado/ai/*.lua is stale against its .fnl
 - `make gen-spec` - regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
+- `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
+- `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
