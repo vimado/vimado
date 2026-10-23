@@ -55,8 +55,9 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 - `awful.widget.watch` timers re-arm via `again()` after `stop()`; veto with a "start" handler.
 
 ## Design & forge
-- Design source: orphan branch `docs/design` (worktree `.worktrees/docs-design`); diff a new handoff against it.
-- Forgejo at `github.com` (SSH `github.com`). vimado has no forge repo yet; the
+- Design source: the vimado artifact (above). Orphan branch `docs/design` is the legacy
+  handoff: reference only; on conflict the artifact wins.
+- Forgejo at `github.com` (SSH `github.com`), repo `vimado/vimado`; the
   source repo is `fllowm`.
 
 ## Don't
