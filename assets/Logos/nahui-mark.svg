@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  
+  <rect x="10" y="10" width="44" height="44" stroke="currentColor" stroke-width="1.6" opacity="0.25" fill="none"></rect>
+  <path d="M32 12 V24" stroke="#F5A524" stroke-width="3" stroke-linecap="round"></path>
+  <path d="M32 40 V52" stroke="#F5A524" stroke-width="3" stroke-linecap="round"></path>
+  <path d="M12 32 H24" stroke="#F5A524" stroke-width="3" stroke-linecap="round"></path>
+  <path d="M40 32 H52" stroke="#F5A524" stroke-width="3" stroke-linecap="round"></path>
+  <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
+  <circle cx="52" cy="12" r="2.5" fill="currentColor"></circle>
+  <circle cx="12" cy="52" r="2.5" fill="currentColor"></circle>
+  <circle cx="52" cy="52" r="2.5" fill="currentColor"></circle>
+  <circle cx="32" cy="32" r="3.2" fill="#F5A524"></circle>
+</svg>

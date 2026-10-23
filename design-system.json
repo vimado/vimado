@@ -1,0 +1,200 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-21T23:45:52Z"
+  },
+  "title": "vimado",
+  "namespace": "Vimado",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Logos",
+    "Icons",
+    "Wallpapers"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "m",
+      "order": [
+        "nahui-mark.svg",
+        "nahui-wordmark.svg",
+        "manga-wordmark.svg"
+      ],
+      "files": {
+        "nahui-mark.svg": {
+          "name": "nahui-mark.svg",
+          "blob": "cc12b5680224f36557f627b2568aa5f5",
+          "size": 893,
+          "type": "image/svg+xml"
+        },
+        "nahui-wordmark.svg": {
+          "name": "nahui-wordmark.svg",
+          "blob": "cf269f8b344083b212bd43258b2eef49",
+          "size": 1180,
+          "type": "image/svg+xml"
+        },
+        "manga-wordmark.svg": {
+          "name": "manga-wordmark.svg",
+          "blob": "c3059f45193f8d99ffa531f27e460121",
+          "size": 596,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "Icons": {
+      "name": "Icons",
+      "tile": "s",
+      "order": [
+        "ai-chat.svg",
+        "ai-context.svg",
+        "ai-layout.svg",
+        "ai-prompt.svg",
+        "ai-tags.svg",
+        "browser.svg",
+        "editor.svg",
+        "files.svg",
+        "mail.svg",
+        "monitor.svg",
+        "music.svg",
+        "notes.svg",
+        "settings.svg",
+        "terminal.svg"
+      ],
+      "files": {
+        "ai-chat.svg": {
+          "name": "ai-chat.svg",
+          "blob": "da7e9c6fc8a677283258a2d71a610fd8",
+          "size": 531,
+          "type": "image/svg+xml"
+        },
+        "ai-context.svg": {
+          "name": "ai-context.svg",
+          "blob": "d480267537bfd6d080a53fe876525eb5",
+          "size": 704,
+          "type": "image/svg+xml"
+        },
+        "ai-layout.svg": {
+          "name": "ai-layout.svg",
+          "blob": "a34675bfd4f2f9ac3fbe64b3cf477ceb",
+          "size": 674,
+          "type": "image/svg+xml"
+        },
+        "ai-prompt.svg": {
+          "name": "ai-prompt.svg",
+          "blob": "7fd501f4f9d0408094fd9feb1ed3c8e8",
+          "size": 539,
+          "type": "image/svg+xml"
+        },
+        "ai-tags.svg": {
+          "name": "ai-tags.svg",
+          "blob": "2f57ff0067f28d8dcc61a0bfc3238704",
+          "size": 642,
+          "type": "image/svg+xml"
+        },
+        "browser.svg": {
+          "name": "browser.svg",
+          "blob": "b5df23ebfb7acf592cc1f8b98183fe58",
+          "size": 461,
+          "type": "image/svg+xml"
+        },
+        "editor.svg": {
+          "name": "editor.svg",
+          "blob": "061c159c2cee015716f1150a4cfa9de7",
+          "size": 396,
+          "type": "image/svg+xml"
+        },
+        "files.svg": {
+          "name": "files.svg",
+          "blob": "fde369f3d783526f43cb4278e3c7023d",
+          "size": 376,
+          "type": "image/svg+xml"
+        },
+        "mail.svg": {
+          "name": "mail.svg",
+          "blob": "68c4edcadcd857d87a3b1eeea36381a1",
+          "size": 337,
+          "type": "image/svg+xml"
+        },
+        "monitor.svg": {
+          "name": "monitor.svg",
+          "blob": "390c3777cc67dee80b88cba3fe176d7f",
+          "size": 358,
+          "type": "image/svg+xml"
+        },
+        "music.svg": {
+          "name": "music.svg",
+          "blob": "0722ec2401b30c2ca8ac43fb23103e8f",
+          "size": 429,
+          "type": "image/svg+xml"
+        },
+        "notes.svg": {
+          "name": "notes.svg",
+          "blob": "977551e27f51377e9f1bf5b4eb243592",
+          "size": 390,
+          "type": "image/svg+xml"
+        },
+        "settings.svg": {
+          "name": "settings.svg",
+          "blob": "adcc6a305a9bbc96c285dc97cd379371",
+          "size": 559,
+          "type": "image/svg+xml"
+        },
+        "terminal.svg": {
+          "name": "terminal.svg",
+          "blob": "4680d63eb234546ae86cb2c9f9171c48",
+          "size": 606,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "Wallpapers": {
+      "name": "Wallpapers",
+      "tile": "l",
+      "order": [
+        "wallpaper-midnight.svg",
+        "wallpaper-paper.svg",
+        "manga-cat-warrior.svg",
+        "manga-city.svg"
+      ],
+      "files": {
+        "wallpaper-midnight.svg": {
+          "name": "wallpaper-midnight.svg",
+          "blob": "49df9599b408297e6de3d291b16ec704",
+          "size": 1906,
+          "type": "image/svg+xml"
+        },
+        "wallpaper-paper.svg": {
+          "name": "wallpaper-paper.svg",
+          "blob": "d612294bdbafcdb08e9f1f62095c1208",
+          "size": 1077,
+          "type": "image/svg+xml"
+        },
+        "manga-cat-warrior.svg": {
+          "name": "manga-cat-warrior.svg",
+          "blob": "d59ed653c98388a7d5756ecada160135",
+          "size": 23973,
+          "type": "image/svg+xml"
+        },
+        "manga-city.svg": {
+          "name": "manga-city.svg",
+          "blob": "b2512de57fffec4db1938e4f2d3f804f",
+          "size": 33560,
+          "type": "image/svg+xml"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Gil",
+    "at": "2026-10-22T08:00:00Z",
+    "via": "claude.ai chat",
+    "note": "namespace Vimado, window.Fllowm kept as deprecated alias"
+  }
+}

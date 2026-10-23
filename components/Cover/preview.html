@@ -1,0 +1,25 @@
+<!-- @dsCard height=288 -->
+<div style="position:relative;width:960px;height:288px;overflow:hidden;background:var(--bg)">
+  <svg viewBox="0 0 960 288" width="960" height="288" style="position:absolute;inset:0" aria-hidden="true">
+    <!-- blocks: nahui accent master 232×272, manga ansi-red koma 224×128, manga paper-2 koma 224×136 — set apart by gap (8px) and gap-outer (8px)
+         arrangement: awesomewm `tile` — one master left, a two-client stack right — the WM contract itself, with the master drawn in nahui and the stack in manga
+         pattern: manga screentone (halftone-ink) in the paper koma — "halftone replaces shadow for depth"; nahui contributes the flat amber block, its one hue
+         scales: gap 8px, panel-bw 3.5px koma borders and dot radius, space-3 (28.8px) dot pitch, r-0 / radius 0 — the shell is square in both skins -->
+    <style>
+      .amber{fill:var(--accent)} .red{fill:var(--ansi-red)} .paper{fill:var(--paper-2,var(--surface-1))}
+      .koma{fill:none;stroke:var(--fg-1);stroke-width:var(--panel-bw)} .dot{fill:var(--halftone-ink)}
+    </style>
+    <g data-theme="nahui-midnight"><rect class="amber" x="488" y="8" width="232" height="272"/></g>
+    <g data-theme="manga-kami">
+      <rect class="red" x="728" y="8" width="224" height="128"/>
+      <rect class="koma" x="729.75" y="9.75" width="220.5" height="124.5"/>
+      <rect style="fill:var(--surface-1)" x="728" y="144" width="224" height="136"/>
+      <circle class="dot" cx="744.4" cy="160.4" r="3.5"/><circle class="dot" cx="744.4" cy="189.2" r="3.5"/><circle class="dot" cx="744.4" cy="218.0" r="3.5"/><circle class="dot" cx="744.4" cy="246.8" r="3.5"/><circle class="dot" cx="744.4" cy="275.6" r="3.5"/><circle class="dot" cx="773.2" cy="160.4" r="3.5"/><circle class="dot" cx="773.2" cy="189.2" r="3.5"/><circle class="dot" cx="773.2" cy="218.0" r="3.5"/><circle class="dot" cx="773.2" cy="246.8" r="3.5"/><circle class="dot" cx="773.2" cy="275.6" r="3.5"/><circle class="dot" cx="802.0" cy="160.4" r="3.5"/><circle class="dot" cx="802.0" cy="189.2" r="3.5"/><circle class="dot" cx="802.0" cy="218.0" r="3.5"/><circle class="dot" cx="802.0" cy="246.8" r="3.5"/><circle class="dot" cx="802.0" cy="275.6" r="3.5"/><circle class="dot" cx="830.8" cy="160.4" r="3.5"/><circle class="dot" cx="830.8" cy="189.2" r="3.5"/><circle class="dot" cx="830.8" cy="218.0" r="3.5"/><circle class="dot" cx="830.8" cy="246.8" r="3.5"/><circle class="dot" cx="830.8" cy="275.6" r="3.5"/><circle class="dot" cx="859.6" cy="160.4" r="3.5"/><circle class="dot" cx="859.6" cy="189.2" r="3.5"/><circle class="dot" cx="859.6" cy="218.0" r="3.5"/><circle class="dot" cx="859.6" cy="246.8" r="3.5"/><circle class="dot" cx="859.6" cy="275.6" r="3.5"/><circle class="dot" cx="888.4" cy="160.4" r="3.5"/><circle class="dot" cx="888.4" cy="189.2" r="3.5"/><circle class="dot" cx="888.4" cy="218.0" r="3.5"/><circle class="dot" cx="888.4" cy="246.8" r="3.5"/><circle class="dot" cx="888.4" cy="275.6" r="3.5"/><circle class="dot" cx="917.2" cy="160.4" r="3.5"/><circle class="dot" cx="917.2" cy="189.2" r="3.5"/><circle class="dot" cx="917.2" cy="218.0" r="3.5"/><circle class="dot" cx="917.2" cy="246.8" r="3.5"/><circle class="dot" cx="917.2" cy="275.6" r="3.5"/><circle class="dot" cx="946.0" cy="160.4" r="3.5"/><circle class="dot" cx="946.0" cy="189.2" r="3.5"/><circle class="dot" cx="946.0" cy="218.0" r="3.5"/><circle class="dot" cx="946.0" cy="246.8" r="3.5"/><circle class="dot" cx="946.0" cy="275.6" r="3.5"/>
+      <rect class="koma" x="729.75" y="145.75" width="220.5" height="132.5"/>
+    </g>
+  </svg>
+  <div style="position:absolute;left:40px;bottom:36px;max-width:440px">
+    <div style="font-family:var(--wm-font-display,var(--font-display));font-size:120px;line-height:.92;font-weight:700;letter-spacing:-.02em;color:var(--fg-1)">vimado</div>
+    <div style="margin-top:16px;font-family:var(--wm-font-ui,var(--font-ui));font-size:14px;line-height:20px;color:var(--fg-2)">One window manager, two skins.</div>
+  </div>
+</div>

@@ -1,0 +1,9 @@
+# Launcher
+
+The keyboard launcher (rofi in nahui, the start menu in manga): an input row over a numbered list of matches, mono throughout.
+
+**Provide** a `wm-launcher-query`, a `wm-launcher-count`, `wm-launcher-row`s (`idx`, glyph slot, `label`, `sub`; one `is-active`) and a `wm-launcher-foot` of `wm-kbd` hints.
+
+- The prompt is drawn by the skin: nahui `run »` in `accent`; manga a solid `accent` block with `>`. Both are non-negotiable signatures.
+- Active row: `row-active-bg` / `row-active-fg` — amber fill in nahui, an `ink` inversion in manga — with a 3px `accent-press` left rule.
+- `Enter` runs; `Shift+Enter` runs in a terminal; `Esc` cancels.

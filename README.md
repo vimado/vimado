@@ -1,0 +1,170 @@
+> One window manager, two skins. **nahui** is dense, calm and amber on near-black; **manga** is ink on newsprint with halftone, hard shadows and one drop of ANSI colour. They share one shell model, one keymap and one token contract. Only the skin changes.
+
+**Name.** vimado: vi + 窓 *mado*, "window". Config lives in `~/.config/vimado/`. It started as the fllowm design system — `window.Fllowm` remains as a deprecated alias of `window.Vimado`.
+
+**Sources.** Four designs feed it. The two design systems (nahui, manga (t)ui) supply tokens and components. The two WM designs built on them — the **fllowm awesomewm shell** (nahui) and the **manga shell** (manga (t)ui) — supply the shell ("fllowm shell" below is that source design's own title, kept as written): bar, side wibar, titlebars, key hints. Where a WM design and its design system disagree about the shell, the WM design wins.
+
+## How the system is built
+
+Three layers, top to bottom:
+
+1. **The WM contract.** The shell vocabulary is the same in both skins: bar, taglist, tasklist, tray, clock, clients, titlebar controls, layouts, launcher, notifications. Its colour tokens are named for awesomewm `beautiful.*` keys (`wibar-bg` → `bg_normal`, `client-border-focus` → `border_focus`, `tag-bg-focus` → `taglist_bg_focus`), so a `theme.lua` per skin is a straight copy.
+2. **Themes = skin × mode.** `tokens.json` has eight themes: `nahui-midnight` (default), `nahui-paper`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are derived from manga (t)ui's raw palette by fixed rules (alias, 18% wash, ink↔paper mix), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
+3. **The `--wm-*` layer** (`components/bundle.css`). This maps the active skin's raw tokens onto one set of semantic variables (`--wm-bar-h`, `--wm-client-bw`, `--wm-font-chrome`, `--wm-ctl-close` …). Components read only `--wm-*` and the shared colour names. They never test which skin is active.
+
+Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all eight themes on one review sheet.
+
+```html
+<html data-theme="manga-kami">
+  <div class="wm-root wm-desktop" data-ink="red">
+    <nav class="wm-bar">…</nav>            <!-- top wibar, both skins -->
+    <aside class="wm-auxbar">…</aside>     <!-- optional side wibar (mod+b) -->
+    <div class="wm-stage"><div class="wm-tile" data-layout="tile">…</div></div>
+  </div>
+</html>
+```
+
+To adopt it, load `tokens.css`, then `components/bundle.css`, and copy `fonts/`. Everything renders without JavaScript. The optional `components/bundle.js` (vanilla, no framework, no network) adds behaviour: tab switching, accordion toggles, split-pane drag, and select popovers and chip removal. Call `Vimado.mount(root)` once to wire them.
+
+## Rules for building with it
+
+- **Write markup once.** Never fork a component per skin. If a skin needs to draw something different in the same place, add a `--wm-*` variable to both skin blocks. If it needs to draw something extra, use a slot.
+- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, glyph, name, path, `Mod+N` key, master badge and all five controls — and each skin shows its own subset: vimado shows dot · name · path · key and no buttons; the manga shell shows name · path · `M` · `– □ ×`.
+- **Never use ancestor skin selectors** (`[data-theme^="manga"] .x`). They break nesting. Use a variable.
+- **Colour by role, not by hue.** Use `accent`, `primary`, `danger`, `client-border-focus`, `tag-bg-focus` and so on. Hex values and `ansi-*` belong only in terminal content and `data-ink` scopes.
+- **One accent per surface** in both skins. On the bar, accent appears only in the launch cell, the focused tag, the task rule and the clock day.
+- **`primary` ≠ `accent`.** In nahui, primary is amber. In manga, primary is solid `ink`, and the accent is reserved for danger and focus.
+- **Re-ink a scope** with `data-ink="cyan"` (or `red`, `green`, `yellow`, `blue`, `magenta`). This works in both skins.
+
+## Components
+
+Every family from both source systems is here, drawn from one markup tree. The source of each is in brackets: m = manga (t)ui, n = nahui (its components or its desktop_shell apps).
+
+| Group | Components |
+|---|---|
+| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher [m, n rofi] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] |
+| Layout | Sidebar [m, n Files/Settings] · SplitPane [m] · Tabs + window tabs [m] · Toolbar [m, n Files] · Statusbar [m] · Breadcrumb [m, n] · Panel [m] · Koma [m] · Card + stat/action/media [m] |
+| Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] |
+| Form | Input [m, n] · Field + FieldRow + error [m] · Select / combo / multi [m] · Slider [m] · Segmented [n] · Settings rows + skin and ink pickers [n] · Toggle + Checkbox + Radio [m, n] |
+| Core | Button + group, sizes, disabled [m, n] · Badge + count badge [n, m] · Chip + tag chips + AI badge [m, n] · Avatar [m, n] · Kbd [m, n] · Tooltip [m] · Note [m] |
+| Overlay | Dialog + stage, alert/confirm/success/spike [m] · Toast + stack [m] · Bubble [m, n chat] · Caption [m] |
+| vimado AI | AIChat (chat widget, thinking state, stream cursor, auto-tag strip) [n] · PromptBar (launcher with AI rows) [n] |
+| Brand / skin | Splash [m MangaCover, n BrandVoice] · Logo [m, n] · Icons [n + ASCII map] · Decorations: screentone, speed lines, SFX, kaomoji [m] |
+
+Where only one source had a component, the other skin's side is built from that skin's existing tokens and patterns (for example, manga's Table in nahui uses the Files list's header and rows). These additions are named in each component's guidelines.
+
+**Density.** `data-density="touch"` or `"tv"` resizes the bar, gaps and client borders for coarse pointers and 10-ft screens, in both skins (nahui's wibar tiers).
+
+**vimado AI** always paints in `ai`: nahui violet, manga magenta ink. It never uses the system accent, so an AI suggestion can't be mistaken for a system alert. AI replies state what changed: the window, the tag number, the layout.
+
+## Content
+
+The two skins speak differently. Keep a string table per skin rather than transforming one string into the other.
+
+| | nahui | manga |
+|---|---|---|
+| Person / case | sentence case, second person | first person, lowercase |
+| Tone | calm, precise, a little dry | self-deprecating, technical, one dry joke per screen |
+| Numbers | concrete: "3 updates", "412 MB" | concrete: "14 commits", "412 mb" |
+| Ornament | none; no emoji, no exclamation marks | one kaomoji per panel from the canon; SFX for moments; never emoji |
+| Caps | proper nouns and acronyms | `SFX` and `[ STATUS ]` chips only |
+
+Example (empty state): nahui says "Nothing here yet. Drop files in, or press `N` to create one." manga says "nothing here. (´-﹏-`；)" with "drop something in." as a handwritten note.
+
+## Visual foundations
+
+**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
+
+| id | ground | ink | for |
+|---|---|---|---|
+| `manga-kami` 紙 | `#efe7d2` aged newsprint | `#14110b` | the default manga theme |
+| `manga-yoru` 夜 | `#161e33` indigo | `#ece4d0` cream | night: a page printed solid in indigo |
+| `manga-yami` 闇 | `#16151b` sumi | `#e8e0cc` cream | a neutral night, kami in negative |
+| `manga-kuro` 黒 | `#000000` | `#ececec` | OLED and dark rooms |
+| `manga-shiro` 白 | `#ffffff` | `#000000` | printing: no paper noise, `print-color-adjust: exact` |
+| `manga-sakura` 桜 | `#f8e7ea` blossom | `#2b1519` plum-black | a soft light theme; red becomes crimson *beni* |
+
+kami and sakura keep "never `#fff` / `#000`"; kuro and shiro break it on purpose. In every manga theme `ansi-black` equals `ink`, so `data-ink="black"` never vanishes.
+
+> **Renamed:** `manga-paper` is now `manga-kami`, and `manga-night` is now `manga-yoru` — redrawn off Solarized as an indigo-printed page, following manga (t)ui v5.1. There is no alias: an old id still gets the manga skin from its prefix but nahui colours, so update the `data-theme`.
+
+Both skins share an eight-colour terminal palette (`ansi-*`). In nahui it aliases to the state colours, so terminals look right in either skin.
+
+**Type.**
+
+| `--wm-*` role | nahui | manga |
+|---|---|---|
+| `--wm-font-ui`, chrome | Inter Tight, 400/500 | Iosevka Charon 700 |
+| `--wm-font-display` | Inter Tight 700 | Darumadrop One |
+| `--wm-font-text` | Inter | Iosevka Charon 700 |
+| `--wm-font-mono` | JetBrains Mono | Iosevka Charon 700 |
+| hints | Inter Tight 11px | Caveat Brush 17px |
+| skin-only | — | Permanent Marker (SFX), Yusei Magic (JP subtitles) |
+
+The type styles keep their source names: nahui `display`, `h1`–`h4`, `ui-*`, `body`; manga `ts-*`. Titlebar text is sentence case in nahui and uppercase tracked mono in manga (`--wm-case-chrome`).
+
+**Shape.** The shell is square in both skins: no radius on the bar, clients, titlebars or menus. Inside content, nahui uses `r-1` 4px for controls and `r-2` 8px for cards, while manga uses `radius-1` 2px for controls and 0 for everything else. Lines are 1px hairlines in nahui (2px client borders) and 2–3.5px solid `ink` in manga (2.5px client borders, 3px desktop frame).
+
+**Depth.** nahui uses soft shadows for floating things only, plus `inner-lift`. Tiled clients have no shadow. manga uses hard `ink` offsets: 2px (`shadow-sm`, the focused client), 4px (float), 6px (modal), and 1px on press. In manga, halftone replaces shadow. Never blur in manga.
+
+**Focus model.** Both skins show focus in three places: the focused tag, a 2px task rule, and the focused client border. nahui never dims unfocused clients. manga "blurs" them: the border drops to `ink-4` and the titlebar to `ink-3`. The keyboard focus ring is `focus-ring` in both skins: 2px solid offset 2px in nahui, 2px dashed offset 3px in manga.
+
+**Motion.** Both skins use one curve, `cubic-bezier(0.2, 0, 0, 1)`, with 120ms for colour changes. manga animates only the blinking cursor. nahui allows 200/320ms for popovers and tag switches. Both collapse under `prefers-reduced-motion`.
+
+**Shell metrics** (`beautiful.*`):
+
+| key | nahui | manga |
+|---|---|---|
+| `wibar_height` | `wibar-h` 26px, top (fllowm shell) | `manga-bar-h` 28px, top (manga shell) |
+| side wibar width | `aux-w` 32px, left, optional | `aux-w` 32px, left, on by default |
+| `useless_gap` | `gap` 8px | `manga-gap` 8px |
+| screen edge | `gap-outer` 8px | `manga-gap-outer` 10px |
+| `border_width` | `client-bw` 2px | `manga-client-bw` 2.5px |
+| `titlebar_height` | `titlebar-h` 22px (fllowm shell) | `manga-titlebar-h` 26px |
+
+## Iconography
+
+nahui uses Lucide-style 24×24 line glyphs at a 1.5–2px stroke in `currentColor`, inlined as SVG. manga uses ASCII and box-drawing glyphs only (`▣ ◐ ◇ ¶ ▷ ⌬`) and never icon fonts. The `.wm-glyph` slot carries both, so a component names one icon and gets the right drawing. Window controls are text in both skins. Neither skin uses emoji anywhere in chrome.
+
+Logos are per skin: nahui's mark and wordmark, and manga's wordmark. vimado itself has no mark yet, so the name is set in type. App icons are nahui's 14 pictograms in `assets/Icons/` (inline them on dark grounds), with an ASCII glyph per app for manga. manga's kaomoji, SFX and ASCII canons are in `assets/Canon/`. nahui's wallpapers are in `assets/Wallpapers/`.
+
+## Keymap (shared)
+
+`Mod` = Mod4 (Super). `Mod+1..9` view tag · `Mod+Shift+1..9` move client to tag · `Mod+J/K` next/previous client · `Mod+Shift+C` close · `Mod+U` urgent client · `Mod+M` mark · `Mod+Space` cycle layout · `Mod+R` launcher · `Mod+B` toggle the side wibar · `Mod+P` command palette · `Mod+Return` terminal · `Mod+Shift+R` reload · `Mod+Ctrl+Q` quit. Skins never rebind keys.
+
+## Layouts
+
+Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `max`. They replace manga's `master`, `cols-*`, `rows-*` and `mono`. manga's `bsp`, `dwindle` and `spiral` are not in the contract, because awesomewm has no equivalent.
+
+## The shell, per skin
+
+| | nahui (fllowm awesomewm shell) | manga (manga shell) |
+|---|---|---|
+| Top bar | 26px glass strip, blurred | 28px `ink` strip |
+| Launch | nahui compass mark in `accent` | `▣` on an `accent` block |
+| Tags | number + tiny name; focus = `accent-soft` + 2px top bracket; round occupied dot | `accent` numeral + name; focus inverts to `paper`; square occupied dot top-right |
+| Middle | focused client title, centred; `Mod+r launcher` hint | tasklist; the focused task grows, shows its path, sits on `ink-2` with the accent rule |
+| Right | widgets (CPU sparkline, mem, net) · tray · AI pill · plain clock | widgets · tray · clock on an `accent` block with an `ink` day badge |
+| Side wibar | available, `surface-0` | on by default: vertical tags, cpu/mem/gpu/net/vol, rotated now-playing |
+| Titlebar | 22px `surface-0`, focus dot, `app · path`, `Mod+N`; no buttons | `ink`, uppercase, `M` badge on the master, `– □ ×` |
+| Window | 2px border, amber on focus, 2px corner | 2.5px `ink`, hard shadow, `● STACK · MASTER` footer |
+| Accent per tag | — | `data-ink` on the desktop, per tag |
+| Key hints | bottom-centre strip when nothing is focused | — (available) |
+| Wallpaper | `full` + 4% grain (`wallpaper-midnight` / `-paper`) | `pattern` (screentone), `panel` (tilted koma, caption) or `full` (inked, screentone); per tag |
+| Desk decoration | none | wall SFX mood word + kana, print registration marks, page mark, margin notes |
+| Portrait | — | `data-aux="bottom"`: the side wibar becomes a bottom bar |
+| Palette / power | Launcher / Dialog | `mod+p` palette with sections and key chips; power dialog on a screentone scrim |
+
+Not ported from the manga shell, on purpose: the **tablet / foldable device frames** and the tweaks panel. They are preview tooling around the design, not part of the window manager.
+
+## Known contrast gaps
+
+Measured on the generated tokens (WCAG 2.x; 4.5:1 for text, 3:1 for marks and borders). Fix them in the token, not in a component.
+
+- **Accent marks on the manga bar.** The bar is an inverted `ink` strip, so in the light-ink themes it turns light and the accent (tag numerals, task rule, titlebar close) sits on it at: yoru 2.2:1, yami 2.3:1, kuro 2.6:1, sakura 2.6:1. kami (3.6:1) and shiro (3.1:1) pass. manga (t)ui's own audit never meets this pair — it checks paper type on ink fills — so the gap is vimado's. This is the most visible gap; it replaces the old manga-night's 1.5–1.7:1.
+- **Dim bar text (manga).** Minimized tasks are 2.1–3.0:1 in every manga theme. Empty tags are 3.5:1 (yoru) and 3.7:1 (yami).
+- **kami, carried from the source.** `paper` on the accent (clock block, accent fills) is 4.2:1; `success` text 4.4:1; `warn` text 3.5:1; the blurred client border (`ink-4`) 2.75:1. Use accent fills for bold or large labels only. The other five manga themes hold 4.5:1 for all of these.
+- **nahui-paper focused tag.** The fllowm shell's amber-on-`accent-soft` focused tag (also used on the side wibar) is 3.2:1 on paper; 7.4:1 at midnight.
+- **nahui text on the accent.** White on amber is 3.8:1 in nahui-paper — bold or large labels only.
+- **nahui `fg-3` metadata** is 3.8:1. `success` text is 4.1–4.4:1 in nahui-paper.
+- nahui's `violet`, `teal`, `rose` and `lime` have no Paper values in the source (about 2–2.6:1 on paper).
