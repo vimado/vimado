@@ -18,7 +18,8 @@ describe("config", function()
     assert.are.equal("dev", config.tags[1].name)
     assert.are.equal("blue", config.tags[1].ink)
     assert.are.equal("red",  config.tags[2].ink)
-    assert.are.equal("master", config.tags[2].layout)
+    assert.is_nil(config.tags[2].layout) -- tile, tilebottom on portrait
+    assert.are.equal("fairh", config.tags[3].layout)
   end)
 
   it("has power commands for the dialog", function()

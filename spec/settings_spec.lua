@@ -59,23 +59,45 @@ describe("settings.validate", function()
   it("rejects unknown theme and inks", function()
     assert.matches("theme", check{ theme = "sepia" })
     assert.matches("global_ink", check{ global_ink = "pink" })
-    assert.matches("tags%[1%]%.ink", check{ tags = { { name = "a", layout = "mono", ink = "pink" } } })
+    assert.matches("tags%[1%]%.ink", check{ tags = { { name = "a", layout = "max", ink = "pink" } } })
   end)
 
   it("rejects malformed tags", function()
     assert.matches("tags", check{ tags = {} })
-    assert.matches("tags%[1%]%.name", check{ tags = { { layout = "mono", ink = "red" } } })
+    assert.matches("tags%[1%]%.name", check{ tags = { { layout = "max", ink = "red" } } })
+  end)
+
+  it("takes awesome layout names, or none", function()
+    for _, name in ipairs{ "tile", "tileleft", "tilebottom", "fair", "fairh", "spiral", "dwindle", "max" } do
+      assert.is_nil(check{ tags = { { name = "a", layout = name, ink = "red" } } })
+    end
+    assert.is_nil(check{ tags = { { name = "a", ink = "red" } } })
+  end)
+
+  it("rejects the old mockup layout names with the awesome one", function()
+    local function err(name) return check{ tags = { { name = "a", layout = name, ink = "red" } } } end
+    assert.are.equal("'tags[1].layout' 'master' was renamed: use tile", err("master"))
+    assert.are.equal("'tags[1].layout' 'bsp' was renamed: use fairh", err("bsp"))
+    assert.are.equal("'tags[1].layout' 'cols-2' was renamed: use fair", err("cols-2"))
+    assert.are.equal("'tags[1].layout' 'mono' was renamed: use max", err("mono"))
+  end)
+
+  it("rejects unknown layouts with the vocabulary", function()
+    assert.matches("'tags[1].layout' must be one of: dwindle, fair, fairh, max, spiral, tile,",
+      check{ tags = { { name = "a", layout = "grid", ink = "red" } } }, 1, true)
+    assert.matches("'tags[1].layout' must be a string",
+      check{ tags = { { name = "a", layout = 1, ink = "red" } } }, 1, true)
   end)
 
   it("rejects app_tags pointing past the tag list", function()
     assert.matches("'app_tags.gimp' must be a tag index 1..1", check{
-      tags = { { name = "a", layout = "mono", ink = "red" } }, app_tags = { gimp = 2 } }, 1, true)
+      tags = { { name = "a", layout = "max", ink = "red" } }, app_tags = { gimp = 2 } }, 1, true)
     assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = "3" } }, 1, true)
     assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = 2.5 } }, 1, true)
   end)
 
   it("rejects bad wallpaper modes and images", function()
-    local function tag(wall) return { tags = { { name = "a", layout = "mono", ink = "red", wallpaper = wall } } } end
+    local function tag(wall) return { tags = { { name = "a", layout = "max", ink = "red", wallpaper = wall } } } end
     assert.is_nil(check{ wallpaper_mode = "full", wallpaper_images = { panel = "~/p.png", full = false } })
     assert.is_nil(check(tag{ mode = "panel", image = "/x.png" }))
     assert.matches("'wallpaper_mode' must be one of: full, panel, pattern", check{ wallpaper_mode = "tile" }, 1, true)
@@ -84,6 +106,24 @@ describe("settings.validate", function()
     assert.matches("'tags[1].wallpaper.mode'", check(tag{ image = "x.png" }), 1, true)
     assert.matches("'tags[1].wallpaper.mode'", check(tag("panel")), 1, true)
     assert.matches("'tags[1].wallpaper.image' must be a string", check(tag{ mode = "full", image = 1 }), 1, true)
+  end)
+end)
+
+describe("settings.tag_layout", function()
+  it("keeps a tag's own layout", function()
+    assert.are.equal("max", settings.tag_layout({ layout = "max" }, true))
+    assert.are.equal("tile", settings.tag_layout({ layout = "tile" }, true))
+  end)
+
+  it("defaults to tile, tilebottom on portrait screens", function()
+    assert.are.equal("tile", settings.tag_layout({}, false))
+    assert.are.equal("tilebottom", settings.tag_layout({}, true))
+  end)
+
+  it("lets every default tag resolve to a layout", function()
+    for _, t in ipairs(defaults.tags) do
+      assert.is_true(settings.LAYOUTS[settings.tag_layout(t, false)])
+    end
   end)
 end)
 
@@ -160,7 +200,7 @@ describe("settings.resolve", function()
 
   it("prunes inherited app_tags past a shorter tag list", function()
     local cfg = settings.resolve({ tags = {
-      { name = "a", layout = "mono", ink = "red" }, { name = "b", layout = "mono", ink = "red" } } },
+      { name = "a", layout = "max", ink = "red" }, { name = "b", layout = "max", ink = "red" } } },
       { root = root })
     assert.are.equal(1, cfg.app_tags.kitty)
     assert.are.equal(2, cfg.app_tags.jupyter)
@@ -186,10 +226,10 @@ describe("settings.wallpaper", function()
     wallpaper_mode = "panel",
     wallpaper_images = { full = "~/walls/city.png" },
     tags = {
-      { name = "a", layout = "mono", ink = "red" },
-      { name = "b", layout = "mono", ink = "red", wallpaper = { mode = "full" } },
-      { name = "c", layout = "mono", ink = "red", wallpaper = { mode = "panel", image = "/srv/c.jpg" } },
-      { name = "d", layout = "mono", ink = "red", wallpaper = { mode = "pattern" } },
+      { name = "a", layout = "max", ink = "red" },
+      { name = "b", layout = "max", ink = "red", wallpaper = { mode = "full" } },
+      { name = "c", layout = "max", ink = "red", wallpaper = { mode = "panel", image = "/srv/c.jpg" } },
+      { name = "d", layout = "max", ink = "red", wallpaper = { mode = "pattern" } },
     },
   }, { root = "/opt/vimado/" })
 
