@@ -15,7 +15,7 @@ function M.desk(tags)
     { prefix = ">", label = "command palette", keys = { "mod", "p" },        action = "palette" },
     -- prefix filled in at open time with the live layout glyph
     { prefix = nil, label = "cycle layout",    keys = { "mod", "spc" },      action = "layout" },
-    { prefix = "↻", label = "restart awesome", keys = { "mod", "ctl", "r" }, action = "restart" },
+    { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "r" }, action = "restart" },
     { sep = true },
     { section = "workspaces" },
   }
