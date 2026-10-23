@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "Gil",
-    "at": "2026-10-22T08:00:00Z",
-    "via": "claude.ai chat",
-    "note": "namespace Vimado, window.Fllowm kept as deprecated alias"
+    "at": "2026-10-23T00:49:42Z",
+    "via": "Claude Code",
+    "note": "follow vimado: awesomewm layouts incl. fairh/spiral/dwindle, skin layout labels, useless_gap per-side semantics, log out in Session"
   }
 }

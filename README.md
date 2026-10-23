@@ -117,10 +117,12 @@ The type styles keep their source names: nahui `display`, `h1`–`h4`, `ui-*`, `
 |---|---|---|
 | `wibar_height` | `wibar-h` 26px, top (fllowm shell) | `manga-bar-h` 28px, top (manga shell) |
 | side wibar width | `aux-w` 32px, left, optional | `aux-w` 32px, left, on by default |
-| `useless_gap` | `gap` 8px | `manga-gap` 8px |
-| screen edge | `gap-outer` 8px | `manga-gap-outer` 10px |
+| gap between clients | `gap` 8px (`useless_gap` 4) | `manga-gap` 8px (`useless_gap` 4) |
+| screen edge | `gap-outer` 8px (+ `s.padding` 4) | `manga-gap-outer` 10px (+ `s.padding` 6) |
 | `border_width` | `client-bw` 2px | `manga-client-bw` 2.5px |
 | `titlebar_height` | `titlebar-h` 22px (fllowm shell) | `manga-titlebar-h` 26px |
+
+The gap tokens are the gaps you see. awesomewm applies `useless_gap` on every side of every client, so two clients sit `2 × useless_gap` apart and the screen edge gets one `useless_gap` plus the screen's `padding`. Set `useless_gap` to half the gap token and make up the edge with `s.padding`.
 
 ## Iconography
 
@@ -134,7 +136,7 @@ Logos are per skin: nahui's mark and wordmark, and manga's wordmark. vimado itse
 
 ## Layouts
 
-Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `max`. They replace manga's `master`, `cols-*`, `rows-*` and `mono`. manga's `bsp`, `dwindle` and `spiral` are not in the contract, because awesomewm has no equivalent.
+Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (`fair.horizontal`), `spiral`, `dwindle` (`spiral.dwindle`) and `max`. In config and code they replace manga's `master`, `cols-*`, `rows-*` and `mono`. The bar's layout cell keeps each skin's own label from its string table (manga shows `田 MASTER` for `tile`). manga's `bsp` is not in the contract: awesomewm has no BSP layout, so vimado maps it to `fairh` until a real one lands.
 
 ## The shell, per skin
 
