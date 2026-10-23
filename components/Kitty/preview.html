@@ -1,0 +1,44 @@
+<!-- @dsCard group="Data" height=720 subtitle="kitty in every theme, from the ansi-* tokens" -->
+<style>
+  .kt-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+  .kt-cell { padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .kt-cell > .wm-mono { font-size: 11px; color: var(--fg-3); }
+  .kt-cell .wm-client-body.tui { font-size: 11.5px; line-height: 1.45; overflow: hidden; }
+  .c0 { color: var(--term-black); } .c1 { color: var(--ansi-red); } .c2 { color: var(--ansi-green); } .c3 { color: var(--ansi-yellow); }
+  .c4 { color: var(--ansi-blue); } .c5 { color: var(--ansi-magenta); } .c6 { color: var(--ansi-cyan); } .c7 { color: var(--ansi-white); }
+  .c8 { color: var(--ansi-bright-black); } .c9 { color: var(--ansi-bright-red); } .c10 { color: var(--ansi-bright-green); } .c11 { color: var(--ansi-bright-yellow); }
+  .c12 { color: var(--ansi-bright-blue); } .c13 { color: var(--ansi-bright-magenta); } .c14 { color: var(--ansi-bright-cyan); } .c15 { color: var(--ansi-bright-white); }
+  .b { font-weight: 700; }
+  .kt-sel { background: var(--row-active-bg); color: var(--row-active-fg); }
+  .kt-sw { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin-top: 6px; }
+  .kt-sw span { height: 12px; }
+</style>
+<div class="wm-root kt-grid" id="kt"></div>
+<script>
+  // One transcript, eight themes: every colour is a token, so the cards differ only by data-theme.
+  const themes = [
+    ["nahui-midnight"], ["nahui-paper"], ["manga-kami"], ["manga-yoru", "cyan"],
+    ["manga-yami"], ["manga-kuro"], ["manga-shiro"], ["manga-sakura", "blue"],
+  ];
+  const sw = ["term-black", "ansi-red", "ansi-green", "ansi-yellow", "ansi-blue", "ansi-magenta", "ansi-cyan", "ansi-white",
+    "ansi-bright-black", "ansi-bright-red", "ansi-bright-green", "ansi-bright-yellow", "ansi-bright-blue", "ansi-bright-magenta", "ansi-bright-cyan", "ansi-bright-white"];
+  const body =
+`<span class="c1 b">gil</span> <span class="c5">~/vimado</span> <span class="c8">(feat/kitty)</span> <span class="c1">$</span> git status -sb
+<span class="c2">## feat/kitty</span><span class="c8">...</span><span class="c1">origin/feat/kitty</span>
+ <span class="c1">M</span> vimado/kitty.lua
+<span class="c1">??</span> spec/kitty_spec.lua
+<span class="c1">$</span> ls
+<span class="c4 b">bin/</span>  <span class="c4 b">vimado/</span>  <span class="c4 b">kitty/</span>  <span class="c2 b">install.sh</span>  rc.lua
+<span class="c1">$</span> make check <span class="c8"># 14 commits later</span>
+<span class="c2">ok</span>   syntax     <span class="c8">44 files</span>
+<span class="c3">warn</span> luacheck   <span class="c8">3 warnings</span>
+<span class="c9 b">FAIL</span> busted     <span class="c15 b">kitty_spec.lua:12</span>
+<span class="kt-sel">expected #c43d2e, got #c43d2f</span>
+<span class="c1">$</span> <span class="wm-cursor"></span>`;
+  const swatch = sw.map(n => `<span style="background:var(--${n})" title="${n}"></span>`).join("");
+  document.getElementById("kt").innerHTML = themes.map(([id, ink]) => `
+  <div data-theme="${id}" class="wm-root kt-cell"${ink ? ` data-ink="${ink}"` : ""}>
+    <span class="wm-mono">${id}${ink ? ` · ink ${ink}` : ""}</span>
+    <section class="wm-client is-focus"><header class="wm-titlebar"><span class="wm-title-dot"></span><span class="wm-title-icon"><span class="wm-glyph"><span class="wm-only-nahui"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span><span class="wm-only-manga">▣</span></span></span><span>kitty</span><span class="wm-title-path">~/src/vimado</span></header><div class="wm-client-body tui">${body}<div class="kt-sw">${swatch}</div></div></section>
+  </div>`).join("");
+</script>

@@ -44,7 +44,7 @@ Every family from both source systems is here, drawn from one markup tree. The s
 |---|---|
 | Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher [m, n rofi] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] |
 | Layout | Sidebar [m, n Files/Settings] · SplitPane [m] · Tabs + window tabs [m] · Toolbar [m, n Files] · Statusbar [m] · Breadcrumb [m, n] · Panel [m] · Koma [m] · Card + stat/action/media [m] |
-| Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] |
+| Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] · Kitty terminal theme [vimado] |
 | Form | Input [m, n] · Field + FieldRow + error [m] · Select / combo / multi [m] · Slider [m] · Segmented [n] · Settings rows + skin and ink pickers [n] · Toggle + Checkbox + Radio [m, n] |
 | Core | Button + group, sizes, disabled [m, n] · Badge + count badge [n, m] · Chip + tag chips + AI badge [m, n] · Avatar [m, n] · Kbd [m, n] · Tooltip [m] · Note [m] |
 | Overlay | Dialog + stage, alert/confirm/success/spike [m] · Toast + stack [m] · Bubble [m, n chat] · Caption [m] |
@@ -88,7 +88,7 @@ kami and sakura keep "never `#fff` / `#000`"; kuro and shiro break it on purpose
 
 > **Renamed:** `manga-paper` is now `manga-kami`, and `manga-night` is now `manga-yoru` — redrawn off Solarized as an indigo-printed page, following manga (t)ui v5.1. There is no alias: an old id still gets the manga skin from its prefix but nahui colours, so update the `data-theme`.
 
-Both skins share an eight-colour terminal palette (`ansi-*`). In nahui it aliases to the state colours, so terminals look right in either skin.
+Both skins share an eight-colour terminal palette (`ansi-*`). In nahui it aliases to the state colours, so terminals look right in either skin. A terminal needs sixteen: `term-black` (colour 0, which stays dark on dark themes), `ansi-red` … `ansi-white`, and `ansi-bright-*`, each `ansi-*` mixed 25% toward `fg-1`. The Kitty component maps them.
 
 **Type.**
 
