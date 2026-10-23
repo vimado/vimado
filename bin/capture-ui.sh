@@ -120,7 +120,7 @@ settle() { # park the pointer and outlast the startup notification (timeout 4s)
 shot() { DISPLAY="$NDISP" import -window root "$TMP/raw/$1.png"; }
 
 # ── captures ────────────────────────────────────────────────────────────────
-set_theme paper
+set_theme manga-kami
 start 1440x900
 apps
 settle 1430 890
@@ -143,13 +143,16 @@ apps
 settle 890 10
 shot portrait
 
-set_theme night
-start 1440x900
-apps
-settle 1430 890
-shot night
+THEMES=(manga-kami manga-yoru manga-yami manga-kuro manga-shiro manga-sakura)
+for theme in "${THEMES[@]}"; do
+  set_theme "$theme"
+  start 1440x900
+  apps
+  settle 1430 890
+  shot "theme-$theme"
+done
 
-for theme in paper night; do
+for theme in manga-kami manga-yoru; do
   set_theme "$theme"
   start 1440x900 notify-rc.lua
   apps
@@ -175,7 +178,8 @@ fi
 mkdir -p "$OUT/screens"
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette empty-tag desk-menu power portrait night wall-panel wall-full notify-paper notify-night; do
+for name in aux-hidden launcher palette empty-tag desk-menu power portrait wall-panel wall-full \
+  notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,night,wall-panel,wall-full,notify-paper,notify-night}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,wall-panel,wall-full,notify-manga-kami,notify-manga-yoru,theme-manga-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

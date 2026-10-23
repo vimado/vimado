@@ -9,9 +9,14 @@ FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome
 FENNEL_MACRO_PATH = src/?.fnl
 AI_SRC = src/vimado/ai
 AI_OUT = vimado/ai
+# tokens.json lives on the orphan branch docs/vimado-design; TOKENS_JSON=path
+# reads a local file instead.
+TOKENS_REF  ?= origin/docs/vimado-design
+TOKENS_JSON ?=
+TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec test-integration test-integration-prompt test-integration-real xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens test-integration test-integration-prompt test-integration-real xephyr
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled test  ## syntax, lint, compiled-drift and unit tests (no X server)
@@ -61,6 +66,17 @@ check-compiled:  ## fail if vimado/ai/*.lua is stale against its .fnl
 gen-spec:  ## regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
 	@echo "Generating $(AI_OUT)/spec.lua from $(AI_SRC)/awesome-api.md"
 	@$(LUA) -e 'local f = io.open("$(AI_SRC)/awesome-api.md", "r"); local content = f:read("*a"); f:close(); local out = io.open("$(AI_OUT)/spec.lua", "w"); out:write("-- AUTO-GENERATED from $(AI_SRC)/awesome-api.md. Do not edit.\n"); out:write("return [[\n"); out:write(content); out:write("]]\n"); out:close(); print("Generated $(AI_OUT)/spec.lua")'
+
+gen-tokens:  ## regenerate vimado/tokens.lua from the design system's tokens.json
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(TOKENS_CAT) > "$$tmp" \
+	  && $(LUA) bin/gen-tokens.lua < "$$tmp" > vimado/tokens.lua.new && mv vimado/tokens.lua.new vimado/tokens.lua \
+	  && echo "Generated vimado/tokens.lua"
+
+# not part of check: a design change shouldn't fail unrelated work
+check-tokens:  ## fail if vimado/tokens.lua is stale against tokens.json
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp" "$$tmp.lua"' EXIT && $(TOKENS_CAT) > "$$tmp" \
+	  && $(LUA) bin/gen-tokens.lua < "$$tmp" > "$$tmp.lua" && diff -u vimado/tokens.lua "$$tmp.lua" \
+	  && echo "check-tokens: vimado/tokens.lua is up to date"
 
 test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
 	xvfb-run -a bash spec/ai/integration/run.sh

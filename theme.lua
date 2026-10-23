@@ -1,6 +1,8 @@
 -- theme.lua — vimado beautiful theme. beautiful.init(".../theme.lua") gives a
 -- styled engine; the wibar/sidebar/decor/launcher modules are layered on by rc.lua.
 local palette = require("vimado.palette")
+-- the active theme's role tokens (vimado/tokens.lua), named as in the spec
+local role = palette.role
 
 local theme = {}
 theme.dir = require("vimado.config").root
@@ -9,46 +11,46 @@ theme.font       = palette.fonts.mono
 theme.font_title = palette.fonts.title
 
 theme.bg_normal   = palette.paper
-theme.bg_focus    = palette.ink
-theme.bg_urgent   = palette.ansi.red
+theme.bg_focus    = role.row_active_bg
+theme.bg_urgent   = role.danger
 theme.bg_minimize = palette.paper_edge
-theme.bg_systray  = palette.ink
+theme.bg_systray  = role.wibar_bg
 
 theme.fg_normal   = palette.ink
-theme.fg_focus    = palette.paper
+theme.fg_focus    = role.row_active_fg
 theme.fg_urgent   = palette.paper
-theme.fg_minimize = palette.ink_3
+theme.fg_minimize = role.task_fg_minimized
 
 theme.useless_gap       = palette.metrics.useless_gap
 theme.gap_single_client = true
 theme.border_width  = palette.metrics.border_width
-theme.border_normal = palette.ink_4
-theme.border_focus  = palette.ink   -- .mt-window.focus: ink; .blur: ink_4
-theme.border_marked = palette.ansi.red
+theme.border_normal = role.client_border_normal
+theme.border_focus  = role.client_border_focus
+theme.border_marked = role.client_border_marked
 
-theme.taglist_bg_focus    = palette.paper
-theme.taglist_fg_focus    = palette.ink
+theme.taglist_bg_focus    = role.tag_bg_focus
+theme.taglist_fg_focus    = role.tag_fg_focus
 theme.taglist_bg_occupied = palette.ink_2
-theme.taglist_fg_occupied = palette.paper
-theme.taglist_bg_empty    = palette.ink
-theme.taglist_fg_empty    = palette.ink_4
+theme.taglist_fg_occupied = role.tag_fg_occupied
+theme.taglist_bg_empty    = role.wibar_bg
+theme.taglist_fg_empty    = role.tag_fg_empty
 
-theme.tasklist_bg_normal = palette.ink
-theme.tasklist_fg_normal = palette.ink_4
-theme.tasklist_bg_focus  = palette.ink_2
-theme.tasklist_fg_focus  = palette.paper
+theme.tasklist_bg_normal = role.wibar_bg
+theme.tasklist_fg_normal = role.task_fg_normal
+theme.tasklist_bg_focus  = role.task_bg_focus
+theme.tasklist_fg_focus  = role.task_fg_focus
 
-theme.titlebar_bg_normal = palette.ink_3
-theme.titlebar_fg_normal = palette.paper
-theme.titlebar_bg_focus  = palette.ink
-theme.titlebar_fg_focus  = palette.paper
+theme.titlebar_bg_normal = role.titlebar_bg
+theme.titlebar_fg_normal = role.titlebar_fg
+theme.titlebar_bg_focus  = role.titlebar_bg_focus
+theme.titlebar_fg_focus  = role.titlebar_fg_focus
 
 theme.menu_height       = 22
 theme.menu_width        = 220
 theme.menu_bg_normal    = palette.paper
 theme.menu_fg_normal    = palette.ink
-theme.menu_bg_focus     = palette.ink
-theme.menu_fg_focus     = palette.paper
+theme.menu_bg_focus     = role.menu_active_bg
+theme.menu_fg_focus     = role.menu_active_fg
 theme.menu_border_width = palette.metrics.border_width
 theme.menu_border_color = palette.ink
 

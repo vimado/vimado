@@ -4,7 +4,7 @@
 -- lists replace (tags). Unknown keys or bad values skip this file with a
 -- notification. Restart awesome (mod+ctrl+r) to apply. See docs/CUSTOMIZING.md.
 return {
-  -- theme    = "night",
+  -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
   -- terminal = "alacritty",
   -- editor   = "hx",
   -- modkey   = "Mod1",

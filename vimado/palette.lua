@@ -1,28 +1,12 @@
--- vimado/palette.lua — vimado design tokens (colors_and_type.css v4.6)
+-- vimado/palette.lua — vimado design tokens: themes, fonts, metrics
 -- Pure data. No AwesomeWM requires; loadable under plain lua/busted.
 local P = {}
 
--- paper (light surface)
-P.paper      = "#efe7d2"
-P.paper_2    = "#f6efdd"
-P.paper_edge = "#d8cca8"
-
--- ink (text + line)
-P.ink   = "#14110b"
-P.ink_2 = "#2b2620"
-P.ink_3 = "#5b5249"
-P.ink_4 = "#968a76"
-
--- the 3-bit ANSI palette, manga-tuned (SGR 30-37)
-P.ansi = {
-  black   = "#14110b",
-  red     = "#c43d2e",
-  green   = "#4a7a39",
-  yellow  = "#a07a18",
-  blue    = "#2f5f97",
-  magenta = "#a23f7c",
-  cyan    = "#2b817a",
-  white   = "#8a8270",
+-- the 3-bit ANSI palette, manga-tuned (SGR 30-37). Values come from the
+-- active theme (P.apply below): ansi_<name> role tokens.
+local ANSI = {
+  black = true, red = true, green = true, yellow = true,
+  blue = true, magenta = true, cyan = true, white = true,
 }
 
 -- blend hex toward base by alpha a (0..1). Cairo/Lua has no color-mix,
@@ -41,41 +25,36 @@ local function soften()
   P.ansi_soft = {}
   for k, v in pairs(P.ansi) do P.ansi_soft[k] = blend(v, P.paper, 0.18) end
 end
-soften()
 
--- themes (Manga TUI v5.0). "paper" is the defaults above; "night" is the
--- Solarized Dark swap from styles.css :root[data-theme="night"].
-local SURFACE = { "paper", "paper_2", "paper_edge", "ink", "ink_2", "ink_3", "ink_4" }
-local function snapshot()
-  local t = { ansi = {} }
-  for _, k in ipairs(SURFACE) do t[k] = P[k] end
-  for k, v in pairs(P.ansi) do t.ansi[k] = v end
-  return t
+-- themes: the six manga themes of the vimado design system, by spec id
+-- (vimado/tokens.lua, generated from tokens.json; nahui is #32).
+local tokens = require("vimado.tokens")
+P.themes = {}
+for _, id in ipairs({ "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }) do
+  P.themes[id] = tokens.themes[id]
 end
-P.themes = {
-  paper = snapshot(),
-  night = {
-    paper = "#002b36", paper_2 = "#073642", paper_edge = "#0a3f4d",
-    ink   = "#93a1a1", ink_2   = "#839496", ink_3 = "#657b83", ink_4 = "#586e75",
-    ansi = {
-      black  = "#073642", red     = "#dc322f", green = "#859900", yellow = "#b58900",
-      blue   = "#268bd2", magenta = "#d33682", cyan  = "#2aa198", white  = "#93a1a1",
-    },
-  },
+
+-- the surface + ink fields most modules read, as role tokens
+local SURFACE = {
+  paper = "bg", paper_2 = "surface_1", paper_edge = "surface_3",
+  ink = "fg_1", ink_2 = "fg_2", ink_3 = "fg_3", ink_4 = "fg_4",
 }
 
--- swap the surface + ANSI tokens in place. Call once at startup, before
--- anything reads colors (beautiful.init, ink.set).
+-- switch theme in place: P.role is the theme's resolved role tokens; the
+-- surface/ink/ANSI fields follow it. Call once at startup, before anything
+-- reads colors (beautiful.init, ink.set).
 function P.apply(name)
   local t = P.themes[name]
   if not t then error("vimado.palette: unknown theme '" .. tostring(name) .. "'", 2) end
-  for _, k in ipairs(SURFACE) do P[k] = t[k] end
+  P.role = {}
+  for k, v in pairs(t) do P.role[k] = v end
+  for field, role in pairs(SURFACE) do P[field] = t[role] end
   P.ansi = {}
-  for k, v in pairs(t.ansi) do P.ansi[k] = v end
+  for k in pairs(ANSI) do P.ansi[k] = t["ansi_" .. k] end
   soften()
   P.theme = name
 end
-P.theme = "paper"
+P.apply("manga-kami")
 
 -- type families (Pango names). Weights folded into the names.
 P.fonts = {

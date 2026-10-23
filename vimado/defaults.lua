@@ -2,8 +2,10 @@
 -- ~/.config/vimado/config.lua or require("vimado").setup{...} (see docs/CUSTOMIZING.md).
 -- Pure data: no AwesomeWM requires.
 return {
-  -- "paper" (ink on newsprint) or "night" (Solarized Dark). Restart awesome to apply.
-  theme    = "paper",
+  -- manga-kami (newsprint), manga-yoru (indigo night), manga-yami (sumi night),
+  -- manga-kuro (true black), manga-shiro (true white) or manga-sakura (blossom).
+  -- Restart awesome to apply.
+  theme    = "manga-kami",
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
   editor   = "nvim",

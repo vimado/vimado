@@ -65,9 +65,12 @@ Built-in `fair.horizontal` stands in for `bsp` (`fair` is `cols-2`). For true bi
 and swap `layouts.by_name.bsp` in `vimado/layouts.lua`.
 
 ## Colors
-Edit `vimado/palette.lua` — it's the single source for every color and font in the theme.
+Colors come from the vimado design system's `tokens.json` (orphan branch `docs/vimado-design`), generated into
+`vimado/tokens.lua` by `make gen-tokens` (`TOKENS_JSON=path` reads a local file instead; `make check-tokens`
+reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimado/palette.lua`.
 
-## Night theme
-Set `theme = "night"` in your config and restart awesome (mod+ctrl+r). It swaps paper/ink and the 8 ANSI inks for Solarized Dark
-(`palette.themes.night`) and points `launcher_cmd` at `rofi/manga-night.rasi`.
-Avoid `ink = "black"` on night: it equals `paper_2` and nearly disappears.
+## Themes
+Set `theme` in your config and restart awesome (mod+ctrl+r): `manga-kami` (default), `manga-yoru`,
+`manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The dark ones (yoru, yami, kuro) point
+`launcher_cmd` at `rofi/manga-night.rasi`. The old ids `paper` and `night` were renamed to `manga-kami` and
+`manga-yoru`; using them skips your config with a notification naming the new id.

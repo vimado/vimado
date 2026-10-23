@@ -4,50 +4,76 @@ local function fresh()
   return require("vimado.palette")
 end
 
+local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }
+
 describe("palette themes", function()
   after_each(function() package.loaded["vimado.palette"] = nil end)
 
-  it("defaults to paper", function()
+  it("defaults to manga-kami", function()
     local p = fresh()
-    assert.are.equal("paper", p.theme)
+    assert.are.equal("manga-kami", p.theme)
     assert.are.equal("#efe7d2", p.paper)
+    assert.are.equal("#8c8778", p.role.tag_fg_empty)
   end)
 
-  it("apply('night') swaps surface + ANSI tokens", function()
+  it("exposes exactly the six manga themes", function()
     local p = fresh()
-    p.apply("night")
-    assert.are.equal("night", p.theme)
-    assert.are.equal("#002b36", p.paper)
-    assert.are.equal("#93a1a1", p.ink)
-    assert.are.equal("#586e75", p.ink_4)
-    assert.are.equal("#dc322f", p.ansi.red)
+    for _, id in ipairs(IDS) do assert.is_table(p.themes[id], id) end
+    local n = 0
+    for _ in pairs(p.themes) do n = n + 1 end
+    assert.are.equal(#IDS, n)
+  end)
+
+  it("apply('manga-yoru') maps roles onto the surface + ANSI tokens", function()
+    local p = fresh()
+    p.apply("manga-yoru")
+    assert.are.equal("manga-yoru", p.theme)
+    assert.are.equal("#161e33", p.paper)       -- bg
+    assert.are.equal("#1e2740", p.paper_2)     -- surface-1
+    assert.are.equal("#2a3452", p.paper_edge)  -- surface-3
+    assert.are.equal("#ece4d0", p.ink)         -- fg-1
+    assert.are.equal("#69718c", p.ink_4)       -- fg-4
+    assert.are.equal("#f27863", p.ansi.red)
+    assert.are.equal("#565962", p.role.task_fg_normal)
+  end)
+
+  it("applies every manga theme", function()
+    local p = fresh()
+    for _, id in ipairs(IDS) do
+      p.apply(id)
+      assert.are.equal(p.themes[id].bg, p.paper)
+      assert.are.equal(p.themes[id].ansi_red, p.ansi.red)
+    end
   end)
 
   it("recomputes soft washes against the new paper", function()
     local p = fresh()
-    local paper_soft = p.ansi_soft.red
-    p.apply("night")
-    assert.are_not.equal(paper_soft, p.ansi_soft.red)
-    assert.are.equal(p.blend("#dc322f", "#002b36", 0.18), p.ansi_soft.red)
+    local kami_soft = p.ansi_soft.red
+    p.apply("manga-yoru")
+    assert.are_not.equal(kami_soft, p.ansi_soft.red)
+    assert.are.equal(p.blend("#f27863", "#161e33", 0.18), p.ansi_soft.red)
   end)
 
-  it("apply('paper') restores the defaults", function()
+  it("apply('manga-kami') restores the defaults", function()
     local p = fresh()
-    p.apply("night")
-    p.apply("paper")
+    p.apply("manga-yoru")
+    p.apply("manga-kami")
     assert.are.equal("#efe7d2", p.paper)
     assert.are.equal("#c43d2e", p.ansi.red)
   end)
 
   it("does not mutate the theme tables it copies from", function()
     local p = fresh()
-    p.apply("night")
+    p.apply("manga-yoru")
     p.ansi.red = "#000000"
-    assert.are.equal("#dc322f", p.themes.night.ansi.red)
+    p.role.bg = "#000000"
+    assert.are.equal("#f27863", p.themes["manga-yoru"].ansi_red)
+    assert.are.equal("#161e33", p.themes["manga-yoru"].bg)
   end)
 
   it("rejects an unknown theme", function()
     local p = fresh()
     assert.has_error(function() p.apply("sepia") end)
+    assert.has_error(function() p.apply("nahui-paper") end)
   end)
 end)

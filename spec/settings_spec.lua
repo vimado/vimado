@@ -45,7 +45,7 @@ describe("settings.validate", function()
   end)
 
   it("accepts a valid partial", function()
-    assert.is_nil(check{ theme = "night", app_tags = { gimp = 3, kitty = false } })
+    assert.is_nil(check{ theme = "manga-yoru", app_tags = { gimp = 3, kitty = false } })
   end)
 
   it("rejects unknown keys by name", function()
@@ -129,8 +129,12 @@ describe("settings.resolve", function()
     local cfg = settings.resolve(nil, { root = root })
     assert.are.equal(root, cfg.root)
     assert.matches("/opt/vimado/rofi/manga%.rasi", cfg.launcher_cmd)
-    cfg = settings.resolve({ theme = "night" }, { root = root })
-    assert.matches("manga%-night%.rasi", cfg.launcher_cmd)
+    for _, id in ipairs({ "manga-yoru", "manga-yami", "manga-kuro" }) do
+      cfg = settings.resolve({ theme = id }, { root = root })
+      assert.matches("manga%-night%.rasi", cfg.launcher_cmd)
+    end
+    cfg = settings.resolve({ theme = "manga-sakura" }, { root = root })
+    assert.matches("rofi/manga%.rasi", cfg.launcher_cmd)
   end)
 
   it("keeps an explicit launcher_cmd", function()
