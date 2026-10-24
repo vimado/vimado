@@ -99,6 +99,29 @@ if [ "$NOFONTS" -eq 0 ]; then
   echo "fonts installed to $FONTDIR (Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush)"
 fi
 
+# 5. kitty — theme files for `kitten themes`, vimado.conf seeded once (the WM
+# rewrites it); kitty.conf is the user's: print the include, never edit it
+KITTYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
+mkdir -p "$KITTYDIR/themes"
+for f in "$SRC"/kitty/vimado-*.conf; do
+  t="$KITTYDIR/themes/$(basename "$f")"
+  # a symlink to some checkout's kitty/<same name> is ours (maybe an older checkout)
+  if [[ -L "$t" && "$(readlink "$t")" == */kitty/"$(basename "$f")" ]] || [[ ! -e "$t" && ! -L "$t" ]]; then
+    ln -sfn "$f" "$t"
+  else
+    echo "kept $t (not ours)"
+  fi
+done
+echo "kitty themes linked into $KITTYDIR/themes"
+if [[ ! -e "$KITTYDIR/vimado.conf" ]]; then
+  cp "$SRC/kitty/vimado-manga-kami.conf" "$KITTYDIR/vimado.conf"
+  echo "seeded $KITTYDIR/vimado.conf"
+fi
+if ! grep -qsx 'include vimado.conf' "$KITTYDIR/kitty.conf"; then
+  echo "kitty: add this line to $KITTYDIR/kitty.conf to follow the vimado theme and tag ink:"
+  echo "  include vimado.conf"
+fi
+
 if [[ "$KEPT_RC" -eq 1 ]]; then
   echo "install.sh: config and fonts installed, but vimado is not active: see the rc.lua note above" >&2
   exit 1

@@ -11,6 +11,12 @@
 - Six manga themes: `manga-kami` (default), `manga-yoru`, `manga-yami`, `manga-kuro`,
   `manga-shiro`, `manga-sakura`, generated from the design system's tokens.json into
   `vimado/tokens.lua` (`make gen-tokens`, `make check-tokens`). (#20)
+- kitty theming: one colour-only `kitty/vimado-<theme>.conf` per theme (`make gen-kitty`, `make check-kitty`,
+  part of `make check`), and a WM-written `~/.config/kitty/vimado.conf` whose cursor follows the tag ink
+  (reloaded with SIGUSR1; `kitty = false` turns it off). install.sh links the themes into
+  `~/.config/kitty/themes/` and seeds `vimado.conf`. (#38)
+- `vimado/tokens.lua` also keeps the unblended `rgba` of translucent tokens, for consumers that blend over
+  another ground than `bg`. (#38)
 
 ### Changed
 - `theme.lua` reads the spec's role tokens: e.g. empty tags, unfocused and minimized tasks take

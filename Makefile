@@ -16,10 +16,10 @@ TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens test-integration test-integration-prompt test-integration-real xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty test-integration test-integration-prompt test-integration-real xephyr
 
 # the gate: everything below that needs no X server
-check: syntax lint check-compiled test  ## syntax, lint, compiled-drift and unit tests (no X server)
+check: syntax lint check-compiled check-kitty test  ## syntax, lint, compiled-drift, kitty-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -77,6 +77,14 @@ check-tokens:  ## fail if vimado/tokens.lua is stale against tokens.json
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp" "$$tmp.lua"' EXIT && $(TOKENS_CAT) > "$$tmp" \
 	  && $(LUA) bin/gen-tokens.lua < "$$tmp" > "$$tmp.lua" && diff -u vimado/tokens.lua "$$tmp.lua" \
 	  && echo "check-tokens: vimado/tokens.lua is up to date"
+
+gen-kitty:  ## regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
+	@mkdir -p kitty && $(LUA) bin/gen-kitty.lua kitty && echo "Generated kitty/vimado-*.conf"
+
+# part of check: it reads only the committed vimado/tokens.lua
+check-kitty:  ## fail if kitty/*.conf is stale against vimado/tokens.lua
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-kitty.lua "$$tmp" \
+	  && diff -ru kitty "$$tmp" && echo "check-kitty: kitty/*.conf are up to date"
 
 test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
 	xvfb-run -a bash spec/ai/integration/run.sh

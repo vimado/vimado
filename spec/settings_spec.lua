@@ -54,6 +54,7 @@ describe("settings.validate", function()
 
   it("rejects wrong types", function()
     assert.matches("'show_toast' must be a boolean", check{ show_toast = "yes" })
+    assert.matches("'kitty' must be a boolean", check{ kitty = "yes" })
   end)
 
   it("rejects unknown theme and inks", function()

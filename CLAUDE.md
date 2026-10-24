@@ -11,6 +11,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Pure.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
+- `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`,
@@ -68,7 +69,7 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 
 <!-- sync:commands:start -->
 ## Commands
-- `make check` - syntax, lint, compiled-drift and unit tests (no X server)
+- `make check` - syntax, lint, compiled-drift, kitty-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
@@ -77,6 +78,8 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 - `make gen-spec` - regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
+- `make gen-kitty` - regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
+- `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434

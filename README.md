@@ -105,7 +105,7 @@ Log out and choose "awesome", or `mod+ctrl+r` to reload.
 | awesome 4.3 | the WM | yes |
 | Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled |
 | rofi | launcher | optional (native fallback) |
-| kitty | terminal | optional (configurable) |
+| kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
 | pamixer / amixer | volume | optional |
 | nvidia-smi | gpu widget | optional |
 | mpc / playerctl | now-playing | optional |
@@ -166,7 +166,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 
 | Command | Description |
 |---------|-------------|
-| `make check` | syntax, lint, compiled-drift and unit tests (no X server) |
+| `make check` | syntax, lint, compiled-drift, kitty-drift and unit tests (no X server) |
 | `make test` | busted unit specs (shell + vimado AI) |
 | `make syntax` | parse every Lua file with Lua 5.3 (awesome's runtime) |
 | `make lint` | luacheck the shell (vimado/, rc.lua, theme.lua) |
@@ -175,6 +175,8 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
 | `make gen-tokens` | regenerate vimado/tokens.lua from the design system's tokens.json |
 | `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json |
+| `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
+| `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
