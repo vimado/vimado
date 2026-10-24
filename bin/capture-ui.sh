@@ -57,6 +57,17 @@ git -C "$SRC" ls-files -z -co --exclude-standard \
   | (cd "$SRC" && tar --null -T - -cf -) | tar -xf - -C "$TMP/cfg"
 # a scratch user config: the captures never pick up ~/.config/vimado
 USERCONF="$TMP/user-config.lua"
+# a scratch XDG config too: awesome writes kitty/vimado.conf there, not into the
+# user's ~/.config/kitty, and the demo kittys include it (themed captures)
+export XDG_CONFIG_HOME="$TMP/xdg"
+mkdir -p "$XDG_CONFIG_HOME/kitty"
+printf 'include vimado.conf\n' >"$XDG_CONFIG_HOME/kitty/kitty.conf"
+
+# no-op pkill: awesome's kitty reload would signal every kitty the user runs.
+# Not needed here: start() restarts Xephyr, so the demo kittys always start
+# after awesome has written vimado.conf.
+printf '#!/usr/bin/env bash\n' >"$TMP/bin/pkill"
+chmod +x "$TMP/bin/pkill"
 
 cat > "$TMP/bin/mpc" <<'EOF'
 #!/usr/bin/env bash
