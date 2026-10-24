@@ -1,6 +1,6 @@
 # Kitty
 
-The terminal theme: kitty's 16 colours, cursor, selection, borders and tab bar, taken from the tokens in every theme, so a terminal client looks like the `tui` client body it sits in.
+The terminal theme: kitty's 16 colours, cursor, selection, borders and tab bar, taken from the tokens in every theme, so a terminal client looks like the `tui` client body it sits in. The preview shows the selected theme; switch themes to review the others.
 
 **Provide** nothing: a generator writes one `vimado-<theme>.conf` per theme from `tokens.json`, and the WM writes `~/.config/kitty/vimado.conf` for the active theme and tag ink. Never copy hex values into a kitty config by hand.
 

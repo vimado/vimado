@@ -1,0 +1,168 @@
+{
+  "upstream": "manga (t)ui",
+  "themePrefix": "manga-",
+  "themeName": "manga · {name}",
+  "color": {
+    "bg": "paper",
+    "surface-0": "paper",
+    "surface-1": "paper-2",
+    "surface-2": "paper-2",
+    "surface-3": "paper-edge",
+    "surface-4": "paper",
+    "fg-1": "ink",
+    "fg-2": "ink-2",
+    "fg-3": "ink-3",
+    "fg-4": "ink-4",
+    "border-subtle": "ink-4",
+    "border-default": "ink",
+    "border-strong": "ink",
+    "accent-soft": {
+      "wash": "ansi-red",
+      "alpha": "0.18"
+    },
+    "accent-fg": "paper",
+    "primary": "ink",
+    "primary-hover": "ink-2",
+    "primary-fg": "paper",
+    "success": "ansi-green",
+    "success-soft": {
+      "wash": "ansi-green",
+      "alpha": "0.18"
+    },
+    "warn": "ansi-yellow",
+    "warn-soft": {
+      "wash": "ansi-yellow",
+      "alpha": "0.18"
+    },
+    "danger": "ansi-red",
+    "danger-soft": {
+      "wash": "ansi-red",
+      "alpha": "0.18"
+    },
+    "info": "ansi-blue",
+    "info-soft": {
+      "wash": "ansi-blue",
+      "alpha": "0.18"
+    },
+    "ansi-black": "ansi-black",
+    "ansi-red": "ansi-red",
+    "ansi-green": "ansi-green",
+    "ansi-yellow": "ansi-yellow",
+    "ansi-blue": "ansi-blue",
+    "ansi-magenta": "ansi-magenta",
+    "ansi-cyan": "ansi-cyan",
+    "ansi-white": "ansi-white",
+    "ansi-bright-red": "ansi-bright-red",
+    "ansi-bright-green": "ansi-bright-green",
+    "ansi-bright-yellow": "ansi-bright-yellow",
+    "ansi-bright-blue": "ansi-bright-blue",
+    "ansi-bright-magenta": "ansi-bright-magenta",
+    "ansi-bright-cyan": "ansi-bright-cyan",
+    "ai-soft": {
+      "wash": "ansi-magenta",
+      "alpha": "0.18"
+    },
+    "ai-fg": "paper",
+    "ai-surface": {
+      "wash": "ansi-magenta",
+      "alpha": "0.06"
+    },
+    "ai-ready-soft": {
+      "wash": "ansi-cyan",
+      "alpha": "0.18"
+    },
+    "ai-thinking-soft": {
+      "wash": "ansi-magenta",
+      "alpha": "0.18"
+    },
+    "wibar-ai-pulse": {
+      "wash": "ansi-magenta",
+      "alpha": "0.3"
+    },
+    "glass-bg": "paper",
+    "wibar-bg": "ink",
+    "wibar-fg": "paper",
+    "wibar-border": "ink",
+    "tag-fg-empty": {
+      "mix": [
+        "paper",
+        "ink"
+      ],
+      "toward": 0.45
+    },
+    "tag-fg-occupied": "paper",
+    "tag-bg-focus": "paper",
+    "tag-fg-focus": "ink",
+    "task-fg-normal": {
+      "mix": [
+        "paper",
+        "ink"
+      ],
+      "toward": 0.3
+    },
+    "task-fg-focus": "paper",
+    "task-bg-focus": "ink-2",
+    "task-fg-minimized": {
+      "mix": [
+        "paper",
+        "ink"
+      ],
+      "toward": 0.65
+    },
+    "launch-fg": "paper",
+    "clock-fg": "paper",
+    "clock-day": "paper",
+    "clock-day-bg": "ink",
+    "aux-bg": "paper",
+    "aux-fg": "ink",
+    "aux-border": "ink",
+    "aux-rule": "ink-4",
+    "aux-tag-bg-focus": "ink",
+    "aux-tag-fg-focus": "paper",
+    "aux-tag-bg-selected": "paper-2",
+    "aux-label": "ink-3",
+    "client-border-focus": "ink",
+    "client-border-normal": "ink-4",
+    "titlebar-bg-focus": "ink",
+    "titlebar-fg-focus": "paper",
+    "titlebar-bg": "ink-3",
+    "titlebar-fg": "paper",
+    "row-active-bg": "ink",
+    "row-active-fg": "paper",
+    "menu-active-bg": "ink",
+    "menu-active-fg": "paper",
+    "grain": {
+      "from": "paper-edge",
+      "except": {
+        "shiro": "#ffffff00"
+      }
+    },
+    "term-black": "term-black",
+    "ansi-bright-black": "ansi-bright-black",
+    "ansi-bright-white": "ansi-bright-white"
+  },
+  "shadow": {
+    "shadow-sm": "2px 2px 0 {ink}",
+    "shadow-md": "4px 4px 0 {ink}",
+    "shadow-lg": "6px 6px 0 {ink}",
+    "shadow-press": "1px 1px 0 {ink}",
+    "shadow-client-focus": "2px 2px 0 {ink}",
+    "inner-lift": "none"
+  },
+  "families": {
+    "mono": "manga-mono",
+    "hand": "hand",
+    "title": "title",
+    "sfx": "sfx",
+    "jp": "jp"
+  },
+  "copyFamilies": [
+    "spacing",
+    "radius",
+    "fontSize",
+    "lineHeight",
+    "fontWeight",
+    "borderWidth"
+  ],
+  "typeStyles": true
+}

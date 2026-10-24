@@ -9,7 +9,7 @@
 Three layers, top to bottom:
 
 1. **The WM contract.** The shell vocabulary is the same in both skins: bar, taglist, tasklist, tray, clock, clients, titlebar controls, layouts, launcher, notifications. Its colour tokens are named for awesomewm `beautiful.*` keys (`wibar-bg` → `bg_normal`, `client-border-focus` → `border_focus`, `tag-bg-focus` → `taglist_bg_focus`), so a `theme.lua` per skin is a straight copy.
-2. **Themes = skin × mode.** `tokens.json` has eight themes: `nahui-midnight` (default), `nahui-paper`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are derived from manga (t)ui's raw palette by fixed rules (alias, 18% wash, ink↔paper mix), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
+2. **Themes = skin × mode.** `tokens.json` has eight themes: `nahui-midnight` (default), `nahui-paper`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
 3. **The `--wm-*` layer** (`components/bundle.css`). This maps the active skin's raw tokens onto one set of semantic variables (`--wm-bar-h`, `--wm-client-bw`, `--wm-font-chrome`, `--wm-ctl-close` …). Components read only `--wm-*` and the shared colour names. They never test which skin is active.
 
 Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all eight themes on one review sheet.
@@ -25,6 +25,26 @@ Set the skin with `data-theme` on `<html>`. Any element can also carry its own `
 ```
 
 To adopt it, load `tokens.css`, then `components/bundle.css`, and copy `fonts/`. Everything renders without JavaScript. The optional `components/bundle.js` (vanilla, no framework, no network) adds behaviour: tab switching, accordion toggles, split-pane drag, and select popovers and chip removal. Call `Vimado.mount(root)` once to wire them.
+
+## Upstream sync
+
+manga (t)ui is the upstream for the manga skin; vimado consumes it and never forks it. `tools/manga-sync.json` declares how each derived `manga-*` value comes from an upstream token:
+
+- an alias (`"fg-1": "ink"`, 70 tokens),
+- an 18% wash (`{"wash": "ansi-red", "alpha": 0.18}`, the `*-soft` fills),
+- an ink↔paper mix (`{"mix": ["paper", "ink"], "toward": 0.45}`, the dim bar text),
+- an exception (`grain` is transparent in shiro).
+
+Shadows are templates (`"2px 2px 0 {ink}"`). Font families, `ts-*` type styles and same-named spacing, size and border tokens are copied as they are.
+
+```sh
+python3 tools/sync_manga.py --check ../manga-tui/tokens.json tokens.json   # CI gate: exit 1 on drift, 2 on error
+python3 tools/sync_manga.py ../manga-tui/tokens.json tokens.json           # regenerate
+```
+
+- **Never hand-edit a value the map derives.** Change the upstream token or the rule, then regenerate. Tokens with no rule are vimado's own (their manga values are vimado aliases like `{fg-1}`), and those you edit here.
+- **A new upstream theme** becomes a `manga-<id>` column automatically. A theme removed upstream stops the script; removing it from vimado is a deliberate edit.
+- **New generic UI goes upstream.** Build it in manga (t)ui, then add the nahui side here. WM-only pieces (Bar, Client, Layouts, the WM half of Kitty) stay in vimado. Never author the same component in both places.
 
 ## Rules for building with it
 
@@ -50,10 +70,21 @@ Every family from both source systems is here, drawn from one markup tree. The s
 | Overlay | Dialog + stage, alert/confirm/success/spike [m] · Toast + stack [m] · Bubble [m, n chat] · Caption [m] |
 | vimado AI | AIChat (chat widget, thinking state, stream cursor, auto-tag strip) [n] · PromptBar (launcher with AI rows) [n] |
 | Brand / skin | Splash [m MangaCover, n BrandVoice] · Logo [m, n] · Icons [n + ASCII map] · Decorations: screentone, speed lines, SFX, kaomoji [m] |
+| Book | BookPage + spread, ribbon · BookProse (epigraph, quote, ruby, listing, break) · Footnote · Annotations (highlights, selection menu, reader notes) · Reader (bar, stage, scrubber) · Toc · ReaderSettings · Library [vimado] |
 
 Where only one source had a component, the other skin's side is built from that skin's existing tokens and patterns (for example, manga's Table in nahui uses the Files list's header and rows). These additions are named in each component's guidelines.
 
 **Density.** `data-density="touch"` or `"tv"` resizes the bar, gaps and client borders for coarse pointers and 10-ft screens, in both skins (nahui's wibar tiers).
+
+## E-book
+
+The Book group is a reading app's surfaces: pages, prose, notes, highlights, contents, type settings and a shelf. It works in all eight themes.
+
+- **Per skin, like the rest of the kit.** The `--wm-book-*`, `--wm-hl-*`, `--wm-rbar-*`, `--wm-scrub-*`, `--wm-toc-*` and `--wm-cover-*` variables sit in a nahui block and a manga block, and their colours are roles. midnight, yoru, yami, kuro, shiro and sakura get a dark or tinted page with no extra rules. nahui-paper and manga-kami are the reference pages the values were tuned on.
+- **A reader can pin its own page**, like an e-reader's page colour: `data-theme` on `.wm-reader`, `.wm-book` or `.wm-shelf` nests inside any desktop theme. ReaderSettings' page picker offers the active skin's modes.
+- **Book text is the author's.** Only chrome strings (kicker, labels, reader bar) switch per skin; the prose is never run through a string table.
+- **Accent budget.** nahui spends its one accent per page on the chapter kicker's rule, the ribbon and the scrubber. Footnote references and highlights never use it. manga keeps the accent for focus and the scrubber's thumb; everything else is ink.
+- Measured (WCAG 2.x) on the reference pages: body text 16.7:1 (paper) and 15.3:1 (kami); running heads 7.4:1 and 6.2:1; text on a yellow highlight 14.5:1 and 10.8:1. The other themes inherit their own `fg-*` pairs, which already hold 4.5:1 for body and meta text.
 
 **vimado AI** always paints in `ai`: nahui violet, manga magenta ink. It never uses the system accent, so an AI suggestion can't be mistaken for a system alert. AI replies state what changed: the window, the tag number, the layout.
 
@@ -88,7 +119,7 @@ kami and sakura keep "never `#fff` / `#000`"; kuro and shiro break it on purpose
 
 > **Renamed:** `manga-paper` is now `manga-kami`, and `manga-night` is now `manga-yoru` — redrawn off Solarized as an indigo-printed page, following manga (t)ui v5.1. There is no alias: an old id still gets the manga skin from its prefix but nahui colours, so update the `data-theme`.
 
-Both skins share an eight-colour terminal palette (`ansi-*`). In nahui it aliases to the state colours, so terminals look right in either skin. A terminal needs sixteen: `term-black` (colour 0, which stays dark on dark themes), `ansi-red` … `ansi-white`, and `ansi-bright-*`, each `ansi-*` mixed 25% toward `fg-1`. The Kitty component maps them.
+Both skins share an eight-colour terminal palette (`ansi-*`). In nahui it aliases to the state colours, so terminals look right in either skin. A terminal needs sixteen: `term-black` (colour 0, which stays dark on dark themes), `ansi-red` … `ansi-white`, and `ansi-bright-*`, each `ansi-*` mixed 25% toward `fg-1`. In manga these sixteen come from upstream (manga (t)ui v5.2 defines them); vimado's Kitty component adds the WM half: cursor per tag ink, client borders, tab bar from the bar tokens.
 
 **Type.**
 

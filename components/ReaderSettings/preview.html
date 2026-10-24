@@ -1,0 +1,18 @@
+<!-- @dsCard group="Book" height=420 -->
+<div class="wm-root" style="padding:18px;background:var(--surface-0);min-width:0;display:flex;flex-direction:column;gap:12px">
+<div class="wm-reader-set" role="dialog" aria-label="Text settings">
+  <header class="wm-strip"><span><span class="wm-only-nahui">Text</span><span class="wm-only-manga">text</span></span><span class="x" aria-label="Close">×</span></header>
+  <div class="row"><span class="lbl"><span class="wm-only-nahui">Size</span><span class="wm-only-manga">size</span></span>
+    <span class="wm-size-step"><button class="sm" aria-label="Smaller">A</button><span class="dots" aria-label="Size 2 of 4"><i class="on"></i><i class="on"></i><i></i><i></i></span><button class="lg" aria-label="Larger">A</button></span></div>
+  <div class="row"><span class="lbl"><span class="wm-only-nahui">Spacing</span><span class="wm-only-manga">spacing</span></span>
+    <span class="wm-segmented"><button><span class="wm-only-nahui">Tight</span><span class="wm-only-manga">tight</span></button><button class="is-active"><span class="wm-only-nahui">Normal</span><span class="wm-only-manga">normal</span></button><button><span class="wm-only-nahui">Loose</span><span class="wm-only-manga">loose</span></button></span></div>
+  <div class="row"><span class="lbl"><span class="wm-only-nahui">Margins</span><span class="wm-only-manga">margins</span></span>
+    <span class="wm-segmented"><button><span class="wm-only-nahui">Narrow</span><span class="wm-only-manga">narrow</span></button><button class="is-active"><span class="wm-only-nahui">Normal</span><span class="wm-only-manga">normal</span></button><button><span class="wm-only-nahui">Wide</span><span class="wm-only-manga">wide</span></button></span></div>
+  <div class="row"><span class="lbl"><span class="wm-only-nahui">Alignment</span><span class="wm-only-manga">align</span></span>
+    <span class="wm-segmented"><button class="is-active"><span class="wm-only-nahui">Ragged</span><span class="wm-only-manga">ragged</span></button><button><span class="wm-only-nahui">Justified</span><span class="wm-only-manga">justified</span></button></span></div>
+  <div class="row"><span class="lbl"><span class="wm-only-nahui">Page</span><span class="wm-only-manga">page</span></span>
+    <span class="wm-page-pick"><span class="wm-only-nahui"><button data-theme="nahui-paper" class="wm-root" aria-pressed="false">Aa<small>paper</small></button><button data-theme="nahui-midnight" class="wm-root" aria-pressed="false">Aa<small>midnight</small></button></span><span class="wm-only-manga"><button data-theme="manga-kami" class="wm-root" aria-pressed="false">Aa<small>kami</small></button><button data-theme="manga-sakura" class="wm-root" aria-pressed="false">Aa<small>sakura</small></button><button data-theme="manga-shiro" class="wm-root" aria-pressed="false">Aa<small>shiro</small></button><button data-theme="manga-yoru" class="wm-root" aria-pressed="false">Aa<small>yoru</small></button><button data-theme="manga-yami" class="wm-root" aria-pressed="false">Aa<small>yami</small></button><button data-theme="manga-kuro" class="wm-root" aria-pressed="false">Aa<small>kuro</small></button></span>
+    </span></div>
+</div>
+</div>
+<script>(function(){var t=document.documentElement.getAttribute("data-theme");document.querySelectorAll(".wm-page-pick button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-theme")===t?"true":"false")});})();</script>
