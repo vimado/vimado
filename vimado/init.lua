@@ -105,6 +105,27 @@ function M.setup(opts)
     for s in screen do paint_wall(s) end
   end)
 
+  -- ── kitty: vimado.conf follows the theme + ink ──────────────────────────────
+  -- an include file + SIGUSR1 rather than `kitten @ set-colors`, which needs a
+  -- remote-control socket any local process could type into (least privilege).
+  -- One process-wide subscriber (the ink bus is global): nothing to undo per screen.
+  local user = os.getenv("USER")
+  if config.kitty and user and (terminal:match("^%S+") or ""):match("[^/]*$") == "kitty" then
+    local kitty = require("vimado.kitty")
+    local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/kitty"
+    local written
+    local function sync_kitty(state)
+      if state.color == written then return end  -- ink.set fires on every tag view
+      gears.filesystem.make_directories(dir)
+      local ok, err = kitty.write_atomic(dir .. "/vimado.conf", kitty.conf(config.theme, { accent = state.color }))
+      if not ok then return gears.debug.print_warning("vimado: kitty: " .. tostring(err)) end
+      written = state.color
+      awful.spawn({ "pkill", "-USR1", "-u", user, "-x", "kitty" }, false)
+    end
+    sync_kitty(ink.current())
+    ink.subscribe(sync_kitty)
+  end
+
   -- ── per-screen setup ─────────────────────────────────────────────────────
   awful.screen.connect_for_each_screen(function(s)
     -- build the 9 tags from config; orientation is read once, at creation

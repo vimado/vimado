@@ -8,6 +8,9 @@ return {
   theme    = "manga-kami",
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
+  -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf
+  -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
+  kitty    = true,
   editor   = "nvim",
   -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
 

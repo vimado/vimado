@@ -20,11 +20,12 @@ end
 
 -- resolve every token of one theme to #rrggbb: follow {ref} aliases, and
 -- pre-blend translucent washes over the theme's bg (Cairo gets no alpha;
--- same rule as palette.ansi_soft).
+-- same rule as palette.ansi_soft). Second result: the translucent tokens'
+-- {r, g, b, a}, for consumers that blend over another ground (kitty: surface-0).
 function M.resolve(tokens, theme)
   local raw = {}
   for _, t in ipairs(tokens) do raw[t.name] = t.value[theme] end
-  local out, busy = {}, {}
+  local out, busy, rgba = {}, {}, {}
 
   local function get(name, from)
     if out[name] then return out[name] end
@@ -36,10 +37,12 @@ function M.resolve(tokens, theme)
     local res
     if ref then
       res = get(ref, name)
+      rgba[name] = rgba[ref]
     else
       local r, g, b, a = parse(v:lower())
       if not r then error(("gen-tokens: %s.%s: can't parse %q"):format(theme, name, v), 0) end
       if a < 1 then
+        rgba[name] = { r, g, b, a }
         local br, bg, bb = parse(get("bg", name))
         r, g, b = round(r * a + br * (1 - a)), round(g * a + bg * (1 - a)), round(b * a + bb * (1 - a))
       end
@@ -51,7 +54,7 @@ function M.resolve(tokens, theme)
   end
 
   for _, t in ipairs(tokens) do get(t.name) end
-  return out
+  return out, rgba
 end
 
 -- the whole tokens.json document -> Lua source for vimado/tokens.lua
@@ -63,12 +66,27 @@ function M.render(doc)
     "return {",
     "  themes = {",
   }
+  local translucent = {}
   for _, th in ipairs(doc.color.themes) do
-    local res = M.resolve(tokens, th.id)
+    local res, rgba = M.resolve(tokens, th.id)
+    translucent[#translucent + 1] = { id = th.id, rgba = rgba }
     lines[#lines + 1] = ("    [%q] = {"):format(th.id)
     lines[#lines + 1] = ("      name = %q,"):format(th.name)
     for _, t in ipairs(tokens) do
       lines[#lines + 1] = ("      %s = %q,"):format(t.name:gsub("-", "_"), res[t.name])
+    end
+    lines[#lines + 1] = "    },"
+  end
+  lines[#lines + 1] = "  },"
+  -- the unblended {r, g, b, a} of each theme's translucent tokens
+  lines[#lines + 1] = "  rgba = {"
+  for _, th in ipairs(translucent) do
+    lines[#lines + 1] = ("    [%q] = {"):format(th.id)
+    for _, t in ipairs(tokens) do
+      local c = th.rgba[t.name]
+      if c then
+        lines[#lines + 1] = ("      %s = { %d, %d, %d, %s },"):format(t.name:gsub("-", "_"), c[1], c[2], c[3], c[4])
+      end
     end
     lines[#lines + 1] = "    },"
   end

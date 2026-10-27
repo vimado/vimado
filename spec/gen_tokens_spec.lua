@@ -32,6 +32,17 @@ describe("gen-tokens", function()
     assert.are.equal("#000000", b.grain)
   end)
 
+  it("keeps translucent tokens' rgba, through refs, so others can re-blend", function()
+    local refs = { tok("bg", "#000000", "#000000"), tok("soft", "rgba(255, 0, 0, 0.5)", "#ff0000"),
+      tok("tag-bg", "{soft}", "{soft}") }
+    local _, ra = gen.resolve(refs, "a")
+    local _, rb = gen.resolve(refs, "b")
+    assert.are.same({ 255, 0, 0, 0.5 }, ra.soft)
+    assert.are.same({ 255, 0, 0, 0.5 }, ra["tag-bg"])
+    assert.is_nil(ra.bg)
+    assert.are.same({}, rb)
+  end)
+
   it("fails on an unknown ref", function()
     local bad = { tok("bg", "#000000", "#000000"), tok("x", "{nope}", "#000000") }
     assert.has_error(function() gen.resolve(bad, "a") end, "gen-tokens: a.x: unknown ref {nope}")
@@ -52,5 +63,7 @@ describe("gen-tokens", function()
     local t = assert(load(src))()
     assert.are.equal("A", t.themes.a.name)
     assert.are.equal("#c43d2e", t.themes.a.tag_num)
+    assert.are.same({ 196, 61, 46, 0.18 }, t.rgba.a.soft)
+    assert.is_nil(t.rgba.a.bg)
   end)
 end)
