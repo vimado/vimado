@@ -38,6 +38,7 @@ function M.setup(opts)
   local launcher  = require("vimado.launcher")
   local deskmenu  = require("vimado.deskmenu")
   local cmdpalette = require("vimado.cmdpalette")
+  local states    = require("vimado.states")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
 
@@ -164,9 +165,11 @@ function M.setup(opts)
       { description = "grow master", group = "layout" }),
     awful.key({ modkey }, "h", function() awful.tag.incmwfact(-0.05) end,
       { description = "shrink master", group = "layout" }),
-    awful.key({ modkey, "Control" }, "r", awesome.restart,
+    awful.key({ modkey }, "u", function() awful.client.urgent.jumpto(false) end,
+      { description = "jump to urgent client", group = "client" }),
+    awful.key({ modkey, "Shift" }, "r", awesome.restart,
       { description = "restart awesome", group = "awesome" }),
-    awful.key({ modkey, "Shift" }, "q", awesome.quit,
+    awful.key({ modkey, "Control" }, "q", awesome.quit,
       { description = "quit awesome", group = "awesome" }),
     awful.key({ modkey }, "b", function() wibar.toggle_aux() end,
       { description = "toggle aux side bar", group = "awesome" }),
@@ -202,7 +205,9 @@ function M.setup(opts)
       { description = "close", group = "client" }),
     awful.key({ modkey, "Control" }, "space", awful.client.floating.toggle,
       { description = "toggle floating", group = "client" }),
-    awful.key({ modkey }, "m", function(c)
+    awful.key({ modkey }, "m", function(c) c.marked = not c.marked end,
+      { description = "toggle mark", group = "client" }),
+    awful.key({ modkey, "Control" }, "m", function(c)
       c.maximized = not c.maximized; c:raise()
     end, { description = "maximize", group = "client" }),
     awful.key({ modkey }, "n", function(c) c.minimized = true end,
@@ -279,9 +284,13 @@ function M.setup(opts)
     })
   end
 
-  -- focused window: ink border (.mt-window.focus), else ink_4
-  client.connect_signal("focus",   function(c) c.border_color = beautiful.border_focus end)
-  client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
+  -- border by state: focus (ink, .mt-window.focus) > urgent > marked > ink_4
+  local function paint_border(c)
+    c.border_color = states.border(c, c == client.focus, beautiful)
+  end
+  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked" }) do
+    client.connect_signal(sig, paint_border)
+  end
 
   -- only floating clients get a titlebar by default
   client.connect_signal("manage", function(c)

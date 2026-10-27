@@ -11,7 +11,7 @@ describe("menus.desk", function()
     assert.are.same({ "mod", "p" }, items[3].keys)
     assert.are.equal("layout", items[4].action)
     assert.are.equal("restart", items[5].action)
-    assert.are.same({ "mod", "ctl", "r" }, items[5].keys)
+    assert.are.same({ "mod", "shift", "r" }, items[5].keys)
     assert.is_true(items[6].sep)
     assert.are.equal("workspaces", items[7].section)
   end)
@@ -115,7 +115,7 @@ end)
 
 describe("menus.filter", function()
   local sections = menus.palette(config, {
-    { mod = { "Mod4", "Control" }, key = "r", description = "restart", group = "awesome" },
+    { mod = { "Mod4", "Shift" }, key = "r", description = "restart", group = "awesome" },
   }, "Mod4")
 
   it("keeps everything for an empty query", function()
@@ -123,7 +123,7 @@ describe("menus.filter", function()
   end)
 
   it("matches keycaps and drops empty sections", function()
-    local got = menus.filter(sections, "CTL")
+    local got = menus.filter(sections, "SHIFT")
     assert.are.equal(2, #got)
     assert.are.equal("awesome wm", got[1].title)
     assert.are.equal("restart awesome", got[1].items[1].label)
