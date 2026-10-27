@@ -38,6 +38,7 @@ function M.setup(opts)
   local launcher  = require("vimado.launcher")
   local deskmenu  = require("vimado.deskmenu")
   local cmdpalette = require("vimado.cmdpalette")
+  local states    = require("vimado.states")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
 
@@ -61,20 +62,6 @@ function M.setup(opts)
   beautiful.init(config.root .. "theme.lua")
   notifications.setup()
   titlebars.setup()
-
-  -- layout names live in the runtime layouts module, so settings.validate
-  -- can't check them; an unknown one still falls back to master
-  local warnings = { warning }
-  for i, tdef in ipairs(config.tags) do
-    if not layouts.by_name[tdef.layout] then
-      local names = {}
-      for name in pairs(layouts.by_name) do names[#names + 1] = name end
-      table.sort(names)
-      warnings[#warnings + 1] = ("'tags[%d].layout' '%s' is unknown, using master; one of: %s")
-        :format(i, tdef.layout, table.concat(names, ", "))
-    end
-  end
-  warning = #warnings > 0 and table.concat(warnings, "\n") or nil
 
   if warning then
     naughty.notify{ preset = naughty.config.presets.critical,
@@ -141,10 +128,11 @@ function M.setup(opts)
 
   -- ── per-screen setup ─────────────────────────────────────────────────────
   awful.screen.connect_for_each_screen(function(s)
-    -- build the 9 tags from config
+    -- build the 9 tags from config; orientation is read once, at creation
+    local portrait = aux.mode(s.geometry.width, s.geometry.height).orient == "horizontal"
     for i, tdef in ipairs(config.tags) do
       local t = awful.tag.add(tdef.name, {
-        screen = s, layout = layouts.resolve(tdef.layout),
+        screen = s, layout = layouts.resolve(settings.tag_layout(tdef, portrait)),
         selected = (i == math.min(2, #config.tags)), -- start on tag 2 (ml), like the mockup
       })
       t.manga_ink = tdef.ink
@@ -185,9 +173,11 @@ function M.setup(opts)
       { description = "grow master", group = "layout" }),
     awful.key({ modkey }, "h", function() awful.tag.incmwfact(-0.05) end,
       { description = "shrink master", group = "layout" }),
-    awful.key({ modkey, "Control" }, "r", awesome.restart,
+    awful.key({ modkey }, "u", function() awful.client.urgent.jumpto(false) end,
+      { description = "jump to urgent client", group = "client" }),
+    awful.key({ modkey, "Shift" }, "r", awesome.restart,
       { description = "restart awesome", group = "awesome" }),
-    awful.key({ modkey, "Shift" }, "q", awesome.quit,
+    awful.key({ modkey, "Control" }, "q", awesome.quit,
       { description = "quit awesome", group = "awesome" }),
     awful.key({ modkey }, "b", function() wibar.toggle_aux() end,
       { description = "toggle aux side bar", group = "awesome" }),
@@ -223,7 +213,9 @@ function M.setup(opts)
       { description = "close", group = "client" }),
     awful.key({ modkey, "Control" }, "space", awful.client.floating.toggle,
       { description = "toggle floating", group = "client" }),
-    awful.key({ modkey }, "m", function(c)
+    awful.key({ modkey }, "m", function(c) c.marked = not c.marked end,
+      { description = "toggle mark", group = "client" }),
+    awful.key({ modkey, "Control" }, "m", function(c)
       c.maximized = not c.maximized; c:raise()
     end, { description = "maximize", group = "client" }),
     awful.key({ modkey }, "n", function(c) c.minimized = true end,
@@ -300,9 +292,13 @@ function M.setup(opts)
     })
   end
 
-  -- focused window: ink border (.mt-window.focus), else ink_4
-  client.connect_signal("focus",   function(c) c.border_color = beautiful.border_focus end)
-  client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
+  -- border by state: focus (ink, .mt-window.focus) > urgent > marked > ink_4
+  local function paint_border(c)
+    c.border_color = states.border(c, c == client.focus, beautiful)
+  end
+  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked" }) do
+    client.connect_signal(sig, paint_border)
+  end
 
   -- only floating clients get a titlebar by default
   client.connect_signal("manage", function(c)

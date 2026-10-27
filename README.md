@@ -67,14 +67,15 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 | `manga-kuro` 黒 true black (OLED) | `manga-shiro` 白 true white (print) | `manga-sakura` 桜 blossom pink |
 
 **`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
-restart), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
+quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
 
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
 On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
 now-playing strip with a horizontal progress bar. It also compacts on short screens
 (names hidden below 720px, sys widgets below 540px) and rebuilds live when you rotate or
-change resolution.
+change resolution. Tags without their own layout start in `tilebottom` there (chosen when
+the tags are created, not on rotate).
 
 <br clear="right">
 
@@ -93,7 +94,7 @@ The checkout stays where you cloned it (move it => rerun). An existing `rc.lua` 
 you pass `--replace-rc` (install.sh then exits 1): vimado sets up tags, bars, keys and rules, so it can't be mixed into
 another config. Nothing else in `~/.config/awesome` is touched; older copy/symlink installs are
 migrated.
-Log out and choose "awesome", or `mod+ctrl+r` to reload.
+Log out and choose "awesome", or `mod+shift+r` to reload.
 
 **Coming from fllowm?** Set `ai = true`
 ([docs/ai.md](docs/ai.md)) and remove `require("fllowm")` from your rc.
@@ -154,10 +155,16 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+b` | toggle aux side bar |
 | `mod+shift+1..9` | move client to tag |
 | `mod+j/k` | focus next/prev |
+| `mod+u` | jump to urgent client |
 | `mod+h/l` | shrink/grow master |
 | `mod+shift+c` | close client |
+| `mod+m` | toggle mark |
+| `mod+ctrl+m` | maximize |
+| `mod+f` / `mod+n` | fullscreen / minimize |
+| `mod+ctrl+space` | toggle floating |
 | `mod+s` | keybinding help |
-| `mod+ctrl+r` | restart awesome |
+| `mod+shift+r` | restart awesome |
+| `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
 | right-click desktop | desk menu (Esc / left-click to close) |
 

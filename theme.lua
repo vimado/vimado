@@ -27,6 +27,7 @@ theme.border_width  = palette.metrics.border_width
 theme.border_normal = role.client_border_normal
 theme.border_focus  = role.client_border_focus
 theme.border_marked = role.client_border_marked
+theme.border_urgent = role.client_border_urgent
 
 theme.taglist_bg_focus    = role.tag_bg_focus
 theme.taglist_fg_focus    = role.tag_fg_focus

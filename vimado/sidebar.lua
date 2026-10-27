@@ -10,6 +10,7 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
+local states = require("vimado.states")
 local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
 local mpd = require("vimado.widgets.mpd")
@@ -106,9 +107,12 @@ local function build_taglist(s, mode, horiz, trash)
           local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
           local occ = #t:clients() > 0
+          local urgent = not active and states.tag_urgent(t)
           local fg, name_fg, fill, bar
           if active then
             fg, name_fg, fill, bar = palette.paper, palette.paper_edge, palette.ink, accent.color
+          elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
+            fg, name_fg, fill = palette.ansi.red, palette.ansi.red, palette.ansi_soft.red
           elseif sel then
             fg, name_fg, fill, bar = palette.ink, palette.ink_2, palette.paper_2, palette.ink
           else
@@ -122,7 +126,7 @@ local function build_taglist(s, mode, horiz, trash)
           one("name").markup = span(name_fg, esc(horiz and clip(t.name, 6) or clip(t.name, 5)))
           bg.bg = fill
           one("bar").bg = bar
-          one("occ").bg = (occ and not active) and accent.color or nil
+          one("occ").bg = (occ and not active and not urgent) and accent.color or nil
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
         self:connect_signal("mouse::leave", function() hover = false; self.render() end)

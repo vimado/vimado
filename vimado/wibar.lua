@@ -8,6 +8,7 @@ local ink = require("vimado.ink")
 local layouts = require("vimado.layouts")
 local config = require("vimado.config")
 local aux = require("vimado.aux")
+local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
 
@@ -119,10 +120,15 @@ local function build_taglist(s, undo)
           local active = t == aux.primary_tag(s)
           local sel = t.selected
           local occ = #t:clients() > 0
+          local urgent = not active and states.tag_urgent(t)
           local num, fill, pad
           if active then
             num = span(accent, t.index).."  "..span(palette.ink, esc(t.name))
             fill, pad = palette.paper, 10
+          elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
+            num = span(palette.ansi.red, t.index)
+            if sel then num = num.."  "..span(palette.ansi.red, esc(t.name)) end
+            fill, pad = palette.ansi_soft.red, sel and 10 or 7
           elseif sel then
             num = span(palette.ink_4, t.index).."  "..span(palette.paper, esc(t.name))
             fill, pad = hover and palette.ink_2 or palette.ink, 10
@@ -132,7 +138,7 @@ local function build_taglist(s, undo)
           end
           one("label").markup = num
           one("pad").left, one("pad").right = pad, pad
-          one("occ").bg = (occ and not sel) and accent or nil
+          one("occ").bg = (occ and not sel and not urgent) and accent or nil
           self.bg = fill
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)

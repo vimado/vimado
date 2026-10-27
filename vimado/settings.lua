@@ -53,6 +53,17 @@ local function one_of(set) return table.concat(sorted_keys(set), ", ") end
 
 S.WALL_MODES = { pattern = true, panel = true, full = true }
 
+-- tags[i].layout: awesome's names (vimado.layouts maps them to suits)
+S.LAYOUTS = { tile = true, tileleft = true, tilebottom = true, fair = true,
+              fairh = true, spiral = true, dwindle = true, max = true }
+-- the mockup's names, rejected with the awesome one rather than aliased
+S.RENAMED = { master = "tile", bsp = "fairh", ["cols-2"] = "fair", mono = "max" }
+
+-- a tag without a layout tiles, master on top of the stack on portrait screens
+function S.tag_layout(t, portrait)
+  return t.layout or (portrait and "tilebottom" or "tile")
+end
+
 -- nil if `over` (a partial config) is valid and `cfg` (it merged over the
 -- lower layers) is consistent; else the first error, naming the key.
 function S.validate(over, cfg)
@@ -83,8 +94,17 @@ function S.validate(over, cfg)
   if not is_list(cfg.tags) or #cfg.tags > 9 then return "'tags' must list 1..9 tags" end
   for i, t in ipairs(cfg.tags) do
     if type(t) ~= "table" then return ("'tags[%d]' must be a table"):format(i) end
-    for _, f in ipairs{ "name", "layout", "ink" } do
+    for _, f in ipairs{ "name", "ink" } do
       if type(t[f]) ~= "string" then return ("'tags[%d].%s' must be a string"):format(i, f) end
+    end
+    if t.layout ~= nil then
+      if type(t.layout) ~= "string" then return ("'tags[%d].layout' must be a string"):format(i) end
+      if S.RENAMED[t.layout] then
+        return ("'tags[%d].layout' '%s' was renamed: use %s"):format(i, t.layout, S.RENAMED[t.layout])
+      end
+      if not S.LAYOUTS[t.layout] then
+        return ("'tags[%d].layout' must be one of: %s"):format(i, one_of(S.LAYOUTS))
+      end
     end
     if not palette.ansi[t.ink] then return ("'tags[%d].ink' must be one of: %s"):format(i, inks) end
     local wall = t.wallpaper

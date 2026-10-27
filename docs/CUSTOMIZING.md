@@ -25,8 +25,14 @@ Restart awesome (mod+ctrl+r) after changes.
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
 
 ## Tags
-`config.tags` is a 9-element list of `{ name, layout, ink, wallpaper? }`:
-- `layout` — one of `master, bsp, dwindle, spiral, cols-2, mono`.
+`config.tags` is a 9-element list of `{ name, layout?, ink, wallpaper? }`:
+- `layout` — an awesomewm name: `tile, tileleft, tilebottom, fair, fairh, spiral, dwindle, max`
+  (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is `spiral.dwindle`).
+  Unset: `tile`, or `tilebottom` on a portrait screen (read when the tags are created).
+  `mod+space` cycles them in that order. The bar's layout cell shows manga's labels:
+  `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`.
+- The old mockup names are rejected with the new one: `master` → `tile`, `bsp` → `fairh`,
+  `cols-2` → `fair`, `mono` → `max`.
 - `ink` — one of `red, green, yellow, blue, magenta, cyan, white, black`.
 - `wallpaper` — optional per-tag override, `{ mode = "panel", image = "~/art.png" }`
   (`image` optional: the mode's `wallpaper_images` entry). See *Wallpaper modes*.
@@ -60,9 +66,9 @@ Restart awesome (mod+ctrl+r) after changes.
   Needs a local Ollama; `mod+g` toggles the chat. All options: [ai.md](ai.md).
 
 ## Real BSP
-Built-in `fair.horizontal` stands in for `bsp` (`fair` is `cols-2`). For true binary space partitioning, install
+Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install
 [bling](https://github.com/blingcorp/bling) or [machi](https://github.com/xinhaoyuan/layout-machi)
-and swap `layouts.by_name.bsp` in `vimado/layouts.lua`.
+and swap `layouts.by_name.fairh` in `vimado/layouts.lua`.
 
 ## Colors
 Colors come from the vimado design system's `tokens.json` (orphan branch `docs/vimado-design`), generated into
