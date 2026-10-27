@@ -5,21 +5,26 @@ local G = {
   tags = { "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨" },
 
   layout = {
-    tile     = "田",   -- master-stack
-    fairh    = "╋",   -- bsp stand-in
-    dwindle  = "◰",
-    spiral   = "◉",
-    fairv    = "║",   -- cols-2
-    max      = "□",   -- mono
+    tile       = "田",   -- master-stack
+    tileleft   = "◧",
+    tilebottom = "⊟",
+    fairv      = "║",   -- fair
+    fairh      = "╋",   -- bsp stand-in
+    spiral     = "◉",
+    dwindle    = "◰",
+    max        = "□",   -- mono
   },
 
+  -- the bar's layout cell: manga's skin copy, else the awesome name
   layout_name = {
-    tile     = "master",
-    fairh    = "bsp",
-    dwindle  = "dwindle",
-    spiral   = "spiral",
-    fairv    = "cols-2",
-    max      = "mono",
+    tile       = "master",
+    tileleft   = "tileleft",
+    tilebottom = "tilebottom",
+    fairv      = "fair",
+    fairh      = "bsp",
+    spiral     = "spiral",
+    dwindle    = "dwindle",
+    max        = "mono",
   },
 
   apps = {

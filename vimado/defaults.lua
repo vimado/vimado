@@ -43,18 +43,19 @@ return {
   -- mockup draws one on every window)
   titlebars_on_tiled = true,
 
-  -- 9 tags: display name, default layout (mockup name), accent ink, and an
-  -- optional wallpaper override: wallpaper = { mode = "panel", image = "~/x.png" }
+  -- 9 tags: display name, layout (awesome name; unset: tile, tilebottom on
+  -- portrait screens), accent ink, and an optional wallpaper override:
+  -- wallpaper = { mode = "panel", image = "~/x.png" }
   tags = {
-    { name = "dev",  layout = "master", ink = "blue"    },
-    { name = "ml",   layout = "master", ink = "red"     },
-    { name = "viz",  layout = "bsp",    ink = "magenta" },
-    { name = "ops",  layout = "master", ink = "green"   },
-    { name = "web",  layout = "cols-2", ink = "cyan"    },
-    { name = "chat", layout = "mono",   ink = "yellow"  },
-    { name = "mpv",  layout = "mono",   ink = "magenta" },
-    { name = "docs", layout = "master", ink = "yellow"  },
-    { name = "·",    layout = "mono",   ink = "white"   },
+    { name = "dev",  ink = "blue"    },
+    { name = "ml",   ink = "red"     },
+    { name = "viz",  layout = "fairh", ink = "magenta" },
+    { name = "ops",  ink = "green"   },
+    { name = "web",  layout = "fair",  ink = "cyan"    },
+    { name = "chat", layout = "max",   ink = "yellow"  },
+    { name = "mpv",  layout = "max",   ink = "magenta" },
+    { name = "docs", ink = "yellow"  },
+    { name = "·",    layout = "max",   ink = "white"   },
   },
 
   -- big SFX word -> JP kana (wallpaper)

@@ -74,7 +74,8 @@ quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` ar
 On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
 now-playing strip with a horizontal progress bar. It also compacts on short screens
 (names hidden below 720px, sys widgets below 540px) and rebuilds live when you rotate or
-change resolution.
+change resolution. Tags without their own layout start in `tilebottom` there (chosen when
+the tags are created, not on rotate).
 
 <br clear="right">
 
