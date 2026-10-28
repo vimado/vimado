@@ -28,7 +28,7 @@ return [[
 ## awful.layout
 - `awful.layout.set(layout, tag)` — set layout for tag.
 - `awful.layout.layouts` — table of available layouts.
-- Common layouts: `awful.layout.suit.tile`, `awful.layout.suit.floating`, `awful.layout.suit.max`, `awful.layout.suit.spiral`, `awful.layout.suit.fair`.
+- Common layouts: `awful.layout.suit.tile`, `awful.layout.suit.floating`, `awful.layout.suit.max`, `awful.layout.suit.spiral`, `awful.layout.suit.fair`; also `suit.tile.left`, `suit.tile.bottom`, `suit.spiral.dwindle`, `suit.fair.horizontal`.
 
 ## awful.screen
 - `awful.screen.focused()` — screen with keyboard focus.

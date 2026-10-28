@@ -49,11 +49,17 @@
 (fn resolve-layout [name]
   (let [suit awful.layout.suit
         layout-map {:tile suit.tile
+                    :tileleft suit.tile.left
+                    :tilebottom suit.tile.bottom
                     :floating suit.floating
                     :max suit.max
                     :spiral suit.spiral
-                    :fair suit.fair}]
-    (or (. layout-map (: name :lower)) suit.tile)))
+                    :dwindle suit.spiral.dwindle
+                    :fair suit.fair
+                    :fairh suit.fair.horizontal}]
+    ;; fail fast: a typo must not silently become tile
+    (or (. layout-map (: (tostring name) :lower))
+        (error (.. "unknown layout: " (tostring name)) 0))))
 
 (set M.registry
      [{:name :close_client

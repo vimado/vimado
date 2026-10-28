@@ -1,0 +1,81 @@
+/* rofi/vimado.rasi — vimado launcher, manga skin. Colours are NOT set here:
+   vimado/rofi.lua injects bg bg2 fg fg3 fg4 border accent accent-fg row-bg
+   row-fg per theme and tag ink via -theme-str. The values below are only
+   the manga-kami fallback for running this file by hand. */
+* {
+    bg:        #efe7d2;
+    bg2:       #f6efdd;
+    fg:        #14110b;
+    fg3:       #5b5249;
+    fg4:       #968a76;
+    border:    #14110b;
+    accent:    #c43d2e;
+    accent-fg: #efe7d2;
+    row-bg:    #14110b;
+    row-fg:    #efe7d2;
+
+    background-color: transparent;
+    text-color:       @fg;
+    font: "Iosevka Charon Bold 11";
+}
+window {
+    background-color: @bg;
+    border:          2px;
+    border-color:    @border;
+    width:           420px;
+    padding:         0;
+}
+mainbox { padding: 0; children: [ inputbar, listview, footer ]; }
+inputbar {
+    background-color: @bg2;
+    border:          0 0 2px 0;
+    border-color:    @border;
+    padding:         8px 12px;
+    spacing:         0;
+    children:        [ prompt, entry, count ];
+}
+prompt {
+    background-color: @accent;
+    text-color:       @accent-fg;
+    padding:          4px 10px;
+    margin:           0 10px 0 0;
+}
+entry { placeholder: "run a program"; placeholder-color: @fg4; }
+count {
+    expand:     false;
+    orientation: horizontal;
+    padding:    4px 0 4px 8px;
+    children:   [ num-filtered-rows, textbox-sep, num-rows ];
+}
+textbox-sep       { expand: false; str: " / "; text-color: @fg3; }
+num-filtered-rows { expand: false; text-color: @fg3; }
+num-rows          { expand: false; text-color: @fg3; }
+case-indicator    { enabled: false; }
+listview { lines: 8; fixed-height: true; padding: 6px 0; scrollbar: false; }
+element {
+    padding:    6px 14px 6px 11px;
+    spacing:    10px;
+    border:     0 0 0 3px;
+    border-color: transparent;
+    text-color: @fg;
+}
+element selected {
+    background-color: @row-bg;
+    text-color:       @row-fg;
+    border-color:     @accent;
+}
+element-text { background-color: transparent; text-color: inherit; }
+footer {
+    orientation: horizontal;
+    background-color: @bg2;
+    border:     2px 0 0 0;
+    border-color: @border;
+    padding:    6px 14px;
+    expand:     false;
+    children:   [ textbox-hints ];
+}
+textbox-hints {
+    expand:     true;
+    content:    "Enter run · Shift+Enter in terminal · Esc";
+    text-color: @fg3;
+}

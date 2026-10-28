@@ -19,7 +19,7 @@ Restart awesome (mod+ctrl+r) after changes.
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
-- `terminal`, `editor`, `launcher_cmd` (unset: rofi with this checkout's `rofi/*.rasi` for the theme).
+- `terminal`, `editor`, `launcher_cmd` (unset: rofi with `rofi/vimado.rasi`, coloured per open from the theme and the active tag's ink).
 - `power` — `lock`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
@@ -78,8 +78,7 @@ reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimad
 
 ## Themes
 Set `theme` in your config and restart awesome (mod+ctrl+r): `manga-kami` (default), `manga-yoru`,
-`manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The dark ones (yoru, yami, kuro) point
-`launcher_cmd` at `rofi/manga-night.rasi`. The old ids `paper` and `night` were renamed to `manga-kami` and
+`manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The old ids `paper` and `night` were renamed to `manga-kami` and
 `manga-yoru`; using them skips your config with a notification naming the new id.
 
 ## Kitty

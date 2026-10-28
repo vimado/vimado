@@ -45,7 +45,7 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 | ![Aux side bar hidden, all nine tags in the top bar](docs/screens/aux-hidden.png) | ![manga-yoru theme](docs/screens/theme-manga-yoru.png) |
 | **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **manga-yoru** (indigo night): `theme = "manga-yoru"` in your `config.lua`. All six themes are [below](#themes). |
 | ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
-| **`mod+r`** opens the rofi launcher (`rofi/manga.rasi`). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
+| **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
 | ![Desk menu on right-click of the desktop](docs/screens/desk-menu.png) | ![Power · session confirm dialog](docs/screens/power.png) |
 | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |

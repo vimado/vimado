@@ -53,9 +53,11 @@ local function setup_tags()
   awful.layout = {
     set  = function(layout, tag) tag.layout = layout end,
     suit = {
-      tile     = { name = "tile" },
+      tile     = { name = "tile", left = { name = "tileleft" }, bottom = { name = "tilebottom" } },
       floating = { name = "floating" },
       max      = { name = "max" },
+      spiral   = { name = "spiral", dwindle = { name = "dwindle" } },
+      fair     = { name = "fair", horizontal = { name = "fairh" } },
     },
     layouts = {},
   }
@@ -194,5 +196,33 @@ describe("set_beautiful", function()
     beautiful.bg_normal = "#000000"
     a.execute({ key = "bg_normal", value = "#ff0000" })
     assert.equals("#ff0000", beautiful.bg_normal)
+  end)
+end)
+
+describe("set_layout", function()
+  local suit_name = {
+    tile = "tile", tileleft = "tileleft", tilebottom = "tilebottom",
+    floating = "floating", max = "max", spiral = "spiral", dwindle = "dwindle",
+    fair = "fair", fairh = "fairh",
+  }
+  for name, want in pairs(suit_name) do
+    it("sets " .. name, function()
+      local t = setup_tags()
+      actions.find("set_layout").execute({ tag = "1", layout = name })
+      assert.equals(want, t.layout.name)
+    end)
+  end
+  it("errors on an unknown layout and leaves the tag alone", function()
+    local t = setup_tags()
+    assert.has_error(function()
+      actions.find("set_layout").execute({ tag = "1", layout = "bsp" })
+    end, "unknown layout: bsp")
+    assert.equals("tile", t.layout.name)
+  end)
+  it("create_tag propagates the unknown-layout error", function()
+    setup_tags()
+    assert.has_error(function()
+      actions.find("create_tag").execute({ name = "x", layout = "bsp" })
+    end, "unknown layout: bsp")
   end)
 end)

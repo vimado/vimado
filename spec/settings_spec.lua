@@ -166,16 +166,10 @@ end)
 describe("settings.resolve", function()
   local root = "/opt/vimado/"
 
-  it("derives root and launcher_cmd from the theme", function()
+  it("derives root; launcher_cmd stays unset (built per open from theme + ink)", function()
     local cfg = settings.resolve(nil, { root = root })
     assert.are.equal(root, cfg.root)
-    assert.matches("/opt/vimado/rofi/manga%.rasi", cfg.launcher_cmd)
-    for _, id in ipairs({ "manga-yoru", "manga-yami", "manga-kuro" }) do
-      cfg = settings.resolve({ theme = id }, { root = root })
-      assert.matches("manga%-night%.rasi", cfg.launcher_cmd)
-    end
-    cfg = settings.resolve({ theme = "manga-sakura" }, { root = root })
-    assert.matches("rofi/manga%.rasi", cfg.launcher_cmd)
+    assert.is_nil(cfg.launcher_cmd)
   end)
 
   it("keeps an explicit launcher_cmd", function()
