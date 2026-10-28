@@ -241,6 +241,12 @@ function W.toggle_aux()
   awesome.emit_signal("manga::aux_toggled")
 end
 
+-- vimado AI pill, before the clock; an empty slot unless config.ai is set
+local function ai_pill_slot(undo)
+  if not config.ai then return wibox.layout.fixed.horizontal() end
+  return require("vimado.ai.wibar_pill").slot(undo)
+end
+
 function W.setup(s, opts)
   opts = opts or {}
   if W.show_all == nil then W.show_all = not config.aux_bar end
@@ -258,7 +264,7 @@ function W.setup(s, opts)
       aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
-    { wibox.widget.systray(), clockw(undo), layout = wibox.layout.fixed.horizontal },
+    { wibox.widget.systray(), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
   return s.mywibar
 end

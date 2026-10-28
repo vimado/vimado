@@ -84,6 +84,7 @@ M.setup = function(user_cfg)
   end
   ollama.list_models(cfg, _11_, _12_)
   M._chat = chat
+  awesome.emit_signal("vimado::ai_ready", chat)
   return chat
 end
 local function reject(chat, hist, hist_path, msg)

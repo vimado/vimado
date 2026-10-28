@@ -210,6 +210,7 @@ M.create = function(cfg)
   end
   instance.set_thinking = function(self, enabled)
     self._loading = enabled
+    awesome.emit_signal("vimado::ai_thinking", enabled)
     if enabled then
       render_hint("thinking")
       status_dot._color = (C.ai.fg or "#B488E8")
@@ -222,11 +223,15 @@ M.create = function(cfg)
         think_timer = nil
       else
       end
-      local function _12_()
-        dot_frame = ((dot_frame % 3) + 1)
-        return thinking_dots_label:set_text(dot_frames[dot_frame])
+      if (C.ai.animate ~= false) then
+        local function _12_()
+          dot_frame = ((dot_frame % 3) + 1)
+          return thinking_dots_label:set_text(dot_frames[dot_frame])
+        end
+        think_timer = gears.timer({timeout = 0.4, autostart = true, callback = _12_, call_now = false})
+      else
+        thinking_dots_label:set_text("...")
       end
-      think_timer = gears.timer({timeout = 0.4, autostart = true, callback = _12_, call_now = false})
     else
       if think_timer then
         think_timer:stop()
@@ -317,7 +322,7 @@ M.create = function(cfg)
   instance._start_prompt = function(self)
     if self._confirming then
       local submitted = {false}
-      local function _18_(input)
+      local function _19_(input)
         submitted[1] = true
         local cbs = self._confirm_cb
         self._confirming = false
@@ -335,7 +340,7 @@ M.create = function(cfg)
         end
         return self:_start_prompt()
       end
-      local function _22_()
+      local function _23_()
         if not submitted[1] then
           local cbs = self._confirm_cb
           self._confirming = false
@@ -349,15 +354,15 @@ M.create = function(cfg)
           return nil
         end
       end
-      return awful.prompt.run({prompt = "[y/n] ", textbox = self._prompt_box, history_path = nil, exe_callback = _18_, done_callback = _22_})
+      return awful.prompt.run({prompt = "[y/n] ", textbox = self._prompt_box, history_path = nil, exe_callback = _19_, done_callback = _23_})
     else
       local submitted = {false}
       local max_scroll
-      local function _25_()
+      local function _26_()
         return math.max(0, (#instance._messages - VISIBLE_LINES))
       end
-      max_scroll = _25_
-      local function _26_(input)
+      max_scroll = _26_
+      local function _27_(input)
         submitted[1] = true
         if ((input == nil) or input:match("^%s*$")) then
           return self:_start_prompt()
@@ -369,14 +374,14 @@ M.create = function(cfg)
           return self:_start_prompt()
         end
       end
-      local function _28_()
+      local function _29_()
         if not submitted[1] then
           return self:hide()
         else
           return nil
         end
       end
-      local function _30_(_mod, key, _event)
+      local function _31_(_mod, key, _event)
         if (key == "Escape") then
           return self:hide()
         elseif (key == "Prior") then
@@ -389,17 +394,17 @@ M.create = function(cfg)
           return nil
         end
       end
-      return awful.prompt.run({prompt = default_prompt(self), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _26_, done_callback = _28_, keypressed_callback = _30_})
+      return awful.prompt.run({prompt = default_prompt(self), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _27_, done_callback = _29_, keypressed_callback = _31_})
     end
   end
-  local function _33_(_input)
+  local function _34_(_input)
     return nil
   end
-  instance._on_input_cb = _33_
-  local function _34_()
+  instance._on_input_cb = _34_
+  local function _35_()
     return nil
   end
-  instance._on_clear_cb = _34_
+  instance._on_clear_cb = _35_
   return instance
 end
 M._colors = colors

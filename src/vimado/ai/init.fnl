@@ -77,6 +77,7 @@
                        (naughty.notify {:title "vimado AI" :text err :timeout 5})))
 
           (set M._chat chat)
+          (awesome.emit_signal "vimado::ai_ready" chat)
           chat))))
 
 ;; Record a reply the LLM got wrong so it sees the mistake next turn

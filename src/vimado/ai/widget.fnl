@@ -255,6 +255,7 @@
 
   (fn instance.set_thinking [self enabled]
     (set self._loading enabled)
+    (awesome.emit_signal "vimado::ai_thinking" enabled)
     (if enabled
         (do
           (render-hint "thinking")
@@ -264,15 +265,18 @@
           (set dot-frame 1)
           (: thinking-dots-label :set_text ".  ")
           (when think-timer (think-timer:stop) (set think-timer nil))
-          (set think-timer
-            (gears.timer
-              {:timeout   0.4
-               :call_now  false
-               :autostart true
-               :callback  (fn []
-                            (set dot-frame (+ (% dot-frame 3) 1))
-                            (: thinking-dots-label :set_text
-                              (. dot-frames dot-frame)))})))
+          ;; manga holds the dots still ("thinking..." says it); nahui bounces them
+          (if (not= (. C :ai :animate) false)
+              (set think-timer
+                (gears.timer
+                  {:timeout   0.4
+                   :call_now  false
+                   :autostart true
+                   :callback  (fn []
+                                (set dot-frame (+ (% dot-frame 3) 1))
+                                (: thinking-dots-label :set_text
+                                  (. dot-frames dot-frame)))}))
+              (: thinking-dots-label :set_text "...")))
         (do
           (when think-timer (think-timer:stop))
           (set think-timer nil)
