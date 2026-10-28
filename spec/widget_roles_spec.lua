@@ -8,6 +8,7 @@ local FILES = {
   "vimado/power.lua",
   "vimado/deskmenu.lua",
   "vimado/decor.lua",
+  "vimado/ui.lua",
 }
 local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }
 
