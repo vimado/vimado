@@ -12,6 +12,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
+- `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`,
@@ -20,11 +21,11 @@ fllowm is merged in (vimado AI, Fennel).
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
-- `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/manga.rasi`, `fonts/`, `bin/`, `install.sh`.
+- `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/vimado.rasi`, `fonts/`, `bin/`, `install.sh`.
 
 ## Naming
 - Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**
-  are skin names: `rofi/manga*.rasi`, palette themes and skin copy keep them.
+  are skin names: palette themes and skin copy keep them.
 - Language: Lua is primary; Fennel only in `src/vimado/ai/` (ADR 0001, branch `docs/adr`).
 
 ## Conventions
