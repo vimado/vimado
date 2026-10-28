@@ -45,10 +45,18 @@
     (string.format "<span foreground='%s'>\u{2726}</span>" (or ai.fg "#B488E8")))
 
   (local label (wibox.widget.textbox))
+  (var hovered false)
+  (var label-text "vimado AI")
+  ;; the word is wibar_fg on the bar: ai ink on the pale manga bar is 1.8-3.2:1
+  ;; (spec/theme_ai_spec.lua). The sparkle and dot carry the ai ink.
   (fn label-markup [text]
-    (string.format "<span font_desc='monospace 11' foreground='%s'>%s</span>"
-      (or ai.fg "#B488E8") text))
-  (fn set-label [text] (: label :set_markup (label-markup text)))
+    (string.format "<span font_desc='monospace 11' foreground='%s'%s>%s</span>"
+      (or ai.wibar_fg "#F2EEE6")
+      (if hovered (.. " underline='single' underline_color='" (or ai.fg "#B488E8") "'") "")
+      text))
+  (fn set-label [text]
+    (set label-text text)
+    (: label :set_markup (label-markup text)))
   (set-label "vimado AI")
   ;; reserve the wider label's width so the right-hand wibar block does not
   ;; jitter when manga swaps in the words
@@ -68,10 +76,12 @@
   (local pill (wibox.container.background
                 (wibox.container.margin inner 10 10 0 0)))
 
+  ;; hover is an ai-ink underline: ai_surface/ai_soft are dark on the pale
+  ;; manga bar and would hide the wibar_fg label
   (pill:connect_signal "mouse::enter"
-    (fn [] (set pill.bg (or ai.surface "#22262B"))))
+    (fn [] (set hovered true) (set-label label-text)))
   (pill:connect_signal "mouse::leave"
-    (fn [] (set pill.bg nil)))
+    (fn [] (set hovered false) (set-label label-text)))
 
   (pill:connect_signal "button::press"
     (fn [_ _ _ btn]
