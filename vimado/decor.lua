@@ -64,8 +64,8 @@ local function build(s)
     w.input_passthrough = true
     w:setup{
       {
-        markup = "<span font='"..palette.fonts.hand.."' foreground='"..palette.ink_3.."'>chapter 14</span>\n"..
-                 "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_4.."'>p. 047 → 048</span>",
+        markup = "<span font='"..palette.fonts.hand.."' foreground='"..palette.role.fg_3.."'>chapter 14</span>\n"..
+                 "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_4.."'>p. 047 → 048</span>",
         align = "right", widget = wibox.widget.textbox },
       widget = wibox.container.background }
     d.wiboxes[#d.wiboxes + 1] = w
@@ -75,14 +75,14 @@ local function build(s)
   local bubble = wibox{ screen = s, width = 320, height = 96,
     x = s.geometry.x + math.floor(s.geometry.width / 2) - 160,
     y = s.geometry.y + math.floor(s.geometry.height / 2) - 48,
-    bg = palette.paper, border_width = 2, border_color = palette.ink,
+    bg = palette.role.bg, border_width = 2, border_color = palette.role.border_default,
     visible = false, ontop = false, type = "desktop" }
   bubble.input_passthrough = true
   -- two textboxes, not one with "\n": pango drops the small second line
   -- when it shares a layout with the tall Yusei line
   local title = wibox.widget{ align = "center", widget = wibox.widget.textbox }
   local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
-    markup = "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.ink_3.."'>nothing running here · mod+r to launch</span>" }
+    markup = "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_3.."'>nothing running here · mod+r to launch</span>" }
   local function paint_bubble(state)
     title.markup = "<span font='"..palette.fonts.title.."'>SHIIN.</span>  "..
       "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
