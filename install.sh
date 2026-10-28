@@ -88,15 +88,46 @@ else
   echo "kept existing $USERCONF"
 fi
 
-# 4. fonts — all bundled as TTF; no network fetch required
+# 4. fonts — everything the design names is bundled as TTF (docs/ASSETS.md); no network fetch.
+# A missing source file warns and moves on: fonts must not abort the rc.lua install.
 if [ "$NOFONTS" -eq 0 ]; then
   mkdir -p "$FONTDIR"
-  cp "$SRC/fonts/IosevkaCharon-Bold.ttf" "$FONTDIR/"
-  cp "$SRC/fonts/darumadrop-one-v14-latin-regular.ttf" "$FONTDIR/DarumadropOne-Regular.ttf"
-  cp "$SRC/fonts/yusei-magic-v16-japanese_latin-regular.ttf" "$FONTDIR/YuseiMagic-Regular.ttf"
-  cp "$SRC/fonts/PermanentMarker-Regular.ttf" "$SRC/fonts/CaveatBrush-Regular.ttf" "$FONTDIR/"
+  nfonts=0
+  # <source in fonts/>[:<installed name>]
+  for spec in \
+    IosevkaCharon-Bold.ttf \
+    darumadrop-one-v14-latin-regular.ttf:DarumadropOne-Regular.ttf \
+    yusei-magic-v16-japanese_latin-regular.ttf:YuseiMagic-Regular.ttf \
+    PermanentMarker-Regular.ttf CaveatBrush-Regular.ttf \
+    InterTight-Regular.ttf InterTight-Medium.ttf InterTight-SemiBold.ttf InterTight-Bold.ttf \
+    Inter-Regular.ttf JetBrainsMono-Regular.ttf; do
+    from="${spec%%:*}"; to="${spec##*:}"
+    if cp "$SRC/fonts/$from" "$FONTDIR/$to"; then
+      nfonts=$((nfonts + 1))
+    else
+      echo "install.sh: could not install fonts/$from (see docs/ASSETS.md)" >&2
+    fi
+  done
   fc-cache -f "$FONTDIR" >/dev/null 2>&1 || true
-  echo "fonts installed to $FONTDIR (Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush)"
+  echo "$nfonts fonts installed to $FONTDIR (families and licences: docs/ASSETS.md)"
+fi
+
+# optional programs: print the package hint, never fail
+hint_missing() { # <command> <what> <arch pkg> <ubuntu pkg>
+  command -v "$1" >/dev/null 2>&1 && return 0
+  printf '  %-11s %s (pacman -S %s | apt install %s)\n' "$1" "$2" "$3" "$4"
+}
+MISSING="$(
+  hint_missing rofi "launcher; native menu without it" rofi rofi
+  hint_missing kitty "terminal" kitty kitty
+  hint_missing pamixer "volume widget; amixer without it" pamixer pamixer
+  hint_missing playerctl "now-playing" playerctl playerctl
+  hint_missing mpc "now-playing" mpc mpc
+  hint_missing picom "compositing" picom picom
+  hint_missing nvidia-smi "gpu widget" nvidia-utils "nvidia-utils-<driver version>"
+)"
+if [[ -n "$MISSING" ]]; then
+  printf 'not found (optional, the rice degrades gracefully; docs/ASSETS.md):\n%s\n' "$MISSING"
 fi
 
 # 5. kitty — theme files for `kitten themes`, vimado.conf seeded once (the WM
@@ -131,12 +162,4 @@ cat <<'EOF'
 
 vimado installed. Log out and pick "awesome", or reload with mod+ctrl+r.
 Customize in ~/.config/vimado/config.lua (see docs/CUSTOMIZING.md).
-
-Optional dependencies (the rice degrades gracefully without them):
-  rofi          launcher        (falls back to a native menu)
-  kitty         terminal        (set terminal in your config.lua)
-  pamixer       volume widget   (falls back to amixer)
-  nvidia-smi    gpu widget      (shows -- without it)
-  mpc/playerctl now-playing     (shows -- without it)
-  picom         compositing     (optional eye-candy)
 EOF
