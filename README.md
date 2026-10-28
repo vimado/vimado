@@ -120,6 +120,8 @@ return { theme = "manga-yoru", terminal = "foot", app_tags = { gimp = 3 } }
 ```
 Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 
+`keyhint = true` shows a bottom-centre strip of five key hints (read from the keymap) while no client has focus.
+
 ## vimado AI
 
 Off by default. With [Ollama](https://ollama.ai) running locally and a model pulled

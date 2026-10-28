@@ -31,6 +31,7 @@ return {
     full  = "wallpapers/city.svg",
   },
   aux_bar           = true,   -- left side wibar at startup; mod+b toggles
+  keyhint           = false,  -- bottom-centre key hint strip while no client has focus
   -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
   -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md
   ai                = false,

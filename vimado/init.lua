@@ -146,6 +146,7 @@ function M.setup(opts)
     wibar.setup(s, { on_launcher = function() launcher.open() end })
     sidebar.setup(s)
     decor.setup(s)
+    if config.keyhint then require("vimado.keyhint").setup(s) end
 
     s:connect_signal("tag::history::update", function() apply_tag_ink(s) end)
     -- the wallpaper surface is rendered at the screen size; repaint on resize

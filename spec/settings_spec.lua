@@ -295,3 +295,17 @@ describe("settings ai keybinding", function()
     assert.are.same({ "Mod4", "F1" }, ai.keybinding)
   end)
 end)
+
+describe("settings keyhint", function()
+  local root = "/tmp/vimado-root"
+
+  it("is off by default", function()
+    assert.is_false(defaults.keyhint)
+    assert.is_false(settings.resolve(nil, { root = root }).keyhint)
+  end)
+
+  it("takes a boolean and nothing else", function()
+    assert.is_true(settings.resolve({ keyhint = true }, { root = root }).keyhint)
+    assert.matches("'keyhint' must be a boolean", settings.validate({ keyhint = "yes" }, defaults))
+  end)
+end)
