@@ -36,6 +36,7 @@ function M.setup(opts)
   local sidebar   = require("vimado.sidebar")
   local decor     = require("vimado.decor")
   local launcher  = require("vimado.launcher")
+  local layoutswitcher = require("vimado.layoutswitcher")
   local deskmenu  = require("vimado.deskmenu")
   local cmdpalette = require("vimado.cmdpalette")
   local states    = require("vimado.states")
@@ -157,9 +158,9 @@ function M.setup(opts)
       { description = "command palette", group = "launcher" }),
     awful.key({ modkey }, "Return", function() awful.spawn(terminal) end,
       { description = "terminal", group = "launcher" }),
-    awful.key({ modkey }, "space", function() awful.layout.inc(1) end,
+    awful.key({ modkey }, "space", function() layoutswitcher.cycle(1) end,
       { description = "next layout", group = "layout" }),
-    awful.key({ modkey, "Shift" }, "space", function() awful.layout.inc(-1) end,
+    awful.key({ modkey, "Shift" }, "space", function() layoutswitcher.cycle(-1) end,
       { description = "prev layout", group = "layout" }),
     awful.key({ modkey }, "j", function() awful.client.focus.byidx(1) end,
       { description = "focus next", group = "client" }),

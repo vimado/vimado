@@ -29,7 +29,8 @@ Restart awesome (mod+ctrl+r) after changes.
 - `layout` — an awesomewm name: `tile, tileleft, tilebottom, fair, fairh, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is `spiral.dwindle`).
   Unset: `tile`, or `tilebottom` on a portrait screen (read when the tags are created).
-  `mod+space` cycles them in that order. The bar's layout cell shows manga's labels:
+  `mod+space` cycles them in that order (plus `fullscreen` and `floating`, which tags can't start on)
+  and shows a switcher popup while `mod` is held. The bar's layout cell shows manga's labels:
   `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`.
 - The old mockup names are rejected with the new one: `master` → `tile`, `bsp` → `fairh`,
   `cols-2` → `fair`, `mono` → `max`.

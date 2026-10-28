@@ -12,9 +12,10 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
+- `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
-  `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`,
+  `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,
   `vimado/notifications.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`, `vimado/cmdpalette.lua`,
   `vimado/power.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:

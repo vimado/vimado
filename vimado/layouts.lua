@@ -26,6 +26,8 @@ M.by_name = {
 M.list = {
   M.by_name.tile, M.by_name.tileleft, M.by_name.tilebottom, M.by_name.fair,
   M.by_name.fairh, M.by_name.spiral, M.by_name.dwindle, M.by_name.max,
+  -- not config names (tags can't start on them): the switcher spec lists them
+  suit.max.fullscreen, suit.floating,
 }
 
 function M.resolve(name) return M.by_name[name] or awful.layout.suit.tile end

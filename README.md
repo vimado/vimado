@@ -149,7 +149,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+r` | launcher |
 | `mod+p` | command palette |
 | `mod+enter` | terminal |
-| `mod+space` / `mod+shift+space` | next / prev layout |
+| `mod+space` / `mod+shift+space` | next / prev layout; a switcher popup stays up while `mod` is held (`esc` closes it) |
 | `mod+1..9` | view tag |
 | `mod+ctrl+1..9`, shift+click tag | view tag alongside |
 | `mod+b` | toggle aux side bar |
