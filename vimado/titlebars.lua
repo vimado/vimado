@@ -39,7 +39,7 @@ local function ctl(symbol, danger, action)
   local function paint(h)
     hot = h
     local accent = ink.current().color
-    local fg = danger and (h and palette.paper or accent) or (h and palette.ink or palette.paper)
+    local fg = danger and (h and palette.paper or accent) or (h and palette.ink or palette.role.ctl_fg)
     bgw.bg = h and (danger and accent or palette.paper) or nil
     tb.markup = span(fg, symbol)
   end
@@ -146,8 +146,8 @@ function TB.setup()
     c:connect_signal("unmanage", function() ink.unsubscribe(sub); arranged[c] = nil end)
 
     -- bg_focus/bg_normal: .mt-window.blur .window-title fades to ink_3
-    awful.titlebar(c, { size = 26, bg_focus = palette.ink, bg_normal = palette.ink_3,
-      fg_focus = palette.paper, fg_normal = palette.paper }):setup{
+    awful.titlebar(c, { size = 26, bg_focus = palette.role.titlebar_bg_focus, bg_normal = palette.role.titlebar_bg,
+      fg_focus = palette.role.titlebar_fg_focus, fg_normal = palette.role.titlebar_fg }):setup{
       {
         { icon, name, spacing = 10, layout = wibox.layout.fixed.horizontal },
         left = 12, right = 10, buttons = drag, widget = wibox.container.margin,
