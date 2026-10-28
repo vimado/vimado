@@ -81,6 +81,25 @@ the tags are created, not on rotate).
 
 Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr, demo terminals, PNG8 output).
 
+### Density
+
+`density = "normal" | "touch" | "tv"` in your `config.lua` (restart awesome to apply, like `theme`)
+resizes the chrome: `vimado/density.lua` merges one table over `palette.metrics` at setup, so the
+bars, titlebars, gaps, wallpaper and borders all follow.
+
+| | normal | touch | tv |
+|---|---|---|---|
+| bar height | 28 | 40 | 64 |
+| bar pad | 14 | 14 | 22 |
+| tag hit min | 22 | 44 | 56 |
+| task max | 200 | 280 | 360 |
+| chrome font | 11px | 14px | 18px |
+| gap / edge | 8 / 10 | 12 / 12 | 20 / 24 |
+| client border | 2 | 3 | 4 |
+
+The aux bar (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
+fonts scale (`mono*`); the wordmark and wallpaper type do not.
+
 ## Install
 
 ```bash

@@ -18,7 +18,10 @@ function M.cell(label, horizontal)
   local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, align = "center",
     widget = wibox.widget.textbox }
   -- line-height 1 (8px label, 10px value) instead of Pango's taller lines
-  if not horizontal then lbl.forced_height, val.forced_height = 9, 11 end
+  if not horizontal then
+    local k = palette.metrics.chrome_scale
+    lbl.forced_height, val.forced_height = math.floor(9 * k + 0.5), math.floor(11 * k + 0.5)
+  end
   local inner = horizontal
     and { lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
     or  { lbl, val, spacing = 1, layout = wibox.layout.fixed.vertical }

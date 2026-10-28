@@ -1,5 +1,6 @@
 -- vimado/palette.lua — vimado design tokens: themes, fonts, metrics
 -- Pure data. No AwesomeWM requires; loadable under plain lua/busted.
+local density = require("vimado.density")
 local P = {}
 
 -- the 3-bit ANSI palette, manga-tuned (SGR 30-37). Values come from the
@@ -70,17 +71,20 @@ P.fonts = {
   hand    = "Caveat Brush 13",         -- margin notes
 }
 
-P.metrics = {
-  border_width   = 2,
-  -- awesome 4.3 leaves 2*useless_gap both between clients and at the screen
-  -- edge (measured in Xephyr, every layout); s.padding tops the edge up to
-  -- gap_outer.
-  gap            = 8,      -- visible gap between clients (spec)
-  gap_outer      = 10,     -- visible gap at the screen edge (manga; nahui 8)
-  useless_gap    = 4,      -- gap / 2
-  wibar_height   = 28,
-  sidebar_width  = 32,     -- aux side wibar (left column)
-  aux_height     = 28,     -- aux bar as a bottom row on portrait screens
-}
+-- chrome (UI) font sizes follow the density: re-derive the mono_* families from
+-- their normal size, so repeated calls don't compound. Fonts are Pango strings.
+local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs" }
+local base_fonts = {}
+for _, k in ipairs(CHROME) do base_fonts[k] = P.fonts[k] end
+function P.scale_fonts(factor)
+  for _, k in ipairs(CHROME) do P.fonts[k] = density.scale_font(base_fonts[k], factor) end
+end
+
+-- normal density to start with; vimado.setup merges the chosen density over it
+-- in place (vimado/density.lua), so readers need no density-specific path.
+-- Gaps: awesome 4.3 leaves 2*useless_gap both between clients and at the
+-- screen edge (measured in Xephyr, every layout); s.padding tops the edge up
+-- to gap_outer.
+P.metrics = density.apply({}, "normal")
 
 return P

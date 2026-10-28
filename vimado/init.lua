@@ -11,6 +11,7 @@ require("awful.hotkeys_popup.keys")
 local config    = require("vimado.config")
 local settings  = require("vimado.settings")
 local palette   = require("vimado.palette")
+local density   = require("vimado.density")
 
 local M = {}
 local done = false
@@ -26,6 +27,10 @@ function M.setup(opts)
 
   -- before any module reads colors: theme.lua, ink state, bars, wallpaper
   palette.apply(config.theme)
+  -- density merges into palette.metrics in place, before theme.lua and the
+  -- bars read it (restart to apply)
+  density.apply(palette.metrics, config.density)
+  palette.scale_fonts(palette.metrics.chrome_scale)
   local ink       = require("vimado.ink")
   local aux       = require("vimado.aux")
   local glyphs    = require("vimado.glyphs")
