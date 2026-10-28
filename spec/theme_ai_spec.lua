@@ -1,9 +1,8 @@
 -- theme.lua builds theme.ai from the palette's ai role tokens
-local function load_theme(id, skin)
+local function load_theme(id)
   for _, m in ipairs({ "vimado.palette", "vimado.config" }) do package.loaded[m] = nil end
   local p = require("vimado.palette")
   p.apply(id)
-  if skin then p.theme = skin end  -- nahui has no theme id in the palette yet
   return dofile("theme.lua"), p
 end
 
@@ -25,7 +24,7 @@ describe("theme.ai", function()
   end)
 
   it("animates the thinking pulse under nahui", function()
-    assert.is_true(load_theme("manga-kami", "nahui-yoru").ai.animate)
+    assert.is_true(load_theme("nahui-midnight").ai.animate)
   end)
 end)
 
