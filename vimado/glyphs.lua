@@ -13,6 +13,8 @@ local G = {
     spiral     = "◉",
     dwindle    = "◰",
     max        = "□",   -- mono
+    fullscreen = "▣",
+    floating   = "❏",
   },
 
   -- the bar's layout cell: manga's skin copy, else the awesome name
