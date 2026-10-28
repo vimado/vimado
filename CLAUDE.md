@@ -15,10 +15,11 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
+- `vimado/states.lua` — client border / tag urgent colours from state (focus, urgent, marked). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,
   `vimado/notifications.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`, `vimado/cmdpalette.lua`,
-  `vimado/power.lua`, `vimado/ui.lua` — AwesomeWM runtime.
+  `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
@@ -52,7 +53,7 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 - `wibox.container.place` with `fill_*` claims the whole area in fit(); use an `align` layout for edge bars.
 - `rotate` and `align` lay children out full-size: wrap in `place` to keep a `forced_height` (e.g. one-line ellipsize).
 - `rotate` direction `"east"` reads bottom-to-top (mockup `vertical-rl` + 180°).
-- Template id `background_role` gets repainted with `bg_focus` by awful.widget.common; use a private id.
+- Template ids `background_role` (bg_focus) and `text_role` (raw name, after the callbacks) are overwritten by awful.widget.common; use private ids.
 - `s.selected_tag` is the lowest selected index; use `aux.primary_tag(s)` for the "active" tag.
 - `fair` = "fairv" (side-by-side columns), `fair.horizontal` = "fairh" (rows).
 - RandR can replace the screen object: undo global signals / `ink.subscribe` / timers on `s` "removed".
