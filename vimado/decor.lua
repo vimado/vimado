@@ -92,9 +92,11 @@ local function build(s)
   d.undo[#d.undo + 1] = function() ink.unsubscribe(paint_bubble) end
   bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
     margins = 14, widget = wibox.container.margin }
-  -- size to the rendered text: the jp line's height depends on font metrics + DPI
-  local _, th1 = title:get_preferred_size(s)
-  local _, th2 = hint:get_preferred_size(s)
+  -- size to the rendered text: font metrics, DPI and density change both extents
+  local tw1, th1 = title:get_preferred_size(s)
+  local tw2, th2 = hint:get_preferred_size(s)
+  bubble.width = math.ceil(math.max(tw1, tw2)) + 28
+  bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
   bubble.height = th1 + th2 + 28
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
