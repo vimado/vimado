@@ -45,10 +45,20 @@
     (string.format "<span foreground='%s'>\u{2726}</span>" (or ai.fg "#B488E8")))
 
   (local label (wibox.widget.textbox))
-  (fn set-label [text]
-    (: label :set_markup
-      (string.format "<span foreground='%s'>%s</span>" (or ai.fg "#B488E8") text)))
+  (fn label-markup [text]
+    (string.format "<span font_desc='monospace 11' foreground='%s'>%s</span>"
+      (or ai.fg "#B488E8") text))
+  (fn set-label [text] (: label :set_markup (label-markup text)))
   (set-label "vimado AI")
+  ;; reserve the wider label's width so the right-hand wibar block does not
+  ;; jitter when manga swaps in the words
+  (let [probe (wibox.widget.textbox)]
+    (var widest 0)
+    (each [_ text (ipairs ["vimado AI" "vimado AI thinking"])]
+      (: probe :set_markup (label-markup text))
+      (let [(w _) (: probe :get_preferred_size 1)]
+        (set widest (math.max widest w))))
+    (set label.forced_width widest))
 
   (local inner (wibox.layout.fixed.horizontal))
   (: inner :add (wibox.container.margin dot 0 4 0 0))
@@ -95,6 +105,11 @@
     (awesome.disconnect_signal "vimado::ai_thinking" on-thinking)
     (stop-pulse))
 
+  ;; a pill mounted mid-request (new screen, wibar rebuilt after RandR)
+  ;; starts in the chat's current state, not "ready"
+  (when (and widget-instance widget-instance._loading)
+    (: pill :set_thinking true))
+
   pill)
 
 ;; An empty slot for the wibar's right group. Fills with a pill once the chat
@@ -108,7 +123,8 @@
       (let [beautiful (require :beautiful)
             pill (M.create chat beautiful.ai)]
         (table.insert pills pill)
-        (: slot :add pill))))
+        (: slot :add pill)
+        (awesome.disconnect_signal "vimado::ai_ready" mount))))
   (let [loaded (. package.loaded :vimado.ai)]
     (if (and loaded loaded._chat)
         (mount loaded._chat)

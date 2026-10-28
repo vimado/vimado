@@ -119,6 +119,7 @@ wibox = {
     textbox   = function() return {
       set_markup = function() end,
       set_text   = function() end,
+      get_preferred_size = function() return 0, 0 end,
       wrap       = nil,
     } end,
     separator = function() return {} end,
