@@ -48,8 +48,9 @@ local function paint(w, item)
   local pict = w:get_children_by_id("pict_role")[1]
   pict.shapes, pict.color = pictograms.shapes[item.layout.name] or {}, fg
   pict:emit_signal("widget::redraw_needed")
-  -- the awesome name as the spec has it: fairv reads `fair`
-  w:get_children_by_id("text_role")[1].markup = ("<span color='%s'>%s</span>")
+  -- the awesome name as the spec has it: fairv reads `fair`; the id is private
+  -- because awful.widget.common overwrites text_role with the raw name
+  w:get_children_by_id("label_role")[1].markup = ("<span color='%s'>%s</span>")
     :format(fg, pictograms.label(item.layout.name))
 end
 
@@ -59,7 +60,7 @@ local function option_template()
       {
         { { id = "pict_role", widget = pictogram }, halign = "center",
           widget = wibox.container.place },
-        { id = "text_role", align = "center", font = palette.fonts.mono_sm,
+        { id = "label_role", align = "center", font = palette.fonts.mono_sm,
           widget = wibox.widget.textbox },
         spacing = 6, layout = wibox.layout.fixed.vertical,
       },
