@@ -148,6 +148,11 @@ key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
 DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
 key Escape; sleep 1
+# layout switcher: hold super, one step on, shot, step back (layout restored), release
+DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
+key space; sleep 1; shot layout-switcher
+key shift+space; sleep 0.5
+DISPLAY="$NDISP" xdotool keyup super; sleep 1
 
 start 900x1440
 apps
@@ -189,8 +194,8 @@ fi
 mkdir -p "$OUT/screens"
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette empty-tag desk-menu power portrait wall-panel wall-full \
+for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher portrait wall-panel wall-full \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,portrait,wall-panel,wall-full,notify-manga-kami,notify-manga-yoru,theme-manga-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,portrait,wall-panel,wall-full,notify-manga-kami,notify-manga-yoru,theme-manga-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
