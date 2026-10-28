@@ -78,7 +78,7 @@ esac
 EOF
 chmod +x "$TMP/bin/mpc"
 
-# rc.lua plus demo toasts (the design's dunst toast, and a critical one),
+# rc.lua plus demo toasts (normal, critical, low and vimado AI),
 # fired after the startup notification is gone; timeout 0 keeps them up
 cat > "$TMP/cfg/notify-rc.lua" <<'EOF'
 dofile("rc.lua")
@@ -88,6 +88,10 @@ gears.timer.start_new(5, function()
     text = "val_auc <b>0.861</b> · +0.007 since last save." }
   naughty.notify{ preset = naughty.config.presets.critical, appname = "power", timeout = 0,
     title = "Battery low", text = "5% left · plug in soon." }
+  naughty.notify{ preset = naughty.config.presets.low, appname = "mpd", timeout = 0,
+    title = "now playing", text = "side a · track 3" }
+  naughty.notify{ appname = "vimado AI", timeout = 0, title = "done",
+    text = "moved 3 windows to tag 2.", actions = { open = function() end } }
   return false
 end)
 EOF

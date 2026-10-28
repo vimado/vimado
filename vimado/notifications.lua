@@ -1,6 +1,8 @@
 -- vimado/notifications.lua — manga-styled naughty notifications (AwesomeWM 4.3).
 -- Reproduces the design's dunst toast (styles.css .awm-toast): ink header bar
--- with an accent dot, paper body, accent ✦ before the title, 2px hard shadow.
+-- with an accent dot, a mono meta line, paper body, accent ✦ before the title,
+-- 4px hard shadow (the skin's float shadow). Critical keeps the paper body with
+-- an accent border; notifications from vimado AI paint in the `ai` tokens.
 local naughty = require("naughty")
 local beautiful = require("beautiful")
 local wibox = require("wibox")
@@ -14,7 +16,8 @@ local N = {}
 
 local WIDTH  = 320  -- .awm-toast width
 local BORDER = 2    -- drawn by the frame widget, not the wibox border
-local SHADOW = 2    -- --shadow-paper: 2px 2px 0 ink
+local SHADOW = 4    -- manga float shadow: 4px 4px 0 ink
+local AI_APP = "vimado AI"
 local EXTRA  = 2 * BORDER + SHADOW
 
 local function header(n, app, accent)
@@ -37,6 +40,19 @@ local function header(n, app, accent)
   }, title:get_height_for_width(WIDTH, n.screen) + 8
 end
 
+-- time · source; 4.3 naughty doesn't link a toast to its client, so no tag [n]
+local function meta(n, app, bg, ai)
+  local tile = ai and string.format('<span foreground="%s" background="%s"> ✦ </span> ', ai.fg, ai.soft) or ""
+  local tb = wibox.widget{
+    markup = tile .. ui.esc(string.format("%s · %s", os.date("%H:%M"), app:lower())),
+    font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
+  }
+  return wibox.widget{
+    { tb, left = 10, right = 10, top = 4, bottom = 2, widget = wibox.container.margin },
+    bg = bg, fg = palette.ink_3, widget = wibox.container.background,
+  }, tb:get_height_for_width(WIDTH, n.screen) + 6
+end
+
 -- 4.3 naughty has no widget template (request::display is 4.4+), so restyle
 -- each box after notify() built it, then rerun its sizing.
 local function restyle(n, args)
@@ -44,19 +60,36 @@ local function restyle(n, args)
   -- the box's bg getter hands back a cairo pattern; resolve the preset's color
   local preset = args.preset or naughty.config.presets.normal
   local bg = args.bg or preset.bg or beautiful.notification_bg
-  -- the design has no critical toast: on the red body the tag accent would be
-  -- illegible, so the ✦ takes the body's text color there
+  local app = args.appname or "awesome"
+  local ai = app == AI_APP and beautiful.ai or nil
   local critical = preset == naughty.config.presets.critical
-  local star = critical and (args.fg or preset.fg or palette.paper) or accent
-  local head, head_h = header(n, args.appname or "awesome", accent)
+  -- the dot, ✦ and (critical) border take the tag accent; vimado AI takes `ai`
+  local mark = ai and ai.fg or accent
+  local edge = ai and ai.border or (critical and accent or palette.ink)
+  local star = mark
+  local head, head_h = header(n, app, mark)
+  local mline, meta_h = meta(n, app, bg, ai)
+
+  -- the ai primary action: the first action's ☛ link paints in `ai`. Read the
+  -- layout before the box widget is replaced below.
+  if ai and n.box.widget.children then
+    local acts = n.box.widget.children[2]
+    local first = acts and acts.children and acts.children[1]
+    local atb = first and first.widget
+    if atb and atb.get_text then
+      atb:set_markup(string.format('<span foreground="%s">%s</span>', ai.fg,
+        ui.esc(atb:get_text())))
+    end
+  end
 
   local frame = wibox.widget{
     {
       head,
+      mline,
       { n.box.widget, bg = bg, widget = wibox.container.background },
       layout = wibox.layout.fixed.vertical,
     },
-    margins = BORDER, color = palette.ink, widget = wibox.container.margin,
+    margins = BORDER, color = edge, widget = wibox.container.margin,
   }
   n.box.border_width = 0
   n.box.bg = "#00000000"  -- the shadow's corners show the desk (pseudo-transparency)
@@ -79,7 +112,7 @@ local function restyle(n, args)
   local si = n.size_info
   si.width = (si.width or WIDTH) + EXTRA
   si.border_width = 0
-  si.actions_total_height = si.actions_total_height + head_h + EXTRA
+  si.actions_total_height = si.actions_total_height + head_h + meta_h + EXTRA
   -- replace_text is the only public path to naughty's local update_size()
   naughty.replace_text(n, args.title, args.text or "")
 end
@@ -104,8 +137,9 @@ function N.setup()
   naughty.config.presets.normal.fg           = palette.ink
   naughty.config.presets.normal.border_color = palette.ink
 
-  naughty.config.presets.critical.bg           = palette.ansi.red
-  naughty.config.presets.critical.fg           = palette.paper
+  -- paper body; restyle draws the accent border
+  naughty.config.presets.critical.bg           = palette.paper
+  naughty.config.presets.critical.fg           = palette.ink
   naughty.config.presets.critical.border_color = palette.ink
 
   naughty.config.presets.low.bg           = palette.paper_2
