@@ -101,7 +101,7 @@ local function halftone(cr, x, y, w, h, alpha)
   cr:save()
   cr:rectangle(x, y, w, h); cr:clip()
   cr:push_group()
-  cr:set_source_rgb(rgb(palette.ink))
+  cr:set_source_rgb(rgb(palette.role.fg_1))
   for yy = y + 2.5, y + h, 5 do for xx = x + 2.5, x + w, 5 do
     cr:new_sub_path(); cr:arc(xx, yy, 0.95, 0, 2 * math.pi)
   end end
@@ -156,16 +156,16 @@ local function draw_panel(cr, img, kx, ky, kw, kh, caption)
   cr:rotate(math.rad(-1.2))
   cr:translate(-kw / 2, -kh / 2)
 
-  cr:set_source_rgb(rgb(palette.paper_2))
+  cr:set_source_rgb(rgb(palette.role.surface_1))
   cr:rectangle(0, 0, kw, kh); cr:fill()
   cr:set_source_surface(img, 0, 0)
   cr:rectangle(0, 0, kw, kh); cr:fill()
   halftone(cr, 0, 0, kw, kh, 0.22)
   -- 3px paper keyline just inside the border (outline: 3px, offset -8px)
-  cr:set_source_rgb(rgb(palette.paper))
+  cr:set_source_rgb(rgb(palette.role.bg))
   cr:set_line_width(3)
   cr:rectangle(1.5, 1.5, kw - 3, kh - 3); cr:stroke()
-  cr:set_source_rgb(rgb(palette.ink))
+  cr:set_source_rgb(rgb(palette.role.fg_1))
   cr:set_line_width(b)
   cr:rectangle(-b / 2, -b / 2, kw + b, kh + b); cr:stroke()
 
@@ -176,9 +176,9 @@ local function draw_panel(cr, img, kx, ky, kw, kh, caption)
   local adv = cr:text_extents(caption).x_advance
   local bw, pad_x, pad_y = 2, 10, 3
   local cw, ch = adv + 2 * (pad_x + bw), fe.height + 2 * (pad_y + bw)
-  cr:set_source_rgb(rgb(palette.paper))
+  cr:set_source_rgb(rgb(palette.role.bg))
   cr:rectangle(-2, -2, cw, ch); cr:fill()
-  cr:set_source_rgb(rgb(palette.ink))
+  cr:set_source_rgb(rgb(palette.role.fg_1))
   cr:set_line_width(bw)
   cr:rectangle(-2 + bw / 2, -2 + bw / 2, cw - bw, ch - bw); cr:stroke()
   cr:move_to(-2 + bw + pad_x, -2 + bw + pad_y + fe.ascent)
@@ -209,7 +209,7 @@ end
 
 -- per-mode SFX styles (styles.css .awm-desktop.wall-* .awm-wallpaper-sfx)
 local function sfx_styles(mode, accent)
-  local ink, paper = palette.ink, palette.paper
+  local ink, paper = palette.role.fg_1, palette.role.bg
   if mode == "full" then
     return {
       main   = { stroke = paper, stroke_width = 3, shadow = ink, shadow_off = 3, alpha = 0.70 },
@@ -275,14 +275,14 @@ end
 -- ── render ──────────────────────────────────────────────────────────────────
 
 local function draw_pattern(cr, w, h)
-  cr:set_source_rgb(rgb(palette.paper)); cr:paint()
+  cr:set_source_rgb(rgb(palette.role.bg)); cr:paint()
   -- paper-noise (paper_edge, 3px grid)
-  cr:set_source_rgb(rgb(palette.paper_edge))
+  cr:set_source_rgb(rgb(palette.role.surface_3))
   for y = 0, h, 3 do for x = 0, w, 3 do cr:rectangle(x, y, 0.7, 0.7) end end
   cr:fill()
 
   -- halftone (ink dots, 8px grid, faint)
-  local r, g, b = rgb(palette.ink)
+  local r, g, b = rgb(palette.role.fg_1)
   cr:set_source_rgba(r, g, b, 0.10)
   for y = 0, h, 8 do for x = 0, w, 8 do
     cr:arc(x, y, 0.9, 0, 2 * math.pi); cr:fill()
@@ -310,13 +310,14 @@ end
 
 -- The paper + halftone layer is the same for every tag switch, but costs about
 -- w*h/9 rects and w*h/64 arcs: keep it as a surface per screen size (~33MB at
--- 4K). A theme switch (palette.apply) changes the colour signature, which drops
+-- 4K). The signature lists every role draw_pattern reads (bg, surface_3, fg_1): add
+-- any new one here. A theme switch (palette.apply) changes it, which drops
 -- every surface; a RandR resize leaves old sizes behind, so cap the count.
 local MAX_LAYERS = 4
 local layers, nlayers, layers_sig = {}, 0, nil
 
 local function pattern_layer(w, h)
-  local sig = table.concat({ palette.paper, palette.paper_edge, palette.ink }, "|")
+  local sig = table.concat({ palette.role.bg, palette.role.surface_3, palette.role.fg_1 }, "|")
   if sig ~= layers_sig then
     for _, l in pairs(layers) do l:finish() end
     layers, nlayers, layers_sig = {}, 0, sig
