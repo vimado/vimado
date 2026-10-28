@@ -11,8 +11,10 @@ local function parse_hex(color)
 end
 M.create = function(widget_instance, theme_ai)
   local ai = (theme_ai or {fg = "#B488E8", ready = "#5CC2B3", surface = "#22262B"})
+  local animate = (ai.animate ~= false)
   local ready_rgb = parse_hex((ai.ready or "#5CC2B3"))
-  local think_rgb = parse_hex((ai.fg or "#B488E8"))
+  local think_rgb = parse_hex((ai.wibar_dot or ai.fg or "#B488E8"))
+  local pulse_rgb = parse_hex((ai.wibar_pulse or ai.fg or "#B488E8"))
   local dot = wibox.widget.base.make_widget()
   local thinking = false
   local pulse_on = true
@@ -23,7 +25,7 @@ M.create = function(widget_instance, theme_ai)
       if pulse_on then
         cr:set_source_rgb(think_rgb.r, think_rgb.g, think_rgb.b)
       else
-        cr:set_source_rgba(think_rgb.r, think_rgb.g, think_rgb.b, 0.4)
+        cr:set_source_rgb(pulse_rgb.r, pulse_rgb.g, pulse_rgb.b)
       end
     else
       cr:set_source_rgb(ready_rgb.r, ready_rgb.g, ready_rgb.b)
@@ -36,7 +38,10 @@ M.create = function(widget_instance, theme_ai)
   local sparkle = wibox.widget.textbox()
   sparkle:set_markup(string.format("<span foreground='%s'>\226\156\166</span>", (ai.fg or "#B488E8")))
   local label = wibox.widget.textbox()
-  label:set_markup(string.format("<span font_desc='monospace 11' foreground='%s'>vimado AI</span>", (ai.fg or "#B488E8")))
+  local function set_label(text)
+    return label:set_markup(string.format("<span foreground='%s'>%s</span>", (ai.fg or "#B488E8"), text))
+  end
+  set_label("vimado AI")
   local inner = wibox.layout.fixed.horizontal()
   inner:add(wibox.container.margin(dot, 0, 4, 0, 0))
   inner:add(wibox.container.margin(sparkle, 0, 4, 0, 0))
@@ -60,29 +65,75 @@ M.create = function(widget_instance, theme_ai)
     end
   end
   pill:connect_signal("button::press", _6_)
+  local function stop_pulse()
+    if pulse_timer then
+      pulse_timer:stop()
+    else
+    end
+    pulse_timer = nil
+    return nil
+  end
   pill.set_thinking = function(_, enabled)
     thinking = enabled
-    if enabled then
-      pulse_on = true
-      if pulse_timer then
-        pulse_timer:stop()
-        pulse_timer = nil
+    stop_pulse()
+    local function _9_()
+      if (enabled and not animate) then
+        return "vimado AI thinking"
       else
+        return "vimado AI"
       end
-      local function _9_()
+    end
+    set_label(_9_())
+    if (enabled and animate) then
+      pulse_on = true
+      local function _10_()
         pulse_on = not pulse_on
         return dot:emit_signal("widget::redraw_needed")
       end
-      pulse_timer = gears.timer({timeout = 0.7, autostart = true, callback = _9_, call_now = false})
+      pulse_timer = gears.timer({timeout = 0.7, autostart = true, callback = _10_, call_now = false})
     else
-      if pulse_timer then
-        pulse_timer:stop()
-      else
-      end
-      pulse_timer = nil
     end
     return dot:emit_signal("widget::redraw_needed")
   end
+  local function on_thinking(enabled)
+    return pill:set_thinking(enabled)
+  end
+  awesome.connect_signal("vimado::ai_thinking", on_thinking)
+  pill.destroy = function(_)
+    awesome.disconnect_signal("vimado::ai_thinking", on_thinking)
+    return stop_pulse()
+  end
   return pill
+end
+M.slot = function(undo)
+  local slot = wibox.layout.fixed.horizontal()
+  local pills = {}
+  local function mount(chat)
+    if (#pills == 0) then
+      local beautiful = require("beautiful")
+      local pill = M.create(chat, beautiful.ai)
+      table.insert(pills, pill)
+      return slot:add(pill)
+    else
+      return nil
+    end
+  end
+  do
+    local loaded = package.loaded["vimado.ai"]
+    if (loaded and loaded._chat) then
+      mount(loaded._chat)
+    else
+      awesome.connect_signal("vimado::ai_ready", mount)
+    end
+  end
+  local function _14_()
+    awesome.disconnect_signal("vimado::ai_ready", mount)
+    for _, p in ipairs(pills) do
+      p:destroy()
+    end
+    return nil
+  end
+  table.insert(undo, _14_)
+  return slot
 end
 return M
