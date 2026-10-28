@@ -11,8 +11,12 @@ local aux = require("vimado.aux")
 local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
+local density = require("vimado.density")
 
 local W = {}
+
+-- literal px sized for the active density (read at call time: setup applies it)
+local function pad(n) return density.px(n, palette.metrics.pad_scale) end
 
 local function esc(s) return gears.string.xml_escape(s) end
 local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
@@ -23,7 +27,7 @@ local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>"
 local function launcher_button(open_cb, undo)
   local bg = wibox.widget{
     { { markup = "▣", font = palette.fonts.mono, widget = wibox.widget.textbox },
-      left = 10, right = 10, widget = wibox.container.margin },
+      left = pad(10), right = pad(10), widget = wibox.container.margin },
     bg = ink.current().color, fg = palette.role.launch_fg,
     widget = wibox.container.background }
   local function paint(st) bg.bg = st.color end
@@ -48,7 +52,7 @@ local function layoutbox(s, undo)
   undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end
   upd()
   local wrap = wibox.widget{
-    { box, left = 12, right = 12, widget = wibox.container.margin },
+    { box, left = pad(12), right = pad(12), widget = wibox.container.margin },
     widget = wibox.container.background }
   wrap:buttons(gears.table.join(
     awful.button({}, 1, function() awful.layout.inc(1, s) end),
@@ -67,7 +71,7 @@ end
 
 local function aux_toggle(undo)
   local tb = wibox.widget{ align = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
-  local bg = wibox.widget{ tb, forced_width = 26, widget = wibox.container.background }
+  local bg = wibox.widget{ tb, forced_width = pad(26), widget = wibox.container.background }
   local function render()
     tb.markup = W.show_all and span(palette.ink_4, "▯") or span(palette.paper, "▮")
   end
@@ -99,8 +103,10 @@ local function build_taglist(s, undo)
     widget_template = {
       {
         {
-          { id = "label", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-          id = "pad", widget = wibox.container.margin,
+          -- tag_hit_min: a touch/tv target, centred label
+          { { id = "label", align = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+            id = "pad", widget = wibox.container.margin },
+          strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
         },
         { -- occupancy square on idle tags (.tag-occ)
           { { wibox.widget.textbox(), id = "occ", forced_width = 3, forced_height = 3, widget = wibox.container.background },
@@ -121,23 +127,23 @@ local function build_taglist(s, undo)
           local sel = t.selected
           local occ = #t:clients() > 0
           local urgent = not active and states.tag_urgent(t)
-          local num, fill, pad
+          local num, fill, tpad
           if active then
             num = span(accent, t.index).."  "..span(palette.role.tag_fg_focus, esc(t.name))
-            fill, pad = palette.role.tag_bg_focus, 10
+            fill, tpad = palette.role.tag_bg_focus, pad(10)
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             num = span(palette.ansi.red, t.index)
             if sel then num = num.."  "..span(palette.ansi.red, esc(t.name)) end
-            fill, pad = palette.ansi_soft.red, sel and 10 or 7
+            fill, tpad = palette.ansi_soft.red, sel and pad(10) or pad(7)
           elseif sel then
             num = span(palette.ink_4, t.index).."  "..span(palette.paper, esc(t.name))
-            fill, pad = hover and palette.ink_2 or palette.ink, 10
+            fill, tpad = hover and palette.ink_2 or palette.ink, pad(10)
           else
             num = span(occ and palette.role.tag_fg_occupied or palette.role.tag_fg_empty, t.index)
-            fill, pad = hover and palette.ink_2 or palette.ink, 7
+            fill, tpad = hover and palette.ink_2 or palette.ink, pad(7)
           end
           one("label").markup = num
-          one("pad").left, one("pad").right = pad, pad
+          one("pad").left, one("pad").right = tpad, tpad
           one("occ").bg = (occ and not sel and not urgent) and accent or nil
           self.bg = fill
         end
@@ -151,7 +157,7 @@ local function build_taglist(s, undo)
   }
 end
 
--- .wibar-tasklist: tasks at their natural width (unfocused capped at 180 by
+-- .wibar-tasklist: tasks at their natural width (unfocused capped at task_max by
 -- the template), the focused one stretched over what's left (flex: 1 1 auto)
 local function task_layout()
   local l = wibox.layout.fixed.horizontal()
@@ -194,7 +200,7 @@ local function build_tasklist(s)
                 { id = "path", font = palette.fonts.mono_xs, ellipsize = "end", widget = wibox.widget.textbox },
                 spacing = 6, layout = wibox.layout.fixed.horizontal,
               },
-              left = 12, right = 12, widget = wibox.container.margin,
+              left = pad(12), right = pad(12), widget = wibox.container.margin,
             },
             id = "line", color = palette.ink, widget = wibox.container.margin,
           },
@@ -218,7 +224,7 @@ local function build_tasklist(s)
           -- 2px accent underline on the focused task (.wibar-task.focused)
           one("line").bottom = f and 2 or 0
           one("line").color = accent
-          self.width = (not f) and 180 or nil
+          self.width = (not f) and palette.metrics.task_max or nil
           self.manga_focused = f
           self:emit_signal("widget::layout_changed")
         end

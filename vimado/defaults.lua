@@ -6,6 +6,9 @@ return {
   -- manga-kuro (true black), manga-shiro (true white) or manga-sakura (blossom).
   -- Restart awesome to apply.
   theme    = "manga-kami",
+  -- normal, touch or tv: bar height, hit targets, chrome font, gaps, borders
+  -- (vimado/density.lua). Restart awesome to apply.
+  density  = "normal",
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
   -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf

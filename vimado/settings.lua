@@ -2,6 +2,7 @@
 -- Pure: no AwesomeWM requires.
 local defaults = require("vimado.defaults")
 local palette = require("vimado.palette")
+local density = require("vimado.density")
 
 local S = {}
 
@@ -80,6 +81,9 @@ function S.validate(over, cfg)
 
   if RENAMED_THEMES[cfg.theme] then
     return ("'theme' %q was renamed to %q"):format(cfg.theme, RENAMED_THEMES[cfg.theme])
+  end
+  if not density.valid(cfg.density) then
+    return ("'density' must be one of: %s"):format(table.concat(density.NAMES, ", "))
   end
   if not palette.themes[cfg.theme] then
     return ("'theme' must be one of: %s"):format(one_of(palette.themes))
