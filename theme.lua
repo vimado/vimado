@@ -71,6 +71,7 @@ theme.ai = {
   on_ai = role.ai_fg, ready = role.ai_ready, ready_soft = role.ai_ready_soft,
   thinking = role.ai_thinking, thinking_soft = role.ai_thinking_soft,
   error = role.ai_error,
+  wibar_fg = role.wibar_fg,
   wibar_dot = role.wibar_ai_dot, wibar_pulse = role.wibar_ai_pulse,
   animate = not palette.theme:find("^manga"),
   tag_colors = { role.tag_color_1, role.tag_color_2, role.tag_color_3,
