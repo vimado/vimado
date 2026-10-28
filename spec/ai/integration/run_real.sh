@@ -5,7 +5,7 @@
 set -e
 
 # Re-exec under a D-Bus session if not already in one.
-[ -z "$DBUS_SESSION_BUS_ADDRESS" ] && exec dbus-run-session -- "$0" "$@"
+[ -z "${VIMADO_TEST_BUS:-}" ] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
 
 AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test_real.lua"
 
