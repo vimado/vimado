@@ -1,0 +1,60 @@
+-- vimado/skin.lua — the skin (manga | nahui) of a theme, and what differs per skin.
+-- Pure: no AwesomeWM requires. The theme id prefix names the skin (design
+-- README "Themes = skin × mode"), so there is no separate `skin` setting.
+local S = {}
+
+S.NAMES = { "manga", "nahui" }
+
+-- behaviour that differs per skin. tag_inks: per-tag ANSI accent (manga);
+-- nahui has one accent, the theme's `accent` role.
+S.traits = {
+  manga = { tag_inks = true },
+  nahui = { tag_inks = false },
+}
+
+-- chrome copy. A table per skin rather than one string transformed (design
+-- README "Content"): nahui sentence case, no kaomoji; manga lowercase.
+-- Every key must exist in both (spec/skin_spec.lua).
+S.strings = {
+  manga = {
+    launcher_prompt = ">",
+    empty           = "nothing here. (´-﹏-`；)",
+  },
+  nahui = {
+    launcher_prompt = "run »",
+    empty           = "Nothing here yet.",
+  },
+}
+
+-- metrics a skin sets over the density table, per density. Only the spec's
+-- known values: nahui's screen edge is 8px (gap-outer), manga's 10px.
+S.metrics = {
+  nahui = { normal = { gap_outer = 8 } },
+}
+
+-- "nahui-midnight" -> "nahui"; raises on an id with no known skin prefix
+function S.of(theme)
+  local prefix = type(theme) == "string" and theme:match("^(%l+)%-") or nil
+  if not (prefix and S.traits[prefix]) then
+    error(("vimado.skin: no skin for theme %q"):format(tostring(theme)), 2)
+  end
+  return prefix
+end
+
+function S.text(skin, key)
+  local t = S.strings[skin]
+  if not t then error(("vimado.skin: unknown skin %q"):format(tostring(skin)), 2) end
+  local s = t[key]
+  if not s then error(("vimado.skin: no string %q"):format(tostring(key)), 2) end
+  return s
+end
+
+-- merge the skin's overrides for metrics.density into metrics, in place.
+-- Call after density.apply (vimado.setup), which resets the gap keys.
+function S.apply_metrics(metrics, skin)
+  local over = (S.metrics[skin] or {})[metrics.density] or {}
+  for k, v in pairs(over) do metrics[k] = v end
+  return metrics
+end
+
+return S

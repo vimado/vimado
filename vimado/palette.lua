@@ -27,13 +27,12 @@ local function soften()
   for k, v in pairs(P.ansi) do P.ansi_soft[k] = blend(v, P.paper, 0.18) end
 end
 
--- themes: the six manga themes of the vimado design system, by spec id
--- (vimado/tokens.lua, generated from tokens.json; nahui is #32).
+-- themes: every theme of the vimado design system, by spec id (vimado/tokens.lua,
+-- generated from tokens.json). The id prefix is the skin (vimado/skin.lua).
 local tokens = require("vimado.tokens")
+local skin = require("vimado.skin")
 P.themes = {}
-for _, id in ipairs({ "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }) do
-  P.themes[id] = tokens.themes[id]
-end
+for id, t in pairs(tokens.themes) do P.themes[id] = t end
 
 -- the surface + ink fields most modules read, as role tokens
 local SURFACE = {
@@ -42,7 +41,7 @@ local SURFACE = {
 }
 
 -- switch theme in place: P.role is the theme's resolved role tokens; the
--- surface/ink/ANSI fields follow it. Call once at startup, before anything
+-- surface/ink/ANSI fields follow it, P.skin its skin. Call once at startup, before anything
 -- reads colors (beautiful.init, ink.set).
 function P.apply(name)
   local t = P.themes[name]
@@ -54,6 +53,7 @@ function P.apply(name)
   for k in pairs(ANSI) do P.ansi[k] = t["ansi_" .. k] end
   soften()
   P.theme = name
+  P.skin = skin.of(name)
 end
 P.apply("manga-kami")
 

@@ -4,7 +4,8 @@ local function fresh()
   return require("vimado.palette")
 end
 
-local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }
+local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura",
+              "nahui-midnight", "nahui-paper" }
 
 describe("palette themes", function()
   after_each(function() package.loaded["vimado.palette"] = nil end)
@@ -12,11 +13,12 @@ describe("palette themes", function()
   it("defaults to manga-kami", function()
     local p = fresh()
     assert.are.equal("manga-kami", p.theme)
+    assert.are.equal("manga", p.skin)
     assert.are.equal("#efe7d2", p.paper)
     assert.are.equal("#8c8778", p.role.tag_fg_empty)
   end)
 
-  it("exposes exactly the six manga themes", function()
+  it("exposes exactly the eight design-system themes", function()
     local p = fresh()
     for _, id in ipairs(IDS) do assert.is_table(p.themes[id], id) end
     local n = 0
@@ -37,7 +39,7 @@ describe("palette themes", function()
     assert.are.equal("#565962", p.role.task_fg_normal)
   end)
 
-  it("applies every manga theme", function()
+  it("applies every theme", function()
     local p = fresh()
     for _, id in ipairs(IDS) do
       p.apply(id)
@@ -74,6 +76,16 @@ describe("palette themes", function()
   it("rejects an unknown theme", function()
     local p = fresh()
     assert.has_error(function() p.apply("sepia") end)
-    assert.has_error(function() p.apply("nahui-paper") end)
+    assert.has_error(function() p.apply("nahui") end)
+  end)
+
+  it("apply('nahui-midnight') switches the skin and keeps the ANSI fields", function()
+    local p = fresh()
+    p.apply("nahui-midnight")
+    assert.are.equal("nahui", p.skin)
+    assert.are.equal(p.themes["nahui-midnight"].bg, p.paper)
+    assert.are.equal(p.themes["nahui-midnight"].ansi_red, p.ansi.red)
+    p.apply("manga-yoru")
+    assert.are.equal("manga", p.skin)
   end)
 end)

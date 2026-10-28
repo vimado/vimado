@@ -48,6 +48,15 @@ describe("settings.validate", function()
     assert.is_nil(check{ theme = "manga-yoru", app_tags = { gimp = 3, kitty = false } })
   end)
 
+  it("accepts the nahui themes", function()
+    assert.is_nil(check{ theme = "nahui-midnight" })
+    assert.is_nil(check{ theme = "nahui-paper", global_ink = "yellow" })
+  end)
+
+  it("names the nahui themes when the theme is unknown", function()
+    assert.matches("nahui%-midnight", check{ theme = "nahui" })
+  end)
+
   it("rejects unknown keys by name", function()
     assert.matches("unknown key 'temrinal'", check{ temrinal = "foot" })
   end)

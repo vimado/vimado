@@ -15,6 +15,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
+- `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, urgent, marked). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,

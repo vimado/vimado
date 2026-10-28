@@ -1,0 +1,64 @@
+local skin = require("vimado.skin")
+local tokens = require("vimado.tokens")
+
+describe("skin", function()
+  it("derives the skin from the theme id prefix", function()
+    assert.are.equal("manga", skin.of("manga-kami"))
+    assert.are.equal("manga", skin.of("manga-sakura"))
+    assert.are.equal("nahui", skin.of("nahui-midnight"))
+    assert.are.equal("nahui", skin.of("nahui-paper"))
+  end)
+
+  it("knows the skin of every generated theme", function()
+    for id in pairs(tokens.themes) do assert.is_truthy(skin.traits[skin.of(id)], id) end
+  end)
+
+  it("rejects a theme without a known skin prefix", function()
+    assert.has_error(function() skin.of("sepia") end)
+    assert.has_error(function() skin.of("paper") end)
+    assert.has_error(function() skin.of(nil) end)
+  end)
+
+  it("gives both skins the same string keys", function()
+    for _, a in ipairs(skin.NAMES) do
+      for _, b in ipairs(skin.NAMES) do
+        for k in pairs(skin.strings[a]) do assert.is_string(skin.strings[b][k], b .. "." .. k) end
+      end
+    end
+  end)
+
+  it("speaks nahui in sentence case, without kaomoji", function()
+    assert.matches("^%u", skin.strings.nahui.empty)
+    for k, s in pairs(skin.strings.nahui) do
+      -- kaomoji are non-ASCII; nahui's only non-ASCII marks are » and ·
+      local bare = s:gsub("»", ""):gsub("·", "")
+      assert.is_nil(bare:find("[\128-\255]"), k)
+    end
+  end)
+
+  it("speaks manga in lowercase", function()
+    for k, s in pairs(skin.strings.manga) do assert.are.equal(s:lower(), s, k) end
+  end)
+
+  it("text() fails fast on an unknown skin or key", function()
+    assert.are.equal(skin.strings.nahui.launcher_prompt, skin.text("nahui", "launcher_prompt"))
+    assert.has_error(function() skin.text("nahui", "nope") end)
+    assert.has_error(function() skin.text("sepia", "launcher_prompt") end)
+  end)
+
+  it("merges the nahui screen edge over the density metrics", function()
+    local m = { gap = 8, gap_outer = 10, useless_gap = 4, density = "normal" }
+    skin.apply_metrics(m, "nahui")
+    assert.are.equal(8, m.gap_outer)
+    assert.are.equal(8, m.gap)
+  end)
+
+  it("leaves manga and the other densities alone", function()
+    local m = { gap_outer = 10, density = "normal" }
+    skin.apply_metrics(m, "manga")
+    assert.are.equal(10, m.gap_outer)
+    local t = { gap_outer = 12, density = "touch" }
+    skin.apply_metrics(t, "nahui")
+    assert.are.equal(12, t.gap_outer)
+  end)
+end)

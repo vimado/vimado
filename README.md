@@ -57,7 +57,7 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 
 ### Themes
 
-`theme = "<id>"` in your `config.lua` picks one of the six manga themes of the vimado design system.
+`theme = "<id>"` in your `config.lua` picks one of the six manga themes of the vimado design system. `nahui-midnight` and `nahui-paper` select the nahui skin, in progress (#32): colours only so far.
 
 | | | |
 |---|---|---|

@@ -12,6 +12,7 @@ local config    = require("vimado.config")
 local settings  = require("vimado.settings")
 local palette   = require("vimado.palette")
 local density   = require("vimado.density")
+local skin      = require("vimado.skin")
 
 local M = {}
 local done = false
@@ -30,6 +31,7 @@ function M.setup(opts)
   -- density merges into palette.metrics in place, before theme.lua and the
   -- bars read it (restart to apply)
   density.apply(palette.metrics, config.density)
+  skin.apply_metrics(palette.metrics, palette.skin)
   palette.scale_fonts(palette.metrics.chrome_scale)
   local ink       = require("vimado.ink")
   local aux       = require("vimado.aux")
