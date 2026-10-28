@@ -196,6 +196,11 @@ key super+1; settle 1430 890; shot wall-full    # blue ink
 printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' > "$USERCONF"
 start 1440x900
 key super+7; settle 1430 890; shot keyhint
+
+# tv density: larger bar, type and gaps for a couch-distance screen
+printf 'return { theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF"
+start 1440x900
+settle 1430 890; shot density-tv
 stop
 
 if grep -qE "stack traceback| E: awesome" "$TMP/awesome.log"; then
@@ -207,8 +212,8 @@ fi
 mkdir -p "$OUT/screens"
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher portrait wall-panel wall-full keyhint \
+for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,portrait,wall-panel,wall-full,keyhint,notify-manga-kami,notify-manga-yoru,theme-manga-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-manga-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
