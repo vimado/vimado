@@ -275,6 +275,7 @@ end
 -- ── render ──────────────────────────────────────────────────────────────────
 
 local function draw_pattern(cr, w, h)
+  cr:set_source_rgb(rgb(palette.paper)); cr:paint()
   -- paper-noise (paper_edge, 3px grid)
   cr:set_source_rgb(rgb(palette.paper_edge))
   for y = 0, h, 3 do for x = 0, w, 3 do cr:rectangle(x, y, 0.7, 0.7) end end
@@ -307,12 +308,36 @@ local function wall_image(wall, box_w, box_h)
   return img
 end
 
+-- The paper + halftone layer is the same for every tag switch, but costs about
+-- w*h/9 rects and w*h/64 arcs: keep it as a surface per screen size (~33MB at
+-- 4K). A theme switch (palette.apply) changes the colour signature, which drops
+-- every surface; a RandR resize leaves old sizes behind, so cap the count.
+local MAX_LAYERS = 4
+local layers, nlayers, layers_sig = {}, 0, nil
+
+local function pattern_layer(w, h)
+  local sig = table.concat({ palette.paper, palette.paper_edge, palette.ink }, "|")
+  if sig ~= layers_sig then
+    for _, l in pairs(layers) do l:finish() end
+    layers, nlayers, layers_sig = {}, 0, sig
+  end
+  local key = w .. "x" .. h
+  local layer = layers[key]
+  if not layer then
+    if nlayers >= MAX_LAYERS then
+      for _, l in pairs(layers) do l:finish() end
+      layers, nlayers = {}, 0
+    end
+    layer = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
+    draw_pattern(cairo.Context(layer), w, h)
+    layers[key], nlayers = layer, nlayers + 1
+  end
+  return layer
+end
+
 local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
-
-  -- paper fill
-  cr:set_source_rgb(rgb(palette.paper)); cr:paint()
 
   local ax, ay, aw, ah = desk_area(w, h, wall.aux)
   local mode, img = wall.mode, nil
@@ -325,8 +350,8 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
   end
   if not img then mode = "pattern" end
 
-  -- the desk shows through transparent images too
-  draw_pattern(cr, w, h)
+  -- paper + halftone: the desk shows through transparent images too
+  cr:set_source_surface(pattern_layer(w, h), 0, 0); cr:paint()
   if mode == "full" then
     draw_full(cr, img, ax, ay, aw, ah)
   elseif mode == "panel" then
