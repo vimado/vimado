@@ -5,6 +5,8 @@
 -- notification. Restart awesome (mod+ctrl+r) to apply. See docs/CUSTOMIZING.md.
 return {
   -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
+  -- density  = "normal",  -- "normal" | "touch" | "tv": resizes the chrome (restart to apply)
+  -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
   -- terminal = "alacritty",
   -- editor   = "hx",
   -- modkey   = "Mod1",
