@@ -5,8 +5,8 @@
 # registered keybinding (Super+g) activates the prompt.
 set -e
 
-# Re-exec under a D-Bus session if not already in one.
-[ -z "$DBUS_SESSION_BUS_ADDRESS" ] && exec dbus-run-session -- "$0" "$@"
+# Always re-exec under a private D-Bus session (an inherited desktop bus would be shared).
+[ -z "${VIMADO_TEST_BUS:-}" ] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
 
 MOCK_PORT=19999
 AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test_prompt.lua"
@@ -19,6 +19,7 @@ export LUA_PATH="$(pwd)/?.lua;$(pwd)/?/init.lua;${LR_PATH};;"
 cleanup() {
   kill "$MOCK_PID" 2>/dev/null || true
   kill "$AWESOME_PID" 2>/dev/null || true
+  rm -f "${AWESOME_LOG:-}"
 }
 trap cleanup EXIT
 
@@ -33,20 +34,35 @@ MOCK_PID=$!
 sleep 0.5
 
 # Start AwesomeWM with the simple-widget config
-awesome --config "$AWESOME_CONF" &
+AWESOME_LOG=$(mktemp)
+awesome --config "$AWESOME_CONF" 2>"$AWESOME_LOG" &
 AWESOME_PID=$!
-sleep 2
 
 # ── TEST 1: vimado AI loads ──────────────────────────────────────────────────────
-awesome-client '
-  if package.loaded["vimado.ai"] then
-    return "PASS: vimado AI loaded"
-  else
-    return "FAIL: vimado AI not loaded"
-  end
-' | grep -q "PASS" \
-  && echo "TEST PASS: vimado AI loads with widget.type=simple" \
-  || { echo "TEST FAIL: vimado AI did not load"; exit 1; }
+# Poll until awesome answers over D-Bus (up to 10 s).
+LOADED=""
+for _ in $(seq 1 20); do
+  kill -0 "$AWESOME_PID" 2>/dev/null || break   # awesome died: stop waiting
+  LOADED=$(awesome-client '
+    if package.loaded["vimado.ai"] then
+      return "PASS: vimado AI loaded"
+    else
+      return "FAIL: vimado AI not loaded"
+    end
+  ' 2>&1) || true
+  case "$LOADED" in *PASS*) break ;; esac
+  sleep 0.5
+done
+case "$LOADED" in
+  *PASS*) echo "TEST PASS: vimado AI loads with widget.type=simple" ;;
+  *)
+    echo "TEST FAIL: vimado AI did not load"
+    echo "awesome-client: ${LOADED:-<no output>}"
+    kill -0 "$AWESOME_PID" 2>/dev/null || echo "awesome exited early"
+    echo "--- awesome stderr ---"; tail -n 30 "$AWESOME_LOG"
+    exit 1
+    ;;
+esac
 
 # ── TEST 2: _chat is a prompt_widget instance ─────────────────────────────────
 # prompt_widget instances have a _prompting field; full widget instances do not.
