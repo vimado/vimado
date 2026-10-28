@@ -1,7 +1,10 @@
 -- palette.role keys are plain table fields: a typo (or a hyphen, the spec's
 -- spelling) yields nil and nothing fails at runtime. Pin every key the
 -- widgets read against every theme.
-local FILES = { "vimado/wibar.lua", "vimado/sidebar.lua", "vimado/titlebars.lua" }
+local FILES = {
+  "vimado/wibar.lua", "vimado/sidebar.lua", "vimado/titlebars.lua",
+  "vimado/cmdpalette.lua",
+}
 local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }
 
 local function used_keys(path)
