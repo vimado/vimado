@@ -2,6 +2,9 @@
 local awful = require("awful")
 local config = require("vimado.config")
 local menus = require("vimado.menus")
+local ink = require("vimado.ink")
+local palette = require("vimado.palette")
+local rofi = require("vimado.rofi")
 
 local L = {}
 local has_rofi = nil
@@ -28,7 +31,9 @@ end
 function L.open()
   detect(function(ok)
     if ok then
-      awful.spawn.with_shell(config.launcher_cmd)
+      -- built per open so the theme and the active tag's ink are current
+      awful.spawn.with_shell(config.launcher_cmd
+        or rofi.command(config.root, palette.role, ink.current(), config.terminal))
     else
       native_menu():toggle()
     end
