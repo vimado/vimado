@@ -96,7 +96,8 @@ gears.timer.start_new(5, function()
 end)
 EOF
 
-set_theme() { printf 'return { theme = "%s" }\n' "$1" > "$USERCONF"; }
+# ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it
+set_theme() { printf 'return { theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
 
 # ── session control ─────────────────────────────────────────────────────────
 start() { # start WxH [rc file in the scratch copy]
@@ -152,6 +153,9 @@ key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
 DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
 key Escape; sleep 1
+# back to the tag with the demo clients: on an empty tag the centred "SHIIN."
+# speech bubble would show through the popup's gaps as a second box
+key super+2; sleep 1
 # layout switcher: hold super, one step on, shot, step back (layout restored), release
 DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher
