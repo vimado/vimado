@@ -69,38 +69,38 @@ local function head()
     {
       {
         caps(span(ink.current().color, user:upper())
-          .. span(palette.ink_4, "@") .. span(palette.paper, (awesome.hostname or ""):upper())
-          .. "  " .. span(palette.ink_4, ":") .. "  " .. span(ink.current().color, "~"),
+          .. span(palette.role.fg_4, "@") .. span(palette.role.bg, (awesome.hostname or ""):upper())
+          .. "  " .. span(palette.role.fg_4, ":") .. "  " .. span(ink.current().color, "~"),
           palette.fonts.mono_sm),
         nil,
-        caps(span(palette.ink_4, "↑↓ · ENTER · ESC"), palette.fonts.mono_sm),
+        caps(span(palette.role.fg_4, "↑↓ · ENTER · ESC"), palette.fonts.mono_sm),
         layout = wibox.layout.align.horizontal,
       },
       left = 12, right = 12, top = 6, bottom = 6, widget = wibox.container.margin,
     },
-    bg = palette.ink, widget = wibox.container.background,
+    bg = palette.role.fg_1, widget = wibox.container.background,
   }
 end
 
 -- .launcher-search: accent ">" block, the query + caret, mod+p hint
 local function search(query)
   local body = query == ""
-    and span(palette.ink_4, "run a program · a command · a keybinding")
-    or (span(palette.ink, query) .. span(ink.current().color, "▌"))
+    and span(palette.role.fg_4, "run a program · a command · a keybinding")
+    or (span(palette.role.fg_1, query) .. span(ink.current().color, "▌"))
   return wibox.widget{
     {
       {
-        { text(span(palette.paper, ">"), palette.fonts.mono),
+        { text(span(palette.role.accent_fg, ">"), palette.fonts.mono),
           left = 12, right = 12, widget = wibox.container.margin },
         bg = ink.current().color, widget = wibox.container.background,
       },
       { text("<span size='larger'>" .. body .. "</span>"),
         left = 10, right = 10, top = 8, bottom = 8, widget = wibox.container.margin },
-      { text(span(palette.ink_3, "mod+p"), palette.fonts.mono_sm),
+      { text(span(palette.role.fg_3, "mod+p"), palette.fonts.mono_sm),
         left = 12, right = 12, widget = wibox.container.margin },
       layout = wibox.layout.align.horizontal,
     },
-    bg = palette.paper_2,
+    bg = palette.role.surface_1,
     widget = wibox.container.background,
   }
 end
@@ -123,9 +123,9 @@ local function title(g)
   local up = function(s) return s:upper() end
   return wibox.widget{
     {
-      caps(span(palette.ink_3, up(g.title .. " · " .. #g.items)), palette.fonts.mono_xs),
+      caps(span(palette.role.fg_3, up(g.title .. " · " .. #g.items)), palette.fonts.mono_xs),
       nil,
-      caps(span(palette.ink_4, up(g.note or "")), palette.fonts.mono_xs),
+      caps(span(palette.role.fg_4, up(g.note or "")), palette.fonts.mono_xs),
       layout = wibox.layout.align.horizontal,
     },
     left = 12, right = 12, top = 4, bottom = 4, widget = wibox.container.margin,
@@ -136,10 +136,10 @@ end
 -- .danger is accent, the active danger row fills with accent
 local function item(it, active, index)
   local accent = ink.current().color
-  local bg = active and (it.danger and accent or palette.ink) or palette.paper
-  local fg = active and palette.paper or (it.danger and accent or palette.ink)
-  local glyph_c = active and palette.paper or accent
-  local hint_c = active and palette.paper or palette.ink_3
+  local bg = active and (it.danger and accent or palette.role.row_active_bg) or palette.role.bg
+  local fg = active and palette.role.row_active_fg or (it.danger and accent or palette.role.fg_1)
+  local glyph_c = active and palette.role.row_active_fg or accent
+  local hint_c = active and palette.role.row_active_fg or palette.role.fg_3
   local keys = wibox.widget{ spacing = 3, layout = wibox.layout.fixed.horizontal }
   for _, k in ipairs(it.keys or {}) do keys:add(ui.kbd(k)) end
   local label = span(fg, it.label) .. (it.hint and span(hint_c, " · " .. it.hint) or "")
@@ -187,13 +187,13 @@ local function body(groups)
   local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
   for i = state.top, math.min(#lines, state.top + LINES - 1) do
     local l = lines[i]
-    if l.sep then list:add(rule(palette.ink_4, true))
+    if l.sep then list:add(rule(palette.role.border_subtle, true))
     elseif l.group then list:add(title(l.group))
     else list:add(item(l.it, l.index == state.sel, l.index)) end
   end
   if n == 0 then
     list:add(wibox.widget{
-      text(span(palette.ink_3, 'shiin. nothing matches "' .. state.query .. '". シーン'),
+      text(span(palette.role.fg_3, 'shiin. nothing matches "' .. state.query .. '". シーン'),
         palette.fonts.mono_sm),
       halign = "center", widget = wibox.container.place,
     })
@@ -206,15 +206,15 @@ local function foot(count)
   return wibox.widget{
     {
       {
-        caps(span(ink.current().color, "●") .. " " .. span(palette.ink, count .. " MATCHES"),
+        caps(span(ink.current().color, "●") .. " " .. span(palette.role.fg_1, count .. " MATCHES"),
           palette.fonts.mono_xs),
         nil,
-        caps(span(palette.ink, "MOD+R · LAUNCHER"), palette.fonts.mono_xs),
+        caps(span(palette.role.fg_1, "MOD+R · LAUNCHER"), palette.fonts.mono_xs),
         layout = wibox.layout.align.horizontal,
       },
       left = 10, right = 10, top = 6, bottom = 6, widget = wibox.container.margin,
     },
-    bg = palette.paper_2, widget = wibox.container.background,
+    bg = palette.role.surface_1, widget = wibox.container.background,
   }
 end
 
@@ -227,14 +227,14 @@ function M.render()
     {
       head(),
       search(state.query),
-      rule(palette.ink),
+      rule(palette.role.border_default),
       body(groups),
-      rule(palette.ink),
+      rule(palette.role.border_default),
       foot(count),
       layout = wibox.layout.fixed.vertical,
     },
-    bg = palette.paper, fg = palette.ink,
-    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.ink,
+    bg = palette.role.bg, fg = palette.role.fg_1,
+    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
   local w = ui.hard_shadow(frame, 6)

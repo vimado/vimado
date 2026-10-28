@@ -22,7 +22,7 @@ function U.hard_shadow(child, off)
     return { wibox.widget.base.place_widget_at(child, 0, 0, width - off, height - off) }
   end
   function w:draw(_, cr, width, height)
-    cr:set_source(gears.color(palette.ink))
+    cr:set_source(gears.color(palette.role.fg_1))
     cr:rectangle(off, off, width - off, height - off)
     cr:fill()
   end
@@ -51,8 +51,8 @@ function U.kbd(text)
       { text = text, font = palette.fonts.mono_sm, forced_height = 12, widget = wibox.widget.textbox },
       left = 6, right = 6, top = 3, bottom = 4, widget = wibox.container.margin,
     },
-    bg = palette.paper, fg = palette.ink,
-    shape = gears.shape.rectangle, shape_border_width = 1.5, shape_border_color = palette.ink,
+    bg = palette.role.bg, fg = palette.role.fg_1,
+    shape = gears.shape.rectangle, shape_border_width = 1.5, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }, 1.5)
 end

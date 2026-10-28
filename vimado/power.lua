@@ -17,16 +17,16 @@ function P.hide()
 end
 
 local function button(label, primary, action)
-  local normal = primary and { bg = palette.ink, fg = palette.paper }
-                          or { bg = palette.paper, fg = palette.ink }
-  local hot = primary and { bg = palette.ink_2, fg = palette.paper }
-                       or { bg = palette.ink, fg = palette.paper }
+  local normal = primary and { bg = palette.role.primary, fg = palette.role.primary_fg }
+                          or { bg = palette.role.bg, fg = palette.role.fg_1 }
+  local hot = primary and { bg = palette.role.primary_hover, fg = palette.role.primary_fg }
+                       or { bg = palette.role.menu_active_bg, fg = palette.role.menu_active_fg }
   local bgw = wibox.widget{
     {
       { text = label, font = palette.fonts.mono, widget = wibox.widget.textbox },
       left = 12, right = 12, top = 5, bottom = 5, widget = wibox.container.margin,
     },
-    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.ink,
+    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
   ui.hover(bgw, normal, hot)
@@ -79,23 +79,23 @@ local function dialog()
         },
         left = 14, right = 14, top = 6, bottom = 6, widget = wibox.container.margin,
       },
-      bg = palette.ink, fg = palette.paper, widget = wibox.container.background,
+      bg = palette.role.primary, fg = palette.role.primary_fg, widget = wibox.container.background,
     },
     {
       {
         -- Pango size steps scale the palette fonts to the mockup's 22px / 28px
-        { markup = "<span size='xx-large' foreground='" .. palette.ink_3 .. "'>(￣ヘ￣)</span>",
+        { markup = "<span size='xx-large' foreground='" .. palette.role.fg_3 .. "'>(￣ヘ￣)</span>",
           font = palette.fonts.mono, widget = wibox.widget.textbox },
         { markup = "<span size='x-large'>really, clock out?</span>", font = palette.fonts.title, widget = wibox.widget.textbox },
         { markup = summary(), font = palette.fonts.mono, widget = wibox.widget.textbox },
-        { markup = "<span size='large' foreground='" .. palette.ink_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
+        { markup = "<span size='large' foreground='" .. palette.role.fg_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
           font = palette.fonts.hand, widget = wibox.widget.textbox },
         spacing = 6, layout = wibox.layout.fixed.vertical,
       },
       left = 22, right = 22, top = 18, bottom = 14, widget = wibox.container.margin,
     },
     -- 1.5px ink rule above the footer
-    { wibox.widget.textbox(), forced_height = 2, bg = palette.ink, widget = wibox.container.background },
+    { wibox.widget.textbox(), forced_height = 2, bg = palette.role.border_default, widget = wibox.container.background },
     {
       { nil, nil, foot, expand = "inside", layout = wibox.layout.align.horizontal },
       left = 16, right = 16, top = 10, bottom = 12, widget = wibox.container.margin,
@@ -104,8 +104,8 @@ local function dialog()
   }
 
   local framed = wibox.widget{
-    box, forced_width = 460, bg = palette.paper, fg = palette.ink,
-    shape = gears.shape.rectangle, shape_border_width = 3, shape_border_color = palette.ink,
+    box, forced_width = 460, bg = palette.role.bg, fg = palette.role.fg_1,
+    shape = gears.shape.rectangle, shape_border_width = 3, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
   return ui.hard_shadow(framed, 6)
@@ -118,7 +118,7 @@ function P.open()
   backdrop = wibox{ screen = s, x = g.x, y = g.y, width = g.width, height = g.height,
     ontop = true, visible = true, type = "splash",
     -- dimmed ink wash (.awm-power-menu rgba(20,17,11,.4)); the halftone is skipped
-    bg = palette.ink .. "66" }
+    bg = palette.role.fg_1 .. "66" }
   local d = dialog()
   backdrop:setup{ d, widget = wibox.container.place }
   -- presses reach every widget under the pointer, the backdrop included:
