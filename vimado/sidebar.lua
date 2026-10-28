@@ -33,7 +33,7 @@ end
 local function section(w, horiz)
   return wibox.widget{ w,
     top = horiz and 0 or 2, left = horiz and 2 or 0,
-    color = palette.ink, widget = wibox.container.margin }
+    color = palette.role.aux_border, widget = wibox.container.margin }
 end
 
 -- fill-only boxes (state bar, occupancy dot) get an empty textbox child:
@@ -92,7 +92,7 @@ local function build_taglist(s, mode, horiz, trash)
       },
       id = "cell",
       bottom = horiz and 0 or 1, right = horiz and 1 or 0,
-      color = ui.dash(palette.ink_4, horiz), widget = wibox.container.margin,
+      color = ui.dash(palette.role.aux_rule, horiz), widget = wibox.container.margin,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
         local bg = wibox.widget{ widget = wibox.container.background }
@@ -110,14 +110,14 @@ local function build_taglist(s, mode, horiz, trash)
           local urgent = not active and states.tag_urgent(t)
           local fg, name_fg, fill, bar
           if active then
-            fg, name_fg, fill, bar = palette.paper, palette.paper_edge, palette.ink, accent.color
+            fg, name_fg, fill, bar = palette.role.aux_tag_fg_focus, palette.paper_edge, palette.role.aux_tag_bg_focus, accent.color
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             fg, name_fg, fill = palette.ansi.red, palette.ansi.red, palette.ansi_soft.red
           elseif sel then
-            fg, name_fg, fill, bar = palette.ink, palette.ink_2, palette.paper_2, palette.ink
+            fg, name_fg, fill, bar = palette.ink, palette.ink_2, palette.role.aux_tag_bg_selected, palette.ink
           else
             fg = occ and palette.ink or palette.ink_4
-            name_fg, fill = palette.ink_3, hover and accent.soft or nil
+            name_fg, fill = palette.role.aux_label, hover and accent.soft or nil
           end
           one("num").markup = span(fg, t.index)
           local show_name
@@ -166,7 +166,7 @@ local function build_player(mode, horiz, trash)
   local playbg = wibox.widget{
     { playtxt, forced_width = size - 4, forced_height = size - 4, widget = wibox.container.background },
     widget = wibox.container.background }
-  local play = wibox.widget{ playbg, margins = 2, color = palette.ink,
+  local play = wibox.widget{ playbg, margins = 2, color = palette.role.aux_border,
     forced_width = size, forced_height = size, widget = wibox.container.margin }
   play:buttons(gears.table.join(awful.button({}, 1, mpd.toggle)))
 
@@ -183,7 +183,7 @@ local function build_player(mode, horiz, trash)
   local prog_thick = horiz and 8 or 6
   local prog = wibox.widget{
     max_value = 100, value = 0,
-    border_width = 2, border_color = palette.ink,
+    border_width = 2, border_color = palette.role.aux_border,
     background_color = palette.paper_2,
     forced_width = prog_len, forced_height = prog_thick,
     widget = wibox.widget.progressbar }
@@ -249,7 +249,7 @@ local function build(s, mode, visible)
     position = horiz and "bottom" or "left", screen = s,
     width  = (not horiz) and palette.metrics.sidebar_width or nil,
     height = horiz and palette.metrics.aux_height or nil,
-    bg = palette.paper, fg = palette.ink, visible = visible }
+    bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
   if mode.sys then tail[#tail + 1] = build_sys(horiz, trash) end
@@ -260,7 +260,7 @@ local function build(s, mode, visible)
       layout = horiz and wibox.layout.align.horizontal or wibox.layout.align.vertical },
     -- 1.5px ink edge against the desktop (border-right / border-top)
     right = horiz and 0 or 2, top = horiz and 2 or 0,
-    color = palette.ink, widget = wibox.container.margin,
+    color = palette.role.aux_border, widget = wibox.container.margin,
   }
   return bar, trash
 end

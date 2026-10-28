@@ -24,7 +24,7 @@ local function launcher_button(open_cb, undo)
   local bg = wibox.widget{
     { { markup = "▣", font = palette.fonts.mono, widget = wibox.widget.textbox },
       left = 10, right = 10, widget = wibox.container.margin },
-    bg = ink.current().color, fg = palette.paper,
+    bg = ink.current().color, fg = palette.role.launch_fg,
     widget = wibox.container.background }
   local function paint(st) bg.bg = st.color end
   ink.subscribe(paint)
@@ -123,8 +123,8 @@ local function build_taglist(s, undo)
           local urgent = not active and states.tag_urgent(t)
           local num, fill, pad
           if active then
-            num = span(accent, t.index).."  "..span(palette.ink, esc(t.name))
-            fill, pad = palette.paper, 10
+            num = span(accent, t.index).."  "..span(palette.role.tag_fg_focus, esc(t.name))
+            fill, pad = palette.role.tag_bg_focus, 10
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             num = span(palette.ansi.red, t.index)
             if sel then num = num.."  "..span(palette.ansi.red, esc(t.name)) end
@@ -133,7 +133,7 @@ local function build_taglist(s, undo)
             num = span(palette.ink_4, t.index).."  "..span(palette.paper, esc(t.name))
             fill, pad = hover and palette.ink_2 or palette.ink, 10
           else
-            num = span(occ and palette.paper or palette.ink_4, t.index)
+            num = span(occ and palette.role.tag_fg_occupied or palette.role.tag_fg_empty, t.index)
             fill, pad = hover and palette.ink_2 or palette.ink, 7
           end
           one("label").markup = num
@@ -210,11 +210,11 @@ local function build_tasklist(s)
           local f = c == client.focus
           local accent = ink.current().color
           local name = (c.class or c.name or "?"):lower()
-          one("icon").markup = span(f and accent or palette.ink_4, glyphs.app(c.class))
-          one("name").markup = span(f and palette.paper or palette.ink_4, esc(name))
-          one("path").markup = f and span(palette.ink_4, "· "..esc(c.name or "")) or ""
+          one("icon").markup = span(f and accent or palette.role.task_fg_normal, glyphs.app(c.class))
+          one("name").markup = span(f and palette.role.task_fg_focus or palette.role.task_fg_normal, esc(name))
+          one("path").markup = f and span(palette.role.task_fg_normal, "· "..esc(c.name or "")) or ""
           one("path").visible = f
-          one("fill").bg = f and palette.ink_2 or nil
+          one("fill").bg = f and palette.role.task_bg_focus or nil
           -- 2px accent underline on the focused task (.wibar-task.focused)
           one("line").bottom = f and 2 or 0
           one("line").color = accent
@@ -256,7 +256,7 @@ function W.setup(s, opts)
   s.mytasklist = build_tasklist(s)
 
   s.mywibar = awful.wibar{ position = "top", screen = s,
-    height = palette.metrics.wibar_height, bg = palette.ink, fg = palette.paper }
+    height = palette.metrics.wibar_height, bg = palette.role.wibar_bg, fg = palette.role.wibar_fg }
 
   s.mywibar:setup{
     layout = wibox.layout.align.horizontal,
