@@ -36,7 +36,7 @@ local function header(n, app, accent)
       { nil, title, close, layout = wibox.layout.align.horizontal },
       left = 10, right = 10, top = 4, bottom = 4, widget = wibox.container.margin,
     },
-    bg = palette.ink, fg = palette.paper, widget = wibox.container.background,
+    bg = palette.role.primary, fg = palette.role.primary_fg, widget = wibox.container.background,
   }, title:get_height_for_width(WIDTH, n.screen) + 8
 end
 
@@ -49,7 +49,7 @@ local function meta(n, app, bg, ai)
   }
   return wibox.widget{
     { tb, left = 10, right = 10, top = 4, bottom = 2, widget = wibox.container.margin },
-    bg = bg, fg = palette.ink_3, widget = wibox.container.background,
+    bg = bg, fg = palette.role.fg_3, widget = wibox.container.background,
   }, tb:get_height_for_width(WIDTH, n.screen) + 6
 end
 
@@ -65,7 +65,7 @@ local function restyle(n, args)
   local critical = preset == naughty.config.presets.critical
   -- the dot, ✦ and (critical) border take the tag accent; vimado AI takes `ai`
   local mark = ai and ai.fg or accent
-  local edge = ai and ai.border or (critical and accent or palette.ink)
+  local edge = ai and ai.border or (critical and accent or palette.role.border_default)
   local star = mark
   local head, head_h = header(n, app, mark)
   local mline, meta_h = meta(n, app, bg, ai)
@@ -127,24 +127,24 @@ function N.setup()
   naughty.config.defaults.position     = "top_right"
   naughty.config.defaults.font         = palette.fonts.mono
 
-  beautiful.notification_bg           = palette.paper
-  beautiful.notification_fg           = palette.ink
-  beautiful.notification_border_color = palette.ink
+  beautiful.notification_bg           = palette.role.bg
+  beautiful.notification_fg           = palette.role.fg_1
+  beautiful.notification_border_color = palette.role.border_default
   beautiful.notification_border_width = 0
   beautiful.notification_font         = palette.fonts.mono
 
-  naughty.config.presets.normal.bg           = palette.paper
-  naughty.config.presets.normal.fg           = palette.ink
-  naughty.config.presets.normal.border_color = palette.ink
+  naughty.config.presets.normal.bg           = palette.role.bg
+  naughty.config.presets.normal.fg           = palette.role.fg_1
+  naughty.config.presets.normal.border_color = palette.role.border_default
 
   -- paper body; restyle draws the accent border
-  naughty.config.presets.critical.bg           = palette.paper
-  naughty.config.presets.critical.fg           = palette.ink
-  naughty.config.presets.critical.border_color = palette.ink
+  naughty.config.presets.critical.bg           = palette.role.bg
+  naughty.config.presets.critical.fg           = palette.role.fg_1
+  naughty.config.presets.critical.border_color = palette.role.border_default
 
-  naughty.config.presets.low.bg           = palette.paper_2
-  naughty.config.presets.low.fg           = palette.ink_3
-  naughty.config.presets.low.border_color = palette.ink_4
+  naughty.config.presets.low.bg           = palette.role.surface_1
+  naughty.config.presets.low.fg           = palette.role.fg_3
+  naughty.config.presets.low.border_color = palette.role.border_subtle
 
   local notify = naughty.notify
   naughty.notify = function(args)

@@ -4,6 +4,7 @@
 local FILES = {
   "vimado/wibar.lua", "vimado/sidebar.lua", "vimado/titlebars.lua",
   "vimado/cmdpalette.lua",
+  "vimado/notifications.lua",
 }
 local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura" }
 
