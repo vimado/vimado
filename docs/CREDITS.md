@@ -4,6 +4,10 @@
 - **Wallpapers:** `wallpapers/cat-warrior.svg`, `wallpapers/city.svg` — from the same Claude
   Design project (they carry its C2PA provenance manifest).
 - **Fonts:**
+  - Inter Tight, Inter, JetBrains Mono — SIL Open Font License 1.1 (fonts/*-OFL.txt). Inter carries a
+    Reserved Font Name: shipped unmodified. https://github.com/googlefonts/inter-gf-tight,
+    https://github.com/rsms/inter, https://github.com/JetBrains/JetBrainsMono
+  - Full table with versions, sha256 and packages: docs/ASSETS.md
   - Iosevka Charon (Bold) — SIL Open Font License 1.1. https://github.com/be5invis/Iosevka
   - Darumadrop One — SIL Open Font License 1.1. https://fonts.google.com/specimen/Darumadrop+One
   - Yusei Magic — SIL Open Font License 1.1. https://fonts.google.com/specimen/Yusei+Magic

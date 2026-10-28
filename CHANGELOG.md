@@ -8,6 +8,9 @@
   there is no alias. (#20)
 
 ### Added
+- Vendored Inter Tight, Inter and JetBrains Mono (nahui fonts) with licence texts; licence texts for
+  Darumadrop One, Yusei Magic and Iosevka Charon; `docs/ASSETS.md`; `make check-assets`;
+  `install.sh` installs all shipped faces and prints package hints for missing programs. (#39)
 - `mod+u` jumps to the urgent client. (#22)
 - Urgent clients get a `border_urgent` border; the focused client keeps `border_focus`. (#22)
 - Tags holding an urgent client are drawn in `danger` on `danger-soft` in the top bar and the

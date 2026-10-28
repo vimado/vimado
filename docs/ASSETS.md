@@ -1,0 +1,66 @@
+# Assets
+
+How every font and asset the vimado design system names reaches the user: **shipped** (in this
+repo, with its licence text), **package** (Arch / Ubuntu names) or **not needed**.
+Spec: `type.families` in the vimado artifact's `tokens.json`. `make check-assets` fails when a
+family there (first name only) is neither shipped nor a row in the font table below.
+
+`install.sh` copies the shipped faces to `~/.local/share/fonts/vimado` and prints a package hint
+for the rest. Ubuntu names are for 24.04 (noble) and 26.04 (resolute), checked against Launchpad.
+
+## Fonts
+
+All files are unmodified upstream binaries. Inter carries a Reserved Font Name: never subset,
+convert or rename it.
+
+| Family | Token | How | Files, version, licence | Arch | Ubuntu |
+|--------|-------|-----|-------------------------|------|--------|
+| Inter Tight | `display`, `ui` | shipped | `fonts/InterTight-{Regular,Medium,SemiBold,Bold}.ttf`, v3.004; OFL 1.1, no RFN (`InterTight-OFL.txt`, `-AUTHORS.txt`, `-CONTRIBUTORS.txt`) | none | none |
+| Inter | `text` | shipped | `fonts/Inter-Regular.ttf`, v4.1; OFL 1.1 with RFN (`Inter-OFL.txt`) | `inter-font` | `fonts-inter` |
+| JetBrains Mono | `mono` | shipped | `fonts/JetBrainsMono-Regular.ttf`, v2.304; OFL 1.1, no RFN (`JetBrainsMono-OFL.txt`, `-AUTHORS.txt`) | `ttf-jetbrains-mono` | `fonts-jetbrains-mono` |
+| Iosevka Charon | `manga-mono` | shipped | `fonts/IosevkaCharon-Bold.ttf`, v34.100; OFL 1.1 (`IosevkaCharon-LICENSE.md`) | none (`ttc-iosevka` is a different family) | none |
+| Darumadrop One | `title` | shipped | `fonts/darumadrop-one-v14-latin-regular.ttf` (+ woff2); OFL 1.1 (`DarumadropOne-OFL.txt`) | none | none |
+| Permanent Marker | `sfx` | shipped | `fonts/PermanentMarker-Regular.ttf`; **Apache 2.0**, not OFL (`PermanentMarker-LICENSE.txt`) | none | none |
+| Caveat Brush | `hand` | shipped | `fonts/CaveatBrush-Regular.ttf`; OFL 1.1 (`CaveatBrush-OFL.txt`) | none | none |
+| Yusei Magic | `jp` | shipped | `fonts/yusei-magic-v16-japanese_latin-regular.ttf` (+ woff2); OFL 1.1 (`YuseiMagic-OFL.txt`) | none | `fonts-yusei-magic` (older build; the shipped one is used) |
+
+### Provenance of the vendored nahui fonts
+
+| File | Source (pinned) | sha256 |
+|------|-----------------|--------|
+| `Inter-Regular.ttf` | `extras/ttf/` of rsms/inter release v4.1 (`Inter-4.1.zip`, sha256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`) | `40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82` |
+| `JetBrainsMono-Regular.ttf` | `fonts/ttf/` of JetBrains/JetBrainsMono release v2.304 (`JetBrainsMono-2.304.zip`, sha256 `6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf`) | `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f` |
+| `InterTight-Regular.ttf` | googlefonts/inter-gf-tight `fonts/ttf/` at commit `c194f94c60b569b47876811321f5ef1f0c2614a2` | `d85c374020716713e4ff2ff223d602919a1bb38f940205ea75b404859f0313a3` |
+| `InterTight-Medium.ttf` | same | `a930b0f99037dfacab9f1f071b3bdd61dd940f9e87a0a3f3a21345b41c8c72df` |
+| `InterTight-SemiBold.ttf` | same | `975a7f22d6e9a45a7989e6d3cbec6ff5b3089cc2272099ac95638b36d4fc948a` |
+| `InterTight-Bold.ttf` | same | `54b8da2868f28324213e89607255c90e1ff8f2ff156b658ed8cf347f39b23843` |
+
+Inter Tight (the repo formerly rsms/inter-tight) has one release, `20220701-1`, which ships only
+the variable font. The static TTFs exist only in the repo tree, so they are pinned by commit
+(the last one, 2022-12-08). Weights are the ones the nahui tokens use: Inter Tight 400/500/600/700,
+Inter 400, JetBrains Mono default weight. No italics, no variable fonts.
+
+Licence texts are the upstream files, byte for byte, renamed only to sit next to their font.
+`Inter-OFL.txt` is upstream's `LICENSE.txt`; `IosevkaCharon-LICENSE.md` is be5invis/Iosevka
+`LICENSE.md` at v34.1.0, and the Darumadrop One / Yusei Magic texts are google/fonts
+`ofl/<family>/OFL.txt`. Each matches the OFL 1.1 statement embedded in the font's own name table.
+
+## Other assets
+
+| Asset | Used by the WM | How |
+|-------|----------------|-----|
+| manga-cat-warrior, manga-city (wallpapers) | yes | shipped as `wallpapers/cat-warrior.svg`, `wallpapers/city.svg`; byte-identical to the design snapshot |
+| wallpaper-midnight, wallpaper-paper | no (nahui skin not implemented) | not shipped yet; add with the nahui skin |
+| `assets/Icons/*.svg`, `assets/Logos/*.svg` | no (nothing in `vimado/` references them) | not needed |
+
+## Programs
+
+| Tool | Used for | Arch | Ubuntu 24.04 / 26.04 |
+|------|----------|------|----------------------|
+| rofi | launcher (native fallback) | `rofi` | `rofi` |
+| kitty | terminal | `kitty` | `kitty` |
+| pamixer | volume (falls back to amixer) | `pamixer` | `pamixer` |
+| playerctl | now-playing | `playerctl` | `playerctl` |
+| mpc | now-playing | `mpc` | `mpc` |
+| picom | compositing | `picom` | `picom` |
+| nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` |

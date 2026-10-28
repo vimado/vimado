@@ -36,7 +36,7 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
   with `● master · <layout>` and the window title.
 - **vimado AI** (`mod+g`, opt-in): ask in plain English ("move firefox to tag 3"); a local
   Ollama model answers, and every change asks for confirmation. See [docs/ai.md](docs/ai.md).
-- Bundled **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
+- Bundled **Inter Tight** + **Inter** + **JetBrains Mono** + **Iosevka Charon** + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
 
 ## Screenshots
 
@@ -123,7 +123,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | tool | used for | required? |
 |------|----------|-----------|
 | awesome 4.3 | the WM | yes |
-| Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled |
+| Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md): licences, packages) |
 | rofi | launcher | optional (native fallback) |
 | kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
 | pamixer / amixer | volume | optional |

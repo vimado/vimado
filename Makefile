@@ -16,7 +16,7 @@ TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty test-integration test-integration-prompt test-integration-real xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty check-assets test-integration test-integration-prompt test-integration-real xephyr
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty test  ## syntax, lint, compiled-drift, kitty-drift and unit tests (no X server)
@@ -85,6 +85,10 @@ gen-kitty:  ## regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 check-kitty:  ## fail if kitty/*.conf is stale against vimado/tokens.lua
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-kitty.lua "$$tmp" \
 	  && diff -ru kitty "$$tmp" && echo "check-kitty: kitty/*.conf are up to date"
+
+# not part of check, like check-tokens: it needs tokens.json from the design branch
+check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a licence) nor in docs/ASSETS.md
+	@$(TOKENS_CAT) | $(LUA) bin/check-assets.lua
 
 test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
 	xvfb-run -a bash spec/ai/integration/run.sh
