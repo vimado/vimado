@@ -38,10 +38,23 @@ M.create = function(widget_instance, theme_ai)
   local sparkle = wibox.widget.textbox()
   sparkle:set_markup(string.format("<span foreground='%s'>\226\156\166</span>", (ai.fg or "#B488E8")))
   local label = wibox.widget.textbox()
+  local function label_markup(text)
+    return string.format("<span font_desc='monospace 11' foreground='%s'>%s</span>", (ai.fg or "#B488E8"), text)
+  end
   local function set_label(text)
-    return label:set_markup(string.format("<span foreground='%s'>%s</span>", (ai.fg or "#B488E8"), text))
+    return label:set_markup(label_markup(text))
   end
   set_label("vimado AI")
+  do
+    local probe = wibox.widget.textbox()
+    local widest = 0
+    for _, text in ipairs({"vimado AI", "vimado AI thinking"}) do
+      probe:set_markup(label_markup(text))
+      local w, _0 = probe:get_preferred_size(1)
+      widest = math.max(widest, w)
+    end
+    label.forced_width = widest
+  end
   local inner = wibox.layout.fixed.horizontal()
   inner:add(wibox.container.margin(dot, 0, 4, 0, 0))
   inner:add(wibox.container.margin(sparkle, 0, 4, 0, 0))
@@ -103,6 +116,10 @@ M.create = function(widget_instance, theme_ai)
     awesome.disconnect_signal("vimado::ai_thinking", on_thinking)
     return stop_pulse()
   end
+  if (widget_instance and widget_instance._loading) then
+    pill:set_thinking(true)
+  else
+  end
   return pill
 end
 M.slot = function(undo)
@@ -113,7 +130,8 @@ M.slot = function(undo)
       local beautiful = require("beautiful")
       local pill = M.create(chat, beautiful.ai)
       table.insert(pills, pill)
-      return slot:add(pill)
+      slot:add(pill)
+      return awesome.disconnect_signal("vimado::ai_ready", mount)
     else
       return nil
     end
@@ -126,14 +144,14 @@ M.slot = function(undo)
       awesome.connect_signal("vimado::ai_ready", mount)
     end
   end
-  local function _14_()
+  local function _15_()
     awesome.disconnect_signal("vimado::ai_ready", mount)
     for _, p in ipairs(pills) do
       p:destroy()
     end
     return nil
   end
-  table.insert(undo, _14_)
+  table.insert(undo, _15_)
   return slot
 end
 return M
