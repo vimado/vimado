@@ -37,7 +37,7 @@ end
 
 local function section(text)
   return wibox.widget{
-    { markup = "<span letter_spacing='1400' foreground='" .. palette.ink_3 .. "'>"
+    { markup = "<span letter_spacing='1400' foreground='" .. palette.role.fg_3 .. "'>"
         .. ui.esc(text:upper()) .. "</span>",
       font = palette.fonts.mono_xs, widget = wibox.widget.textbox },
     left = 12, right = 12, top = 6, bottom = 2, widget = wibox.container.margin,
@@ -49,7 +49,7 @@ local function sep()
   local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
   function w:fit(_, width) return width, 11 end
   function w:draw(_, cr, width)
-    cr:set_source(gears.color(palette.ink_4))
+    cr:set_source(gears.color(palette.role.border_subtle))
     cr:set_line_width(1)
     cr:set_dash({ 3, 3 }, 1, 0)
     cr:move_to(0, 5.5); cr:line_to(width, 5.5)
@@ -59,12 +59,12 @@ local function sep()
 end
 
 local function row(it, prefix, accent)
-  local base = it.danger and accent or palette.ink
-  local normal = { bg = palette.paper, fg = base }
-  local hot = { bg = it.danger and accent or palette.ink, fg = palette.paper }
+  local base = it.danger and accent or palette.role.fg_1
+  local normal = { bg = palette.role.bg, fg = base }
+  local hot = { bg = it.danger and accent or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
   local pre = wibox.widget{ forced_width = 14, font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function paint_prefix(h)
-    local c = it.danger and (h and palette.paper or accent) or (h and accent or palette.ink_3)
+    local c = it.danger and (h and palette.role.accent_fg or accent) or (h and accent or palette.role.fg_3)
     pre.markup = "<span foreground='" .. c .. "'>" .. ui.esc(prefix or "") .. "</span>"
   end
   local keys = wibox.widget{ spacing = 2, layout = wibox.layout.fixed.horizontal }
@@ -107,10 +107,10 @@ local function with_notch(child)
     cr:translate(27, NOTCH - 2)
     cr:rotate(math.pi / 4)
     cr:rectangle(-5, -5, 10, 10)
-    cr:set_source(gears.color(palette.paper))
+    cr:set_source(gears.color(palette.role.bg))
     cr:fill()
     cr:move_to(-5, 5); cr:line_to(-5, -5); cr:line_to(5, -5)
-    cr:set_source(gears.color(palette.ink))
+    cr:set_source(gears.color(palette.role.border_default))
     cr:set_line_width(2)
     cr:stroke()
   end
@@ -137,8 +137,8 @@ local function build(s)
       { list, top = 4, bottom = 4, widget = wibox.container.margin },
       strategy = "min", width = 220, widget = wibox.container.constraint,
     },
-    bg = palette.paper, fg = palette.ink,
-    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.ink,
+    bg = palette.role.bg, fg = palette.role.fg_1,
+    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
   return with_notch(ui.hard_shadow(frame, 2)), parts
