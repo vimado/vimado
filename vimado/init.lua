@@ -139,6 +139,9 @@ function M.setup(opts)
       t.manga_sfx = config.wallpaper_sfx
     end
 
+    -- awesome already leaves `gap` at the edge; pad up to gap_outer
+    s.padding = palette.metrics.gap_outer - palette.metrics.gap
+
     wibar.setup(s, { on_launcher = function() launcher.open() end })
     sidebar.setup(s)
     decor.setup(s)

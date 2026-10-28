@@ -72,7 +72,12 @@ P.fonts = {
 
 P.metrics = {
   border_width   = 2,
-  useless_gap    = 6,
+  -- awesome 4.3 leaves 2*useless_gap both between clients and at the screen
+  -- edge (measured in Xephyr, every layout); s.padding tops the edge up to
+  -- gap_outer.
+  gap            = 8,      -- visible gap between clients (spec)
+  gap_outer      = 10,     -- visible gap at the screen edge (manga; nahui 8)
+  useless_gap    = 4,      -- gap / 2
   wibar_height   = 28,
   sidebar_width  = 32,     -- aux side wibar (left column)
   aux_height     = 28,     -- aux bar as a bottom row on portrait screens

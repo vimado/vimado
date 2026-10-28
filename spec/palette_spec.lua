@@ -32,4 +32,10 @@ describe("palette", function()
     assert.is_truthy(palette.fonts.mono:find("Iosevka"))
     assert.are.equal(2, palette.metrics.border_width)
   end)
+
+  it("derives awesome's gap from the spec's visible gap", function()
+    local m = palette.metrics
+    assert.are.equal(m.gap, m.useless_gap * 2)
+    assert.is_true(m.gap_outer >= m.gap)
+  end)
 end)
