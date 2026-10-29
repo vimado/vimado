@@ -1,0 +1,16 @@
+# Optional (not enabled by install.sh): vimado draws its own shadows, so keep
+# picom's shadow and blur off for vimado popups (docs/ASSETS.md).
+[Unit]
+Description=Compositor (picom)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=DISPLAY
+ConditionPathExists=/usr/bin/picom
+
+[Service]
+ExecStart=/usr/bin/picom
+Restart=on-failure
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

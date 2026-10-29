@@ -134,6 +134,15 @@ function M.setup(opts)
     ink.subscribe(sync_kitty)
   end
 
+  -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
+  -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
+  -- stop only on a real quit. The script no-ops without a user manager.
+  local session = config.root .. "bin/vimado-session.sh"
+  awful.spawn({ session, "start", require("vimado.lock").color(config.theme) }, false)
+  awesome.connect_signal("exit", function(restarting)
+    if not restarting then awful.spawn({ session, "stop" }, false) end
+  end)
+
   -- ── per-screen setup ─────────────────────────────────────────────────────
   awful.screen.connect_for_each_screen(function(s)
     -- build the 9 tags from config; orientation is read once, at creation

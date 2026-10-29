@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # bin/test-xephyr.sh — launch this rice in a nested Xephyr X server for testing.
 #
-# Usage: bin/test-xephyr.sh [-d :N]
+# Usage: bin/test-xephyr.sh [-d :N] [-s]
 #   -d  nested display to use (default :5); must be free
+#   -s  start the session units (bin/vimado-session.sh): points the shared
+#       systemd user manager at this display until awesome quits
 # Requires: xorg-server-xephyr (Xephyr) + awesome.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DISP=":5"
+SESSION=0
 
-while getopts "d:h" opt; do
+while getopts "d:sh" opt; do
   case "$opt" in
     d) DISP="$OPTARG" ;;
-    *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    s) SESSION=1 ;;
+    *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
@@ -36,7 +40,7 @@ XPID=$!
 sleep 1
 # cd first: package.path tries ./?.lua before ~/.config/awesome, so this makes
 # require("vimado.*") load the repo's modules instead of an installed copy.
-(cd "$SRC" && DISPLAY="$DISP" exec awesome -c "$SRC/rc.lua") &
+(cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" exec awesome -c "$SRC/rc.lua") &
 APID=$!
 
 cat <<EOF

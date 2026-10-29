@@ -1,0 +1,9 @@
+# Started by bin/vimado-session.sh when vimado starts, stopped when it exits.
+# graphical-session.target refuses a manual start, so this binds it; the
+# session daemons hang off graphical-session.target (WantedBy=).
+[Unit]
+Description=vimado (AwesomeWM) graphical session
+Documentation=https://github.com/vimado/vimado/blob/main/docs/ASSETS.md
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target

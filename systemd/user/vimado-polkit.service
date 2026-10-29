@@ -1,0 +1,17 @@
+[Unit]
+Description=polkit authentication agent (polkit-gnome)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=DISPLAY
+# Arch | Debian/Ubuntu (policykit-1-gnome)
+ConditionPathExists=|/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+ConditionPathExists=|/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1
+
+[Service]
+# env resolves the binary in this PATH: whichever distro path exists
+ExecStart=/usr/bin/env PATH=/usr/lib/polkit-gnome:/usr/lib/policykit-1-gnome polkit-gnome-authentication-agent-1
+Restart=on-failure
+# no NoNewPrivileges=: the agent runs the setuid polkit-agent-helper-1
+
+[Install]
+WantedBy=graphical-session.target
