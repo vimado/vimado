@@ -16,6 +16,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
+- `vimado/lock.lua` — i3lock colour (`rrggbb`) from tokens for `vimado-xss-lock.service`. Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, urgent, marked). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,
@@ -25,6 +26,8 @@ fllowm is merged in (vimado AI, Fennel).
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/vimado.rasi`, `fonts/`, `bin/`, `install.sh`.
+- `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
+  `vimado-session.target` (no-op with `VIMADO_SESSION=0`; Xephyr/capture set it, `test-xephyr.sh -s` opts in).
 
 ## Naming
 - Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**
