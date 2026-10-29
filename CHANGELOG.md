@@ -8,6 +8,10 @@
   there is no alias. (#20)
 
 ### Added
+- Session daemons as systemd user units in `systemd/user/`: polkit agent, xss-lock + i3lock (the
+  lock button now locks, #77), udiskie, opt-in picom (#81) and nm-applet, under
+  `vimado-session.target`. vimado imports the X env into the user manager via `bin/vimado-session.sh`;
+  `install.sh` links and enables them (`--no-units` to skip). (#40)
 - Vendored Inter Tight, Inter and JetBrains Mono (nahui fonts) with licence texts; licence texts for
   Darumadrop One, Yusei Magic and Iosevka Charon; `docs/ASSETS.md`; `make check-assets`;
   `install.sh` installs all shipped faces and prints package hints for missing programs. (#39)

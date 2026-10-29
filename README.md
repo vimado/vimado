@@ -108,6 +108,7 @@ git clone <this-repo> vimado && cd vimado
                         # seeds ~/.config/vimado/config.lua, installs fonts
 #   ./install.sh --replace-rc  back up an existing rc.lua and replace it
 #   ./install.sh --no-fonts    skip font install
+#   ./install.sh --no-units    skip the systemd user units (session daemons)
 ```
 The checkout stays where you cloned it (move it => rerun). An existing `rc.lua` is kept unless
 you pass `--replace-rc` (install.sh then exits 1): vimado sets up tags, bars, keys and rules, so it can't be mixed into
@@ -129,7 +130,16 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | pamixer / amixer | volume | optional |
 | nvidia-smi | gpu widget | optional |
 | mpc / playerctl | now-playing | optional |
+| xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
+
+### Autostart
+
+Session daemons run as systemd user units, not from the WM: `install.sh` links
+`systemd/user/vimado-*` into `~/.config/systemd/user` and enables the polkit agent, xss-lock
+(the power menu's **lock** needs it) and udiskie; picom and nm-applet are opt-in. vimado starts
+`vimado-session.target` (bound to `graphical-session.target`) at startup and stops it on quit.
+A unit whose program is missing is skipped. Details: [docs/ASSETS.md](docs/ASSETS.md#session-daemons).
 
 ## Customize
 

@@ -1,0 +1,20 @@
+# The listener behind loginctl lock-session (vimado's lock button) and
+# lock-before-suspend. bin/vimado-session.sh writes VIMADO_I3LOCK_ARGS (--color
+# from the vimado theme; unset, i3lock keeps its default) and VIMADO_XSS_LOCK_ARGS
+# (--session=: a service is in no logind session, so name awesome's).
+[Unit]
+Description=Screen locker on lock-session and suspend (xss-lock + i3lock)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=DISPLAY
+ConditionPathExists=/usr/bin/xss-lock
+ConditionPathExists=/usr/bin/i3lock
+
+[Service]
+EnvironmentFile=-%t/vimado/session.env
+ExecStart=/usr/bin/xss-lock --transfer-sleep-lock $VIMADO_XSS_LOCK_ARGS -- /usr/bin/i3lock --nofork $VIMADO_I3LOCK_ARGS
+Restart=on-failure
+# no NoNewPrivileges=: i3lock checks the password through PAM's setuid unix_chkpwd
+
+[Install]
+WantedBy=graphical-session.target

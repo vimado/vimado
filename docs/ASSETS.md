@@ -62,5 +62,44 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 | pamixer | volume (falls back to amixer) | `pamixer` | `pamixer` |
 | playerctl | now-playing | `playerctl` | `playerctl` |
 | mpc | now-playing | `mpc` | `mpc` |
-| picom | compositing | `picom` | `picom` |
+| picom | compositing (`vimado-picom.service`, opt-in) | `picom` | `picom` |
+| xss-lock + i3lock | lock button, lock before suspend (`vimado-xss-lock.service`) | `xss-lock` `i3lock` | `xss-lock` `i3lock` |
+| polkit-gnome | polkit agent: `pkexec` and other prompts (`vimado-polkit.service`) | `polkit-gnome` | `policykit-1-gnome` |
+| udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` |
+| nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` |
 | nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` |
+
+## Session daemons
+
+The programs above that run for the whole session start as systemd user units
+(`systemd/user/`), not from `rc.lua` (#40). Every service is `WantedBy=graphical-session.target`
+and has `ConditionPathExists=` on its program, so a missing package skips the unit instead of
+failing it.
+
+| Unit | Runs | Enabled by `install.sh` |
+|------|------|-------------------------|
+| `vimado-session.target` | binds `graphical-session.target` while vimado runs | started by vimado, not enabled |
+| `vimado-polkit.service` | polkit-gnome authentication agent | yes |
+| `vimado-xss-lock.service` | `xss-lock --transfer-sleep-lock -- i3lock`, coloured from the theme | yes |
+| `vimado-udiskie.service` | `udiskie --notify` | yes |
+| `vimado-picom.service` | `picom` | no |
+| `vimado-nm-applet.service` | `nm-applet` | no |
+
+- **Session plumbing.** At startup (and on every reload) vimado runs `bin/vimado-session.sh start`:
+  it imports `DISPLAY`, `XAUTHORITY` and `DBUS_SESSION_BUS_ADDRESS` into the user manager
+  (`dbus-update-activation-environment --systemd`, or `systemctl --user import-environment`),
+  writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID`
+  (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
+  starts `vimado-session.target`. Quitting awesome stops it, which stops the daemons. Without a
+  systemd user manager the script does nothing. `VIMADO_SESSION=0` turns it off (nested test
+  sessions set this, so they leave the real session's manager alone; `bin/test-xephyr.sh -s` opts in).
+- **Enable/disable:** `systemctl --user enable --now vimado-picom.service`,
+  `systemctl --user disable --now vimado-udiskie.service`. `install.sh --no-units` skips the units.
+  `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
+- **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
+  the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
+- **Notifications.** No unit owns `org.freedesktop.Notifications`: awesome's naughty does.
+  udiskie and nm-applet only send to it. Don't add dunst or another daemon (#78).
+- **picom.** vimado draws its own hard shadows on popups and notifications, so picom's would double
+  them: set `shadow = false;` in `~/.config/picom.conf` (or `shadow-exclude` the vimado popups).
+  picom adds real transparency in the shadow corners and tear-free redraws.

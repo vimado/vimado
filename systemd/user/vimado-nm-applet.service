@@ -1,0 +1,15 @@
+# Optional (not enabled by install.sh): lives in the wibar systray.
+[Unit]
+Description=NetworkManager tray applet (nm-applet)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=DISPLAY
+ConditionPathExists=/usr/bin/nm-applet
+
+[Service]
+ExecStart=/usr/bin/nm-applet
+Restart=on-failure
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

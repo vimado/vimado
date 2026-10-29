@@ -1,0 +1,15 @@
+[Unit]
+Description=Removable media automounter (udiskie)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=DISPLAY
+ConditionPathExists=/usr/bin/udiskie
+
+[Service]
+# --notify: toasts go to awesome's naughty over D-Bus (a client, not a server)
+ExecStart=/usr/bin/udiskie --notify
+Restart=on-failure
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

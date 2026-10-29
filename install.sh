@@ -6,14 +6,15 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd -P)"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/awesome"
 FONTDIR="$HOME/.local/share/fonts/vimado"
-REPLACE_RC=0; NOFONTS=0; KEPT_RC=0
+REPLACE_RC=0; NOFONTS=0; NOUNITS=0; KEPT_RC=0
 MARK="-- written by vimado/install.sh"
 
-usage() { echo "usage: install.sh [--replace-rc] [--no-fonts]"; }
+usage() { echo "usage: install.sh [--replace-rc] [--no-fonts] [--no-units]"; }
 for a in "$@"; do
   case "$a" in
     --replace-rc) REPLACE_RC=1 ;;
     --no-fonts)   NOFONTS=1 ;;
+    --no-units)   NOUNITS=1 ;;
     -h|--help)    usage; exit 0 ;;
     *)            usage >&2; exit 2 ;;
   esac
@@ -124,6 +125,14 @@ MISSING="$(
   hint_missing playerctl "now-playing" playerctl playerctl
   hint_missing mpc "now-playing" mpc mpc
   hint_missing picom "compositing" picom picom
+  hint_missing xss-lock "lock button, lock on suspend" xss-lock xss-lock
+  hint_missing i3lock "screen locker" i3lock i3lock
+  hint_missing udiskie "automount removable media" udiskie udiskie
+  hint_missing nm-applet "network tray applet" network-manager-applet network-manager-gnome
+  # not on PATH: the agent lives in a per-distro libexec dir
+  [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ||
+     -x /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 ]] ||
+    printf '  %-11s %s (pacman -S %s | apt install %s)\n' polkit-gnome "polkit agent (pkexec prompts)" polkit-gnome policykit-1-gnome
   hint_missing nvidia-smi "gpu widget" nvidia-utils "nvidia-utils-<driver version>"
 )"
 if [[ -n "$MISSING" ]]; then
@@ -151,6 +160,30 @@ fi
 if ! grep -qsx 'include vimado.conf' "$KITTYDIR/kitty.conf"; then
   echo "kitty: add this line to $KITTYDIR/kitty.conf to follow the vimado theme and tag ink:"
   echo "  include vimado.conf"
+fi
+
+# 6. session daemons — systemd user units, linked like the kitty themes; the
+# core ones enabled (a missing binary only skips its unit: Condition*), the
+# optional ones (picom, nm-applet) left for the user to enable
+UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+if [[ "$NOUNITS" -eq 1 ]]; then
+  :
+elif ! systemctl --user show-environment >/dev/null 2>&1; then
+  echo "no systemd user manager: session units not installed (docs/ASSETS.md)"
+else
+  mkdir -p "$UNITDIR"
+  for f in "$SRC"/systemd/user/vimado-*; do
+    t="$UNITDIR/$(basename "$f")"
+    if [[ -L "$t" && "$(readlink "$t")" == */systemd/user/"$(basename "$f")" ]] || [[ ! -e "$t" && ! -L "$t" ]]; then
+      ln -sfn "$f" "$t"
+    else
+      echo "kept $t (not ours)"
+    fi
+  done
+  systemctl --user daemon-reload
+  systemctl --user enable --quiet vimado-polkit.service vimado-xss-lock.service vimado-udiskie.service
+  echo "session units linked into $UNITDIR; enabled polkit, xss-lock, udiskie"
+  echo "  optional: systemctl --user enable vimado-picom.service vimado-nm-applet.service"
 fi
 
 if [[ "$KEPT_RC" -eq 1 ]]; then

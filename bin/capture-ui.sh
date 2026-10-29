@@ -109,7 +109,7 @@ start() { # start WxH [rc file in the scratch copy]
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
   # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy
-  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" exec awesome -c "$TMP/cfg/${2:-rc.lua}") \
+  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" VIMADO_SESSION=0 exec awesome -c "$TMP/cfg/${2:-rc.lua}") \
     >>"$TMP/awesome.log" 2>&1 &
   APID=$!
   sleep 3
