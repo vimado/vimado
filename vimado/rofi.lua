@@ -29,14 +29,16 @@ end
 
 local function quote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
 
--- drun launcher: theme from M.vars; Shift+Enter runs typed text in `terminal`
-function M.command(root, role, ink, terminal, skin_name)
+-- drun launcher: theme from M.vars; Shift+Enter runs typed text in `terminal`.
+-- dpi: the session DPI; rofi renders at 96 unless told (it ignores Xft.dpi)
+function M.command(root, role, ink, terminal, skin_name, dpi)
   local parts = {
     "rofi -show drun",
     "-theme", quote(root .. "rofi/vimado.rasi"),
     "-theme-str", quote(M.vars(role, ink, skin_name)),
   }
   if terminal then parts[#parts + 1] = "-terminal " .. quote(terminal) end
+  if dpi then parts[#parts + 1] = ("-dpi %d"):format(math.floor(dpi + 0.5)) end
   return table.concat(parts, " ")
 end
 

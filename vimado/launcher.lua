@@ -33,7 +33,8 @@ function L.open()
     if ok then
       -- built per open so the theme and the active tag's ink are current
       awful.spawn.with_shell(config.launcher_cmd
-        or rofi.command(config.root, palette.role, ink.current(), config.terminal, palette.skin))
+        or rofi.command(config.root, palette.role, ink.current(), config.terminal, palette.skin,
+          palette.metrics.dpi))
     else
       native_menu():toggle()
     end

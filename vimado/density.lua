@@ -39,6 +39,7 @@ function D.apply(metrics, name, dpi)
   -- awesome leaves 2*useless_gap: keep the gap exactly that after rounding
   metrics.gap = 2 * metrics.useless_gap
   metrics.density = name
+  metrics.dpi = dpi or 96
   metrics.dpi_scale = k
   metrics.font_scale = m.font_px / BASE.font_px
   metrics.chrome_scale = metrics.font_scale * k
