@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-10-31T02:17:07Z",
+    "at": "2026-10-31T02:39:38Z",
     "via": "Claude Code",
-    "note": "Agent (MCP) component: the shipped PR #90 chip with contrast findings, proposed listening/acting/denied states and call acknowledgement; agent and agent-soft tokens; agent variants of Notification, Toast and Client"
+    "note": "Agent: precision notes from PR #90 (density scaling, connections vs initialized sessions, denied hooks, untrusted client strings, docs/mcp.md:44)"
   }
 }
