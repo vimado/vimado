@@ -3,13 +3,15 @@
 local defaults = require("vimado.defaults")
 local palette = require("vimado.palette")
 local density = require("vimado.density")
+local mcp_policy = require("vimado.mcp.policy")
 
 local S = {}
 
 -- keys a user may set that have no default value
 local OPTIONAL = { launcher_cmd = "string" }
--- keys that take more than one type; vimado.ai validates its own table
-local EITHER = { ai = { boolean = true, table = true } }
+-- keys that take more than one type; vimado.ai validates its own table,
+-- mcp's is checked here (vimado.mcp.policy is pure)
+local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true } }
 -- pre-design-system theme ids: fail with the new name (no silent alias)
 local RENAMED_THEMES = { paper = "manga-kami", night = "manga-yoru" }
 
@@ -149,6 +151,10 @@ function S.validate(over, cfg)
   for _, k in ipairs(sorted_keys(defaults.power)) do
     if type(cfg.power[k]) ~= "string" then return ("'power.%s' must be a string"):format(k) end
   end
+  if type(cfg.mcp) == "table" then
+    local err = mcp_policy.validate(cfg.mcp)
+    if err then return err end
+  end
   for word, kana in pairs(cfg.wallpaper_sfx_jp) do
     if type(kana) ~= "string" then
       return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))
@@ -214,6 +220,8 @@ function S.resolve(opts, ctx)
   if cfg.ai == true then cfg.ai = {} end
   -- the chat key follows modkey unless the user picked one
   if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
+  if cfg.mcp == true then cfg.mcp = {} end
+  if type(cfg.mcp) == "table" and cfg.mcp.allow == nil then cfg.mcp.allow = copy(mcp_policy.DEFAULT_ALLOW) end
   cfg.root = ctx.root
   return cfg, warn
 end

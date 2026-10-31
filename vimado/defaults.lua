@@ -39,6 +39,9 @@ return {
   -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
   -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md
   ai                = false,
+  -- MCP control of this session by an agent (Claude): false, true (tiers read
+  -- + act) or { allow = { "read", "act", "screen", "spawn" } } (tiers in vimado/mcp/policy.lua)
+  mcp               = false,
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

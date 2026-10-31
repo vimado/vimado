@@ -1,0 +1,55 @@
+local policy = require("vimado.mcp.policy")
+
+describe("mcp.policy", function()
+  it("puts every tool in exactly one tier", function()
+    local seen = {}
+    for tier, names in pairs(policy.TIERS) do
+      for _, n in ipairs(names) do
+        assert.is_nil(seen[n], n .. " in two tiers")
+        seen[n] = tier
+        assert.are.equal(tier, policy.tier_of(n))
+      end
+    end
+  end)
+
+  it("never lists an eval-like tool", function()
+    for _, names in pairs(policy.TIERS) do
+      for _, n in ipairs(names) do
+        assert.is_falsy(n:match("eval") or n:match("lua") or n:match("beautiful") or n:match("keys"))
+      end
+    end
+  end)
+
+  it("defaults to read + act", function()
+    assert.are.same({ "read", "act" }, policy.DEFAULT_ALLOW)
+    local set = policy.allowed_set(policy.DEFAULT_ALLOW)
+    assert.is_true(set.list_windows)
+    assert.is_true(set.focus_window)
+    assert.is_nil(set.screenshot)
+    assert.is_nil(set.spawn)
+    assert.is_nil(set.kill_window)
+  end)
+
+  it("expands tiers and single tool names", function()
+    local set = policy.allowed_set{ "read", "spawn" }
+    assert.is_true(set.vimado_state)
+    assert.is_true(set.spawn)
+    assert.is_nil(set.kill_window)
+  end)
+
+  describe("validate", function()
+    it("accepts the defaults and a mixed list", function()
+      assert.is_nil(policy.validate{})
+      assert.is_nil(policy.validate{ allow = { "read", "screen", "kill_window" } })
+      assert.is_nil(policy.validate{ allow = {} })
+    end)
+
+    it("fails fast on unknown keys, names and types", function()
+      assert.are.equal("unknown key 'mcp.socket'", policy.validate{ socket = "/tmp/x" })
+      assert.are.equal("'mcp.allow' must be a list of strings", policy.validate{ allow = "read" })
+      assert.are.equal("'mcp.allow' must be a list of strings", policy.validate{ allow = { read = true } })
+      assert.matches("^'mcp.allow%[2%]' 'eval' is not a tier %(read, act, screen, danger%) or a tool",
+        policy.validate{ allow = { "read", "eval" } })
+    end)
+  end)
+end)

@@ -292,6 +292,37 @@ describe("settings ai", function()
   end)
 end)
 
+describe("settings mcp", function()
+  local root = "/opt/vimado/"
+  local function check(over) return settings.validate(over, settings.merge(defaults, over)) end
+
+  it("is off by default", function()
+    assert.is_false(settings.resolve(nil, { root = root }).mcp)
+  end)
+
+  it("turns true into the default tiers", function()
+    assert.are.same({ allow = { "read", "act" } }, settings.resolve({ mcp = true }, { root = root }).mcp)
+  end)
+
+  it("fills a missing allow list, keeps an explicit one", function()
+    assert.are.same({ allow = { "read", "act" } }, settings.resolve({ mcp = {} }, { root = root }).mcp)
+    assert.are.same({ allow = { "read" } }, settings.resolve({ mcp = { allow = { "read" } } }, { root = root }).mcp)
+  end)
+
+  it("validates the table up front", function()
+    assert.matches("'mcp' must be a boolean or a table", check{ mcp = "yes" })
+    assert.are.equal("unknown key 'mcp.socket'", check{ mcp = { socket = "/tmp/s" } })
+    assert.matches("'mcp.allow%[1%]' 'eval' is not a tier", check{ mcp = { allow = { "eval" } } })
+    assert.is_nil(check{ mcp = { allow = { "read", "screen", "spawn" } } })
+  end)
+
+  it("never loads the server itself", function()
+    package.loaded["vimado.mcp"] = nil
+    settings.resolve({ mcp = true }, { root = root })
+    assert.is_nil(package.loaded["vimado.mcp"])
+  end)
+end)
+
 describe("settings ai keybinding", function()
   local root = "/opt/vimado/"
 
