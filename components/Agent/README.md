@@ -27,17 +27,17 @@ Verbs: `move`, `resize`, `focus`, `tag`, `view`, `layout`, `ui`, `notify`, `conf
 - **Count:** `server.agents()`, which counts only sessions that sent `notifications/initialized` (`protocol.lua` calls `on_ready`), announced by the signal `vimado::mcp_agents`. A health check that connects and leaves doesn't count. 2 or more agents add a ` ×N` suffix.
 - **Label:** `skin.text(skin, "agent")`, nahui `Agent`, manga `agent` (manga prefixes `⇄ `). Font `mono_xs` (10px), coloured with a Pango span.
 - **nahui:** a 6px `role.agent` dot drawn with cairo, a 5px gap, then the label in `wibar-fg`. Cell padding `pad(8)`.
-- **manga:** an 18px-high chip on `wibar-fg` with the label in `wibar-bg`: a 3px `role.agent` rule, then the label with 9px left and 6px right margins. Cell padding `pad(6)`. The chip is centred vertically with `wibox.container.place`.
+- **manga:** an 18px-high chip on `wibar-fg` with the label in `wibar-bg`: a 3px `role.agent` rule, then the label with 6px left and 6px right margins, so the text starts 9px from the chip edge (fix/agent-chip-pad; 15c3bd0 had a 9px margin after the rule, 12px in all). Cell padding `pad(6)`. The chip is centred vertically with `wibox.container.place`.
 - **Scaling:** chip, dot, rule and gap sizes use `chrome_px` (`density.px` with `chrome_scale`); cell padding uses `pad()` (`density.px` with `pad_scale`). The px values above hold at normal density, 96 dpi.
 - **Tokens:** `agent`, `wibar-fg`, `wibar-bg`, read from `vimado/tokens.lua` generated from `docs/vimado-design` bb93584.
 
 **Earlier findings, resolved in PR #90:** the chip no longer wears the current ink (nahui label contrast, manga-kami contrast, accent budget), and the off-canon kaomoji is gone. `docs/mcp.md` describes the agent cell to match.
 
-**Open: manga label inset.** In awesome the 3px rule is its own widget before the 9px margin, so the text sits 12px from the chip's left edge. This card's CSS draws the rule inside the 9px padding, so the text sits 9px in. One of the two should change to match the other.
+**Resolved, code side: manga label inset.** 15c3bd0 put a 9px margin after the 3px rule (text 12px in); fix/agent-chip-pad cuts it to 6px, so the text starts 9px from the chip edge as on this card. On a manga-kami capture the first ink of `⇄` is at 11px: the 9px inset plus about 2px of glyph side bearing.
 
 ## Sizes (96 dpi, normal density)
 
-Cell padding 8px (nahui) / 6px (manga), dot 6px, 5px gap, mono 10px. The manga chip is 18px high with a 3px rule, 9px left and 6px right label margins. The cell spans the bar height. Scale every px with the mechanism on main: `chrome_px` / `pad()` today, `palette.px` if PR #89 lands first (whichever lands second adapts).
+Cell padding 8px (nahui) / 6px (manga), dot 6px, 5px gap, mono 10px. The manga chip is 18px high: a 3px rule inside a 9px left inset (rule + 6px), and 6px on the right. The cell spans the bar height. Scale every px with the mechanism on main: `chrome_px` / `pad()` today, `palette.px` if PR #89 lands first (whichever lands second adapts).
 
 **Why the word carries the state in manga:** no hue reaches 3:1 on the manga bar (`agent` is 1.6–2.9:1, the same gap as the accent). So the hue is only a rule, and the inverted chip text is 13–21:1. In nahui the dot is the mark (`agent` 6.9:1 midnight, 4.5:1 paper) and the word stays `wibar-fg`. Known gap (proposed denied state): the manga-kami denied chip is 4.2:1, the same kami pair as paper on accent, so its label is bold.
 

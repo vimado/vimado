@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-10-31T02:46:59Z",
+    "at": "2026-10-31T02:48:10Z",
     "via": "Claude Code",
-    "note": "Agent: PR #90 merged (main 15c3bd0); docs/mcp.md item resolved"
+    "note": "Agent: manga label inset resolved on the code side (fix/agent-chip-pad: 3px rule + 6px = text at 9px)"
   }
 }
