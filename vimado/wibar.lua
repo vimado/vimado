@@ -271,7 +271,8 @@ local function agent_slot(undo)
     local rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = chrome_px(3),
       widget = wibox.container.background }
     body = wibox.widget{
-      { rule, { label, left = chrome_px(9), right = chrome_px(6), widget = wibox.container.margin },
+      -- the rule sits inside the design's 9px inset: 3px rule + 6px = text at 9px
+      { rule, { label, left = chrome_px(6), right = chrome_px(6), widget = wibox.container.margin },
         layout = wibox.layout.fixed.horizontal },
       bg = role.wibar_fg, forced_height = chrome_px(18), widget = wibox.container.background }
   else
