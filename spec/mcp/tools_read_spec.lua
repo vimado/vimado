@@ -1,0 +1,125 @@
+local settings = require("vimado.settings")
+local config = require("vimado.config")
+local palette = require("vimado.palette")
+local schema = require("vimado.mcp.schema")
+local policy = require("vimado.mcp.policy")
+
+local function tag(i, name, ink, layout, selected, urgent)
+  return { index = i, name = name, manga_ink = ink, layout = { name = layout }, selected = selected,
+           urgent = urgent or false }
+end
+
+local function client_(win, name, class, t, s)
+  return { window = win, name = name, class = class, instance = class:lower(),
+           floating = false, minimized = false, maximized = false, fullscreen = false,
+           urgent = false, screen = s,
+           geometry = function() return { x = 0, y = 26, width = 640, height = 480 } end,
+           tags = function() return { t } end }
+end
+
+local saved = {}
+local s1
+before_each(function()
+  settings.replace(config, settings.resolve({ mcp = true }, { root = "/opt/vimado/" }))
+  palette.apply(config.theme)
+  saved.client, saved.screen = _G.client, _G.screen
+  local tags = { tag(1, "dev", "blue", "tile", true), tag(2, "ml", "red", "max", false, true) }
+  s1 = { index = 1, tags = tags, selected_tags = { tags[1] },
+         geometry = { x = 0, y = 0, width = 1280, height = 800 },
+         workarea = { x = 32, y = 28, width = 1248, height = 772 },
+         myauxbar = { visible = true } }
+  for _, t in ipairs(tags) do t.screen = s1 end
+  local cs = { client_(4194307, "~/dev — nvim", "kitty", tags[1], s1),
+               client_(4194400, ("x"):rep(300), "Firefox", tags[2], s1) }
+  tags[1].clients = function() return { cs[1] } end
+  tags[2].clients = function() return { cs[2] } end
+  _G.screen = setmetatable({ s1, primary = s1, count = function() return 1 end }, {})
+  _G.client = { focus = cs[1], get = function() return cs end }
+end)
+after_each(function() _G.client, _G.screen = saved.client, saved.screen end)
+
+local function tools()
+  local all = {}
+  for _, mod in ipairs{ "windows", "tags", "vimado" } do
+    package.loaded["vimado.mcp.tools." .. mod] = nil
+    for _, t in ipairs(require("vimado.mcp.tools." .. mod)) do all[t.name] = t end
+  end
+  return all
+end
+local function run(name, args) return tools()[name].handler(args or {}) end
+
+describe("mcp read tools", function()
+  it("are every read-tier tool, each with a valid schema", function()
+    local all = tools()
+    for _, n in ipairs(policy.TIERS.read) do
+      assert.is_table(all[n], n)
+      assert.are.equal("object", all[n].inputSchema.type)
+      assert.is_false(all[n].inputSchema.additionalProperties)
+    end
+  end)
+
+  it("list_windows reports clients with clipped, untrusted titles", function()
+    local r = run("list_windows")
+    assert.is_true(r.ok)
+    local w = r.result.windows
+    assert.are.equal(2, #w)
+    assert.are.same({ id = 4194307, title = "~/dev — nvim", class = "kitty", instance = "kitty",
+      screen = 1, tags = { "dev" }, focused = true, floating = false, minimized = false,
+      maximized = false, fullscreen = false, urgent = false,
+      geometry = { x = 0, y = 26, width = 640, height = 480 } }, w[1])
+    assert.are.equal(201, utf8.len(w[2].title))
+    assert.is_false(w[2].focused)
+  end)
+
+  it("list_tags reports each screen's tags with layout and ink", function()
+    local t = run("list_tags").result.tags
+    assert.are.same({ screen = 1, index = 1, name = "dev", layout = "tile", selected = true,
+      urgent = false, clients = 1, ink = "blue" }, t[1])
+    assert.is_true(t[2].urgent)
+    assert.are.equal("red", t[2].ink)
+  end)
+
+  it("list_screens reports geometry, workarea and selected tags", function()
+    local s = run("list_screens").result.screens[1]
+    assert.are.same({ index = 1, primary = true, focused_client = true, selected_tags = { "dev" },
+      geometry = s1.geometry, workarea = s1.workarea, aux_bar = true }, s)
+  end)
+
+  it("vimado_state reports theme, skin, inks, tags and the agent's own allowance", function()
+    local st = run("vimado_state").result
+    assert.are.equal("manga-kami", st.theme)
+    assert.are.equal("manga", st.skin)
+    assert.are.equal("normal", st.density)
+    assert.is_string(st.ink)
+    assert.is_true(st.tag_inks)
+    assert.are.same({ "read", "act" }, st.mcp_allow)
+    assert.are.same({ index = 1, name = "dev", ink = "blue", layout = "tile",
+      wallpaper = { mode = "pattern", custom = false } }, st.tags[1])
+  end)
+
+  it("vimado_config_validate checks an overlay against the live config", function()
+    assert.are.same({ valid = true }, run("vimado_config_validate", { overlay = { global_ink = "cyan" } }).result)
+    local r = run("vimado_config_validate", { overlay = { global_ink = "pink" } }).result
+    assert.is_false(r.valid)
+    assert.matches("'global_ink' must be one of", r.error)
+    -- validating never changes the live config
+    assert.are.equal("red", config.global_ink)
+  end)
+
+  it("schemas reject stray arguments", function()
+    assert.are.equal("unknown key 'x'", schema.check(tools().list_windows.inputSchema, { x = 1 }))
+  end)
+end)
+
+describe("mcp tool modules", function()
+  it("register into one registry: every name has a tier, none twice", function()
+    local registry = require("vimado.mcp.registry")
+    local r = registry.new()
+    for _, mod in ipairs(require("vimado.mcp").TOOLS) do
+      for _, t in ipairs(require("vimado.mcp.tools." .. mod)) do r:add(t) end
+    end
+    for _, tier in ipairs(policy.ORDER) do
+      for _, n in ipairs(policy.TIERS[tier]) do assert.is_table(r:get(n), n) end
+    end
+  end)
+end)

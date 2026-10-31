@@ -19,10 +19,12 @@ S.strings = {
   manga = {
     launcher_prompt = ">",
     empty           = "nothing here. (´-﹏-`；)",
+    agent           = "agent",  -- wibar cell while an MCP agent is connected
   },
   nahui = {
     launcher_prompt = "run »",
     empty           = "Nothing here yet.",
+    agent           = "Agent",
   },
 }
 

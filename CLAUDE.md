@@ -24,6 +24,9 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
+- `vimado/mcp/{schema,policy,registry,protocol,transport}.lua` — MCP core (tiers, JSON-RPC). Pure.
+  `vimado/mcp/{init,server}.lua` + `tools/*` — Gio socket + tools, runtime; only with `config.mcp`
+  (docs/mcp.md, ADR 0004). New tools need a tier in `policy.lua`. `bin/vimado-mcp` bridges stdio.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/vimado.rasi`, `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
@@ -90,5 +93,6 @@ Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-h
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
+- `make test-integration-mcp` - vimado's MCP socket and tools in awesome under xvfb
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
 <!-- sync:commands:end -->
