@@ -11,7 +11,7 @@ The agent is neither vimado nor vimado AI. Its chrome never uses `accent` (vimad
 | state | status | when | nahui | manga |
 |---|---|---|---|---|
 | off | shipped | `mcp` unset | no element (empty slot) | no element (empty slot) |
-| connected | **shipped** (PR #90, 58d92af) | 1+ sessions that sent `notifications/initialized` | `agent` dot + `Agent` (`Agent ×2`) in `wibar-fg` | chip `⇄ agent` (`agent ×2`): `wibar-fg` ground, `wibar-bg` text, 3px `agent` rule on the left |
+| connected | **shipped** (PR #90, main 15c3bd0) | 1+ sessions that sent `notifications/initialized` | `agent` dot + `Agent` (`Agent ×2`) in `wibar-fg` | chip `⇄ agent` (`agent ×2`): `wibar-fg` ground, `wibar-bg` text, 3px `agent` rule on the left |
 | listening | proposed | socket up, no initialized session (bare connections such as health checks included) | 6px ring, 1px `fg-3`; no label | `⇄` in `tag-fg-empty`; no chip |
 | acting | proposed | an act, screen or danger call; held 1.2s after the last | dot pulses (`wm-pulse` 1.4s; none under reduced motion); label = the verb | chip text = the verb; no animation |
 | denied | proposed | a refused call (4s; hook: the `log("denied " .. name)` in `protocol.lua` `Session:call`), or the server failed to start (until restart; needs a new signal: `vimado/mcp/init.lua` only calls `print_warning` today) | `danger` dot + `Denied` / `MCP error` in `danger` | chip on `danger`, bold `wibar-fg` text `denied` / `mcp error` |
@@ -20,7 +20,7 @@ Verbs: `move`, `resize`, `focus`, `tag`, `view`, `layout`, `ui`, `notify`, `conf
 
 **Hover** (proposed): a `Tooltip` reading `2 agents · allow read, act · last: move_window 3s ago`. It shows tool names, never argument values.
 
-## Shipped (PR #90, feat/mcp-control 58d92af)
+## Shipped (PR #90, merged into main as 15c3bd0)
 
 `vimado/wibar.lua` `agent_slot` builds the `connected` state. When `config.mcp` is false the slot is an empty layout.
 
@@ -31,7 +31,7 @@ Verbs: `move`, `resize`, `focus`, `tag`, `view`, `layout`, `ui`, `notify`, `conf
 - **Scaling:** chip, dot, rule and gap sizes use `chrome_px` (`density.px` with `chrome_scale`); cell padding uses `pad()` (`density.px` with `pad_scale`). The px values above hold at normal density, 96 dpi.
 - **Tokens:** `agent`, `wibar-fg`, `wibar-bg`, read from `vimado/tokens.lua` generated from `docs/vimado-design` bb93584.
 
-**Earlier findings, resolved in 58d92af:** the chip no longer wears the current ink (nahui label contrast, manga-kami contrast, accent budget), and the off-canon kaomoji is gone. `docs/mcp.md:44` still needs to stop saying "in the current ink" if it hasn't been updated.
+**Earlier findings, resolved in PR #90:** the chip no longer wears the current ink (nahui label contrast, manga-kami contrast, accent budget), and the off-canon kaomoji is gone. `docs/mcp.md` describes the agent cell to match.
 
 **Open: manga label inset.** In awesome the 3px rule is its own widget before the 9px margin, so the text sits 12px from the chip's left edge. This card's CSS draws the rule inside the 9px padding, so the text sits 9px in. One of the two should change to match the other.
 

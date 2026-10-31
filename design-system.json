@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-10-31T02:46:10Z",
+    "at": "2026-10-31T02:46:59Z",
     "via": "Claude Code",
-    "note": "Agent: connected state shipped in PR #90 (58d92af); Shipped section rewritten, old ink chip (wm-agent-v1) removed, findings resolved; open: manga label inset 12px vs 9px"
+    "note": "Agent: PR #90 merged (main 15c3bd0); docs/mcp.md item resolved"
   }
 }
