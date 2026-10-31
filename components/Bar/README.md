@@ -18,4 +18,4 @@ The top wibar. Both WM designs keep it on top: the fllowm awesomewm shell (26px 
 
 **AI indicator.** While vimado AI is active, the tray shows a `wm-ai-dot` (or a `wm-ai-pill` with the word vimado) in `ai`.
 
-**Agent indicator.** While an MCP agent is connected, the bar shows an `Agent` cell between the tray and the vimado AI pill (see Agent). The shipped chip (PR #90) wears the current ink, which spends accent outside the budget above; that is an open finding. The proposed cell uses `agent`, never the accent.
+**Agent indicator.** While an MCP agent is connected, the bar shows an `Agent` cell between the tray and the vimado AI pill (see Agent). It uses `agent`, never the accent, so it stays outside the accent budget above.

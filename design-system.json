@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-10-31T02:42:01Z",
+    "at": "2026-10-31T02:46:10Z",
     "via": "Claude Code",
-    "note": "agent, agent-soft: per-theme value maps (vimado bin/gen-tokens.lua reads value[theme]; a scalar resolved to nil)"
+    "note": "Agent: connected state shipped in PR #90 (58d92af); Shipped section rewritten, old ink chip (wm-agent-v1) removed, findings resolved; open: manga label inset 12px vs 9px"
   }
 }

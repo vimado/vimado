@@ -202,5 +202,5 @@ Measured on the generated tokens (WCAG 2.x; 4.5:1 for text, 3:1 for marks and bo
 - **nahui-paper focused tag.** The fllowm shell's amber-on-`accent-soft` focused tag (also used on the side wibar) is 3.2:1 on paper; 7.4:1 at midnight.
 - **nahui text on the accent.** White on amber is 3.8:1 in nahui-paper — bold or large labels only.
 - **nahui `fg-3` metadata** is 3.8:1. `success` text is 4.1–4.4:1 in nahui-paper.
-- **Agent chrome.** `agent` is 4.5:1 on the nahui-paper bar only by rounding, so it marks (the dot, borders) and never sets text. On the manga bar it is 1.6–2.9:1, so manga carries agent state in words on an inverted chip. The manga-kami denied chip (paper on `danger`) is 4.2:1: bold label only. The shipped PR #90 chip is worse (see Agent, Findings).
+- **Agent chrome.** `agent` is 4.5:1 on the nahui-paper bar only by rounding, so it marks (the dot, borders) and never sets text. On the manga bar it is 1.6–2.9:1, so manga carries agent state in words on an inverted chip. The manga-kami denied chip (paper on `danger`) is 4.2:1: bold label only.
 - nahui's `violet`, `teal`, `rose` and `lime` have no Paper values in the source (about 2–2.6:1 on paper).
