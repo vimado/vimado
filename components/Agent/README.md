@@ -16,6 +16,8 @@ The agent is neither vimado nor vimado AI. Its chrome never uses `accent` (vimad
 | acting | proposed | an act, screen or danger call; held 1.2s after the last | dot pulses (`wm-pulse` 1.4s; none under reduced motion); label = the verb | chip text = the verb; no animation |
 | denied | proposed | a refused call (4s; hook: the `log("denied " .. name)` in `protocol.lua` `Session:call`), or the server failed to start (until restart; needs a new signal: `vimado/mcp/init.lua` only calls `print_warning` today) | `danger` dot + `Denied` / `MCP error` in `danger` | chip on `danger`, bold `wibar-fg` text `denied` / `mcp error` |
 
+The proposed states, the tooltip, the acknowledgements below and the server hooks they need are tracked in #93.
+
 Verbs: `move`, `resize`, `focus`, `tag`, `view`, `layout`, `ui`, `notify`, `config`, `shot`, `kill`, `spawn` (nahui capitalises the first letter). Read calls don't change the state.
 
 **Hover** (proposed): a `Tooltip` reading `2 agents · allow read, act · last: move_window 3s ago`. It shows tool names, never argument values.
@@ -27,13 +29,13 @@ Verbs: `move`, `resize`, `focus`, `tag`, `view`, `layout`, `ui`, `notify`, `conf
 - **Count:** `server.agents()`, which counts only sessions that sent `notifications/initialized` (`protocol.lua` calls `on_ready`), announced by the signal `vimado::mcp_agents`. A health check that connects and leaves doesn't count. 2 or more agents add a ` ×N` suffix.
 - **Label:** `skin.text(skin, "agent")`, nahui `Agent`, manga `agent` (manga prefixes `⇄ `). Font `mono_xs` (10px), coloured with a Pango span.
 - **nahui:** a 6px `role.agent` dot drawn with cairo, a 5px gap, then the label in `wibar-fg`. Cell padding `pad(8)`.
-- **manga:** an 18px-high chip on `wibar-fg` with the label in `wibar-bg`: a 3px `role.agent` rule, then the label with 6px left and 6px right margins, so the text starts 9px from the chip edge (fix/agent-chip-pad; 15c3bd0 had a 9px margin after the rule, 12px in all). Cell padding `pad(6)`. The chip is centred vertically with `wibox.container.place`.
+- **manga:** an 18px-high chip on `wibar-fg` with the label in `wibar-bg`: a 3px `role.agent` rule, then the label with 6px left and 6px right margins, so the text starts 9px from the chip edge (PR #92, main 40c4b47; 15c3bd0 had a 9px margin after the rule, 12px in all). Cell padding `pad(6)`. The chip is centred vertically with `wibox.container.place`.
 - **Scaling:** chip, dot, rule and gap sizes use `chrome_px` (`density.px` with `chrome_scale`); cell padding uses `pad()` (`density.px` with `pad_scale`). The px values above hold at normal density, 96 dpi.
 - **Tokens:** `agent`, `wibar-fg`, `wibar-bg`, read from `vimado/tokens.lua` generated from `docs/vimado-design` bb93584.
 
 **Earlier findings, resolved in PR #90:** the chip no longer wears the current ink (nahui label contrast, manga-kami contrast, accent budget), and the off-canon kaomoji is gone. `docs/mcp.md` describes the agent cell to match.
 
-**Resolved, code side: manga label inset.** 15c3bd0 put a 9px margin after the 3px rule (text 12px in); fix/agent-chip-pad cuts it to 6px, so the text starts 9px from the chip edge as on this card. On a manga-kami capture the first ink of `⇄` is at 11px: the 9px inset plus about 2px of glyph side bearing.
+**Resolved, code side: manga label inset.** 15c3bd0 put a 9px margin after the 3px rule (text 12px in); PR #92 (main 40c4b47) cuts it to 6px, so the text starts 9px from the chip edge as on this card. On a manga-kami capture the first ink of `⇄` is at 11px: the 9px inset plus about 2px of glyph side bearing.
 
 ## Sizes (96 dpi, normal density)
 
