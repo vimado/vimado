@@ -1,0 +1,23 @@
+<!-- @dsCard group="Shell" height=420 subtitle="MCP agent indicator: shipped chip, proposed states" -->
+<div class="wm-root" style="padding:16px">
+<div style="display:grid;grid-template-columns:max-content max-content;gap:10px 16px;align-items:center">
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">shipped · PR #90<br><span style="color:var(--fg-3)">ink red (default)</span></div>
+  <nav class="wm-bar" aria-label="Bar, shipped agent chip" data-ink="red"><span class="wm-agent-v1"><span class="wm-only-nahui">Agent</span><span class="wm-only-manga">agent (・_・)</span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Oct 30 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">off</div>
+  <nav class="wm-bar" aria-label="Bar, mcp off"><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Oct 30 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">listening <span style="color:var(--fg-3)">· proposed</span></div>
+  <nav class="wm-bar" aria-label="Bar, agent listening"><span class="wm-agent" data-state="listening" title="mcp on · no agent connected"><span class="wm-agent-dot"></span><span class="wm-agent-chip"><span class="wm-agent-glyph">⇄</span><span class="label">agent</span></span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Oct 30 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">connected <span style="color:var(--fg-3)">· proposed</span></div>
+  <nav class="wm-bar" aria-label="Bar, agent connected"><span class="wm-tooltip is-open" style="align-self:stretch"><span class="wm-agent" data-state="connected"><span class="wm-agent-dot"></span><span class="wm-agent-chip"><span class="wm-agent-glyph">⇄</span><span class="label"><span class="wm-only-nahui">Agent ×2</span><span class="wm-only-manga">agent ×2</span></span></span></span><span class="wm-tooltip-tip below"><span class="wm-only-nahui">2 agents · allow read, act · last: move_window 3s ago</span><span class="wm-only-manga">2 agents · read, act · move_window 3s ago</span></span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Oct 30 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2);margin-top:26px">acting <span style="color:var(--fg-3)">· proposed</span></div>
+  <nav class="wm-bar" aria-label="Bar, agent acting" style="margin-top:26px"><span class="wm-agent" data-state="acting"><span class="wm-agent-dot"></span><span class="wm-agent-chip"><span class="wm-agent-glyph">⇄</span><span class="label"><span class="wm-only-nahui">Move</span><span class="wm-only-manga">move</span></span></span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Oct 30 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">denied <span style="color:var(--fg-3)">· proposed</span></div>
+  <nav class="wm-bar" aria-label="Bar, agent call denied"><span class="wm-agent" data-state="denied"><span class="wm-agent-dot"></span><span class="wm-agent-chip"><span class="wm-agent-glyph">⇄</span><span class="label"><span class="wm-only-nahui">Denied</span><span class="wm-only-manga">denied</span></span></span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Oct 30 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+</div>
+<div class="wm-mono" style="font-size:11px;color:var(--fg-3);margin-top:14px">96 dpi · cell = bar height (26px nahui, 28px manga) · 8px padding · mono 10px · dot 6px · manga chip 18px, 3px agent rule</div>
+</div>

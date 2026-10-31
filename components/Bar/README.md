@@ -17,3 +17,5 @@ The top wibar. Both WM designs keep it on top: the fllowm awesomewm shell (26px 
 **Density.** `data-density="touch"` (40px bar, 44px tag hit floor, 12px gaps, 3px client borders) and `data-density="tv"` (64px, 18px labels, 20/24px gaps, 4px borders) come from nahui's wibar and apply to both skins. Put it on `<html>` or the desktop.
 
 **AI indicator.** While vimado AI is active, the tray shows a `wm-ai-dot` (or a `wm-ai-pill` with the word vimado) in `ai`.
+
+**Agent indicator.** While an MCP agent is connected, the bar shows an `Agent` cell between the tray and the vimado AI pill (see Agent). The shipped chip (PR #90) wears the current ink, which spends accent outside the budget above; that is an open finding. The proposed cell uses `agent`, never the accent.

@@ -8,3 +8,4 @@ A managed window: titlebar, body, optional footer. Tiled clients fill their cell
 - **manga (manga shell):** an `ink` titlebar, uppercase mono 11px; the master client gets a red `M` badge; `– □ ×` with close in `accent`; 2.5px `ink` border with a hard shadow, unfocused clients drop to `ink-4`. The footer strip (`● STACK · MASTER`) shows.
 - States: `is-focus` (one per screen), `is-urgent`, `is-marked`, `is-float` → beautiful.border_focus / _urgent / _marked.
 - Emit every slot every time; the skin hides what it doesn't draw.
+- `is-agent` (proposed): an 800ms `agent` border on a window an MCP agent just moved, resized, retagged or focused. It never overrides `is-focus`.

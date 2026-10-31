@@ -192,9 +192,9 @@
     "sections": []
   },
   "lastChange": {
-    "by": "Gil",
-    "at": "2026-10-23T08:05:00Z",
-    "via": "Claude chat",
-    "note": "manga skin now generated from manga (t)ui tokens.json: tools/sync_manga.py + tools/manga-sync.json; term-black and ansi-bright-black/-white taken from upstream"
+    "by": "virgil vzqz",
+    "at": "2026-10-31T02:17:07Z",
+    "via": "Claude Code",
+    "note": "Agent (MCP) component: the shipped PR #90 chip with contrast findings, proposed listening/acting/denied states and call acknowledgement; agent and agent-soft tokens; agent variants of Notification, Toast and Client"
   }
 }
