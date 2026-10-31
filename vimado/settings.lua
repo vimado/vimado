@@ -244,6 +244,33 @@ function S.wallpaper(cfg, index, home)
   return { mode = mode, image = image, custom = own ~= nil }
 end
 
+-- keys an MCP agent may change in a running session (vimado_config_apply): the
+-- vimado::config_changed handlers in vimado/init.lua re-apply exactly these
+S.LIVE = { global_ink = true, tag_inks = true, tags = true, wallpaper_mode = true,
+           wallpaper_images = true, wallpaper_sfx = true, titlebars_on_tiled = true }
+
+-- the live config `cfg` with `over` applied, and the sorted keys it sets; nil
+-- and an error if a key needs a restart or the result doesn't validate.
+-- `tags` is the whole list (lists replace whole): same count and names.
+function S.overlay(cfg, over)
+  local keys = sorted_keys(over)
+  for _, k in ipairs(keys) do
+    if not S.LIVE[k] then return nil, ("'%s' needs a restart: set it in config.lua"):format(k) end
+  end
+  local merged = S.merge(cfg, over)
+  local err = S.validate(over, merged)
+  if err then return nil, err end
+  if over.tags then
+    if #over.tags ~= #cfg.tags then
+      return nil, ("'tags' needs a restart to change the tag count (%d)"):format(#cfg.tags)
+    end
+    for i, t in ipairs(over.tags) do
+      if t.name ~= cfg.tags[i].name then return nil, ("'tags[%d].name' needs a restart"):format(i) end
+    end
+  end
+  return merged, keys
+end
+
 -- swap t's contents for src's, keeping the identity every module holds.
 function S.replace(t, src)
   for k in pairs(t) do t[k] = nil end

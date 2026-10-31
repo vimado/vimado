@@ -162,8 +162,8 @@ toggles the chat. Options and the full action list: [docs/ai.md](docs/ai.md).
 
 ## MCP
 
-Off by default. `mcp = true` lets an agent such as Claude Code list windows, tags and vimado's
-state over a local socket: `claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp`. What it may
+Off by default. `mcp = true` lets an agent such as Claude Code inspect and drive the session
+(windows, tags, layouts, vimado's chrome and live config) over a local socket: `claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp`. What it may
 do comes in tiers (`read`, `act`, `screen`, `danger`); no eval. Setup and threat model:
 [docs/mcp.md](docs/mcp.md).
 

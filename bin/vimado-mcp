@@ -9,12 +9,18 @@ display=${DISPLAY:-}
 while getopts 'd:h' opt; do
   case $opt in
     d) display=$OPTARG ;;
-    h) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    h)
+      sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
     *) exit 2 ;;
   esac
 done
 
-die() { echo "vimado-mcp: $*" >&2; exit 1; }
+die() {
+  echo "vimado-mcp: $*" >&2
+  exit 1
+}
 [[ -n ${XDG_RUNTIME_DIR:-} ]] || die "XDG_RUNTIME_DIR is not set"
 [[ -n $display ]] || die "no display: set DISPLAY or pass -d :N"
 command -v socat >/dev/null || die "socat not found (pacman -S socat / apt install socat)"

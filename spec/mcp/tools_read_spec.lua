@@ -110,3 +110,16 @@ describe("mcp read tools", function()
     assert.are.equal("unknown key 'x'", schema.check(tools().list_windows.inputSchema, { x = 1 }))
   end)
 end)
+
+describe("mcp tool modules", function()
+  it("register into one registry: every name has a tier, none twice", function()
+    local registry = require("vimado.mcp.registry")
+    local r = registry.new()
+    for _, mod in ipairs(require("vimado.mcp").TOOLS) do
+      for _, t in ipairs(require("vimado.mcp.tools." .. mod)) do r:add(t) end
+    end
+    for _, tier in ipairs{ "read", "act" } do
+      for _, n in ipairs(policy.TIERS[tier]) do assert.is_table(r:get(n), n) end
+    end
+  end)
+end)

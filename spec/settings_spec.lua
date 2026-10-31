@@ -349,3 +349,49 @@ describe("settings keyhint", function()
     assert.matches("'keyhint' must be a boolean", settings.validate({ keyhint = "yes" }, defaults))
   end)
 end)
+
+describe("settings.overlay", function()
+  local function live() return settings.resolve(nil, { root = "/opt/vimado/" }) end
+  local function retagged(f)
+    local cfg = live()
+    local tags = settings.merge({ t = cfg.tags }).t
+    f(tags)
+    return tags
+  end
+
+  it("applies keys that can change without a restart", function()
+    local cfg = live()
+    local out, keys = settings.overlay(cfg, { global_ink = "cyan", wallpaper_mode = "panel" })
+    assert.are.equal("cyan", out.global_ink)
+    assert.are.equal("panel", out.wallpaper_mode)
+    assert.are.same({ "global_ink", "wallpaper_mode" }, keys)
+    assert.are.equal("red", cfg.global_ink)  -- the live table is untouched
+  end)
+
+  it("refuses restart-only keys, naming them", function()
+    local out, err = settings.overlay(live(), { theme = "manga-yoru", global_ink = "cyan" })
+    assert.is_nil(out)
+    assert.are.equal("'theme' needs a restart: set it in config.lua", err)
+    assert.matches("'mcp' needs a restart", select(2, settings.overlay(live(), { mcp = { allow = { "danger" } } })))
+  end)
+
+  it("validates like the startup does", function()
+    local out, err = settings.overlay(live(), { global_ink = "pink" })
+    assert.is_nil(out)
+    assert.matches("'global_ink' must be one of", err)
+  end)
+
+  it("takes the whole tag list, changing only ink, layout and wallpaper", function()
+    local tags = retagged(function(t) t[2].ink = "cyan"; t[3].layout = "max" end)
+    local out = settings.overlay(live(), { tags = tags })
+    assert.are.equal("cyan", out.tags[2].ink)
+    assert.are.equal("max", out.tags[3].layout)
+  end)
+
+  it("refuses a tag list that adds, drops or renames tags", function()
+    local fewer = retagged(function(t) t[9] = nil end)
+    assert.are.equal("'tags' needs a restart to change the tag count (9)", select(2, settings.overlay(live(), { tags = fewer })))
+    local renamed = retagged(function(t) t[1].name = "code" end)
+    assert.are.equal("'tags[1].name' needs a restart", select(2, settings.overlay(live(), { tags = renamed })))
+  end)
+end)

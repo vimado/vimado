@@ -112,6 +112,18 @@ function M.setup(opts)
   awesome.connect_signal("manga::aux_toggled", function()
     for s in screen do paint_wall(s) end
   end)
+  -- an MCP agent applied live keys (vimado_config_apply, settings.LIVE): refresh
+  -- what the tags copied at creation, repaint, re-ink from the focused screen
+  awesome.connect_signal("vimado::config_changed", function()
+    for s in screen do
+      for i, t in ipairs(s.tags) do
+        if config.tags[i] then t.manga_ink = config.tags[i].ink end
+        t.manga_sfx = config.wallpaper_sfx
+      end
+      paint_wall(s)
+    end
+    ink.set(tag_ink(aux.primary_tag(awful.screen.focused())))
+  end)
 
   -- ── kitty: vimado.conf follows the theme + ink ──────────────────────────────
   -- an include file + SIGUSR1 rather than `kitten @ set-colors`, which needs a
@@ -303,6 +315,9 @@ function M.setup(opts)
   client.connect_signal("manage", update_titlebar)
   client.connect_signal("property::floating", update_titlebar)
   client.connect_signal("property::requests_no_titlebar", update_titlebar)
+  awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
+    for _, c in ipairs(client.get()) do update_titlebar(c) end
+  end)
 
   -- app -> tag routing from config.app_tags (class capitalized by convention)
   for app, tagidx in pairs(config.app_tags) do

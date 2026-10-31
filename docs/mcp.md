@@ -1,8 +1,9 @@
 # MCP: let an agent see and drive your vimado session
 
 vimado can serve [MCP](https://modelcontextprotocol.io) tools to an agent such as Claude Code: list
-windows, tags and screens, read vimado's state (theme, inks, layouts, wallpapers) and check config
-changes. Off by default. Design and trade-offs: ADR 0004 on branch `docs/adr`.
+windows, tags and screens, read vimado's state (theme, inks, layouts, wallpapers), focus, move and
+retag windows, switch tags and layouts, open vimado's chrome, and change live config. Off by
+default. Design and trade-offs: ADR 0004 on branch `docs/adr`.
 
 ## Setup
 
@@ -33,12 +34,22 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | tier | tools | default |
 |------|-------|---------|
 | `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate` | on |
-| `act` | focus/move/resize windows, view tags, layouts, vimado UI, notifications, live config (in progress) | on |
+| `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `screen` | `screenshot` (in progress) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (in progress) | off: data loss, arbitrary programs |
 
 There is no eval tool in any tier. An unknown tier or tool name makes the config fail to load,
 like any other bad key.
+
+## Live config
+
+`vimado_config_apply` takes the same keys as `config.lua` and runs them through the same validation,
+but only keys that can change without a restart (`settings.LIVE`): `global_ink`, `tag_inks`,
+`tags` (the whole list, same count and names; ink, layout and wallpaper may change),
+`wallpaper_mode`, `wallpaper_images`, `wallpaper_sfx`, `titlebars_on_tiled`. Anything else
+(theme, density, keys, `mcp` itself) is refused with "needs a restart". Changes live in memory
+only: the agent can't write your `config.lua`, and a restart reverts them. `vimado_notify`
+notifications are labelled `agent`, so they can't pass as vimado's own.
 
 ## Threat model
 
