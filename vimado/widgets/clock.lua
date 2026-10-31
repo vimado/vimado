@@ -17,12 +17,12 @@ return function(undo)
   end
   local timer = gears.timer{ timeout = 15, autostart = true, call_now = true, callback = tick }
   local chip = wibox.widget{
-    { { day, left = 6, right = 6, top = 2, bottom = 2, widget = wibox.container.margin },
+    { { day, left = palette.dpx(6), right = palette.dpx(6), top = palette.dpx(2), bottom = palette.dpx(2), widget = wibox.container.margin },
       bg = palette.ink, widget = wibox.container.background },
     valign = "center", widget = wibox.container.place }
   local bg = wibox.widget{
-    { { chip, time, spacing = 8, layout = wibox.layout.fixed.horizontal },
-      left = 14, right = 14, widget = wibox.container.margin },
+    { { chip, time, spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
+      left = palette.dpx(14), right = palette.dpx(14), widget = wibox.container.margin },
     bg = ink.current().color, fg = palette.paper,
     widget = wibox.container.background }
   local function paint(s) bg.bg = s.color end

@@ -85,13 +85,13 @@ local function foot(c, drag)
     {
       {
         state,
-        { path, left = 16, widget = wibox.container.margin },
+        { path, left = palette.dpx(16), widget = wibox.container.margin },
         nil,
         layout = wibox.layout.align.horizontal,
       },
-      left = 12, right = 12, top = 3, bottom = 3, widget = wibox.container.margin,
+      left = palette.dpx(12), right = palette.dpx(12), top = palette.dpx(3), bottom = palette.dpx(3), widget = wibox.container.margin,
     },
-    top = 2, color = palette.ink, buttons = drag, widget = wibox.container.margin,
+    top = palette.dpx(2), color = palette.ink, buttons = drag, widget = wibox.container.margin,
   }
   return function(master, layout)
     role = c.floating and "float" or (master and "master" or "stack")
@@ -122,7 +122,7 @@ function TB.setup()
 
     local badge_text = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
     local badge_bg = wibox.widget{
-      { badge_text, left = 5, right = 5, widget = wibox.container.margin },
+      { badge_text, left = palette.dpx(5), right = palette.dpx(5), widget = wibox.container.margin },
       widget = wibox.container.background,
     }
     local badge = wibox.widget{ badge_bg, valign = "center", visible = false,
@@ -153,16 +153,16 @@ function TB.setup()
     awful.titlebar(c, { size = px(26), bg_focus = palette.role.titlebar_bg_focus, bg_normal = palette.role.titlebar_bg,
       fg_focus = palette.role.titlebar_fg_focus, fg_normal = palette.role.titlebar_fg }):setup{
       {
-        { icon, name, spacing = 10, layout = wibox.layout.fixed.horizontal },
-        left = 12, right = 10, buttons = drag, widget = wibox.container.margin,
+        { icon, name, spacing = palette.dpx(10), layout = wibox.layout.fixed.horizontal },
+        left = palette.dpx(12), right = palette.dpx(10), buttons = drag, widget = wibox.container.margin,
       },
       -- one line, ellipsized: align lays it out full height, place keeps it
       { { path, valign = "center", halign = "left", widget = wibox.container.place },
         buttons = drag, layout = wibox.layout.flex.horizontal },
       {
-        { badge, right = 6, widget = wibox.container.margin },
+        { badge, right = palette.dpx(6), widget = wibox.container.margin },
         min, max, close,
-        { right = 6, widget = wibox.container.margin },
+        { right = palette.dpx(6), widget = wibox.container.margin },
         layout = wibox.layout.fixed.horizontal,
       },
       layout = wibox.layout.align.horizontal,

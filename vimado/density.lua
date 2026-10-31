@@ -24,16 +24,25 @@ local BASE = D.modes.normal
 function D.valid(name) return D.modes[name] ~= nil end
 
 -- merge density `name` over `metrics` in place; returns metrics.
--- Adds the derived scales other modules multiply their literals by:
---   chrome_scale: chrome font px / normal (fonts, titlebar and menu sizes)
---   pad_scale:    bar_pad / normal (horizontal padding inside the bars)
-function D.apply(metrics, name)
+-- The table is in px at 96 dpi; `dpi` (default 96) scales every px value, as
+-- Pango already scales the pt font sizes by it. font_px stays the 96-dpi
+-- reference size. Adds the derived scales other modules multiply by:
+--   font_scale:   chrome font px / normal (palette.scale_fonts; no DPI)
+--   chrome_scale: font_scale * dpi_scale (px sized with the chrome font)
+--   pad_scale:    bar_pad / normal * dpi_scale (padding inside the bars)
+--   dpi_scale:    dpi / 96 (px that don't follow the density)
+function D.apply(metrics, name, dpi)
   local m = D.modes[name]
   if not m then error(("vimado.density: unknown density %q"):format(tostring(name)), 2) end
-  for k, v in pairs(m) do metrics[k] = v end
+  local k = (dpi or 96) / 96
+  for key, v in pairs(m) do metrics[key] = key == "font_px" and v or D.px(v, k) end
+  -- awesome leaves 2*useless_gap: keep the gap exactly that after rounding
+  metrics.gap = 2 * metrics.useless_gap
   metrics.density = name
-  metrics.chrome_scale = m.font_px / BASE.font_px
-  metrics.pad_scale = m.bar_pad / BASE.bar_pad
+  metrics.dpi_scale = k
+  metrics.font_scale = m.font_px / BASE.font_px
+  metrics.chrome_scale = metrics.font_scale * k
+  metrics.pad_scale = m.bar_pad / BASE.bar_pad * k
   return metrics
 end
 

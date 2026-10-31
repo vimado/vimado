@@ -15,11 +15,12 @@ local popup, grabber
 
 -- A pictogram is drawn, not loaded: one widget, recoloured per state.
 local function pictogram()
-  local size = pictograms.size
+  local size = palette.px(pictograms.size)
   local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
   w.color, w.shapes = palette.ink_2, {}
   function w:fit() return size, size end
   function w:draw(_, cr)
+    cr:scale(size / pictograms.size, size / pictograms.size)  -- shapes are in a 28-unit box
     cr:set_source(gears.color(self.color))
     cr:set_line_width(1.5)
     for _, op in ipairs(self.shapes) do
@@ -62,11 +63,12 @@ local function option_template()
           widget = wibox.container.place },
         { id = "label_role", align = "center", font = palette.fonts.mono_sm,
           widget = wibox.widget.textbox },
-        spacing = 6, layout = wibox.layout.fixed.vertical,
+        spacing = palette.px(6), layout = wibox.layout.fixed.vertical,
       },
-      left = 4, right = 4, top = 8, bottom = 8, widget = wibox.container.margin,
+      left = palette.px(4), right = palette.px(4), top = palette.px(8), bottom = palette.px(8),
+      widget = wibox.container.margin,
     },
-    id = "background_role", forced_width = 64, widget = wibox.container.background,
+    id = "background_role", forced_width = palette.px(64), widget = wibox.container.background,
     create_callback = paint, update_callback = paint,
   }
 end
@@ -75,7 +77,7 @@ local function show(s)
   local bw = palette.metrics.border_width
   local none = "#00000000"       -- keeps the cell size when not selected
   local grid = wibox.layout.grid.vertical(3)
-  grid.spacing, grid.homogeneous = 6, true
+  grid.spacing, grid.homogeneous = palette.px(6), true
   local list = awful.widget.layoutlist{
     screen = s,
     base_layout = grid,
@@ -93,7 +95,7 @@ local function show(s)
     bg = palette.paper_2, fg = palette.ink_2,
     border_width = bw, border_color = palette.role.border_strong,
     shape = gears.shape.rectangle,
-    widget = { list, margins = 8, widget = wibox.container.margin },
+    widget = { list, margins = palette.px(8), widget = wibox.container.margin },
   }
 end
 

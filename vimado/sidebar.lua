@@ -80,14 +80,14 @@ local function build_taglist(s, mode, horiz, trash)
         -- not place: a filling place claims the whole bar height in fit()
         horiz and {
           nil, nil,
-          { wibox.widget.textbox(), id = "bar", forced_height = 3, widget = wibox.container.background },
+          { wibox.widget.textbox(), id = "bar", forced_height = palette.dpx(3), widget = wibox.container.background },
           layout = wibox.layout.align.vertical,
         } or {
-          { wibox.widget.textbox(), id = "bar", forced_width = 3, widget = wibox.container.background },
+          { wibox.widget.textbox(), id = "bar", forced_width = palette.dpx(3), widget = wibox.container.background },
           layout = wibox.layout.align.horizontal,
         },
         { -- occupancy dot, top-right
-          { { wibox.widget.textbox(), id = "occ", forced_width = 4, forced_height = 4,
+          { { wibox.widget.textbox(), id = "occ", forced_width = palette.dpx(4), forced_height = palette.dpx(4),
               widget = wibox.container.background },
             top = horiz and 4 or 5, right = horiz and 2 or 4, widget = wibox.container.margin },
           halign = "right", valign = "top", widget = wibox.container.place,
@@ -170,7 +170,7 @@ local function build_player(mode, horiz, trash)
   local playbg = wibox.widget{
     { playtxt, forced_width = size - 4, forced_height = size - 4, widget = wibox.container.background },
     widget = wibox.container.background }
-  local play = wibox.widget{ playbg, margins = 2, color = palette.role.aux_border,
+  local play = wibox.widget{ playbg, margins = palette.dpx(2), color = palette.role.aux_border,
     forced_width = size, forced_height = size, widget = wibox.container.margin }
   play:buttons(gears.table.join(awful.button({}, 1, mpd.toggle)))
 
@@ -187,7 +187,7 @@ local function build_player(mode, horiz, trash)
   local prog_thick = horiz and 8 or 6
   local prog = wibox.widget{
     max_value = 100, value = 0,
-    border_width = 2, border_color = palette.role.aux_border,
+    border_width = palette.dpx(2), border_color = palette.role.aux_border,
     background_color = palette.paper_2,
     forced_width = prog_len, forced_height = prog_thick,
     widget = wibox.widget.progressbar }
@@ -220,12 +220,12 @@ local function build_player(mode, horiz, trash)
 
   if horiz then
     return section(wibox.widget{
-      { { play, right = 8, widget = wibox.container.margin },
+      { { play, right = palette.dpx(8), widget = wibox.container.margin },
         track,
         { { prog, valign = "center", widget = wibox.container.place }, pct,
-          spacing = 8, layout = wibox.layout.fixed.horizontal },
+          spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
         layout = wibox.layout.align.horizontal },
-      left = 8, right = 8, forced_width = px(320), widget = wibox.container.margin,
+      left = palette.dpx(8), right = palette.dpx(8), forced_width = px(320), widget = wibox.container.margin,
     }, horiz)
   end
 

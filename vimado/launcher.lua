@@ -25,7 +25,7 @@ local function native_menu()
     { "reboot",   config.power.reboot },
     { "shutdown", config.power.shutdown },
   } }
-  return awful.menu({ theme = { width = 220 }, items = items })
+  return awful.menu({ theme = { width = palette.px(220) }, items = items })
 end
 
 function L.open()

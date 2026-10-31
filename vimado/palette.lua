@@ -87,4 +87,10 @@ end
 -- to gap_outer.
 P.metrics = density.apply({}, "normal")
 
+-- a 96-dpi normal-density px literal sized with the chrome font: scaled by
+-- density and DPI, read at call time (setup applies both)
+function P.px(n) return density.px(n, P.metrics.chrome_scale) end
+-- a 96-dpi px literal that doesn't follow the density, only the DPI
+function P.dpx(n) return density.px(n, P.metrics.dpi_scale) end
+
 return P

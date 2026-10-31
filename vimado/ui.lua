@@ -48,13 +48,13 @@ end
 function U.kbd(text)
   return U.hard_shadow(wibox.widget{
     {
-      { text = text, font = palette.fonts.mono_sm, forced_height = 12, widget = wibox.widget.textbox },
-      left = 6, right = 6, top = 3, bottom = 4, widget = wibox.container.margin,
+      { text = text, font = palette.fonts.mono_sm, forced_height = palette.px(12), widget = wibox.widget.textbox },
+      left = palette.px(6), right = palette.px(6), top = palette.px(3), bottom = palette.px(4), widget = wibox.container.margin,
     },
     bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = 1.5, shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle, shape_border_width = 1.5 * palette.metrics.chrome_scale, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
-  }, 1.5)
+  }, 1.5 * palette.metrics.chrome_scale)
 end
 
 -- tracked caps (letter_spacing, 1/1024 pt): Pango's extents leave out the

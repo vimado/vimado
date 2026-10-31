@@ -63,12 +63,12 @@ function K.setup(s)
   local bar = wibox{
     screen = s, visible = false, ontop = true, type = "dock",
     bg = palette.ink, fg = palette.paper, height = palette.metrics.wibar_height,
-    widget = wibox.widget{ tb, left = 14, right = 14, widget = wibox.container.margin },
+    widget = wibox.widget{ tb, left = palette.px(14), right = palette.px(14), widget = wibox.container.margin },
   }
 
   local function place()
     local wa = s.workarea  -- already clear of the aux bar (left column / bottom row)
-    local w = tb:get_preferred_size(s) + 28
+    local w = tb:get_preferred_size(s) + palette.px(28)
     bar.width = w
     bar.x = wa.x + math.floor((wa.width - w) / 2)
     bar.y = wa.y + wa.height - bar.height - palette.metrics.gap_outer

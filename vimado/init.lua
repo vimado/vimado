@@ -30,9 +30,11 @@ function M.setup(opts)
   palette.apply(config.theme)
   -- density merges into palette.metrics in place, before theme.lua and the
   -- bars read it (restart to apply)
-  density.apply(palette.metrics, config.density)
+  -- the session DPI (Xft.dpi, else the root window's): the same value Pango
+  -- sizes the pt fonts by, so px metrics grow with the type
+  density.apply(palette.metrics, config.density, beautiful.xresources.get_dpi())
   skin.apply_metrics(palette.metrics, palette.skin)
-  palette.scale_fonts(palette.metrics.chrome_scale)
+  palette.scale_fonts(palette.metrics.font_scale)
   local ink       = require("vimado.ink")
   local aux       = require("vimado.aux")
   local glyphs    = require("vimado.glyphs")

@@ -24,9 +24,9 @@ local function button(label, primary, action)
   local bgw = wibox.widget{
     {
       { text = label, font = palette.fonts.mono, widget = wibox.widget.textbox },
-      left = 12, right = 12, top = 5, bottom = 5, widget = wibox.container.margin,
+      left = palette.px(12), right = palette.px(12), top = palette.px(5), bottom = palette.px(5), widget = wibox.container.margin,
     },
-    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
   ui.hover(bgw, normal, hot)
@@ -34,7 +34,7 @@ local function button(label, primary, action)
     P.hide()
     action()
   end)))
-  return ui.hard_shadow(bgw, 2)
+  return ui.hard_shadow(bgw, palette.px(2))
 end
 
 -- real session facts instead of the mockup's training-run copy (chrome only)
@@ -64,7 +64,7 @@ local function dialog()
     button("logout", false, function() awesome.quit() end),
     button("reboot", false, spawn(config.power.reboot)),
     button("shutdown", true, spawn(config.power.shutdown)),
-    spacing = 8, layout = wibox.layout.fixed.horizontal,
+    spacing = palette.px(8), layout = wibox.layout.fixed.horizontal,
   }
 
   local box = wibox.widget{
@@ -77,7 +77,7 @@ local function dialog()
           close,
           layout = wibox.layout.align.horizontal,
         },
-        left = 14, right = 14, top = 6, bottom = 6, widget = wibox.container.margin,
+        left = palette.px(14), right = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
       },
       bg = palette.role.primary, fg = palette.role.primary_fg, widget = wibox.container.background,
     },
@@ -90,25 +90,25 @@ local function dialog()
         { markup = summary(), font = palette.fonts.mono, widget = wibox.widget.textbox },
         { markup = "<span size='large' foreground='" .. palette.role.fg_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
           font = palette.fonts.hand, widget = wibox.widget.textbox },
-        spacing = 6, layout = wibox.layout.fixed.vertical,
+        spacing = palette.px(6), layout = wibox.layout.fixed.vertical,
       },
-      left = 22, right = 22, top = 18, bottom = 14, widget = wibox.container.margin,
+      left = palette.px(22), right = palette.px(22), top = palette.px(18), bottom = palette.px(14), widget = wibox.container.margin,
     },
     -- 1.5px ink rule above the footer
-    { wibox.widget.textbox(), forced_height = 2, bg = palette.role.border_default, widget = wibox.container.background },
+    { wibox.widget.textbox(), forced_height = palette.px(2), bg = palette.role.border_default, widget = wibox.container.background },
     {
       { nil, nil, foot, expand = "inside", layout = wibox.layout.align.horizontal },
-      left = 16, right = 16, top = 10, bottom = 12, widget = wibox.container.margin,
+      left = palette.px(16), right = palette.px(16), top = palette.px(10), bottom = palette.px(12), widget = wibox.container.margin,
     },
     layout = wibox.layout.fixed.vertical,
   }
 
   local framed = wibox.widget{
-    box, forced_width = 460, bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = 3, shape_border_color = palette.role.border_default,
+    box, forced_width = palette.px(460), bg = palette.role.bg, fg = palette.role.fg_1,
+    shape = gears.shape.rectangle, shape_border_width = palette.px(3), shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
-  return ui.hard_shadow(framed, 6)
+  return ui.hard_shadow(framed, palette.px(6))
 end
 
 function P.open()
