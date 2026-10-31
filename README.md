@@ -105,7 +105,8 @@ fonts scale (`mono*`); the wordmark and wallpaper type do not.
 
 The px above are at 96 dpi. vimado reads the session DPI at startup (`Xft.dpi`, else the X
 server's) and scales every px metric by `dpi / 96`, the same factor Pango applies to the pt
-fonts, so bars, titlebars, popups and pictograms grow with the type. Prefer multiples of 24
+fonts, so bars, titlebars, popups and pictograms grow with the type; the rofi launcher gets
+`-dpi` (its theme sizes are mm). Prefer multiples of 24
 (96/120/144/168/192). There is no vimado knob: set it for the whole session, before awesome
 starts, so kitty, rofi and GTK follow too:
 
