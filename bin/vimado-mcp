@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# bin/vimado-mcp — stdio bridge from an MCP client to a running vimado's MCP
+# socket (config.mcp; see docs/mcp.md). Register it with:
+#   claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp
+# Usage: vimado-mcp [-d :N]   (default: $DISPLAY)
+set -euo pipefail
+
+display=${DISPLAY:-}
+while getopts 'd:h' opt; do
+  case $opt in
+    d) display=$OPTARG ;;
+    h) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) exit 2 ;;
+  esac
+done
+
+die() { echo "vimado-mcp: $*" >&2; exit 1; }
+[[ -n ${XDG_RUNTIME_DIR:-} ]] || die "XDG_RUNTIME_DIR is not set"
+[[ -n $display ]] || die "no display: set DISPLAY or pass -d :N"
+command -v socat >/dev/null || die "socat not found (pacman -S socat / apt install socat)"
+
+# same name as vimado/mcp/transport.lua socket_path: keep the two in step
+id=${display##*:}
+id=${id//[^[:alnum:]._-]/_}
+sock=$XDG_RUNTIME_DIR/vimado/mcp-$id.sock
+[[ -S $sock ]] || die "no vimado MCP socket at $sock: is vimado running on $display with mcp = true?"
+
+exec socat STDIO UNIX-CONNECT:"$sock"

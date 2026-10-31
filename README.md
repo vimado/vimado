@@ -132,6 +132,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | mpc / playerctl | now-playing | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
+| socat | MCP bridge (`bin/vimado-mcp`) | optional (`mcp = true`) |
 
 ### Autostart
 
@@ -158,6 +159,13 @@ Off by default. With [Ollama](https://ollama.ai) running locally and a model pul
 toggles the chat. Options and the full action list: [docs/ai.md](docs/ai.md).
 
 `type=lua` responses execute arbitrary Lua inside AwesomeWM. User confirmation is the only safety gate — this is intentional for power users. Treat your Ollama model as trusted.
+
+## MCP
+
+Off by default. `mcp = true` lets an agent such as Claude Code list windows, tags and vimado's
+state over a local socket: `claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp`. What it may
+do comes in tiers (`read`, `act`, `screen`, `danger`); no eval. Setup and threat model:
+[docs/mcp.md](docs/mcp.md).
 
 ## Use as a library
 
@@ -218,6 +226,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
+| `make test-integration-mcp` | vimado's MCP socket and read tools in awesome under xvfb |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 <!-- sync:commands:end -->
 

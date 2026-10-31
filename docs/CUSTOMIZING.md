@@ -66,6 +66,11 @@ Restart awesome (mod+ctrl+r) after changes.
 - `ai` — `false` (default), `true`, or vimado AI's options table (`{ ollama = { model = "…" } }`).
   Needs a local Ollama; `mod+g` toggles the chat. All options: [ai.md](ai.md).
 
+## MCP
+- `mcp` — `false` (default), `true` (tiers `read` + `act`) or `{ allow = { ... } }` listing tiers
+  (`read`, `act`, `screen`, `danger`) and/or tool names. Lets an agent drive the session over
+  `bin/vimado-mcp`: [mcp.md](mcp.md).
+
 ## Real BSP
 Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install
 [bling](https://github.com/blingcorp/bling) or [machi](https://github.com/xinhaoyuan/layout-machi)

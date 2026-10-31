@@ -261,6 +261,8 @@ function M.setup(opts)
 
   -- required only when enabled: vimado AI pings Ollama at startup
   if config.ai then require("vimado.ai").setup(config.ai) end
+  -- likewise MCP: no socket unless config.mcp is set
+  if config.mcp then require("vimado.mcp").setup(config.mcp) end
 
   -- desktop (root window) clicks: right (re)opens the desk menu at the
   -- pointer, left dismisses it

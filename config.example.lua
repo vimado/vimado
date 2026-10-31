@@ -16,4 +16,5 @@ return {
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
+  -- mcp = true,                                       -- agent control over bin/vimado-mcp (docs/mcp.md)
 }

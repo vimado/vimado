@@ -16,7 +16,7 @@ TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty check-assets test-integration test-integration-prompt test-integration-real xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty check-assets test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty test  ## syntax, lint, compiled-drift, kitty-drift and unit tests (no X server)
@@ -98,6 +98,9 @@ test-integration-prompt:  ## as test-integration, with the simple prompt widget
 
 test-integration-real:  ## vimado AI against a real Ollama on :11434
 	xvfb-run -a bash spec/ai/integration/run_real.sh
+
+test-integration-mcp:  ## vimado's MCP socket and read tools in awesome under xvfb
+	xvfb-run -a bash spec/mcp/integration/run.sh
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh
