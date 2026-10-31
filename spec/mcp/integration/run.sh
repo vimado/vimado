@@ -99,6 +99,9 @@ eq "connection cap: 5th refused" "$fifth" ""
 wait "${holders[@]}" 2>/dev/null || true
 
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
+# 2 sessions finish the handshake; the stalled, capped and over-long
+# connections never do, so they aren't agents (no wibar cell for a health check)
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 2
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

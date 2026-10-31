@@ -17,6 +17,8 @@ local W = {}
 
 -- literal px sized for the active density (read at call time: setup applies it)
 local function pad(n) return density.px(n, palette.metrics.pad_scale) end
+-- chrome-sized px (marks, rules, chip heights), like titlebars and sidebar
+local function chrome_px(n) return density.px(n, palette.metrics.chrome_scale) end
 
 local function esc(s) return gears.string.xml_escape(s) end
 local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
@@ -253,25 +255,49 @@ local function ai_pill_slot(undo)
   return require("vimado.ai.wibar_pill").slot(undo)
 end
 
--- MCP agent chip, before the clock: shown while an agent is connected, so
--- control of the session is never invisible; an empty slot unless config.mcp
+-- MCP agent cell, before the clock (design: components/Agent, "connected"):
+-- shown while an agent is connected, so control of the session is never
+-- invisible. It never wears the ink or accent (vimado's own marks) or ai: the
+-- `agent` role marks it. manga's bar takes no hue at 3:1, so there the word
+-- carries it, in an inverted chip; nahui shows an agent dot. An empty slot
+-- unless config.mcp.
 local function agent_slot(undo)
   if not config.mcp then return wibox.layout.fixed.horizontal() end
-  local label = wibox.widget{ markup = esc(require("vimado.skin").text(palette.skin, "agent")),
-    font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
-  local chip = wibox.widget{
-    { label, left = pad(8), right = pad(8), widget = wibox.container.margin },
-    bg = ink.current().color, fg = palette.role.launch_fg,
-    visible = require("vimado.mcp.server").agents() > 0, widget = wibox.container.background }
-  local function paint(st) chip.bg = st.color end
-  local function show(n) chip.visible = n > 0 end
-  ink.subscribe(paint)
-  awesome.connect_signal("vimado::mcp_agents", show)
-  undo[#undo + 1] = function()
-    ink.unsubscribe(paint)
-    awesome.disconnect_signal("vimado::mcp_agents", show)
+  local role, manga = palette.role, palette.skin == "manga"
+  local word = require("vimado.skin").text(palette.skin, "agent")
+  local label = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local body
+  if manga then
+    local rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = chrome_px(3),
+      widget = wibox.container.background }
+    body = wibox.widget{
+      { rule, { label, left = chrome_px(9), right = chrome_px(6), widget = wibox.container.margin },
+        layout = wibox.layout.fixed.horizontal },
+      bg = role.wibar_fg, forced_height = chrome_px(18), widget = wibox.container.background }
+  else
+    local dot = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+    function dot:fit() return chrome_px(6), chrome_px(6) end
+    function dot:draw(_, cr, w, h)
+      cr:set_source(gears.color(role.agent))
+      cr:arc(w / 2, h / 2, math.min(w, h) / 2, 0, 2 * math.pi)
+      cr:fill()
+    end
+    body = wibox.widget{ { dot, valign = "center", widget = wibox.container.place }, label,
+      spacing = chrome_px(5), layout = wibox.layout.fixed.horizontal }
   end
-  return chip
+  local cell = wibox.widget{
+    { body, valign = "center", widget = wibox.container.place },
+    left = pad(manga and 6 or 8), right = pad(manga and 6 or 8), widget = wibox.container.margin }
+
+  local function show(n)
+    cell.visible = n > 0
+    local text = (manga and "⇄ " or "") .. word .. (n > 1 and (" ×" .. n) or "")
+    label.markup = span(manga and role.wibar_bg or role.wibar_fg, esc(text))
+  end
+  show(require("vimado.mcp.server").agents())
+  awesome.connect_signal("vimado::mcp_agents", show)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::mcp_agents", show) end
+  return cell
 end
 
 function W.setup(s, opts)

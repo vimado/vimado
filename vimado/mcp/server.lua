@@ -9,8 +9,10 @@ local M = {}
 M.MAX_CONNS = 4
 local CHUNK = 64 * 1024
 
--- connected agents, for the wibar chip (vimado::mcp_agents carries changes)
-local count = 0
+-- agents: sessions past the MCP handshake, for the wibar cell
+-- (vimado::mcp_agents carries changes); a health check that connects and
+-- leaves isn't one. `open` counts raw connections, for the cap.
+local count, open = 0, 0
 function M.agents() return count end
 
 -- keep Gio objects referenced, or the GC closes them under us
@@ -22,7 +24,7 @@ local function own_uid(Gio, path)
   return info and info:get_attribute_uint32("unix::uid")
 end
 
-local function serve(Gio, GLib, conn, opts, on_close)
+local function serve(Gio, GLib, conn, opts, on_ready, on_close)
   local input, output = conn:get_input_stream(), conn:get_output_stream()
   local framer = transport.framer()
   local queue, writing, closed = {}, false, false
@@ -53,7 +55,7 @@ local function serve(Gio, GLib, conn, opts, on_close)
     pump()
   end
 
-  local session = opts.session()
+  local session = opts.session(on_ready)
   local function read()
     input:read_bytes_async(CHUNK, GLib.PRIORITY_DEFAULT, nil, function(src, res)
       if closed then return end
@@ -74,7 +76,7 @@ local function serve(Gio, GLib, conn, opts, on_close)
   read()
 end
 
--- opts.path: socket path; opts.session(): a new vimado.mcp.protocol session;
+-- opts.path: socket path; opts.session(on_ready): a new vimado.mcp.protocol session;
 -- opts.log(line). Returns true, or nil and an error.
 function M.start(opts)
   local lgi = require("lgi")
@@ -100,20 +102,27 @@ function M.start(opts)
       conn:close()
       return true
     end
-    if count >= M.MAX_CONNS then
+    if open >= M.MAX_CONNS then
       opts.log("refused a connection: already " .. M.MAX_CONNS)
       conn:close()
       return true
     end
-    count = count + 1
+    open = open + 1
     live.conns[conn] = true
-    opts.log("agent connected")
-    awesome.emit_signal("vimado::mcp_agents", count)
+    local ready = false
     serve(Gio, GLib, conn, opts, function()
-      count = count - 1
-      live.conns[conn] = nil
-      opts.log("agent disconnected")
+      ready = true
+      count = count + 1
+      opts.log("agent connected")
       awesome.emit_signal("vimado::mcp_agents", count)
+    end, function()
+      open = open - 1
+      live.conns[conn] = nil
+      if ready then
+        count = count - 1
+        opts.log("agent disconnected")
+        awesome.emit_signal("vimado::mcp_agents", count)
+      end
     end)
     return true
   end

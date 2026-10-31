@@ -79,6 +79,16 @@ describe("mcp.protocol lifecycle", function()
     assert.are.same({}, make().req(1, "ping").result)
   end)
 
+  it("calls on_ready once, when the client sends initialized", function()
+    local n = 0
+    local s = make{ on_ready = function() n = n + 1 end }
+    s.req(1, "initialize", {})
+    assert.are.equal(0, n)  -- a health check that only initializes isn't an agent yet
+    s.note("notifications/initialized")
+    s.note("notifications/initialized")
+    assert.are.equal(1, n)
+  end)
+
   it("keeps state per session", function()
     local a, b = ready(), make()
     assert.is_table(a.req(2, "tools/list").result)

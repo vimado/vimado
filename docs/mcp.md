@@ -41,8 +41,11 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 There is no eval tool in any tier. An unknown tier or tool name makes the config fail to load,
 like any other bad key.
 
-While an agent is connected the top bar shows an **agent** chip in the current ink, so control of
-your session is never invisible.
+While an agent is connected the top bar shows an **agent** cell (manga: an inverted `⇄ agent`
+chip; nahui: a blue dot and `Agent`; `×2` with two), so control of your session is never invisible.
+It uses its own `agent` colour, never the ink, accent or vimado AI's colour, so it can't pass for
+vimado's own chrome. A client that connects without finishing the MCP handshake (a health check)
+doesn't count.
 
 ## Live config
 

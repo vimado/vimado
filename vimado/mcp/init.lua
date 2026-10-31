@@ -30,7 +30,9 @@ function M.setup(cfg)
   local ok = path ~= nil
   if ok then
     ok, err = server.start{ path = path, log = log,
-      session = function() return protocol.new{ registry = reg, allowed = allowed, log = log } end }
+      session = function(on_ready)
+        return protocol.new{ registry = reg, allowed = allowed, log = log, on_ready = on_ready }
+      end }
   end
   if not ok then return gears.debug.print_warning("vimado: mcp: not started: " .. tostring(err)) end
   log("listening on " .. path .. " (allow: " .. table.concat(cfg.allow, ", ") .. ")")

@@ -21,10 +21,11 @@ local Session = {}
 Session.__index = Session
 
 -- opts.registry (vimado.mcp.registry), opts.allowed (set of tool names),
--- opts.log(line) optional audit sink
+-- opts.log(line) optional audit sink, opts.on_ready() optional: called once
+-- when the client finishes the handshake (an agent, not a health check)
 function M.new(opts)
   return setmetatable({ reg = opts.registry, allowed = opts.allowed, log = opts.log or function() end,
-                        state = "new" }, Session)
+                        on_ready = opts.on_ready or function() end, state = "new" }, Session)
 end
 
 local function reply(send, id, result) send(json.encode({ jsonrpc = "2.0", id = id, result = result })) end
@@ -103,7 +104,10 @@ function Session:handle(raw, send)
   local id, method = msg.id, msg.method
   if id == nil then  -- a notification: never answered
     if method == "notifications/initialized" or method == "initialized" then
-      if self.state == "initializing" then self.state = "ready" end
+      if self.state == "initializing" then
+        self.state = "ready"
+        self.on_ready()
+      end
     end
     return
   end
