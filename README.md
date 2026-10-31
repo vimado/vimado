@@ -133,6 +133,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | socat | MCP bridge (`bin/vimado-mcp`) | optional (`mcp = true`) |
+| gtk3 | MCP `screenshot` (Gdk 3) | optional (`screen` tier) |
 
 ### Autostart
 
@@ -226,7 +227,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
-| `make test-integration-mcp` | vimado's MCP socket and read tools in awesome under xvfb |
+| `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 <!-- sync:commands:end -->
 

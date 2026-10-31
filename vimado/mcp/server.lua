@@ -9,6 +9,10 @@ local M = {}
 M.MAX_CONNS = 4
 local CHUNK = 64 * 1024
 
+-- connected agents, for the wibar chip (vimado::mcp_agents carries changes)
+local count = 0
+function M.agents() return count end
+
 -- keep Gio objects referenced, or the GC closes them under us
 local live = { service = nil, conns = {} } -- luacheck: ignore 241
 
@@ -89,7 +93,6 @@ function M.start(opts)
   local uid = own_uid(Gio, opts.path)
   if not uid then return nil, "can't stat " .. opts.path end
 
-  local count = 0
   service.on_incoming = function(_, conn)
     local cred = conn:get_socket():get_credentials()
     if not cred or cred:get_unix_user() ~= uid then
@@ -105,10 +108,12 @@ function M.start(opts)
     count = count + 1
     live.conns[conn] = true
     opts.log("agent connected")
+    awesome.emit_signal("vimado::mcp_agents", count)
     serve(Gio, GLib, conn, opts, function()
       count = count - 1
       live.conns[conn] = nil
       opts.log("agent disconnected")
+      awesome.emit_signal("vimado::mcp_agents", count)
     end)
     return true
   end

@@ -118,7 +118,7 @@ describe("mcp tool modules", function()
     for _, mod in ipairs(require("vimado.mcp").TOOLS) do
       for _, t in ipairs(require("vimado.mcp.tools." .. mod)) do r:add(t) end
     end
-    for _, tier in ipairs{ "read", "act" } do
+    for _, tier in ipairs(policy.ORDER) do
       for _, n in ipairs(policy.TIERS[tier]) do assert.is_table(r:get(n), n) end
     end
   end)

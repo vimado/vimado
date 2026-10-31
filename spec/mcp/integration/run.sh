@@ -6,58 +6,9 @@ set -euo pipefail
 
 [[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
 
-for b in socat jq xterm; do
-  command -v "$b" >/dev/null || {
-    echo "ERROR: $b not found"
-    exit 1
-  }
-done
-
-root=$(pwd)
-tmp=$(mktemp -d)
-chmod 700 "$tmp"
-export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
-echo 'return { mcp = true }' >"$VIMADO_CONFIG"
-log=$tmp/awesome.log
-pids=()
-cleanup() {
-  for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
-  rm -rf "$tmp"
-}
-trap cleanup EXIT
-
-fails=0
-ok() { echo "ok   $1"; }
-fail() {
-  echo "FAIL $1"
-  fails=$((fails + 1))
-}
-check() {
-  local name=$1
-  shift
-  if "$@"; then ok "$name"; else fail "$name"; fi
-}
-eq() { if [[ $2 == "$3" ]]; then ok "$1"; else fail "$1: got '$2', want '$3'"; fi; }
-alive() { kill -0 "$awesome_pid" 2>/dev/null; }
-logged() { grep -q "$1" "$log"; }
-quiet() { ! grep -q "$1" "$log"; }
-
-awesome -c "$root/rc.lua" >"$log" 2>&1 &
-pids+=($!)
-awesome_pid=$!
-sock=$tmp/vimado/mcp-${DISPLAY##*:}.sock
-for _ in $(seq 100); do
-  [[ -S $sock ]] && break
-  sleep 0.1
-done
-[[ -S $sock ]] || {
-  echo "FAIL socket never appeared"
-  tail -n 20 "$log"
-  exit 1
-}
-xterm -e sleep 60 &
-pids+=($!)
-sleep 1
+# shellcheck source=spec/mcp/integration/lib.sh
+source "$(dirname "$0")/lib.sh"
+start_vimado 'return { mcp = true }'
 
 eq "socket is 0600" "$(stat -c %a "$sock")" 600
 eq "socket dir is 0700" "$(stat -c %a "$tmp/vimado")" 700
@@ -70,19 +21,6 @@ eq "socket dir is 0700" "$(stat -c %a "$tmp/vimado")" 700
 pids+=($!)
 sleep 0.3
 
-req() { printf '{"jsonrpc":"2.0","id":%s,"method":"%s","params":%s}\n' "$1" "$2" "${3:-{\}}"; }
-call() { req "$1" tools/call "{\"name\":\"$2\",\"arguments\":${3:-{\}}}"; }
-# session REQUESTS_FN OUT: initialize, then the requests, through the bridge
-session() {
-  {
-    req 1 initialize '{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"it"}}'
-    echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-    sleep 0.3
-    "$1"
-    sleep 1
-  } | "$root/bin/vimado-mcp" >"$2"
-}
-
 read_session() {
   req 2 tools/list
   call 3 list_windows
@@ -93,11 +31,8 @@ read_session() {
   call 8 list_windows '{"x":1}'
   call 9 list_screens
 }
-out=$tmp/read.jsonl
-session read_session "$out"
+session read_session "$tmp/read.jsonl"
 
-r() { jq -c "select(.id == $1)" "$out"; }
-text() { r "$1" | jq -r '.result.content[0].text'; }
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
   '["focus_window","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_notify","vimado_state","vimado_ui"]'
@@ -129,8 +64,7 @@ act_session() {
   call 23 vimado_ui '{"what":"launcher","action":"hide"}'
   call 24 vimado_notify '{"title":"<b>it</b>","text":"from the integration test"}'
 }
-out=$tmp/act.jsonl
-session act_session "$out"
+session act_session "$tmp/act.jsonl"
 eq "view_tag: vimado re-inks to tag 4's ink" "$(text 11 | jq -r .ink)" green
 eq "set_layout: tag 1 is max" "$(text 13 | jq -r '.tags[0].layout')" max
 eq "move_window: floating at 100,120" "$(text 14 | jq -c '[.floating, .geometry.x, .geometry.y]')" '[true,100,120]'
@@ -168,9 +102,4 @@ check "audit log: calls by name" logged "vimado: mcp: call list_windows"
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 
-echo "$fails failed"
-[[ $fails -eq 0 ]] || {
-  echo "--- awesome log"
-  grep -v '^$' "$log" | tail -n 20
-  exit 1
-}
+finish

@@ -6,7 +6,7 @@ local M = {}
 
 -- every tool module; a tool outside config.mcp.allow is registered but never
 -- listed or callable
-M.TOOLS = { "windows", "tags", "vimado" }
+M.TOOLS = { "windows", "tags", "vimado", "screenshot", "danger" }
 
 -- one line per event on awesome's stderr (the session log): tool names and
 -- argument keys only, never values

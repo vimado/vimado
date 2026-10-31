@@ -99,8 +99,9 @@ test-integration-prompt:  ## as test-integration, with the simple prompt widget
 test-integration-real:  ## vimado AI against a real Ollama on :11434
 	xvfb-run -a bash spec/ai/integration/run_real.sh
 
-test-integration-mcp:  ## vimado's MCP socket and read tools in awesome under xvfb
+test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 	xvfb-run -a bash spec/mcp/integration/run.sh
+	xvfb-run -a bash spec/mcp/integration/run_tiers.sh
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh

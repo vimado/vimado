@@ -7,7 +7,7 @@ default. Design and trade-offs: ADR 0004 on branch `docs/adr`.
 
 ## Setup
 
-1. Install `socat` (the stdio bridge).
+1. Install `socat` (the stdio bridge); `gtk3` too for screenshots (the `screen` tier).
 2. Enable it in `~/.config/vimado/config.lua` and restart awesome:
    ```lua
    return { mcp = true }
@@ -35,11 +35,14 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 |------|-------|---------|
 | `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate` | on |
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
-| `screen` | `screenshot` (in progress) | off: the screen can show secrets |
-| `danger` | `kill_window`, `spawn` (in progress) | off: data loss, arbitrary programs |
+| `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
+| `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
 
 There is no eval tool in any tier. An unknown tier or tool name makes the config fail to load,
 like any other bad key.
+
+While an agent is connected the top bar shows an **agent** chip in the current ink, so control of
+your session is never invisible.
 
 ## Live config
 

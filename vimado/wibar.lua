@@ -253,6 +253,27 @@ local function ai_pill_slot(undo)
   return require("vimado.ai.wibar_pill").slot(undo)
 end
 
+-- MCP agent chip, before the clock: shown while an agent is connected, so
+-- control of the session is never invisible; an empty slot unless config.mcp
+local function agent_slot(undo)
+  if not config.mcp then return wibox.layout.fixed.horizontal() end
+  local label = wibox.widget{ markup = esc(require("vimado.skin").text(palette.skin, "agent")),
+    font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local chip = wibox.widget{
+    { label, left = pad(8), right = pad(8), widget = wibox.container.margin },
+    bg = ink.current().color, fg = palette.role.launch_fg,
+    visible = require("vimado.mcp.server").agents() > 0, widget = wibox.container.background }
+  local function paint(st) chip.bg = st.color end
+  local function show(n) chip.visible = n > 0 end
+  ink.subscribe(paint)
+  awesome.connect_signal("vimado::mcp_agents", show)
+  undo[#undo + 1] = function()
+    ink.unsubscribe(paint)
+    awesome.disconnect_signal("vimado::mcp_agents", show)
+  end
+  return chip
+end
+
 function W.setup(s, opts)
   opts = opts or {}
   if W.show_all == nil then W.show_all = not config.aux_bar end
@@ -270,7 +291,7 @@ function W.setup(s, opts)
       aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
-    { wibox.widget.systray(), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
+    { wibox.widget.systray(), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
   return s.mywibar
 end
