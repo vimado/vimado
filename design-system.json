@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-10-31T02:39:38Z",
+    "at": "2026-10-31T02:42:01Z",
     "via": "Claude Code",
-    "note": "Agent: precision notes from PR #90 (density scaling, connections vs initialized sessions, denied hooks, untrusted client strings, docs/mcp.md:44)"
+    "note": "agent, agent-soft: per-theme value maps (vimado bin/gen-tokens.lua reads value[theme]; a scalar resolved to nil)"
   }
 }
