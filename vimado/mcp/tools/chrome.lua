@@ -57,7 +57,7 @@ local function target(args)
     if not d then return nil, ("window %d has no vimado %s titlebar"):format(c.window, pos) end
     -- hidden = size 0 (awful.titlebar.hide): floating, titlebars_on_tiled, Motif hints
     local _, size = c["titlebar_" .. pos](c)
-    return d, nil, { bar = "titlebar", position = pos, window = c.window, screen = c.screen.index,
+    return d, rawget(d, "_by_id"), { bar = "titlebar", position = pos, window = c.window, screen = c.screen.index,
                      visible = (size or 0) > 0 }
   end
   local wb
