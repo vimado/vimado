@@ -67,6 +67,10 @@ act_session() {
   call 11 vimado_state
   call 12 set_layout '{"layout":"max","tag":1}'
   call 13 list_tags
+  call 36 vimado_config_apply '{"overlay":{"titlebars_on_tiled":false}}'
+  sleep 0.2
+  call 35 vimado_widget_tree "{\"bar\":\"titlebar\",\"window\":$xid}"
+  call 37 vimado_config_apply '{"overlay":{"titlebars_on_tiled":true}}'
   call 14 move_window "{\"id\":$xid,\"x\":100,\"y\":120}"
   call 15 resize_window "{\"id\":$xid,\"width\":400,\"height\":300}"
   call 16 move_to_tag "{\"id\":$xid,\"tag\":5}"
@@ -98,7 +102,9 @@ eq "move_window: floating at 100,120" "$(text 14 | jq -c '[.floating, .geometry.
 eq "resize_window: about 400x300" "$(text 15 | jq -c '[.geometry.width <= 400 and .geometry.width > 380, .geometry.height <= 300 and .geometry.height > 280]')" '[true,true]'
 eq "move_to_tag: on tag 5" "$(text 16 | jq -c .tags)" '["web"]'
 eq "focus_window: focused" "$(text 17 | jq .focused)" true
-eq "vimado_widget_tree: the focused window's titlebar" "$(text 34 | jq -c "[.bar, .position, .window == $xid, .nodes > 3]")" '["titlebar","top",true,true]'
+eq "vimado_widget_tree: a tiled window's titlebar is hidden (titlebars_on_tiled off)" "$(text 35 | jq .visible)" false
+# floating since move_window: its titlebar is shown
+eq "vimado_widget_tree: the focused window's titlebar" "$(text 34 | jq -c "[.bar, .position, .window == $xid, .nodes > 3, .visible]")" '["titlebar","top",true,true,true]'
 eq "vimado_config_apply: applied keys" "$(text 18 | jq -c .applied)" '["global_ink","tag_inks","wallpaper_mode"]'
 eq "vimado_config_apply: live ink and wallpaper" "$(text 19 | jq -c '[.ink, .tags[0].wallpaper.mode]')" '["cyan","panel"]'
 eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a restart: set it in config.lua"
