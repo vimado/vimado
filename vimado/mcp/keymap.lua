@@ -26,7 +26,9 @@ end
 -- hotkeys: awful.key.hotkeys ({ mod, key, description?, group? }); global:
 -- root.keys(); client: the clientkeys a rule hands out; ignore:
 -- awful.key.ignore_modifiers. A record in neither set is "other" (a binding
--- built but never installed).
+-- built but never installed); a combo installed in both is "both" (key
+-- objects don't say which record they came from) and always a conflict,
+-- scope "global+client": the focused client's binding shadows the global one.
 -- -> { keys = { { combo, mods, key, description, group, scope } },
 --      conflicts = { { scope, combo, descriptions } } }
 function M.list(hotkeys, global, client, ignore)
@@ -34,18 +36,21 @@ function M.list(hotkeys, global, client, ignore)
   local keys, by = {}, {}
   for _, hk in ipairs(hotkeys or {}) do
     local combo = M.combo(hk.mod, hk.key, ignore)
-    local scope = g[combo] and "global" or c[combo] and "client" or "other"
+    local scope = g[combo] and c[combo] and "both" or g[combo] and "global"
+      or c[combo] and "client" or "other"
     keys[#keys + 1] = { combo = combo, mods = hk.mod or {}, key = hk.key,
                         description = hk.description, group = hk.group, scope = scope }
     if scope ~= "other" then
-      local id = scope .. " " .. combo
-      by[id] = by[id] or { scope = scope, combo = combo, descriptions = {} }
+      local cscope = scope == "both" and "global+client" or scope
+      local id = cscope .. " " .. combo
+      by[id] = by[id] or { scope = cscope, combo = combo, descriptions = {}, always = scope == "both" }
       table.insert(by[id].descriptions, hk.description or "?")
     end
   end
   local conflicts = {}
   for _, e in pairs(by) do
-    if #e.descriptions > 1 then conflicts[#conflicts + 1] = e end
+    if #e.descriptions > 1 or e.always then conflicts[#conflicts + 1] = e end
+    e.always = nil
   end
   table.sort(conflicts, function(a, b) return a.scope .. a.combo < b.scope .. b.combo end)
   return { keys = keys, conflicts = conflicts }

@@ -133,8 +133,9 @@ return {
     name = "list_keys",
     description = "vimado's keybindings: every awful.key with combo, description and group "
       .. "(what the key hint and the command palette show) and its scope: global (root keys), "
-      .. "client (handed out by a rule), other (built, never installed). conflicts lists combos "
-      .. "bound twice in one scope.",
+      .. "client (handed out by a rule), both (the combo is installed in both), other (built, "
+      .. "never installed). conflicts lists combos bound twice in one scope, and every both "
+      .. "combo as global+client (the focused client's binding shadows the global one).",
     inputSchema = schema.object({}),
     handler = function()
       local awful = require("awful")

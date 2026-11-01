@@ -104,8 +104,10 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
   interval, runs, last time, last output, error (stderr, else a non-zero exit). Fed by
   `vimado/widgets/watchers.lua`, which a new polling cell joins with `watchers.add` and
   `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted.
-- `list_keys`: every `awful.key` with combo, description and group, scoped `global`, `client` or
-  `other` (built, never installed), plus `conflicts`: combos bound twice in one scope.
+- `list_keys`: every `awful.key` with combo, description and group, scoped `global`, `client`,
+  `both` (the combo is installed in both scopes) or `other` (built, never installed), plus
+  `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (the
+  focused client's binding shadows the global one).
 - `list_rules`: the client rules in order: matchers, properties (functions and objects by type
   only), whether a callback runs, and `app_tag` (tag index and name) for the `app_tags` routing.
 

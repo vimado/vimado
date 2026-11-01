@@ -36,4 +36,18 @@ describe("mcp.keymap", function()
     assert.are.same({ { scope = "global", combo = "Mod4+b", descriptions = { "toggle aux side bar", "brightness" } } },
       out.conflicts)
   end)
+
+  it("flags a combo installed in both scopes, not as a global conflict", function()
+    local hotkeys = {
+      { mod = { "Mod4" }, key = "f", description = "find" },
+      { mod = { "Mod4" }, key = "f", description = "fullscreen" },
+    }
+    local out = keymap.list(hotkeys, objs({ "Mod4" }, "f"), objs({ "Mod4" }, "f"), IGNORE)
+    assert.are.same({ "both", "both" }, { out.keys[1].scope, out.keys[2].scope })
+    assert.are.same({ { scope = "global+client", combo = "Mod4+f", descriptions = { "find", "fullscreen" } } },
+      out.conflicts)
+    -- one record whose combo also sits in the other scope's keys
+    out = keymap.list({ hotkeys[1] }, objs({ "Mod4" }, "f"), objs({ "Mod4" }, "f"), IGNORE)
+    assert.are.equal("global+client", out.conflicts[1].scope)
+  end)
 end)
