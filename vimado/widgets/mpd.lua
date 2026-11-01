@@ -13,6 +13,7 @@ local watchers = {}
 local timer
 -- one record for the module's poll (mpc, then playerctl), while anyone watches
 local watcher
+local INTERVAL = 5  -- s: the timer and what vimado_widgets_state reports
 local PLAYERCTL = "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null && playerctl status 2>/dev/null"
 
 -- every aux bar (one per screen) polls; only the first one's runs count,
@@ -42,10 +43,10 @@ local function refresh() for _, cb in ipairs(watchers) do poll(cb) end end
 function M.watch(cb)
   watchers[#watchers + 1] = cb
   watcher = watcher or registry.add{ name = "player", bar = "sidebar",
-    command = "mpc status || " .. PLAYERCTL, interval = 5 }
+    command = "mpc status || " .. PLAYERCTL, interval = INTERVAL }
   poll(cb)
   -- one timer for the module: watchers come and go when the aux bar rebuilds
-  timer = timer or gears.timer{ timeout = 5, callback = refresh }
+  timer = timer or gears.timer{ timeout = INTERVAL, callback = refresh }
   if not timer.started then timer:start() end
 end
 

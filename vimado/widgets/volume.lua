@@ -10,6 +10,7 @@ local sysmon = require("vimado.widgets.sysmon")
 local watchers = require("vimado.widgets.watchers")
 
 local M = {}
+local INTERVAL = 3  -- s: the timer and what vimado_widgets_state reports
 
 -- timer -> update for each cell; the aux bar rebuilds its cells, and the
 -- sidebar stops the old timers, so a stopped timer marks a dead cell
@@ -32,7 +33,7 @@ end
 
 function M.cell(horizontal)
   local w, val = sysmon.cell("vol", horizontal)
-  local h = watchers.add{ name = "vol", bar = "sidebar", command = media.VOLUME_GET, interval = 3 }
+  local h = watchers.add{ name = "vol", bar = "sidebar", command = media.VOLUME_GET, interval = INTERVAL }
 
   local function update()
     awful.spawn.easy_async_with_shell(media.VOLUME_GET, function(out, err, reason, code)
@@ -48,7 +49,7 @@ function M.cell(horizontal)
     awful.button({}, 1, function() M.change("mute") end)))
 
   update()
-  local timer = gears.timer{ timeout = 3, autostart = true, callback = update }
+  local timer = gears.timer{ timeout = INTERVAL, autostart = true, callback = update }
   cells[timer] = update
   return w, timer, h
 end
