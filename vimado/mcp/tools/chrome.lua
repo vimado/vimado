@@ -1,11 +1,14 @@
 -- vimado/mcp/tools/chrome.lua — read-only views of the live chrome, for
--- developing vimado: the widget tree of a bar, the polling cells' last runs.
--- Thin handlers over pure modules (vimado.mcp.widgettree,
--- vimado.widgets.watchers); this file only reaches into awesome's objects.
+-- developing vimado: the widget tree of a bar, the polling cells' last runs,
+-- the keybindings and the client rules. Thin handlers over pure modules
+-- (vimado.mcp.widgettree, vimado.widgets.watchers, vimado.mcp.keymap,
+-- vimado.mcp.rulesummary); this file only reaches into awesome's objects.
 local schema = require("vimado.mcp.schema")
 local transport = require("vimado.mcp.transport")
 local widgettree = require("vimado.mcp.widgettree")
 local watchers = require("vimado.widgets.watchers")
+local keymap = require("vimado.mcp.keymap")
+local rulesummary = require("vimado.mcp.rulesummary")
 
 local MAX_OUTPUT = 400
 
@@ -125,6 +128,33 @@ return {
         end
       end
       return { ok = true, result = { now = os.time(), watchers = list } }
+    end,
+  },  {
+    name = "list_keys",
+    description = "vimado's keybindings: every awful.key with combo, description and group "
+      .. "(what the key hint and the command palette show) and its scope: global (root keys), "
+      .. "client (handed out by a rule), other (built, never installed). conflicts lists combos "
+      .. "bound twice in one scope.",
+    inputSchema = schema.object({}),
+    handler = function()
+      local awful = require("awful")
+      local client_keys = {}
+      for _, r in ipairs(awful.rules.rules) do
+        for _, k in ipairs(r.properties and r.properties.keys or {}) do client_keys[#client_keys + 1] = k end
+      end
+      return { ok = true, result = keymap.list(awful.key.hotkeys, root.keys(), client_keys,
+        awful.key.ignore_modifiers) }
+    end,
+  },
+  {
+    name = "list_rules",
+    description = "The client rules (awful.rules) in order: what each matches (rule, rule_any, "
+      .. "except, except_any), the properties it sets (functions and objects named by type), "
+      .. "whether it runs a callback, and app_tag for the app_tags routing (tag index and name).",
+    inputSchema = schema.object({}),
+    handler = function()
+      return { ok = true, result = { rules = rulesummary.summary(require("awful").rules.rules,
+        require("vimado.config").tags) } }
     end,
   },
 }

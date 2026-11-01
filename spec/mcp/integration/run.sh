@@ -35,12 +35,14 @@ read_session() {
   call 40 vimado_widgets_state
   call 41 vimado_widget_tree '{"bar":"wibar"}'
   call 42 vimado_widget_tree '{"bar":"sidebar","id":"num"}'
+  call 43 list_keys
+  call 44 list_rules
 }
 session read_session "$tmp/read.jsonl"
 
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["focus_window","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
+  '["focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
@@ -61,6 +63,12 @@ eq "vimado_widget_tree: the wibar, full height, a font" \
   "$(text 41 | jq -c '[.bar, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \
   '["wibar",true,true,false]'
 eq "vimado_widget_tree: a sidebar subtree by id" "$(text 42 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]'
+eq "list_keys: terminal is global, close is per client" \
+  "$(text 43 | jq -c '[.keys[] | select(.description == "terminal" or .description == "close") | [.description, .scope, .combo]]')" \
+  '[["terminal","global","Mod4+Return"],["close","client","Mod4+Shift+c"]]'
+eq "list_keys: no conflicts" "$(text 43 | jq -c .conflicts)" '[]'
+eq "list_rules: kitty routes to tag 1" "$(text 44 | jq -cS '[.rules[] | select(.rule.class == "Kitty") | .app_tag]')" '[{"name":"dev","tag":1}]'
+eq "list_rules: the catch-all hands out the client keys" "$(text 44 | jq -c '.rules[0] | [.properties.keys, .callback]')" '["<table>",false]'
 xid=$(text 3 | jq '.windows[] | select(.class == "XTerm") | .id')
 act_session() {
   call 10 view_tag '{"tag":4}'
