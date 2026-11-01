@@ -78,7 +78,8 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 - `vimado_widget_tree {bar, screen?, window?, position?, id?}`: the widget hierarchy of the top bar
   (`wibar`), the side bar (`sidebar`) or a window's vimado titlebar (`titlebar`: the focused window,
   or `window`; `top` or `bottom`). Per node: widget name, declarative id, x/y/width/height inside
-  the bar, and text, font, fg, bg where the widget has them. `id` returns only the first subtree
+  the bar, and text, font, fg, bg where the widget has them (colours `#rrggbb`, `#rrggbbaa` when
+  translucent, `pattern` for gradients). `id` returns only the first subtree
   with that id (e.g. `num`, a side bar tag number). At most 400 nodes (`truncated`); text is
   clipped and can show window titles (the tasklist), so it is untrusted data. Reads awesome 4.3's
   private `_widget_hierarchy`, so a bar that was never drawn says "not drawn yet".

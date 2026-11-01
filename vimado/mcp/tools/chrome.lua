@@ -9,8 +9,9 @@ local watchers = require("vimado.widgets.watchers")
 
 local MAX_OUTPUT = 400
 
--- a cairo pattern (what wibox containers store) -> "#rrggbb", or "pattern"
--- for gradients and surfaces
+-- a cairo pattern (what wibox containers store) -> "#rrggbb", "#rrggbbaa"
+-- when translucent (a "#00000000" fill draws nothing), or "pattern" for
+-- gradients and surfaces
 local function hex(p)
   if p == nil then return nil end
   local ok, kind = pcall(p.get_type, p)
@@ -19,7 +20,9 @@ local function hex(p)
   local v = { p:get_rgba() }
   if type(v[1]) == "string" then table.remove(v, 1) end  -- lgi keeps the cairo status
   local function byte(x) return math.floor(x * 255 + 0.5) end
-  return ("#%02x%02x%02x"):format(byte(v[1]), byte(v[2]), byte(v[3]))
+  local out = ("#%02x%02x%02x"):format(byte(v[1]), byte(v[2]), byte(v[3]))
+  if (v[4] or 1) < 1 then out = out .. ("%02x"):format(byte(v[4])) end
+  return out
 end
 
 local function font_of(layout)
