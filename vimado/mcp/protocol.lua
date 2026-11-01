@@ -6,6 +6,7 @@
 -- Pure: no AwesomeWM requires.
 local json = require("vimado.vendor.dkjson")
 local schema = require("vimado.mcp.schema")
+local logring = require("vimado.mcp.logring")
 
 local M = {}
 
@@ -21,10 +22,14 @@ local Session = {}
 Session.__index = Session
 
 -- opts.registry (vimado.mcp.registry), opts.allowed (set of tool names),
--- opts.log(line) optional audit sink, opts.on_ready() optional: called once
--- when the client finishes the handshake (an agent, not a health check)
+-- opts.resources (bool: serve the registry's resources), opts.ring (a
+-- vimado.mcp.logring: pushed as logging notifications if vimado_log is allowed), opts.log(line)
+-- optional audit sink, opts.on_ready() optional: called once when the client
+-- finishes the handshake (an agent, not a health check)
 function M.new(opts)
-  return setmetatable({ reg = opts.registry, allowed = opts.allowed, log = opts.log or function() end,
+  return setmetatable({ reg = opts.registry, allowed = opts.allowed, resources = opts.resources,
+                        ring = opts.allowed.vimado_log and opts.ring or nil, min_level = "error",
+                        log = opts.log or function() end,
                         on_ready = opts.on_ready or function() end, state = "new" }, Session)
 end
 
@@ -33,7 +38,9 @@ local function fail(send, id, code, msg)
   send(json.encode({ jsonrpc = "2.0", id = id, error = { code = code, message = msg } }))
 end
 
-local function initialize(params)
+local function object() return setmetatable({}, { __jsontype = "object" }) end
+
+local function initialize(params, resources, logging)
   local version = M.VERSIONS[1]
   for _, v in ipairs(M.VERSIONS) do
     if v == params.protocolVersion then version = v end
@@ -41,7 +48,8 @@ local function initialize(params)
   return {
     protocolVersion = version,
     serverInfo = { name = "vimado", version = "0.1.0" },
-    capabilities = { tools = setmetatable({}, { __jsontype = "object" }) },
+    capabilities = { tools = object(), resources = resources and object() or nil,
+                     logging = logging and object() or nil },
     instructions = M.INSTRUCTIONS,
   }
 end
@@ -93,6 +101,41 @@ function Session:call(id, params, send)
   step(args)
 end
 
+-- MCP's (RFC 5424) levels onto the ring's four
+local LEVEL = { debug = "debug", info = "info", notice = "warning", warning = "warning",
+                error = "error", critical = "error", alert = "error", emergency = "error" }
+
+-- push ring lines at or above min_level as notifications/message
+function Session:subscribe(send)
+  if not self.ring or self.unsubscribe then return end
+  self.unsubscribe = self.ring:subscribe(function(e)
+    if logring.at_least(e.level, self.min_level) then
+      -- true: a notification, which the transport may drop when backed up
+      send(json.encode({ jsonrpc = "2.0", method = "notifications/message",
+        params = { level = e.level, logger = e.source, data = e.text } }), true)
+    end
+  end)
+end
+
+-- the transport closed: stop pushing
+function Session:close()
+  if self.unsubscribe then self.unsubscribe() end
+  self.unsubscribe = nil
+  self.state = "closed"
+end
+
+-- -32002 is MCP's "resource not found"
+function Session:read(id, params, send)
+  local res = self.reg:resource(params.uri)
+  if not res then return fail(send, id, -32002, "unknown resource: " .. tostring(params.uri)) end
+  self.log("read " .. res.uri)
+  -- a read() that throws must still answer this id, like a tool handler
+  local ok, text, err = pcall(res.read)
+  if not ok then text, err = nil, text end
+  if not text then return fail(send, id, -32603, tostring(err)) end
+  reply(send, id, { contents = { { uri = res.uri, mimeType = res.mimeType, text = text } } })
+end
+
 -- one raw JSON-RPC line in; every reply goes out through send(string)
 function Session:handle(raw, send)
   local msg = json.decode(raw)
@@ -106,6 +149,7 @@ function Session:handle(raw, send)
     if method == "notifications/initialized" or method == "initialized" then
       if self.state == "initializing" then
         self.state = "ready"
+        self:subscribe(send)
         self.on_ready()
       end
     end
@@ -115,11 +159,22 @@ function Session:handle(raw, send)
   if method == "ping" then return reply(send, id, setmetatable({}, { __jsontype = "object" })) end
   if method == "initialize" then
     if self.state == "new" then self.state = "initializing" end
-    return reply(send, id, initialize(params))
+    return reply(send, id, initialize(params, self.resources, self.ring ~= nil))
   end
   if self.state ~= "ready" then return fail(send, id, -32002, "server not initialized") end
   if method == "tools/list" then return reply(send, id, { tools = self.reg:list(self.allowed) }) end
   if method == "tools/call" then return self:call(id, params, send) end
+  if self.ring and method == "logging/setLevel" then
+    local level = LEVEL[params.level]
+    if not level then return fail(send, id, -32602, "unknown level: " .. tostring(params.level)) end
+    self.min_level = level
+    return reply(send, id, object())
+  end
+  if self.resources then
+    if method == "resources/list" then return reply(send, id, { resources = self.reg:resources() }) end
+    if method == "resources/templates/list" then return reply(send, id, { resourceTemplates = {} }) end
+    if method == "resources/read" then return self:read(id, params, send) end
+  end
   return fail(send, id, -32601, "method not found: " .. method)
 end
 

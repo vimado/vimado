@@ -37,6 +37,17 @@ describe("mcp.policy", function()
     assert.is_nil(set.kill_window)
   end)
 
+  it("serves the dev tier only in a nested session", function()
+    local set, dropped = policy.allowed_set{ "read", "dev" }
+    assert.is_true(set.vimado_log)
+    assert.is_nil(set.set_screen_size)
+    assert.are.same({ "set_screen_size" }, dropped)
+    set, dropped = policy.allowed_set({ "set_screen_size" }, { nested = true })
+    assert.is_true(set.set_screen_size)
+    assert.are.same({}, dropped)
+    assert.is_falsy(policy.allowed_set(policy.DEFAULT_ALLOW, { nested = true }).set_screen_size)
+  end)
+
   describe("validate", function()
     it("accepts the defaults and a mixed list", function()
       assert.is_nil(policy.validate{})
@@ -48,7 +59,7 @@ describe("mcp.policy", function()
       assert.are.equal("unknown key 'mcp.socket'", policy.validate{ socket = "/tmp/x" })
       assert.are.equal("'mcp.allow' must be a list of strings", policy.validate{ allow = "read" })
       assert.are.equal("'mcp.allow' must be a list of strings", policy.validate{ allow = { read = true } })
-      assert.matches("^'mcp.allow%[2%]' 'eval' is not a tier %(read, act, screen, danger%) or a tool",
+      assert.matches("^'mcp.allow%[2%]' 'eval' is not a tier %(read, act, screen, danger, dev%) or a tool",
         policy.validate{ allow = { "read", "eval" } })
     end)
   end)

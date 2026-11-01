@@ -51,6 +51,8 @@ function M.setup(opts)
   local titlebars = require("vimado.titlebars")
 
   -- ── error handling ───────────────────────────────────────────────────────
+  -- MCP's vimado_log ring, before anything can warn
+  if config.mcp then require("vimado.mcp.log").install() end
   if awesome.startup_errors then
     naughty.notify{ preset = naughty.config.presets.critical,
       title = "vimado · startup error", text = awesome.startup_errors }

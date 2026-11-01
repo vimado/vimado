@@ -22,9 +22,10 @@ end
 P.blend = blend
 
 -- ~18% accent over paper (the .ink-accent-soft wash)
+P.SOFT = 0.18
 local function soften()
   P.ansi_soft = {}
-  for k, v in pairs(P.ansi) do P.ansi_soft[k] = blend(v, P.paper, 0.18) end
+  for k, v in pairs(P.ansi) do P.ansi_soft[k] = blend(v, P.paper, P.SOFT) end
 end
 
 -- themes: every theme of the vimado design system, by spec id (vimado/tokens.lua,

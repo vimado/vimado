@@ -1,9 +1,10 @@
 # MCP: let an agent see and drive your vimado session
 
 vimado can serve [MCP](https://modelcontextprotocol.io) tools to an agent such as Claude Code: list
-windows, tags and screens, read vimado's state (theme, inks, layouts, wallpapers), focus, move and
-retag windows, switch tags and layouts, open vimado's chrome, and change live config. Off by
-default. Design and trade-offs: ADR 0004 on branch `docs/adr`.
+windows, tags and screens, read vimado's state (theme, inks, layouts, wallpapers), its log, design
+tokens and contrast, focus, move and retag windows, switch tags and layouts, open vimado's chrome,
+and change live config. Off by default. Design and trade-offs: ADRs 0004 and 0005 on branch
+`docs/adr`.
 
 ## Setup
 
@@ -33,12 +34,14 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 
 | tier | tools | default |
 |------|-------|---------|
-| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate` | on |
+| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`; the [resources](#resources) | on |
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
+| `dev` | `set_screen_size` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
 
-There is no eval tool in any tier. An unknown tier or tool name makes the config fail to load,
+There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
+evals, runs a shell or writes a file. An unknown tier or tool name makes the config fail to load,
 like any other bad key.
 
 While an agent is connected the top bar shows an **agent** cell (manga: an inverted `⇄ agent`
@@ -57,6 +60,50 @@ but only keys that can change without a restart (`settings.LIVE`): `global_ink`,
 only: the agent can't write your `config.lua`, and a restart reverts them. `vimado_notify`
 notifications are labelled `agent`, so they can't pass as vimado's own.
 
+## Log, tokens, contrast
+
+- `vimado_log {lines?, level?}`: vimado's own recent log lines, oldest first, from a 500-line ring in
+  awesome: startup errors, runtime Lua errors (`debug::error`), warnings
+  (`gears.debug.print_warning`) and the audit lines above. Lines are clipped; error text can quote
+  window titles, so it is untrusted data like them.
+- `vimado_tokens {theme?}`: a theme's role colours; for the live theme (the default) the colours as
+  painted, the fonts and the metrics after density and skin.
+- `vimado_contrast {theme?}`: the WCAG 2.x ratio of a theme's text pairs (`vimado/contrast.lua`),
+  worst first, with AA (4.5:1) and AA-large (3:1) flags on the unrounded ratio. `painted` pairs
+  are what the chrome draws (`where` names it, e.g. `sidebar: idle tag name`); `tokens` pairs are
+  the design tokens' own `X_fg`/`X_bg`, which may not be painted.
+
+While an agent is connected, log lines at `error` and above are also pushed as MCP logging
+notifications; the client can change the level with `logging/setLevel`. Same gate as `vimado_log`.
+
+## Resources
+
+With the `read` tier itself in `mcp.allow` (a read tool named alone doesn't grant them), the
+server offers fixed MCP resources, read from the checkout:
+
+| uri | what |
+|-----|------|
+| `vimado://docs/mcp.md` | this page |
+| `vimado://docs/CUSTOMIZING.md` | every config key |
+| `vimado://tokens` | the design tokens of all themes, JSON |
+
+## Dev tier: nested sessions only
+
+Tools that reshape the session for testing vimado are in the `dev` tier. They are served only when
+`mcp.allow` names them **and** awesome runs with `VIMADO_NESTED=1`, which `bin/test-xephyr.sh` and the
+integration tests set. Your `config.lua` serves both the real and the nested session, so in the
+real one the dev tools are just left out (with a warning in the log), not an error. The agent can't
+set awesome's environment.
+
+- `set_screen_size {width, height}`: `xrandr -s` on the nested screen, to test the bars'
+  breakpoints and orientation. Only sizes the server lists (Xephyr: 1600x1200 down to 800x600,
+  and 480x640 for portrait); read the result back with `list_screens`.
+
+```sh
+VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5   # config: mcp = { allow = { "read", "act", "dev" } }
+claude mcp add vimado-dev -- /path/to/vimado/bin/vimado-mcp -d :5
+```
+
 ## Threat model
 
 - **The agent** is what this guards against: a mistaken or prompt-injected agent can only use the
@@ -73,4 +120,17 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 ## Testing
 
 `make test-integration-mcp` runs vimado in awesome under xvfb with a private D-Bus and runtime
-dir, and drives the socket through `bin/vimado-mcp`.
+dir, and drives the socket through `bin/vimado-mcp`. The dev tier runs in Xephyr on the xvfb
+display (Xvfb can't change its screen size), so it needs `xorg-server-xephyr` too.
+
+### Adding a tool
+
+1. Logic in a pure module (no awful/wibox), with a busted spec; the tool is a thin handler in
+   `vimado/mcp/tools/*.lua`. Runtime state goes through a pure container fed by a small runtime
+   module (like `logring` and `log.lua`).
+2. A tier in `vimado/mcp/policy.lua`: `read` to look, `act` to change the session, `dev` for what
+   only makes sense in a throwaway session. Strings from other programs go through
+   `transport.clip`.
+3. Slow work (a command, a capture) yields a `start(done)` function from the handler instead of
+   blocking: see `set_screen_size`.
+4. A check in `spec/mcp/integration/`.

@@ -40,7 +40,7 @@ after_each(function() _G.client, _G.screen = saved.client, saved.screen end)
 
 local function tools()
   local all = {}
-  for _, mod in ipairs{ "windows", "tags", "vimado" } do
+  for _, mod in ipairs{ "windows", "tags", "vimado", "inspect" } do
     package.loaded["vimado.mcp.tools." .. mod] = nil
     for _, t in ipairs(require("vimado.mcp.tools." .. mod)) do all[t.name] = t end
   end
@@ -104,6 +104,41 @@ describe("mcp read tools", function()
     assert.matches("'global_ink' must be one of", r.error)
     -- validating never changes the live config
     assert.are.equal("red", config.global_ink)
+  end)
+
+  it("vimado_log tails the ring, filtered by level", function()
+    local logring = require("vimado.mcp.logring")
+    local saved_ring = logring.default
+    logring.default = logring.new(10)
+    logring.default:push("info", "mcp", "call list_tags")
+    logring.default:push("error", "awesome", "boom")
+    local all = run("vimado_log").result.lines
+    local errs = run("vimado_log", { level = "error" }).result.lines
+    logring.default = saved_ring
+    assert.are.equal(2, #all)
+    assert.are.same({ "boom" }, { errs[1].text })
+    assert.are.equal(1, #errs)
+  end)
+
+  it("vimado_tokens: the live theme with fonts and metrics, another without", function()
+    local live = run("vimado_tokens").result
+    assert.are.same({ config.theme, true }, { live.theme, live.live })
+    assert.are.equal(palette.role.wibar_bg, live.roles.wibar_bg)
+    assert.is_number(live.metrics.wibar_height)
+    assert.is_string(live.fonts.mono)
+    local other = run("vimado_tokens", { theme = "nahui-midnight" }).result
+    assert.are.same({ "nahui", false }, { other.skin, other.live })
+    assert.is_nil(other.metrics)
+    assert.are.equal(require("vimado.tokens").themes["nahui-midnight"].bg, other.roles.bg)
+  end)
+
+  it("vimado_contrast reports the pairs, worst first", function()
+    local res = run("vimado_contrast", { theme = "manga-sakura" }).result
+    assert.are.equal("manga-sakura", res.theme)
+    assert.is_true(#res.pairs > 10)
+    assert.is_true(res.pairs[1].ratio <= res.pairs[#res.pairs].ratio)
+    assert.are.equal("'theme' must be one of: " .. table.concat(tools().vimado_tokens.inputSchema.properties.theme.enum, ", "),
+      schema.check(tools().vimado_tokens.inputSchema, { theme = "x" }))
   end)
 
   it("schemas reject stray arguments", function()

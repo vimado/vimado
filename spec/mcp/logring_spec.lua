@@ -1,0 +1,57 @@
+local logring = require("vimado.mcp.logring")
+
+describe("mcp log ring", function()
+  it("keeps the newest lines, numbered", function()
+    local r = logring.new(3)
+    for i = 1, 5 do r:push("info", "mcp", "line " .. i) end
+    local got = r:tail{}
+    assert.are.equal(3, #got)
+    assert.are.same({ 3, "line 3" }, { got[1].seq, got[1].text })
+    assert.are.same({ 5, "line 5" }, { got[3].seq, got[3].text })
+  end)
+
+  it("tails the last n lines at or above a level", function()
+    local r = logring.new(10)
+    r:push("info", "mcp", "a")
+    r:push("error", "awesome", "b")
+    r:push("warning", "vimado", "c")
+    r:push("info", "mcp", "d")
+    local texts = {}
+    for _, e in ipairs(r:tail{ level = "warning" }) do texts[#texts + 1] = e.text end
+    assert.are.same({ "b", "c" }, texts)
+    local last = r:tail{ lines = 1 }
+    assert.are.same({ "d" }, { last[1].text })
+  end)
+
+  it("clips long and invalid text", function()
+    local r = logring.new(2)
+    r:push("info", "x", ("y"):rep(5000))
+    r:push("info", "x", "\255bad")
+    local got = r:tail{}
+    assert.is_true(utf8.len(got[1].text) <= logring.MAX_TEXT + 1)
+    assert.are.equal("?bad", got[2].text)
+  end)
+
+  it("tells subscribers about new lines until they unsubscribe", function()
+    local r = logring.new(5)
+    local seen = {}
+    local off = r:subscribe(function(e) seen[#seen + 1] = e.text end)
+    r:push("error", "awesome", "one")
+    off()
+    r:push("error", "awesome", "two")
+    assert.are.same({ "one" }, seen)
+  end)
+
+  it("knows the levels", function()
+    assert.is_true(logring.at_least("error", "warning"))
+    assert.is_false(logring.at_least("info", "warning"))
+    assert.is_nil(logring.rank("loud"))
+  end)
+
+  it("drops a subscriber that errors instead of failing push", function()
+    local r = logring.new(5)
+    r:subscribe(function() error("boom") end)
+    assert.has_no.errors(function() r:push("info", "x", "a") end)
+    assert.are.equal(1, #r:tail{})
+  end)
+end)

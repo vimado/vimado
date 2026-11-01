@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# spec/mcp/integration/run_tiers.sh — the opt-in tiers (screen, danger) and a
-# tier left out (act) in a real awesome; make test-integration-mcp runs it
+# spec/mcp/integration/run_tiers.sh — the opt-in tiers (screen, danger), dev
+# outside a nested session, and a tier left out (act) in a real awesome; make test-integration-mcp runs it
 # after run.sh, under xvfb-run.
 set -euo pipefail
 
 [[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# a terminal inside bin/test-xephyr.sh inherits VIMADO_NESTED=1; this test isn't nested
+unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado 'return { mcp = { allow = { "read", "screen", "danger" } } }'
+start_vimado 'return { mcp = { allow = { "read", "screen", "danger", "dev" } } }'
 
 list_session() { call 2 list_windows; }
 session list_session "$tmp/list.jsonl"
@@ -36,8 +38,8 @@ session tiers_session "$tmp/tiers.jsonl"
 png_sig() { r "$1" | jq -r '.result.content[0].data' | base64 -d | head -c 8 | od -An -tx1 | tr -d ' \n'; }
 xterm_count() { text "$1" | jq '[.windows[] | select(.class == "XTerm")] | length'; }
 
-eq "tools/list: read, screen, danger; no act" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["kill_window","list_screens","list_tags","list_windows","screenshot","spawn","vimado_config_validate","vimado_state"]'
+eq "tools/list: read, screen, danger; no act, no dev unless nested" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
+  '["kill_window","list_screens","list_tags","list_windows","screenshot","spawn","vimado_config_validate","vimado_contrast","vimado_log","vimado_state","vimado_tokens"]'
 eq "screenshot screen: image content" "$(r 3 | jq -c '[.result.content[0].type, .result.content[0].mimeType]')" '["image","image/png"]'
 eq "screenshot screen: a PNG" "$(png_sig 3)" 89504e470d0a1a0a
 check "screenshot screen: says its size" grep -qE '"text":"screen [0-9]+x[0-9]+"' <(r 3)
@@ -51,6 +53,7 @@ eq "spawn: empty argv refused" "$(text 10)" "argv needs a program"
 eq "spawn: a second xterm" "$(xterm_count 11)" 2
 eq "kill_window: back to one" "$(xterm_count 13)" 1
 check "agent connect logged" logged "vimado: mcp: agent connected"
+check "dev dropped outside a nested session" logged "dev tools off: set_screen_size"
 check "awesome still alive" alive
 
 finish

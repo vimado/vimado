@@ -40,7 +40,8 @@ XPID=$!
 sleep 1
 # cd first: package.path tries ./?.lua before ~/.config/awesome, so this makes
 # require("vimado.*") load the repo's modules instead of an installed copy.
-(cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" exec awesome -c "$SRC/rc.lua") &
+# VIMADO_NESTED=1: a throwaway session, so MCP may serve the dev tier if allowed.
+(cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 exec awesome -c "$SRC/rc.lua") &
 APID=$!
 
 cat <<EOF

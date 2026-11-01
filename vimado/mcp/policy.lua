@@ -4,15 +4,19 @@
 -- Pure: no AwesomeWM requires.
 local M = {}
 
-M.ORDER = { "read", "act", "screen", "danger" }
+M.ORDER = { "read", "act", "screen", "danger", "dev" }
 M.TIERS = {
-  read   = { "list_windows", "list_tags", "list_screens", "vimado_state", "vimado_config_validate" },
+  read   = { "list_windows", "list_tags", "list_screens", "vimado_state", "vimado_config_validate",
+             "vimado_log", "vimado_tokens", "vimado_contrast" },
   act    = { "focus_window", "move_window", "resize_window", "move_to_tag", "view_tag",
              "set_layout", "vimado_ui", "vimado_notify", "vimado_config_apply" },
   -- the screen can show secrets (password managers, mail)
   screen = { "screenshot" },
   -- data loss and arbitrary exec
   danger = { "kill_window", "spawn" },
+  -- reshapes the session for testing: served only in a nested (Xephyr/test)
+  -- session, see allowed_set
+  dev    = { "set_screen_size" },
 }
 M.DEFAULT_ALLOW = { "read", "act" }
 
@@ -42,13 +46,30 @@ function M.validate(t)
   return nil
 end
 
--- a validated allow list -> set of tool names
-function M.allowed_set(allow)
-  local set = {}
+-- whether allow names `tier` itself (resources ride on the read tier; one
+-- read tool named alone doesn't grant them)
+function M.allows_tier(allow, tier)
   for _, entry in ipairs(allow) do
-    for _, n in ipairs(M.TIERS[entry] or { entry }) do set[n] = true end
+    if entry == tier then return true end
   end
-  return set
+  return false
+end
+
+-- a validated allow list -> set of tool names, and the sorted dev tools it
+-- dropped. Dev tools need opts.nested too: the same config.lua serves the
+-- real session and nested test ones, and only the launcher knows which.
+function M.allowed_set(allow, opts)
+  local nested = opts and opts.nested
+  local set, dropped = {}, {}
+  for _, entry in ipairs(allow) do
+    for _, n in ipairs(M.TIERS[entry] or { entry }) do
+      if tier_of[n] == "dev" and not nested then dropped[n] = true else set[n] = true end
+    end
+  end
+  local list = {}
+  for n in pairs(dropped) do list[#list + 1] = n end
+  table.sort(list)
+  return set, list
 end
 
 return M

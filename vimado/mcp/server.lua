@@ -7,6 +7,12 @@ local transport = require("vimado.mcp.transport")
 local M = {}
 
 M.MAX_CONNS = 4
+-- unsent lines per connection, past the kernel's socket buffer: a client
+-- that stops reading its replies is closed instead of growing the queue
+M.MAX_QUEUE = 256
+-- notifications are lossy: past this many unsent lines they are dropped, so a
+-- burst of log lines can't crowd out replies or close a client that reads
+M.NOTIFY_QUEUE = 64
 local CHUNK = 64 * 1024
 
 -- agents: sessions past the MCP handshake, for the wibar cell
@@ -28,18 +34,23 @@ local function serve(Gio, GLib, conn, opts, on_ready, on_close)
   local input, output = conn:get_input_stream(), conn:get_output_stream()
   local framer = transport.framer()
   local queue, writing, closed = {}, false, false
+  local session
 
   local function close()
     if closed then return end
     closed = true
     conn:close()
+    session:close()
     on_close()
   end
 
+  -- one write for everything queued, not one main-loop round trip per line;
+  -- the caps below count the lines waiting behind the write in flight
   local function pump()
     if writing or closed or #queue == 0 then return end
     writing = true
-    local data = table.remove(queue, 1)
+    local data = table.concat(queue)
+    queue = {}
     output:write_bytes_async(GLib.Bytes(data), GLib.PRIORITY_DEFAULT, nil, function(src, res)
       writing = false
       local n = src:write_bytes_finish(res)
@@ -49,13 +60,21 @@ local function serve(Gio, GLib, conn, opts, on_ready, on_close)
     end)
   end
 
-  local function send(s)
+  -- notification: the line may be dropped (see NOTIFY_QUEUE)
+  local function send(s, notification)
     if closed then return end
+    if notification and #queue >= M.NOTIFY_QUEUE then return end
+    if #queue >= M.MAX_QUEUE then
+      -- close first: it unsubscribes this session, and the log line below is
+      -- pushed to subscribers, which would land back here
+      close()
+      return opts.log("closed a connection: not reading")
+    end
     queue[#queue + 1] = s .. "\n"
     pump()
   end
 
-  local session = opts.session(on_ready)
+  session = opts.session(on_ready)
   local function read()
     input:read_bytes_async(CHUNK, GLib.PRIORITY_DEFAULT, nil, function(src, res)
       if closed then return end

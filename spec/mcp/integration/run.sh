@@ -5,6 +5,8 @@
 set -euo pipefail
 
 [[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# a terminal inside bin/test-xephyr.sh inherits VIMADO_NESTED=1; this test isn't nested
+unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -35,7 +37,7 @@ session read_session "$tmp/read.jsonl"
 
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["focus_window","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_notify","vimado_state","vimado_ui"]'
+  '["focus_window","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
@@ -63,6 +65,15 @@ act_session() {
   call 22 list_screens
   call 23 vimado_ui '{"what":"launcher","action":"hide"}'
   call 24 vimado_notify '{"title":"<b>it</b>","text":"from the integration test"}'
+  call 25 vimado_log '{"lines":500}'
+  call 26 vimado_log '{"level":"error"}'
+  call 27 vimado_tokens
+  call 28 vimado_contrast '{"theme":"nahui-midnight"}'
+  req 29 resources/list
+  req 30 resources/read '{"uri":"vimado://docs/mcp.md"}'
+  req 31 resources/read '{"uri":"file:///etc/passwd"}'
+  req 32 logging/setLevel '{"level":"info"}'
+  call 33 list_tags
 }
 session act_session "$tmp/act.jsonl"
 eq "view_tag: vimado re-inks to tag 4's ink" "$(text 11 | jq -r .ink)" green
@@ -78,6 +89,19 @@ eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a re
 eq "vimado_ui: aux bar hidden" "$(text 22 | jq .screens[0].aux_bar)" false
 eq "vimado_ui: launcher can't hide" "$(text 23)" "launcher can: open"
 eq "vimado_notify: shown" "$(r 24 | jq .result.isError)" false
+eq "vimado_log: has the audit lines" "$(text 25 | jq '[.lines[] | select(.source == "mcp" and .text == "call list_windows")] | length > 0')" true
+eq "vimado_log: no errors in a clean start" "$(text 26 | jq -c .lines)" '[]'
+eq "vimado_tokens: the live theme, with metrics" "$(text 27 | jq -c '[.theme, .live, (.metrics.wibar_height > 0), (.roles.wibar_bg | test("^#"))]')" '["manga-kami",true,true,true]'
+eq "initialize: logging capability" "$(jq -c 'select(.id == 1) | .result.capabilities.logging' "$out")" '{}'
+eq "logging/setLevel: info" "$(r 32 | jq -c .result)" '{}'
+eq "logging: the audit line pushed" \
+  "$(jq -c 'select(.method == "notifications/message") | .params | select(.data == "call list_tags") | [.level, .logger]' "$out" | head -n 1)" \
+  '["info","mcp"]'
+eq "resources/list: docs and tokens" "$(r 29 | jq -c '[.result.resources[].uri]')" \
+  '["vimado://docs/mcp.md","vimado://docs/CUSTOMIZING.md","vimado://tokens"]'
+eq "resources/read: docs/mcp.md" "$(r 30 | jq -r '.result.contents[0].text' | head -n 1)" "# MCP: let an agent see and drive your vimado session"
+eq "resources/read: no paths" "$(r 31 | jq -c '[.error.code, .error.message]')" '[-32002,"unknown resource: file:///etc/passwd"]'
+eq "vimado_contrast: another theme, worst first" "$(text 28 | jq -c '[.theme, (.pairs | length > 10), (.pairs[0].ratio <= .pairs[-1].ratio)]')" '["nahui-midnight",true,true]'
 
 # a peer that never sends a newline is cut off at 1 MiB
 head -c 1100000 /dev/zero | tr '\0' 'a' | timeout 5 socat - UNIX-CONNECT:"$sock" >/dev/null 2>&1 || true
@@ -98,10 +122,22 @@ fifth=$({
 eq "connection cap: 5th refused" "$fifth" ""
 wait "${holders[@]}" 2>/dev/null || true
 
+# a client that never reads its replies is cut off, not queued for ever; at
+# info level it is also subscribed to the very line that announces it
+{
+  req 1 initialize '{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deaf"}}'
+  echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+  req 2 logging/setLevel '{"level":"info"}'
+  for i in $(seq 3 1000); do call "$i" vimado_tokens; done
+  sleep 3
+} | timeout 10 socat -u - UNIX-CONNECT:"$sock" 2>/dev/null || true
+eq "write cap: a deaf client is closed, once" "$(grep -c 'vimado: mcp: closed a connection: not reading' "$log")" 1
+check "write cap: awesome still alive" alive
+
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
-# 2 sessions finish the handshake; the stalled, capped and over-long
-# connections never do, so they aren't agents (no wibar cell for a health check)
-eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 2
+# 3 sessions finish the handshake (2 + the deaf one); the stalled, capped and
+# over-long connections never do, so they aren't agents (no wibar cell for a health check)
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 3
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

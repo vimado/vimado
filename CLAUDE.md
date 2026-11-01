@@ -24,9 +24,11 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
-- `vimado/mcp/{schema,policy,registry,protocol,transport}.lua` — MCP core (tiers, JSON-RPC). Pure.
-  `vimado/mcp/{init,server}.lua` + `tools/*` — Gio socket + tools, runtime; only with `config.mcp`
-  (docs/mcp.md, ADR 0004). New tools need a tier in `policy.lua`. `bin/vimado-mcp` bridges stdio.
+- `vimado/mcp/{schema,policy,registry,protocol,transport,logring,resources}.lua` — MCP core (tiers,
+  JSON-RPC, log ring, resources). Pure. `vimado/mcp/{init,server,log}.lua` + `tools/*` — Gio socket,
+  log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004/0005).
+  New tools need a tier in `policy.lua`; `dev` ones are served only with `VIMADO_NESTED=1`. `bin/vimado-mcp` bridges stdio.
+- `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/vimado.rasi`, `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
@@ -52,7 +54,8 @@ fllowm is merged in (vimado AI, Fennel).
 
 busted may run a newer Lua than awesome's 5.3: green specs don't prove 5.3 compatibility; `make syntax` does.
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.
-Xephyr: runtime resize = resize the host window *and* `xrandr --fb WxH`; multi-head can't be tested
+Xephyr: runtime resize = `xrandr -d :N -s WxH` (a listed mode; Xephyr resizes its own window; `--fb` does nothing)
+or MCP `set_screen_size`; multi-head can't be tested
 (awesome sees one RandR output). Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 
 ## AwesomeWM 4.3 gotchas

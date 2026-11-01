@@ -6,11 +6,11 @@ local M = {}
 
 -- every tool module; a tool outside config.mcp.allow is registered but never
 -- listed or callable
-M.TOOLS = { "windows", "tags", "vimado", "screenshot", "danger" }
+M.TOOLS = { "windows", "tags", "vimado", "inspect", "screenshot", "danger", "dev" }
 
--- one line per event on awesome's stderr (the session log): tool names and
--- argument keys only, never values
-local function log(line) io.stderr:write("vimado: mcp: ", line, "\n") end
+-- one line per event on awesome's stderr (the session log) and vimado_log's
+-- ring: tool names and argument keys only, never values
+local function log(line) require("vimado.mcp.log").audit(line) end
 
 function M.setup(cfg)
   local policy = require("vimado.mcp.policy")
@@ -24,14 +24,22 @@ function M.setup(cfg)
   for _, mod in ipairs(M.TOOLS) do
     for _, tool in ipairs(require("vimado.mcp.tools." .. mod)) do reg:add(tool) end
   end
-  local allowed = policy.allowed_set(cfg.allow)
+  for _, res in ipairs(require("vimado.mcp.resources")) do reg:add_resource(res) end
+  local resources = policy.allows_tier(cfg.allow, "read")
+  -- the launcher marks a nested session; the agent can't set awesome's env
+  local allowed, dropped = policy.allowed_set(cfg.allow, { nested = os.getenv("VIMADO_NESTED") == "1" })
+  if #dropped > 0 then
+    gears.debug.print_warning("vimado: mcp: not nested (VIMADO_NESTED=1), dev tools off: " .. table.concat(dropped, ", "))
+  end
 
   local path, err = transport.socket_path(os.getenv)
   local ok = path ~= nil
   if ok then
     ok, err = server.start{ path = path, log = log,
       session = function(on_ready)
-        return protocol.new{ registry = reg, allowed = allowed, log = log, on_ready = on_ready }
+        return protocol.new{ registry = reg, allowed = allowed, resources = resources,
+          ring = require("vimado.mcp.logring").default, log = log,
+          on_ready = on_ready }
       end }
   end
   if not ok then return gears.debug.print_warning("vimado: mcp: not started: " .. tostring(err)) end
