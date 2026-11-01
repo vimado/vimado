@@ -15,16 +15,22 @@ local timer
 local watcher
 local PLAYERCTL = "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null && playerctl status 2>/dev/null"
 
+-- every aux bar (one per screen) polls; only the first one's runs count,
+-- so runs and interval stay per tick
+local function report(cb, ...)
+  if watcher and cb == watchers[1] then watcher:report(...) end
+end
+
 local function poll(cb)
   awful.spawn.easy_async_with_shell("mpc status 2>/dev/null", function(out, err, reason, code)
     local m = parse.mpc_status(out or "")
     if m then
-      if watcher then watcher:report(out, err, reason, code) end
+      report(cb, out, err, reason, code)
       return cb(m)
     end
     awful.spawn.easy_async_with_shell(PLAYERCTL,
       function(o, e, r, c)
-        if watcher then watcher:report(o, e, r, c) end
+        report(cb, o, e, r, c)
         local track, st = (o or ""):match("^([^\n]+)\n(%a+)")
         cb{ track = track or "—", playing = st == "Playing", pct = 0 }
       end)
