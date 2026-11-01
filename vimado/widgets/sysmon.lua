@@ -1,5 +1,6 @@
 -- vimado/widgets/sysmon.lua — cpu / mem / gpu / net aux side bar cells.
 local awful = require("awful")
+local gears = require("gears")
 local wibox = require("wibox")
 local palette = require("vimado.palette")
 local parse = require("vimado.widgets.parse")
@@ -41,14 +42,25 @@ local function show(val, s, alert)
   val.markup = "<span foreground='"..col.."'>"..s.."</span>"
 end
 
--- awful.widget.watch that reports each run to vimado.widgets.watchers
--- (vimado_widgets_state); returns timer, watcher handle
+-- awful.widget.watch, reporting each run to vimado.widgets.watchers
+-- (vimado_widgets_state). Same timer dance (stop, spawn, again), but 4.3's
+-- watch drops easy_async's error return: a command that can't spawn never
+-- calls back, so report that error (the timer stays stopped, as with watch).
+-- Returns timer, watcher handle.
 local function watch(name, command, interval, cb, w)
   local h = watchers.add{ name = name, bar = "sidebar", command = command, interval = interval }
-  local _, timer = awful.widget.watch(command, interval, function(widget, out, err, reason, code)
-    h:report(out, err, reason, code)
-    cb(widget, out)
-  end, w)
+  local timer = gears.timer{ timeout = interval }
+  timer:connect_signal("timeout", function()
+    timer:stop()
+    local pid = awful.spawn.easy_async(command, function(out, err, reason, code)
+      h:report(out, err, reason, code)
+      cb(w, out)
+      timer:again()
+    end)
+    if type(pid) == "string" then h:report(nil, "spawn: " .. pid, "spawn", nil) end
+  end)
+  timer:start()
+  timer:emit_signal("timeout")
   return timer, h
 end
 
