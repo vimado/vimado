@@ -6,18 +6,25 @@ local awful = require("awful")
 local gears = require("gears")
 local parse = require("vimado.widgets.parse")
 local media = require("vimado.media")
+local registry = require("vimado.widgets.watchers")
 
 local M = {}
 local watchers = {}
 local timer
+-- one record for the module's poll (mpc, then playerctl), while anyone watches
+local watcher
+local PLAYERCTL = "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null && playerctl status 2>/dev/null"
 
 local function poll(cb)
-  awful.spawn.easy_async_with_shell("mpc status 2>/dev/null", function(out)
+  awful.spawn.easy_async_with_shell("mpc status 2>/dev/null", function(out, err, reason, code)
     local m = parse.mpc_status(out or "")
-    if m then return cb(m) end
-    awful.spawn.easy_async_with_shell(
-      "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null && playerctl status 2>/dev/null",
-      function(o)
+    if m then
+      if watcher then watcher:report(out, err, reason, code) end
+      return cb(m)
+    end
+    awful.spawn.easy_async_with_shell(PLAYERCTL,
+      function(o, e, r, c)
+        if watcher then watcher:report(o, e, r, c) end
         local track, st = (o or ""):match("^([^\n]+)\n(%a+)")
         cb{ track = track or "—", playing = st == "Playing", pct = 0 }
       end)
@@ -28,6 +35,8 @@ local function refresh() for _, cb in ipairs(watchers) do poll(cb) end end
 
 function M.watch(cb)
   watchers[#watchers + 1] = cb
+  watcher = watcher or registry.add{ name = "player", bar = "sidebar",
+    command = "mpc status || " .. PLAYERCTL, interval = 5 }
   poll(cb)
   -- one timer for the module: watchers come and go when the aux bar rebuilds
   timer = timer or gears.timer{ timeout = 5, callback = refresh }
@@ -40,6 +49,7 @@ function M.unwatch(cb)
   end
   -- no player in the rebuilt aux bar: don't keep spawning mpc every 5s
   if #watchers == 0 and timer and timer.started then timer:stop() end
+  if #watchers == 0 and watcher then watcher:remove(); watcher = nil end
 end
 
 local function control(action)
