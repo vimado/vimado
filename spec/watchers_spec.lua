@@ -39,6 +39,14 @@ describe("widgets.watchers", function()
     assert.are.equal(watchers.MAX_TEXT, #r.error)
   end)
 
+  it("never cuts inside a UTF-8 character", function()
+    local h = watchers.add{ name = "player", bar = "sidebar" }
+    h:report("a" .. ("名"):rep(1000))  -- 1 + 3000 bytes: byte 1024 is mid-character
+    local out = watchers.list()[1].output
+    assert.is_truthy(utf8.len(out))
+    assert.are.equal(1 + 3 * 341, #out)
+  end)
+
   it("hands out copies", function()
     watchers.add{ name = "x", bar = "sidebar" }
     watchers.list()[1].runs = 99

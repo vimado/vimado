@@ -15,10 +15,15 @@ local seq = 0
 local Handle = {}
 Handle.__index = Handle
 
+-- at most MAX_TEXT bytes, never splitting a UTF-8 sequence (a split one
+-- would make transport.clip replace every non-ASCII byte)
 local function cut(s)
   if s == nil then return nil end
   s = tostring(s)
-  return #s > M.MAX_TEXT and s:sub(1, M.MAX_TEXT) or s
+  if #s <= M.MAX_TEXT then return s end
+  local n = M.MAX_TEXT
+  while n > 0 and (s:byte(n + 1) or 0) & 0xC0 == 0x80 do n = n - 1 end
+  return s:sub(1, n)
 end
 
 -- spec: { name, bar, screen?, command (string or argv), interval (s) }
