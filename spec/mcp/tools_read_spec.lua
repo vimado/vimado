@@ -153,6 +153,19 @@ describe("mcp read tools", function()
     assert.is_number(res.now)
   end)
 
+  it("vimado_widgets_state reports a cell's screen by its index now", function()
+    local watchers = require("vimado.widgets.watchers")
+    watchers._reset()
+    local s = { valid = true, index = 2 }
+    watchers.add{ name = "cpu", bar = "sidebar" }:set("screen", s)
+    watchers.add{ name = "mem", bar = "sidebar", screen = { valid = false, index = 1 } }
+    s.index = 1  -- RandR removed screen 1
+    local res = run("vimado_widgets_state").result
+    watchers._reset()
+    assert.are.equal(1, res.watchers[1].screen)
+    assert.is_nil(res.watchers[2].screen)
+  end)
+
   it("vimado_widget_tree refuses a bar that isn't there", function()
     local res = run("vimado_widget_tree", { bar = "wibar", screen = 1 })  -- the stub has no wibar
     assert.are.same({ false, "screen 1 has no wibar" }, { res.ok, res.error })

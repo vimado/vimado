@@ -153,7 +153,7 @@ local function build_sys(s, horiz, trash)
   for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume.cell } do
     w, timer, watcher = make(horiz)
     box:add(w)
-    watcher:set("screen", s.index)
+    watcher:set("screen", s)  -- the object: RandR can renumber screens
     local t, h = timer, watcher  -- per cell: the closure must not see the loop's last
     trash[#trash + 1] = function() kill(t); h:remove() end
   end

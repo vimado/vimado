@@ -55,6 +55,7 @@ if ! command -v nvidia-smi >/dev/null; then
   eq "vimado_widgets_state: a missing command is reported" \
     "$(text 40 | jq -c '[.watchers[] | select(.name == "gpu") | [.runs, (.error | startswith("spawn: "))]]')" '[[1,true]]'
 fi
+eq "vimado_widgets_state: cells on screen 1" "$(text 40 | jq -c '[.watchers[] | select(.name != "player") | .screen] | unique')" '[1]'
 eq "vimado_widgets_state: every sys cell" "$(text 40 | jq -c '[.watchers[].name] | map(select(. != "player")) | sort')" '["cpu","gpu","mem","net","vol"]'
 eq "vimado_widget_tree: the wibar, full height, a font" \
   "$(text 41 | jq -c '[.bar, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \

@@ -105,6 +105,10 @@ return {
       local list = watchers.list()
       for _, r in ipairs(list) do
         r.output, r.error = transport.clip(r.output, MAX_OUTPUT), transport.clip(r.error, MAX_OUTPUT)
+        -- the screen's index now, not when the bar was built; nil once it's gone
+        if type(r.screen) ~= "number" and r.screen ~= nil then
+          r.screen = r.screen.valid and r.screen.index or nil
+        end
       end
       return { ok = true, result = { now = os.time(), watchers = list } }
     end,

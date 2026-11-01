@@ -26,7 +26,7 @@ local function cut(s)
   return s:sub(1, n)
 end
 
--- spec: { name, bar, screen?, command (string or argv), interval (s) }
+-- spec: { name, bar, screen? (index or screen object), command (string or argv), interval (s) }
 function M.add(spec)
   seq = seq + 1
   local h = setmetatable({}, Handle)
