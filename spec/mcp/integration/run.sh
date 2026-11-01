@@ -32,12 +32,15 @@ read_session() {
   call 7 spawn '{"argv":["xterm"]}'
   call 8 list_windows '{"x":1}'
   call 9 list_screens
+  call 40 vimado_widgets_state
+  call 41 vimado_widget_tree '{"bar":"wibar"}'
+  call 42 vimado_widget_tree '{"bar":"sidebar","id":"num"}'
 }
 session read_session "$tmp/read.jsonl"
 
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["focus_window","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui"]'
+  '["focus_window","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
@@ -45,7 +48,13 @@ eq "vimado_config_validate: rejects a bad ink" "$(text 6 | jq .valid)" false
 eq "spawn: not offered" "$(r 7 | jq .error.code)" -32602
 eq "schema: stray argument refused" "$(r 8 | jq -r .error.message)" "invalid arguments: unknown key 'x'"
 eq "list_screens: one screen with the aux bar" "$(text 9 | jq -c '[(.screens | length), .screens[0].aux_bar]')" '[1,true]'
-
+eq "vimado_widgets_state: the cpu cell ran" "$(text 40 | jq -c '[.watchers[] | select(.name == "cpu") | [.command, .runs > 0, (.output | length > 0), .error]]')" \
+  '[["cat /proc/stat",true,true,null]]'
+eq "vimado_widgets_state: every sys cell" "$(text 40 | jq -c '[.watchers[].name] | map(select(. != "player")) | sort')" '["cpu","gpu","mem","net","vol"]'
+eq "vimado_widget_tree: the wibar, full height, a font" \
+  "$(text 41 | jq -c '[.bar, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \
+  '["wibar",true,true,false]'
+eq "vimado_widget_tree: a sidebar subtree by id" "$(text 42 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]'
 xid=$(text 3 | jq '.windows[] | select(.class == "XTerm") | .id')
 act_session() {
   call 10 view_tag '{"tag":4}'
@@ -57,6 +66,7 @@ act_session() {
   call 15 resize_window "{\"id\":$xid,\"width\":400,\"height\":300}"
   call 16 move_to_tag "{\"id\":$xid,\"tag\":5}"
   call 17 focus_window "{\"id\":$xid}"
+  call 34 vimado_widget_tree '{"bar":"titlebar"}'
   call 18 vimado_config_apply '{"overlay":{"global_ink":"cyan","tag_inks":false,"wallpaper_mode":"panel"}}'
   sleep 0.3
   call 19 vimado_state
@@ -83,6 +93,7 @@ eq "move_window: floating at 100,120" "$(text 14 | jq -c '[.floating, .geometry.
 eq "resize_window: about 400x300" "$(text 15 | jq -c '[.geometry.width <= 400 and .geometry.width > 380, .geometry.height <= 300 and .geometry.height > 280]')" '[true,true]'
 eq "move_to_tag: on tag 5" "$(text 16 | jq -c .tags)" '["web"]'
 eq "focus_window: focused" "$(text 17 | jq .focused)" true
+eq "vimado_widget_tree: the focused window's titlebar" "$(text 34 | jq -c "[.bar, .position, .window == $xid, .nodes > 3]")" '["titlebar","top",true,true]'
 eq "vimado_config_apply: applied keys" "$(text 18 | jq -c .applied)" '["global_ink","tag_inks","wallpaper_mode"]'
 eq "vimado_config_apply: live ink and wallpaper" "$(text 19 | jq -c '[.ink, .tags[0].wallpaper.mode]')" '["cyan","panel"]'
 eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a restart: set it in config.lua"

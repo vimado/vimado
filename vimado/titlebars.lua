@@ -17,6 +17,9 @@ local TB = {}
 
 -- client -> fn(is_master, layout): repaints its badge and foot
 local arranged = setmetatable({}, { __mode = "k" })
+-- client -> { top, bottom } wibox.drawables, for vimado_widget_tree: asking
+-- awful.titlebar again would re-apply the size
+TB.drawables = setmetatable({}, { __mode = "k" })
 
 local function span(color, text)
   return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
@@ -77,8 +80,10 @@ local function foot(c, drag)
   end
   set_path()
   c:connect_signal("property::name", set_path)
-  awful.titlebar(c, { position = "bottom", size = palette.px(20),
-    bg_focus = palette.paper, bg_normal = palette.paper }):setup{
+  local bar = awful.titlebar(c, { position = "bottom", size = palette.px(20),
+    bg_focus = palette.paper, bg_normal = palette.paper })
+  TB.drawables[c].bottom = bar
+  bar:setup{
     {
       {
         state,
@@ -99,6 +104,7 @@ end
 
 function TB.setup()
   client.connect_signal("request::titlebars", function(c)
+    TB.drawables[c] = {}
     local drag = gears.table.join(
       awful.button({}, 1, function()
         c:emit_signal("request::activate", "titlebar", { raise = true })
@@ -147,8 +153,10 @@ function TB.setup()
     c:connect_signal("unmanage", function() ink.unsubscribe(sub); arranged[c] = nil end)
 
     -- bg_focus/bg_normal: .mt-window.blur .window-title fades to ink_3
-    awful.titlebar(c, { size = palette.px(26), bg_focus = palette.role.titlebar_bg_focus, bg_normal = palette.role.titlebar_bg,
-      fg_focus = palette.role.titlebar_fg_focus, fg_normal = palette.role.titlebar_fg }):setup{
+    local top = awful.titlebar(c, { size = palette.px(26), bg_focus = palette.role.titlebar_bg_focus, bg_normal = palette.role.titlebar_bg,
+      fg_focus = palette.role.titlebar_fg_focus, fg_normal = palette.role.titlebar_fg })
+    TB.drawables[c].top = top
+    top:setup{
       {
         { icon, name, spacing = palette.dpx(10), layout = wibox.layout.fixed.horizontal },
         left = palette.dpx(12), right = palette.dpx(10), buttons = drag, widget = wibox.container.margin,

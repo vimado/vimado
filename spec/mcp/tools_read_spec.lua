@@ -40,7 +40,7 @@ after_each(function() _G.client, _G.screen = saved.client, saved.screen end)
 
 local function tools()
   local all = {}
-  for _, mod in ipairs{ "windows", "tags", "vimado", "inspect" } do
+  for _, mod in ipairs{ "windows", "tags", "vimado", "inspect", "chrome" } do
     package.loaded["vimado.mcp.tools." .. mod] = nil
     for _, t in ipairs(require("vimado.mcp.tools." .. mod)) do all[t.name] = t end
   end
@@ -139,6 +139,24 @@ describe("mcp read tools", function()
     assert.is_true(res.pairs[1].ratio <= res.pairs[#res.pairs].ratio)
     assert.are.equal("'theme' must be one of: " .. table.concat(tools().vimado_tokens.inputSchema.properties.theme.enum, ", "),
       schema.check(tools().vimado_tokens.inputSchema, { theme = "x" }))
+  end)
+
+  it("vimado_widgets_state lists the cells with clipped output", function()
+    local watchers = require("vimado.widgets.watchers")
+    watchers._reset()
+    watchers.add{ name = "cpu", bar = "sidebar", command = "cat /proc/stat", interval = 2 }
+      :report(("x"):rep(900), "", "exit", 0, 100)
+    local res = run("vimado_widgets_state").result
+    watchers._reset()
+    assert.are.same({ "cpu", 1, 100 }, { res.watchers[1].name, res.watchers[1].runs, res.watchers[1].last_at })
+    assert.is_true(utf8.len(res.watchers[1].output) < 450)
+    assert.is_number(res.now)
+  end)
+
+  it("vimado_widget_tree refuses a bar that isn't there", function()
+    local res = run("vimado_widget_tree", { bar = "wibar", screen = 1 })  -- the stub has no wibar
+    assert.are.same({ false, "screen 1 has no wibar" }, { res.ok, res.error })
+    assert.are.equal("no screen 3", run("vimado_widget_tree", { bar = "sidebar", screen = 3 }).error)
   end)
 
   it("schemas reject stray arguments", function()
