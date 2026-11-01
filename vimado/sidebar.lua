@@ -153,7 +153,8 @@ local function build_sys(horiz, trash)
   for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume.cell } do
     w, timer = make(horiz)
     box:add(w)
-    trash[#trash + 1] = function() kill(timer) end
+    local t = timer  -- per cell: the closure must not see the loop's last timer
+    trash[#trash + 1] = function() kill(t) end
   end
   w.bottom, w.right = 0, 0  -- .side-widget:last-child: no rule
   return section(box, horiz)
