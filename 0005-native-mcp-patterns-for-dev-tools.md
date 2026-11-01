@@ -57,8 +57,10 @@ write) were enforced by review only. What was missing:
 - Most remaining #91 tools are a small handler over one of these patterns plus a tier and a spec.
 - The ring costs memory and a signal handler only when MCP is on. Wrapping `print_warning` touches
   a gears function, but the original still runs first.
-- Server-pushed messages can queue on a client that stops reading, so the server closes a
-  connection with more than 256 unsent lines (on top of the kernel socket buffer).
+- Server-pushed messages can queue on a client that stops reading. Notifications are lossy:
+  dropped past 64 unsent lines, so a burst never closes a client that reads. A connection whose
+  replies reach 256 unsent lines is closed before the closing is logged, since that log line is
+  itself pushed to subscribers.
 - The dev integration test needs `xorg-server-xephyr`, like `bin/test-xephyr.sh` already does.
 - `VIMADO_NESTED=1` is a convention between the launchers and vimado: another launcher that sets it
   marks its session throwaway.
