@@ -42,7 +42,7 @@ session read_session "$tmp/read.jsonl"
 
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
+  '["focus_window","list_keys","list_notifications","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
@@ -93,6 +93,7 @@ act_session() {
   call 22 list_screens
   call 23 vimado_ui '{"what":"launcher","action":"hide"}'
   call 24 vimado_notify '{"title":"<b>it</b>","text":"from the integration test"}'
+  call 38 list_notifications '{"limit":1}'
   call 25 vimado_log '{"lines":500}'
   call 26 vimado_log '{"level":"error"}'
   call 27 vimado_tokens
@@ -120,6 +121,10 @@ eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a re
 eq "vimado_ui: aux bar hidden" "$(text 22 | jq .screens[0].aux_bar)" false
 eq "vimado_ui: launcher can't hide" "$(text 23)" "launcher can: open"
 eq "vimado_notify: shown" "$(r 24 | jq .result.isError)" false
+eq "list_notifications: vimado_notify's toast, active" \
+  "$(text 38 | jq -c '[(.notifications | length), .notifications[0].text, .notifications[0].active, .notifications[0].closed]')" \
+  '[1,"from the integration test",true,null]'
+eq "list_notifications: the daemon check ran" "$(text 38 | jq -r '.daemon.status | type')" string
 eq "vimado_log: has the audit lines" "$(text 25 | jq '[.lines[] | select(.source == "mcp" and .text == "call list_windows")] | length > 0')" true
 eq "vimado_log: no errors in a clean start" "$(text 26 | jq -c .lines)" '[]'
 eq "vimado_tokens: the live theme, with metrics" "$(text 27 | jq -c '[.theme, .live, (.metrics.wibar_height > 0), (.roles.wibar_bg | test("^#"))]')" '["manga-kami",true,true,true]'

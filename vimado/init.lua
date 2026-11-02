@@ -55,8 +55,11 @@ function M.setup(opts)
   local mpd       = require("vimado.widgets.mpd")
 
   -- ── error handling ───────────────────────────────────────────────────────
-  -- MCP's vimado_log ring, before anything can warn
-  if config.mcp then require("vimado.mcp.log").install() end
+  -- MCP's vimado_log and notification rings, before anything can warn or notify
+  if config.mcp then
+    require("vimado.mcp.log").install()
+    require("vimado.mcp.notifylog").install()
+  end
   if awesome.startup_errors then
     naughty.notify{ preset = naughty.config.presets.critical,
       title = "vimado · startup error", text = awesome.startup_errors }
