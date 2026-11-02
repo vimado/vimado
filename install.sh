@@ -138,6 +138,13 @@ MISSING="$(
 if [[ -n "$MISSING" ]]; then
   printf 'not found (optional, the rice degrades gracefully; docs/ASSETS.md):\n%s\n' "$MISSING"
 fi
+# D-Bus can start any of these on the first notify-send; if that is before
+# awesome, it keeps the name (vimado warns at startup)
+for f in /usr/share/dbus-1/services/*.service "${XDG_DATA_HOME:-$HOME/.local/share}"/dbus-1/services/*.service; do
+  if [[ -f "$f" ]] && grep -qx 'Name=org.freedesktop.Notifications' "$f"; then
+    printf 'another notification daemon is installed (%s): see docs/ASSETS.md "Notifications"\n' "$f"
+  fi
+done
 
 # 5. kitty — theme files for `kitten themes`, vimado.conf seeded once (the WM
 # rewrites it); kitty.conf is the user's: print the include, never edit it

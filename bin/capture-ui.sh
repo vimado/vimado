@@ -16,6 +16,9 @@
 # Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
 # ImageMagick 7 (magick), kitty, nvim, htop, rofi.
 set -euo pipefail
+# a private session bus: on the host's, its awesome owns the notification name
+# and the nested vimado would toast a warning into every capture (#78)
+[[ -z ${VIMADO_CAPTURE_BUS:-} ]] && VIMADO_CAPTURE_BUS=1 exec dbus-run-session -- "$0" "$@"
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 NDISP=":6"

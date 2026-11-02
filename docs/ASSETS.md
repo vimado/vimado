@@ -100,6 +100,10 @@ failing it.
   the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
 - **Notifications.** No unit owns `org.freedesktop.Notifications`: awesome's naughty does.
   udiskie and nm-applet only send to it. Don't add dunst or another daemon (#78).
+  If one owns the name anyway, vimado logs a warning and shows a critical toast naming it: D-Bus
+  starts dunst, mako or xfce4-notifyd from their service file on the first notification sent before
+  awesome is up, or an XDG autostart entry does. Remove the autostart entry (or the daemon) and
+  restart awesome; awesome queued for the name, so it also takes over once the other daemon exits.
 - **picom.** vimado draws its own hard shadows on popups and notifications, so picom's would double
   them: set `shadow = false;` in `~/.config/picom.conf` (or `shadow-exclude` the vimado popups).
   picom adds real transparency in the shadow corners and tear-free redraws.
