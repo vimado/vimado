@@ -46,6 +46,15 @@ describe("settings.validate", function()
     assert.is_nil(check{ power = { lock = "slock" } })
   end)
 
+  it("takes power.idle as whole seconds, 0 = never (#85)", function()
+    assert.are.equal(600, defaults.power.idle)
+    assert.is_nil(check{ power = { idle = 0 } })
+    assert.is_nil(check{ power = { idle = 300 } })
+    for _, bad in ipairs({ -1, 1.5, "600" }) do
+      assert.matches("'power.idle' must be whole seconds", check{ power = { idle = bad } })
+    end
+  end)
+
   it("rejects dropping or misnaming a power command", function()
     assert.matches("'power.lock' must be a string", check{ power = { lock = false } })
     assert.matches("unknown key 'power.suspend'", check{ power = { suspend = "systemctl suspend" } })

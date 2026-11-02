@@ -149,7 +149,14 @@ function S.validate(over, cfg)
     end
   end
   for _, k in ipairs(sorted_keys(defaults.power)) do
-    if type(cfg.power[k]) ~= "string" then return ("'power.%s' must be a string"):format(k) end
+    local v = cfg.power[k]
+    if k == "idle" then
+      if type(v) ~= "number" or v % 1 ~= 0 or v < 0 then
+        return "'power.idle' must be whole seconds >= 0 (0 = never)"
+      end
+    elseif type(v) ~= "string" then
+      return ("'power.%s' must be a string"):format(k)
+    end
   end
   if type(cfg.mcp) == "table" then
     local err = mcp_policy.validate(cfg.mcp)

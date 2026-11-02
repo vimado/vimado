@@ -12,7 +12,7 @@ return {
   -- modkey   = "Mod1",
   -- show_toast = false,
   -- warn_notify_owner = false,
-  -- power    = { lock = "slock" },
+  -- power    = { lock = "slock" },  -- or { idle = 300 }: lock after 5 min idle (0 = never)
   -- app_tags = { gimp = 3, weechat = false },
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },

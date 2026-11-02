@@ -156,6 +156,8 @@ function M.setup(opts)
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
   -- stop only on a real quit. The script no-ops without a user manager.
+  -- idle lock (#85): the X screensaver timeout; per display, so idempotent on restart
+  awful.spawn(require("vimado.lock").idle_argv(config.power.idle), false)
   local session = config.root .. "bin/vimado-session.sh"
   awful.spawn({ session, "start", require("vimado.lock").color(config.theme) }, false)
   awesome.connect_signal("exit", function(restarting)
