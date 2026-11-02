@@ -883,6 +883,19 @@
 .wm-notify-meta { margin-top: 8px; font-family: var(--wm-font-mono); font-size: 11px; color: var(--fg-3); }
 .wm-notify-actions { display: flex; gap: 8px; margin-top: 12px; }
 
+/* ── OSD (volume / brightness level; vimado/osd.lua) ──────────────────
+   A Progress in the Notification frame. Name fg-1, readout fg-2: Progress's
+   fg-3 readout is 2.5:1 on nahui-midnight surface-4. Muted fills in fg-3. */
+.wm-osd {
+  width: 260px; max-width: 100%; box-sizing: border-box; padding: 12px;
+  background: var(--surface-4); border: var(--wm-bw) solid var(--border-strong);
+  box-shadow: var(--wm-float-shadow);
+}
+.wm-osd .wm-progress .name { color: var(--fg-1); }
+.wm-osd .wm-progress .value { color: var(--fg-2); min-width: 40px; }
+.wm-osd.is-muted .wm-progress .fill { background: var(--fg-3); }
+.wm-osd-slot { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2; }
+
 /* ── Controls ────────────────────────────────────────────────────── */
 .wm-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px;
