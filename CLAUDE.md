@@ -15,12 +15,13 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
+- `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/lock.lua` — i3lock colour (`rrggbb`) from tokens for `vimado-xss-lock.service`. Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, urgent, marked). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,
-  `vimado/notifications.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`, `vimado/cmdpalette.lua`,
+  `vimado/notifications.lua`, `vimado/osd.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`, `vimado/cmdpalette.lua`,
   `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
