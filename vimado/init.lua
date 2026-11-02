@@ -51,8 +51,7 @@ function M.setup(opts)
   local states    = require("vimado.states")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
-  local media     = require("vimado.media")
-  local volume    = require("vimado.widgets.volume")
+  local osd       = require("vimado.osd")
   local mpd       = require("vimado.widgets.mpd")
 
   -- ── error handling ───────────────────────────────────────────────────────
@@ -224,11 +223,11 @@ function M.setup(opts)
     awful.key({ modkey }, "s", require("awful.hotkeys_popup").show_help,
       { description = "show keybinds", group = "awesome" }),
     -- system keys, no modifier: outside the vimado keymap contract (#22, #80)
-    awful.key({}, "XF86AudioRaiseVolume", function() volume.change("up") end,
+    awful.key({}, "XF86AudioRaiseVolume", function() osd.volume("up") end,
       { description = "volume up", group = "media" }),
-    awful.key({}, "XF86AudioLowerVolume", function() volume.change("down") end,
+    awful.key({}, "XF86AudioLowerVolume", function() osd.volume("down") end,
       { description = "volume down", group = "media" }),
-    awful.key({}, "XF86AudioMute", function() volume.change("mute") end,
+    awful.key({}, "XF86AudioMute", function() osd.volume("mute") end,
       { description = "mute", group = "media" }),
     awful.key({}, "XF86AudioPlay", mpd.toggle,
       { description = "play / pause", group = "media" }),
@@ -236,9 +235,9 @@ function M.setup(opts)
       { description = "next track", group = "media" }),
     awful.key({}, "XF86AudioPrev", mpd.prev,
       { description = "previous track", group = "media" }),
-    awful.key({}, "XF86MonBrightnessUp", function() awful.spawn.with_shell(media.brightness("up")) end,
+    awful.key({}, "XF86MonBrightnessUp", function() osd.brightness("up") end,
       { description = "brightness up", group = "media" }),
-    awful.key({}, "XF86MonBrightnessDown", function() awful.spawn.with_shell(media.brightness("down")) end,
+    awful.key({}, "XF86MonBrightnessDown", function() osd.brightness("down") end,
       { description = "brightness down", group = "media" }),
     awful.key({}, "Print", function() awful.spawn.with_shell(config.screenshot_cmd) end,
       { description = "screenshot", group = "media" })

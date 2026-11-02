@@ -20,11 +20,17 @@ S.strings = {
     launcher_prompt = ">",
     empty           = "nothing here. (´-﹏-`；)",
     agent           = "agent",  -- wibar cell while an MCP agent is connected
+    osd_volume      = "vol",    -- OSD gauge names and muted readout (#83)
+    osd_brightness  = "bri",
+    osd_muted       = "mute",
   },
   nahui = {
     launcher_prompt = "run »",
     empty           = "Nothing here yet.",
     agent           = "Agent",
+    osd_volume      = "Volume",
+    osd_brightness  = "Brightness",
+    osd_muted       = "Muted",
   },
 }
 

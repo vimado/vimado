@@ -12,6 +12,9 @@
   (`vimado.widgets.volume.change`) and refresh it; play/next/prev drive mpc or playerctl;
   brightness uses brightnessctl; Print runs the new `screenshot_cmd` (default maim + xclip).
   They show in the keybinding help and the command palette under `media`. (#80)
+- Volume and brightness OSD: the volume and brightness keys show the new level (or mute) in a
+  skin-styled box at the bottom centre of the focused screen for 1.5 s; nothing shows without
+  brightnessctl or a backlight device. (#83)
 - Session daemons as systemd user units in `systemd/user/`: polkit agent, xss-lock + i3lock (the
   lock button now locks, #77), udiskie, opt-in picom (#81) and nm-applet, under
   `vimado-session.target`. vimado imports the X env into the user manager via `bin/vimado-session.sh`;
