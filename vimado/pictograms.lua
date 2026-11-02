@@ -2,8 +2,8 @@
 -- keyed by AwesomeWM layout .name. Pure data: { "rect", x, y, w, h } and
 -- { "poly", x1, y1, x2, y2, ... } in a 28-unit box, stroked, never filled.
 -- The same in both skins (components/LayoutSwitcher). tile..floating are the
--- design system's SVGs; fairh, spiral and dwindle are NOT in the spec's
--- preview and are derived here (see the PR).
+-- design system's SVGs; fairh, spiral and dwindle are not in its preview and
+-- follow its grid: 2-unit margin and gaps, halves of 11 (#61).
 local P = {}
 
 P.size = 28
@@ -29,18 +29,20 @@ P.shapes = {
     { "poly", 6, 18, 6, 22, 10, 22 }, { "poly", 22, 18, 22, 22, 18, 22 },
   },
   floating = { { "rect", 3, 6, 14, 12 }, { "rect", 11, 11, 14, 12 } },
-  -- derived, not in the spec: fairh = fair's rows; spiral and dwindle share
-  -- the halving partition and differ in the order the last cell is split
+  -- awesome's own geometry where the layout is unmistakable: fairh at 3
+  -- clients (fairv's mirror: split row on top); spiral and dwindle at 5, as
+  -- at 4 they are the same partition. Quarters stay on whole units (4.5
+  -- renders blurred); the split column gets the wider 5.
   fairh = {
-    { "rect", 2, 2, 24, 6 }, { "rect", 2, 11, 24, 6 }, { "rect", 2, 20, 24, 6 },
+    { "rect", 2, 2, 11, 11 }, { "rect", 15, 2, 11, 11 }, { "rect", 2, 15, 24, 11 },
   },
   spiral = {
-    { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 },
-    { "rect", 22, 15, 4, 11 }, { "rect", 15, 15, 5, 11 },
+    { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 }, { "rect", 22, 15, 4, 11 },
+    { "rect", 15, 21, 5, 5 }, { "rect", 15, 15, 5, 4 },
   },
   dwindle = {
-    { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 },
-    { "rect", 15, 15, 5, 11 }, { "rect", 22, 15, 4, 11 },
+    { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 }, { "rect", 15, 15, 4, 11 },
+    { "rect", 21, 15, 5, 4 }, { "rect", 21, 21, 5, 5 },
   },
 }
 
