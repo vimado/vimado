@@ -1,6 +1,6 @@
 -- vimado/osd.lua — volume / brightness OSD (#83): one wibox, reused and moved
 -- to the focused screen on each key press, hidden ~1.5 s after the last.
--- Styling: the Notification frame around the design's Progress (vimado.gauge).
+-- Styling: the design's OSD card, a Progress in the Notification frame (vimado.gauge).
 -- volume(action) / brightness(action) change the level, then show it.
 local awful = require("awful")
 local wibox = require("wibox")
@@ -52,13 +52,13 @@ local function build()
       { body, margins = palette.px(12), widget = wibox.container.margin },
       bg = st.bg, widget = wibox.container.background,
     },
-    margins = palette.px(2), color = st.frame, widget = wibox.container.margin,
+    margins = palette.px(st.frame_w), color = st.frame, widget = wibox.container.margin,
   }
-  local shadow = st.shadow and palette.px(4) or 0
+  local shadow = st.shadow > 0
   box = wibox{
     visible = false, ontop = true, type = "notification", input_passthrough = true,
-    bg = st.shadow and "#00000000" or st.bg,  -- the shadow's corners show the desk
-    widget = st.shadow and ui.hard_shadow(frame, shadow) or frame,
+    bg = shadow and "#00000000" or st.bg,  -- the shadow's corners show the desk
+    widget = shadow and ui.hard_shadow(frame, palette.px(st.shadow)) or frame,
   }
   parts = { name = name, value = value, bar = bar, st = st }
   timer = gears.timer{ timeout = M.TIMEOUT, single_shot = true, callback = function() box.visible = false end }

@@ -29,20 +29,22 @@ function G.brightness(out)
   return G.clamp(tonumber(out:match("^[^,\n]*,[^,\n]*,%d+,(%d+)%%,")))
 end
 
--- design Progress (components/Progress, bundle.css --wm-progress-*), in
--- 96-dpi px for the caller to scale. manga: name above a 14px bordered paper
--- track filled in ink, readout right of it; nahui: name and readout above a
--- 6px pill on surface-0, filled in accent. The frame is the Notification's:
--- border-default, manga's hard float shadow (nahui's is soft, which needs a
--- compositor, so none). Muted fills in fg-4.
+-- the design's OSD card (components/OSD): a Progress (bundle.css
+-- --wm-progress-*) in the Notification frame, in 96-dpi px for the caller to
+-- scale. manga: name above a 14px bordered paper track filled in ink, readout
+-- right of it, 2px frame, 4px hard float shadow. nahui: name and readout above
+-- a 6px surface-0 pill filled in accent, 1px frame; its float shadow is soft,
+-- which needs a compositor, so none. Frame: surface-4 on border-strong. Name
+-- fg-1, readout fg-2 (Progress's fg-3 is 2.5:1 on nahui-midnight surface-4);
+-- muted fills in fg-3 (3:1+ on the track in every theme).
 local STYLE = {
   manga = function(r) return {
     track_h = 14, track = r.bg, border = r.fg_1, border_w = 1.5, fill = r.fg_1,
-    pill = false, name_above = true, shadow = true,
+    pill = false, name_above = true, shadow = 4, frame_w = 2,
   } end,
   nahui = function(r) return {
     track_h = 6, track = r.surface_0, border = r.border_subtle, border_w = 1, fill = r.accent,
-    pill = true, name_above = false, shadow = false,
+    pill = true, name_above = false, shadow = 0, frame_w = 1,
   } end,
 }
 
@@ -50,7 +52,7 @@ function G.style(skin, role)
   local f = STYLE[skin]
   if not f then error(("vimado.gauge: unknown skin %q"):format(tostring(skin)), 2) end
   local st = f(role)
-  st.fill_muted, st.frame, st.bg, st.name_fg, st.value_fg = role.fg_4, role.border_default, role.bg, role.fg_2, role.fg_3
+  st.fill_muted, st.frame, st.bg, st.name_fg, st.value_fg = role.fg_3, role.border_strong, role.surface_4, role.fg_1, role.fg_2
   return st
 end
 
