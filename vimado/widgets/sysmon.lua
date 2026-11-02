@@ -90,8 +90,10 @@ end
 
 function M.gpu(horizontal)
   local w, val = M.cell("gpu", horizontal)
+  -- spawned as argv, no shell: a redirect would reach nvidia-smi as an
+  -- argument; stderr lands in the watcher's error instead
   local timer, h = watch("gpu",
-    "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null",
+    "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits",
     3, function(_, out)
       local g = parse.gpu(out or "")
       if g then show(val, g, g > 80) else show(val, "--") end
