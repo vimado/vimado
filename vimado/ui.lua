@@ -5,6 +5,7 @@ local wibox = require("wibox")
 local gears = require("gears")
 local cairo = require("lgi").cairo
 local palette = require("vimado.palette")
+local pictograms = require("vimado.pictograms")
 
 local U = {}
 
@@ -86,6 +87,31 @@ function U.dash(color, vertical)
   local pat = cairo.SurfacePattern(surf)
   pat:set_extend(cairo.Extend.REPEAT)
   return pat
+end
+
+-- a vimado.pictograms layout outline, drawn rather than loaded so one widget
+-- recolours per state: set .shapes (pictograms.shapes[name]) and .color.
+-- size: the box in px; line: stroke width in the 28-unit shape space.
+function U.pictogram(size, line)
+  local unit = pictograms.size
+  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+  w.color, w.shapes = palette.ink_2, {}
+  function w:fit() return size, size end
+  function w:draw(_, cr)
+    cr:scale(size / unit, size / unit)
+    cr:set_source(gears.color(self.color))
+    cr:set_line_width(line)
+    for _, op in ipairs(self.shapes) do
+      if op[1] == "rect" then
+        cr:rectangle(op[2], op[3], op[4], op[5])
+      else
+        cr:move_to(op[2], op[3])
+        for i = 4, #op, 2 do cr:line_to(op[i], op[i + 1]) end
+      end
+      cr:stroke()
+    end
+  end
+  return w
 end
 
 -- escape text for Pango markup

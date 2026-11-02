@@ -9,32 +9,13 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local pictograms = require("vimado.pictograms")
+local ui = require("vimado.ui")
 
 local L = {}
 local popup, grabber
 
--- A pictogram is drawn, not loaded: one widget, recoloured per state.
-local function pictogram()
-  local size = palette.px(pictograms.size)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  w.color, w.shapes = palette.ink_2, {}
-  function w:fit() return size, size end
-  function w:draw(_, cr)
-    cr:scale(size / pictograms.size, size / pictograms.size)  -- shapes are in a 28-unit box
-    cr:set_source(gears.color(self.color))
-    cr:set_line_width(1.5)
-    for _, op in ipairs(self.shapes) do
-      if op[1] == "rect" then
-        cr:rectangle(op[2], op[3], op[4], op[5])
-      else
-        cr:move_to(op[2], op[3])
-        for i = 4, #op, 2 do cr:line_to(op[i], op[i + 1]) end
-      end
-      cr:stroke()
-    end
-  end
-  return w
-end
+-- the 28px switcher pictogram (vimado/ui.lua draws it)
+local function pictogram() return ui.pictogram(palette.px(pictograms.size), 1.5) end
 
 function L.hide()
   if grabber then local g = grabber; grabber = nil; g:stop() end
