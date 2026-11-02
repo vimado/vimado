@@ -17,6 +17,9 @@ return {
   kitty    = true,
   editor   = "nvim",
   -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
+  -- Print key: a shell command (pipes allowed). Default: select a region,
+  -- PNG to the clipboard (maim + xclip)
+  screenshot_cmd = "maim -s | xclip -selection clipboard -t image/png",
 
   -- flavor toggles (mirror mockup TWEAK_DEFAULTS)
   show_registration = false,

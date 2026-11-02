@@ -185,6 +185,14 @@ describe("settings.resolve", function()
     assert.are.equal("dmenu_run", settings.resolve({ launcher_cmd = "dmenu_run" }, { root = root }).launcher_cmd)
   end)
 
+  it("defaults screenshot_cmd and keeps an override; rejects a non-string", function()
+    assert.matches("^maim ", settings.resolve(nil, { root = root }).screenshot_cmd)
+    assert.are.equal("flameshot gui",
+      settings.resolve({ screenshot_cmd = "flameshot gui" }, { root = root }).screenshot_cmd)
+    assert.are.equal("'screenshot_cmd' must be a string",
+      settings.validate({ screenshot_cmd = false }, {}))
+  end)
+
   it("layers defaults < user file < opts", function()
     local p = tmpfile('return { terminal = "foot", editor = "hx" }')
     local cfg, warn = settings.resolve({ terminal = "alacritty" }, { root = root, path = p })
