@@ -1,7 +1,7 @@
 -- vimado/widgets/volume.lua — pamixer/amixer volume cell with scroll + mute.
 -- cell(horizontal) -> widget, timer. change(action) ("up" | "down" | "mute")
 -- is the one path for the media keys, the cell's buttons and the OSD (#83):
--- it re-reads every live cell once the change has landed.
+-- it re-reads every live cell once the change has landed, then calls done().
 local awful = require("awful")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -22,8 +22,11 @@ end
 
 -- re-read only once the change has landed (a plain spawn races the read
 -- and shows the old value)
-function M.change(action)
-  awful.spawn.easy_async_with_shell(media.volume(action), function() refresh() end)
+function M.change(action, done)
+  awful.spawn.easy_async_with_shell(media.volume(action), function()
+    refresh()
+    if done then done() end
+  end)
 end
 
 function M.cell(horizontal)

@@ -30,6 +30,15 @@ end
 M.VOLUME_GET =
   "pamixer --get-volume 2>/dev/null || (amixer get Master | grep -o '[0-9]*%' | head -1 | tr -d %)"
 
+-- volume and mute for the OSD (vimado.gauge.volume parses it). pamixer
+-- --get-mute exits 1 when unmuted, so amixer may run after it: the parser
+-- prefers pamixer's lines.
+M.VOLUME_STATE =
+  "{ pamixer --get-volume && pamixer --get-mute; } 2>/dev/null || amixer get Master 2>/dev/null"
+
+-- one machine-readable line for the default backlight (vimado.gauge.brightness)
+M.BRIGHTNESS_GET = "brightnessctl -m"
+
 function M.volume(action, step)
   local a = check(VOLUME, "volume", action)
   step = step or M.STEP

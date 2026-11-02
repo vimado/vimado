@@ -8,6 +8,12 @@ describe("vimado.media", function()
     assert.equal("pamixer -t 2>/dev/null || amixer -q set Master toggle", media.volume("mute"))
   end)
 
+  it("reads state for the OSD", function()
+    assert.matches("pamixer %-%-get%-mute", media.VOLUME_STATE)
+    assert.matches("|| amixer get Master", media.VOLUME_STATE, 1, true)
+    assert.equal("brightnessctl -m", media.BRIGHTNESS_GET)
+  end)
+
   it("takes a step", function()
     assert.equal("pamixer -i 2 2>/dev/null || amixer -q set Master 2%+", media.volume("up", 2))
     assert.equal("brightnessctl -q set 10%-", media.brightness("down", 10))
