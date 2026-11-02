@@ -93,5 +93,7 @@ P.metrics = density.apply({}, "normal")
 function P.px(n) return density.px(n, P.metrics.chrome_scale) end
 -- a 96-dpi px literal that doesn't follow the density, only the DPI
 function P.dpx(n) return density.px(n, P.metrics.dpi_scale) end
+-- a 96-dpi px literal of bar padding: follows bar_pad's density step and the DPI
+function P.pad(n) return density.px(n, P.metrics.pad_scale) end
 
 return P
