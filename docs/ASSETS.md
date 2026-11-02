@@ -87,9 +87,9 @@ failing it.
 
 - **Session plumbing.** At startup (and on every reload) vimado runs `bin/vimado-session.sh start`:
   it imports `DISPLAY`, `XAUTHORITY` and `DBUS_SESSION_BUS_ADDRESS` into the user manager
-  (`dbus-update-activation-environment --systemd`, or `systemctl --user import-environment`),
-  writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID`
-  (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
+  (`systemctl --user import-environment`, which works on any bus, plus
+  `dbus-update-activation-environment --systemd` for D-Bus activation when it is installed),
+  writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID` (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
   starts `vimado-session.target`. Quitting awesome stops it, which stops the daemons. Without a
   systemd user manager the script does nothing. `VIMADO_SESSION=0` turns it off (nested test
   sessions set this, so they leave the real session's manager alone; `bin/test-xephyr.sh -s` opts in).
@@ -98,6 +98,11 @@ failing it.
   `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
 - **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
   the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
+- **No logind session** (awesome without `XDG_SESSION_ID`, e.g. an xpra desktop under a lingering
+  user unit, #88): logind refuses `lock-session`, and xss-lock 0.4 aborts whenever it locks, so
+  `vimado-xss-lock.service` is skipped (`ExecCondition`) and the lock button runs
+  `i3lock --color=<surface-0>` itself. There is no lock on suspend or idle, and the polkit agent
+  fails too (it needs a session; creating one takes root, e.g. a system unit with `PAMName=`).
 - **Notifications.** No unit owns `org.freedesktop.Notifications`: awesome's naughty does.
   udiskie and nm-applet only send to it. Don't add dunst or another daemon (#78).
   If one owns the name anyway, vimado logs a warning and shows a critical toast naming it: D-Bus

@@ -12,6 +12,10 @@ ConditionPathExists=/usr/bin/i3lock
 
 [Service]
 EnvironmentFile=-%t/vimado/session.env
+# Skipped when awesome has no logind session (a lingering xpra unit, #88):
+# xss-lock 0.4 then aborts on every lock or screensaver timeout, and the
+# restart kills i3lock with the cgroup. vimado's lock button runs i3lock itself.
+ExecCondition=/usr/bin/test -n "${VIMADO_XSS_LOCK_ARGS}"
 ExecStart=/usr/bin/xss-lock --transfer-sleep-lock $VIMADO_XSS_LOCK_ARGS -- /usr/bin/i3lock --nofork $VIMADO_I3LOCK_ARGS
 Restart=on-failure
 # no NoNewPrivileges=: i3lock checks the password through PAM's setuid unix_chkpwd

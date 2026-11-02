@@ -26,12 +26,13 @@ case "${1:-}" in
     [[ -z "$color" || "$color" =~ ^[0-9a-fA-F]{6}$ ]] || usage
     set_vars=()
     for v in "${VARS[@]}"; do [[ -n "${!v:-}" ]] && set_vars+=("$v"); done
-    # dbus-update-activation-environment also feeds D-Bus-activated services
+    # dbus-update-activation-environment feeds D-Bus-activated services. On a
+    # private bus (xpra's dbus-launch) its --systemd half only warns, so import
+    # into the manager directly too: systemctl reaches it whatever the bus (#88).
     if command -v dbus-update-activation-environment >/dev/null 2>&1; then
       dbus-update-activation-environment --systemd "${set_vars[@]}"
-    else
-      systemctl --user import-environment "${set_vars[@]}"
     fi
+    systemctl --user import-environment "${set_vars[@]}"
     [[ -d "${ENVFILE%/*}" ]] || mkdir -m 700 "${ENVFILE%/*}"
     # xss-lock, as a service, is in no logind session: name awesome's
     new="VIMADO_I3LOCK_ARGS=${color:+--color=$color}

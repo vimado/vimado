@@ -25,6 +25,8 @@ Restart awesome (mod+ctrl+r) after changes.
 - `power` — `lock`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
+  The default lock, `loginctl lock-session`, runs i3lock directly when awesome has no logind
+  session ([session daemons](ASSETS.md#session-daemons)).
 
 ## Tags
 `config.tags` is a 9-element list of `{ name, layout?, ink, wallpaper? }`:

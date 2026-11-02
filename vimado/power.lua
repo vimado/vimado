@@ -60,7 +60,8 @@ local function dialog()
   local function spawn(cmd) return function() awful.spawn.with_shell(cmd) end end
   local foot = wibox.widget{
     button("cancel", false, function() end),
-    button("lock", false, spawn(config.power.lock)),
+    button("lock", false, spawn(require("vimado.lock").command(config.power.lock,
+      os.getenv("XDG_SESSION_ID"), config.theme))),
     button("logout", false, function() awesome.quit() end),
     button("reboot", false, spawn(config.power.reboot)),
     button("shutdown", true, spawn(config.power.shutdown)),
