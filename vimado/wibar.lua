@@ -11,14 +11,8 @@ local aux = require("vimado.aux")
 local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
-local density = require("vimado.density")
 
 local W = {}
-
--- literal px sized for the active density (read at call time: setup applies it)
-local function pad(n) return density.px(n, palette.metrics.pad_scale) end
--- chrome-sized px (marks, rules, chip heights), like titlebars and sidebar
-local function chrome_px(n) return density.px(n, palette.metrics.chrome_scale) end
 
 local function esc(s) return gears.string.xml_escape(s) end
 local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
@@ -29,7 +23,7 @@ local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>"
 local function launcher_button(open_cb, undo)
   local bg = wibox.widget{
     { { markup = "▣", font = palette.fonts.mono, widget = wibox.widget.textbox },
-      left = pad(10), right = pad(10), widget = wibox.container.margin },
+      left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin },
     bg = ink.current().color, fg = palette.role.launch_fg,
     widget = wibox.container.background }
   local function paint(st) bg.bg = st.color end
@@ -54,7 +48,7 @@ local function layoutbox(s, undo)
   undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end
   upd()
   local wrap = wibox.widget{
-    { box, left = pad(12), right = pad(12), widget = wibox.container.margin },
+    { box, left = palette.pad(12), right = palette.pad(12), widget = wibox.container.margin },
     widget = wibox.container.background }
   wrap:buttons(gears.table.join(
     awful.button({}, 1, function() awful.layout.inc(1, s) end),
@@ -73,7 +67,7 @@ end
 
 local function aux_toggle(undo)
   local tb = wibox.widget{ align = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
-  local bg = wibox.widget{ tb, forced_width = pad(26), widget = wibox.container.background }
+  local bg = wibox.widget{ tb, forced_width = palette.pad(26), widget = wibox.container.background }
   local function render()
     tb.markup = W.show_all and span(palette.ink_4, "▯") or span(palette.paper, "▮")
   end
@@ -132,17 +126,17 @@ local function build_taglist(s, undo)
           local num, fill, tpad
           if active then
             num = span(accent, t.index).."  "..span(palette.role.tag_fg_focus, esc(t.name))
-            fill, tpad = palette.role.tag_bg_focus, pad(10)
+            fill, tpad = palette.role.tag_bg_focus, palette.pad(10)
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             num = span(palette.ansi.red, t.index)
             if sel then num = num.."  "..span(palette.ansi.red, esc(t.name)) end
-            fill, tpad = palette.ansi_soft.red, sel and pad(10) or pad(7)
+            fill, tpad = palette.ansi_soft.red, sel and palette.pad(10) or palette.pad(7)
           elseif sel then
             num = span(palette.ink_4, t.index).."  "..span(palette.paper, esc(t.name))
-            fill, tpad = hover and palette.ink_2 or palette.ink, pad(10)
+            fill, tpad = hover and palette.ink_2 or palette.ink, palette.pad(10)
           else
             num = span(occ and palette.role.tag_fg_occupied or palette.role.tag_fg_empty, t.index)
-            fill, tpad = hover and palette.ink_2 or palette.ink, pad(7)
+            fill, tpad = hover and palette.ink_2 or palette.ink, palette.pad(7)
           end
           one("label").markup = num
           one("pad").left, one("pad").right = tpad, tpad
@@ -202,7 +196,7 @@ local function build_tasklist(s)
                 { id = "path", font = palette.fonts.mono_xs, ellipsize = "end", widget = wibox.widget.textbox },
                 spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal,
               },
-              left = pad(12), right = pad(12), widget = wibox.container.margin,
+              left = palette.pad(12), right = palette.pad(12), widget = wibox.container.margin,
             },
             id = "line", color = palette.ink, widget = wibox.container.margin,
           },
@@ -268,27 +262,27 @@ local function agent_slot(undo)
   local label = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
   local body
   if manga then
-    local rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = chrome_px(3),
+    local rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = palette.px(3),
       widget = wibox.container.background }
     body = wibox.widget{
       -- the rule sits inside the design's 9px inset: 3px rule + 6px = text at 9px
-      { rule, { label, left = chrome_px(6), right = chrome_px(6), widget = wibox.container.margin },
+      { rule, { label, left = palette.px(6), right = palette.px(6), widget = wibox.container.margin },
         layout = wibox.layout.fixed.horizontal },
-      bg = role.wibar_fg, forced_height = chrome_px(18), widget = wibox.container.background }
+      bg = role.wibar_fg, forced_height = palette.px(18), widget = wibox.container.background }
   else
     local dot = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-    function dot:fit() return chrome_px(6), chrome_px(6) end
+    function dot:fit() return palette.px(6), palette.px(6) end
     function dot:draw(_, cr, w, h)
       cr:set_source(gears.color(role.agent))
       cr:arc(w / 2, h / 2, math.min(w, h) / 2, 0, 2 * math.pi)
       cr:fill()
     end
     body = wibox.widget{ { dot, valign = "center", widget = wibox.container.place }, label,
-      spacing = chrome_px(5), layout = wibox.layout.fixed.horizontal }
+      spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
   end
   local cell = wibox.widget{
     { body, valign = "center", widget = wibox.container.place },
-    left = pad(manga and 6 or 8), right = pad(manga and 6 or 8), widget = wibox.container.margin }
+    left = palette.pad(manga and 6 or 8), right = palette.pad(manga and 6 or 8), widget = wibox.container.margin }
 
   local function show(n)
     cell.visible = n > 0

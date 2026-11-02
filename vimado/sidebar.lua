@@ -15,12 +15,8 @@ local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
 local mpd = require("vimado.widgets.mpd")
 local ui = require("vimado.ui")
-local density = require("vimado.density")
 
 local S = {}
-
--- literal px sized with the chrome font for the active density
-local function px(n) return density.px(n, palette.metrics.chrome_scale) end
 
 local function esc(s) return gears.string.xml_escape(s) end
 local function span(col, s)
@@ -64,7 +60,7 @@ local function build_taglist(s, mode, horiz, trash)
           { -- number (+ name)
             -- 13px box: .awm-sidebar line-height 1, not Pango's ~16px line
             { id = "num", align = "center", font = palette.fonts.mono,
-              forced_height = (not horiz) and px(13) or nil, widget = wibox.widget.textbox },
+              forced_height = (not horiz) and palette.px(13) or nil, widget = wibox.widget.textbox },
             { id = "name_rot", direction = horiz and "north" or "east",
               { id = "name", align = "center", font = palette.fonts.mono_xs, widget = wibox.widget.textbox },
               widget = wibox.container.rotate },
@@ -164,7 +160,7 @@ local function build_sys(horiz, trash)
 end
 
 local function build_player(mode, horiz, trash)
-  local size = px(horiz and 20 or 22)
+  local size = palette.px(horiz and 20 or 22)
   local playtxt = wibox.widget{ align = "center", valign = "center", font = palette.fonts.mono_sm,
     widget = wibox.widget.textbox }
   local playbg = wibox.widget{
@@ -183,7 +179,7 @@ local function build_player(mode, horiz, trash)
   local track = wibox.widget{ track_text, valign = "center", halign = "left",
     widget = wibox.container.place }
 
-  local prog_len = px(horiz and 60 or (mode.compact and 36 or 60))
+  local prog_len = palette.px(horiz and 60 or (mode.compact and 36 or 60))
   local prog_thick = horiz and 8 or 6
   local prog = wibox.widget{
     max_value = 100, value = 0,
@@ -225,14 +221,14 @@ local function build_player(mode, horiz, trash)
         { { prog, valign = "center", widget = wibox.container.place }, pct,
           spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
         layout = wibox.layout.align.horizontal },
-      left = palette.dpx(8), right = palette.dpx(8), forced_width = px(320), widget = wibox.container.margin,
+      left = palette.dpx(8), right = palette.dpx(8), forced_width = palette.px(320), widget = wibox.container.margin,
     }, horiz)
   end
 
   local items = {
     { play, halign = "center", widget = wibox.container.place },
     { { track, direction = "east", widget = wibox.container.rotate },
-      strategy = "max", height = px(220), widget = wibox.container.constraint },
+      strategy = "max", height = palette.px(220), widget = wibox.container.constraint },
   }
   if mode.sys then
     items[#items + 1] = { { prog, direction = "east", widget = wibox.container.rotate },
