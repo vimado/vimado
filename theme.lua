@@ -46,7 +46,7 @@ theme.titlebar_fg_normal = role.titlebar_fg
 theme.titlebar_bg_focus  = role.titlebar_bg_focus
 theme.titlebar_fg_focus  = role.titlebar_fg_focus
 
-theme.menu_height       = math.floor(22 * palette.metrics.chrome_scale + 0.5)
+theme.menu_height       = palette.px(22)
 theme.menu_width        = 220
 theme.menu_bg_normal    = palette.paper
 theme.menu_fg_normal    = palette.ink

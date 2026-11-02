@@ -44,7 +44,8 @@ fllowm is merged in (vimado AI, Fennel).
 - Pure modules MUST NOT require awful/wibox/gears/beautiful (so busted can load them).
 - Runtime modules keep all wibox/screen construction inside functions (parse-safe bodies).
 - Colors are `#rrggbb`; fonts are Pango name strings.
-- px literals are 96-dpi px: wrap new ones in `palette.px` (density + DPI) or `palette.dpx`
+- px literals are 96-dpi px: wrap new ones in `palette.px` (density + DPI), `palette.pad`
+  (bar padding: bar_pad step + DPI) or `palette.dpx`
   (DPI only); fonts are pt and Pango already scales them by DPI.
 
 ## Verify

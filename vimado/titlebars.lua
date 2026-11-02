@@ -12,12 +12,9 @@ local ink = require("vimado.ink")
 local menus = require("vimado.menus")
 local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
-local density = require("vimado.density")
 
 local TB = {}
 
--- literal px sized with the chrome font for the active density
-local function px(n) return density.px(n, palette.metrics.chrome_scale) end
 -- client -> fn(is_master, layout): repaints its badge and foot
 local arranged = setmetatable({}, { __mode = "k" })
 
@@ -38,7 +35,7 @@ end
 local function ctl(symbol, danger, action)
   local tb = wibox.widget{ font = palette.fonts.mono, align = "center", valign = "center",
     widget = wibox.widget.textbox }
-  local bgw = wibox.widget{ tb, forced_width = px(22), widget = wibox.container.background }
+  local bgw = wibox.widget{ tb, forced_width = palette.px(22), widget = wibox.container.background }
   local hot = false
   local function paint(h)
     hot = h
@@ -80,7 +77,7 @@ local function foot(c, drag)
   end
   set_path()
   c:connect_signal("property::name", set_path)
-  awful.titlebar(c, { position = "bottom", size = px(20),
+  awful.titlebar(c, { position = "bottom", size = palette.px(20),
     bg_focus = palette.paper, bg_normal = palette.paper }):setup{
     {
       {
@@ -115,7 +112,7 @@ function TB.setup()
     local icon = wibox.widget{ font = palette.fonts.mono, widget = wibox.widget.textbox }
     local name = ui.caps(span(palette.paper, (c.class or "app"):upper()), palette.fonts.mono_sm, 850)
     local path = wibox.widget{ font = palette.fonts.mono_xs, ellipsize = "end", wrap = "char",
-      forced_height = px(14), widget = wibox.widget.textbox }
+      forced_height = palette.px(14), widget = wibox.widget.textbox }
     local function set_path() path.markup = span(palette.ink_4, c.name or "") end
     set_path()
     c:connect_signal("property::name", set_path)
@@ -150,7 +147,7 @@ function TB.setup()
     c:connect_signal("unmanage", function() ink.unsubscribe(sub); arranged[c] = nil end)
 
     -- bg_focus/bg_normal: .mt-window.blur .window-title fades to ink_3
-    awful.titlebar(c, { size = px(26), bg_focus = palette.role.titlebar_bg_focus, bg_normal = palette.role.titlebar_bg,
+    awful.titlebar(c, { size = palette.px(26), bg_focus = palette.role.titlebar_bg_focus, bg_normal = palette.role.titlebar_bg,
       fg_focus = palette.role.titlebar_fg_focus, fg_normal = palette.role.titlebar_fg }):setup{
       {
         { icon, name, spacing = palette.dpx(10), layout = wibox.layout.fixed.horizontal },
