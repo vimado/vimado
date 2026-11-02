@@ -20,13 +20,42 @@ describe("settings.merge", function()
     assert.are.same({ 9 }, out.l)
   end)
 
-  it("drops a nested map key set to false", function()
-    local out = settings.merge({ m = { a = 1, b = 2 } }, { m = { a = false } })
-    assert.are.same({ b = 2 }, out.m)
-  end)
-
   it("keeps top-level false", function()
     assert.is_false(settings.merge({ t = true }, { t = false }).t)
+  end)
+
+  it("keeps false at depth 1 and 2 in a map that is not a value map", function()
+    local out = settings.merge({ s = { flag = true, d = { flag = true } } },
+                               { s = { flag = false, d = { flag = false } } })
+    assert.is_false(out.s.flag)
+    assert.is_false(out.s.d.flag)
+  end)
+
+  it("keeps a false that has no base value", function()
+    local out = settings.merge({ s = { a = 1 } }, { s = { flag = false } })
+    assert.is_false(out.s.flag)
+    assert.are.equal(1, out.s.a)
+  end)
+
+  it("still drops a key set to false in the value maps", function()
+    local out = settings.merge({ app_tags = { Kitty = 1, Gimp = 3 } },
+                               { app_tags = { Kitty = false, Weechat = false } })
+    assert.are.same({ Gimp = 3 }, out.app_tags)
+  end)
+
+  it("keeps nested false through defaults < config.lua < setup opts", function()
+    local root = "/opt/vimado/"
+    local p = tmpfile("return { ai = { on = true, deep = { flag = true } } }")
+    local cfg = settings.resolve({ ai = { on = false, deep = { flag = false } } },
+                                 { root = root, path = p })
+    assert.is_false(cfg.ai.on)
+    assert.is_false(cfg.ai.deep.flag)
+    os.remove(p)
+    p = tmpfile("return { ai = { on = false, deep = { flag = false } } }")
+    local from_file = settings.resolve(nil, { root = root, path = p })
+    assert.is_false(from_file.ai.on)
+    assert.is_false(from_file.ai.deep.flag)
+    os.remove(p)
   end)
 end)
 

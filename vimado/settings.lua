@@ -24,24 +24,27 @@ local function copy(v)
   return out
 end
 
+-- value maps where `false` removes a key (`app_tags = { kitty = false }`
+-- un-routes one app); everywhere else `false` is a plain value (a boolean knob).
+local DROPPABLE = { app_tags = true, wallpaper_sfx_jp = true, wallpaper_images = true }
+
 -- new table: base with over applied. Maps merge recursively, lists are
--- replaced whole, and inside a nested map `false` removes the key (so
--- `app_tags = { kitty = false }` un-routes one app).
-local function merge(base, over, nested)
+-- replaced whole. `drop`: false removes the key (set for DROPPABLE maps only).
+local function merge(base, over, drop)
   local out = copy(base)
   for k, v in pairs(over) do
-    if nested and v == false then
+    if drop and v == false then
       out[k] = nil
     elseif type(v) == "table" and type(out[k]) == "table"
         and not is_list(v) and not is_list(out[k]) then
-      out[k] = merge(out[k], v, true)
+      out[k] = merge(out[k], v, drop == nil and DROPPABLE[k] or false)
     else
       out[k] = copy(v)
     end
   end
   return out
 end
-function S.merge(base, over) return merge(base, over or {}, false) end
+function S.merge(base, over) return merge(base, over or {}) end
 
 local function sorted_keys(t)
   local keys = {}
