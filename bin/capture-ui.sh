@@ -272,6 +272,17 @@ key super+7; settle 1430 890; shot keyhint
 printf 'return { theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF"
 start 1440x900
 settle 1430 890; shot density-tv
+
+# the switcher in the other skin: pictograms are the same, the chrome is not
+set_theme nahui-midnight
+start 1440x900
+apps
+settle 1430 890
+key super+2; sleep 1
+DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
+key space; sleep 1; shot layout-switcher-nahui
+key shift+space; sleep 0.5
+DISPLAY="$NDISP" xdotool keyup super; sleep 1
 stop
 
 check_log
@@ -279,8 +290,8 @@ check_log
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
 mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher portrait wall-panel wall-full keyhint density-tv \
+for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
