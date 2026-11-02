@@ -73,7 +73,7 @@ theme.ai = {
   error = role.ai_error,
   wibar_fg = role.wibar_fg,
   wibar_dot = role.wibar_ai_dot, wibar_pulse = role.wibar_ai_pulse,
-  animate = not palette.theme:find("^manga"),
+  animate = palette.skin == "nahui",
   tag_colors = { role.tag_color_1, role.tag_color_2, role.tag_color_3,
                  role.tag_color_4, role.tag_color_5, role.tag_color_6 },
 }

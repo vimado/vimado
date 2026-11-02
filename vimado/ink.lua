@@ -2,11 +2,17 @@
 -- On set(), every subscriber is called with the new state, and (when running
 -- inside AwesomeWM) a "manga::ink_changed" signal is emitted for good measure.
 local palette = require("vimado.palette")
+local skin = require("vimado.skin")
 
 local ink = {}
 local subscribers = {}
 
+-- a skin without tag inks (nahui) has one accent: the theme's `accent` role,
+-- whatever name is asked for. Reads palette at call time (palette.apply runs first).
 local function make(name)
+  if not skin.traits[palette.skin].tag_inks then
+    return { name = "accent", color = palette.role.accent, soft = palette.role.accent_soft }
+  end
   if not palette.ansi[name] then name = "red" end
   return { name = name, color = palette.ansi[name], soft = palette.ansi_soft[name] }
 end

@@ -36,4 +36,32 @@ describe("ink", function()
     ink.set("blue")
     assert.are.equal(0, calls)
   end)
+
+  describe("under nahui", function()
+    before_each(function() palette.apply("nahui-midnight"); ink.set("red") end)
+    after_each(function() palette.apply("manga-kami"); ink.set("red") end)
+
+    it("is the theme accent whatever ink is asked for", function()
+      for _, name in ipairs({ "red", "blue", "chartreuse" }) do
+        local st = ink.set(name)
+        assert.are.equal("accent", st.name)
+        assert.are.equal(palette.role.accent, st.color)
+        assert.are.equal(palette.role.accent_soft, st.soft)
+      end
+    end)
+
+    it("still notifies subscribers", function()
+      local seen
+      local fn = ink.subscribe(function(s) seen = s end)
+      ink.set("green")
+      ink.unsubscribe(fn)
+      assert.are.equal(palette.role.accent, seen.color)
+    end)
+  end)
+
+  it("keeps the per-tag ink under manga", function()
+    palette.apply("manga-yoru")
+    assert.are.equal(palette.ansi.blue, ink.set("blue").color)
+    palette.apply("manga-kami")
+  end)
 end)
