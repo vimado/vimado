@@ -60,3 +60,110 @@ describe("vimado.contrast", function()
     for i = 2, #rows do assert.is_true(rows[i - 1].ratio <= rows[i].ratio) end
   end)
 end)
+
+-- #69: every painted/token pair of every theme must meet its WCAG level, bar
+-- the pairs below. The list is a ratchet: a pair that fails and is not listed
+-- is a regression; a listed pair that passes (fix it: delete the row) or got
+-- worse than its recorded ratio also fails.
+--
+-- Level: AA (4.5) unless a pair is in AA_LARGE (3.0). Chrome text is 6-9pt
+-- regular (palette.fonts, no bold on the primary family), so nothing counts as
+-- "large text"; the only AA_LARGE case is a non-text glyph (WCAG 1.4.11, 3:1).
+local AA_LARGE = {
+  ["launch_fg/launch_bg"] = "the launcher button is a single ▣ glyph (wibar.lua launcher_button)",
+}
+
+local WHY = {
+  EMPTY = "idle empty-tag numeral, dimmed on purpose (fg_4); small text, so a real AA failure",
+  DIM = "idle/selected tag numeral dimmed on purpose (tag_fg_empty, fg_4) over the ink pill; small text",
+  URGENT = "urgent tag: ansi_red over its own soft wash; small text",
+  MINIMIZED = "minimized task dimmed on purpose (task_fg_minimized over surface_3); small text",
+  NAHUI = "nahui reuses the manga fills/ink pairs in wibar/sidebar; nahui wibar rework is #32",
+  TOKEN = "token pair declared by the design system, below AA at the source (tokens.json)",
+}
+
+-- { theme, fg, bg, recorded ratio, why }, recorded ratio = the ratio today
+local ALLOW = {
+  { "manga-kami", "fg_4", "aux_bg", 2.75, "EMPTY" },
+  { "manga-kami", "ansi_red", "soft(ansi_red)", 3.29, "URGENT" },
+  { "manga-kami", "task_fg_minimized", "surface_3", 4.16, "MINIMIZED" },
+  { "manga-kami", "accent_fg", "accent", 4.20, "TOKEN" },
+  { "manga-kami", "clock_fg", "clock_bg", 4.20, "TOKEN" },
+  { "manga-kuro", "fg_4", "aux_bg", 3.24, "EMPTY" },
+  { "manga-sakura", "fg_4", "aux_bg", 3.07, "EMPTY" },
+  { "manga-sakura", "task_fg_minimized", "surface_3", 3.94, "MINIMIZED" },
+  { "manga-sakura", "ansi_red", "soft(ansi_red)", 4.15, "URGENT" },
+  { "manga-shiro", "fg_4", "aux_bg", 3.23, "EMPTY" },
+  { "manga-yami", "fg_4", "aux_bg", 3.24, "EMPTY" },
+  { "manga-yami", "tag_fg_empty", "fg_1", 3.74, "DIM" },
+  { "manga-yami", "fg_4", "fg_1", 4.25, "DIM" },
+  { "manga-yoru", "fg_4", "aux_bg", 3.42, "EMPTY" },
+  { "manga-yoru", "tag_fg_empty", "fg_1", 3.53, "DIM" },
+  { "manga-yoru", "fg_4", "fg_1", 3.82, "DIM" },
+  { "nahui-midnight", "surface_3", "aux_tag_bg_focus", 1.13, "NAHUI" },
+  { "nahui-midnight", "task_fg_minimized", "surface_3", 1.50, "MINIMIZED" },
+  { "nahui-midnight", "tag_fg_occupied", "fg_1", 1.87, "NAHUI" },
+  { "nahui-midnight", "fg_4", "aux_bg", 2.04, "EMPTY" },
+  { "nahui-midnight", "aux_label", "aux_bg", 4.10, "NAHUI" },
+  { "nahui-paper", "surface_3", "aux_tag_bg_focus", 1.01, "NAHUI" },
+  { "nahui-paper", "task_fg_minimized", "surface_3", 1.76, "MINIMIZED" },
+  { "nahui-paper", "fg_4", "aux_bg", 1.84, "EMPTY" },
+  { "nahui-paper", "tag_fg_occupied", "fg_1", 2.27, "NAHUI" },
+  { "nahui-paper", "aux_tag_fg_focus", "aux_tag_bg_focus", 3.17, "NAHUI" },
+  { "nahui-paper", "menu_active_fg", "menu_active_bg", 3.17, "NAHUI" },
+  { "nahui-paper", "tag_fg_focus", "tag_bg_focus", 3.17, "NAHUI" },
+  { "nahui-paper", "aux_label", "aux_bg", 3.38, "NAHUI" },
+  { "nahui-paper", "accent_fg", "accent", 3.75, "NAHUI" },
+  { "nahui-paper", "ansi_red", "soft(ansi_red)", 3.75, "URGENT" },
+  { "nahui-paper", "primary_fg", "primary", 3.75, "NAHUI" },
+  { "nahui-paper", "row_active_fg", "row_active_bg", 3.75, "NAHUI" },
+}
+
+describe("token contrast, all themes (#69)", function()
+  local allow = {}
+  for _, a in ipairs(ALLOW) do
+    assert(WHY[a[5]], "unknown reason " .. tostring(a[5]))
+    allow[a[1] .. "|" .. a[2] .. "|" .. a[3]] = a
+  end
+
+  local function level(r) return AA_LARGE[r.fg .. "/" .. r.bg] and "aa_large" or "aa" end
+
+  local ids = {}
+  for id in pairs(tokens.themes) do ids[#ids + 1] = id end
+  table.sort(ids)
+
+  it("covers all 8 themes", function() assert.are.equal(8, #ids) end)
+
+  for _, id in ipairs(ids) do
+    it(id .. ": every pair meets its level or is allowlisted", function()
+      local bad = {}
+      for _, r in ipairs(contrast.report(tokens.themes[id])) do
+        local key = id .. "|" .. r.fg .. "|" .. r.bg
+        local a = allow[key]
+        local ok = r[level(r)]
+        if a then
+          if ok then
+            bad[#bad + 1] = ("%s on %s passes now (%.2f): delete its ALLOW row"):format(r.fg, r.bg, r.ratio)
+          elseif r.ratio < a[4] then
+            bad[#bad + 1] = ("%s on %s got worse: %.2f < recorded %.2f"):format(r.fg, r.bg, r.ratio, a[4])
+          end
+        elseif not ok then
+          bad[#bad + 1] = ("%s on %s %.2f fails %s (%s)"):format(r.fg, r.bg, r.ratio, level(r), r.where or r.source)
+        end
+      end
+      assert.are.equal("", table.concat(bad, "\n"))
+    end)
+  end
+
+  it("has no allowlist row for a pair that no longer exists", function()
+    local stale = {}
+    for _, a in ipairs(ALLOW) do
+      local found = false
+      for _, r in ipairs(contrast.report(tokens.themes[a[1]] or {})) do
+        if r.fg == a[2] and r.bg == a[3] then found = true end
+      end
+      if not found then stale[#stale + 1] = a[1] .. "|" .. a[2] .. "|" .. a[3] end
+    end
+    assert.are.equal("", table.concat(stale, "\n"))
+  end)
+end)
