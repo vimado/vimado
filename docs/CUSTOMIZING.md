@@ -27,6 +27,9 @@ Restart awesome (mod+ctrl+r) after changes.
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
   The default lock, `loginctl lock-session`, runs i3lock directly when awesome has no logind
   session ([session daemons](ASSETS.md#session-daemons)).
+  `power.idle` (default `600`) is the seconds of inactivity before the X screensaver fires,
+  which `vimado-xss-lock.service` locks on; `0` = never. vimado sets it with `xset s` at every
+  start, so it overrides an `xset s` in `~/.xprofile`; DPMS is left alone.
 
 ## Tags
 `config.tags` is a 9-element list of `{ name, layout?, ink, wallpaper? }`:

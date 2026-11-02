@@ -13,6 +13,13 @@ function L.color(id)
   return (th.surface_0:gsub("^#", ""))
 end
 
+-- xset argv for config.power.idle: the X screensaver timeout xss-lock locks on
+-- (#85); 0 turns the screensaver off
+function L.idle_argv(idle)
+  if idle == 0 then return { "xset", "s", "off" } end
+  return { "xset", "s", tostring(idle), tostring(idle) }
+end
+
 -- the lock button's shell command: config.power.lock, except that the default
 -- (loginctl lock-session) needs a logind session. Without one (a lingering xpra
 -- unit, #88) logind refuses, and xss-lock 0.4 aborts on any lock, so run i3lock.

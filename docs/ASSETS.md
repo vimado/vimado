@@ -98,6 +98,8 @@ failing it.
   `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
 - **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
   the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
+  The same listener locks after `power.idle` seconds (default 600, `0` = never), on the X
+  screensaver vimado sets with `xset s`.
 - **No logind session** (awesome without `XDG_SESSION_ID`, e.g. an xpra desktop under a lingering
   user unit, #88): logind refuses `lock-session`, and xss-lock 0.4 aborts whenever it locks, so
   `vimado-xss-lock.service` is skipped (`ExecCondition`) and the lock button runs

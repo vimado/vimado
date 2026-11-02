@@ -54,6 +54,9 @@ return {
     lock     = "loginctl lock-session",
     reboot   = "systemctl reboot",
     shutdown = "systemctl poweroff",
+    -- seconds idle before the X screensaver fires, which xss-lock locks on
+    -- (600 is the X server's own default); 0 = never
+    idle     = 600,
   },
 
   -- titlebars on tiled clients? (floating clients always get one; the
