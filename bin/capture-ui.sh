@@ -238,7 +238,7 @@ apps
 settle 890 10
 shot portrait
 
-THEMES=(manga-kami manga-yoru manga-yami manga-kuro manga-shiro manga-sakura)
+THEMES=(manga-kami manga-yoru manga-yami manga-kuro manga-shiro manga-sakura nahui-midnight nahui-paper)
 for theme in "${THEMES[@]}"; do
   set_theme "$theme"
   start 1440x900
@@ -283,4 +283,4 @@ for name in aux-hidden launcher palette empty-tag desk-menu power layout-switche
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-manga-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

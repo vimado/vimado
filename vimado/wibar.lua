@@ -11,6 +11,8 @@ local aux = require("vimado.aux")
 local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
+local parse = require("vimado.widgets.parse")
+local GLib = require("lgi").GLib
 
 local W = {}
 
@@ -259,7 +261,8 @@ local function agent_slot(undo)
   if not config.mcp then return wibox.layout.fixed.horizontal() end
   local role, manga = palette.role, palette.skin == "manga"
   local word = require("vimado.skin").text(palette.skin, "agent")
-  local label = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local label = wibox.widget{ font = manga and palette.fonts.mono_xs or palette.fonts.shell_xs,
+    widget = wibox.widget.textbox }
   local body
   if manga then
     local rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = palette.px(3),
@@ -295,11 +298,291 @@ local function agent_slot(undo)
   return cell
 end
 
+-- ── nahui bar (components/Bar, fllowm shell) ──────────────────────────────
+-- launch mark · tags · layout glyph · Mod+r hint | focused title |
+-- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
+-- toggle cell (not in the design; Mod+b still flips the taglist).
+-- 1px section rule on the left / right of w (wm-bar-sep)
+local function rule_l(w, col)
+  return wibox.widget{ w, left = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
+end
+local function rule_r(w, col)
+  return wibox.widget{ w, right = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
+end
+
+-- a cell at least the bar's height wide, content centred (min-width: bar h)
+local function square(w)
+  return wibox.widget{ { w, halign = "center", valign = "center", widget = wibox.container.place },
+    strategy = "min", width = palette.metrics.wibar_height, widget = wibox.container.constraint }
+end
+
+-- the nahui compass (Bar preview svg, 16-unit box): a filled hub, 8 spokes
+local function compass(col)
+  local size = palette.px(14)
+  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+  function w:fit() return size, size end
+  function w:draw(_, cr)
+    cr:scale(size / 16, size / 16)
+    cr:set_source(gears.color(col))
+    cr:arc(8, 8, 2.5, 0, 2 * math.pi)
+    cr:fill()
+    cr:set_line_width(1.4)
+    cr:set_line_cap("ROUND")
+    for _, l in ipairs{ { 8, 1.5, 8, 3.5 }, { 8, 12.5, 8, 14.5 }, { 1.5, 8, 3.5, 8 }, { 12.5, 8, 14.5, 8 },
+      { 3.4, 3.4, 4.8, 4.8 }, { 11.2, 11.2, 12.6, 12.6 }, { 11.2, 4.8, 12.6, 3.4 }, { 4.8, 11.2, 3.4, 12.6 } } do
+      cr:move_to(l[1], l[2]); cr:line_to(l[3], l[4])
+    end
+    cr:stroke()
+  end
+  return w
+end
+
+local function nahui_launch(open_cb)
+  local bg = wibox.widget{ square(compass(palette.role.launch_fg)),
+    bg = palette.role.launch_bg, widget = wibox.container.background }
+  bg:buttons(gears.table.join(awful.button({}, 1, function() open_cb() end)))
+  return rule_r(bg)
+end
+
+-- the focused tag's 2px accent top bracket and the round 3px occupied dot
+-- (.wm-tag.is-focus::before / .is-occupied::after), painted under the label
+local function tag_marks(bracket, occ)
+  local bh, d, up = palette.px(2), palette.px(3), palette.px(2)
+  return function(_, cr, w, h)
+    if bracket then
+      cr:set_source(gears.color(palette.role.accent))
+      cr:rectangle(0, 0, w, bh); cr:fill()
+    end
+    if occ then
+      cr:set_source(gears.color(palette.role.tag_occ))
+      cr:arc(w / 2, h - up - d / 2, d / 2, 0, 2 * math.pi); cr:fill()
+    end
+  end
+end
+
+local function nahui_taglist(s)
+  local role = palette.role
+  return awful.widget.taglist{
+    screen = s,
+    filter = function(t) return W.show_all or t.selected end,
+    buttons = gears.table.join(
+      awful.button({}, 1, function(t) t:view_only() end),
+      awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
+      awful.button({ "Control" }, 1, awful.tag.viewtoggle),
+      awful.button({}, 3, awful.tag.viewtoggle)),
+    layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
+    widget_template = {
+      {
+        {
+          { {
+              { id = "num", font = palette.fonts.shell, widget = wibox.widget.textbox },
+              { id = "name", font = palette.fonts.shell_xs, widget = wibox.widget.textbox },
+              spacing = palette.px(5), layout = wibox.layout.fixed.horizontal },
+            halign = "center", widget = wibox.container.place },
+          left = palette.pad(7), right = palette.pad(7), widget = wibox.container.margin,
+        },
+        strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
+      },
+      widget = wibox.container.background,
+      create_callback = function(self, t)
+        local function one(id) return self:get_children_by_id(id)[1] end
+        self.render = function()
+          local occ = #t:clients() > 0
+          local urgent = not t.selected and states.tag_urgent(t)
+          local fg, bg, num_fg
+          if t.selected then fg, bg = role.tag_fg_focus, role.tag_bg_focus; num_fg = fg
+          elseif urgent then fg, bg = role.tag_fg_urgent, role.danger_soft; num_fg = fg
+          else fg, num_fg = occ and role.tag_fg_occupied or role.tag_fg_empty, role.tag_num end
+          -- names on occupied or viewed tags; the focused one at 85% (opacity .85)
+          local named = occ or t.selected
+          local name_fg = t.selected and palette.blend(fg, bg, 0.85) or role.fg_3
+          one("num").markup = span(num_fg, t.index)
+          one("name").markup = named and span(name_fg, esc(t.name)) or ""
+          one("name").visible = named
+          self.bg = bg
+          self.bgimage = tag_marks(t == aux.primary_tag(s), occ)
+        end
+        self.render()
+      end,
+      update_callback = function(self) self.render() end,
+    },
+  }
+end
+
+-- layoutbox: the 14px pictogram only (fg-2), the switcher's shapes
+local function nahui_layout(s, undo)
+  local pict = ui.pictogram(palette.px(14), 2)  -- 2 units = ~1px at 14px, the svg's 1.75/24
+  pict.color = palette.role.fg_2
+  local pictograms = require("vimado.pictograms")
+  local function upd()
+    pict.shapes = pictograms.shapes[awful.layout.get(s).name] or {}
+    pict:emit_signal("widget::redraw_needed")
+  end
+  s:connect_signal("tag::history::update", upd)
+  tag.connect_signal("property::layout", upd)
+  undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end
+  upd()
+  local cell = square(pict)
+  cell:buttons(gears.table.join(
+    awful.button({}, 1, function() awful.layout.inc(1, s) end),
+    awful.button({}, 3, function() awful.layout.inc(-1, s) end)))
+  return rule_r(cell)
+end
+
+-- "Mod+r launcher" (.wm-bar-prompt): Mod in accent, the rest fg-3
+local function nahui_hint()
+  return wibox.widget{
+    { markup = span(palette.role.accent, "Mod") .. span(palette.role.fg_3, "+r launcher"),
+      font = palette.fonts.shell_sm, widget = wibox.widget.textbox },
+    left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }
+end
+
+-- the focused client's "app · title", centred in the space between the
+-- left and right groups (justify-content: safe center), the title ellipsized
+local function nahui_title(s, undo)
+  local role = palette.role
+  local app = wibox.widget{ font = palette.fonts.shell, widget = wibox.widget.textbox }
+  local dotw = wibox.widget{ font = palette.fonts.shell, markup = span(role.fg_4, "·"), widget = wibox.widget.textbox }
+  local title = wibox.widget{ font = palette.fonts.shell, ellipsize = "end", widget = wibox.widget.textbox }
+  local row = wibox.widget{ app, dotw, title, spacing = palette.px(10), layout = wibox.layout.fixed.horizontal }
+  local function upd()
+    local c = client.focus
+    row.visible = c ~= nil and c.screen == s
+    if not row.visible then return end
+    app.markup = "<span font_weight='500'>" .. span(role.fg_1, esc((c.class or "?"):lower())) .. "</span>"
+    title.markup = span(role.fg_3, esc(c.name or ""))
+  end
+  for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
+    client.connect_signal(sig, upd)
+  end
+  undo[#undo + 1] = function()
+    for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
+      client.disconnect_signal(sig, upd)
+    end
+  end
+  upd()
+  return wibox.widget{ { row, halign = "center", widget = wibox.container.place },
+    left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }
+end
+
+-- cpu sparkline (.wm-spark): 15 bars, 2px wide, 1px apart, 12px tall, accent
+local SPARK_N = 15
+local function spark(ring)
+  local bw, gap, h = palette.px(2), palette.px(1), palette.px(12)
+  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+  function w:fit() return SPARK_N * (bw + gap) - gap, h end
+  function w:draw(_, cr, _, hh)
+    cr:set_source(gears.color(palette.role.accent))
+    local hs = parse.spark_heights(ring, h)
+    local x0 = (SPARK_N - #hs) * (bw + gap)  -- newest on the right
+    for i, bh in ipairs(hs) do cr:rectangle(x0 + (i - 1) * (bw + gap), hh - bh, bw, bh) end
+    cr:fill()
+  end
+  return wibox.widget{ w, valign = "center", widget = wibox.container.place }
+end
+
+local function slurp(path)
+  local f = io.open(path)
+  if not f then return nil end
+  local s = f:read("a"); f:close()
+  return s
+end
+
+-- cpu · mem · net cells (.wm-widget): 9px tracked caps label, 11px value
+local function nahui_widgets(undo)
+  local role = palette.role
+  local function cell(label, extra)
+    local lbl = wibox.widget{ font = palette.fonts.shell_2xs, widget = wibox.widget.textbox }
+    ui.set_caps(lbl, span(role.fg_3, label:upper()), 690)  -- letter-spacing .1em of 9px
+    local val = wibox.widget{ font = palette.fonts.shell_sm, markup = span(role.fg_1, "--"), widget = wibox.widget.textbox }
+    local row = wibox.widget{ lbl, extra, val, spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
+    return wibox.widget{ row, left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }, val
+  end
+  local ring = {}
+  local sparkw = spark(ring)
+  local cpu, cpu_v = cell("cpu", sparkw)
+  local mem, mem_v = cell("mem")
+  local net, net_v = cell("net")
+  local prev_cpu, prev_net, prev_t
+  local function tick()
+    local stat = slurp("/proc/stat")
+    if stat then
+      local cur = parse.cpu_times(stat:match("[^\n]+") or "")
+      local pct = parse.cpu_pct(prev_cpu, cur); prev_cpu = cur
+      if pct then
+        parse.spark_push(ring, pct, SPARK_N)
+        cpu_v.markup = span(role.accent, pct .. "%")
+        sparkw:emit_signal("widget::redraw_needed")
+      end
+    end
+    local used = parse.meminfo_used(slurp("/proc/meminfo") or "")
+    if used then mem_v.markup = span(role.fg_1, used) end
+    local iface = parse.default_iface(slurp("/proc/net/route") or "")
+    local rx, tx = parse.net_bytes(iface and slurp("/proc/net/dev") or "", iface)
+    local t = GLib.get_monotonic_time() / 1e6
+    if rx and prev_net and prev_net.iface == iface then
+      local dt = math.max(t - prev_t, 0.001)
+      net_v.markup = span(role.fg_1, esc(("↓%s ↑%s"):format(
+        parse.rate((rx - prev_net.rx) / dt), parse.rate((tx - prev_net.tx) / dt))))
+    elseif not rx then
+      net_v.markup = span(role.fg_1, "--")
+    end
+    prev_net, prev_t = rx and { iface = iface, rx = rx, tx = tx } or nil, t
+  end
+  local timer = gears.timer{ timeout = 2, autostart = true, call_now = true, callback = tick }
+  undo[#undo + 1] = function() timer:stop() end
+  return rule_l(wibox.widget{ rule_r(cpu, role.border_subtle), rule_r(mem, role.border_subtle), net,
+    layout = wibox.layout.fixed.horizontal })
+end
+
+-- plain clock (.wm-clock): "Thu, Oct 22 ·" then the time, no fill block
+local function nahui_clock(undo)
+  local role = palette.role
+  local day = wibox.widget{ font = palette.fonts.shell, widget = wibox.widget.textbox }
+  local time = wibox.widget{ font = palette.fonts.shell, widget = wibox.widget.textbox }
+  local function tick()
+    -- %e pads with a space; the design writes "Oct 2"
+    day.markup = span(role.clock_day, esc(os.date("%a, %b ") .. tonumber(os.date("%d")) .. " ·"))
+    time.markup = span(role.clock_fg, os.date("%H:%M"))
+  end
+  local timer = gears.timer{ timeout = 15, autostart = true, call_now = true, callback = tick }
+  undo[#undo + 1] = function() timer:stop() end
+  return rule_l(wibox.widget{
+    { { day, time, spacing = palette.px(8), layout = wibox.layout.fixed.horizontal },
+      left = palette.pad(8), right = palette.pad(8), widget = wibox.container.margin },
+    bg = role.clock_bg, widget = wibox.container.background })
+end
+
+local function nahui_setup(s, opts, undo)
+  local role = palette.role
+  s.mytaglist = nahui_taglist(s)
+  s.mywibar = awful.wibar{ position = "top", screen = s,
+    height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
+  local tray = rule_l(wibox.widget{
+    { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
+    left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
+  s.mywibar:setup{
+    { -- 1px wibar-border rule along the bottom, inside the bar height
+      layout = wibox.layout.align.horizontal,
+      { nahui_launch(opts.on_launcher or function() end), rule_r(s.mytaglist),
+        nahui_layout(s, undo), layout = wibox.layout.fixed.horizontal },
+      -- hint + title in the middle: align sizes the left group first, so on
+      -- a narrow bar these give way rather than the clock
+      { nahui_hint(), nahui_title(s, undo), layout = wibox.layout.align.horizontal },
+      { nahui_widgets(undo), tray, agent_slot(undo), ai_pill_slot(undo), nahui_clock(undo),
+        layout = wibox.layout.fixed.horizontal },
+    },
+    bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
+  }
+  return s.mywibar
+end
+
 function W.setup(s, opts)
   opts = opts or {}
   if W.show_all == nil then W.show_all = not config.aux_bar end
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
+  if palette.skin == "nahui" then return nahui_setup(s, opts, undo) end
   s.mytaglist  = build_taglist(s, undo)
   s.mytasklist = build_tasklist(s)
 

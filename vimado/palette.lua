@@ -70,11 +70,16 @@ P.fonts = {
   sfx     = "Permanent Marker 80",     -- big wallpaper onomatopoeia
   jp      = "Yusei Magic 24",          -- kana
   hand    = "Caveat Brush 13",         -- margin notes
+  -- nahui shell (fllowm bar): JetBrains Mono 400, design px * 0.75 = pt
+  shell     = "JetBrains Mono 9",      -- 12px: bar text, tag numerals
+  shell_sm  = "JetBrains Mono 8.25",   -- 11px: widget values, key hint
+  shell_xs  = "JetBrains Mono 7.5",    -- 10px: tag names
+  shell_2xs = "JetBrains Mono 6.75",   -- 9px: widget labels
 }
 
 -- chrome (UI) font sizes follow the density: re-derive the mono_* families from
 -- their normal size, so repeated calls don't compound. Fonts are Pango strings.
-local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs" }
+local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "shell", "shell_sm", "shell_xs", "shell_2xs" }
 local base_fonts = {}
 for _, k in ipairs(CHROME) do base_fonts[k] = P.fonts[k] end
 function P.scale_fonts(factor)
