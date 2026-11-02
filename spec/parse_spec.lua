@@ -54,3 +54,46 @@ describe("parse.mpc_status", function()
     assert.is_nil(parse.mpc_status(""))
   end)
 end)
+
+describe("nahui bar parsers", function()
+  local route = "Iface\tDestination\tGateway\tFlags\n"
+    .. "wlan0\t0058DA0A\t00000000\t0001\n"
+    .. "enp5s0\t00000000\t0158DA0A\t0003\n"
+  local dev = "Inter-|   Receive |  Transmit\n face |bytes packets|bytes packets\n"
+    .. "    lo: 2508883   40626    0    0    0     0          0         0  2508883   40626 0 0 0 0 0 0\n"
+    .. "enp5s0: 4265709884 1172595    0    0    0     0          0         0 3183788800  931808 0 0 0 0 0 0\n"
+
+  it("finds the default-route interface in /proc/net/route", function()
+    assert.are.equal("enp5s0", parse.default_iface(route))
+    assert.is_nil(parse.default_iface("Iface\tDestination\nwlan0\t0058DA0A\n"))
+  end)
+
+  it("reads an interface's rx/tx bytes from /proc/net/dev", function()
+    local rx, tx = parse.net_bytes(dev, "enp5s0")
+    assert.are.equal(4265709884, rx)
+    assert.are.equal(3183788800, tx)
+    assert.is_nil(parse.net_bytes(dev, "wlan0"))
+  end)
+
+  it("formats a byte rate like the design (2.1M, 312K, 40B)", function()
+    assert.are.equal("2.1M", parse.rate(2.1 * 1048576))
+    assert.are.equal("312K", parse.rate(312 * 1024 + 100))
+    assert.are.equal("40B", parse.rate(40))
+    assert.are.equal("0B", parse.rate(-5))
+  end)
+
+  it("reads used memory in GB from /proc/meminfo", function()
+    local mi = "MemTotal:       10165696 kB\nMemFree:  2124584 kB\nMemAvailable:    5019512 kB\n"
+    assert.are.equal("4.9G", parse.meminfo_used(mi))
+    assert.is_nil(parse.meminfo_used("nope"))
+  end)
+
+  it("keeps the last n samples and maps them to bar heights", function()
+    local ring = {}
+    for i = 1, 20 do parse.spark_push(ring, i * 5, 15) end
+    assert.are.equal(15, #ring)
+    assert.are.equal(30, ring[1])
+    local h = parse.spark_heights({ 0, 50, 100 }, 12)
+    assert.are.same({ 1, 6, 12 }, h)
+  end)
+end)

@@ -46,4 +46,57 @@ function parse.mpc_status(out)
   return { track = track, playing = state == "playing", pct = tonumber(pct) }
 end
 
+-- nahui bar (components/Bar widgets): read straight from /proc, no forks.
+
+-- /proc/net/route -> the default route's interface | nil
+function parse.default_iface(route)
+  for iface, dest in route:gmatch("\n(%S+)%s+(%x+)") do
+    if dest == "00000000" then return iface end
+  end
+  return nil
+end
+
+-- /proc/net/dev, interface -> rx bytes, tx bytes | nil
+function parse.net_bytes(dev, iface)
+  for line in dev:gmatch("[^\n]+") do
+    local name, rest = line:match("^%s*([^:%s]+):(.*)$")
+    if name == iface then
+      local f = {}
+      for n in rest:gmatch("%d+") do f[#f + 1] = tonumber(n) end
+      return f[1], f[9]
+    end
+  end
+  return nil
+end
+
+-- bytes per second -> "2.1M" | "312K" | "40B"
+function parse.rate(bps)
+  bps = math.max(0, bps)
+  if bps >= 1048576 then return ("%.1fM"):format(bps / 1048576) end
+  if bps >= 1024 then return ("%dK"):format(math.floor(bps / 1024)) end
+  return ("%dB"):format(math.floor(bps))
+end
+
+-- /proc/meminfo -> used (total - available) as "9.3G" | nil
+function parse.meminfo_used(mi)
+  local total = tonumber(mi:match("MemTotal:%s+(%d+)"))
+  local avail = tonumber(mi:match("MemAvailable:%s+(%d+)"))
+  if not (total and avail) then return nil end
+  return ("%.1fG"):format((total - avail) / 1048576)
+end
+
+-- append v to ring, dropping the oldest beyond n samples; returns ring
+function parse.spark_push(ring, v, n)
+  ring[#ring + 1] = v
+  while #ring > n do table.remove(ring, 1) end
+  return ring
+end
+
+-- percents -> bar heights in 1..h px (an idle bar still shows)
+function parse.spark_heights(ring, h)
+  local out = {}
+  for i, v in ipairs(ring) do out[i] = math.max(1, math.floor(v / 100 * h + 0.5)) end
+  return out
+end
+
 return parse

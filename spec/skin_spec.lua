@@ -53,6 +53,15 @@ describe("skin", function()
     assert.are.equal(8, m.gap)
   end)
 
+  it("gives nahui its 26px bar at normal density only", function()
+    local m = { wibar_height = 28, density = "normal" }
+    skin.apply_metrics(m, "nahui")
+    assert.are.equal(26, m.wibar_height)
+    local t = { wibar_height = 40, density = "touch" }
+    skin.apply_metrics(t, "nahui")
+    assert.are.equal(40, t.wibar_height)
+  end)
+
   it("scales the skin's px overrides by the metrics' dpi_scale", function()
     local m = { gap_outer = 15, density = "normal", dpi_scale = 1.5 }
     skin.apply_metrics(m, "nahui")

@@ -29,9 +29,10 @@ S.strings = {
 }
 
 -- metrics a skin sets over the density table, per density. Only the spec's
--- known values: nahui's screen edge is 8px (gap-outer), manga's 10px.
+-- known values: nahui's screen edge is 8px (gap-outer), manga's 10px; its
+-- bar is 26px (wibar-h), manga's 28px. touch/tv bars are shared (density).
 S.metrics = {
-  nahui = { normal = { gap_outer = 8 } },
+  nahui = { normal = { gap_outer = 8, wibar_height = 26 } },
 }
 
 -- "nahui-midnight" -> "nahui"; raises on an id with no known skin prefix
