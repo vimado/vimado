@@ -53,6 +53,12 @@ describe("skin", function()
     assert.are.equal(8, m.gap)
   end)
 
+  it("scales the skin's px overrides by the metrics' dpi_scale", function()
+    local m = { gap_outer = 15, density = "normal", dpi_scale = 1.5 }
+    skin.apply_metrics(m, "nahui")
+    assert.are.equal(12, m.gap_outer)
+  end)
+
   it("leaves manga and the other densities alone", function()
     local m = { gap_outer = 10, density = "normal" }
     skin.apply_metrics(m, "manga")

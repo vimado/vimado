@@ -18,15 +18,16 @@ local function overlay(s, geo)
 end
 
 local function reg_mark(s, corner)
-  local size = 28
+  local size = palette.dpx(28)
+  local dp = palette.dpx
   local g = s.geometry
   -- clear of the left aux bar; no bottom bar anymore (styles.css .awm-reg)
-  local left = g.x + palette.metrics.sidebar_width + 14
+  local left = g.x + palette.metrics.sidebar_width + dp(14)
   local pos = {
-    tl = { x = left,                 y = g.y + 34 },
-    tr = { x = g.x + g.width - 42,   y = g.y + 34 },
-    bl = { x = left,                 y = g.y + g.height - 48 },
-    br = { x = g.x + g.width - 42,   y = g.y + g.height - 48 },
+    tl = { x = left,                    y = g.y + dp(34) },
+    tr = { x = g.x + g.width - dp(42),   y = g.y + dp(34) },
+    bl = { x = left,                    y = g.y + g.height - dp(48) },
+    br = { x = g.x + g.width - dp(42),   y = g.y + g.height - dp(48) },
   }
   local p = pos[corner]
   local w = wibox{ screen = s, x = p.x, y = p.y, width = size, height = size,
@@ -58,9 +59,10 @@ local function build(s)
     local g = s.geometry
     -- the mockup puts both this and the top-right reg mark in the corner
     -- (.awm-pagemark / .awm-reg.tr); with marks on, sit 8px left of the mark
-    local right = config.show_registration and (42 + 8) or 10
-    local w = wibox{ screen = s, x = g.x + g.width - 140 - right, y = g.y + 40,
-      width = 140, height = 44, bg = "#00000000", visible = true, type = "desktop" }
+    local dp = palette.dpx
+    local right = config.show_registration and dp(42 + 8) or dp(10)
+    local w = wibox{ screen = s, x = g.x + g.width - dp(140) - right, y = g.y + dp(40),
+      width = dp(140), height = dp(44), bg = "#00000000", visible = true, type = "desktop" }
     w.input_passthrough = true
     w:setup{
       {
@@ -75,7 +77,7 @@ local function build(s)
   local bubble = wibox{ screen = s, width = 320, height = 96,
     x = s.geometry.x + math.floor(s.geometry.width / 2) - 160,
     y = s.geometry.y + math.floor(s.geometry.height / 2) - 48,
-    bg = palette.role.bg, border_width = 2, border_color = palette.role.border_default,
+    bg = palette.role.bg, border_width = palette.dpx(2), border_color = palette.role.border_default,
     visible = false, ontop = false, type = "desktop" }
   bubble.input_passthrough = true
   -- two textboxes, not one with "\n": pango drops the small second line
@@ -91,13 +93,13 @@ local function build(s)
   ink.subscribe(paint_bubble)
   d.undo[#d.undo + 1] = function() ink.unsubscribe(paint_bubble) end
   bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
-    margins = 14, widget = wibox.container.margin }
+    margins = palette.dpx(14), widget = wibox.container.margin }
   -- size to the rendered text: font metrics, DPI and density change both extents
   local tw1, th1 = title:get_preferred_size(s)
   local tw2, th2 = hint:get_preferred_size(s)
-  bubble.width = math.ceil(math.max(tw1, tw2)) + 28
+  bubble.width = math.ceil(math.max(tw1, tw2)) + palette.dpx(28)
   bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
-  bubble.height = th1 + th2 + 28
+  bubble.height = th1 + th2 + palette.dpx(28)
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
     local t = aux.primary_tag(s)

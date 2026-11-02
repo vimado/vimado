@@ -43,14 +43,17 @@ fllowm is merged in (vimado AI, Fennel).
 - Pure modules MUST NOT require awful/wibox/gears/beautiful (so busted can load them).
 - Runtime modules keep all wibox/screen construction inside functions (parse-safe bodies).
 - Colors are `#rrggbb`; fonts are Pango name strings.
+- px literals are 96-dpi px: wrap new ones in `palette.px` (density + DPI) or `palette.dpx`
+  (DPI only); fonts are pt and Pango already scales them by DPI.
 
 ## Verify
 - Gate:     `make check`                  (syntax + lint + check-compiled + busted)
 - Logic:    `busted`                      (pure modules + vimado AI with spec/helpers/awesome_mock.lua)
 - Syntax:   `luac5.3 -p <file>.lua`        (any single module)
 - Config:   `awesome -k -c "$PWD/rc.lua"`  (whole config; PARSE-ONLY, not a runtime test)
-- Behavior: `bin/test-xephyr.sh [-d :N]`   (needs xorg-server-xephyr; the real functional test)
+- Behavior: `bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI]` (needs xorg-server-xephyr; the real functional test)
 - Captures: `bin/capture-ui.sh`            (retakes docs/screenshot.png + docs/screens/; after UI changes)
+            `bin/capture-ui.sh -p WxH@DPI`  (DPI profiles into docs/screens/dpi/; after chrome size changes)
 
 busted may run a newer Lua than awesome's 5.3: green specs don't prove 5.3 compatibility; `make syntax` does.
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.

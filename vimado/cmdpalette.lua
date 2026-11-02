@@ -15,7 +15,8 @@ local M = {}
 local popup, grabber
 local state  -- { sections, query, sel, top }
 
-local WIDTH = 560
+-- px scale with density and DPI: setup() applies both before requiring this
+local WIDTH = palette.px(560)
 local LINES = 16  -- body rows on screen (.launcher-body max-height 420px)
 
 local function span(color, text)
@@ -76,7 +77,7 @@ local function head()
         caps(span(palette.role.fg_4, "↑↓ · ENTER · ESC"), palette.fonts.mono_sm),
         layout = wibox.layout.align.horizontal,
       },
-      left = 12, right = 12, top = 6, bottom = 6, widget = wibox.container.margin,
+      left = palette.px(12), right = palette.px(12), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
     },
     bg = palette.role.fg_1, widget = wibox.container.background,
   }
@@ -91,13 +92,13 @@ local function search(query)
     {
       {
         { text(span(palette.role.accent_fg, ">"), palette.fonts.mono),
-          left = 12, right = 12, widget = wibox.container.margin },
+          left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
         bg = ink.current().color, widget = wibox.container.background,
       },
       { text("<span size='larger'>" .. body .. "</span>"),
-        left = 10, right = 10, top = 8, bottom = 8, widget = wibox.container.margin },
+        left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
       { text(span(palette.role.fg_3, "mod+p"), palette.fonts.mono_sm),
-        left = 12, right = 12, widget = wibox.container.margin },
+        left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
       layout = wibox.layout.align.horizontal,
     },
     bg = palette.role.surface_1,
@@ -128,7 +129,7 @@ local function title(g)
       caps(span(palette.role.fg_4, up(g.note or "")), palette.fonts.mono_xs),
       layout = wibox.layout.align.horizontal,
     },
-    left = 12, right = 12, top = 4, bottom = 4, widget = wibox.container.margin,
+    left = palette.px(12), right = palette.px(12), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
   }
 end
 
@@ -140,24 +141,24 @@ local function item(it, active, index)
   local fg = active and palette.role.row_active_fg or (it.danger and accent or palette.role.fg_1)
   local glyph_c = active and palette.role.row_active_fg or accent
   local hint_c = active and palette.role.row_active_fg or palette.role.fg_3
-  local keys = wibox.widget{ spacing = 3, layout = wibox.layout.fixed.horizontal }
+  local keys = wibox.widget{ spacing = palette.px(3), layout = wibox.layout.fixed.horizontal }
   for _, k in ipairs(it.keys or {}) do keys:add(ui.kbd(k)) end
   local label = span(fg, it.label) .. (it.hint and span(hint_c, " · " .. it.hint) or "")
   local w = wibox.widget{
     {
       {
-        { text(span(glyph_c, it.glyph or "")), forced_width = 16, widget = wibox.container.place },
+        { text(span(glyph_c, it.glyph or "")), forced_width = palette.px(16), widget = wibox.container.place },
         {
           -- one line, ellipsized: align lays it out full height, place keeps it
           { { markup = label, font = palette.fonts.mono, ellipsize = "end", wrap = "char",
-              forced_height = 16, widget = wibox.widget.textbox },
+              forced_height = palette.px(16), widget = wibox.widget.textbox },
             valign = "center", halign = "left", widget = wibox.container.place },
-          left = 10, right = 10, widget = wibox.container.margin,
+          left = palette.px(10), right = palette.px(10), widget = wibox.container.margin,
         },
         keys,
         layout = wibox.layout.align.horizontal,
       },
-      left = 12, right = 12, top = 4, bottom = 4, widget = wibox.container.margin,
+      left = palette.px(12), right = palette.px(12), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
     },
     bg = bg, widget = wibox.container.background,
   }
@@ -198,7 +199,7 @@ local function body(groups)
       halign = "center", widget = wibox.container.place,
     })
   end
-  return wibox.widget{ list, top = 6, bottom = 6, widget = wibox.container.margin }
+  return wibox.widget{ list, top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin }
 end
 
 -- .launcher-foot: match count, launcher hint
@@ -212,7 +213,7 @@ local function foot(count)
         caps(span(palette.role.fg_1, "MOD+R · LAUNCHER"), palette.fonts.mono_xs),
         layout = wibox.layout.align.horizontal,
       },
-      left = 10, right = 10, top = 6, bottom = 6, widget = wibox.container.margin,
+      left = palette.px(10), right = palette.px(10), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
     },
     bg = palette.role.surface_1, widget = wibox.container.background,
   }
@@ -234,10 +235,10 @@ function M.render()
       layout = wibox.layout.fixed.vertical,
     },
     bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
-  local w = ui.hard_shadow(frame, 6)
+  local w = ui.hard_shadow(frame, palette.px(6))
   local s = popup.screen
   local width = popup.width
   local _, height = wibox.widget.base.fit_widget(
@@ -286,7 +287,7 @@ function M.open()
   end
   state = { sections = sections, query = "", sel = 1, top = 1 }
   local wa = s.workarea
-  local width = math.min(WIDTH + 6, wa.width - 2 * 40)
+  local width = math.min(WIDTH + palette.px(6), wa.width - 2 * palette.px(40))
   popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
     width = width, height = 1, ontop = true, visible = false, type = "dialog",
     bg = "#00000000" }

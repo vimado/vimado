@@ -16,7 +16,7 @@ local ui = require("vimado.ui")
 local M = {}
 local popup, grabber
 
-local NOTCH = 9  -- room above the frame for the speech-bubble notch (::before)
+local NOTCH = palette.px(9)  -- room above the frame for the speech-bubble notch (::before)
 
 local actions = {
   launcher = function() launcher.open() end,
@@ -40,19 +40,19 @@ local function section(text)
     { markup = "<span letter_spacing='1400' foreground='" .. palette.role.fg_3 .. "'>"
         .. ui.esc(text:upper()) .. "</span>",
       font = palette.fonts.mono_xs, widget = wibox.widget.textbox },
-    left = 12, right = 12, top = 6, bottom = 2, widget = wibox.container.margin,
+    left = palette.px(12), right = palette.px(12), top = palette.px(6), bottom = palette.px(2), widget = wibox.container.margin,
   }
 end
 
 -- 1px dashed ink_4 rule with 5px above/below (.menu-sep)
 local function sep()
   local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit(_, width) return width, 11 end
-  function w:draw(_, cr, width)
+  function w:fit(_, width) return width, palette.px(11) end
+  function w:draw(_, cr, width, height)
     cr:set_source(gears.color(palette.role.border_subtle))
     cr:set_line_width(1)
     cr:set_dash({ 3, 3 }, 1, 0)
-    cr:move_to(0, 5.5); cr:line_to(width, 5.5)
+    cr:move_to(0, height / 2); cr:line_to(width, height / 2)
     cr:stroke()
   end
   return w
@@ -62,16 +62,16 @@ local function row(it, prefix, accent)
   local base = it.danger and accent or palette.role.fg_1
   local normal = { bg = palette.role.bg, fg = base }
   local hot = { bg = it.danger and accent or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
-  local pre = wibox.widget{ forced_width = 14, font = palette.fonts.mono, widget = wibox.widget.textbox }
+  local pre = wibox.widget{ forced_width = palette.px(14), font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function paint_prefix(h)
     local c = it.danger and (h and palette.role.accent_fg or accent) or (h and accent or palette.role.fg_3)
     pre.markup = "<span foreground='" .. c .. "'>" .. ui.esc(prefix or "") .. "</span>"
   end
-  local keys = wibox.widget{ spacing = 2, layout = wibox.layout.fixed.horizontal }
+  local keys = wibox.widget{ spacing = palette.px(2), layout = wibox.layout.fixed.horizontal }
   for _, k in ipairs(it.keys or {}) do keys:add(ui.kbd(k)) end
   local left = wibox.widget{ pre, { text = it.label, font = palette.fonts.mono, widget = wibox.widget.textbox },
-    spacing = 10, layout = wibox.layout.fixed.horizontal }
-  local right = wibox.widget{ keys, left = 16, widget = wibox.container.margin }
+    spacing = palette.px(10), layout = wibox.layout.fixed.horizontal }
+  local right = wibox.widget{ keys, left = palette.px(16), widget = wibox.container.margin }
   local bgw = wibox.widget{
     {
       {
@@ -80,7 +80,7 @@ local function row(it, prefix, accent)
         right,
         layout = wibox.layout.align.horizontal,
       },
-      left = 12, right = 12, top = 4, bottom = 4, widget = wibox.container.margin,
+      left = palette.px(12), right = palette.px(12), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
     },
     widget = wibox.container.background,
   }
@@ -104,7 +104,8 @@ local function with_notch(child)
     return { wibox.widget.base.place_widget_at(child, 0, NOTCH, width, height - NOTCH) }
   end
   function w:after_draw_children(_, cr)
-    cr:translate(27, NOTCH - 2)
+    cr:translate(palette.px(27), NOTCH - palette.px(2))
+    cr:scale(palette.metrics.chrome_scale, palette.metrics.chrome_scale)
     cr:rotate(math.pi / 4)
     cr:rectangle(-5, -5, 10, 10)
     cr:set_source(gears.color(palette.role.bg))
@@ -134,14 +135,14 @@ local function build(s)
   end
   local frame = wibox.widget{
     {
-      { list, top = 4, bottom = 4, widget = wibox.container.margin },
-      strategy = "min", width = 220, widget = wibox.container.constraint,
+      { list, top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin },
+      strategy = "min", width = palette.px(220), widget = wibox.container.constraint,
     },
     bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = 2, shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
-  return with_notch(ui.hard_shadow(frame, 2)), parts
+  return with_notch(ui.hard_shadow(frame, palette.px(2))), parts
 end
 
 -- align rows claim whatever width fit() offers, so size the menu from the
@@ -153,7 +154,7 @@ local function natural_width(parts, ctx)
   end
   local widest = 0
   for _, p in ipairs(parts) do widest = math.max(widest, fit(p[1]) + fit(p[2])) end
-  return math.max(220, widest + 24) + 4 + 2
+  return math.max(palette.px(220), widest + palette.px(24)) + palette.px(4) + palette.px(2)
 end
 
 function M.show()

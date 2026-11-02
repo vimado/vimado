@@ -79,7 +79,8 @@ the tags are created, not on rotate).
 
 <br clear="right">
 
-Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr, demo terminals, PNG8 output).
+Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr at 96 dpi, demo terminals, PNG8
+output); `-p WxH@DPI` takes the DPI profile set instead (see [DPI](#dpi)).
 
 ### Density
 
@@ -99,6 +100,27 @@ bars, titlebars, gaps, wallpaper and borders all follow.
 
 The aux bar (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
 fonts scale (`mono*`); the wordmark and wallpaper type do not.
+
+### DPI
+
+The px above are at 96 dpi. vimado reads the session DPI at startup (`Xft.dpi`, else the X
+server's) and scales every px metric by `dpi / 96`, the same factor Pango applies to the pt
+fonts, so bars, titlebars, popups and pictograms grow with the type; the rofi launcher gets
+`-dpi` (its theme sizes are mm). Prefer multiples of 24
+(96/120/144/168/192). There is no vimado knob: set it for the whole session, before awesome
+starts, so kitty, rofi and GTK follow too:
+
+```bash
+echo 'Xft.dpi: 144' >> ~/.Xresources   # merged by xinit/most display managers
+# in ~/.xinitrc, before `exec awesome`:
+xrdb -merge ~/.Xresources
+xrandr --dpi 144
+```
+
+Restart awesome after a live change. Per-profile captures (13" 1920x1200 / 2880x1800,
+15" 1920x1080, 27" 4K at 120–192 dpi) live in [`docs/screens/dpi/`](docs/screens/dpi/);
+retake them with `bin/capture-ui.sh -p WxH@DPI` (repeatable), or try one with
+`bin/test-xephyr.sh -r WxH -D DPI`.
 
 ## Install
 

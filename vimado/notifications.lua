@@ -14,9 +14,10 @@ local ui = require("vimado.ui")
 
 local N = {}
 
-local WIDTH  = 320  -- .awm-toast width
-local BORDER = 2    -- drawn by the frame widget, not the wibox border
-local SHADOW = 4    -- manga float shadow: 4px 4px 0 ink
+-- px scale with density and DPI: setup() applies both before requiring this
+local WIDTH  = palette.px(320)  -- .awm-toast width
+local BORDER = palette.px(2)    -- drawn by the frame widget, not the wibox border
+local SHADOW = palette.px(4)    -- manga float shadow: 4px 4px 0 ink
 local AI_APP = "vimado AI"
 local EXTRA  = 2 * BORDER + SHADOW
 
@@ -34,10 +35,10 @@ local function header(n, app, accent)
   return wibox.widget{
     {
       { nil, title, close, layout = wibox.layout.align.horizontal },
-      left = 10, right = 10, top = 4, bottom = 4, widget = wibox.container.margin,
+      left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
     },
     bg = palette.role.primary, fg = palette.role.primary_fg, widget = wibox.container.background,
-  }, title:get_height_for_width(WIDTH, n.screen) + 8
+  }, title:get_height_for_width(WIDTH, n.screen) + palette.px(8)
 end
 
 -- time · source; 4.3 naughty doesn't link a toast to its client, so no tag [n]
@@ -48,9 +49,9 @@ local function meta(n, app, bg, ai)
     font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
   }
   return wibox.widget{
-    { tb, left = 10, right = 10, top = 4, bottom = 2, widget = wibox.container.margin },
+    { tb, left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(2), widget = wibox.container.margin },
     bg = bg, fg = palette.role.fg_3, widget = wibox.container.background,
-  }, tb:get_height_for_width(WIDTH, n.screen) + 6
+  }, tb:get_height_for_width(WIDTH, n.screen) + palette.px(6)
 end
 
 -- 4.3 naughty has no widget template (request::display is 4.4+), so restyle
@@ -118,10 +119,10 @@ local function restyle(n, args)
 end
 
 function N.setup()
-  naughty.config.padding = 14
-  naughty.config.spacing = 8
+  naughty.config.padding = palette.px(14)
+  naughty.config.spacing = palette.px(8)
   naughty.config.defaults.timeout      = 6
-  naughty.config.defaults.margin       = 10
+  naughty.config.defaults.margin       = palette.px(10)
   naughty.config.defaults.width        = WIDTH
   naughty.config.defaults.border_width = 0
   naughty.config.defaults.position     = "top_right"

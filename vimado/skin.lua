@@ -52,10 +52,12 @@ function S.text(skin, key)
 end
 
 -- merge the skin's overrides for metrics.density into metrics, in place.
--- Call after density.apply (vimado.setup), which resets the gap keys.
+-- Call after density.apply (vimado.setup), which resets the gap keys; the
+-- overrides are 96-dpi px like the density table, scaled by its dpi_scale.
 function S.apply_metrics(metrics, skin)
   local over = (S.metrics[skin] or {})[metrics.density] or {}
-  for k, v in pairs(over) do metrics[k] = v end
+  local f = metrics.dpi_scale or 1
+  for k, v in pairs(over) do metrics[k] = math.max(1, math.floor(v * f + 0.5)) end
   return metrics
 end
 

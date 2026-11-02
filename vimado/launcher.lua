@@ -25,7 +25,7 @@ local function native_menu()
     { "reboot",   config.power.reboot },
     { "shutdown", config.power.shutdown },
   } }
-  return awful.menu({ theme = { width = 220 }, items = items })
+  return awful.menu({ theme = { width = palette.px(220) }, items = items })
 end
 
 function L.open()
@@ -33,7 +33,8 @@ function L.open()
     if ok then
       -- built per open so the theme and the active tag's ink are current
       awful.spawn.with_shell(config.launcher_cmd
-        or rofi.command(config.root, palette.role, ink.current(), config.terminal, palette.skin))
+        or rofi.command(config.root, palette.role, ink.current(), config.terminal, palette.skin,
+          palette.metrics.dpi))
     else
       native_menu():toggle()
     end

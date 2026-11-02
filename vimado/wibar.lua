@@ -43,7 +43,7 @@ end
 local function layoutbox(s, undo)
   local glyph = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
   local label = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono_xs }
-  local box = wibox.widget{ glyph, label, spacing = 6, layout = wibox.layout.fixed.horizontal }
+  local box = wibox.widget{ glyph, label, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
   local function upd()
     local l = awful.layout.get(s)
     glyph.markup = "<span size='larger'>" .. span(palette.paper, layouts.glyph(l)) .. "</span>"
@@ -68,7 +68,7 @@ W.show_all = nil -- set from config.aux_bar on the first setup()
 local toggles = {}
 
 local function sep(w, col)
-  return wibox.widget{ w, right = 1, color = col or palette.ink_3, widget = wibox.container.margin }
+  return wibox.widget{ w, right = palette.dpx(1), color = col or palette.ink_3, widget = wibox.container.margin }
 end
 
 local function aux_toggle(undo)
@@ -111,8 +111,8 @@ local function build_taglist(s, undo)
           strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
         },
         { -- occupancy square on idle tags (.tag-occ)
-          { { wibox.widget.textbox(), id = "occ", forced_width = 3, forced_height = 3, widget = wibox.container.background },
-            top = 4, right = 2, widget = wibox.container.margin },
+          { { wibox.widget.textbox(), id = "occ", forced_width = palette.dpx(3), forced_height = palette.dpx(3), widget = wibox.container.background },
+            top = palette.dpx(4), right = palette.dpx(2), widget = wibox.container.margin },
           halign = "right", valign = "top", widget = wibox.container.place,
         },
         layout = wibox.layout.stack,
@@ -200,7 +200,7 @@ local function build_tasklist(s)
                 { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
                 { id = "name", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
                 { id = "path", font = palette.fonts.mono_xs, ellipsize = "end", widget = wibox.widget.textbox },
-                spacing = 6, layout = wibox.layout.fixed.horizontal,
+                spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal,
               },
               left = pad(12), right = pad(12), widget = wibox.container.margin,
             },
@@ -209,7 +209,7 @@ local function build_tasklist(s)
           id = "fill", widget = wibox.container.background,
         },
         -- 1px dashed ink_3 divider after every task (.wibar-task border-right)
-        right = 1, color = ui.dash(palette.ink_3, true), widget = wibox.container.margin,
+        right = palette.dpx(1), color = ui.dash(palette.ink_3, true), widget = wibox.container.margin,
       },
       id = "cap", strategy = "max", widget = wibox.container.constraint,
       create_callback = function(self, c)

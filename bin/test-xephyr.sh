@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # bin/test-xephyr.sh — launch this rice in a nested Xephyr X server for testing.
 #
-# Usage: bin/test-xephyr.sh [-d :N] [-s]
+# Usage: bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-s]
 #   -d  nested display to use (default :5); must be free
+#   -r  screen size (default 1280x800)
+#   -D  screen DPI (default 96; prefer multiples of 24: 120, 144, 168, 192)
 #   -s  start the session units (bin/vimado-session.sh): points the shared
 #       systemd user manager at this display until awesome quits
 # Requires: xorg-server-xephyr (Xephyr) + awesome.
@@ -10,12 +12,16 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DISP=":5"
 SESSION=0
+RES=1280x800
+DPI=96
 
-while getopts "d:sh" opt; do
+while getopts "d:r:D:sh" opt; do
   case "$opt" in
     d) DISP="$OPTARG" ;;
+    r) RES="$OPTARG" ;;
+    D) DPI="$OPTARG" ;;
     s) SESSION=1 ;;
-    *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
@@ -33,9 +39,12 @@ XPID="" APID=""
 trap 'kill $APID $XPID 2>/dev/null || true' EXIT
 trap 'exit 130' INT TERM
 
-echo "starting Xephyr on $DISP (1280x800)..."
-# -dpi 96: Xephyr reports 75 otherwise, and awesome scales every font by it
-Xephyr "$DISP" -ac -dpi 96 -screen 1280x800 >/dev/null 2>&1 &
+[[ "$RES" =~ ^[0-9]+x[0-9]+$ ]] || { echo "bad -r '$RES'; want WxH" >&2; exit 2; }
+[[ "$DPI" =~ ^[0-9]+$ ]] || { echo "bad -D '$DPI'; want an integer" >&2; exit 2; }
+
+echo "starting Xephyr on $DISP ($RES @ $DPI dpi)..."
+# -dpi: Xephyr reports 75 otherwise, and awesome scales every font by it
+Xephyr "$DISP" -ac -dpi "$DPI" -screen "$RES" >/dev/null 2>&1 &
 XPID=$!
 sleep 1
 # cd first: package.path tries ./?.lua before ~/.config/awesome, so this makes

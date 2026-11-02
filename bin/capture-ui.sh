@@ -3,13 +3,16 @@
 #
 # Runs the rice from a temp copy of the working tree (so uncommitted changes
 # are captured), with demo-only tweaks: a fake `mpc` that reports a track from
-# the design's playlist, clean terminals (nvim --clean, htop, plain sh) so no
+# the design's playlist, clean terminals (nvim --clean -n, htop, plain sh) so no
 # personal shell config or paths leak, and a scratch user config.
 # Writes PNG8-quantized images to docs/screenshot.png and docs/screens/.
 #
-# Usage: bin/capture-ui.sh [-d :N] [-o outdir]
+# Usage: bin/capture-ui.sh [-d :N] [-o outdir] [-p WxH@DPI]...
 #   -d  nested display to use (default :6); must be free
 #   -o  output dir (default: <repo>/docs)
+#   -p  display profile, repeatable (e.g. -p 1920x1200@144): instead of the
+#       README set, take a legibility subset per profile into
+#       <outdir>/screens/dpi/<WxH>-<DPI>-<shot>.png. Default: 1440x900 at 96.
 # Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
 # ImageMagick 7 (magick), kitty, nvim, htop, rofi.
 set -euo pipefail
@@ -17,12 +20,15 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 NDISP=":6"
 OUT="$SRC/docs"
+DPI=96
+PROFILES=()
 
-while getopts "d:o:h" opt; do
+while getopts "d:o:p:h" opt; do
   case "$opt" in
     d) NDISP="$OPTARG" ;;
     o) OUT="$OPTARG" ;;
-    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    p) PROFILES+=("$OPTARG") ;;
+    *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
@@ -31,6 +37,9 @@ die() { printf 'capture-ui: %s\n' "$*" >&2; exit 1; }
 [[ -n "${DISPLAY:-}" ]] || die "DISPLAY is unset; Xephyr needs a host X session"
 for cmd in Xephyr awesome xdotool magick kitty nvim htop rofi git; do
   command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
+done
+for p in "${PROFILES[@]}"; do
+  [[ "$p" =~ ^[0-9]+x[0-9]+@[0-9]+$ ]] || die "bad profile '$p'; want WxH@DPI, e.g. 1920x1200@144"
 done
 [[ -e "/tmp/.X11-unix/X${NDISP#:}" ]] && die "display $NDISP is in use; pick another with -d"
 
@@ -96,15 +105,22 @@ gears.timer.start_new(5, function()
 end)
 EOF
 
+# rc.lua plus the power dialog, after the key hint shot: the desk menu's
+# power row moves with the DPI
+cat > "$TMP/cfg/power-rc.lua" <<'EOF'
+dofile("rc.lua")
+require("gears").timer.start_new(12, function() require("vimado.power").open(); return false end)
+EOF
+
 # ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it
 set_theme() { printf 'return { theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
 
 # ── session control ─────────────────────────────────────────────────────────
 start() { # start WxH [rc file in the scratch copy]
   stop
-  # -dpi 96: Xephyr reports 75 otherwise and awesome scales every font by it;
-  # 96 is what Xorg gives a real desktop (and the pt sizes in palette.lua)
-  DISPLAY="$HOST_DISPLAY" Xephyr "$NDISP" -ac -dpi 96 -screen "$1" >"$TMP/xephyr.log" 2>&1 &
+  # -dpi: Xephyr reports 75 otherwise and awesome scales every font by it;
+  # 96 (the default) is what Xorg gives a real desktop
+  DISPLAY="$HOST_DISPLAY" Xephyr "$NDISP" -ac -dpi "$DPI" -screen "$1" >"$TMP/xephyr.log" 2>&1 &
   XPID=$!
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
@@ -124,7 +140,7 @@ apps() { # demo clients on the current tag; the newest becomes master, so nvim g
   sleep 1.2
   (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e htop >/dev/null 2>&1 &)
   sleep 1.2
-  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e nvim --clean vimado/palette.lua >/dev/null 2>&1 &)
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e nvim --clean -n vimado/palette.lua >/dev/null 2>&1 &)
   sleep 2
 }
 
@@ -134,6 +150,58 @@ settle() { # park the pointer and outlast the startup notification (timeout 4s)
 }
 
 shot() { DISPLAY="$NDISP" import -window root "$TMP/raw/$1.png"; }
+
+png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
+
+check_log() {
+  if grep -qE "stack traceback| E: awesome" "$TMP/awesome.log"; then
+    sed -n '1,40p' "$TMP/awesome.log" >&2
+    die "awesome logged errors during capture; nothing written"
+  fi
+}
+
+# ── profile mode: legibility subset per WxH@DPI ─────────────────────────────
+if ((${#PROFILES[@]})); then
+  SHOTS=(hero launcher palette layout-switcher desk-menu keyhint power notify)
+  for p in "${PROFILES[@]}"; do
+    res="${p%@*}" DPI="${p#*@}"
+    w="${res%x*}" h="${res#*x}"
+    set_theme manga-kami
+    start "$res"
+    apps
+    settle $((w - 10)) $((h - 10))
+    shot "$p-hero"
+    key super+r; sleep 2.5; shot "$p-launcher"
+    key Escape;  sleep 1
+    key super+p; sleep 1.5; shot "$p-palette"
+    key Escape;  sleep 1
+    DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
+    key space; sleep 1; shot "$p-layout-switcher"
+    key shift+space; sleep 0.5
+    DISPLAY="$NDISP" xdotool keyup super; sleep 1
+    key super+7; sleep 1.5
+    DISPLAY="$NDISP" xdotool mousemove $((w / 4)) $((h / 5)) click 3; sleep 1; shot "$p-desk-menu"
+    key Escape; sleep 1
+    # key hint on an empty tag, then the power dialog opens over it (power-rc.lua)
+    printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' >"$USERCONF"
+    start "$res" power-rc.lua
+    key super+7; settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
+    sleep 7; shot "$p-power"   # power-rc.lua opens it 12s in
+    set_theme manga-kami
+    start "$res" notify-rc.lua
+    apps
+    settle $((w - 10)) $((h - 10)); shot "$p-notify"
+  done
+  stop
+  check_log
+  mkdir -p "$OUT/screens/dpi"
+  for p in "${PROFILES[@]}"; do
+    for name in "${SHOTS[@]}"; do png8 "$TMP/raw/$p-$name.png" "$OUT/screens/dpi/${p/@/-}-$name.png"; done
+  done
+  printf 'capture-ui: wrote %d profile(s) x {%s} to %s/screens/dpi/\n' \
+    "${#PROFILES[@]}" "$(IFS=,; printf '%s' "${SHOTS[*]}")" "$OUT"
+  exit 0
+fi
 
 # ── captures ────────────────────────────────────────────────────────────────
 set_theme manga-kami
@@ -203,14 +271,10 @@ start 1440x900
 settle 1430 890; shot density-tv
 stop
 
-if grep -qE "stack traceback| E: awesome" "$TMP/awesome.log"; then
-  sed -n '1,40p' "$TMP/awesome.log" >&2
-  die "awesome logged errors during capture; nothing written"
-fi
+check_log
 
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
 mkdir -p "$OUT/screens"
-png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
