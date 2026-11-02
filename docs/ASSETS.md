@@ -87,9 +87,9 @@ failing it.
 
 - **Session plumbing.** At startup (and on every reload) vimado runs `bin/vimado-session.sh start`:
   it imports `DISPLAY`, `XAUTHORITY` and `DBUS_SESSION_BUS_ADDRESS` into the user manager
-  (`dbus-update-activation-environment --systemd`, or `systemctl --user import-environment`),
-  writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID`
-  (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
+  (`systemctl --user import-environment`, which works on any bus, plus
+  `dbus-update-activation-environment --systemd` for D-Bus activation when it is installed),
+  writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID` (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
   starts `vimado-session.target`. Quitting awesome stops it, which stops the daemons. Without a
   systemd user manager the script does nothing. `VIMADO_SESSION=0` turns it off (nested test
   sessions set this, so they leave the real session's manager alone; `bin/test-xephyr.sh -s` opts in).
