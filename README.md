@@ -149,9 +149,11 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md): licences, packages) |
 | rofi | launcher | optional (native fallback) |
 | kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
-| pamixer / amixer | volume | optional |
+| pamixer / amixer | volume widget and keys | optional |
 | nvidia-smi | gpu widget | optional |
-| mpc / playerctl | now-playing | optional |
+| mpc / playerctl | now-playing, media keys | optional |
+| brightnessctl | brightness keys | optional |
+| maim + xclip | Print key (default `screenshot_cmd`) | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | socat | MCP bridge (`bin/vimado-mcp`) | optional (`mcp = true`) |
@@ -228,6 +230,10 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+shift+r` | restart awesome |
 | `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
+| volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell follows |
+| play / next / prev keys | player (mpc, playerctl fallback) |
+| brightness up / down keys | backlight ±5 % (brightnessctl) |
+| `print` | `screenshot_cmd` (default: region to the clipboard, maim + xclip) |
 | right-click desktop | desk menu (Esc / left-click to close) |
 
 <!-- sync:commands:start -->

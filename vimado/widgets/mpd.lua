@@ -1,10 +1,11 @@
 -- vimado/widgets/mpd.lua — now-playing poller (mpc, playerctl fallback).
 -- watch(cb) calls cb{ track, playing, pct } every 5s (unwatch(cb) stops it);
--- toggle() play/pauses.
+-- toggle(), next(), prev() drive the player (vimado.media) and re-poll.
 -- playerctl gives no cheap progress, so pct stays 0 on that path.
 local awful = require("awful")
 local gears = require("gears")
 local parse = require("vimado.widgets.parse")
+local media = require("vimado.media")
 
 local M = {}
 local watchers = {}
@@ -41,9 +42,9 @@ function M.unwatch(cb)
   if #watchers == 0 and timer and timer.started then timer:stop() end
 end
 
-function M.toggle()
-  awful.spawn.easy_async_with_shell(
-    "mpc -q toggle 2>/dev/null || playerctl play-pause 2>/dev/null", refresh)
+local function control(action)
+  return function() awful.spawn.easy_async_with_shell(media.player(action), refresh) end
 end
+M.toggle, M.next, M.prev = control("toggle"), control("next"), control("prev")
 
 return M

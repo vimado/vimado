@@ -92,6 +92,21 @@ describe("menus.keys", function()
   end)
 end)
 
+describe("menus.keys system keys", function()
+  it("prints short keycaps and the media glyph for unmodified XF86 / Print keys", function()
+    local rows = menus.keys({
+      { mod = {}, key = "XF86AudioRaiseVolume", description = "volume up", group = "media" },
+      { mod = {}, key = "XF86MonBrightnessDown", description = "brightness down", group = "media" },
+      { mod = {}, key = "Print", description = "screenshot", group = "media" },
+    }, "Mod4")
+    assert.are.same({ "vol+" }, rows[1].keys)
+    assert.are.same({ "bri-" }, rows[2].keys)
+    assert.are.same({ "print" }, rows[3].keys)
+    assert.are.equal("✦", rows[1].glyph)
+    assert.are.equal(1, rows[1].hotkey)
+  end)
+end)
+
 describe("menus.palette", function()
   local sections = menus.palette(config, {}, "Mod4")
 

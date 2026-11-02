@@ -47,8 +47,12 @@ end
 
 -- X modifier / keysym names -> the keycap text the menus print
 local MODS = { Control = "ctl", Shift = "shift", Mod1 = "alt" }
-local KEYS = { Return = "enter", space = "spc", Escape = "esc", Tab = "tab" }
-local GROUP_GLYPH = { launcher = "▣", layout = "田", tag = "#", client = "▢", awesome = "↻" }
+local KEYS = { Return = "enter", space = "spc", Escape = "esc", Tab = "tab", Print = "print",
+  XF86AudioRaiseVolume = "vol+", XF86AudioLowerVolume = "vol-", XF86AudioMute = "mute",
+  XF86AudioPlay = "play", XF86AudioNext = "next", XF86AudioPrev = "prev",
+  XF86MonBrightnessUp = "bri+", XF86MonBrightnessDown = "bri-" }
+local GROUP_GLYPH = { launcher = "▣", layout = "田", tag = "#", client = "▢", awesome = "↻",
+  media = "✦" }
 
 local function keycap(key)
   local code = tonumber(key:match("^#(%d+)$") or "")

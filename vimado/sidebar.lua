@@ -154,7 +154,7 @@ local function build_sys(horiz, trash)
   local box = wibox.widget{
     layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
   local w, timer
-  for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume } do
+  for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume.cell } do
     w, timer = make(horiz)
     box:add(w)
     trash[#trash + 1] = function() kill(timer) end
