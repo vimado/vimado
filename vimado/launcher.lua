@@ -20,10 +20,13 @@ end
 local function native_menu()
   local items = {}
   for _, a in ipairs(menus.apps(config)) do items[#items + 1] = { a.name, a.cmd } end
+  -- power commands are shell lines (docs/CUSTOMIZING.md); a string item would awful.spawn them
+  local function sh(cmd) return function() awful.spawn.with_shell(cmd) end end
+  local lock = require("vimado.lock").command(config.power.lock, os.getenv("XDG_SESSION_ID"), config.theme)
   items[#items + 1] = { "power", {
-    { "lock",     config.power.lock },
-    { "reboot",   config.power.reboot },
-    { "shutdown", config.power.shutdown },
+    { "lock",     sh(lock) },
+    { "reboot",   sh(config.power.reboot) },
+    { "shutdown", sh(config.power.shutdown) },
   } }
   return awful.menu({ theme = { width = palette.px(220) }, items = items })
 end

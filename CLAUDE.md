@@ -17,7 +17,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
-- `vimado/lock.lua` — i3lock colour (`rrggbb`) from tokens for `vimado-xss-lock.service`. Pure.
+- `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; lock button command (#88). Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, urgent, marked). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,

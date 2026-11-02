@@ -98,6 +98,11 @@ failing it.
   `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
 - **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
   the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
+- **No logind session** (awesome without `XDG_SESSION_ID`, e.g. an xpra desktop under a lingering
+  user unit, #88): logind refuses `lock-session`, and xss-lock 0.4 aborts whenever it locks, so
+  `vimado-xss-lock.service` is skipped (`ExecCondition`) and the lock button runs
+  `i3lock --color=<surface-0>` itself. There is no lock on suspend or idle, and the polkit agent
+  fails too (it needs a session; creating one takes root, e.g. a system unit with `PAMName=`).
 - **Notifications.** No unit owns `org.freedesktop.Notifications`: awesome's naughty does.
   udiskie and nm-applet only send to it. Don't add dunst or another daemon (#78).
   If one owns the name anyway, vimado logs a warning and shows a critical toast naming it: D-Bus
