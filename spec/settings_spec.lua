@@ -35,6 +35,13 @@ describe("settings.validate", function()
     return settings.validate(over, settings.merge(defaults, over))
   end
 
+  it("defaults warn_notify_owner on and takes false", function()
+    assert.is_true(defaults.warn_notify_owner)
+    assert.is_nil(check{ warn_notify_owner = false })
+    assert.is_false(settings.merge(defaults, { warn_notify_owner = false }).warn_notify_owner)
+    assert.matches("'warn_notify_owner' must be a boolean", check{ warn_notify_owner = "no" })
+  end)
+
   it("accepts overriding one power command", function()
     assert.is_nil(check{ power = { lock = "slock" } })
   end)

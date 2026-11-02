@@ -11,6 +11,7 @@ return {
   -- editor   = "hx",
   -- modkey   = "Mod1",
   -- show_toast = false,
+  -- warn_notify_owner = false,
   -- power    = { lock = "slock" },
   -- app_tags = { gimp = 3, weechat = false },
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"

@@ -40,9 +40,9 @@ function M.classify(r)
 end
 
 -- the warning for state s, or nil when there is nothing to tell the user
--- (an unknown owner is logged by the caller, not shown)
-function M.describe(s)
-  if s.status ~= "other" then return nil end
+-- (an unknown owner is logged by the caller, not shown) or warn is false
+function M.describe(s, warn)
+  if warn == false or s.status ~= "other" then return nil end
   local who = s.comm and ("%s (pid %d)"):format(s.comm, s.pid) or ("pid %d"):format(s.pid)
   return ("%s owns %s, so app notifications go there instead of vimado. "
     .. "Stop it, or keep it from starting before awesome (docs/ASSETS.md), then restart awesome.")

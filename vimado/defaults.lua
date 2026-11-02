@@ -22,6 +22,9 @@ return {
   show_registration = false,
   show_margin_notes = false,
   show_toast        = true,
+  -- warn (log + toast) when another daemon owns the notification D-Bus name;
+  -- false for a deliberate dunst/mako setup. The check still runs (#78)
+  warn_notify_owner = true,
   tag_inks          = true,   -- per-tag accent inks; false => global_ink everywhere
   global_ink        = "red",
   wallpaper_sfx     = "ZAWA ZAWA",

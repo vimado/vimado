@@ -13,6 +13,7 @@ local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
 local owner = require("vimado.notify_owner")
+local config = require("vimado.config")
 
 local N = {}
 
@@ -181,19 +182,21 @@ function N.check_owner(done)
     local pid = owner.parse_pid(stdout)
     owner_state = owner.classify{ stdout = stdout, stderr = stderr, code = code,
       self_pid = owner.self_pid(), comm = pid and owner.read_comm(("/proc/%d/comm"):format(pid)) }
-    local msg = owner.describe(owner_state)
+    -- the opt-out silences the warning only; owner_state is kept either way
+    local warn = config.warn_notify_owner
+    local msg = owner.describe(owner_state, warn)
     if msg then
       gears.debug.print_warning("vimado.notifications: " .. msg)
       naughty.notify{ preset = naughty.config.presets.critical,
         title = "vimado · notifications", text = msg }
-    elseif owner_state.status == "unknown" then
+    elseif owner_state.status == "unknown" and warn ~= false then
       unknown(owner_state.error)
     end
     if done then done(N.owner_state()) end
   end)
   if type(err) == "string" then
     owner_state = { status = "unknown", error = err }
-    unknown(err)
+    if config.warn_notify_owner ~= false then unknown(err) end
     if done then done(N.owner_state()) end
   end
 end
