@@ -8,9 +8,12 @@ local beautiful = require("beautiful")
 local wibox = require("wibox")
 local gears = require("gears")
 local abutton = require("awful.button")
+local spawn = require("awful.spawn")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
+local owner = require("vimado.notify_owner")
+local config = require("vimado.config")
 
 local N = {}
 
@@ -155,6 +158,46 @@ function N.setup()
       if not ok then io.stderr:write("vimado.notifications: ", tostring(err), "\n") end
     end
     return n
+  end
+
+  N.check_owner()
+end
+
+-- last owner check (vimado.notify_owner.classify), nil until the first answer
+local owner_state
+
+-- a copy, so a reader (a future MCP tool) can't change what vimado knows
+function N.owner_state() return owner_state and gears.table.clone(owner_state) end
+
+-- Ask the bus who owns the name; warn and toast once if it isn't this awesome.
+-- The toast is drawn by naughty directly, not sent over D-Bus, so it shows.
+-- done(state) is optional.
+function N.check_owner(done)
+  local function unknown(err)
+    gears.debug.print_warning("vimado.notifications: could not check the "
+      .. owner.NAME .. " owner: " .. err)
+  end
+  -- a string means busctl didn't start (not installed); the callback never runs
+  local err = spawn.easy_async(owner.CMD, function(stdout, stderr, _, code)
+    local pid = owner.parse_pid(stdout)
+    owner_state = owner.classify{ stdout = stdout, stderr = stderr, code = code,
+      self_pid = owner.self_pid(), comm = pid and owner.read_comm(("/proc/%d/comm"):format(pid)) }
+    -- the opt-out silences the warning only; owner_state is kept either way
+    local warn = config.warn_notify_owner
+    local msg = owner.describe(owner_state, warn)
+    if msg then
+      gears.debug.print_warning("vimado.notifications: " .. msg)
+      naughty.notify{ preset = naughty.config.presets.critical,
+        title = "vimado · notifications", text = msg }
+    elseif owner_state.status == "unknown" and warn ~= false then
+      unknown(owner_state.error)
+    end
+    if done then done(N.owner_state()) end
+  end)
+  if type(err) == "string" then
+    owner_state = { status = "unknown", error = err }
+    if config.warn_notify_owner ~= false then unknown(err) end
+    if done then done(N.owner_state()) end
   end
 end
 

@@ -61,6 +61,9 @@ Restart awesome (mod+ctrl+r) after changes.
 - `show_registration`, `show_margin_notes`, `show_toast`, `titlebars_on_tiled` (default `true`;
   `false` keeps titlebar + foot on floating clients only). Clients that request no titlebar
   (Motif hints, e.g. frameless Electron apps) never get titlebar or foot.
+- `warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
+  name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
+  "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.
 
 ## vimado AI
 - `ai` — `false` (default), `true`, or vimado AI's options table (`{ ollama = { model = "…" } }`).
