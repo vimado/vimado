@@ -211,6 +211,42 @@ describe("mcp read tools", function()
     assert.are.same({ status = "vimado" }, res.daemon)
   end)
 
+  it("session_state: reads each section, and a failed one as its error", function()
+    local saved_l, saved_a = package.loaded.lgi, package.loaded.awful
+    local files = { "vimado-session.target", "vimado-picom.service" }
+    package.loaded.lgi = { Gio = { FileQueryInfoFlags = {}, File = { new_for_path = function()
+      return { enumerate_children = function()
+        local i = 0
+        return { next_file = function()
+          i = i + 1
+          return files[i] and { get_name = function() return files[i] end }
+        end, close = function() end }
+      end }
+    end } } }
+    local argvs = {}
+    package.loaded.awful = { spawn = { easy_async = function(argv, cb)
+      argvs[#argvs + 1] = argv
+      if argv[1] == "xrdb" then return "xrdb: not found" end
+      if argv[1] == "systemctl" then
+        cb("Id=vimado-picom.service\nLoadState=loaded\nActiveState=active\nSubState=running\nResult=success\n", "", "exit", 0)
+      else
+        cb("Screen 0: minimum 8 x 8, current 1280 x 800, maximum 32767 x 32767\ndefault connected primary 1280x800+0+0 0mm x 0mm\n", "", "exit", 0)
+      end
+      return 1
+    end } }
+    local co = coroutine.wrap(function() return run("session_state") end)
+    local start = co()
+    local res
+    start(function(r) res = co(r) end)
+    package.loaded.lgi, package.loaded.awful = saved_l, saved_a
+    assert.are.same({ "vimado-picom.service", "vimado-session.target" }, { argvs[1][#argvs[1] - 1], argvs[1][#argvs[1]] })
+    assert.are.same({ "vimado-picom.service", "running" },
+      { res.result.systemd.units[1].unit, res.result.systemd.units[1].sub })
+    assert.are.same({ error = "xrdb: not found" }, res.result.xrdb)
+    assert.are.same({ 1280, "default", true }, { res.result.xrandr.width, res.result.xrandr.outputs[1].name,
+      res.result.xrandr.outputs[1].primary })
+  end)
+
   it("vimado_widget_tree refuses a bar that isn't there", function()
     local res = run("vimado_widget_tree", { bar = "wibar", screen = 1 })  -- the stub has no wibar
     assert.are.same({ false, "screen 1 has no wibar" }, { res.ok, res.error })

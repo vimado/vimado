@@ -1,0 +1,60 @@
+local session = require("vimado.mcp.session")
+
+describe("mcp session_state parsers", function()
+  it("picks vimado's unit files, sorted", function()
+    assert.are.same({ "vimado-picom.service", "vimado-session.target" },
+      session.unit_names{ "vimado-session.target", "README", "vimado-picom.service", "other.service", "vimado-x.conf" })
+  end)
+
+  it("asks systemctl for those units, as argv", function()
+    local argv = session.units_argv{ "vimado-session.target" }
+    assert.are.same({ "systemctl", "--user", "show" }, { argv[1], argv[2], argv[3] })
+    assert.are.equal("vimado-session.target", argv[#argv])
+  end)
+
+  it("parses systemctl show blocks, a target without Result and a unit not installed", function()
+    local out = table.concat({
+      "Id=vimado-session.target", "LoadState=loaded", "ActiveState=active", "SubState=active", "",
+      "Id=vimado-picom.service", "LoadState=not-found", "ActiveState=inactive", "SubState=dead",
+      "Result=success", "" }, "\n")
+    assert.are.same({
+      { unit = "vimado-session.target", load = "loaded", active = "active", sub = "active" },
+      { unit = "vimado-picom.service", load = "not-found", active = "inactive", sub = "dead", result = "success" },
+    }, session.parse_units(out))
+    assert.are.same({}, session.parse_units(""))
+  end)
+
+  it("reads Xft.dpi, nil when unset", function()
+    assert.are.equal(144, session.parse_dpi("Xft.antialias:\t1\nXft.dpi:\t144\n"))
+    assert.are.equal(96, session.parse_dpi("Xft.dpi:\t96"))
+    assert.is_nil(session.parse_dpi("Xcursor.size:\t24\n"))
+    assert.is_nil(session.parse_dpi(""))
+  end)
+
+  it("parses xrandr outputs: primary, geometry, mm, current and preferred mode", function()
+    local out = session.parse_xrandr(table.concat({
+      "Screen 0: minimum 320 x 200, current 3840 x 1080, maximum 16384 x 16384",
+      "eDP-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 344mm x 194mm",
+      "   1920x1080     60.02*+  59.97",
+      "   1280x720      60.00",
+      "HDMI-1 connected 1920x1080+1920+0 527mm x 296mm",
+      "   2560x1440     59.95 +",
+      "   1920x1080     60.00*",
+      "DP-1 disconnected (normal left inverted right x axis y axis)",
+    }, "\n"))
+    assert.are.same({ 3840, 1080, 3 }, { out.width, out.height, #out.outputs })
+    assert.are.same({ name = "eDP-1", connected = true, primary = true,
+      geometry = { width = 1920, height = 1080, x = 0, y = 0 }, mm = { width = 344, height = 194 },
+      mode = "1920x1080", rate = 60.02, preferred = "1920x1080" }, out.outputs[1])
+    assert.are.same({ false, "1920x1080", "2560x1440", 1920 },
+      { out.outputs[2].primary, out.outputs[2].mode, out.outputs[2].preferred, out.outputs[2].geometry.x })
+    assert.are.same({ name = "DP-1", connected = false, primary = false }, out.outputs[3])
+  end)
+
+  it("reports a spawn error, stderr, or the exit code", function()
+    assert.is_nil(session.error_of{ code = 0, stderr = "noise" })
+    assert.are.equal("No such file", session.error_of{ spawn_error = "No such file" })
+    assert.are.equal("Failed to connect to bus", session.error_of{ code = 1, stderr = "Failed to connect to bus\n" })
+    assert.are.equal("exit 2", session.error_of{ code = 2, stderr = "" })
+  end)
+end)

@@ -51,7 +51,7 @@ png_sig() { r "$1" | jq -r '.result.content[0].data' | base64 -d | head -c 8 | o
 xterm_count() { text "$1" | jq '[.windows[] | select(.class == "XTerm")] | length'; }
 
 eq "tools/list: read, private, screen, danger, one act tool by name; no dev unless nested" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["kill_window","list_keys","list_notifications","list_rules","list_screens","list_tags","list_windows","screenshot","spawn","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_widget_tree","vimado_widgets_state"]'
+  '["kill_window","list_keys","list_notifications","list_rules","list_screens","list_tags","list_windows","screenshot","session_state","spawn","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_widget_tree","vimado_widgets_state"]'
 eq "screenshot screen: image content" "$(r 3 | jq -c '[.result.content[0].type, .result.content[0].mimeType]')" '["image","image/png"]'
 eq "screenshot screen: a PNG" "$(png_sig 3)" 89504e470d0a1a0a
 check "screenshot screen: says its size" grep -qE '"text":"screen [0-9]+x[0-9]+"' <(r 3)
