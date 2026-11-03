@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-11-02T22:33:14Z",
+    "at": "2026-11-02T22:56:16Z",
     "via": "Claude Code",
-    "note": "OSD: volume / brightness level card (Progress in the Notification frame), for #83 (PR #100)"
+    "note": "LayoutSwitcher: fairh, spiral and dwindle pictograms (all 10 layouts), for #61 (PR #108)"
   }
 }
