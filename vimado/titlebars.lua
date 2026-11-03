@@ -1,4 +1,5 @@
--- vimado/titlebars.lua — ASCII manga titlebars (colors_and_type.css
+-- vimado/titlebars.lua — titlebars per skin; nahui's are further down. ASCII
+-- manga titlebars (colors_and_type.css
 -- .mt-window .window-title / .window-foot, styles.css .master-tag): ink bar,
 -- app glyph in the live ink, tracked-caps app name, the window title as a dim
 -- path, – □ × controls, an "M" badge on the tiled master; and a paper foot
@@ -97,7 +98,93 @@ local function foot(c, drag)
   end, paint
 end
 
+-- ── nahui titlebar (components/Client, fllowm shell) ───────────────────────
+-- 22px surface-0 strip over a 1px border-subtle rule: 5px focus dot, the app
+-- name, its path at .7 opacity, the Mod+N tag key on the right. No buttons,
+-- no master badge, no footer; borders come from theme.lua's role tokens.
+
+-- .wm-titlebar text is weight-ui 500; only JetBrains Mono Regular is vendored,
+-- so this needs a system Medium face (as the nahui bar's app name does)
+local function medium(color, text)
+  return "<span font_weight='500'>" .. span(color, text) .. "</span>"
+end
+
+-- .wm-title-dot: 5px round, accent on the focused client, fg-4 otherwise
+local function nahui_dot()
+  local d = palette.px(5)
+  local dot = wibox.widget.base.make_widget()
+  dot.color = palette.role.fg_4
+  function dot:fit() return d, d end
+  function dot:draw(_, cr, w, h)
+    cr:set_source(gears.color(self.color))
+    cr:arc(w / 2, h / 2, d / 2, 0, 2 * math.pi); cr:fill()
+  end
+  return wibox.widget{ dot, valign = "center", widget = wibox.container.place }, dot
+end
+
+local function nahui_setup()
+  local role = palette.role
+  client.connect_signal("request::titlebars", function(c)
+    local drag = gears.table.join(
+      awful.button({}, 1, function()
+        c:emit_signal("request::activate", "titlebar", { raise = true })
+        awful.mouse.client.move(c)
+      end),
+      awful.button({}, 3, function()
+        c:emit_signal("request::activate", "titlebar", { raise = true })
+        awful.mouse.client.resize(c)
+      end))
+
+    local dot_slot, dot = nahui_dot()
+    local name = wibox.widget{ font = palette.fonts.shell_sm, widget = wibox.widget.textbox }
+    local path = wibox.widget{ font = palette.fonts.shell_sm, ellipsize = "end", wrap = "char",
+      forced_height = palette.px(14), widget = wibox.widget.textbox }
+    local key = wibox.widget{ font = palette.fonts.shell_xs, widget = wibox.widget.textbox }
+
+    -- focus recolours dot, name and path; the bg is the same surface either way
+    local function paint()
+      local f = c == client.focus
+      local fg = f and role.titlebar_fg_focus or role.titlebar_fg
+      local bg = f and role.titlebar_bg_focus or role.titlebar_bg
+      dot.color = f and role.accent or role.fg_4
+      dot:emit_signal("widget::redraw_needed")
+      name.markup = medium(fg, c.class or "App")
+      path.markup = medium(palette.blend(fg, bg, 0.7), c.name or "")
+    end
+    -- .wm-title-key: the client's tag key (Mod+N), none when it has no tag
+    local function set_key()
+      local t = c.first_tag
+      key.visible = t ~= nil
+      key.markup = t and medium(role.fg_3, "Mod+" .. t.index) or ""
+    end
+    paint(); set_key()
+    for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
+      c:connect_signal(sig, paint)
+    end
+    c:connect_signal("tagged", set_key)
+    c:connect_signal("untagged", set_key)
+
+    awful.titlebar(c, { size = palette.px(22), bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
+      fg_focus = role.titlebar_fg_focus, fg_normal = role.titlebar_fg }):setup{
+      {
+        {
+          { dot_slot, name, spacing = palette.dpx(10), layout = wibox.layout.fixed.horizontal },
+          -- one line, ellipsized: align lays it out full height, place keeps it
+          { { path, valign = "center", halign = "left", widget = wibox.container.place },
+            left = palette.dpx(10), right = palette.dpx(10), widget = wibox.container.margin },
+          key,
+          layout = wibox.layout.align.horizontal,
+        },
+        left = palette.dpx(10), right = palette.dpx(6), widget = wibox.container.margin,
+      },
+      bottom = palette.dpx(1), color = role.border_subtle, buttons = drag,
+      widget = wibox.container.margin,
+    }
+  end)
+end
+
 function TB.setup()
+  if palette.skin == "nahui" then return nahui_setup() end
   client.connect_signal("request::titlebars", function(c)
     local drag = gears.table.join(
       awful.button({}, 1, function()

@@ -6,10 +6,11 @@ local S = {}
 S.NAMES = { "manga", "nahui" }
 
 -- behaviour that differs per skin. tag_inks: per-tag ANSI accent (manga);
--- nahui has one accent, the theme's `accent` role.
+-- nahui has one accent, the theme's `accent` role. titlebar_foot: a bottom
+-- titlebar strip under each client (manga); nahui draws none.
 S.traits = {
-  manga = { tag_inks = true },
-  nahui = { tag_inks = false },
+  manga = { tag_inks = true, titlebar_foot = true },
+  nahui = { tag_inks = false, titlebar_foot = false },
 }
 
 -- chrome copy. A table per skin rather than one string transformed (design

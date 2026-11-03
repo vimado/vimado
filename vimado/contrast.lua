@@ -30,9 +30,10 @@ function M.ratio(a, b)
 end
 
 -- text over the surface it sits on, as the runtime modules paint it (checked
--- against wibar.lua, sidebar.lua, theme.lua). "soft(x)" is x washed over bg
--- at palette.SOFT, like palette.ansi_soft. Keep in step with those modules.
--- A 4th field names the only skin that paints the pair (vimado.skin).
+-- against wibar.lua, sidebar.lua, titlebars.lua, theme.lua). "soft(x)" is x washed
+-- over bg at palette.SOFT, like palette.ansi_soft; "mix(x,y,p)" is x at p% over y
+-- (CSS opacity). A 4th field names the only skin that paints the pair (vimado.skin).
+-- Keep in step with those modules.
 M.PAINTED = {
   { "fg_1", "bg", "theme: fg_normal on bg_normal" },
   { "wibar_fg", "wibar_bg", "wibar" },
@@ -65,10 +66,19 @@ M.PAINTED = {
   { "fg_1", "danger_soft", "toast: agent danger head" },
   { "fg_2", "surface_4", "toast: agent line" },
   { "danger", "surface_4", "toast: alert head", "nahui" },
+  { "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", "titlebar: path", "nahui" },
+  { "mix(titlebar_fg_focus,titlebar_bg_focus,70)", "titlebar_bg_focus", "titlebar: focused path", "nahui" },
+  { "fg_3", "titlebar_bg", "titlebar: Mod+N key", "nahui" },
+  { "fg_3", "titlebar_bg_focus", "titlebar: focused Mod+N key", "nahui" },
 }
 
--- a role's colour in theme t, including the soft(x) washes
+-- a role's colour in theme t, including the soft(x) washes and mix(x,y,p)
 local function color(t, name)
+  local mfg, mbg, pct = name:match("^mix%(([%w_]+),([%w_]+),(%d+)%)$")
+  if mfg then
+    if not (M.luminance(t[mfg]) and M.luminance(t[mbg])) then return nil end
+    return require("vimado.palette").blend(t[mfg], t[mbg], tonumber(pct) / 100)
+  end
   local base = name:match("^soft%((.+)%)$")
   if not base then return t[name] end
   local hex = t[base]
