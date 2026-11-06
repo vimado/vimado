@@ -32,7 +32,8 @@ rm -f "$dfile"
 source "$(dirname "$0")/lib.sh"
 # lib.sh's trap replaces ours: hand Xephyr to its cleanup
 pids+=("$xephyr_pid")
-start_vimado 'return { mcp = { allow = { "read", "dev" } } }'
+# nahui: the other skin's bar has its own polling cell
+start_vimado 'return { theme = "nahui-midnight", mcp = { allow = { "read", "dev" } } }'
 
 dev_session() {
   req 2 tools/list
@@ -43,6 +44,8 @@ dev_session() {
   call 6 set_screen_size '{"width":480,"height":640}'
   sleep 1
   call 7 list_screens
+  call 8 vimado_widgets_state
+  call 9 vimado_widget_tree '{"bar":"wibar"}'
 }
 session dev_session "$tmp/dev.jsonl"
 
@@ -54,6 +57,9 @@ eq "list_screens: awesome sees 1024x768" "$(size 4)" '[1024,768]'
 eq "set_screen_size: unlisted mode refused" "$(text 5)" \
   "xrandr -s 1000x700 failed: Size 1000x700 not found in available modes"
 eq "list_screens: portrait 480x640" "$(size 7)" '[480,640]'
+eq "vimado_widgets_state: the nahui wibar's sys cell" \
+  "$(text 8 | jq -c '[.watchers[] | select(.bar == "wibar") | [.name, .runs > 0, .screen, .error]]')" '[["sys",true,1,null]]'
+eq "vimado_widget_tree: the nahui wibar" "$(text 9 | jq -c '[.bar, .nodes > 10, .truncated]')" '["wibar",true,false]'
 check "no dev warning when nested" quiet "dev tools off"
 check "awesome still alive" alive
 

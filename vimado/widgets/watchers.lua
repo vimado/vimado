@@ -1,5 +1,5 @@
 -- vimado/widgets/watchers.lua — what each polling cell (sidebar cpu/mem/gpu/
--- net/vol, the player) last ran and got back: command, interval, runs, last
+-- net/vol, the player, the nahui wibar's sys) last ran and got back: command, interval, runs, last
 -- output, error. Cells add themselves and report from their callbacks;
 -- vimado_widgets_state reads list(). Always on, so an agent sees runs from
 -- before it connected; bounded: one record per live cell, text truncated.
