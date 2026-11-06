@@ -54,6 +54,17 @@ describe("mcp notification log", function()
     assert.are.same({ "custom", "normal" }, { got[1].preset, got[2].preset })
   end)
 
+  it("names a D-Bus notification's preset by its urgency: naughty passes a copy", function()
+    local copy = function() return { bg = "#000000" } end
+    naughty.notify{ title = "a", preset = copy(), freedesktop_hints = { urgency = "\2" } }
+    naughty.notify{ title = "b", preset = copy(), freedesktop_hints = { urgency = "\0" } }
+    naughty.notify{ title = "c", preset = copy(), freedesktop_hints = { urgency = "\1" } }
+    naughty.notify{ title = "d", freedesktop_hints = {} }
+    local got = list()
+    assert.are.same({ "normal", "normal", "low", "critical" },
+      { got[1].preset, got[2].preset, got[3].preset, got[4].preset })
+  end)
+
   it("records the close reason and still calls the caller's destroy", function()
     local why
     local n = naughty.notify{ title = "a", destroy = function(r) why = r end }

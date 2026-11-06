@@ -8,9 +8,16 @@ local M = {}
 
 local installed = false
 
--- args.preset is one of naughty.config.presets' tables (D-Bus maps urgency
--- to low/critical); vimado.notifications recolours them in place, so identity holds
-local function preset_name(presets, p)
+-- D-Bus urgency hint (a byte, as a one-char string) -> preset name
+local URGENCY = { ["\0"] = "low", ["\1"] = "normal", ["\2"] = "critical" }
+
+-- naughty's D-Bus side hands notify a gtable.join copy of the preset, so only
+-- its urgency hint names it; vimado's own callers pass the preset table itself
+local function preset_name(presets, a)
+  local hints = a.freedesktop_hints
+  local by_urgency = hints and URGENCY[hints.urgency]
+  if by_urgency then return by_urgency end
+  local p = a.preset
   if p == nil then return "normal" end
   for name, v in pairs(presets) do
     if v == p then return name end
@@ -46,7 +53,7 @@ function M.install()
     if n and n.id then  -- nil when suspended or no screen
       id = n.id
       ring:record{ id = n.id, app = a.appname, title = a.title, text = a.text,
-        preset = preset_name(naughty.config.presets, a.preset), actions = action_names(a.actions),
+        preset = preset_name(naughty.config.presets, a), actions = action_names(a.actions),
         icon = a.icon ~= nil, timeout = n.timeout,
         screen = n.screen and n.screen.index, time = os.time() }
     end

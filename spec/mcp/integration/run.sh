@@ -94,6 +94,14 @@ act_session() {
   call 23 vimado_ui '{"what":"launcher","action":"hide"}'
   call 24 vimado_notify '{"title":"<b>it</b>","text":"from the integration test"}'
   call 38 list_notifications '{"limit":1}'
+  sleep 0.2  # call only queues the request: let 38 answer before the D-Bus toast
+  # a real D-Bus Notify: naughty's own path, not vimado_notify's
+  gdbus call --session --dest org.freedesktop.Notifications \
+    --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify \
+    it-app 0 '' 'over dbus' 'body' '[]' '{"urgency": <byte 2>}' 5000 >/dev/null
+  sleep 0.2
+  call 39 list_notifications '{"limit":1}'
   call 25 vimado_log '{"lines":500}'
   call 26 vimado_log '{"level":"error"}'
   call 27 vimado_tokens
@@ -124,6 +132,9 @@ eq "vimado_notify: shown" "$(r 24 | jq .result.isError)" false
 eq "list_notifications: vimado_notify's toast, active" \
   "$(text 38 | jq -c '[(.notifications | length), .notifications[0].text, .notifications[0].active, .notifications[0].closed]')" \
   '[1,"from the integration test",true,null]'
+eq "list_notifications: a D-Bus toast, by its urgency" \
+  "$(text 39 | jq -c '.notifications[0] | [.app, .title, .text, .preset, .active]')" \
+  '["it-app","over dbus","body","critical",true]'
 eq "list_notifications: the daemon check ran" "$(text 38 | jq -r '.daemon.status | type')" string
 eq "vimado_log: has the audit lines" "$(text 25 | jq '[.lines[] | select(.source == "mcp" and .text == "call list_windows")] | length > 0')" true
 eq "vimado_log: no errors in a clean start" "$(text 26 | jq -c .lines)" '[]'
