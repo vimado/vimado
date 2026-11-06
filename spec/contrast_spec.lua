@@ -1,5 +1,6 @@
 local contrast = require("vimado.contrast")
 local tokens = require("vimado.tokens")
+local skin = require("vimado.skin")
 
 describe("vimado.contrast", function()
   it("computes WCAG 2.x ratios", function()
@@ -20,7 +21,7 @@ describe("vimado.contrast", function()
     local got = {}
     for _, p in ipairs(contrast.pairs({ wibar_fg = "#000000", wibar_bg = "#ffffff",
       accent_fg = "#000000", accent = "#ffffff", ctl_fg = "#000000",
-      fg_1 = "#111111", bg = "#eeeeee" })) do
+      fg_1 = "#111111", bg = "#eeeeee" }, "nahui")) do
       got[#got + 1] = table.concat({ p[1], p[2], p[3] }, "/")
     end
     assert.are.same({ "fg_1/bg/painted", "wibar_fg/wibar_bg/painted", "bg/fg_1/painted",
@@ -137,7 +138,7 @@ describe("token contrast, all themes (#69)", function()
   for _, id in ipairs(ids) do
     it(id .. ": every pair meets its level or is allowlisted", function()
       local bad = {}
-      for _, r in ipairs(contrast.report(tokens.themes[id])) do
+      for _, r in ipairs(contrast.report(tokens.themes[id], skin.of(id))) do
         local key = id .. "|" .. r.fg .. "|" .. r.bg
         local a = allow[key]
         local ok = r[level(r)]
@@ -159,7 +160,7 @@ describe("token contrast, all themes (#69)", function()
     local stale = {}
     for _, a in ipairs(ALLOW) do
       local found = false
-      for _, r in ipairs(contrast.report(tokens.themes[a[1]] or {})) do
+      for _, r in ipairs(contrast.report(tokens.themes[a[1]] or {}, skin.of(a[1]))) do
         if r.fg == a[2] and r.bg == a[3] then found = true end
       end
       if not found then stale[#stale + 1] = a[1] .. "|" .. a[2] .. "|" .. a[3] end
