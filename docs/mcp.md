@@ -44,11 +44,25 @@ There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails 
 evals, runs a shell or writes a file. An unknown tier or tool name makes the config fail to load,
 like any other bad key.
 
-While an agent is connected the top bar shows an **agent** cell (manga: an inverted `⇄ agent`
-chip; nahui: a blue dot and `Agent`; `×2` with two), so control of your session is never invisible.
-It uses its own `agent` colour, never the ink, accent or vimado AI's colour, so it can't pass for
-vimado's own chrome. A client that connects without finishing the MCP handshake (a health check)
-doesn't count.
+With `mcp` on, the top bar shows an **agent** cell, so control of your session is never
+invisible. It uses its own `agent` colour (`danger` for a refusal), never the ink, accent or vimado
+AI's colour, so it can't pass for vimado's own chrome:
+
+| state | when | manga | nahui |
+|---|---|---|---|
+| listening | socket up, no agent | a dim `⇄` | a hollow ring |
+| connected | 1+ agents | inverted `⇄ agent` chip (`×2` with two) | blue dot, `Agent` |
+| acting | an act, screen or danger call, for 1.2s after the last | the verb: `⇄ move` | the verb, the dot pulses |
+| denied | a refused call, for 4s | red `⇄ denied` chip | red dot, `Denied` |
+| mcp error | the socket didn't start, until restart | red `⇄ mcp error` chip | red dot, `MCP error` |
+
+A client that connects without finishing the MCP handshake (a health check) doesn't count as an
+agent. Hovering the cell shows how many agents, what `mcp.allow` permits and the last tool called
+(names only, never arguments). Read calls don't change the state. What the bar can't show is
+acknowledged where it happens: a window an act call moves, resizes, retags or focuses gets a blue
+border for 800ms (the focused window keeps its focus border); `kill_window` and `spawn` always
+show a toast naming the program; a refused call shows an alert toast, and refusals within 10s
+merge into one with a count. `vimado_state` reports the cell's state as `agent`.
 
 ## Live config
 
