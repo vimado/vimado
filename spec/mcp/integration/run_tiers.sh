@@ -53,6 +53,16 @@ eq "spawn: empty argv refused" "$(text 10)" "argv needs a program"
 eq "spawn: a second xterm" "$(xterm_count 11)" 2
 eq "kill_window: back to one" "$(xterm_count 13)" 1
 check "agent connect logged" logged "vimado: mcp: agent connected"
+# #93: danger calls always toast; a refusal toasts and shows denied
+check "agent toast: spawn" logged "vimado: mcp: toast spawn"
+check "agent toast: kill_window" logged "vimado: mcp: toast kill_window"
+deny_session() {
+  call 2 focus_window "{\"id\":$xid}"
+  call 3 vimado_state
+}
+session deny_session "$tmp/deny.jsonl"
+eq "agent cell: denied on a refused call" "$(text 3 | jq -r .agent.state)" denied
+check "agent toast: refusal" logged "vimado: mcp: toast denied focus_window"
 check "dev dropped outside a nested session" logged "dev tools off: set_screen_size"
 check "awesome still alive" alive
 

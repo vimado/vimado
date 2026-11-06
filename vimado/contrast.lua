@@ -55,6 +55,16 @@ M.PAINTED = {
   { "fg_1", "aux_bg", "sidebar: idle tag number, occupied" },
   { "fg_4", "aux_bg", "sidebar: idle tag number, empty" },
   { "aux_label", "aux_bg", "sidebar: idle tag name" },
+  { "wibar_bg", "wibar_fg", "wibar: agent chip", "manga" },
+  { "wibar_fg", "danger", "wibar: agent chip, denied", "manga" },
+  { "danger", "wibar_bg", "wibar: agent label, denied", "nahui" },
+  { "tag_fg_empty", "wibar_bg", "wibar: agent glyph, listening", "manga" },
+  { "fg_3", "wibar_bg", "wibar: agent ring, listening", "nahui" },
+  { "fg_1", "surface_4", "wibar: agent tooltip", "nahui" },
+  { "fg_1", "agent_soft", "notification: agent head, icon tile" },
+  { "fg_1", "danger_soft", "toast: agent danger head" },
+  { "fg_2", "surface_4", "toast: agent line" },
+  { "danger", "surface_4", "toast: alert head", "nahui" },
 }
 
 -- a role's colour in theme t, including the soft(x) washes

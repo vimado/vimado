@@ -159,6 +159,24 @@ describe("mcp.protocol tools", function()
     assert.are.equal("tool not allowed by mcp.allow: spawn", r.error.message)
   end)
 
+  it("reports calls, denials and results to the agent hooks", function()
+    local ev = {}
+    local s = ready{
+      on_call = function(n) ev[#ev + 1] = "call " .. n end,
+      on_denied = function(n) ev[#ev + 1] = "denied " .. n end,
+      on_result = function(n, out, args)
+        ev[#ev + 1] = ("result %s %s %s"):format(n, tostring(out.ok), tostring(args.index))
+      end }
+    call(s, "view_tag", { index = 2 })
+    call(s, "view_tag", { index = 9 })
+    call(s, "spawn")
+    call(s, "view_tag", { index = "x" })
+    call(s, "screenshot")
+    pending("iVBOR")
+    assert.are.same({ "call view_tag", "result view_tag true 2", "call view_tag",
+      "result view_tag false 9", "denied spawn", "call screenshot", "result screenshot true nil" }, ev)
+  end)
+
   it("validates arguments before the handler runs", function()
     local r = call(ready(), "view_tag", { index = "3" })
     assert.are.equal(-32602, r.error.code)

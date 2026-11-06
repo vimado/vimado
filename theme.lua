@@ -28,6 +28,7 @@ theme.border_normal = role.client_border_normal
 theme.border_focus  = role.client_border_focus
 theme.border_marked = role.client_border_marked
 theme.border_urgent = role.client_border_urgent
+theme.border_agent  = role.agent  -- 800ms after an MCP agent touched a window (#93)
 
 theme.taglist_bg_focus    = role.tag_bg_focus
 theme.taglist_fg_focus    = role.tag_fg_focus

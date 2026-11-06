@@ -32,6 +32,10 @@ function M.setup(cfg)
     gears.debug.print_warning("vimado: mcp: not nested (VIMADO_NESTED=1), dev tools off: " .. table.concat(dropped, ", "))
   end
 
+  -- the agent cell and call acknowledgements listen to these (vimado/mcp/ack.lua)
+  require("vimado.mcp.ack").setup()
+  local function emit(sig) return function(...) awesome.emit_signal(sig, ...) end end
+
   local path, err = transport.socket_path(os.getenv)
   local ok = path ~= nil
   if ok then
@@ -39,11 +43,16 @@ function M.setup(cfg)
       session = function(on_ready)
         return protocol.new{ registry = reg, allowed = allowed, resources = resources,
           ring = require("vimado.mcp.logring").default, log = log,
-          on_ready = on_ready }
+          on_ready = on_ready, on_call = emit("vimado::mcp_call"),
+          on_denied = emit("vimado::mcp_denied"), on_result = emit("vimado::mcp_result") }
       end }
   end
-  if not ok then return gears.debug.print_warning("vimado: mcp: not started: " .. tostring(err)) end
+  if not ok then
+    awesome.emit_signal("vimado::mcp_status", "error")
+    return gears.debug.print_warning("vimado: mcp: not started: " .. tostring(err))
+  end
   log("listening on " .. path .. " (allow: " .. table.concat(cfg.allow, ", ") .. ")")
+  awesome.emit_signal("vimado::mcp_status", "listening")
 end
 
 return M

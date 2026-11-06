@@ -2,7 +2,9 @@
 -- Reproduces the design's dunst toast (styles.css .awm-toast): ink header bar
 -- with an accent dot, a mono meta line, paper body, accent ✦ before the title,
 -- 4px hard shadow (the skin's float shadow). Critical keeps the paper body with
--- an accent border; notifications from vimado AI paint in the `ai` tokens.
+-- an accent border; notifications from vimado AI paint in the `ai` tokens, an
+-- MCP agent's in `agent`. args.vimado_toast (vimado.agent.toast_style + head) draws
+-- the design's smaller Toast instead: a head strip and a line, no meta or title.
 local naughty = require("naughty")
 local beautiful = require("beautiful")
 local wibox = require("wibox")
@@ -22,14 +24,19 @@ local WIDTH  = palette.px(320)  -- .awm-toast width
 local BORDER = palette.px(2)    -- drawn by the frame widget, not the wibox border
 local SHADOW = palette.px(4)    -- manga float shadow: 4px 4px 0 ink
 local AI_APP = "vimado AI"
+local AGENT_APP = "agent"  -- vimado_notify and vimado/mcp/ack.lua
 local EXTRA  = 2 * BORDER + SHADOW
 
-local function header(n, app, accent)
+-- head: { head_bg, head_fg } over the default colours; with `head` (the text)
+-- it is a Toast's compact strip
+local function header(n, app, accent, head)
+  local strip = head and head.head
   local title = wibox.widget{
-    markup = string.format(
+    markup = strip and ui.esc(strip) or string.format(
       '<span foreground="%s">●</span> <span letter_spacing="1400">NOTIFICATION · %s</span>',
       accent, ui.esc(app:upper())),
-    font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
+    font = strip and palette.skin ~= "manga" and palette.fonts.shell_xs or palette.fonts.mono_xs,
+    widget = wibox.widget.textbox,
   }
   local close = wibox.widget{ text = "×", font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
   close:buttons(gears.table.join(abutton({}, 1, nil, function()
@@ -38,15 +45,18 @@ local function header(n, app, accent)
   return wibox.widget{
     {
       { nil, title, close, layout = wibox.layout.align.horizontal },
-      left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
+      left = palette.px(10), right = palette.px(10), top = palette.px(strip and 3 or 4), bottom = palette.px(strip and 3 or 4),
+      widget = wibox.container.margin,
     },
-    bg = palette.role.primary, fg = palette.role.primary_fg, widget = wibox.container.background,
-  }, title:get_height_for_width(WIDTH, n.screen) + palette.px(8)
+    bg = head and head.head_bg or palette.role.primary, fg = head and head.head_fg or palette.role.primary_fg,
+    widget = wibox.container.background,
+  }, title:get_height_for_width(WIDTH, n.screen) + palette.px(strip and 6 or 8)
 end
 
--- time · source; 4.3 naughty doesn't link a toast to its client, so no tag [n]
-local function meta(n, app, bg, ai)
-  local tile = ai and string.format('<span foreground="%s" background="%s"> ✦ </span> ', ai.fg, ai.soft) or ""
+-- time · source; 4.3 naughty doesn't link a toast to its client, so no tag [n].
+-- tile: { glyph, fg, bg } icon tile before it (ai, agent)
+local function meta(n, app, bg, tile)
+  tile = tile and string.format('<span foreground="%s" background="%s"> %s </span> ', tile.fg, tile.bg, tile.glyph) or ""
   local tb = wibox.widget{
     markup = tile .. ui.esc(string.format("%s · %s", os.date("%H:%M"), app:lower())),
     font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
@@ -70,9 +80,23 @@ local function restyle(n, args)
   -- the dot, ✦ and (critical) border take the tag accent; vimado AI takes `ai`
   local mark = ai and ai.fg or accent
   local edge = ai and ai.border or (critical and accent or palette.role.border_default)
+  local tile = ai and { glyph = "✦", fg = ai.fg, bg = ai.soft } or nil
+  local toast = args.vimado_toast
+  local head_style = toast
+  -- the agent's notification (components/Notification "agent"); the icon slot
+  -- is nahui only (--wm-notify-icon-d). agent-soft head: nahui's primary is the
+  -- accent amber, which the agent must never wear.
+  if toast then
+    edge = toast.edge
+  elseif app == AGENT_APP then
+    mark, edge = palette.role.agent, palette.role.agent
+    head_style = { head_bg = palette.role.agent_soft, head_fg = palette.role.fg_1 }
+    if palette.skin ~= "manga" then tile = { glyph = "⇄", fg = palette.role.fg_1, bg = palette.role.agent_soft } end
+  end
   local star = mark
-  local head, head_h = header(n, app, mark)
-  local mline, meta_h = meta(n, app, bg, ai)
+  local head, head_h = header(n, app, mark, head_style)
+  local mline, meta_h
+  if toast then meta_h = 0 else mline, meta_h = meta(n, app, bg, tile) end
 
   -- the ai primary action: the first action's ☛ link paints in `ai`. Read the
   -- layout before the box widget is replaced below.
@@ -86,13 +110,11 @@ local function restyle(n, args)
     end
   end
 
+  local stack = wibox.layout.fixed.vertical(head)
+  if mline then stack:add(mline) end
+  stack:add(wibox.widget{ n.box.widget, bg = bg, widget = wibox.container.background })
   local frame = wibox.widget{
-    {
-      head,
-      mline,
-      { n.box.widget, bg = bg, widget = wibox.container.background },
-      layout = wibox.layout.fixed.vertical,
-    },
+    stack,
     margins = BORDER, color = edge, widget = wibox.container.margin,
   }
   n.box.border_width = 0

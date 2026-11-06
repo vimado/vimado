@@ -134,10 +134,21 @@ wait "${holders[@]}" 2>/dev/null || true
 eq "write cap: a deaf client is closed, once" "$(grep -c 'vimado: mcp: closed a connection: not reading' "$log")" 1
 check "write cap: awesome still alive" alive
 
+# the wibar agent cell (#93): an act call shows its verb for 1.2s
+agent_session() {
+  call 2 move_window "{\"id\":$xid,\"x\":140,\"y\":140}"
+  call 3 vimado_state
+  sleep 1.5
+  call 4 vimado_state
+}
+session agent_session "$tmp/agent.jsonl"
+eq "agent cell: acting on an act call" "$(text 3 | jq -c '[.agent.state, .agent.verb]')" '["acting","move"]'
+eq "agent cell: connected once the hold ends" "$(text 4 | jq -c '[.agent.state, .agent.count]')" '["connected",1]'
+
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
-# 3 sessions finish the handshake (2 + the deaf one); the stalled, capped and
+# 4 sessions finish the handshake (3 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)
-eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 3
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 4
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

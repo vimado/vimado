@@ -2,7 +2,7 @@ local states = require("vimado.states")
 
 local theme = {
   border_normal = "#normal", border_focus = "#focus",
-  border_urgent = "#urgent", border_marked = "#marked",
+  border_urgent = "#urgent", border_marked = "#marked", border_agent = "#agent",
 }
 
 describe("states.border", function()
@@ -17,6 +17,10 @@ describe("states.border", function()
   end)
   it("prefers urgent over marked", function()
     assert.are.equal("#urgent", states.border({ urgent = true, marked = true }, false, theme))
+  end)
+  it("flashes the agent border over urgent and marked, never over focus", function()
+    assert.are.equal("#agent", states.border({ vimado_agent = true, urgent = true, marked = true }, false, theme))
+    assert.are.equal("#focus", states.border({ vimado_agent = true }, true, theme))
   end)
   it("lets focus win over urgent and marked", function()
     assert.are.equal("#focus", states.border({ urgent = true, marked = true }, true, theme))
