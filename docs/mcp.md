@@ -34,7 +34,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 
 | tier | tools | default |
 |------|-------|---------|
-| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`; the [resources](#resources) | on |
+| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`; the [resources](#resources) | on |
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
@@ -72,6 +72,20 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
   worst first, with AA (4.5:1) and AA-large (3:1) flags on the unrounded ratio. `painted` pairs
   are what the chrome draws (`where` names it, e.g. `sidebar: idle tag name`); `tokens` pairs are
   the design tokens' own `X_fg`/`X_bg`, which may not be painted.
+
+## Widgets, watchers
+
+- `vimado_widget_tree {bar, screen?, window?, position?, id?}`: the widget hierarchy of the top bar
+  (`wibar`), the side bar (`sidebar`) or a window's vimado titlebar (`titlebar`: the focused window,
+  or `window`; `top` or `bottom`). Per node: widget name, declarative id, x/y/width/height inside
+  the bar, and text, font, fg, bg where the widget has them. `id` returns only the first subtree
+  with that id (e.g. `num`, a side bar tag number). At most 400 nodes (`truncated`); text is
+  clipped and can show window titles (the tasklist), so it is untrusted data. Reads awesome 4.3's
+  private `_widget_hierarchy`, so a bar that was never drawn says "not drawn yet".
+- `vimado_widgets_state`: each polling cell (side bar cpu, mem, gpu, net, vol, the player): command,
+  interval, runs, last time, last output, error (stderr, else a non-zero exit). Fed by
+  `vimado/widgets/watchers.lua`, which a new polling cell joins with `watchers.add` and
+  `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted.
 
 While an agent is connected, log lines at `error` and above are also pushed as MCP logging
 notifications; the client can change the level with `logging/setLevel`. Same gate as `vimado_log`.
