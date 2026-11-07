@@ -15,10 +15,12 @@ M.MAX_TEXT = 200
 local function round(v) return math.floor(v + 0.5) end
 
 -- hier: the root hierarchy node. describe(widget) -> { name, text?, font?,
--- fg?, bg?, by_id? }, by_id being the widget's declarative id map (awesome
--- 4.3 keeps ids only there, on the root of each declarative block).
+-- fg?, bg?, by_id?, private? }, by_id being the widget's declarative id map
+-- (awesome 4.3 keeps ids only there, on the root of each declarative block),
+-- private marking text other programs wrote (a window title, the track).
 -- opts: id (serialize the first subtree whose widget has this id), by_id
--- (the wibox's own map), max_nodes.
+-- (the wibox's own map), max_nodes, reveal (show private text; else the node
+-- says withheld).
 -- -> { root, nodes, truncated } or nil, error
 function M.walk(hier, describe, opts)
   opts = opts or {}
@@ -62,6 +64,7 @@ function M.walk(hier, describe, opts)
     local n = { name = d.name, id = ids[w], x = round(x), y = round(y), width = round(dw),
                 height = round(dh), text = transport.clip(d.text, M.MAX_TEXT), font = d.font,
                 fg = d.fg, bg = d.bg }
+    if d.private and not opts.reveal and (n.text or "") ~= "" then n.text, n.withheld = nil, true end
     local kids = {}
     for _, c in ipairs(h:get_children()) do
       local k = node(c)

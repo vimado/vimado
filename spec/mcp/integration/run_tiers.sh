@@ -60,6 +60,8 @@ eq "screenshot sidebar: a PNG" "$(png_sig 5)" 89504e470d0a1a0a
 eq "screenshot window: a PNG" "$(png_sig 6)" 89504e470d0a1a0a
 eq "screenshot window: unknown id" "$(text 7)" "no window with id 1"
 eq "vimado_widget_tree: a titlebar hidden since manage" "$(text 20 | jq -c '[.visible, .nodes, .root]')" '[false,0,null]'
+eq "list_windows: titles with the private tier" \
+  "$(text 11 | jq -c '[([.windows[] | select(.class == "XTerm") | .title | type] | unique), has("withheld")]')" '[["string"],false]'
 eq "act tier withheld" "$(r 8 | jq -r .error.message)" "tool not allowed by mcp.allow: focus_window"
 check "spawn: returns a pid" grep -qE '"text":"\{\\"pid\\":[0-9]+\}"' <(r 9)
 eq "spawn: empty argv refused" "$(text 10)" "argv needs a program"

@@ -59,4 +59,16 @@ describe("mcp.widgettree", function()
     assert.are.equal(2, out.nodes)
     assert.is_true(out.truncated)
   end)
+
+  it("withholds a private widget's text unless opts.reveal", function()
+    local t = H({ name = "fixed" }, 0, 0, 200, 26, {
+      H({ name = "textbox", text = "Inbox: your code is 4242", font = "Monospace 9", private = true }, 0, 0, 100, 26),
+      H({ name = "textbox", text = "dev" }, 100, 0, 100, 26),
+    })
+    local kids = widgettree.walk(t, desc).root.children
+    assert.are.same({ nil, true, "Monospace 9", 100 }, { kids[1].text, kids[1].withheld, kids[1].font, kids[1].width })
+    assert.are.same({ "dev", nil }, { kids[2].text, kids[2].withheld })
+    local shown = widgettree.walk(t, desc, { reveal = true }).root.children[1]
+    assert.are.same({ "Inbox: your code is 4242", nil }, { shown.text, shown.withheld })
+  end)
 end)

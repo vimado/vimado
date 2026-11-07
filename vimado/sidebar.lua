@@ -178,6 +178,8 @@ local function build_player(mode, horiz, trash)
   local track_text = wibox.widget{ font = palette.fonts.mono_sm, ellipsize = "end",
     forced_height = beautiful.get_font_height(palette.fonts.mono_sm),
     widget = wibox.widget.textbox }
+  -- the track: vimado_widget_tree withholds it without the MCP private tier
+  rawset(track_text, "vimado_private", true)
   local track = wibox.widget{ track_text, valign = "center", halign = "left",
     widget = wibox.container.place }
 

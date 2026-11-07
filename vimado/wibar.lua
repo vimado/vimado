@@ -211,6 +211,8 @@ local function build_tasklist(s)
       id = "cap", strategy = "max", widget = wibox.container.constraint,
       create_callback = function(self, c)
         local function one(id) return self:get_children_by_id(id)[1] end
+        -- the focused task's title: vimado_widget_tree withholds it without the MCP private tier
+        rawset(one("path"), "vimado_private", true)
         self.render = function()
           local f = c == client.focus
           local accent = ink.current().color
@@ -504,6 +506,8 @@ local function nahui_title(s, undo)
   local app = wibox.widget{ font = palette.fonts.shell, widget = wibox.widget.textbox }
   local dotw = wibox.widget{ font = palette.fonts.shell, markup = span(role.fg_4, "·"), widget = wibox.widget.textbox }
   local title = wibox.widget{ font = palette.fonts.shell, ellipsize = "end", widget = wibox.widget.textbox }
+  -- a window title: vimado_widget_tree withholds it without the MCP private tier
+  rawset(title, "vimado_private", true)
   local row = wibox.widget{ app, dotw, title, spacing = palette.px(10), layout = wibox.layout.fixed.horizontal }
   local function upd()
     local c = client.focus

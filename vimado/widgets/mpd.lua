@@ -42,7 +42,8 @@ local function refresh() for _, cb in ipairs(watchers) do poll(cb) end end
 
 function M.watch(cb)
   watchers[#watchers + 1] = cb
-  watcher = watcher or registry.add{ name = "player", bar = "sidebar",
+  -- private: the output is the track (vimado_widgets_state withholds it)
+  watcher = watcher or registry.add{ name = "player", bar = "sidebar", private = true,
     command = "mpc status || " .. PLAYERCTL, interval = INTERVAL }
   poll(cb)
   -- one timer for the module: watchers come and go when the aux bar rebuilds

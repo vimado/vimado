@@ -58,6 +58,14 @@ function M.allows_tier(allow, tier)
   return false
 end
 
+-- whether read tools may show the fields other programs wrote for the user's
+-- eyes (window titles, the player's track): only with the private tier itself
+-- in config.mcp.allow, like list_notifications' tier (ADR 0007). Naming
+-- list_notifications alone grants that tool, not these fields.
+function M.reveals_private(mcp)
+  return type(mcp) == "table" and type(mcp.allow) == "table" and M.allows_tier(mcp.allow, "private")
+end
+
 -- a validated allow list -> set of tool names, and the sorted dev tools it
 -- dropped. Dev tools need opts.nested too: the same config.lua serves the
 -- real session and nested test ones, and only the launcher knows which.
