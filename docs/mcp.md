@@ -29,7 +29,7 @@ Tools come in tiers; `mcp.allow` lists tiers and/or single tool names:
 ```lua
 mcp = { allow = { "read", "act" } }            -- what `mcp = true` means
 mcp = { allow = { "read" } }                    -- look, don't touch
-mcp = { allow = { "read", "act", "private" } }  -- plus notification content
+mcp = { allow = { "read", "act", "private" } }  -- plus notifications, titles, the track
 mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 ```
 
@@ -37,7 +37,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 |------|-------|---------|
 | `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`; the [resources](#resources) | on |
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
-| `private` | `list_notifications` | off: messages, login codes, mail previews |
+| `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
 | `dev` | `set_screen_size` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
@@ -66,6 +66,20 @@ border for 800ms (the focused window keeps its focus border); `kill_window` and 
 show a toast naming the program; a refused call shows an alert toast, and refusals within 10s
 merge into one with a count. `vimado_state` reports the cell's state as `agent`.
 
+### Withheld fields
+
+Some read tools show text other programs wrote for your eyes. Without the `private` tier itself in
+`mcp.allow` (naming `list_notifications` alone grants only that tool) vimado leaves it out and says
+so:
+
+- `list_windows` (and the window the `act` tools answer with): no `title`; the result has
+  `withheld: ["title"]`. Titles hold mail subjects, browser URLs and, with a shell that titles the
+  terminal, the command you typed. Ids, classes and geometry stay: they are what the act tools need.
+- `vimado_widget_tree`: a node that paints a window title (the manga tasklist's focused title, the
+  nahui bar title, both skins' titlebars) or the player's track has `withheld: true` and no `text`;
+  its geometry, font and colours stay.
+- `vimado_widgets_state`: the player cell's `output` (the track) is replaced by `withheld: true`.
+
 ## Live config
 
 `vimado_config_apply` takes the same keys as `config.lua` and runs them through the same validation,
@@ -81,8 +95,9 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 - `vimado_log {lines?, level?}`: vimado's own recent log lines, oldest first, from a 500-line ring in
   awesome: startup errors, runtime Lua errors (`debug::error`), warnings
   (`gears.debug.print_warning`) and the audit lines above. Lines are clipped; error text can quote
-  window titles, so it is untrusted data like them. naughty's no-screen warning loses the
-  notification's title and text here; it keeps them on stderr.
+  window titles, so it is untrusted data like them. Two warnings are cut here and keep their text
+  on stderr: naughty's no-screen warning loses the notification's title and text, and vimado AI's
+  "not valid JSON" / "missing 'type'" warnings lose the reply excerpt (it echoes your chat).
 - `vimado_tokens {theme?}`: a theme's role colours; for the live theme (the default) the colours as
   painted, the fonts and the metrics after density and skin.
 - `vimado_contrast {theme?}`: the WCAG 2.x ratio of a theme's text pairs (`vimado/contrast.lua`),
@@ -98,7 +113,8 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
   the bar, and text, font, fg, bg where the widget has them (colours `#rrggbb`, `#rrggbbaa` when
   translucent, `pattern` for gradients). `id` returns only the first subtree
   with that id (e.g. `num`, a side bar tag number). At most 400 nodes (`truncated`); text is
-  clipped and can show window titles (the tasklist), so it is untrusted data. Reads awesome 4.3's
+  clipped and untrusted; window titles and the track are [withheld](#withheld-fields) without the
+  `private` tier. Reads awesome 4.3's
   private `_widget_hierarchy`, so a bar that was never drawn says "not drawn yet"; a titlebar
   hidden since the window appeared returns `visible: false` and no nodes. `screen` is for
   `wibar`/`sidebar`, `window` and `position` for `titlebar`; any other mix is refused.
@@ -106,7 +122,8 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
   top bar's `sys`, which reads `/proc` in-process): command,
   interval, runs, last time, last output, error (stderr, else a non-zero exit). Fed by
   `vimado/widgets/watchers.lua`, which a new polling cell joins with `watchers.add` and
-  `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted.
+  `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted. The
+  player's output is [withheld](#withheld-fields) without the `private` tier.
 - `list_keys`: every `awful.key` with combo, description and group, scoped `global`, `client`,
   `both` (the combo is installed in both scopes) or `other` (built, never installed), plus
   `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (the
@@ -165,11 +182,15 @@ claude mcp add vimado-dev -- /path/to/vimado/bin/vimado-mcp -d :5
   server tells the agent to treat them as untrusted data.
 - **What `private` shows:** notifications can carry private text (chat previews, login codes), and
   `list_notifications` keeps the last 50 in memory after they close. So it is opt-in, and without
-  the grant vimado doesn't record them.
-- **What `read` still shows:** window titles (`list_windows`, `vimado_widget_tree`) can hold mail
-  subjects, browser tabs or terminal commands; `vimado_widgets_state` has the player's track and the
-  cells' stderr; `vimado_log` error text can quote titles or file contents; `vimado_state` has wallpaper
-  paths. If that is too much, list the read tools you want by name (that also drops the resources).
+  the grant vimado doesn't record them. The tier also shows window titles and the player's track in
+  the read tools ([withheld fields](#withheld-fields)).
+- **What `read` still shows:** window classes (which apps run); the cells' stderr
+  (`vimado_widgets_state`); `vimado_log` error text, which can quote any value a Lua error saw (a
+  title, a file path), and vimado AI's Ollama host, model and curl errors; wallpaper paths
+  (`vimado_state`, which show your home directory); your own tag names, rules and key descriptions.
+  Titles and the track are [withheld](#withheld-fields). If that is too much, list the read tools
+  you want by name (that also drops the resources). Nothing reads the clipboard, the environment,
+  command lines or files outside the three [resources](#resources).
 - **Other users and the network** can't connect: the socket is `0600` in a `0700` directory, the
   peer's uid is checked, and there is no TCP listener.
 - **Your own processes** are not kept out, and can't be: any X client of yours can already move
@@ -190,7 +211,9 @@ display (Xvfb can't change its screen size), so it needs `xorg-server-xephyr` to
    module (like `logring` and `log.lua`).
 2. A tier in `vimado/mcp/policy.lua`: `read` to look, `act` to change the session, `private` for what
    other programs wrote for the user's eyes, `dev` for what only makes sense in a throwaway session.
-   Strings from other programs go through `transport.clip`.
+   Strings from other programs go through `transport.clip`. A read tool's field that is such text
+   is shown only if `policy.reveals_private(config.mcp)`; a bar widget that paints it gets
+   `rawset(w, "vimado_private", true)`, a polling cell `watchers.add{ private = true }`.
 3. Slow work (a command, a capture) yields a `start(done)` function from the handler instead of
    blocking: see `set_screen_size`.
 4. A check in `spec/mcp/integration/`.
