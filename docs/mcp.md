@@ -83,7 +83,8 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
   with that id (e.g. `num`, a side bar tag number). At most 400 nodes (`truncated`); text is
   clipped and can show window titles (the tasklist), so it is untrusted data. Reads awesome 4.3's
   private `_widget_hierarchy`, so a bar that was never drawn says "not drawn yet".
-- `vimado_widgets_state`: each polling cell (side bar cpu, mem, gpu, net, vol, the player): command,
+- `vimado_widgets_state`: each polling cell (side bar cpu, mem, gpu, net, vol, the player; the nahui
+  top bar's `sys`, which reads `/proc` in-process): command,
   interval, runs, last time, last output, error (stderr, else a non-zero exit). Fed by
   `vimado/widgets/watchers.lua`, which a new polling cell joins with `watchers.add` and
   `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted.
