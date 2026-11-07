@@ -35,7 +35,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 
 | tier | tools | default |
 |------|-------|---------|
-| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`; the [resources](#resources) | on |
+| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`, `session_state`; the [resources](#resources) | on |
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
@@ -134,7 +134,7 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 While an agent is connected, log lines at `error` and above are also pushed as MCP logging
 notifications; the client can change the level with `logging/setLevel`. Same gate as `vimado_log`.
 
-## Notifications
+## Notifications, session
 
 - `list_notifications {limit?, active?}` (`private` tier, or name the tool in `mcp.allow`): the last
   50 notifications, newest first: vimado's own and those sent over D-Bus. Per notification: id, app, title, text, preset (`low`, `normal`,
@@ -145,6 +145,11 @@ notifications; the client can change the level with `logging/setLevel`. Same gat
   with pid and comm, `unknown`); absent until the startup check answers. Recording starts at vimado
   start, only when `mcp.allow` grants the tool: otherwise nothing is kept. Titles, text and app
   names come from other programs: untrusted.
+- `session_state`: `systemd.units`, the load, active and sub state and result of each unit file
+  in `systemd/user/` (`not-found` when not installed); `xrdb.dpi`, the `Xft.dpi` resource (absent
+  when unset); `xrandr`, the screen's current size and each output (connected, primary, geometry,
+  mm, mode, rate, preferred mode). A section whose command failed holds only `error` (e.g. no user
+  manager on the bus).
 
 ## Resources
 
