@@ -10,6 +10,9 @@ A.ACTING_HOLD = 1.2  -- acting stays up this long after the last call
 A.DENIED_HOLD = 4    -- a refused call shows this long
 A.FLASH       = 0.8  -- the agent border on a window an act call touched
 A.MERGE       = 10   -- denials this close together share one toast
+-- A refusal toast outlives the merge window (both start at a denial), so a
+-- merge never replaces a toast that already expired.
+A.REFUSAL_TOAST = A.MERGE + 2
 
 -- tool -> the verb the cell shows while acting. Exactly the act, screen and
 -- danger tools: read and dev calls don't change the state.

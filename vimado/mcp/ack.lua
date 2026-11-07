@@ -104,10 +104,10 @@ local function on_denied(name)
   local t = now()
   machine:deny(name, t)
   refusal = agent.refusal(refusal, name, t)
-  -- lasts the merge window, so a toast is up for the next denial to merge
+  -- outlasts the merge window, so a toast is up for the next denial to merge
   -- into, and a slow loop can't stack them (critical's timeout is 0: for ever)
   local n = toast("alert", "agent_refused", agent.refusal_text(refusal, require("vimado.palette").skin),
-    { timeout = agent.MERGE, replaces_id = refusal.merged and refusal_id or nil })
+    { timeout = agent.REFUSAL_TOAST, replaces_id = refusal.merged and refusal_id or nil })
   refusal_id = n and n.id
   audit("toast denied " .. name)
   changed()

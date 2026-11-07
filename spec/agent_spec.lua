@@ -129,6 +129,13 @@ describe("agent.refusal", function()
     assert.are.same({ name = "spawn", count = 3, at = 18, merged = true }, r)
     assert.is_false(agent.refusal(r, "spawn", 28.5).merged)
   end)
+  it("keeps the toast up longer than the merge window", function()
+    assert.is_true(agent.REFUSAL_TOAST > agent.MERGE)
+    -- the last denial that still merges happens before its predecessor's toast expires
+    local r = agent.refusal(agent.refusal(nil, "spawn", 0), "spawn", agent.MERGE)
+    assert.is_true(r.merged)
+    assert.is_true(r.at - 0 < agent.REFUSAL_TOAST)
+  end)
   it("words one or many", function()
     assert.are.equal("kill_window was refused. It isn't in mcp.allow.",
       agent.refusal_text({ name = "kill_window", count = 1 }, "nahui"))
