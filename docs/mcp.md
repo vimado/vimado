@@ -81,7 +81,8 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 - `vimado_log {lines?, level?}`: vimado's own recent log lines, oldest first, from a 500-line ring in
   awesome: startup errors, runtime Lua errors (`debug::error`), warnings
   (`gears.debug.print_warning`) and the audit lines above. Lines are clipped; error text can quote
-  window titles, so it is untrusted data like them.
+  window titles, so it is untrusted data like them. naughty's no-screen warning loses the
+  notification's title and text here; it keeps them on stderr.
 - `vimado_tokens {theme?}`: a theme's role colours; for the live theme (the default) the colours as
   painted, the fonts and the metrics after density and skin.
 - `vimado_contrast {theme?}`: the WCAG 2.x ratio of a theme's text pairs (`vimado/contrast.lua`),
