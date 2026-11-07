@@ -9,11 +9,12 @@ local M = {}
 
 local machine = agent.new()
 local gen, refusal, refusal_id = 0
+local served, unserved, allow = {}, {}, {}  -- from setup(): what the server serves
 
 local function now() return require("lgi").GLib.get_monotonic_time() / 1e6 end
 
 function M.state() return machine:state(now()) end
-function M.tooltip(allow) return machine:tooltip(now(), allow) end
+function M.tooltip() return machine:tooltip(now(), agent.served_allow(allow, served)) end
 
 -- announce the state, and wake up when it can next change by itself
 -- One wake-up counts: an earlier one finds its generation stale and does
@@ -103,7 +104,7 @@ end
 local function on_denied(name)
   local t = now()
   machine:deny(name, t)
-  refusal = agent.refusal(refusal, name, t)
+  refusal = agent.refusal(refusal, name, t, unserved[name] and "served" or "allow")
   -- outlasts the merge window, so a toast is up for the next denial to merge
   -- into, and a slow loop can't stack them (critical's timeout is 0: for ever)
   local n = toast("alert", "agent_refused", agent.refusal_text(refusal, require("vimado.palette").skin),
@@ -113,9 +114,13 @@ local function on_denied(name)
   changed()
 end
 
+-- allowed_set: the tools served, dropped: the allowed tools it left out (dev
+-- tools outside VIMADO_NESTED=1), cfg_allow: the mcp.allow entries
 -- status: "listening" once the socket is up (a machine with no agents already
 -- reads as listening), "error" if it didn't start
-function M.setup()
+function M.setup(allowed_set, dropped, cfg_allow)
+  served, allow, unserved = allowed_set or {}, cfg_allow or {}, {}
+  for _, n in ipairs(dropped or {}) do unserved[n] = true end
   awesome.connect_signal("vimado::mcp_status", function(status)
     if status == "error" then machine:fail() end
     changed()

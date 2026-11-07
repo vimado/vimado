@@ -348,8 +348,7 @@ local function agent_slot(undo)
   end
 
   -- hover: who, what is allowed, the last tool (names only, never arguments)
-  local allow = type(config.mcp) == "table" and config.mcp.allow or {}
-  awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip(allow)) end,
+  awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end,
     font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
     bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
     border_color = manga and role.fg_1 or role.border_strong, border_width = palette.dpx(1),

@@ -33,7 +33,7 @@ function M.setup(cfg)
   end
 
   -- the agent cell and call acknowledgements listen to these (vimado/mcp/ack.lua)
-  require("vimado.mcp.ack").setup()
+  require("vimado.mcp.ack").setup(allowed, dropped, cfg.allow)
   local function emit(sig) return function(...) awesome.emit_signal(sig, ...) end end
 
   local path, err = transport.socket_path(os.getenv)

@@ -3,6 +3,7 @@
 -- signals; read by the wibar cell. Times are seconds on any monotonic clock.
 -- Pure: no AwesomeWM requires.
 local skin_mod = require("vimado.skin")
+local policy = require("vimado.mcp.policy")
 
 local A = {}
 
@@ -119,18 +120,36 @@ end
 
 -- a refused call -> the toast to show. Within MERGE seconds of the previous
 -- one (prev) it replaces that toast with a count, so a looping agent can't
--- flood the screen. Returns { name, count, at, merged }.
-function A.refusal(prev, name, now)
+-- flood the screen. reason: "allow" (not in mcp.allow) or "served" (allowed,
+-- but not served here: a dev tool outside VIMADO_NESTED=1); merged denials
+-- with different reasons read "mixed".
+-- Returns { name, count, at, merged, reason }.
+function A.refusal(prev, name, now, reason)
+  reason = reason or "allow"
   if prev and now - prev.at <= A.MERGE then
-    return { name = name, count = prev.count + 1, at = now, merged = true }
+    return { name = name, count = prev.count + 1, at = now, merged = true,
+             reason = prev.reason == reason and reason or "mixed" }
   end
-  return { name = name, count = 1, at = now, merged = false }
+  return { name = name, count = 1, at = now, merged = false, reason = reason }
+end
+
+-- the mcp.allow entries (tiers or tool names) that serve at least one tool in
+-- served (the set vimado.mcp.policy.allowed_set built): what the tooltip lists
+function A.served_allow(allow, served)
+  local out = {}
+  for _, entry in ipairs(allow) do
+    for _, n in ipairs(policy.TIERS[entry] or { entry }) do
+      if served[n] then out[#out + 1] = entry break end
+    end
+  end
+  return out
 end
 
 -- the refusal toast's line (plain text; the tool name is ours, from the registry)
 function A.refusal_text(r, skin)
-  if r.count == 1 then return skin_mod.text(skin, "agent_refused"):format(r.name) end
-  return skin_mod.text(skin, "agent_refused_n"):format(r.count, r.name)
+  local why = skin_mod.text(skin, "refuse_" .. (r.reason or "allow"))
+  if r.count == 1 then return skin_mod.text(skin, "agent_refused"):format(r.name, why) end
+  return skin_mod.text(skin, "agent_refused_n"):format(r.count, r.name, why)
 end
 
 -- how a Toast variant paints (components/Toast; bundle.css .wm-toast): the
