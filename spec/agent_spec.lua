@@ -138,9 +138,9 @@ end)
 
 describe("agent.toast_line", function()
   it("names the pid in nahui, not in manga", function()
-    assert.are.equal("Closed firefox (pid 4121).", agent.toast_line("nahui", "agent_closed", "firefox", 4121))
+    assert.are.equal("Asked firefox (pid 4121) to close.", agent.toast_line("nahui", "agent_closed", "firefox", 4121))
     assert.are.equal("Started xterm.", agent.toast_line("nahui", "agent_started", "xterm", nil))
-    assert.are.equal("closed firefox. (´-﹏-`；)", agent.toast_line("manga", "agent_closed", "firefox", 4121))
+    assert.are.equal("asked firefox to close. (´-﹏-`；)", agent.toast_line("manga", "agent_closed", "firefox", 4121))
   end)
 end)
 
