@@ -57,6 +57,19 @@ describe("mcp log ring", function()
     assert.are.equal("vimado: other warning", logring.scrub("vimado: other warning"))
   end)
 
+  it("scrubs the LLM reply excerpt from vimado AI's warnings", function()
+    local head = "vimado AI: ollama [host:localhost:11434 model:m] "
+    for _, tail in ipairs{ "LLM response content is not valid JSON (finish_reason=length): ",
+                           "LLM response content is not valid JSON: ",
+                           "envelope missing 'type' field: " } do
+      local got = logring.scrub(head .. tail .. "my bank pin is 4242")
+      assert.is_nil(got:find("4242", 1, true), tail)
+      assert.are.equal(head .. tail .. "(reply withheld)", got)
+    end
+    local other = head .. "curl failed (exit 7): Connection refused"
+    assert.are.equal(other, logring.scrub(other))
+  end)
+
   it("drops a subscriber that errors instead of failing push", function()
     local r = logring.new(5)
     r:subscribe(function() error("boom") end)
