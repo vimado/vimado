@@ -50,6 +50,11 @@ eq "schema: stray argument refused" "$(r 8 | jq -r .error.message)" "invalid arg
 eq "list_screens: one screen with the aux bar" "$(text 9 | jq -c '[(.screens | length), .screens[0].aux_bar]')" '[1,true]'
 eq "vimado_widgets_state: the cpu cell ran" "$(text 40 | jq -c '[.watchers[] | select(.name == "cpu") | [.command, .runs > 0, (.output | length > 0), .error]]')" \
   '[["cat /proc/stat",true,true,null]]'
+# a command that can't spawn is an error, not a cell that never ran
+if ! command -v nvidia-smi >/dev/null; then
+  eq "vimado_widgets_state: a missing command is reported" \
+    "$(text 40 | jq -c '[.watchers[] | select(.name == "gpu") | [.runs, (.error | startswith("spawn: "))]]')" '[[1,true]]'
+fi
 eq "vimado_widgets_state: every sys cell" "$(text 40 | jq -c '[.watchers[].name] | map(select(. != "player")) | sort')" '["cpu","gpu","mem","net","vol"]'
 eq "vimado_widget_tree: the wibar, full height, a font" \
   "$(text 41 | jq -c '[.bar, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \
