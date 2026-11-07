@@ -177,6 +177,45 @@ describe("mcp.protocol tools", function()
       "result view_tag false 9", "denied spawn", "call screenshot", "result screenshot true nil" }, ev)
   end)
 
+  describe("with a throwing agent hook", function()
+    local function boom() error("hook boom") end
+    local function setup()
+      local lines = {}
+      local s = ready{ log = function(l) lines[#lines + 1] = l end,
+        on_call = boom, on_denied = boom, on_result = boom }
+      return s, lines
+    end
+    local function logged(lines, which)
+      for _, l in ipairs(lines) do
+        if l:match("^hook " .. which .. " failed: .*hook boom") then return true end
+      end
+    end
+
+    it("still replies to a successful call", function()
+      local s, lines = setup()
+      local r = call(s, "view_tag", { index = 3 })
+      assert.is_false(r.result.isError)
+      assert.are.same({ index = 3 }, json.decode(r.result.content[1].text))
+      assert.is_true(logged(lines, "on_call"))
+      assert.is_true(logged(lines, "on_result"))
+    end)
+
+    it("still replies to a denial", function()
+      local s, lines = setup()
+      local r = call(s, "spawn")
+      assert.are.equal("tool not allowed by mcp.allow: spawn", r.error.message)
+      assert.is_true(logged(lines, "on_denied"))
+    end)
+
+    it("still replies to a handler error", function()
+      local s, lines = setup()
+      local r = call(s, "view_tag", { index = 9 })
+      assert.is_true(r.result.isError)
+      assert.matches("boom", r.result.content[1].text)
+      assert.is_true(logged(lines, "on_result"))
+    end)
+  end)
+
   it("validates arguments before the handler runs", function()
     local r = call(ready(), "view_tag", { index = "3" })
     assert.are.equal(-32602, r.error.code)
