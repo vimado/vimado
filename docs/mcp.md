@@ -29,13 +29,15 @@ Tools come in tiers; `mcp.allow` lists tiers and/or single tool names:
 ```lua
 mcp = { allow = { "read", "act" } }            -- what `mcp = true` means
 mcp = { allow = { "read" } }                    -- look, don't touch
+mcp = { allow = { "read", "act", "private" } }  -- plus notification content
 mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 ```
 
 | tier | tools | default |
 |------|-------|---------|
-| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`, `list_notifications`; the [resources](#resources) | on |
+| `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`; the [resources](#resources) | on |
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
+| `private` | `list_notifications` | off: messages, login codes, mail previews |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
 | `dev` | `set_screen_size` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
@@ -116,14 +118,15 @@ notifications; the client can change the level with `logging/setLevel`. Same gat
 
 ## Notifications
 
-- `list_notifications {limit?, active?}`: the last 50 notifications, newest first: vimado's own and
-  those sent over D-Bus. Per notification: id, app, title, text, preset (`low`, `normal`,
+- `list_notifications {limit?, active?}` (`private` tier, or name the tool in `mcp.allow`): the last
+  50 notifications, newest first: vimado's own and those sent over D-Bus. Per notification: id, app, title, text, preset (`low`, `normal`,
   `critical`, or `custom`), action names, icon (whether it has one), timeout, the screen it showed
   on, time, `updates` (D-Bus replaces, which keep the id), `active` (naughty still shows it) and
   `closed` (`expired`, `dismissed_by_user`, `dismissed_by_command`, ...). `daemon` is
   `notifications.owner_state()`: whether vimado owns `org.freedesktop.Notifications` (`vimado`, `other`
   with pid and comm, `unknown`); absent until the startup check answers. Recording starts at vimado
-  start, only with `config.mcp`. Titles, text and app names come from other programs: untrusted.
+  start, only when `mcp.allow` grants the tool: otherwise nothing is kept. Titles, text and app
+  names come from other programs: untrusted.
 
 ## Resources
 
@@ -159,10 +162,13 @@ claude mcp add vimado-dev -- /path/to/vimado/bin/vimado-mcp -d :5
   allowed tools, with arguments checked against each tool's schema, and can't persist anything.
   Window titles, classes and notification text are set by other programs: results clip them and the
   server tells the agent to treat them as untrusted data.
-- **What `read` shows:** notifications can carry private text (chat previews, login codes), and
-  `list_notifications` keeps the last 50 in memory after they close, so an agent with the `read`
-  tier can read them. To withhold them, list the read tools you want by name in `mcp.allow`, without
-  `list_notifications` (that also drops the resources).
+- **What `private` shows:** notifications can carry private text (chat previews, login codes), and
+  `list_notifications` keeps the last 50 in memory after they close. So it is opt-in, and without
+  the grant vimado doesn't record them.
+- **What `read` still shows:** window titles (`list_windows`, `vimado_widget_tree`) can hold mail
+  subjects, browser tabs or terminal commands; `vimado_widgets_state` has the player's track and the
+  cells' stderr; `vimado_log` error text can quote titles or file contents; `vimado_state` has wallpaper
+  paths. If that is too much, list the read tools you want by name (that also drops the resources).
 - **Other users and the network** can't connect: the socket is `0600` in a `0700` directory, the
   peer's uid is checked, and there is no TCP listener.
 - **Your own processes** are not kept out, and can't be: any X client of yours can already move
@@ -181,9 +187,9 @@ display (Xvfb can't change its screen size), so it needs `xorg-server-xephyr` to
 1. Logic in a pure module (no awful/wibox), with a busted spec; the tool is a thin handler in
    `vimado/mcp/tools/*.lua`. Runtime state goes through a pure container fed by a small runtime
    module (like `logring` and `log.lua`).
-2. A tier in `vimado/mcp/policy.lua`: `read` to look, `act` to change the session, `dev` for what
-   only makes sense in a throwaway session. Strings from other programs go through
-   `transport.clip`.
+2. A tier in `vimado/mcp/policy.lua`: `read` to look, `act` to change the session, `private` for what
+   other programs wrote for the user's eyes, `dev` for what only makes sense in a throwaway session.
+   Strings from other programs go through `transport.clip`.
 3. Slow work (a command, a capture) yields a `start(done)` function from the handler instead of
    blocking: see `set_screen_size`.
 4. A check in `spec/mcp/integration/`.

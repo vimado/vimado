@@ -78,7 +78,7 @@ Restart awesome (mod+ctrl+r) after changes.
 
 ## MCP
 - `mcp` — `false` (default), `true` (tiers `read` + `act`) or `{ allow = { ... } }` listing tiers
-  (`read`, `act`, `screen`, `danger`) and/or tool names. Lets an agent drive the session over
+  (`read`, `act`, `private`, `screen`, `danger`) and/or tool names. Lets an agent drive the session over
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
 ## Real BSP

@@ -58,7 +58,7 @@ function M.setup(opts)
   -- MCP's vimado_log and notification rings, before anything can warn or notify
   if config.mcp then
     require("vimado.mcp.log").install()
-    require("vimado.mcp.notifylog").install()
+    require("vimado.mcp.notifylog").install(config.mcp.allow)
   end
   if awesome.startup_errors then
     naughty.notify{ preset = naughty.config.presets.critical,

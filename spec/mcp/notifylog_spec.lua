@@ -29,7 +29,7 @@ before_each(function()
   package.loaded.naughty = naughty
   package.loaded["vimado.mcp.notifylog"] = nil
   notifyring.default = notifyring.new()
-  require("vimado.mcp.notifylog").install()
+  require("vimado.mcp.notifylog").install({ "private" })
 end)
 after_each(function() package.loaded.naughty = saved end)
 
@@ -86,7 +86,20 @@ describe("mcp notification log", function()
 
   it("installs once", function()
     local wrapped = naughty.notify
-    require("vimado.mcp.notifylog").install()
+    require("vimado.mcp.notifylog").install({ "private" })
     assert.are.equal(wrapped, naughty.notify)
+  end)
+
+  it("hooks naughty only when mcp.allow grants the tool", function()
+    local function wraps(allow)
+      local fresh = fake_naughty()
+      local plain = fresh.notify
+      package.loaded.naughty = fresh
+      package.loaded["vimado.mcp.notifylog"] = nil
+      require("vimado.mcp.notifylog").install(allow)
+      return fresh.notify ~= plain
+    end
+    assert.is_false(wraps({ "read", "act" }))
+    assert.is_true(wraps({ "list_notifications" }))
   end)
 end)

@@ -3,6 +3,7 @@
 -- naughty.notify too) and how it closed. install() runs early in vimado.setup,
 -- only with config.mcp. Runtime module: nothing hooked at require time.
 local notifyring = require("vimado.mcp.notifyring")
+local policy = require("vimado.mcp.policy")
 
 local M = {}
 
@@ -34,8 +35,10 @@ local function action_names(actions)
   return out
 end
 
-function M.install()
-  if installed then return end
+-- allow: the validated mcp.allow. Bodies can hold login codes: don't keep them
+-- in memory when no tool may serve them.
+function M.install(allow)
+  if installed or not policy.allowed_set(allow).list_notifications then return end
   installed = true
   local naughty = require("naughty")
   local ring = notifyring.default

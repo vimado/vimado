@@ -32,6 +32,13 @@ describe("mcp.policy", function()
     assert.is_nil(set.screenshot)
     assert.is_nil(set.spawn)
     assert.is_nil(set.kill_window)
+    assert.is_nil(set.list_notifications)
+  end)
+
+  it("serves notification content only on an explicit grant", function()
+    assert.is_nil(policy.allowed_set{ "read" }.list_notifications)
+    assert.is_true(policy.allowed_set{ "private" }.list_notifications)
+    assert.is_true(policy.allowed_set{ "list_notifications" }.list_notifications)
   end)
 
   it("expands tiers and single tool names", function()
@@ -63,7 +70,7 @@ describe("mcp.policy", function()
       assert.are.equal("unknown key 'mcp.socket'", policy.validate{ socket = "/tmp/x" })
       assert.are.equal("'mcp.allow' must be a list of strings", policy.validate{ allow = "read" })
       assert.are.equal("'mcp.allow' must be a list of strings", policy.validate{ allow = { read = true } })
-      assert.matches("^'mcp.allow%[2%]' 'eval' is not a tier %(read, act, screen, danger, dev%) or a tool",
+      assert.matches("^'mcp.allow%[2%]' 'eval' is not a tier %(read, act, private, screen, danger, dev%) or a tool",
         policy.validate{ allow = { "read", "eval" } })
     end)
   end)
