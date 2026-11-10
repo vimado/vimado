@@ -32,12 +32,6 @@ local function changed()
   awesome.emit_signal("vimado::agent_state", M.state())
 end
 
-local function find(id)
-  for _, c in ipairs(client.get()) do
-    if c.window == id then return c end
-  end
-end
-
 -- is-agent for FLASH seconds; vimado.states keeps focus over it. A later flash
 -- on the same client restarts the clock.
 local flashes = setmetatable({}, { __mode = "k" })
@@ -82,7 +76,7 @@ local function danger_toast(name, out, args)
   if name == "kill_window" then
     key, program = "agent_closed", r.class ~= "" and r.class or nil
   else
-    key, program = "agent_started", (args.argv and args.argv[1] or ""):match("([^/]*)$")
+    key, program = "agent_started", agent.program(args.argv and args.argv[1])
   end
   program = transport.clip(program or "window", 40)
   toast("danger", key, agent.toast_line(skin, key, program, r.pid), {})
@@ -94,7 +88,7 @@ local function on_result(name, out, args)
   local tier = require("vimado.mcp.policy").tier_of(name)
   local id = type(out.result) == "table" and out.result.id
   if tier == "act" and type(id) == "number" then
-    local c = find(id)
+    local c = require("vimado.aux").client_by_window(id)
     if c then flash(c) end
   elseif tier == "danger" then
     danger_toast(name, out, args)
@@ -126,7 +120,14 @@ function M.setup(allowed_set, dropped, cfg_allow)
     changed()
   end)
   awesome.connect_signal("vimado::mcp_agents", function(n) machine:agents(n); changed() end)
-  awesome.connect_signal("vimado::mcp_call", function(name) machine:call(name, now()); changed() end)
+  -- a client polling a read tool changes nothing the cell shows: no timer, no
+  -- emit, no repaint (the tooltip reads `last` when it opens)
+  awesome.connect_signal("vimado::mcp_call", function(name)
+    local t = now()
+    local before = machine:state(t)
+    machine:call(name, t)
+    if not agent.same(before, machine:state(t)) then changed() end
+  end)
   awesome.connect_signal("vimado::mcp_denied", on_denied)
   awesome.connect_signal("vimado::mcp_result", on_result)
 end

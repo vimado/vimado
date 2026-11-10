@@ -58,6 +58,16 @@ function Machine:state(now)
   return st
 end
 
+-- do two state() results show the same cell?
+function A.same(a, b)
+  return a.state == b.state and a.verb == b.verb and a.count == b.count
+end
+
+-- the program an argv[1] names: its basename, trailing slashes dropped
+function A.program(arg0)
+  return type(arg0) == "string" and arg0:match("([^/]+)/*$") or nil
+end
+
 -- seconds until state(now) can change by itself, or nil
 function Machine:next_change(now)
   if self.failed then return nil end

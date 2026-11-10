@@ -260,6 +260,24 @@ end
 -- so there the word carries it, in an inverted chip; nahui shows an agent
 -- dot. State and look come from vimado.agent via vimado.mcp.ack. An empty slot
 -- unless config.mcp.
+-- one timer for every screen's agent dot: they dim and light together, and
+-- it runs only while a dot is pulsing
+local pulsing, pulse_timer = {}, nil
+local function agent_pulse(dot, on)
+  pulsing[dot] = on or nil
+  if next(pulsing) and not pulse_timer then
+    pulse_timer = gears.timer{ timeout = 0.7, autostart = true, callback = function()
+      for d in pairs(pulsing) do
+        d.dim = not d.dim
+        d:emit_signal("widget::redraw_needed")
+      end
+    end }
+  elseif not next(pulsing) and pulse_timer then
+    pulse_timer:stop()
+    pulse_timer = nil
+  end
+end
+
 local function agent_slot(undo)
   if not config.mcp then return wibox.layout.fixed.horizontal() end
   local agent, ack = require("vimado.agent"), require("vimado.mcp.ack")
@@ -309,11 +327,11 @@ local function agent_slot(undo)
     { body, valign = "center", widget = wibox.container.place },
     left = palette.pad(manga and 6 or 8), right = palette.pad(manga and 6 or 8), widget = wibox.container.margin }
 
-  -- nahui pulses the dot while acting (1.4s, the AI pill's 0.7s toggle)
-  local pulse
+  -- nahui pulses the dot while acting (a 0.7s toggle, the AI pill's rate)
+  local pulse = false
   local function stop_pulse()
-    if pulse then pulse:stop() end
-    pulse = nil
+    if pulse then agent_pulse(dot, false) end
+    pulse = false
     if dot then dot.dim = false end
   end
 
@@ -334,10 +352,8 @@ local function agent_slot(undo)
       -- or an agent calling faster than 0.7s would never see it dim
       if not look.pulse then stop_pulse() end
       if look.pulse and not pulse then
-        pulse = gears.timer{ timeout = 0.7, autostart = true, callback = function()
-          dot.dim = not dot.dim
-          dot:emit_signal("widget::redraw_needed")
-        end }
+        pulse = true
+        agent_pulse(dot, true)
       end
       dot:emit_signal("widget::redraw_needed")
     end
@@ -350,11 +366,15 @@ local function agent_slot(undo)
   end
 
   -- hover: who, what is allowed, the last tool (names only, never arguments)
-  awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end,
+  local tip = awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end,
     font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
     bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
     border_color = manga and role.fg_1 or role.border_strong, border_width = palette.dpx(1),
     margin_leftright = palette.px(9), margin_topbottom = palette.px(4) }
+  undo[#undo + 1] = function()
+    tip:remove_from_object(cell)
+    tip.visible = false
+  end
   return cell
 end
 

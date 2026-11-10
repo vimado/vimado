@@ -25,11 +25,7 @@ local ID = { type = "integer", minimum = 1, description = "X window id from list
 local TAG = { type = "integer", minimum = 1, maximum = 9, description = "tag index on the window's screen" }
 local SIZE = { type = "integer", minimum = 50, maximum = 16384 }
 
-local function find(id)
-  for _, c in ipairs(client.get()) do
-    if c.window == id then return c end
-  end
-end
+local find = require("vimado.aux").client_by_window
 
 -- run f(c) on window `id`; answer with its new state
 local function with_client(f)
