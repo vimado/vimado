@@ -10,7 +10,8 @@ unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado 'return { mcp = { allow = { "read", "screen", "danger", "dev" } } }'
+# titlebars_on_tiled off from the start: the tiled xterm's titlebar is never drawn
+start_vimado 'return { titlebars_on_tiled = false, mcp = { allow = { "read", "screen", "danger", "dev" } } }'
 
 list_session() { call 2 list_windows; }
 session list_session "$tmp/list.jsonl"
@@ -23,6 +24,7 @@ tiers_session() {
   call 5 screenshot '{"target":"sidebar"}'
   call 6 screenshot "{\"target\":\"window\",\"id\":$xid}"
   call 7 screenshot '{"target":"window","id":1}'
+  call 14 vimado_widget_tree "{\"bar\":\"titlebar\",\"window\":$xid}"
   call 8 focus_window "{\"id\":$xid}"
   call 9 spawn '{"argv":["xterm","-e","sleep","30"]}'
   call 10 spawn '{"argv":[]}'
@@ -39,7 +41,7 @@ png_sig() { r "$1" | jq -r '.result.content[0].data' | base64 -d | head -c 8 | o
 xterm_count() { text "$1" | jq '[.windows[] | select(.class == "XTerm")] | length'; }
 
 eq "tools/list: read, screen, danger; no act, no dev unless nested" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["kill_window","list_screens","list_tags","list_windows","screenshot","spawn","vimado_config_validate","vimado_contrast","vimado_log","vimado_state","vimado_tokens"]'
+  '["kill_window","list_screens","list_tags","list_windows","screenshot","spawn","vimado_config_validate","vimado_contrast","vimado_log","vimado_state","vimado_tokens","vimado_widget_tree","vimado_widgets_state"]'
 eq "screenshot screen: image content" "$(r 3 | jq -c '[.result.content[0].type, .result.content[0].mimeType]')" '["image","image/png"]'
 eq "screenshot screen: a PNG" "$(png_sig 3)" 89504e470d0a1a0a
 check "screenshot screen: says its size" grep -qE '"text":"screen [0-9]+x[0-9]+"' <(r 3)
@@ -47,6 +49,7 @@ eq "screenshot wibar: a PNG" "$(png_sig 4)" 89504e470d0a1a0a
 eq "screenshot sidebar: a PNG" "$(png_sig 5)" 89504e470d0a1a0a
 eq "screenshot window: a PNG" "$(png_sig 6)" 89504e470d0a1a0a
 eq "screenshot window: unknown id" "$(text 7)" "no window with id 1"
+eq "vimado_widget_tree: a titlebar hidden since manage" "$(text 14 | jq -c '[.visible, .nodes, .root]')" '[false,0,null]'
 eq "act tier withheld" "$(r 8 | jq -r .error.message)" "tool not allowed by mcp.allow: focus_window"
 check "spawn: returns a pid" grep -qE '"text":"\{\\"pid\\":[0-9]+\}"' <(r 9)
 eq "spawn: empty argv refused" "$(text 10)" "argv needs a program"

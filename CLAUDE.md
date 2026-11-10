@@ -16,6 +16,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
+- `vimado/widgets/watchers.lua` — polling cells' last runs (vimado_widgets_state); new cells `add` + `report`. Pure.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
 - `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; lock button command (#88). Pure.
@@ -28,9 +29,9 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
-- `vimado/mcp/{schema,policy,registry,protocol,transport,logring,resources}.lua` — MCP core (tiers,
-  JSON-RPC, log ring, resources). Pure. `vimado/mcp/{init,server,log}.lua` + `tools/*` — Gio socket,
-  log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004/0005).
+- `vimado/mcp/{schema,policy,registry,protocol,transport,logring,resources,widgettree}.lua`
+  — MCP core (tiers, JSON-RPC, log ring, resources, tool serializers). Pure. `vimado/mcp/{init,server,log}.lua` + `tools/*` — Gio socket,
+  log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004-0006).
   New tools need a tier in `policy.lua`; `dev` ones are served only with `VIMADO_NESTED=1`. `bin/vimado-mcp` bridges stdio.
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.

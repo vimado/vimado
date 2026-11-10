@@ -6,7 +6,7 @@ local M = {}
 
 -- every tool module; a tool outside config.mcp.allow is registered but never
 -- listed or callable
-M.TOOLS = { "windows", "tags", "vimado", "inspect", "screenshot", "danger", "dev" }
+M.TOOLS = { "windows", "tags", "vimado", "inspect", "chrome", "screenshot", "danger", "dev" }
 
 -- one line per event on awesome's stderr (the session log) and vimado_log's
 -- ring: tool names and argument keys only, never values

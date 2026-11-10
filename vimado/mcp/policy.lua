@@ -7,7 +7,7 @@ local M = {}
 M.ORDER = { "read", "act", "screen", "danger", "dev" }
 M.TIERS = {
   read   = { "list_windows", "list_tags", "list_screens", "vimado_state", "vimado_config_validate",
-             "vimado_log", "vimado_tokens", "vimado_contrast" },
+             "vimado_log", "vimado_tokens", "vimado_contrast", "vimado_widget_tree", "vimado_widgets_state" },
   act    = { "focus_window", "move_window", "resize_window", "move_to_tag", "view_tag",
              "set_layout", "vimado_ui", "vimado_notify", "vimado_config_apply" },
   -- the screen can show secrets (password managers, mail)

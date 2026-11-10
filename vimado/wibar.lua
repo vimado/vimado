@@ -12,6 +12,7 @@ local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
 local parse = require("vimado.widgets.parse")
+local watchers = require("vimado.widgets.watchers")
 local GLib = require("lgi").GLib
 
 local W = {}
@@ -213,7 +214,8 @@ local function build_tasklist(s)
         self.render = function()
           local f = c == client.focus
           local accent = ink.current().color
-          local name = (c.class or c.name or "?"):lower()
+          -- no c.name fallback: a classless window would show its title on every task
+          local name = (c.class or "?"):lower()
           one("icon").markup = span(f and accent or palette.role.task_fg_normal, glyphs.app(c.class))
           one("name").markup = span(f and palette.role.task_fg_focus or palette.role.task_fg_normal, esc(name))
           one("path").markup = f and span(palette.role.task_fg_normal, "· "..esc(c.name or "")) or ""
@@ -547,7 +549,10 @@ local function slurp(path)
 end
 
 -- cpu · mem · net cells (.wm-widget): 9px tracked caps label, 11px value
-local function nahui_widgets(undo)
+local SYS_INTERVAL = 2  -- s: the timer and what vimado_widgets_state reports
+local SYS_READS = "read /proc/stat /proc/meminfo /proc/net/route /proc/net/dev"
+
+local function nahui_widgets(s, undo)
   local role = palette.role
   local function cell(label, extra)
     local lbl = wibox.widget{ font = palette.fonts.shell_2xs, widget = wibox.widget.textbox }
@@ -562,6 +567,8 @@ local function nahui_widgets(undo)
   local mem, mem_v = cell("mem")
   local net, net_v = cell("net")
   local prev_cpu, prev_net, prev_t
+  -- reads /proc in-process, so there is no command output: report what it read
+  local h = watchers.add{ name = "sys", bar = "wibar", screen = s, command = SYS_READS, interval = SYS_INTERVAL }
   local function tick()
     local stat = slurp("/proc/stat")
     if stat then
@@ -586,9 +593,11 @@ local function nahui_widgets(undo)
       net_v.markup = span(role.fg_1, "--")
     end
     prev_net, prev_t = rx and { iface = iface, rx = rx, tx = tx } or nil, t
+    h:report(("mem %s iface %s"):format(used or "--", iface or "--"),
+      not (stat and used) and "can't read /proc/stat or /proc/meminfo" or nil)
   end
-  local timer = gears.timer{ timeout = 2, autostart = true, call_now = true, callback = tick }
-  undo[#undo + 1] = function() timer:stop() end
+  local timer = gears.timer{ timeout = SYS_INTERVAL, autostart = true, call_now = true, callback = tick }
+  undo[#undo + 1] = function() timer:stop(); h:remove() end
   return rule_l(wibox.widget{ rule_r(cpu, role.border_subtle), rule_r(mem, role.border_subtle), net,
     layout = wibox.layout.fixed.horizontal })
 end
@@ -627,7 +636,7 @@ local function nahui_setup(s, opts, undo)
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       { nahui_hint(), nahui_title(s, undo), layout = wibox.layout.align.horizontal },
-      { nahui_widgets(undo), tray, agent_slot(undo), ai_pill_slot(undo), nahui_clock(undo),
+      { nahui_widgets(s, undo), tray, agent_slot(undo), ai_pill_slot(undo), nahui_clock(undo),
         layout = wibox.layout.fixed.horizontal },
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
