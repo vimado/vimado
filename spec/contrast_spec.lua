@@ -54,11 +54,36 @@ describe("vimado.contrast", function()
   it("names only roles the tokens have", function()
     for id, t in pairs(tokens.themes) do
       for _, p in ipairs(contrast.PAINTED) do
-        for _, role in ipairs{ p[1], (p[2]:gsub("^soft%((.+)%)$", "%1")) } do
-          assert.is_string(t[role], id .. ": " .. role)
+        for _, side in ipairs{ p[1], p[2] } do
+          local a, b = side:match("^mix%(([%w_]+),([%w_]+),%d+%)$")
+          for _, role in ipairs(a and { a, b } or { (side:gsub("^soft%((.+)%)$", "%1")) }) do
+            assert.is_string(t[role], id .. ": " .. role)
+          end
         end
       end
     end
+  end)
+
+  it("checks mix(x,y,p) as x at p% over y", function()
+    local palette = require("vimado.palette")
+    local t = tokens.themes["nahui-paper"]
+    local row
+    for _, r in ipairs(contrast.report(t, "nahui")) do
+      if r.fg == "mix(titlebar_fg,titlebar_bg,70)" then row = r end
+    end
+    assert.are.equal(palette.blend(t.titlebar_fg, t.titlebar_bg, 0.7), row.fg_color)
+  end)
+
+  it("leaves out painted pairs of another skin", function()
+    local function has(rows, fg)
+      for _, r in ipairs(rows) do if r.fg == fg then return true end end
+      return false
+    end
+    local fg = "mix(titlebar_fg,titlebar_bg,70)"
+    assert.is_false(has(contrast.report(tokens.themes["manga-kami"], "manga"), fg))
+    assert.is_true(has(contrast.report(tokens.themes["nahui-midnight"], "nahui"), fg))
+    -- no skin: every row, as the MCP inspect tool asks for
+    assert.is_true(has(contrast.report(tokens.themes["manga-kami"]), fg))
   end)
 
   it("reports every pair of a real theme with AA flags", function()
@@ -96,6 +121,7 @@ local WHY = {
   TOKEN = "token pair declared by the design system, below AA at the source (tokens.json)",
   ALERT = "nahui alert toast title: danger on surface_4, below AA at the source (--wm-alert-title)",
   AGENT = "manga denied agent chip: kami pair below AA at the source (components/Agent), label bold",
+  TITLEBAR = "nahui titlebar as the design draws it: fg-3 Mod+N key, path at .7 opacity; small text",
 }
 
 -- { theme, fg, bg, recorded ratio, why }, recorded ratio = the ratio today
@@ -122,6 +148,8 @@ local ALLOW = {
   { "nahui-midnight", "tag_fg_occupied", "fg_1", 1.87, "NAHUI" },
   { "nahui-midnight", "fg_4", "aux_bg", 2.04, "EMPTY" },
   { "nahui-midnight", "aux_label", "aux_bg", 4.10, "NAHUI" },
+  { "nahui-midnight", "fg_3", "titlebar_bg", 4.10, "TITLEBAR" },
+  { "nahui-midnight", "fg_3", "titlebar_bg_focus", 4.10, "TITLEBAR" },
   { "nahui-paper", "surface_3", "aux_tag_bg_focus", 1.01, "NAHUI" },
   { "nahui-paper", "task_fg_minimized", "surface_3", 1.76, "MINIMIZED" },
   { "nahui-paper", "fg_4", "aux_bg", 1.84, "EMPTY" },
@@ -129,8 +157,11 @@ local ALLOW = {
   { "nahui-paper", "aux_tag_fg_focus", "aux_tag_bg_focus", 3.17, "NAHUI" },
   { "nahui-paper", "menu_active_fg", "menu_active_bg", 3.17, "NAHUI" },
   { "nahui-paper", "tag_fg_focus", "tag_bg_focus", 3.17, "NAHUI" },
+  { "nahui-paper", "fg_3", "titlebar_bg", 3.38, "TITLEBAR" },
+  { "nahui-paper", "fg_3", "titlebar_bg_focus", 3.38, "TITLEBAR" },
   { "nahui-paper", "aux_label", "aux_bg", 3.38, "NAHUI" },
   { "nahui-midnight", "danger", "surface_4", 3.52, "ALERT" },
+  { "nahui-paper", "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", 3.41, "TITLEBAR" },
   { "nahui-paper", "accent_fg", "accent", 3.75, "NAHUI" },
   { "nahui-paper", "ansi_red", "soft(ansi_red)", 3.75, "URGENT" },
   { "nahui-paper", "primary_fg", "primary", 3.75, "NAHUI" },

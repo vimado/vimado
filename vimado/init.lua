@@ -332,10 +332,14 @@ function M.setup(opts)
   -- titlebars (+ the foot below): floating clients always show them; tiled
   -- honor titlebars_on_tiled. Clients that ask for no decorations (Motif
   -- hints, e.g. frameless Electron/CSD apps) draw their own and get neither.
+  -- only the bars the skin builds: awful.titlebar.show on a missing one runs
+  -- new(c, nil), which rebuilds "top" at the default, font-derived size
+  local titlebar_positions = skin.traits[palette.skin].titlebar_foot
+    and { "top", "bottom" } or { "top" }
   local function update_titlebar(c)
     local show = not c.requests_no_titlebar
       and (c.floating or config.titlebars_on_tiled)
-    for _, pos in ipairs({ "top", "bottom" }) do
+    for _, pos in ipairs(titlebar_positions) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
     end
   end
