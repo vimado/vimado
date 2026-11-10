@@ -336,9 +336,45 @@ local function pattern_layer(w, h)
   return layer
 end
 
+-- nahui (assets/Wallpapers, .wm-wall full + grain): the theme's gradient, or
+-- the user's image in the full and panel modes, full bleed in its own colours
+-- under the 4% grain (0.6px dots on a 3px grid). No SFX, no screentone, no
+-- frame, no tag ink: the same picture on every tag.
+local function draw_nahui(cr, w, h, wall)
+  cr:set_source_rgb(rgb(palette.role.bg)); cr:paint()
+  local img
+  -- not wall_image(): that prints the image in ink (wallpaper_ink_print)
+  if wall.mode ~= "pattern" and wall.image then img = cover(wall.mode, wall.image, w, h, false) end
+  if not img then
+    local path = ("%swallpapers/%s.svg"):format(config.root, palette.theme)
+    local err
+    img, err = cover("nahui", path, w, h, false)
+    if not img and not warned[path] then
+      warned[path] = true
+      gears.debug.print_warning(("vimado: wallpaper %s: %s; using the plain ground"):format(path, err))
+    end
+  end
+  if img then cr:set_source_surface(img, 0, 0); cr:paint() end
+  local step = palette.dpx(3)
+  local tile = cairo.ImageSurface.create(cairo.Format.ARGB32, step, step)
+  local tc = cairo.Context(tile)
+  tc:set_source_rgb(rgb(palette.role.grain))
+  tc:arc(step / 2, step / 2, palette.dpx(0.6), 0, 2 * math.pi)
+  tc:fill()
+  local pat = cairo.Pattern.create_for_surface(tile)
+  pat:set_extend(cairo.Extend.REPEAT)
+  cr:set_source(pat)
+  cr:paint()
+  tile:finish()
+end
+
 local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
+  if palette.skin == "nahui" then
+    draw_nahui(cr, w, h, wall)
+    return surf
+  end
 
   local ax, ay, aw, ah = desk_area(w, h, wall.aux)
   local mode, img = wall.mode, nil

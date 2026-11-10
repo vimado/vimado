@@ -66,6 +66,10 @@ Restart awesome (mod+ctrl+r) after changes.
   checkout, `~/` against `$HOME`; any format gdk-pixbuf reads (PNG, JPEG, SVG, WebP...).
   An image that doesn't load falls back to `pattern` with a warning in awesome's log.
 - `wallpaper_ink_print` — `true` (default) prints the image in ink: grayscale + contrast.
+- **nahui** themes draw none of the manga desk: `pattern` shows the theme's own gradient
+  (`wallpapers/nahui-midnight.svg`, `nahui-paper.svg`), `panel` and `full` both show the image
+  full bleed in its own colours. A 4% grain goes on top; there is no SFX, screentone, frame,
+  registration mark or margin note, and an empty tag reads "Nothing here yet."
 
 ## Wallpaper SFX
 - `wallpaper_sfx` — one of the keys in `wallpaper_sfx_jp` (`"ZAWA ZAWA"`, `"KATA KATA"`,

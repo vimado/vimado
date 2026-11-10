@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" fill="none" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="g1" cx="30%" cy="70%" r="70%">
+      <stop offset="0%" stop-color="#3B2A14" stop-opacity="1"></stop>
+      <stop offset="60%" stop-color="#1A1610" stop-opacity="1"></stop>
+      <stop offset="100%" stop-color="#0E1012" stop-opacity="1"></stop>
+    </radialGradient>
+    <radialGradient id="g2" cx="85%" cy="20%" r="50%">
+      <stop offset="0%" stop-color="#5C2E58" stop-opacity="0.6"></stop>
+      <stop offset="100%" stop-color="#0E1012" stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id="strand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F5A524" stop-opacity="0"></stop>
+      <stop offset="50%" stop-color="#F5A524" stop-opacity="0.28"></stop>
+      <stop offset="100%" stop-color="#F5A524" stop-opacity="0"></stop>
+    </linearGradient>
+    <filter id="noise">
+      <feTurbulence baseFrequency="0.9" numOctaves="2" seed="3"></feTurbulence>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.85  0 0 0 0.03 0"></feColorMatrix>
+    </filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#g1)"></rect>
+  <rect width="1920" height="1080" fill="url(#g2)"></rect>
+  
+  <g opacity="0.9">
+    <path d="M-200 680 C 480 540, 1440 820, 2120 660" stroke="url(#strand)" stroke-width="1.5" fill="none"></path>
+    <path d="M-200 720 C 480 880, 1440 520, 2120 700" stroke="url(#strand)" stroke-width="1.5" fill="none"></path>
+    <path d="M-200 620 C 480 460, 1440 900, 2120 600" stroke="url(#strand)" stroke-width="1" fill="none" opacity="0.6"></path>
+    <path d="M-200 760 C 480 920, 1440 460, 2120 740" stroke="url(#strand)" stroke-width="1" fill="none" opacity="0.6"></path>
+  </g>
+  
+  <rect width="1920" height="1080" filter="url(#noise)" opacity="0.6"></rect>
+</svg>
