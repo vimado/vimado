@@ -8,6 +8,24 @@
   there is no alias. (#20)
 
 ### Added
+- kitty in manga themes uses the bundled Iosevka Charon Mono (Regular, Bold): the WM-written
+  `vimado.conf` now sets the font. Put your own `font_family` after `include vimado.conf` to keep
+  another face. (#42)
+- Battery: a `bat` cell (side bar in manga, the bar in nahui) on machines with a battery, and a
+  toast at `battery.low` (15 %) and a critical one at `battery.critical` (5 %), once per
+  crossing, while discharging. Read from sysfs; no upower. (#84)
+- Keyboard layout: with more than one xkb layout loaded (`setxkbmap -layout us,es`) the bar names
+  the active one before the clock; click it or press `mod+i` for the next. (#82)
+- Power dialog: a **suspend** button (`power.suspend`, default `systemctl suspend`). (#86)
+- Keys: `mod+ctrl+n` restores a minimized client, `mod+tab` focuses the previous client,
+  `mod+left/right` and `mod+esc` view the previous/next and the last tag, `mod+ctrl+j/k` focus the
+  next/previous screen, `mod+o` moves the client to the next screen, `mod+t` keeps it on top.
+- Floating rules for prompts and small tools (pinentry, `pop-up` windows, Arandr, Blueman,
+  nm-connection-editor, sxiv, xmessage); dialogs and pinentry open centred.
+- manga: a 3px ink frame around the desktop, and screentone on the power dialog's scrim. (#30)
+- nahui: its own wallpaper (the theme's gradient under a 4 % grain, or your image full bleed in
+  colour) with no SFX, screentone or print marks; an empty tag reads "Nothing here yet."; the
+  power scrim is 45 % black. (#32)
 - Media, brightness and Print keys: volume up/down/mute share the vol cell's pamixer/amixer path
   (`vimado.widgets.volume.change`) and refresh it; play/next/prev drive mpc or playerctl;
   brightness uses brightnessctl; Print runs the new `screenshot_cmd` (default maim + xclip).
