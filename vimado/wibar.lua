@@ -214,7 +214,8 @@ local function build_tasklist(s)
         self.render = function()
           local f = c == client.focus
           local accent = ink.current().color
-          local name = (c.class or c.name or "?"):lower()
+          -- no c.name fallback: a classless window would show its title on every task
+          local name = (c.class or "?"):lower()
           one("icon").markup = span(f and accent or palette.role.task_fg_normal, glyphs.app(c.class))
           one("name").markup = span(f and palette.role.task_fg_focus or palette.role.task_fg_normal, esc(name))
           one("path").markup = f and span(palette.role.task_fg_normal, "· "..esc(c.name or "")) or ""
