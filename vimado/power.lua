@@ -62,6 +62,7 @@ local function dialog()
     button("cancel", false, function() end),
     button("lock", false, spawn(require("vimado.lock").command(config.power.lock,
       os.getenv("XDG_SESSION_ID"), config.theme))),
+    button("suspend", false, spawn(config.power.suspend)),
     button("logout", false, function() awesome.quit() end),
     button("reboot", false, spawn(config.power.reboot)),
     button("shutdown", true, spawn(config.power.shutdown)),

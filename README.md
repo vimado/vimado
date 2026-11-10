@@ -30,7 +30,7 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 - **Command palette** (`mod+p`): one centred search over the apps, the desk menu's commands
   and every keybinding.
 - **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
-  and a **power · session** dialog (lock / logout / reboot / shutdown).
+  and a **power · session** dialog (lock / suspend / logout / reboot / shutdown).
 - **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow),
   and ASCII `– □ ×` titlebars on every window (the tiled master wears an `M`) over a foot
   with `● master · <layout>` and the window title.

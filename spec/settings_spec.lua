@@ -86,7 +86,8 @@ describe("settings.validate", function()
 
   it("rejects dropping or misnaming a power command", function()
     assert.matches("'power.lock' must be a string", check{ power = { lock = false } })
-    assert.matches("unknown key 'power.suspend'", check{ power = { suspend = "systemctl suspend" } })
+    assert.is_nil(check{ power = { suspend = "systemctl hybrid-sleep" } })
+    assert.matches("unknown key 'power.hibernate'", check{ power = { hibernate = "systemctl hibernate" } })
   end)
 
   it("accepts a valid partial", function()

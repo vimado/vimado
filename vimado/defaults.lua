@@ -52,6 +52,7 @@ return {
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {
     lock     = "loginctl lock-session",
+    suspend  = "systemctl suspend",
     reboot   = "systemctl reboot",
     shutdown = "systemctl poweroff",
     -- seconds idle before the X screensaver fires, which xss-lock locks on

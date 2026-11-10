@@ -22,7 +22,7 @@ Restart awesome (mod+ctrl+r) after changes.
 - `terminal`, `editor`, `launcher_cmd` (unset: rofi with `rofi/vimado.rasi`, coloured per open from the theme and the active tag's ink).
 - `screenshot_cmd` — shell command for the Print key (pipes allowed); default
   `maim -s | xclip -selection clipboard -t image/png` (select a region, PNG to the clipboard).
-- `power` — `lock`, `reboot`, `shutdown` shell commands run by the power dialog
+- `power` — `lock`, `suspend`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
   The default lock, `loginctl lock-session`, runs i3lock directly when awesome has no logind
