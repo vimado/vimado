@@ -1,10 +1,12 @@
 -- vimado/widgets/sysmon.lua — cpu / mem / gpu / net aux side bar cells.
 local awful = require("awful")
+local gears = require("gears")
 local wibox = require("wibox")
 local palette = require("vimado.palette")
 local parse = require("vimado.widgets.parse")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
+local watchers = require("vimado.widgets.watchers")
 
 local M = {}
 local root = require("vimado.config").root
@@ -40,46 +42,71 @@ local function show(val, s, alert)
   val.markup = "<span foreground='"..col.."'>"..s.."</span>"
 end
 
+-- awful.widget.watch, reporting each run to vimado.widgets.watchers
+-- (vimado_widgets_state). Same timer dance (stop, spawn, again), but 4.3's
+-- watch drops easy_async's error return: a command that can't spawn never
+-- calls back, so report that error (the timer stays stopped, as with watch).
+-- Returns timer, watcher handle.
+local function watch(name, command, interval, cb, w)
+  local h = watchers.add{ name = name, bar = "sidebar", command = command, interval = interval }
+  local timer = gears.timer{ timeout = interval }
+  timer:connect_signal("timeout", function()
+    timer:stop()
+    local pid = awful.spawn.easy_async(command, function(out, err, reason, code)
+      h:report(out, err, reason, code)
+      cb(w, out)
+      timer:again()
+    end)
+    if type(pid) == "string" then h:report(nil, "spawn: " .. pid, "spawn", nil) end
+  end)
+  timer:start()
+  timer:emit_signal("timeout")
+  return timer, h
+end
+
 -- values are compact (no units) to fit the 32px column, like the mockup.
--- each returns widget, timer (the aux bar stops timers when it rebuilds)
+-- each returns widget, timer, watcher (the aux bar stops timers and removes
+-- watchers when it rebuilds)
 function M.cpu(horizontal)
   local w, val = M.cell("cpu", horizontal)
   local prev
-  local _, timer = awful.widget.watch("cat /proc/stat", 2, function(_, out)
+  local timer, h = watch("cpu", "cat /proc/stat", 2, function(_, out)
     local first = out:match("[^\n]+") or ""
     local cur = parse.cpu_times(first)
     local pct = parse.cpu_pct(prev, cur); prev = cur
     if pct then show(val, pct) end
   end, w)
-  return w, timer
+  return w, timer, h
 end
 
 function M.mem(horizontal)
   local w, val = M.cell("mem", horizontal)
-  local _, timer = awful.widget.watch("free -m", 3, function(_, out)
+  local timer, h = watch("mem", "free -m", 3, function(_, out)
     local m = parse.mem(out)
     if m then show(val, m.pct, m.pct > 70) end
   end, w)
-  return w, timer
+  return w, timer, h
 end
 
 function M.gpu(horizontal)
   local w, val = M.cell("gpu", horizontal)
-  local _, timer = awful.widget.watch(
-    "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null",
+  -- spawned as argv, no shell: a redirect would reach nvidia-smi as an
+  -- argument; stderr lands in the watcher's error instead
+  local timer, h = watch("gpu",
+    "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits",
     3, function(_, out)
       local g = parse.gpu(out or "")
       if g then show(val, g, g > 80) else show(val, "--") end
     end, w)
-  return w, timer
+  return w, timer, h
 end
 
 function M.net(horizontal)
   local w, val = M.cell("net", horizontal)
-  local _, timer = awful.widget.watch({ root .. "bin/net-rate.sh" }, 2, function(_, out)
+  local timer, h = watch("net", { root .. "bin/net-rate.sh" }, 2, function(_, out)
     show(val, ((out or "--"):gsub("%s+$", "")))
   end, w)
-  return w, timer
+  return w, timer, h
 end
 
 return M

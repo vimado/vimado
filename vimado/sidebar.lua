@@ -146,14 +146,16 @@ local function kill(timer)
   if timer.started then timer:stop() end
 end
 
-local function build_sys(horiz, trash)
+local function build_sys(s, horiz, trash)
   local box = wibox.widget{
     layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  local w, timer
+  local w, timer, watcher
   for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume.cell } do
-    w, timer = make(horiz)
+    w, timer, watcher = make(horiz)
     box:add(w)
-    trash[#trash + 1] = function() kill(timer) end
+    watcher:set("screen", s.index)
+    local t, h = timer, watcher  -- per cell: the closure must not see the loop's last
+    trash[#trash + 1] = function() kill(t); h:remove() end
   end
   w.bottom, w.right = 0, 0  -- .side-widget:last-child: no rule
   return section(box, horiz)
@@ -252,7 +254,7 @@ local function build(s, mode, visible)
     bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  if mode.sys then tail[#tail + 1] = build_sys(horiz, trash) end
+  if mode.sys then tail[#tail + 1] = build_sys(s, horiz, trash) end
   tail[#tail + 1] = build_player(mode, horiz, trash)
 
   bar:setup{
