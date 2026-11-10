@@ -109,4 +109,15 @@ function M.net(horizontal)
   return w, timer, h
 end
 
+-- reads vimado.widgets.battery's poller (start it first; no battery, no
+-- cell). "+87" while charging. Returns widget, undo.
+function M.battery(horizontal)
+  local battery = require("vimado.widgets.battery")
+  local w, val = M.cell("bat", horizontal)
+  local function paint(b) show(val, (b.charging and "+" or "") .. b.pct, b.level ~= "ok") end
+  if battery.state() then paint(battery.state()) end
+  awesome.connect_signal("vimado::battery", paint)
+  return w, function() awesome.disconnect_signal("vimado::battery", paint) end
+end
+
 return M

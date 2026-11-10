@@ -157,6 +157,12 @@ local function build_sys(s, horiz, trash)
     local t, h = timer, watcher  -- per cell: the closure must not see the loop's last
     trash[#trash + 1] = function() kill(t); h:remove() end
   end
+  if require("vimado.widgets.battery").start() then
+    local unwatch
+    w, unwatch = sysmon.battery(horiz)
+    box:add(w)
+    trash[#trash + 1] = unwatch
+  end
   w.bottom, w.right = 0, 0  -- .side-widget:last-child: no rule
   return section(box, horiz)
 end

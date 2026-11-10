@@ -84,6 +84,15 @@ describe("settings.validate", function()
     end
   end)
 
+  it("takes battery thresholds as whole percents, critical <= low (#84)", function()
+    assert.are.same({ low = 15, critical = 5 }, defaults.battery)
+    assert.is_nil(check{ battery = { low = 20 } })
+    assert.matches("'battery.low' must be a whole percent", check{ battery = { low = 101 } })
+    assert.matches("'battery.critical' must be a whole percent", check{ battery = { critical = 2.5 } })
+    assert.matches("unknown key 'battery.warn'", check{ battery = { warn = 10 } })
+    assert.matches("'battery.critical' must not be above", check{ battery = { low = 4 } })
+  end)
+
   it("rejects dropping or misnaming a power command", function()
     assert.matches("'power.lock' must be a string", check{ power = { lock = false } })
     assert.is_nil(check{ power = { suspend = "systemctl hybrid-sleep" } })
