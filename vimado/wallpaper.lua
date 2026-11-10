@@ -361,6 +361,15 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
   end
 
   draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, sfx_styles(mode, accent))
+  -- manga frames the stage in a 3px ink border (components/Desktop); it shows
+  -- in the screen-edge gap, over the wallpaper and the SFX. nahui is borderless
+  if palette.skin == "manga" then
+    local bw = palette.px(3)
+    cr:set_source_rgb(rgb(palette.role.fg_1))
+    cr:set_line_width(bw)
+    cr:rectangle(ax + bw / 2, ay + bw / 2, aw - bw, ah - bw)
+    cr:stroke()
+  end
   return surf
 end
 
