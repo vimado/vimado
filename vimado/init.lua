@@ -227,6 +227,8 @@ function M.setup(opts)
       { description = "quit awesome", group = "awesome" }),
     awful.key({ modkey }, "b", function() wibar.toggle_aux() end,
       { description = "toggle aux side bar", group = "awesome" }),
+    awful.key({ modkey }, "i", wibar.next_keyboard_layout,
+      { description = "next keyboard layout", group = "awesome" }),
     awful.key({ modkey }, "s", require("awful.hotkeys_popup").show_help,
       { description = "show keybinds", group = "awesome" }),
     -- system keys, no modifier: outside the vimado keymap contract (#22, #80)
