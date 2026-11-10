@@ -86,7 +86,11 @@ describe("mcp read tools", function()
   end)
 
   it("vimado_state reports theme, skin, inks, tags and the agent's own allowance", function()
+    -- vimado.mcp.ack reads GLib's monotonic clock; stand in for it
+    package.loaded["vimado.mcp.ack"] = { state = function() return { state = "listening", count = 0 } end }
     local st = run("vimado_state").result
+    package.loaded["vimado.mcp.ack"] = nil
+    assert.are.same({ state = "listening", count = 0 }, st.agent)
     assert.are.equal("manga-kami", st.theme)
     assert.are.equal("manga", st.skin)
     assert.are.equal("normal", st.density)

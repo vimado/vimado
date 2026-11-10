@@ -25,12 +25,17 @@ Session.__index = Session
 -- opts.resources (bool: serve the registry's resources), opts.ring (a
 -- vimado.mcp.logring: pushed as logging notifications if vimado_log is allowed), opts.log(line)
 -- optional audit sink, opts.on_ready() optional: called once when the client
--- finishes the handshake (an agent, not a health check)
+-- finishes the handshake (an agent, not a health check). For the agent cell
+-- (vimado/mcp/ack.lua), all optional: opts.on_call(name) when a valid call
+-- starts, opts.on_denied(name) when mcp.allow refuses one, opts.on_result(name,
+-- out, args) with the handler's result when it ends ({ ok = false } on a throw)
+local function nop() end
 function M.new(opts)
   return setmetatable({ reg = opts.registry, allowed = opts.allowed, resources = opts.resources,
                         ring = opts.allowed.vimado_log and opts.ring or nil, min_level = "error",
-                        log = opts.log or function() end,
-                        on_ready = opts.on_ready or function() end, state = "new" }, Session)
+                        log = opts.log or nop, on_ready = opts.on_ready or nop,
+                        on_call = opts.on_call or nop, on_denied = opts.on_denied or nop,
+                        on_result = opts.on_result or nop, state = "new" }, Session)
 end
 
 local function reply(send, id, result) send(json.encode({ jsonrpc = "2.0", id = id, result = result })) end
@@ -70,6 +75,12 @@ local function arg_keys(args)
   return table.concat(keys, ",")
 end
 
+-- a throwing agent hook must not cost the caller its reply: log it, go on
+function Session:hook(which, ...)
+  local ok, err = pcall(self[which], ...)
+  if not ok then self.log(("hook %s failed: %s"):format(which, tostring(err))) end
+end
+
 -- a handler may yield a function start(done): the runtime starts the work and
 -- calls done(value), which resumes the handler with value
 function Session:call(id, params, send)
@@ -79,24 +90,33 @@ function Session:call(id, params, send)
   if not tool then return fail(send, id, -32602, "unknown tool: " .. tostring(name)) end
   if not self.allowed[name] then
     self.log("denied " .. name)
+    self:hook("on_denied", name)
     return fail(send, id, -32602, "tool not allowed by mcp.allow: " .. name)
   end
   local err = schema.check(tool.inputSchema, args)
   if err then return fail(send, id, -32602, "invalid arguments: " .. err) end
   self.log((("call %s %s"):format(name, arg_keys(args)):gsub(" $", "")))
+  self:hook("on_call", name)
 
   local co = coroutine.create(tool.handler)
   local function step(...)
     local ok, out = coroutine.resume(co, ...)
     if not ok then
+      self:hook("on_result", name, { ok = false, error = tostring(out) }, args)
       return reply(send, id, { isError = true, content = { { type = "text", text = tostring(out) } } })
     end
-    if coroutine.status(co) == "dead" then return reply(send, id, tool_result(out)) end
+    if coroutine.status(co) == "dead" then
+      self:hook("on_result", name, type(out) == "table" and out or { ok = false }, args)
+      return reply(send, id, tool_result(out))
+    end
     if type(out) ~= "function" then
       return reply(send, id, { isError = true, content = { { type = "text", text = "handler yielded a non-function" } } })
     end
     local sok, serr = pcall(out, step)
-    if not sok then reply(send, id, { isError = true, content = { { type = "text", text = tostring(serr) } } }) end
+    if not sok then
+      self:hook("on_result", name, { ok = false, error = tostring(serr) }, args)
+      reply(send, id, { isError = true, content = { { type = "text", text = tostring(serr) } } })
+    end
   end
   step(args)
 end

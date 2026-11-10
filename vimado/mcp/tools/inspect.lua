@@ -55,7 +55,7 @@ return {
     inputSchema = schema.object(THEME_ARG),
     handler = function(args)
       local id, r = roles(args.theme)
-      return { ok = true, result = { theme = id, pairs = contrast.report(r) } }
+      return { ok = true, result = { theme = id, pairs = contrast.report(r, require("vimado.skin").of(id)) } }
     end,
   },
 }

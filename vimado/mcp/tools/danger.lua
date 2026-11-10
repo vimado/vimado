@@ -11,8 +11,10 @@ return {
     handler = function(args)
       for _, c in ipairs(client.get()) do
         if c.window == args.id then
+          -- read before the kill: the agent toast names what closed
+          local class, pid = require("vimado.mcp.transport").clip(c.class or "", 80), c.pid
           c:kill()
-          return { ok = true, result = { id = args.id } }
+          return { ok = true, result = { id = args.id, class = class, pid = pid } }
         end
       end
       return { ok = false, error = "no window with id " .. args.id }

@@ -1,5 +1,6 @@
 local contrast = require("vimado.contrast")
 local tokens = require("vimado.tokens")
+local skin = require("vimado.skin")
 
 describe("vimado.contrast", function()
   it("computes WCAG 2.x ratios", function()
@@ -16,11 +17,22 @@ describe("vimado.contrast", function()
     assert.are.same({ 4.5, false, true }, { row.ratio, row.aa, row.aa_large })
   end)
 
+  it("keeps a skin's painted pairs out of the other skin's report", function()
+    local t = { danger = "#ff0000", wibar_bg = "#000000", wibar_fg = "#ffffff", tag_fg_empty = "#777777" }
+    local function has(rows, fg, bg)
+      for _, r in ipairs(rows) do if r[1] == fg and r[2] == bg then return true end end
+      return false
+    end
+    assert.is_true(has(contrast.pairs(t, "nahui"), "danger", "wibar_bg"))
+    assert.is_false(has(contrast.pairs(t, "manga"), "danger", "wibar_bg"))
+    assert.is_true(has(contrast.pairs(t), "danger", "wibar_bg"))
+  end)
+
   it("lists the painted pairs first, then the tokens' X_fg -> X_bg | X pairs", function()
     local got = {}
     for _, p in ipairs(contrast.pairs({ wibar_fg = "#000000", wibar_bg = "#ffffff",
       accent_fg = "#000000", accent = "#ffffff", ctl_fg = "#000000",
-      fg_1 = "#111111", bg = "#eeeeee" })) do
+      fg_1 = "#111111", bg = "#eeeeee" }, "nahui")) do
       got[#got + 1] = table.concat({ p[1], p[2], p[3] }, "/")
     end
     assert.are.same({ "fg_1/bg/painted", "wibar_fg/wibar_bg/painted", "bg/fg_1/painted",
@@ -71,6 +83,8 @@ end)
 -- "large text"; the only AA_LARGE case is a non-text glyph (WCAG 1.4.11, 3:1).
 local AA_LARGE = {
   ["launch_fg/launch_bg"] = "the launcher button is a single ▣ glyph (wibar.lua launcher_button)",
+  ["fg_3/wibar_bg"] = "the nahui agent cell while listening is a bare 1px ring, no text (wibar.lua agent_slot)",
+  ["tag_fg_empty/wibar_bg"] = "the manga agent cell while listening is a single ⇄ glyph (wibar.lua agent_slot)",
 }
 
 local WHY = {
@@ -80,6 +94,8 @@ local WHY = {
   MINIMIZED = "minimized task dimmed on purpose (task_fg_minimized over surface_3); small text",
   NAHUI = "nahui reuses the manga fills/ink pairs in wibar/sidebar; nahui wibar rework is #32",
   TOKEN = "token pair declared by the design system, below AA at the source (tokens.json)",
+  ALERT = "nahui alert toast title: danger on surface_4, below AA at the source (--wm-alert-title)",
+  AGENT = "manga denied agent chip: kami pair below AA at the source (components/Agent), label bold",
 }
 
 -- { theme, fg, bg, recorded ratio, why }, recorded ratio = the ratio today
@@ -89,6 +105,7 @@ local ALLOW = {
   { "manga-kami", "task_fg_minimized", "surface_3", 4.16, "MINIMIZED" },
   { "manga-kami", "accent_fg", "accent", 4.20, "TOKEN" },
   { "manga-kami", "clock_fg", "clock_bg", 4.20, "TOKEN" },
+  { "manga-kami", "wibar_fg", "danger", 4.20, "AGENT" },
   { "manga-kuro", "fg_4", "aux_bg", 3.24, "EMPTY" },
   { "manga-sakura", "fg_4", "aux_bg", 3.07, "EMPTY" },
   { "manga-sakura", "task_fg_minimized", "surface_3", 3.94, "MINIMIZED" },
@@ -113,6 +130,7 @@ local ALLOW = {
   { "nahui-paper", "menu_active_fg", "menu_active_bg", 3.17, "NAHUI" },
   { "nahui-paper", "tag_fg_focus", "tag_bg_focus", 3.17, "NAHUI" },
   { "nahui-paper", "aux_label", "aux_bg", 3.38, "NAHUI" },
+  { "nahui-midnight", "danger", "surface_4", 3.52, "ALERT" },
   { "nahui-paper", "accent_fg", "accent", 3.75, "NAHUI" },
   { "nahui-paper", "ansi_red", "soft(ansi_red)", 3.75, "URGENT" },
   { "nahui-paper", "primary_fg", "primary", 3.75, "NAHUI" },
@@ -137,7 +155,7 @@ describe("token contrast, all themes (#69)", function()
   for _, id in ipairs(ids) do
     it(id .. ": every pair meets its level or is allowlisted", function()
       local bad = {}
-      for _, r in ipairs(contrast.report(tokens.themes[id])) do
+      for _, r in ipairs(contrast.report(tokens.themes[id], skin.of(id))) do
         local key = id .. "|" .. r.fg .. "|" .. r.bg
         local a = allow[key]
         local ok = r[level(r)]
@@ -159,7 +177,7 @@ describe("token contrast, all themes (#69)", function()
     local stale = {}
     for _, a in ipairs(ALLOW) do
       local found = false
-      for _, r in ipairs(contrast.report(tokens.themes[a[1]] or {})) do
+      for _, r in ipairs(contrast.report(tokens.themes[a[1]] or {}, skin.of(a[1]))) do
         if r.fg == a[2] and r.bg == a[3] then found = true end
       end
       if not found then stale[#stale + 1] = a[1] .. "|" .. a[2] .. "|" .. a[3] end

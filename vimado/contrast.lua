@@ -32,6 +32,7 @@ end
 -- text over the surface it sits on, as the runtime modules paint it (checked
 -- against wibar.lua, sidebar.lua, theme.lua). "soft(x)" is x washed over bg
 -- at palette.SOFT, like palette.ansi_soft. Keep in step with those modules.
+-- A 4th field names the only skin that paints the pair (vimado.skin).
 M.PAINTED = {
   { "fg_1", "bg", "theme: fg_normal on bg_normal" },
   { "wibar_fg", "wibar_bg", "wibar" },
@@ -54,6 +55,16 @@ M.PAINTED = {
   { "fg_1", "aux_bg", "sidebar: idle tag number, occupied" },
   { "fg_4", "aux_bg", "sidebar: idle tag number, empty" },
   { "aux_label", "aux_bg", "sidebar: idle tag name" },
+  { "wibar_bg", "wibar_fg", "wibar: agent chip", "manga" },
+  { "wibar_fg", "danger", "wibar: agent chip, denied", "manga" },
+  { "danger", "wibar_bg", "wibar: agent label, denied", "nahui" },
+  { "tag_fg_empty", "wibar_bg", "wibar: agent glyph, listening", "manga" },
+  { "fg_3", "wibar_bg", "wibar: agent ring, listening", "nahui" },
+  { "fg_1", "surface_4", "wibar: agent tooltip", "nahui" },
+  { "fg_1", "agent_soft", "notification: agent head, icon tile" },
+  { "fg_1", "danger_soft", "toast: agent danger head" },
+  { "fg_2", "surface_4", "toast: agent line" },
+  { "danger", "surface_4", "toast: alert head", "nahui" },
 }
 
 -- a role's colour in theme t, including the soft(x) washes
@@ -67,9 +78,10 @@ local function color(t, name)
 end
 
 -- { {fg, bg, source, where}, ... } present in theme t: the painted pairs
--- first (source "painted", where), then the tokens' own X_fg -> X_bg | X
--- pairs (source "tokens": what the design system declares, maybe unpainted)
-function M.pairs(t)
+-- first (source "painted", where; only skin's when skin is given), then the
+-- tokens' own X_fg -> X_bg | X pairs (source "tokens": what the design
+-- system declares, maybe unpainted)
+function M.pairs(t, skin)
   local out, seen = {}, {}
   local function add(fg, bg, source, where)
     local key = fg .. "/" .. bg
@@ -78,7 +90,9 @@ function M.pairs(t)
       out[#out + 1] = { fg, bg, source, where }
     end
   end
-  for _, p in ipairs(M.PAINTED) do add(p[1], p[2], "painted", p[3]) end
+  for _, p in ipairs(M.PAINTED) do
+    if not (skin and p[4]) or p[4] == skin then add(p[1], p[2], "painted", p[3]) end
+  end
   local roles = {}
   for k in pairs(t) do roles[#roles + 1] = k end
   table.sort(roles)
@@ -90,9 +104,9 @@ function M.pairs(t)
 end
 
 -- every pair of theme t with its ratio and AA flags, worst first
-function M.report(t)
+function M.report(t, skin)
   local rows = {}
-  for _, p in ipairs(M.pairs(t)) do
+  for _, p in ipairs(M.pairs(t, skin)) do
     local fg, bg = color(t, p[1]), color(t, p[2])
     local r = raw(fg, bg)
     if r then

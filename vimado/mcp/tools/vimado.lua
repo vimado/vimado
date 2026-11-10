@@ -35,8 +35,8 @@ return {
   {
     name = "vimado_state",
     description = "vimado's live state: theme, skin, density, current accent ink, per-tag "
-      .. "inks, layouts and wallpapers, keyhint, vimado AI on, and which MCP tiers/tools this "
-      .. "agent is allowed.",
+      .. "inks, layouts and wallpapers, keyhint, vimado AI on, which MCP tiers/tools this "
+      .. "agent is allowed, and the bar's agent cell state.",
     inputSchema = schema.object({}),
     handler = function()
       local tags = {}
@@ -51,6 +51,7 @@ return {
         ink = ink.current().name, tag_inks = config.tag_inks, global_ink = config.global_ink,
         keyhint = config.keyhint, ai = config.ai ~= false,
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
+        agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
       } }
     end,
   },

@@ -361,7 +361,7 @@ function M.setup(opts)
   local function paint_border(c)
     c.border_color = states.border(c, c == client.focus, beautiful)
   end
-  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked" }) do
+  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked", "property::vimado_agent" }) do
     client.connect_signal(sig, paint_border)
   end
 

@@ -251,50 +251,108 @@ local function ai_pill_slot(undo)
   return require("vimado.ai.wibar_pill").slot(undo)
 end
 
--- MCP agent cell, before the clock (design: components/Agent, "connected"):
--- shown while an agent is connected, so control of the session is never
+-- MCP agent cell, before the clock (design: components/Agent): shows that an
+-- agent can drive the session, and what it is doing, so control is never
 -- invisible. It never wears the ink or accent (vimado's own marks) or ai: the
--- `agent` role marks it. manga's bar takes no hue at 3:1, so there the word
--- carries it, in an inverted chip; nahui shows an agent dot. An empty slot
+-- `agent` role marks it, `danger` a refusal. manga's bar takes no hue at 3:1,
+-- so there the word carries it, in an inverted chip; nahui shows an agent
+-- dot. State and look come from vimado.agent via vimado.mcp.ack. An empty slot
 -- unless config.mcp.
 local function agent_slot(undo)
   if not config.mcp then return wibox.layout.fixed.horizontal() end
-  local role, manga = palette.role, palette.skin == "manga"
-  local word = require("vimado.skin").text(palette.skin, "agent")
+  local agent, ack = require("vimado.agent"), require("vimado.mcp.ack")
+  local role, skin = palette.role, palette.skin
+  local manga = skin == "manga"
   local label = wibox.widget{ font = manga and palette.fonts.mono_xs or palette.fonts.shell_xs,
     widget = wibox.widget.textbox }
-  local body
+  local body, rule, inset, chip, dot
+  local look = {}
   if manga then
-    local rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = palette.px(3),
+    rule = wibox.widget{ wibox.widget.textbox(), bg = role.agent, forced_width = palette.px(3),
       widget = wibox.container.background }
-    body = wibox.widget{
-      -- the rule sits inside the design's 9px inset: 3px rule + 6px = text at 9px
-      { rule, { label, left = palette.px(6), right = palette.px(6), widget = wibox.container.margin },
-        layout = wibox.layout.fixed.horizontal },
-      bg = role.wibar_fg, forced_height = palette.px(18), widget = wibox.container.background }
+    inset = wibox.widget{ label, widget = wibox.container.margin }
+    -- the rule sits inside the design's 9px inset: 3px rule + 6px = text at 9px
+    chip = wibox.widget{ { rule, inset, layout = wibox.layout.fixed.horizontal },
+      forced_height = palette.px(18), widget = wibox.container.background }
+    body = chip
   else
-    local dot = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+    -- 6px: filled, or a 1px ring inside it (listening); `dim` is the pulse's low phase
+    dot = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
     function dot:fit() return palette.px(6), palette.px(6) end
     function dot:draw(_, cr, w, h)
-      cr:set_source(gears.color(role.agent))
-      cr:arc(w / 2, h / 2, math.min(w, h) / 2, 0, 2 * math.pi)
-      cr:fill()
+      local d = look.dot
+      if not d then return end
+      local r = math.min(w, h) / 2
+      if d.ring then
+        local lw = palette.dpx(1)
+        cr:set_source(gears.color(d.ring))
+        cr:set_line_width(lw)
+        cr:arc(w / 2, h / 2, r - lw / 2, 0, 2 * math.pi)
+        cr:stroke()
+      else
+        cr:set_source(gears.color(d.fill))
+        cr:arc(w / 2, h / 2, r, 0, 2 * math.pi)
+        if self.dim then  -- wm-pulse: 45% opacity at the low point
+          cr:clip()
+          cr:paint_with_alpha(0.45)
+        else
+          cr:fill()
+        end
+      end
     end
     body = wibox.widget{ { dot, valign = "center", widget = wibox.container.place }, label,
-      spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
+      layout = wibox.layout.fixed.horizontal }
   end
   local cell = wibox.widget{
     { body, valign = "center", widget = wibox.container.place },
     left = palette.pad(manga and 6 or 8), right = palette.pad(manga and 6 or 8), widget = wibox.container.margin }
 
-  local function show(n)
-    cell.visible = n > 0
-    local text = (manga and "⇄ " or "") .. word .. (n > 1 and (" ×" .. n) or "")
-    label.markup = span(manga and role.wibar_bg or role.wibar_fg, esc(text))
+  -- nahui pulses the dot while acting (1.4s, the AI pill's 0.7s toggle)
+  local pulse
+  local function stop_pulse()
+    if pulse then pulse:stop() end
+    pulse = nil
+    if dot then dot.dim = false end
   end
-  show(require("vimado.mcp.server").agents())
-  awesome.connect_signal("vimado::mcp_agents", show)
-  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::mcp_agents", show) end
+
+  local function paint(st)
+    look = agent.style(st, skin, role)
+    local text = look.label and esc(look.label) or ""
+    if look.bold then text = "<b>" .. text .. "</b>" end
+    label.markup = look.label and span(look.fg, text) or ""
+    if manga then
+      local c = look.chip
+      chip.bg = c and c.bg or nil
+      rule.visible = c ~= nil and c.rule ~= nil
+      inset.left = c and palette.px(6) or 0
+      inset.right = c and palette.px(6) or 0
+    else
+      body.spacing = look.label and palette.px(5) or 0
+      -- every call repaints: only a change of state may touch the running pulse,
+      -- or an agent calling faster than 0.7s would never see it dim
+      if not look.pulse then stop_pulse() end
+      if look.pulse and not pulse then
+        pulse = gears.timer{ timeout = 0.7, autostart = true, callback = function()
+          dot.dim = not dot.dim
+          dot:emit_signal("widget::redraw_needed")
+        end }
+      end
+      dot:emit_signal("widget::redraw_needed")
+    end
+  end
+  paint(ack.state())
+  awesome.connect_signal("vimado::agent_state", paint)
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::agent_state", paint)
+    stop_pulse()
+  end
+
+  -- hover: who, what is allowed, the last tool (names only, never arguments)
+  awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end,
+    font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
+    bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
+    border_color = manga and role.fg_1 or role.border_strong, border_width = palette.dpx(1),
+    margin_leftright = palette.px(9), margin_topbottom = palette.px(4) }
   return cell
 end
 
