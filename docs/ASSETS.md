@@ -19,6 +19,7 @@ convert or rename it.
 | Inter | `text` | shipped | `fonts/Inter-Regular.ttf`, v4.1; OFL 1.1 with RFN (`Inter-OFL.txt`) | `inter-font` | `fonts-inter` |
 | JetBrains Mono | `mono` | shipped | `fonts/JetBrainsMono-Regular.ttf`, v2.304; OFL 1.1, no RFN (`JetBrainsMono-OFL.txt`, `-AUTHORS.txt`) | `ttf-jetbrains-mono` | `fonts-jetbrains-mono` |
 | Iosevka Charon | `manga-mono` | shipped | `fonts/IosevkaCharon-Bold.ttf`, v34.100; OFL 1.1 (`IosevkaCharon-LICENSE.md`) | none (`ttc-iosevka` is a different family) | none |
+| Iosevka Charon Mono | kitty in manga (not a token: kitty takes monospace faces only, #42) | shipped | `fonts/IosevkaCharonMono-{Regular,Bold}.ttf`, v34.100 (google/fonts `ofl/iosevkacharonmono`); OFL 1.1 (`IosevkaCharonMono-OFL.txt`) | none | none |
 | Darumadrop One | `title` | shipped | `fonts/darumadrop-one-v14-latin-regular.ttf` (+ woff2); OFL 1.1 (`DarumadropOne-OFL.txt`) | none | none |
 | Permanent Marker | `sfx` | shipped | `fonts/PermanentMarker-Regular.ttf`; **Apache 2.0**, not OFL (`PermanentMarker-LICENSE.txt`) | none | none |
 | Caveat Brush | `hand` | shipped | `fonts/CaveatBrush-Regular.ttf`; OFL 1.1 (`CaveatBrush-OFL.txt`) | none | none |

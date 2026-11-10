@@ -2,8 +2,9 @@
 -- component). render() is the committed per-theme file, kitty/vimado-<theme>.conf
 -- (colours only, so `kitten themes` can use it); conf() is the WM-written
 -- ~/.config/kitty/vimado.conf (+ the live ink on the cursor, cursor style).
--- No font: kitty takes monospace faces only and rejects the bundled Iosevka
--- Charon (fontconfig sets no spacing on it), so the user's font stays.
+-- conf() also names manga's font: kitty takes monospace faces only and rejects
+-- the chrome's Iosevka Charon (fontconfig sets no spacing on it), so it gets
+-- the bundled Iosevka Charon Mono (#42). nahui leaves the user's font alone.
 -- Pure: no AwesomeWM requires.
 local K = {}
 
@@ -80,7 +81,17 @@ function K.render(id, opts)
   return table.concat(lines, "\n") .. "\n"
 end
 
--- render() + the wm-cursor look (beam, 1s blink step)
+-- manga's terminal face. Only Regular and Bold ship, so the italics are
+-- pinned to them: kitty's `auto` picks Bold for italic text. The family=/style=
+-- form needs kitty >= 0.36; an older kitty falls back to its own italic face.
+K.MANGA_FONT = {
+  'font_family family="Iosevka Charon Mono" style=Regular',
+  'bold_font family="Iosevka Charon Mono" style=Bold',
+  'italic_font family="Iosevka Charon Mono" style=Regular',
+  'bold_italic_font family="Iosevka Charon Mono" style=Bold',
+}
+
+-- render() + the wm-cursor look (beam, 1s blink step) + manga's font
 function K.conf(id, opts)
   local lines = {
     K.render(id, opts),
@@ -88,6 +99,9 @@ function K.conf(id, opts)
     "cursor_beam_thickness 2",
     "cursor_blink_interval 0.5",
   }
+  if id:match("^manga%-") then
+    for _, l in ipairs(K.MANGA_FONT) do lines[#lines + 1] = l end
+  end
   return table.concat(lines, "\n") .. "\n"
 end
 
