@@ -172,6 +172,57 @@ describe("mcp read tools", function()
     assert.are.equal("no screen 3", run("vimado_widget_tree", { bar = "sidebar", screen = 3 }).error)
   end)
 
+  it("vimado_widget_tree refuses arguments for another bar", function()
+    assert.are.equal("window is only for bar titlebar", run("vimado_widget_tree", { bar = "wibar", window = 1 }).error)
+    assert.are.equal("position is only for bar titlebar",
+      run("vimado_widget_tree", { bar = "sidebar", position = "top" }).error)
+    assert.are.equal("screen is not for bar titlebar: pass window",
+      run("vimado_widget_tree", { bar = "titlebar", screen = 1 }).error)
+  end)
+
+  it("vimado_widget_tree reads colours and fonts off the widgets", function()
+    -- cairo pattern stand-ins; lgi's get_rgba returns the cairo status first
+    local function solid(r, g, b, a)
+      return { get_type = function() return "SOLID" end,
+               get_rgba = function() return "SUCCESS", r, g, b, a end }
+    end
+    local gradient = { get_type = function() return "LINEAR" end }
+    local text = { _private = { layout = { get_font_description = function()
+                     return { to_string = function() return "Iosevka 9" end } end } },
+                   get_text = function() return "dev" end }
+    local fill = { _private = { background = solid(0, 0, 0, 0), foreground = solid(1, 0.5, 0, 1) } }
+    local grad = { _private = { background = gradient } }
+    local function H(w, kids)
+      return { get_widget = function() return w end, get_size = function() return 10, 10 end,
+               get_children = function() return kids or {} end,
+               get_matrix_to_device = function()
+                 return { transform_rectangle = function(_, x, y, ww, hh) return x, y, ww, hh end } end }
+    end
+    s1.mywibar = { visible = true, x = 0, y = 0, width = 1280, height = 26,
+                   _drawable = { _widget_hierarchy = H(fill, { H(text), H(grad) }) } }
+    local res = run("vimado_widget_tree", { bar = "wibar", screen = 1 })
+    assert.is_true(res.ok)
+    local r = res.result.root
+    assert.are.same({ "#00000000", "#ff8000" }, { r.bg, r.fg })  -- translucent keeps its alpha
+    assert.are.same({ "dev", "Iosevka 9" }, { r.children[1].text, r.children[1].font })
+    assert.are.equal("pattern", r.children[2].bg)
+  end)
+
+  it("vimado_widget_tree reports a titlebar hidden since manage", function()
+    local c = client.focus
+    c.titlebar_top = function() return {}, 0 end  -- size 0: no surface, never drawn
+    package.loaded["vimado.titlebars"] = { drawables = { [c] = { top = {} } } }
+    local res = run("vimado_widget_tree", { bar = "titlebar" })
+    package.loaded["vimado.titlebars"] = nil
+    assert.is_true(res.ok)
+    assert.are.same({ false, 0, nil }, { res.result.visible, res.result.nodes, res.result.root })
+    c.titlebar_top = function() return {}, 26 end
+    package.loaded["vimado.titlebars"] = { drawables = { [c] = { top = {} } } }
+    res = run("vimado_widget_tree", { bar = "titlebar" })
+    package.loaded["vimado.titlebars"] = nil
+    assert.are.equal("titlebar not drawn yet", res.error)
+  end)
+
   it("schemas reject stray arguments", function()
     assert.are.equal("unknown key 'x'", schema.check(tools().list_windows.inputSchema, { x = 1 }))
   end)

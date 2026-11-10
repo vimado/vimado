@@ -10,7 +10,8 @@ unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado 'return { mcp = { allow = { "read", "screen", "danger", "dev" } } }'
+# titlebars_on_tiled off from the start: the tiled xterm's titlebar is never drawn
+start_vimado 'return { titlebars_on_tiled = false, mcp = { allow = { "read", "screen", "danger", "dev" } } }'
 
 list_session() { call 2 list_windows; }
 session list_session "$tmp/list.jsonl"
@@ -23,6 +24,7 @@ tiers_session() {
   call 5 screenshot '{"target":"sidebar"}'
   call 6 screenshot "{\"target\":\"window\",\"id\":$xid}"
   call 7 screenshot '{"target":"window","id":1}'
+  call 14 vimado_widget_tree "{\"bar\":\"titlebar\",\"window\":$xid}"
   call 8 focus_window "{\"id\":$xid}"
   call 9 spawn '{"argv":["xterm","-e","sleep","30"]}'
   call 10 spawn '{"argv":[]}'
@@ -47,6 +49,7 @@ eq "screenshot wibar: a PNG" "$(png_sig 4)" 89504e470d0a1a0a
 eq "screenshot sidebar: a PNG" "$(png_sig 5)" 89504e470d0a1a0a
 eq "screenshot window: a PNG" "$(png_sig 6)" 89504e470d0a1a0a
 eq "screenshot window: unknown id" "$(text 7)" "no window with id 1"
+eq "vimado_widget_tree: a titlebar hidden since manage" "$(text 14 | jq -c '[.visible, .nodes, .root]')" '[false,0,null]'
 eq "act tier withheld" "$(r 8 | jq -r .error.message)" "tool not allowed by mcp.allow: focus_window"
 check "spawn: returns a pid" grep -qE '"text":"\{\\"pid\\":[0-9]+\}"' <(r 9)
 eq "spawn: empty argv refused" "$(text 10)" "argv needs a program"
