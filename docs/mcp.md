@@ -106,8 +106,8 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
   `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted.
 - `list_keys`: every `awful.key` with combo, description and group, scoped `global`, `client`,
   `both` (the combo is installed in both scopes) or `other` (built, never installed), plus
-  `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (the
-  focused client's binding shadows the global one).
+  `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (X
+  activates the grab nearest the root: the global binding wins, the client one never fires).
 - `list_rules`: the client rules in order: matchers, properties (functions and objects by type
   only), whether a callback runs, and `app_tag` (tag index and name) for the `app_tags` routing.
 

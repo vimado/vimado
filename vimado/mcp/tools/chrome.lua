@@ -129,19 +129,22 @@ return {
       end
       return { ok = true, result = { now = os.time(), watchers = list } }
     end,
-  },  {
+  },
+  {
     name = "list_keys",
     description = "vimado's keybindings: every awful.key with combo, description and group "
       .. "(what the key hint and the command palette show) and its scope: global (root keys), "
       .. "client (handed out by a rule), both (the combo is installed in both), other (built, "
       .. "never installed). conflicts lists combos bound twice in one scope, and every both "
-      .. "combo as global+client (the focused client's binding shadows the global one).",
+      .. "combo as global+client (the global binding wins; the client one never fires).",
     inputSchema = schema.object({}),
     handler = function()
       local awful = require("awful")
       local client_keys = {}
       for _, r in ipairs(awful.rules.rules) do
-        for _, k in ipairs(r.properties and r.properties.keys or {}) do client_keys[#client_keys + 1] = k end
+        -- awful.rules allows a function value here; it needs a client to resolve
+        local ks = r.properties and r.properties.keys
+        for _, k in ipairs(type(ks) == "table" and ks or {}) do client_keys[#client_keys + 1] = k end
       end
       return { ok = true, result = keymap.list(awful.key.hotkeys, root.keys(), client_keys,
         awful.key.ignore_modifiers) }
