@@ -146,6 +146,8 @@ local function nahui_setup()
     local name = wibox.widget{ font = palette.fonts.shell_sm, widget = wibox.widget.textbox }
     local path = wibox.widget{ font = palette.fonts.shell_sm, ellipsize = "end", wrap = "char",
       forced_height = palette.px(14), widget = wibox.widget.textbox }
+    -- a window title: vimado_widget_tree withholds it without the MCP private tier
+    rawset(path, "vimado_private", true)
     local key = wibox.widget{ font = palette.fonts.shell_xs, widget = wibox.widget.textbox }
 
     -- focus recolours dot, name and path; the bg is the same surface either way

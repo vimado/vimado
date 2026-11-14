@@ -66,6 +66,9 @@ describe("mcp log ring", function()
       assert.is_nil(got:find("4242", 1, true), tail)
       assert.are.equal(head .. tail .. "(reply withheld)", got)
     end
+    for _, line in ipairs{ "vimado AI: Unknown action: ", "vimado AI: Unsupported response type: " } do
+      assert.are.equal(line .. "(reply withheld)", logring.scrub(line .. "my bank pin is 4242"))
+    end
     local other = head .. "curl failed (exit 7): Connection refused"
     assert.are.equal(other, logring.scrub(other))
   end)

@@ -24,7 +24,9 @@ local NO_SCREEN = "naughty.notify: there is no screen available to display the f
 -- vimado AI's parse errors quote the LLM's reply, which echoes the user's chat
 -- (vimado/ai/ollama.lua parse_response): keep the reason, cut the excerpt
 local AI_REPLY = { "^(vimado AI: .-LLM response content is not valid JSON[^:]*: )",
-                   "^(vimado AI: .-envelope missing 'type' field: )" }
+                   "^(vimado AI: .-envelope missing 'type' field: )",
+                   -- names the LLM chose (vimado/ai/init.lua reject)
+                   "^(vimado AI: Unknown action: )", "^(vimado AI: Unsupported response type: )" }
 function M.scrub(text)
   if text:sub(1, #NO_SCREEN) == NO_SCREEN then return NO_SCREEN .. " (title and text withheld)" end
   for _, pat in ipairs(AI_REPLY) do
