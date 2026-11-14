@@ -37,4 +37,11 @@ function A.primary_tag(s)
   return s.manga_primary
 end
 
+-- the client with X window `id`, or nil (reads the client global at call time)
+function A.client_by_window(id)
+  for _, c in ipairs(client.get()) do
+    if c.window == id then return c end
+  end
+end
+
 return A
