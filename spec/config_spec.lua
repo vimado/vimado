@@ -22,7 +22,7 @@ describe("config", function()
   end)
 
   it("has power commands for the dialog", function()
-    for _, k in ipairs({ "lock", "reboot", "shutdown" }) do
+    for _, k in ipairs({ "lock", "suspend", "reboot", "shutdown" }) do
       assert.is_string(config.power[k])
     end
   end)

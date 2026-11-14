@@ -25,6 +25,7 @@ local function native_menu()
   local lock = require("vimado.lock").command(config.power.lock, os.getenv("XDG_SESSION_ID"), config.theme)
   items[#items + 1] = { "power", {
     { "lock",     sh(lock) },
+    { "suspend",  sh(config.power.suspend) },
     { "reboot",   sh(config.power.reboot) },
     { "shutdown", sh(config.power.shutdown) },
   } }
