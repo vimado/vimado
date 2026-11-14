@@ -81,8 +81,8 @@ return {
       end)
       local units = #names == 0 and { units = {} } or section(r[1], "units", session.parse_units)
       local xrdb = section(r[2], "dpi", session.parse_dpi)
-      local xrandr = session.error_of(r[3]) and { error = session.error_of(r[3]) }
-        or session.parse_xrandr(r[3].stdout)
+      local xerr = session.error_of(r[3])
+      local xrandr = xerr and { error = xerr } or session.parse_xrandr(r[3].stdout)
       return { ok = true, result = { systemd = units, xrdb = xrdb, xrandr = xrandr } }
     end,
   },

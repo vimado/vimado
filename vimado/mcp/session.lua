@@ -15,7 +15,9 @@ function M.units_argv(names)
   return argv
 end
 M.XRDB = { "xrdb", "-query" }
-M.XRANDR = { "xrandr", "--query" }
+-- --current: the server's cached state; --query re-probes every output
+-- (EDID, DDC), which is slow and can fire hotplug events awesome rebuilds on
+M.XRANDR = { "xrandr", "--current" }
 
 -- the unit files in a directory listing (systemd/user/), sorted
 function M.unit_names(files)
@@ -46,13 +48,17 @@ function M.parse_units(stdout)
   return units
 end
 
--- xrdb -query: Xft.dpi as a number, nil when unset
+-- xrdb -query: the dpi Xft reads as a number, nil when unset. Xrm resolves
+-- wildcards, so `*dpi` counts too; the most specific line wins.
+local DPI_KEYS = { "Xft%.dpi", "Xft%*dpi", "%*%.?dpi" }
 function M.parse_dpi(stdout)
-  local v = ("\n" .. stdout):match("\nXft%.dpi:%s*([%d.]+)")
-  return v and tonumber(v)
+  for _, key in ipairs(DPI_KEYS) do
+    local v = ("\n" .. stdout):match("\n" .. key .. ":%s*([%d.]+)")
+    if v then return tonumber(v) end
+  end
 end
 
--- xrandr --query: the screen's current size and each output: connected,
+-- xrandr --current: the screen's current size and each output: connected,
 -- primary, geometry (when it has a CRTC), physical mm, current and
 -- preferred mode
 function M.parse_xrandr(stdout)
@@ -62,10 +68,12 @@ function M.parse_xrandr(stdout)
     local cw, ch = line:match("^Screen %d+:.-current (%d+) x (%d+)")
     local name, state, rest = line:match("^(%S+) (connected) ?(.*)$")
     if not name then name, state, rest = line:match("^(%S+) (disconnected) ?(.*)$") end
+    -- virtual and some DisplayLink outputs
+    if not name then name, state, rest = line:match("^(%S+) (unknown connection) ?(.*)$") end
     if cw then
       out.width, out.height = tonumber(cw), tonumber(ch)
     elseif name then
-      cur = { name = name, connected = state == "connected", primary = rest:match("^primary") ~= nil }
+      cur = { name = name, connected = state ~= "disconnected", primary = rest:match("^primary") ~= nil }
       local w, h, x, y = rest:match("(%d+)x(%d+)%+(%d+)%+(%d+)")
       if w then cur.geometry = { width = tonumber(w), height = tonumber(h), x = tonumber(x), y = tonumber(y) } end
       local mw, mh = rest:match("(%d+)mm x (%d+)mm")

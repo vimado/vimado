@@ -29,6 +29,8 @@ describe("mcp session_state parsers", function()
     assert.are.equal(96, session.parse_dpi("Xft.dpi:\t96"))
     assert.is_nil(session.parse_dpi("Xcursor.size:\t24\n"))
     assert.is_nil(session.parse_dpi(""))
+    assert.are.equal(120, session.parse_dpi("*dpi:\t120\n"))
+    assert.are.equal(144, session.parse_dpi("*dpi:\t120\nXft.dpi:\t144\n"))
   end)
 
   it("parses xrandr outputs: primary, geometry, mm, current and preferred mode", function()
@@ -41,14 +43,18 @@ describe("mcp session_state parsers", function()
       "   2560x1440     59.95 +",
       "   1920x1080     60.00*",
       "DP-1 disconnected (normal left inverted right x axis y axis)",
+      "VIRTUAL1 unknown connection 1024x768+3840+0 (normal left inverted right x axis y axis) 0mm x 0mm",
+      "   1024x768      60.00*",
     }, "\n"))
-    assert.are.same({ 3840, 1080, 3 }, { out.width, out.height, #out.outputs })
+    assert.are.same({ 3840, 1080, 4 }, { out.width, out.height, #out.outputs })
     assert.are.same({ name = "eDP-1", connected = true, primary = true,
       geometry = { width = 1920, height = 1080, x = 0, y = 0 }, mm = { width = 344, height = 194 },
       mode = "1920x1080", rate = 60.02, preferred = "1920x1080" }, out.outputs[1])
     assert.are.same({ false, "1920x1080", "2560x1440", 1920 },
       { out.outputs[2].primary, out.outputs[2].mode, out.outputs[2].preferred, out.outputs[2].geometry.x })
     assert.are.same({ name = "DP-1", connected = false, primary = false }, out.outputs[3])
+    assert.are.same({ "VIRTUAL1", true, "1024x768", "1920x1080" },
+      { out.outputs[4].name, out.outputs[4].connected, out.outputs[4].mode, out.outputs[2].mode })
   end)
 
   it("reports a spawn error, stderr, or the exit code", function()
