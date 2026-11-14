@@ -48,6 +48,15 @@ describe("mcp log ring", function()
     assert.is_nil(logring.rank("loud"))
   end)
 
+  it("scrubs a notification's text from naughty's no-screen warning", function()
+    local got = logring.scrub("naughty.notify: there is no screen available to display the "
+      .. "following notification: title='bank' text='code 424242'")
+    assert.is_nil(got:find("424242", 1, true))
+    assert.is_nil(got:find("bank", 1, true))
+    assert.matches("no screen available", got)
+    assert.are.equal("vimado: other warning", logring.scrub("vimado: other warning"))
+  end)
+
   it("drops a subscriber that errors instead of failing push", function()
     local r = logring.new(5)
     r:subscribe(function() error("boom") end)

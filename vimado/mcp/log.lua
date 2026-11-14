@@ -26,7 +26,7 @@ function M.install()
   local warn = gdebug.print_warning
   gdebug.print_warning = function(msg, ...)
     warn(msg, ...)
-    ring:push("warning", "vimado", tostring(msg))
+    ring:push("warning", "vimado", logring.scrub(tostring(msg)))
   end
 end
 

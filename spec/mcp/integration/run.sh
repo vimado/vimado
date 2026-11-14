@@ -93,6 +93,13 @@ act_session() {
   call 22 list_screens
   call 23 vimado_ui '{"what":"launcher","action":"hide"}'
   call 24 vimado_notify '{"title":"<b>it</b>","text":"from the integration test"}'
+  # a real D-Bus Notify whose body must not reach any default-on tool
+  gdbus call --session --dest org.freedesktop.Notifications \
+    --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify \
+    it-app 0 '' 'over dbus' 'otp-424242' '[]' '{"urgency": <byte 2>}' 5000 >/dev/null
+  sleep 0.2
+  call 39 list_notifications '{"limit":1}'
   call 25 vimado_log '{"lines":500}'
   call 26 vimado_log '{"level":"error"}'
   call 27 vimado_tokens
@@ -120,6 +127,8 @@ eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a re
 eq "vimado_ui: aux bar hidden" "$(text 22 | jq .screens[0].aux_bar)" false
 eq "vimado_ui: launcher can't hide" "$(text 23)" "launcher can: open"
 eq "vimado_notify: shown" "$(r 24 | jq .result.isError)" false
+eq "list_notifications: private tier withheld" "$(r 39 | jq -r .error.message)" "tool not allowed by mcp.allow: list_notifications"
+eq "a notification body reaches no default-on tool" "$(grep -c otp-424242 "$out")" 0
 eq "vimado_log: has the audit lines" "$(text 25 | jq '[.lines[] | select(.source == "mcp" and .text == "call list_windows")] | length > 0')" true
 eq "vimado_log: no errors in a clean start" "$(text 26 | jq -c .lines)" '[]'
 eq "vimado_tokens: the live theme, with metrics" "$(text 27 | jq -c '[.theme, .live, (.metrics.wibar_height > 0), (.roles.wibar_bg | test("^#"))]')" '["manga-kami",true,true,true]'

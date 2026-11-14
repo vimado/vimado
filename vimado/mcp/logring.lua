@@ -17,6 +17,15 @@ for i, l in ipairs(M.LEVELS) do RANK[l] = i end
 function M.rank(level) return RANK[level] end
 function M.at_least(level, min) return RANK[level] >= RANK[min] end
 
+-- awesome 4.3's naughty.notify warns with the title and text when no screen is
+-- available (RandR mid-change): keep them out of vimado_log, which is default-on
+-- while notification content is opt-in (policy's private tier)
+local NO_SCREEN = "naughty.notify: there is no screen available to display the following notification:"
+function M.scrub(text)
+  if text:sub(1, #NO_SCREEN) == NO_SCREEN then return NO_SCREEN .. " (title and text withheld)" end
+  return text
+end
+
 local Ring = {}
 Ring.__index = Ring
 
