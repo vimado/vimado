@@ -219,6 +219,27 @@ function M.setup(opts)
       { description = "grow master", group = "layout" }),
     awful.key({ modkey }, "h", function() awful.tag.incmwfact(-0.05) end,
       { description = "shrink master", group = "layout" }),
+    awful.key({ modkey }, "Tab", function()
+      awful.client.focus.history.previous()
+      if client.focus then client.focus:raise() end
+    end, { description = "focus previous client", group = "client" }),
+    -- the only way back for a minimized client where there is no tasklist (nahui)
+    awful.key({ modkey, "Control" }, "n", function()
+      local c = awful.client.restore()
+      if c then c:emit_signal("request::activate", "key.unminimize", { raise = true }) end
+    end, { description = "restore minimized", group = "client" }),
+    -- closures: the palette presses keys with client.focus, which these
+    -- would take for a screen
+    awful.key({ modkey }, "Left", function() awful.tag.viewprev() end,
+      { description = "view previous tag", group = "tag" }),
+    awful.key({ modkey }, "Right", function() awful.tag.viewnext() end,
+      { description = "view next tag", group = "tag" }),
+    awful.key({ modkey }, "Escape", function() awful.tag.history.restore() end,
+      { description = "view last tag", group = "tag" }),
+    awful.key({ modkey, "Control" }, "j", function() awful.screen.focus_relative(1) end,
+      { description = "focus next screen", group = "screen" }),
+    awful.key({ modkey, "Control" }, "k", function() awful.screen.focus_relative(-1) end,
+      { description = "focus previous screen", group = "screen" }),
     awful.key({ modkey }, "u", function() awful.client.urgent.jumpto(false) end,
       { description = "jump to urgent client", group = "client" }),
     awful.key({ modkey, "Shift" }, "r", awesome.restart,
@@ -286,7 +307,12 @@ function M.setup(opts)
       c.maximized = not c.maximized; c:raise()
     end, { description = "maximize", group = "client" }),
     awful.key({ modkey }, "n", function(c) c.minimized = true end,
-      { description = "minimize", group = "client" })
+      { description = "minimize", group = "client" }),
+    -- the palette runs it with no client when nothing is focused (group isn't "client")
+    awful.key({ modkey }, "o", function(c) if c then c:move_to_screen() end end,
+      { description = "move to next screen", group = "screen" }),
+    awful.key({ modkey }, "t", function(c) c.ontop = not c.ontop end,
+      { description = "toggle keep on top", group = "client" })
   )
 
   local clientbuttons = gears.table.join(
@@ -332,8 +358,18 @@ function M.setup(opts)
         -- floating state + config.titlebars_on_tiled.
         titlebars_enabled = true,
     } },
-    { rule_any = { type = { "dialog" }, class = { "Pavucontrol", "Gpick" } },
-      properties = { floating = true } },
+    -- stock awesome's floating set: prompts and small tools that tile badly
+    { rule_any = {
+        type = { "dialog" },
+        instance = { "pinentry", "copyq" },
+        class = { "Pavucontrol", "Gpick", "Arandr", "Blueman-manager", "Nm-connection-editor",
+          "Sxiv", "Nsxiv", "Wpa_gui", "Xmessage" },
+        name = { "Event Tester" },  -- xev
+        role = { "pop-up", "AlarmWindow", "ConfigManager" },
+      }, properties = { floating = true } },
+    -- prompts open where the eye is, not at the first free corner
+    { rule_any = { type = { "dialog" }, instance = { "pinentry" } },
+      properties = { placement = awful.placement.centered + awful.placement.no_offscreen } },
   }
 
   -- titlebars (+ the foot below): floating clients always show them; tiled

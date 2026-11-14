@@ -221,12 +221,17 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+b` | toggle aux side bar |
 | `mod+shift+1..9` | move client to tag |
 | `mod+j/k` | focus next/prev |
+| `mod+tab` | focus the previous client |
+| `mod+left/right`, `mod+esc` | previous / next tag, last viewed tag |
+| `mod+ctrl+j/k` | focus next/prev screen |
+| `mod+o` | move client to the next screen |
 | `mod+u` | jump to urgent client |
 | `mod+h/l` | shrink/grow master |
 | `mod+shift+c` | close client |
 | `mod+m` | toggle mark |
 | `mod+ctrl+m` | maximize |
-| `mod+f` / `mod+n` | fullscreen / minimize |
+| `mod+f` / `mod+n` / `mod+ctrl+n` | fullscreen / minimize / restore a minimized client |
+| `mod+t` | keep the client on top |
 | `mod+ctrl+space` | toggle floating |
 | `mod+i` | next keyboard layout (with more than one loaded) |
 | `mod+s` | keybinding help |
