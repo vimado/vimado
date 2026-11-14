@@ -11,23 +11,24 @@ for w in ([[pc inet group terminate ctrl capslock caps altwin compose level2 lev
   korean esperanto solaris parens empty lv3 lv5 misc nokiarx51 olpc macintosh_vndr
   sun_vndr scrolllock numpad grab]]):gmatch("%S+") do NOT_LAYOUT[w] = true end
 
--- "pc+us+es(nodeadkeys):2+inet(evdev)+group(alt_shift_toggle)" -> { "us", "es" }
--- One label per group, in group order; the variant is dropped (two variants
--- of one layout read alike: rare, and the chip has room for the name only).
+-- "pc+us+es(nodeadkeys):2+inet(evdev)+group(alt_shift_toggle)" -> { "us", "es" }, 2
+-- One label per group, indexed by xkb group + 1, and the group count (the
+-- highest index seen). Keyed by group, not compacted: callers index it with
+-- the live group, so a group whose label was filtered out stays a hole
+-- (nil) instead of shifting the others. The variant is dropped (two variants
+-- of one layout read alike: rare, and the chip has room for the name only);
+-- a vendor path (sun_vndr/us) keeps its file name.
 function X.groups(names)
-  local out, max = {}, 0
+  local out, n = {}, 0
   for part in tostring(names or ""):gmatch("[^+]+") do
-    local name = part:match("^([%w_%-]+)")
+    local name = part:match("^[^(:]*"):match("([%w_%-]+)$")
     local idx = tonumber(part:match(":(%d+)$")) or 1
     if name and not NOT_LAYOUT[name] and not out[idx] then
       out[idx] = name
-      if idx > max then max = idx end
+      if idx > n then n = idx end
     end
   end
-  -- a hole (group 2 unset, group 3 set) would break ipairs: close it
-  local list = {}
-  for i = 1, max do if out[i] then list[#list + 1] = out[i] end end
-  return list
+  return out, n
 end
 
 -- the 0-based group after `current` among n groups

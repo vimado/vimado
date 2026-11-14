@@ -261,7 +261,7 @@ end
 -- or mod+i for the next one. manga: mono lowercase on the bar; nahui: the sys
 -- cells' caps label and value.
 function W.next_keyboard_layout()
-  local n = #xkb.groups(awesome.xkb_get_group_names())
+  local _, n = xkb.groups(awesome.xkb_get_group_names())
   if n > 1 then awesome.xkb_set_layout_group(xkb.next(awesome.xkb_get_layout_group(), n)) end
 end
 
@@ -280,8 +280,8 @@ local function kbd_slot(undo)
     left = palette.pad(manga and 8 or 10), right = palette.pad(manga and 8 or 10),
     widget = wibox.container.margin }
   local function paint()
-    local groups = xkb.groups(awesome.xkb_get_group_names())
-    cell.visible = #groups > 1
+    local groups, n = xkb.groups(awesome.xkb_get_group_names())
+    cell.visible = n > 1
     local name = groups[awesome.xkb_get_layout_group() + 1] or "?"
     val.markup = span(manga and role.wibar_fg or role.fg_1, esc(name))
   end
