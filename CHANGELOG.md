@@ -8,9 +8,20 @@
   there is no alias. (#20)
 
 ### Added
+- MCP control of the live session (`config.mcp`, off by default): a per-user socket that
+  `bin/vimado-mcp` bridges to stdio, with tools in tiers (`read`, `act`, `private`, `screen`,
+  `danger`, `dev`) that `mcp.allow` grants; only `read` and `act` are on by default, and `dev` is
+  served only in a nested session. See docs/mcp.md. (#90)
+- An agent cell before the clock shows when an agent can drive the session and what it is
+  doing (listening, connected, acting, denied, error); act calls flash the window's border,
+  danger calls and refusals toast. (#93)
+- MCP tools for developing vimado: `vimado_log`, `vimado_tokens`, `vimado_contrast`,
+  `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`, `session_state`
+  (`read`), `list_notifications` (the new default-off `private` tier), `set_screen_size`
+  (`dev`), and docs and tokens as MCP resources. (#91)
 - kitty in manga themes uses the bundled Iosevka Charon Mono (Regular, Bold): the WM-written
-  `vimado.conf` now sets the font. Put your own `font_family` after `include vimado.conf` to keep
-  another face. (#42)
+  `vimado.conf` now sets the font. To keep another face, put your own `font_family`, `bold_font`,
+  `italic_font` and `bold_italic_font` after `include vimado.conf`. (#42)
 - Battery: a `bat` cell (side bar in manga, the bar in nahui) on machines with a battery, and a
   toast at `battery.low` (15 %) and a critical one at `battery.critical` (5 %), once per
   crossing, while discharging. Read from sysfs; no upower. (#84)
@@ -61,3 +72,6 @@
   - maximize: `mod+m` → `mod+ctrl+m`; `mod+m` now toggles the client's mark
 - `theme.lua` reads the spec's role tokens: e.g. empty tags, unfocused and minimized tasks take
   their spec shades, and marked clients get a violet border instead of red. (#20)
+- MCP: the default-on `read` tools withhold window titles and the player's track (they say
+  `withheld`), and `vimado_log` drops vimado AI's reply excerpts; grant the `private` tier to see
+  titles and the track. (#118)
