@@ -12,10 +12,14 @@ describe("mcp.policy", function()
     end
   end)
 
+  -- "keys" guards against a tool that rebinds or sends keys; reading the
+  -- keymap is the one exception (send_keys, #91, needs its own review)
+  local KEYS_OK = { list_keys = true }
   it("never lists an eval-like tool", function()
     for _, names in pairs(policy.TIERS) do
       for _, n in ipairs(names) do
-        assert.is_falsy(n:match("eval") or n:match("lua") or n:match("beautiful") or n:match("keys"))
+        assert.is_falsy(n:match("eval") or n:match("lua") or n:match("beautiful")
+          or (n:match("keys") and not KEYS_OK[n]), n)
       end
     end
   end)

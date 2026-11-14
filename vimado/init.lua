@@ -354,6 +354,7 @@ function M.setup(opts)
   for app, tagidx in pairs(config.app_tags) do
     table.insert(awful.rules.rules, {
       rule = { class = app:gsub("^%l", string.upper) },
+      vimado_app_tag = tagidx,  -- for list_rules: awful.rules ignores it, the callback hides it
       callback = function(c)
         local t = awful.screen.focused().tags[tagidx]
         if t then c:move_to_tag(t) end
