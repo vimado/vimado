@@ -113,14 +113,37 @@ local function dialog()
   return ui.hard_shadow(framed, palette.px(6))
 end
 
+-- the manga scrim's screentone (.wm-ht.h30): 1.2px halftone-ink dots on a
+-- 7px grid at 60%, as one repeated tile (a dot per 7px over a 4K screen is
+-- ~170k arcs). Built once per open: bgimage runs on every redraw (hovers).
+local function screentone()
+  local cairo = require("lgi").cairo
+  local step = palette.dpx(7)
+  local tile = cairo.ImageSurface.create(cairo.Format.ARGB32, step, step)
+  local tc = cairo.Context(tile)
+  tc:set_source(gears.color(palette.role.halftone_ink .. "99"))
+  -- unrounded: dpx would snap 1.2 to 1 or 2 and swing the tone with the DPI
+  tc:arc(step / 2, step / 2, 1.2 * palette.metrics.dpi_scale, 0, 2 * math.pi)
+  tc:fill()
+  local pat = cairo.Pattern.create_for_surface(tile)
+  pat:set_extend(cairo.Extend.REPEAT)
+  return function(_, cr)
+    cr:set_source(pat)
+    cr:paint()
+  end
+end
+
 function P.open()
   P.hide()
+  local manga = palette.skin == "manga"
   local s = awful.screen.focused()
   local g = s.geometry
   backdrop = wibox{ screen = s, x = g.x, y = g.y, width = g.width, height = g.height,
     ontop = true, visible = true, type = "splash",
-    -- dimmed ink wash (.awm-power-menu rgba(20,17,11,.4)); the halftone is skipped
-    bg = palette.role.fg_1 .. "66" }
+    -- components/Session scrim: manga a 40% ink wash under screentone,
+    -- nahui 45% black
+    bg = manga and palette.role.fg_1 .. "66" or palette.scrim_nahui,
+    bgimage = manga and screentone() or nil }
   local d = dialog()
   backdrop:setup{ d, widget = wibox.container.place }
   -- presses reach every widget under the pointer, the backdrop included:

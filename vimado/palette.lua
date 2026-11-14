@@ -59,6 +59,9 @@ end
 P.apply("manga-kami")
 
 -- type families (Pango names). Weights folded into the names.
+-- nahui's modal scrim (components/Session): 45% black, the same in both themes
+P.scrim_nahui = "#00000073"
+
 P.fonts = {
   -- Yusei Magic backs Iosevka for CJK glyphs it lacks (layout glyph 田), so
   -- they don't depend on whichever CJK font the system happens to have.
