@@ -44,6 +44,8 @@ eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimad
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
   '["focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
+eq "list_windows: titles withheld without the private tier" \
+  "$(text 3 | jq -c '[([.windows[] | has("title")] | any), .withheld]')" '[false,["title"]]'
 eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
 eq "vimado_config_validate: rejects a bad ink" "$(text 6 | jq .valid)" false
@@ -121,6 +123,8 @@ eq "focus_window: focused" "$(text 17 | jq .focused)" true
 eq "vimado_widget_tree: a tiled window's titlebar is hidden (titlebars_on_tiled off)" "$(text 35 | jq .visible)" false
 # floating since move_window: its titlebar is shown
 eq "vimado_widget_tree: the focused window's titlebar" "$(text 34 | jq -c "[.bar, .position, .window == $xid, .nodes > 3, .visible]")" '["titlebar","top",true,true,true]'
+eq "vimado_widget_tree: the titlebar's title withheld without the private tier" \
+  "$(text 34 | jq -c '[.. | objects | select(.withheld == true) | has("text")]')" '[false]'
 eq "vimado_config_apply: applied keys" "$(text 18 | jq -c .applied)" '["global_ink","tag_inks","wallpaper_mode"]'
 eq "vimado_config_apply: live ink and wallpaper" "$(text 19 | jq -c '[.ink, .tags[0].wallpaper.mode]')" '["cyan","panel"]'
 eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a restart: set it in config.lua"

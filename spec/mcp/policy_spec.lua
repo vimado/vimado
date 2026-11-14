@@ -41,6 +41,14 @@ describe("mcp.policy", function()
     assert.is_true(policy.allowed_set{ "list_notifications" }.list_notifications)
   end)
 
+  it("reveals read tools' private fields only with the private tier itself", function()
+    assert.is_false(policy.reveals_private({ allow = { "read", "act" } }))
+    assert.is_false(policy.reveals_private({ allow = { "read", "list_notifications" } }))
+    assert.is_true(policy.reveals_private({ allow = { "read", "private" } }))
+    assert.is_false(policy.reveals_private(nil))
+    assert.is_false(policy.reveals_private(false))
+  end)
+
   it("expands tiers and single tool names", function()
     local set = policy.allowed_set{ "read", "spawn" }
     assert.is_true(set.vimado_state)

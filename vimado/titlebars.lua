@@ -71,6 +71,8 @@ local function foot(c, drag)
   -- spacing-short fit width); the bar is one line tall, so it can't wrap
   local path = wibox.widget{ font = palette.fonts.mono_xs, ellipsize = "start", wrap = "char",
     align = "right", widget = wibox.widget.textbox }
+  -- a window title: vimado_widget_tree withholds it without the MCP private tier
+  rawset(path, "vimado_private", true)
   local role, label = "stack", ""
   local function paint()
     ui.set_caps(state, span(ink.current().color, "●") .. " "
@@ -144,6 +146,8 @@ local function nahui_setup()
     local name = wibox.widget{ font = palette.fonts.shell_sm, widget = wibox.widget.textbox }
     local path = wibox.widget{ font = palette.fonts.shell_sm, ellipsize = "end", wrap = "char",
       forced_height = palette.px(14), widget = wibox.widget.textbox }
+    -- a window title: vimado_widget_tree withholds it without the MCP private tier
+    rawset(path, "vimado_private", true)
     local key = wibox.widget{ font = palette.fonts.shell_xs, widget = wibox.widget.textbox }
 
     -- focus recolours dot, name and path; the bg is the same surface either way
@@ -206,6 +210,8 @@ function TB.setup()
     local name = ui.caps(span(palette.paper, (c.class or "app"):upper()), palette.fonts.mono_sm, 850)
     local path = wibox.widget{ font = palette.fonts.mono_xs, ellipsize = "end", wrap = "char",
       forced_height = palette.px(14), widget = wibox.widget.textbox }
+    -- a window title: vimado_widget_tree withholds it without the MCP private tier
+    rawset(path, "vimado_private", true)
     local function set_path() path.markup = span(palette.ink_4, c.name or "") end
     set_path()
     c:connect_signal("property::name", set_path)

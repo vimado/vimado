@@ -58,17 +58,25 @@ describe("mcp read tools", function()
     end
   end)
 
-  it("list_windows reports clients with clipped, untrusted titles", function()
+  it("list_windows reports clients, titles withheld without the private tier", function()
     local r = run("list_windows")
     assert.is_true(r.ok)
     local w = r.result.windows
     assert.are.equal(2, #w)
-    assert.are.same({ id = 4194307, title = "~/dev — nvim", class = "kitty", instance = "kitty",
+    assert.are.same({ id = 4194307, class = "kitty", instance = "kitty",
       screen = 1, tags = { "dev" }, focused = true, floating = false, minimized = false,
       maximized = false, fullscreen = false, urgent = false,
       geometry = { x = 0, y = 26, width = 640, height = 480 } }, w[1])
-    assert.are.equal(201, utf8.len(w[2].title))
+    assert.are.same({ "title" }, r.result.withheld)
     assert.is_false(w[2].focused)
+  end)
+
+  it("list_windows shows clipped, untrusted titles with the private tier", function()
+    config.mcp = { allow = { "read", "private" } }
+    local r = run("list_windows")
+    assert.are.equal("~/dev — nvim", r.result.windows[1].title)
+    assert.are.equal(201, utf8.len(r.result.windows[2].title))
+    assert.is_nil(r.result.withheld)
   end)
 
   it("list_tags reports each screen's tags with layout and ink", function()
@@ -155,6 +163,20 @@ describe("mcp read tools", function()
     assert.are.same({ "cpu", 1, 100 }, { res.watchers[1].name, res.watchers[1].runs, res.watchers[1].last_at })
     assert.is_true(utf8.len(res.watchers[1].output) < 450)
     assert.is_number(res.now)
+  end)
+
+  it("vimado_widgets_state withholds a private cell's output unless the private tier", function()
+    local watchers = require("vimado.widgets.watchers")
+    watchers._reset()
+    watchers.add{ name = "player", bar = "sidebar", command = "mpc status", interval = 5, private = true }
+      :report("Artist - Song\n[playing]", "mpd: refused", "exit", 1, 100)
+    local p = run("vimado_widgets_state").result.watchers[1]
+    assert.are.same({ nil, true, "mpd: refused", 1 }, { p.output, p.withheld, p.error, p.runs })
+    assert.is_nil(p.private)
+    config.mcp = { allow = { "read", "private" } }
+    p = run("vimado_widgets_state").result.watchers[1]
+    watchers._reset()
+    assert.are.same({ "Artist - Song\n[playing]", nil }, { p.output, p.withheld })
   end)
 
   it("vimado_widgets_state reports a cell's screen by its index now", function()

@@ -26,12 +26,14 @@ local function cut(s)
   return s:sub(1, n)
 end
 
--- spec: { name, bar, screen? (index or screen object), command (string or argv), interval (s) }
+-- spec: { name, bar, screen? (index or screen object), command (string or argv), interval (s),
+--         private? (output is the user's, e.g. the player's track: vimado_widgets_state
+--         withholds it without the MCP private tier) }
 function M.add(spec)
   seq = seq + 1
   local h = setmetatable({}, Handle)
   live[h] = { seq = seq, name = spec.name, bar = spec.bar, screen = spec.screen,
-              command = spec.command, interval = spec.interval, runs = 0 }
+              command = spec.command, interval = spec.interval, private = spec.private, runs = 0 }
   return h
 end
 

@@ -21,8 +21,18 @@ function M.at_least(level, min) return RANK[level] >= RANK[min] end
 -- available (RandR mid-change): keep them out of vimado_log, which is default-on
 -- while notification content is opt-in (policy's private tier)
 local NO_SCREEN = "naughty.notify: there is no screen available to display the following notification:"
+-- vimado AI's parse errors quote the LLM's reply, which echoes the user's chat
+-- (vimado/ai/ollama.lua parse_response): keep the reason, cut the excerpt
+local AI_REPLY = { "^(vimado AI: .-LLM response content is not valid JSON[^:]*: )",
+                   "^(vimado AI: .-envelope missing 'type' field: )",
+                   -- names the LLM chose (vimado/ai/init.lua reject)
+                   "^(vimado AI: Unknown action: )", "^(vimado AI: Unsupported response type: )" }
 function M.scrub(text)
   if text:sub(1, #NO_SCREEN) == NO_SCREEN then return NO_SCREEN .. " (title and text withheld)" end
+  for _, pat in ipairs(AI_REPLY) do
+    local head = text:match(pat)
+    if head then return head .. "(reply withheld)" end
+  end
   return text
 end
 
