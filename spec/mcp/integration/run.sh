@@ -37,12 +37,13 @@ read_session() {
   call 42 vimado_widget_tree '{"bar":"sidebar","id":"num"}'
   call 43 list_keys
   call 44 list_rules
+  call 45 session_state
 }
 session read_session "$tmp/read.jsonl"
 
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
+  '["focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","session_state","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_windows: titles withheld without the private tier" \
   "$(text 3 | jq -c '[([.windows[] | has("title")] | any), .withheld]')" '[false,["title"]]'
@@ -70,6 +71,10 @@ eq "list_keys: terminal is global, close is per client" \
   '[["terminal","global","Mod4+Return"],["close","client","Mod4+Shift+c"]]'
 eq "list_keys: no conflicts" "$(text 43 | jq -c .conflicts)" '[]'
 eq "list_rules: kitty routes to tag 1" "$(text 44 | jq -cS '[.rules[] | select(.rule.class == "Kitty") | .app_tag]')" '[{"name":"dev","tag":1}]'
+# a private bus with no user manager: systemd reads as an error, the rest works
+eq "session_state: each section answers" \
+  "$(text 45 | jq -c '[(.systemd | has("units") or has("error")), (.xrdb | type == "object"), .xrandr.width, (.xrandr.outputs | length > 0)]')" \
+  '[true,true,1280,true]'
 eq "list_rules: the catch-all hands out the client keys" "$(text 44 | jq -c '.rules[0] | [.properties.keys, .callback]')" '["<table>",false]'
 xid=$(text 3 | jq '.windows[] | select(.class == "XTerm") | .id')
 act_session() {
