@@ -8,6 +8,43 @@
   there is no alias. (#20)
 
 ### Added
+- MCP control of the live session (`config.mcp`, off by default): a per-user socket that
+  `bin/vimado-mcp` bridges to stdio, with tools in tiers (`read`, `act`, `screen`, `danger`) that
+  `mcp.allow` grants; only `read` and `act` are on by default. The `read` tools withhold window
+  titles and the player's track (they say `withheld`) unless the `private` tier is granted.
+  See docs/mcp.md. (#90, #118)
+- An agent cell before the clock shows when an agent can drive the session and what it is
+  doing (listening, connected, acting, denied, error); act calls flash the window's border,
+  danger calls and refusals toast. (#93)
+- MCP tools for developing vimado: `vimado_log`, `vimado_tokens`, `vimado_contrast`,
+  `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`, `session_state`
+  (`read`), `list_notifications` (a default-off `private` tier), `set_screen_size` (a `dev`
+  tier served only in a nested session), docs and tokens as MCP resources, and error log lines
+  pushed to connected agents (`logging/setLevel`). (#91)
+- The **nahui** skin: the themes `nahui-midnight` and `nahui-paper` (the id prefix picks the
+  skin) bring its own top bar (no tasklist), titlebars, one accent instead of per-tag inks, and an
+  8px screen edge. (#32)
+- Battery: a `bat` cell (side bar in manga, the bar in nahui) on machines with a battery, and a
+  toast at `battery.low` (15 %) and a critical one at `battery.critical` (5 %), once per
+  crossing, while discharging. Read from sysfs; no upower. (#84)
+- Keyboard layout: with more than one xkb layout loaded (`setxkbmap -layout us,es`) the bar names
+  the active one before the clock; click it or press `mod+i` for the next. (#82)
+- Power dialog: a **suspend** button (`power.suspend`, default `systemctl suspend`), also in the
+  native launcher's power menu. (#86)
+- Lock after idle: `power.idle` (default 600 s) sets the X screensaver timeout, which
+  vimado-xss-lock locks on; `0` turns it off. (#85)
+- A notification at startup when another daemon (dunst, mako) owns
+  `org.freedesktop.Notifications`; `warn_notify_owner = false` silences it. (#78)
+- `density` (`normal`, `touch`, `tv`): bar height, hit targets, chrome font, gaps and borders. (#26)
+- Keys: `mod+ctrl+n` restores a minimized client, `mod+tab` focuses the previous client,
+  `mod+left/right` and `mod+esc` view the previous/next and the last tag, `mod+ctrl+j/k` focus the
+  next/previous screen, `mod+o` moves the client to the next screen, `mod+t` keeps it on top.
+- Floating rules for prompts and small tools (pinentry, `pop-up` windows, Arandr, Blueman,
+  nm-connection-editor, sxiv, xmessage); dialogs and pinentry open centred.
+- manga: a 3px ink frame around the desktop, and screentone on the power dialog's scrim. (#30)
+- nahui: its own wallpaper (the theme's gradient under a 4 % grain, or your image full bleed in
+  colour) with no SFX, screentone or print marks; an empty tag reads "Nothing here yet."; the
+  power scrim is 45 % black. (#32)
 - Media, brightness and Print keys: volume up/down/mute share the vol cell's pamixer/amixer path
   (`vimado.widgets.volume.change`) and refresh it; play/next/prev drive mpc or playerctl;
   brightness uses brightnessctl; Print runs the new `screenshot_cmd` (default maim + xclip).
@@ -43,3 +80,13 @@
   - maximize: `mod+m` → `mod+ctrl+m`; `mod+m` now toggles the client's mark
 - `theme.lua` reads the spec's role tokens: e.g. empty tags, unfocused and minimized tasks take
   their spec shades, and marked clients get a violet border instead of red. (#20)
+- kitty in manga themes uses the bundled Iosevka Charon Mono: the WM-written `vimado.conf` now sets
+  all four font keys, overriding a `font_family` set before `include vimado.conf`. To keep another
+  face, set `font_family`, `bold_font`, `italic_font` and `bold_italic_font` after the include. (#42)
+- Chrome sizes follow the display DPI (`Xft.dpi`) as well as the density, so vimado stays legible
+  on HiDPI screens. (#79)
+
+### Fixed
+- The lock button and idle lock work without a logind session (i3lock runs directly). (#88)
+- A nested boolean knob set to `false` in `config.lua` or `setup{}` stays `false` instead of
+  being dropped. (#101)
