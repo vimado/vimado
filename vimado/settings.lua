@@ -161,6 +161,20 @@ function S.validate(over, cfg)
       return ("'power.%s' must be a string"):format(k)
     end
   end
+  for _, k in ipairs(sorted_keys(over.battery or {})) do
+    if not defaults.battery[k] then
+      return ("unknown key 'battery.%s' (one of: %s)"):format(k, one_of(defaults.battery))
+    end
+  end
+  for _, k in ipairs(sorted_keys(defaults.battery)) do
+    local v = cfg.battery[k]
+    if type(v) ~= "number" or v % 1 ~= 0 or v < 0 or v > 100 then
+      return ("'battery.%s' must be a whole percent 0..100"):format(k)
+    end
+  end
+  if cfg.battery.critical > cfg.battery.low then
+    return "'battery.critical' must not be above 'battery.low'"
+  end
   if type(cfg.mcp) == "table" then
     local err = mcp_policy.validate(cfg.mcp)
     if err then return err end

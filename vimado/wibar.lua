@@ -625,8 +625,21 @@ local function nahui_widgets(s, undo)
   end
   local timer = gears.timer{ timeout = SYS_INTERVAL, autostart = true, call_now = true, callback = tick }
   undo[#undo + 1] = function() timer:stop(); h:remove() end
-  return rule_l(wibox.widget{ rule_r(cpu, role.border_subtle), rule_r(mem, role.border_subtle), net,
-    layout = wibox.layout.fixed.horizontal })
+  local cells = wibox.widget{ rule_r(cpu, role.border_subtle), rule_r(mem, role.border_subtle), net,
+    layout = wibox.layout.fixed.horizontal }
+  -- laptops: the battery poller's reading; danger while low and discharging (#84)
+  local battery = require("vimado.widgets.battery")
+  if battery.start() then
+    local bat, bat_v = cell("bat")
+    local function paint(b)
+      bat_v.markup = span(b.level ~= "ok" and role.danger or role.fg_1, (b.charging and "+" or "") .. b.pct .. "%")
+    end
+    if battery.state() then paint(battery.state()) end
+    awesome.connect_signal("vimado::battery", paint)
+    undo[#undo + 1] = function() awesome.disconnect_signal("vimado::battery", paint) end
+    cells:add(rule_l(bat, role.border_subtle))
+  end
+  return rule_l(cells)
 end
 
 -- plain clock (.wm-clock): "Thu, Oct 22 ·" then the time, no fill block

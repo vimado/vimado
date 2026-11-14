@@ -79,6 +79,8 @@ function M.setup(opts)
   beautiful.init(config.root .. "theme.lua")
   notifications.setup()
   titlebars.setup()
+  -- the low-battery toasts, whatever bars this screen size builds (#84)
+  require("vimado.widgets.battery").start()
 
   if warning then
     naughty.notify{ preset = naughty.config.presets.critical,

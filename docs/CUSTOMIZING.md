@@ -30,6 +30,10 @@ Restart awesome (mod+ctrl+r) after changes.
   `power.idle` (default `600`) is the seconds of inactivity before the X screensaver fires,
   which `vimado-xss-lock.service` locks on; `0` = never. vimado sets it with `xset s` at every
   start, so it overrides an `xset s` in `~/.xprofile`; DPMS is left alone.
+- `battery` — `{ low = 15, critical = 5 }`: percent left, while discharging, at which the `bat`
+  cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
+  per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
+  60 s; a machine without a battery gets no cell. Lid and suspend stay with logind.
 
 ## Tags
 `config.tags` is a 9-element list of `{ name, layout?, ink, wallpaper? }`:

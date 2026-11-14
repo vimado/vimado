@@ -85,6 +85,38 @@ function parse.meminfo_used(mi)
   return ("%.1fG"):format((total - avail) / 1048576)
 end
 
+-- /sys/class/power_supply/BAT*/{capacity,status} contents ->
+-- { pct, charging, level = "ok"|"low"|"critical" } | nil (no reading).
+-- Only a discharging battery is low: "Unknown" and "Not charging" (plugged
+-- in, held at a charge limit) never warn.
+function parse.battery(capacity, status, low, critical)
+  local pct = tonumber(tostring(capacity or ""):match("^%s*(%d+)"))
+  if not pct then return nil end
+  status = tostring(status or ""):match("^%s*(.-)%s*$")
+  local level = "ok"
+  if status == "Discharging" then
+    if pct <= critical then level = "critical"
+    elseif pct <= low then level = "low" end
+  end
+  return { pct = pct, charging = status == "Charging", level = level }
+end
+
+-- the level to warn about when it got worse since `prev`, else nil: one
+-- toast per crossing, and plugging in (back to "ok") re-arms both
+local RANK = { ok = 0, low = 1, critical = 2 }
+function parse.battery_alert(prev, level)
+  if RANK[level] > RANK[prev or "ok"] then return level end
+  return nil
+end
+
+-- the level the next battery_alert compares with. While discharging it only
+-- climbs: a reading jittering back over a threshold (15 -> 16 -> 15) must not
+-- re-arm its toast; anything else (plugged in) resets it.
+function parse.battery_armed(prev, level, discharging)
+  if discharging and RANK[prev or "ok"] > RANK[level] then return prev end
+  return level
+end
+
 -- append v to ring, dropping the oldest beyond n samples; returns ring
 function parse.spark_push(ring, v, n)
   ring[#ring + 1] = v

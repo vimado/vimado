@@ -34,6 +34,9 @@ S.strings = {
     osd_volume      = "vol",    -- OSD gauge names and muted readout (#83)
     osd_brightness  = "bri",
     osd_muted       = "mute",
+    battery          = "battery",  -- head of the low-battery toasts (#84)
+    battery_low      = "battery at %d%%. plug in. (´-﹏-`；)",
+    battery_critical = "battery at %d%%. plug in now! (╯°□°)╯",
   },
   nahui = {
     launcher_prompt = "run »",
@@ -52,6 +55,9 @@ S.strings = {
     osd_volume      = "Volume",
     osd_brightness  = "Brightness",
     osd_muted       = "Muted",
+    battery          = "Battery",  -- head of the low-battery toasts (#84)
+    battery_low      = "Battery at %d%%. Plug in soon.",
+    battery_critical = "Battery at %d%%. Plug in now.",
   },
 }
 

@@ -60,6 +60,10 @@ return {
     idle     = 600,
   },
 
+  -- percent left, while discharging, at which the battery cell alerts and
+  -- a toast shows (laptops only: no battery, no cell)
+  battery = { low = 15, critical = 5 },
+
   -- titlebars on tiled clients? (floating clients always get one; the
   -- mockup draws one on every window)
   titlebars_on_tiled = true,
