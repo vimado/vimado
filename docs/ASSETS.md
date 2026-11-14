@@ -51,7 +51,6 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 |-------|----------------|-----|
 | wallpaper-midnight, wallpaper-paper (nahui wallpapers) | yes | shipped as `wallpapers/nahui-midnight.svg`, `wallpapers/nahui-paper.svg` (named by theme id); byte-identical to the design snapshot |
 | manga-cat-warrior, manga-city (wallpapers) | yes | shipped as `wallpapers/cat-warrior.svg`, `wallpapers/city.svg`; byte-identical to the design snapshot |
-| wallpaper-midnight, wallpaper-paper | no (nahui skin not implemented) | not shipped yet; add with the nahui skin |
 | `assets/Icons/*.svg`, `assets/Logos/*.svg` | no (nothing in `vimado/` references them) | not needed |
 
 ## Programs

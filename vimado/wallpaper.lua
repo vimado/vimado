@@ -358,8 +358,13 @@ local function draw_nahui(cr, w, h, wall)
   local step = palette.dpx(3)
   local tile = cairo.ImageSurface.create(cairo.Format.ARGB32, step, step)
   local tc = cairo.Context(tile)
-  tc:set_source_rgb(rgb(palette.role.grain))
-  tc:arc(step / 2, step / 2, palette.dpx(0.6), 0, 2 * math.pi)
+  -- the design's grain is a 4% overlay (tokens rgba); role.grain is that
+  -- colour pre-blended over bg, which paints opaque patches on the gradient
+  local g = (require("vimado.tokens").rgba[palette.theme] or {}).grain
+  if g then tc:set_source_rgba(g[1] / 255, g[2] / 255, g[3] / 255, g[4])
+  else tc:set_source_rgb(rgb(palette.role.grain)) end
+  -- unrounded: dpx would snap 0.6 to 1 (2.8x the dot area)
+  tc:arc(step / 2, step / 2, 0.6 * palette.metrics.dpi_scale, 0, 2 * math.pi)
   tc:fill()
   local pat = cairo.Pattern.create_for_surface(tile)
   pat:set_extend(cairo.Extend.REPEAT)
