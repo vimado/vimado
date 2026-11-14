@@ -7,15 +7,17 @@ local function fake_naughty()
   local nextid, shown = 0, {}
   local N = { config = { presets = presets } }
   function N.notify(args)
-    if args.suspend_me then return nil end
+    if args.no_screen then return nil end
     nextid = nextid + 1
+    -- suspended: naughty returns it with its box hidden
     local n = { id = args.replaces_id or nextid, timeout = args.timeout or 6,
-      screen = { index = 1 }, destroy_cb = args.destroy }
+      screen = { index = 1 }, destroy_cb = args.destroy, box = { visible = not args.suspend_me } }
     shown[n.id] = n
     return n
   end
   function N.close(n, reason)
     shown[n.id] = nil
+    n.box.visible = false
     if n.destroy_cb then n.destroy_cb(reason) end
   end
   function N.getById(id) return shown[id] end
@@ -33,7 +35,9 @@ before_each(function()
 end)
 after_each(function() package.loaded.naughty = saved end)
 
-local function list(opts) return notifyring.default:list(opts or {}, naughty.getById) end
+local function list(opts)
+  return notifyring.default:list(opts or {}, require("vimado.mcp.notifylog").shown)
+end
 
 describe("mcp notification log", function()
   it("records what naughty shows, with the preset's name", function()
@@ -79,9 +83,15 @@ describe("mcp notification log", function()
     assert.is_nil(args.destroy)
   end)
 
-  it("skips a notification naughty didn't show", function()
-    assert.is_nil(naughty.notify{ title = "a", suspend_me = true })
+  it("skips a notification naughty had no screen for", function()
+    assert.is_nil(naughty.notify{ title = "a", no_screen = true })
     assert.are.same({}, list())
+  end)
+
+  it("records a suspended notification as not active", function()
+    naughty.notify{ title = "a", suspend_me = true }
+    assert.are.same({ "a", false }, { list()[1].title, list()[1].active })
+    assert.are.same({}, list{ active = true })
   end)
 
   it("installs once", function()

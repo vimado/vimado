@@ -170,17 +170,19 @@ describe("mcp read tools", function()
     assert.is_nil(res.watchers[2].screen)
   end)
 
-  it("list_notifications: newest first, the daemon's owner, a throwing getById as not shown", function()
+  it("list_notifications: newest first, the daemon's owner, active from notifylog", function()
     local notifyring = require("vimado.mcp.notifyring")
     local ring, saved_n, saved_k = notifyring.default, package.loaded.naughty, package.loaded["vimado.notifications"]
     notifyring.default = notifyring.new()
     notifyring.default:record{ id = 1, title = "old" }
     notifyring.default:record{ id = 2, title = "new" }
-    package.loaded.naughty = { getById = function(id) if id == 1 then error("suspended") end return {} end }
+    local notifylog, saved_shown = require("vimado.mcp.notifylog"), nil
+    saved_shown, notifylog.shown = notifylog.shown, function(id) return id == 2 end
     package.loaded["vimado.notifications"] = { owner_state = function() return { status = "vimado" } end }
     local res = run("list_notifications").result
     local only = run("list_notifications", { active = true }).result
     notifyring.default, package.loaded.naughty, package.loaded["vimado.notifications"] = ring, saved_n, saved_k
+    notifylog.shown = saved_shown
     assert.are.same({ 2, 1 }, { res.notifications[1].id, res.notifications[2].id })
     assert.are.same({ true, false }, { res.notifications[1].active, res.notifications[2].active })
     assert.are.equal(1, #only.notifications)

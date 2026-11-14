@@ -8,6 +8,9 @@ local policy = require("vimado.mcp.policy")
 local M = {}
 
 local installed = false
+-- id -> the notification object naughty returned; weak, so a destroyed one
+-- goes once naughty lets go of it
+local live = setmetatable({}, { __mode = "v" })
 
 -- D-Bus urgency hint (a byte, as a one-char string) -> preset name
 local URGENCY = { ["\0"] = "low", ["\1"] = "normal", ["\2"] = "critical" }
@@ -53,8 +56,11 @@ function M.install(allow)
       if destroy then return destroy(reason, ...) end
     end
     local n = notify(a)
-    if n and n.id then  -- nil when suspended or no screen
+    -- nil with no screen; while suspended naughty returns it hidden, and
+    -- shows it on resume
+    if n and n.id then
       id = n.id
+      live[id] = n
       ring:record{ id = n.id, app = a.appname, title = a.title, text = a.text,
         preset = preset_name(naughty.config.presets, a), actions = action_names(a.actions),
         icon = a.icon ~= nil, timeout = n.timeout,
@@ -62,6 +68,14 @@ function M.install(allow)
     end
     return n
   end
+end
+
+-- whether notification `id` is on screen now: naughty hides a suspended,
+-- destroyed or replaced one. Not naughty.getById: 4.3's walks the suspended
+-- list as a screen table and throws while any notification is suspended.
+function M.shown(id)
+  local n = live[id]
+  return n ~= nil and type(n.box) == "table" and n.box.visible == true
 end
 
 return M

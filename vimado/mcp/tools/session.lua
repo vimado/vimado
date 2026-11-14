@@ -3,13 +3,7 @@
 -- and the spec; awesome modules are required inside handlers.
 local schema = require("vimado.mcp.schema")
 local notifyring = require("vimado.mcp.notifyring")
-
--- whether naughty still shows id. 4.3's getById also walks the suspended
--- list as if it were keyed by position, and can throw while any is suspended
-local function shown(id)
-  local ok, n = pcall(require("naughty").getById, id)
-  return ok and n ~= nil
-end
+local notifylog = require("vimado.mcp.notifylog")
 
 return {
   {
@@ -25,7 +19,7 @@ return {
       active = { type = "boolean" },
     }),
     handler = function(args)
-      local list = notifyring.default:list({ limit = args.limit, active = args.active }, shown)
+      local list = notifyring.default:list({ limit = args.limit, active = args.active }, notifylog.shown)
       return { ok = true, result = { notifications = list,
         daemon = require("vimado.notifications").owner_state() } }
     end,
