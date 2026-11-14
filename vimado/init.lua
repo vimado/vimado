@@ -228,11 +228,13 @@ function M.setup(opts)
       local c = awful.client.restore()
       if c then c:emit_signal("request::activate", "key.unminimize", { raise = true }) end
     end, { description = "restore minimized", group = "client" }),
-    awful.key({ modkey }, "Left", awful.tag.viewprev,
+    -- closures: the palette presses keys with client.focus, which these
+    -- would take for a screen
+    awful.key({ modkey }, "Left", function() awful.tag.viewprev() end,
       { description = "view previous tag", group = "tag" }),
-    awful.key({ modkey }, "Right", awful.tag.viewnext,
+    awful.key({ modkey }, "Right", function() awful.tag.viewnext() end,
       { description = "view next tag", group = "tag" }),
-    awful.key({ modkey }, "Escape", awful.tag.history.restore,
+    awful.key({ modkey }, "Escape", function() awful.tag.history.restore() end,
       { description = "view last tag", group = "tag" }),
     awful.key({ modkey, "Control" }, "j", function() awful.screen.focus_relative(1) end,
       { description = "focus next screen", group = "screen" }),
@@ -306,7 +308,8 @@ function M.setup(opts)
     end, { description = "maximize", group = "client" }),
     awful.key({ modkey }, "n", function(c) c.minimized = true end,
       { description = "minimize", group = "client" }),
-    awful.key({ modkey }, "o", function(c) c:move_to_screen() end,
+    -- the palette runs it with no client when nothing is focused (group isn't "client")
+    awful.key({ modkey }, "o", function(c) if c then c:move_to_screen() end end,
       { description = "move to next screen", group = "screen" }),
     awful.key({ modkey }, "t", function(c) c.ontop = not c.ontop end,
       { description = "toggle keep on top", group = "client" })
