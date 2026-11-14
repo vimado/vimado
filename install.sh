@@ -96,7 +96,7 @@ if [ "$NOFONTS" -eq 0 ]; then
   nfonts=0
   # <source in fonts/>[:<installed name>]
   for spec in \
-    IosevkaCharon-Bold.ttf \
+    IosevkaCharon-Bold.ttf IosevkaCharonMono-Regular.ttf IosevkaCharonMono-Bold.ttf \
     darumadrop-one-v14-latin-regular.ttf:DarumadropOne-Regular.ttf \
     yusei-magic-v16-japanese_latin-regular.ttf:YuseiMagic-Regular.ttf \
     PermanentMarker-Regular.ttf CaveatBrush-Regular.ttf \
