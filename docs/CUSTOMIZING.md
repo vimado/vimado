@@ -34,6 +34,9 @@ Restart awesome (mod+ctrl+r) after changes.
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
   60 s; a machine without a battery gets no cell. Lid and suspend stay with logind.
+- Keyboard layouts are X's, not vimado's: load them with `setxkbmap -layout us,es` (in
+  `~/.xprofile`) or the X config. With more than one loaded the bar shows the active one before
+  the clock; click it or press `mod+i` for the next.
 
 ## Tags
 `config.tags` is a 9-element list of `{ name, layout?, ink, wallpaper? }`:

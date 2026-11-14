@@ -228,6 +228,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+m` | maximize |
 | `mod+f` / `mod+n` | fullscreen / minimize |
 | `mod+ctrl+space` | toggle floating |
+| `mod+i` | next keyboard layout (with more than one loaded) |
 | `mod+s` | keybinding help |
 | `mod+shift+r` | restart awesome |
 | `mod+ctrl+q` | quit awesome |

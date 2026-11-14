@@ -13,6 +13,7 @@ local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
 local parse = require("vimado.widgets.parse")
 local watchers = require("vimado.widgets.watchers")
+local xkb = require("vimado.xkb")
 local GLib = require("lgi").GLib
 
 local W = {}
@@ -253,6 +254,44 @@ end
 local function ai_pill_slot(undo)
   if not config.ai then return wibox.layout.fixed.horizontal() end
   return require("vimado.ai.wibar_pill").slot(undo)
+end
+
+-- keyboard layout chip, before the agent cell (#82): the active xkb group's
+-- name, only while more than one is loaded (setxkbmap -layout us,es). Click
+-- or mod+i for the next one. manga: mono lowercase on the bar; nahui: the sys
+-- cells' caps label and value.
+function W.next_keyboard_layout()
+  local _, n = xkb.groups(awesome.xkb_get_group_names())
+  if n > 1 then awesome.xkb_set_layout_group(xkb.next(awesome.xkb_get_layout_group(), n)) end
+end
+
+local function kbd_slot(undo)
+  local role, manga = palette.role, palette.skin == "manga"
+  local val = wibox.widget{ font = manga and palette.fonts.mono_xs or palette.fonts.shell_sm,
+    widget = wibox.widget.textbox }
+  local row = val
+  if not manga then
+    local lbl = wibox.widget{ font = palette.fonts.shell_2xs, widget = wibox.widget.textbox }
+    ui.set_caps(lbl, span(role.fg_3, "KEY"), 690)
+    row = wibox.widget{ lbl, val, spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
+  end
+  local cell = wibox.widget{
+    { row, valign = "center", widget = wibox.container.place },
+    left = palette.pad(manga and 8 or 10), right = palette.pad(manga and 8 or 10),
+    widget = wibox.container.margin }
+  local function paint()
+    local groups, n = xkb.groups(awesome.xkb_get_group_names())
+    cell.visible = n > 1
+    local name = groups[awesome.xkb_get_layout_group() + 1] or "?"
+    val.markup = span(manga and role.wibar_fg or role.fg_1, esc(name))
+  end
+  paint()
+  for _, sig in ipairs{ "xkb::group_changed", "xkb::map_changed" } do
+    awesome.connect_signal(sig, paint)
+    undo[#undo + 1] = function() awesome.disconnect_signal(sig, paint) end
+  end
+  cell:buttons(gears.table.join(awful.button({}, 1, W.next_keyboard_layout)))
+  return cell
 end
 
 -- one timer for every screen's agent dot: they dim and light together, and
@@ -676,7 +715,7 @@ local function nahui_setup(s, opts, undo)
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       { nahui_hint(), nahui_title(s, undo), layout = wibox.layout.align.horizontal },
-      { nahui_widgets(s, undo), tray, agent_slot(undo), ai_pill_slot(undo), nahui_clock(undo),
+      { nahui_widgets(s, undo), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), nahui_clock(undo),
         layout = wibox.layout.fixed.horizontal },
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
@@ -702,7 +741,7 @@ function W.setup(s, opts)
       aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
-    { wibox.widget.systray(), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
+    { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
   return s.mywibar
 end
