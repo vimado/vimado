@@ -109,6 +109,14 @@ function parse.battery_alert(prev, level)
   return nil
 end
 
+-- the level the next battery_alert compares with. While discharging it only
+-- climbs: a reading jittering back over a threshold (15 -> 16 -> 15) must not
+-- re-arm its toast; anything else (plugged in) resets it.
+function parse.battery_armed(prev, level, discharging)
+  if discharging and RANK[prev or "ok"] > RANK[level] then return prev end
+  return level
+end
+
 -- append v to ring, dropping the oldest beyond n samples; returns ring
 function parse.spark_push(ring, v, n)
   ring[#ring + 1] = v

@@ -59,7 +59,8 @@ local function tick()
   watcher:report(((cap or "") .. " " .. (status or "")):gsub("%s+", " "), not b and "no reading" or nil)
   if not b then return end
   if parse.battery_alert(level, b.level) then toast(b) end
-  level, last = b.level, b
+  level = parse.battery_armed(level, b.level, (status or ""):match("^%s*Discharging") ~= nil)
+  last = b
   awesome.emit_signal("vimado::battery", b)
 end
 
