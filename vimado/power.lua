@@ -113,21 +113,24 @@ local function dialog()
   return ui.hard_shadow(framed, palette.px(6))
 end
 
--- the manga scrim's screentone (.wm-ht.h30): 1.2px ink dots on a 7px grid at
--- 60%, as one repeated tile (a dot per 7px over a 4K screen is ~170k arcs)
-local function screentone(_, cr, w, h)
+-- the manga scrim's screentone (.wm-ht.h30): 1.2px halftone-ink dots on a
+-- 7px grid at 60%, as one repeated tile (a dot per 7px over a 4K screen is
+-- ~170k arcs). Built once per open: bgimage runs on every redraw (hovers).
+local function screentone()
   local cairo = require("lgi").cairo
   local step = palette.dpx(7)
   local tile = cairo.ImageSurface.create(cairo.Format.ARGB32, step, step)
   local tc = cairo.Context(tile)
-  tc:set_source(gears.color(palette.role.fg_1 .. "99"))
-  tc:arc(step / 2, step / 2, palette.dpx(1.2), 0, 2 * math.pi)
+  tc:set_source(gears.color(palette.role.halftone_ink .. "99"))
+  -- unrounded: dpx would snap 1.2 to 1 or 2 and swing the tone with the DPI
+  tc:arc(step / 2, step / 2, 1.2 * palette.metrics.dpi_scale, 0, 2 * math.pi)
   tc:fill()
   local pat = cairo.Pattern.create_for_surface(tile)
   pat:set_extend(cairo.Extend.REPEAT)
-  cr:set_source(pat)
-  cr:rectangle(0, 0, w, h)
-  cr:fill()
+  return function(_, cr)
+    cr:set_source(pat)
+    cr:paint()
+  end
 end
 
 function P.open()
@@ -139,8 +142,8 @@ function P.open()
     ontop = true, visible = true, type = "splash",
     -- components/Session scrim: manga a 40% ink wash under screentone,
     -- nahui 45% black
-    bg = manga and palette.role.fg_1 .. "66" or "#00000073",
-    bgimage = manga and screentone or nil }
+    bg = manga and palette.role.fg_1 .. "66" or palette.scrim_nahui,
+    bgimage = manga and screentone() or nil }
   local d = dialog()
   backdrop:setup{ d, widget = wibox.container.place }
   -- presses reach every widget under the pointer, the backdrop included:
