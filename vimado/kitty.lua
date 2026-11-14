@@ -83,10 +83,12 @@ end
 
 -- manga's terminal face. Only Regular and Bold ship, so the italics are
 -- pinned to them: kitty's `auto` picks Bold for italic text. The family=/style=
--- form needs kitty >= 0.36; an older kitty falls back to its own italic face.
+-- form needs kitty >= 0.36, so only the italics use it: an older kitty
+-- (Ubuntu 24.04: 0.32) reads it as a family name, and both italic faces become
+-- whatever monospace italic fontconfig ranks first; the upright faces stay.
 K.MANGA_FONT = {
-  'font_family family="Iosevka Charon Mono" style=Regular',
-  'bold_font family="Iosevka Charon Mono" style=Bold',
+  "font_family Iosevka Charon Mono",
+  "bold_font auto",
   'italic_font family="Iosevka Charon Mono" style=Regular',
   'bold_italic_font family="Iosevka Charon Mono" style=Bold',
 }
