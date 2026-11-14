@@ -48,14 +48,16 @@ end
 local function build(s)
   local d = { wiboxes = {}, undo = {} }
 
-  if config.show_registration then
+  -- print-page marks are manga's (components/Decorations)
+  local manga = palette.skin == "manga"
+  if manga and config.show_registration then
     for _, c in ipairs({ "tl", "tr", "bl", "br" }) do
       d.wiboxes[#d.wiboxes + 1] = reg_mark(s, c)
     end
   end
 
   -- page mark / margin note, top-right margin
-  if config.show_margin_notes then
+  if manga and config.show_margin_notes then
     local g = s.geometry
     -- the mockup puts both this and the top-right reg mark in the corner
     -- (.awm-pagemark / .awm-reg.tr); with marks on, sit 8px left of the mark
@@ -77,17 +79,27 @@ local function build(s)
   local bubble = wibox{ screen = s, width = 320, height = 96,
     x = s.geometry.x + math.floor(s.geometry.width / 2) - 160,
     y = s.geometry.y + math.floor(s.geometry.height / 2) - 48,
-    bg = palette.role.bg, border_width = palette.dpx(2), border_color = palette.role.border_default,
+    bg = palette.role.bg, border_width = palette.dpx(palette.skin == "manga" and 2 or 1),
+    border_color = palette.skin == "manga" and palette.role.border_default or palette.role.border_subtle,
     visible = false, ontop = false, type = "desktop" }
   bubble.input_passthrough = true
   -- two textboxes, not one with "\n": pango drops the small second line
   -- when it shares a layout with the tall Yusei line
   local title = wibox.widget{ align = "center", widget = wibox.widget.textbox }
   local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
-    markup = "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_3.."'>nothing running here · mod+r to launch</span>" }
+    markup = manga
+      and "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_3.."'>nothing running here · mod+r to launch</span>"
+      or "<span font='"..palette.fonts.shell_sm.."' foreground='"..palette.role.accent.."'>Mod</span>"..
+         "<span font='"..palette.fonts.shell_sm.."' foreground='"..palette.role.fg_3.."'>+r launcher</span>" }
+  -- components/EmptyState: manga SHIIN in the tag ink; nahui one factual line
   local function paint_bubble(state)
-    title.markup = "<span font='"..palette.fonts.title.."'>SHIIN.</span>  "..
-      "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
+    if manga then
+      title.markup = "<span font='"..palette.fonts.title.."'>SHIIN.</span>  "..
+        "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
+    else
+      title.markup = "<span font='"..palette.fonts.shell.."' foreground='"..palette.role.fg_2.."'>"..
+        gears.string.xml_escape(require("vimado.skin").text("nahui", "empty")).."</span>"
+    end
   end
   paint_bubble(ink.current())
   ink.subscribe(paint_bubble)
