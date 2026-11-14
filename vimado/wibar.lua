@@ -253,6 +253,27 @@ local function ai_pill_slot(undo)
   return require("vimado.ai.wibar_pill").slot(undo)
 end
 
+-- one timer for every screen's agent dot: they dim and light together, and
+-- it runs only while a dot is pulsing
+local pulsing, pulse_timer, pulse_dim = {}, nil, false
+local function agent_pulse(dot, on)
+  pulsing[dot] = on or nil
+  -- a dot joining a running pulse takes its phase, or it blinks inverted
+  if on then dot.dim = pulse_dim end
+  if next(pulsing) and not pulse_timer then
+    pulse_timer = gears.timer{ timeout = 0.7, autostart = true, callback = function()
+      pulse_dim = not pulse_dim
+      for d in pairs(pulsing) do
+        d.dim = pulse_dim
+        d:emit_signal("widget::redraw_needed")
+      end
+    end }
+  elseif not next(pulsing) and pulse_timer then
+    pulse_timer:stop()
+    pulse_timer, pulse_dim = nil, false
+  end
+end
+
 -- MCP agent cell, before the clock (design: components/Agent): shows that an
 -- agent can drive the session, and what it is doing, so control is never
 -- invisible. It never wears the ink or accent (vimado's own marks) or ai: the
@@ -260,24 +281,6 @@ end
 -- so there the word carries it, in an inverted chip; nahui shows an agent
 -- dot. State and look come from vimado.agent via vimado.mcp.ack. An empty slot
 -- unless config.mcp.
--- one timer for every screen's agent dot: they dim and light together, and
--- it runs only while a dot is pulsing
-local pulsing, pulse_timer = {}, nil
-local function agent_pulse(dot, on)
-  pulsing[dot] = on or nil
-  if next(pulsing) and not pulse_timer then
-    pulse_timer = gears.timer{ timeout = 0.7, autostart = true, callback = function()
-      for d in pairs(pulsing) do
-        d.dim = not d.dim
-        d:emit_signal("widget::redraw_needed")
-      end
-    end }
-  elseif not next(pulsing) and pulse_timer then
-    pulse_timer:stop()
-    pulse_timer = nil
-  end
-end
-
 local function agent_slot(undo)
   if not config.mcp then return wibox.layout.fixed.horizontal() end
   local agent, ack = require("vimado.agent"), require("vimado.mcp.ack")
@@ -348,8 +351,8 @@ local function agent_slot(undo)
       inset.right = c and palette.px(6) or 0
     else
       body.spacing = look.label and palette.px(5) or 0
-      -- every call repaints: only a change of state may touch the running pulse,
-      -- or an agent calling faster than 0.7s would never see it dim
+      -- a hold's wake-up repaints the same state: only a change of state may
+      -- touch the running pulse, or a held acting state would restart the blink
       if not look.pulse then stop_pulse() end
       if look.pulse and not pulse then
         pulse = true
