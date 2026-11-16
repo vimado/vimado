@@ -12,9 +12,13 @@ describe("mcp.policy", function()
     end
   end)
 
-  -- "keys" guards against a tool that rebinds or sends keys; reading the
-  -- keymap is the one exception (send_keys, #91, needs its own review)
-  local KEYS_OK = { list_keys = true }
+  -- "keys" guards against a tool that rebinds or sends keys. Reading the
+  -- keymap is fine; send_keys (#91) runs bindings' callbacks, never X input,
+  -- refuses launchers, media and quit (keymap.send_refusal), and is dev only
+  local KEYS_OK = { list_keys = true, send_keys = true }
+  it("keeps send_keys in the dev tier", function()
+    assert.are.equal("dev", policy.tier_of("send_keys"))
+  end)
   it("never lists an eval-like tool", function()
     for _, names in pairs(policy.TIERS) do
       for _, n in ipairs(names) do
@@ -60,7 +64,7 @@ describe("mcp.policy", function()
     local set, dropped = policy.allowed_set{ "read", "dev" }
     assert.is_true(set.vimado_log)
     assert.is_nil(set.set_screen_size)
-    assert.are.same({ "vimado_restart", "set_screen_size" }, dropped)
+    assert.are.same({ "send_keys", "set_screen_size", "spawn_test_client", "vimado_restart" }, dropped)
     set, dropped = policy.allowed_set({ "set_screen_size" }, { nested = true })
     assert.is_true(set.set_screen_size)
     assert.are.same({}, dropped)

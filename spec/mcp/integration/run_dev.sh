@@ -99,6 +99,36 @@ wait_socket
 cleared_session() { call 25 vimado_state; }
 session cleared_session "$tmp/cleared.jsonl"
 eq "vimado_restart: back to config.lua alone" "$(text 25 | jq -c '[.theme, .density, .overlay]')" '["nahui-midnight","normal",null]'
+input_session() {
+  call 30 spawn_test_client '{"class":"Firefox","urgent":true}'
+  call 31 spawn_test_client '{"class":"bad/class"}'
+  call 32 send_keys '["Mod4+Return"]'
+  call 33 send_keys '{"keys":["Mod4+Return"]}'
+  call 34 send_keys '{"keys":["Mod4+Shift+c"]}'
+  call 47 send_keys '{"keys":["Mod4+Shift+#10"]}'
+  call 48 spawn_test_client '{"class":"-x"}'
+  call 35 send_keys '{"keys":["Mod4+#12","Mod4+#14"]}'
+  sleep 0.5 # it yields between combos: later requests would overtake it
+  call 36 list_tags
+  call 37 list_windows
+  call 38 send_keys '{"keys":["Shift+Mod4+c"]}'
+  sleep 1
+  call 39 list_windows
+}
+session input_session "$tmp/input.jsonl"
+eq "spawn_test_client: routed by app_tags, urgent" "$(text 30 | jq -c '[.class, .tags, .urgent]')" '["Firefox",["web"],true]'
+eq "spawn_test_client: class checked" "$(text 31)" "class starts with a letter or digit, then letters, digits, _ . -"
+eq "spawn_test_client: no leading dash (an xterm option)" "$(text 48)" "class starts with a letter or digit, then letters, digits, _ . -"
+eq "send_keys: launchers refused" "$(text 33)" \
+  "keys[1] Mod4+Return (terminal) starts programs (the danger tier's spawn) (0 sent before it)"
+check "send_keys: client bindings refused off a test window" grep -q "only on a spawn_test_client window" <(text 34)
+check "send_keys: a global binding on the focused window refused off a test window" \
+  grep -q "^keys\[1\] Mod4+Shift+#10 (move to tag 1) acts on the focused window" <(text 47)
+eq "send_keys: mod+3 then mod+5" "$(text 35 | jq -c '[.sent[].description]')" '["view tag 3","view tag 5"]'
+eq "send_keys: tag 5 viewed" "$(text 36 | jq -c '[.tags[] | select(.selected) | .name]')" '["web"]'
+eq "send_keys: the test window has focus" "$(text 37 | jq -c '[.windows[] | select(.class == "Firefox") | .focused]')" '[true]'
+eq "send_keys: close runs on a test window" "$(text 38 | jq -c '[.sent[].description]')" '["close"]'
+eq "send_keys: the test window is gone" "$(text 39 | jq -c '[.windows[] | select(.class == "Firefox")]')" '[]'
 check "no dev warning when nested" quiet "dev tools off"
 check "awesome still alive" alive
 

@@ -6,10 +6,35 @@ local schema = require("vimado.mcp.schema")
 local transport = require("vimado.mcp.transport")
 local settings = require("vimado.settings")
 local config = require("vimado.config")
+local keymap = require("vimado.mcp.keymap")
 
 local RESTART_KEYS = {}
 for k in pairs(settings.RESTART_KEYS) do RESTART_KEYS[#RESTART_KEYS + 1] = k end
 table.sort(RESTART_KEYS)
+
+local SPAWN_TIMEOUT = 5  -- s: xterm maps well within it
+local KEY_GAP = 0.1      -- s between combos: focus and tag history settle
+
+-- the client keys a rule hands out (list_keys reads the same)
+local function rule_keys()
+  local out = {}
+  for _, r in ipairs(require("awful").rules.rules) do
+    local ks = r.properties and r.properties.keys
+    for _, k in ipairs(type(ks) == "table" and ks or {}) do out[#out + 1] = k end
+  end
+  return out
+end
+
+-- the first key object in `objs` for normalised `combo`
+local function key_object(objs, combo, ignore)
+  for _, k in ipairs(objs or {}) do
+    if keymap.combo(k.modifiers, k.key, ignore) == combo then return k end
+  end
+end
+
+local function pause(s)
+  coroutine.yield(function(done) require("gears").timer.start_new(s, function() done() end) end)
+end
 
 local RESTART_DELAY = 0.5  -- s: the reply goes out before awesome execs itself
 
@@ -97,6 +122,94 @@ return {
       for k in pairs(over or {}) do keys[#keys + 1] = k end
       table.sort(keys)
       return { ok = true, result = { restarting = true, overlay = keys } }
+    end,
+  },  {
+    name = "spawn_test_client",
+    description = "Open a dummy window with a chosen WM_CLASS (an xterm that runs nothing: "
+      .. "no shell to type into), to test rules, app_tags routing, urgent and floating "
+      .. "borders, titlebars. Answers once vimado manages it, with its window id; close it with "
+      .. "send_keys (the close binding) while it has focus. send_keys runs client bindings "
+      .. "only on these windows.",
+    inputSchema = schema.object({
+      class = { type = "string", minLength = 1, maxLength = 64, description = "WM_CLASS class (and instance)" },
+      name = { type = "string", maxLength = 80, description = "window title (default: class)" },
+      floating = { type = "boolean" },
+      urgent = { type = "boolean" },
+    }, { "class" }),
+    handler = function(args)
+      if not args.class:match("^[%w][%w_.%-]*$") then
+        return { ok = false, error = "class starts with a letter or digit, then letters, digits, _ . -" }
+      end
+      local argv = { "xterm", "-class", args.class, "-name", args.class,
+        "-T", args.name or args.class, "-hold", "-e", "true" }
+      local c = coroutine.yield(function(done)
+        local awful, gears = require("awful"), require("gears")
+        local pid, timer, on_manage
+        local function finish(v)
+          if not on_manage then return end
+          client.disconnect_signal("manage", on_manage)
+          on_manage = nil
+          if timer then timer:stop() end
+          done(v)
+        end
+        on_manage = function(k) if k.pid == pid then finish(k) end end
+        client.connect_signal("manage", on_manage)
+        pid = awful.spawn(argv, false)
+        if type(pid) ~= "number" then return finish({ err = tostring(pid) }) end
+        timer = gears.timer.start_new(SPAWN_TIMEOUT, function() finish({ err = "no window within 5 s" }) end)
+      end)
+      if c.err then return { ok = false, error = "spawn_test_client: " .. transport.clip(c.err, 200) } end
+      c.vimado_test = true
+      if args.floating ~= nil then c.floating = args.floating end
+      if args.urgent then c.urgent = true end
+      local tags = {}
+      for _, t in ipairs(c:tags()) do tags[#tags + 1] = t.name end
+      return { ok = true, result = { id = c.window, class = c.class, tags = tags,
+        floating = c.floating, urgent = c.urgent or false } }
+    end,
+  },
+  {
+    name = "send_keys",
+    description = "Run vimado keybindings by combo, as list_keys prints them (Mod4+#11 = "
+      .. "mod+2), one after another: the binding's own callback runs; no X key events are "
+      .. "sent, so nothing reaches an app, a prompt or a keygrabber. Only an allow-list runs: "
+      .. "view changes (tags, layouts, screens, the bars) anytime; bindings that act on or "
+      .. "pick a window only while a spawn_test_client window has focus (checked before each "
+      .. "combo). Refused: launchers, media, vimado AI, restart/quit, combos bound twice, and "
+      .. "anything unlisted. Mod+Space leaves the layout "
+      .. "switcher up: vimado_ui layoutswitcher hide. Use xdotool -d :N for the X key path.",
+    inputSchema = schema.object({
+      keys = { type = "array", maxItems = 10, items = { type = "string", minLength = 1 } },
+    }, { "keys" }),
+    handler = function(args)
+      local awful = require("awful")
+      local ignore = awful.key.ignore_modifiers
+      local sent = {}
+      for i, s in ipairs(args.keys) do
+        local function fail(msg)
+          return { ok = false, error = ("keys[%d] %s (%d sent before it)"):format(i, msg, #sent) }
+        end
+        local combo, perr = keymap.parse(s, ignore)
+        if not combo then return fail(perr) end
+        local recs, conflict = keymap.find(awful.key.hotkeys, combo, root.keys(), rule_keys(), ignore)
+        local c = client.focus
+        local err = keymap.send_refusal(combo, recs, conflict, c ~= nil and c.vimado_test == true)
+        if err then return fail(err) end
+        -- not a conflict: one record, in one scope
+        local rec = recs[1]
+        local key, target
+        if rec.scope == "client" then
+          key, target = key_object(c:keys(), combo, ignore), c
+        else
+          key = key_object(root.keys(), combo, ignore)
+        end
+        if not key then return fail(combo .. " is not installed here") end
+        key:emit_signal("press", target)
+        key:emit_signal("release", target)
+        sent[#sent + 1] = { combo = combo, description = rec.description }
+        if i < #args.keys then pause(KEY_GAP) end
+      end
+      return { ok = true, result = { sent = sent } }
     end,
   },
 }
