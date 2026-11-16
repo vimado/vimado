@@ -129,7 +129,62 @@ eq "send_keys: tag 5 viewed" "$(text 36 | jq -c '[.tags[] | select(.selected) | 
 eq "send_keys: the test window has focus" "$(text 37 | jq -c '[.windows[] | select(.class == "Firefox") | .focused]')" '[true]'
 eq "send_keys: close runs on a test window" "$(text 38 | jq -c '[.sent[].description]')" '["close"]'
 eq "send_keys: the test window is gone" "$(text 39 | jq -c '[.windows[] | select(.class == "Firefox")]')" '[]'
+diff_session() {
+  call 40 screenshot_diff '{"target":"screen","save":"s0"}'
+  call 41 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
+  sleep 2
+  call 42 send_keys '{"keys":["Mod4+b"]}'
+  sleep 0.5
+  call 43 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
+  sleep 2
+  call 44 screenshot_diff '{"target":"screen","baseline":"screens/../../rc.lua"}'
+  call 45 screenshot_diff '{"target":"screen","baseline":"screens/empty-tag.png"}'
+  call 46 screenshot_diff '{"target":"screen","baseline":"snap/never"}'
+  # the aux bar is still toggled: diff with s0, then save over it
+  call 49 screenshot_diff '{"target":"screen","baseline":"snap/s0","save":"s0"}'
+  sleep 2
+  call 50 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
+  sleep 2
+  printf 'not a png' >"$diffdir/snap-bad.png"
+  call 51 screenshot_diff '{"target":"screen","baseline":"snap/bad"}'
+  for n in $(seq 14); do : >"$diffdir/snap-f$n.png"; done
+  call 52 screenshot_diff '{"target":"screen","save":"one-more"}'
+  call 53 screenshot_diff '{"target":"screen","save":"s0"}'
+}
+diffdir="$tmp/vimado/diff-${DISPLAY##*:}"
+session diff_session "$tmp/diff.jsonl"
+dtext() { r "$1" | jq -r '.result.content[] | select(.type == "text") | .text'; }
+eq "screenshot_diff: snapshot saved" "$(text 40 | jq -r .saved)" snap/s0
+eq "screenshot_diff: unchanged screen, numbers only without the screen tier" \
+  "$(dtext 41 | jq -c '[.baseline, .fraction]'),$(r 41 | jq -c '[.result.content[].type]')" '["snap/s0",0],["text"]'
+# portrait nahui: the bar is a thin dark row on a dark desk, so a small fraction
+eq "screenshot_diff: the aux bar toggled shows" "$(dtext 43 | jq -c '.fraction > 0')" true
+eq "screenshot_diff: no paths" "$(text 44)" "a screens baseline is screens/<name>.png or screens/dpi/<name>.png"
+check "screenshot_diff: sizes must match" grep -q '^sizes differ: capture 480x640, screens/empty-tag.png' <(text 45)
+eq "screenshot_diff: missing snapshot" "$(text 46)" "no baseline snap/never"
+eq "screenshot_diff: save over the baseline compares first" "$(dtext 49 | jq -c '[.fraction > 0, .saved]')" '[true,"snap/s0"]'
+# the clock and the cpu cell may tick between the two captures
+eq "screenshot_diff: ...then the snapshot is the new screen" "$(dtext 50 | jq -c '.fraction < 0.001')" true
+eq "screenshot_diff: a baseline that isn't an image" "$(text 51)" "snap/bad is not an image"
+eq "screenshot_diff: at most 16 snapshots" "$(text 52)" "16 snapshots already: save over an old name"
+eq "screenshot_diff: saving over a name still works at the cap" "$(text 53 | jq -r .saved)" snap/s0
+check "screenshot_diff: no capture or diff files left behind" test -z "$(find "$diffdir" -type f \( -name 'current-*' -o -name 'diff-*' \))"
 check "no dev warning when nested" quiet "dev tools off"
+check "awesome still alive" alive
+
+# with the screen tier too, screenshot_diff also returns the diff image
+kill "$awesome_pid"
+wait "$awesome_pid" 2>/dev/null || true
+start_vimado 'return { mcp = { allow = { "read", "dev", "screen" } } }'
+pixels_session() {
+  # s0 exists: a new name would hit the cap the cases above filled
+  call 60 screenshot_diff '{"target":"wibar","save":"s0"}'
+  call 61 screenshot_diff '{"target":"wibar","baseline":"snap/s0"}'
+  sleep 2
+}
+session pixels_session "$tmp/pixels.jsonl"
+eq "screenshot_diff: the diff image with the screen tier" \
+  "$(r 61 | jq -c '[.result.content[].type]'),$(r 61 | jq -r '.result.content[0].mimeType')" '["image","text"],image/png'
 check "awesome still alive" alive
 
 finish

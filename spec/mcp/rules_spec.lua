@@ -16,12 +16,15 @@ local FORBIDDEN = {
   { "replace_contents", "a Gio write" }, { ":replace%s*%(%s*nil", "a Gio write" },
   { ":create%s*%(%s*[%w.]*FileCreateFlags", "a Gio write" }, { "append_to", "a Gio write" },
   { ":delete%s*%(%s*nil", "a Gio write" },
+  { ":savev%s*%(", "a pixbuf write" }, { "mkdir_with_parents", "a GLib write" },
   { "file_set_contents", "a GLib write" }, { "make_directory", "a Gio write" },
 }
 
--- the one write: vimado_restart's overlay, at transport.overlay_path (fixed
--- per display, never a path from the agent), read back only when nested
-local EXCEPT = { ["vimado/mcp/tools/dev.lua"] = { ["os.remove"] = true, ["a Gio write"] = true } }
+-- the dev tier's writes, all at fixed per-display paths, never a path from
+-- the agent: vimado_restart's overlay (transport.overlay_path, read back only
+-- when nested) and screenshot_diff's captures (transport.diff_dir)
+local EXCEPT = { ["vimado/mcp/tools/dev.lua"] = { ["os.remove"] = true, ["a Gio write"] = true,
+  ["a pixbuf write"] = true, ["a GLib write"] = true } }
 
 local function read(path)
   local f = assert(io.open(path, "r"))

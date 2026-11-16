@@ -28,6 +28,7 @@ describe("mcp.transport.overlay_path", function()
   it("sits beside the socket, one per display", function()
     local e = env{ XDG_RUNTIME_DIR = "/r", DISPLAY = "localhost:10.0" }
     assert.are.equal("/r/vimado/overlay-10.0.json", transport.overlay_path(e))
+    assert.are.equal("/r/vimado/diff-10.0", transport.diff_dir(e))
     assert.are.equal("XDG_RUNTIME_DIR is not set", select(2, transport.overlay_path(env{ DISPLAY = ":1" })))
   end)
 end)
