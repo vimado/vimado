@@ -60,6 +60,45 @@ eq "list_screens: portrait 480x640" "$(size 7)" '[480,640]'
 eq "vimado_widgets_state: the nahui wibar's sys cell" \
   "$(text 8 | jq -c '[.watchers[] | select(.bar == "wibar") | [.name, .runs > 0, .screen, .error]]')" '[["sys",true,1,null]]'
 eq "vimado_widget_tree: the nahui wibar" "$(text 9 | jq -c '[.bar, .nodes > 10, .truncated]')" '["wibar",true,false]'
+# vimado_restart: the connection drops while awesome execs itself; wait for the
+# new socket, then look again
+wait_socket() {
+  sleep 1
+  for _ in $(seq 100); do
+    [[ -S $sock ]] && break
+    sleep 0.1
+  done
+  sleep 1
+}
+restart_session() {
+  call 20 vimado_restart '{"overlay":{"mcp":{"allow":["danger"]}}}'
+  call 21 vimado_restart '{"overlay":{"power":{"lock":"x"}}}'
+  call 22 vimado_restart '{"overlay":{"theme":"manga-yoru","density":"tv","keyhint":true}}'
+}
+# a symlink planted at the overlay path is replaced, never written through
+overlay="$tmp/vimado/overlay-${DISPLAY##*:}.json"
+printf 'keep\n' >"$tmp/elsewhere"
+ln -s "$tmp/elsewhere" "$overlay"
+session restart_session "$tmp/restart.jsonl"
+check "vimado_restart: a symlink at the overlay path is replaced" test ! -L "$overlay"
+eq "vimado_restart: the symlink's target is untouched" "$(cat "$tmp/elsewhere")" keep
+eq "vimado_restart: mcp can't be overlaid" "$(text 20)" "'mcp' can't be overlaid: set it in config.lua"
+eq "vimado_restart: commands can't be overlaid" "$(text 21)" "'power' can't be overlaid: set it in config.lua"
+eq "vimado_restart: restarting" "$(text 22 | jq -c '[.restarting, .overlay]')" '[true,["density","keyhint","theme"]]'
+eq "vimado_restart: the overlay file is private to the user" "$(stat -c %a "$overlay")" 600
+wait_socket
+after_session() {
+  call 23 vimado_state
+  call 24 vimado_restart
+}
+session after_session "$tmp/after.jsonl"
+eq "vimado_restart: overlay applied after the restart" \
+  "$(text 23 | jq -c '[.theme, .skin, .density, .keyhint, .overlay]')" '["manga-yoru","manga","tv",true,["density","keyhint","theme"]]'
+check "vimado_restart: no overlay removes the file" test ! -e "$overlay"
+wait_socket
+cleared_session() { call 25 vimado_state; }
+session cleared_session "$tmp/cleared.jsonl"
+eq "vimado_restart: back to config.lua alone" "$(text 25 | jq -c '[.theme, .density, .overlay]')" '["nahui-midnight","normal",null]'
 check "no dev warning when nested" quiet "dev tools off"
 check "awesome still alive" alive
 

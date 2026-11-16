@@ -24,6 +24,13 @@ function M.socket_path(getenv)
   return dir .. "/mcp-" .. id .. ".sock"
 end
 
+-- vimado_restart's overlay, per display beside the socket (tmpfs: gone at logout)
+function M.overlay_path(getenv)
+  local sock, err = M.socket_path(getenv)
+  if not sock then return nil, err end
+  return (sock:gsub("/mcp%-([^/]*)%.sock$", "/overlay-%1.json"))
+end
+
 local Framer = {}
 Framer.__index = Framer
 

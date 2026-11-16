@@ -72,8 +72,9 @@ return {
     name = "vimado_state",
     description = "vimado's live state: theme, skin, density, current accent ink, per-tag "
       .. "inks, layouts and wallpapers, keyhint, vimado AI on, which MCP tiers/tools this "
-      .. "agent is allowed, the bar's agent cell state, and held: the vimado_ui chrome held up "
-      .. "(layoutswitcher, osd).",
+      .. "agent is allowed, the bar's agent cell state, held: the vimado_ui chrome held up "
+      .. "(layoutswitcher, osd), and overlay: the keys a vimado_restart overlay set (nested "
+      .. "sessions).",
     inputSchema = schema.object({}),
     handler = function()
       local tags = {}
@@ -87,6 +88,7 @@ return {
         theme = config.theme, skin = palette.skin, density = config.density,
         ink = ink.current().name, tag_inks = config.tag_inks, global_ink = config.global_ink,
         keyhint = config.keyhint, ai = config.ai ~= false,
+        overlay = config.overlaid,  -- keys vimado_restart layered over config.lua
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
         agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
         held = held(),  -- vimado_ui chrome held up: layoutswitcher, osd

@@ -19,7 +19,7 @@ M.TIERS = {
   danger = { "kill_window", "spawn" },
   -- reshapes the session for testing: served only in a nested (Xephyr/test)
   -- session, see allowed_set
-  dev    = { "set_screen_size" },
+  dev    = { "set_screen_size", "vimado_restart" },
 }
 M.DEFAULT_ALLOW = { "read", "act" }
 

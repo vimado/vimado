@@ -49,6 +49,10 @@ XPID=$!
 sleep 1
 # cd first: package.path tries ./?.lua before ~/.config/awesome, so this makes
 # require("vimado.*") load the repo's modules instead of an installed copy.
+# A fresh session starts from config.lua alone: vimado_restart's overlay (MCP dev
+# tier) is for restarts within the session that wrote it.
+overlay_id=${DISP##*:}
+rm -f "${XDG_RUNTIME_DIR:-/nonexistent}/vimado/overlay-${overlay_id//[^[:alnum:]._-]/_}.json"
 # VIMADO_NESTED=1: a throwaway session, so MCP may serve the dev tier if allowed.
 (cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 exec awesome -c "$SRC/rc.lua") &
 APID=$!

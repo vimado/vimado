@@ -22,8 +22,16 @@ function M.setup(opts)
   if done then error("vimado.setup: already called", 2) end
   done = true
 
+  -- vimado_restart's overlay (MCP dev tier): read only in a nested session, so
+  -- a file left in $XDG_RUNTIME_DIR can't reshape the real one
+  local overlay, overlay_err
+  if os.getenv("VIMADO_NESTED") == "1" then
+    local path = require("vimado.mcp.transport").overlay_path(os.getenv)
+    if path then overlay, overlay_err = settings.load_overlay(path) end
+  end
   local resolved, warning = settings.resolve(opts,
-    { root = config.root, path = settings.user_path(os.getenv) })
+    { root = config.root, path = settings.user_path(os.getenv), overlay = overlay })
+  if overlay_err then warning = (warning and warning .. "\n" or "") .. overlay_err end
   settings.replace(config, resolved)
 
   -- before any module reads colors: theme.lua, ink state, bars, wallpaper
