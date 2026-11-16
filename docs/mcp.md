@@ -95,6 +95,20 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 index, and `app_tags` routing follows them (a rule for the deleted tag stops routing). Like
 `vimado_config_apply`, both are in memory only: a restart brings back the `tags` of `config.lua`.
 
+`vimado_ui` opens and hides chrome an agent can't reach with keys: the launcher, command palette,
+desk menu, power dialog, the aux bar, the layout switcher (the Mod+Space popup, without the
+keygrabber that waits for Mod's release) and the OSD card (`kind`, `level`, `muted` as given; no
+mixer or backlight is touched, so a nested session can't change the host's volume). Those two stay
+up until `hide`. The key hint has no entry: it shows itself on an empty desk when `keyhint` is on.
+
+`vimado_notify {text, title?, preset?, actions?, icon?}` uses naughty's `low`, `normal` and
+`critical` presets (an agent's critical one closes after 30 s; an app's stays until clicked), up to
+3 action buttons and an icon *name* looked up in `/usr/share/pixmaps` and `hicolor`; paths are
+refused. A click logs `vimado_notify: action N clicked` to `vimado_log`, N being the label's position
+in the agent's list: awesome 4.3 lays the buttons out in hash order, so on screen they may not
+follow it. `osd`'s `muted` is for `kind = "volume"` only. The layout switcher and OSD that
+`vimado_ui` holds up close when the last agent disconnects; `vimado_state.held` says what is up.
+
 ## Log, tokens, contrast
 
 - `vimado_log {lines?, level?}`: vimado's own recent log lines, oldest first, from a 500-line ring in

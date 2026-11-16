@@ -4,7 +4,7 @@
 # awesome on the checkout's rc.lua, assertions, and MCP sessions through
 # bin/vimado-mcp. Callers re-exec under dbus-run-session first.
 
-for b in socat jq xterm; do
+for b in socat jq xterm xdotool; do
   command -v "$b" >/dev/null || {
     echo "ERROR: $b not found"
     exit 1
