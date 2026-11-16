@@ -19,7 +19,7 @@ A.REFUSAL_TOAST = A.MERGE + 2
 -- danger tools: read and dev calls don't change the state.
 A.VERB = {
   move_window = "move", resize_window = "resize", focus_window = "focus",
-  move_to_tag = "tag", view_tag = "view", set_layout = "layout", vimado_ui = "ui",
+  move_to_tag = "tag", view_tag = "view", set_layout = "layout", add_tag = "tag+", delete_tag = "tag-", vimado_ui = "ui",
   vimado_notify = "notify", vimado_config_apply = "config", screenshot = "shot",
   kill_window = "kill", spawn = "spawn",
 }

@@ -43,7 +43,7 @@ session read_session "$tmp/read.jsonl"
 
 eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
 eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] | sort')" \
-  '["focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","session_state","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
+  '["add_tag","delete_tag","focus_window","list_keys","list_rules","list_screens","list_tags","list_windows","move_to_tag","move_window","resize_window","session_state","set_layout","view_tag","vimado_config_apply","vimado_config_validate","vimado_contrast","vimado_log","vimado_notify","vimado_state","vimado_tokens","vimado_ui","vimado_widget_tree","vimado_widgets_state"]'
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_windows: titles withheld without the private tier" \
   "$(text 3 | jq -c '[([.windows[] | has("title")] | any), .withheld]')" '[false,["title"]]'
@@ -152,6 +152,32 @@ eq "resources/read: docs/mcp.md" "$(r 30 | jq -r '.result.contents[0].text' | he
 eq "resources/read: no paths" "$(r 31 | jq -c '[.error.code, .error.message]')" '[-32002,"unknown resource: file:///etc/passwd"]'
 eq "vimado_contrast: another theme, worst first" "$(text 28 | jq -c '[.theme, (.pairs | length > 10), (.pairs[0].ratio <= .pairs[-1].ratio)]')" '["nahui-midnight",true,true]'
 
+tags_session() {
+  call 50 add_tag '{"name":"x"}'
+  call 51 delete_tag '{"tag":5}'
+  call 52 view_tag '{"tag":6}'
+  call 53 delete_tag '{"tag":6}'
+  call 54 list_tags
+  call 55 list_rules
+  call 56 add_tag '{"name":"scratch","ink":"cyan","layout":"max"}'
+  call 57 list_tags
+  call 58 vimado_state
+  # each view, delete and add repaints the (panel) wallpaper: let the replies drain
+  sleep 3
+}
+session tags_session "$tmp/tags.jsonl"
+eq "add_tag: refused at 9" "$(text 50)" "vimado has 9 tags already (mod+1..9)"
+eq "delete_tag: refused with a window on it" "$(text 51)" "tag 5 on screen 1 holds 1 window"
+eq "delete_tag: the viewed, empty tag 6" "$(text 53 | jq -c '[.name, .count]')" '["chat",8]'
+eq "list_tags: 8 left, mpv moved down, a tag still viewed" \
+  "$(text 54 | jq -c '[(.tags | length), .tags[5].name, ([.tags[] | select(.selected)] | length > 0)]')" '[8,"mpv",true]'
+eq "list_rules: app_tags follow the shift" \
+  "$(text 55 | jq -cS '[.rules[] | select(.app_tag) | select(.rule.class == "Mpv" or .rule.class == "Less" or .rule.class == "Weechat") | [.rule.class, .app_tag.tag, .app_tag.name]] | sort')" \
+  '[["Less",7,"docs"],["Mpv",6,"mpv"]]'
+eq "add_tag: appended as 9" "$(text 57 | jq -c '.tags[8] | [.index, .name, .layout]')" '[9,"scratch","max"]'
+eq "vimado_state: config follows" "$(text 58 | jq -c '[(.tags | length), .tags[8].name, .tags[8].ink]')" '[9,"scratch","cyan"]'
+check "tags: awesome still alive" alive
+
 # a peer that never sends a newline is cut off at 1 MiB
 head -c 1100000 /dev/zero | tr '\0' 'a' | timeout 5 socat - UNIX-CONNECT:"$sock" >/dev/null 2>&1 || true
 check "line cap: awesome still alive" alive
@@ -195,9 +221,9 @@ eq "agent cell: acting on an act call" "$(text 3 | jq -c '[.agent.state, .agent.
 eq "agent cell: connected once the hold ends" "$(text 4 | jq -c '[.agent.state, .agent.count]')" '["connected",1]'
 
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
-# 4 sessions finish the handshake (3 + the deaf one); the stalled, capped and
+# 5 sessions finish the handshake (4 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)
-eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 4
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 5
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

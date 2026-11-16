@@ -395,14 +395,17 @@ function M.setup(opts)
 
   -- app -> tag routing from config.app_tags (class capitalized by convention)
   for app, tagidx in pairs(config.app_tags) do
-    table.insert(awful.rules.rules, {
+    local rule = {
       rule = { class = app:gsub("^%l", string.upper) },
-      vimado_app_tag = tagidx,  -- for list_rules: awful.rules ignores it, the callback hides it
-      callback = function(c)
-        local t = awful.screen.focused().tags[tagidx]
-        if t then c:move_to_tag(t) end
-      end,
-    })
+      -- awful.rules ignores it: list_rules reads it, and delete_tag (MCP)
+      -- renumbers it in place, so the callback reads it at call time
+      vimado_app_tag = tagidx,
+    }
+    rule.callback = function(c)
+      local t = rule.vimado_app_tag and awful.screen.focused().tags[rule.vimado_app_tag]
+      if t then c:move_to_tag(t) end
+    end
+    table.insert(awful.rules.rules, rule)
   end
 
   -- border by state: focus (ink, .mt-window.focus) > urgent > marked > ink_4

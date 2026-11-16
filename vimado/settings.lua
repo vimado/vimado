@@ -295,6 +295,37 @@ function S.overlay(cfg, over)
   return merged, keys
 end
 
+-- live add_tag/delete_tag (MCP): the new tags list and app_tags of `cfg`,
+-- validated like the startup; nil and an error otherwise. The live table is
+-- untouched: the caller swaps them in once the screens agree.
+function S.tags_add(cfg, def)
+  if #cfg.tags >= 9 then return nil, "vimado has 9 tags already (mod+1..9)" end
+  for _, t in ipairs(cfg.tags) do
+    if t.name == def.name then return nil, ("a tag named '%s' exists"):format(tostring(def.name)) end
+  end
+  local tags = copy(cfg.tags)
+  tags[#tags + 1] = { name = def.name, ink = def.ink or cfg.global_ink, layout = def.layout }
+  local err = S.validate({ tags = tags }, S.merge(cfg, { tags = tags }))
+  if err then return nil, err end
+  return tags, copy(cfg.app_tags)
+end
+
+-- where tag `idx` lands once tag `removed` is gone: nil for the removed one
+function S.retag(idx, removed)
+  if idx == removed then return nil end
+  return idx > removed and idx - 1 or idx
+end
+
+function S.tags_remove(cfg, i)
+  if not cfg.tags[i] then return nil, "no tag " .. tostring(i) end
+  if #cfg.tags == 1 then return nil, "the last tag can't go" end
+  local tags = copy(cfg.tags)
+  table.remove(tags, i)
+  local app_tags = {}
+  for app, idx in pairs(cfg.app_tags) do app_tags[app] = S.retag(idx, i) end
+  return tags, app_tags
+end
+
 -- swap t's contents for src's, keeping the identity every module holds.
 function S.replace(t, src)
   for k in pairs(t) do t[k] = nil end
