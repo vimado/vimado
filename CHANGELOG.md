@@ -27,6 +27,9 @@
   (low, normal, critical), up to 3 actions and an icon name. (#91)
 - MCP `vimado_restart {overlay?}` (`dev`): restart a nested session with theme, density, tags
   and other restart-only looks layered over `config.lua`, which is never written. (#91)
+- MCP `spawn_test_client` and `send_keys` (`dev`): dummy windows with a chosen class, and
+  keybindings run by combo through their callbacks (no X input; launcher, media and quit
+  refused). (#91)
 - The **nahui** skin: the themes `nahui-midnight` and `nahui-paper` (the id prefix picks the
   skin) bring its own top bar (no tasklist), titlebars, one accent instead of per-tag inks, and an
   8px screen edge. (#32)

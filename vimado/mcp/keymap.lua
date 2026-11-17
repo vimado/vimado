@@ -56,4 +56,91 @@ function M.list(hotkeys, global, client, ignore)
   return { keys = keys, conflicts = conflicts }
 end
 
+-- ── send_keys (dev tier) ────────────────────────────────────────────────
+-- send_keys runs a binding's callbacks, never X input: nothing it does can
+-- reach an application or a keygrabber (a password field, rofi, a prompt).
+-- It runs only what this allow-list names, by description (a Lua pattern):
+--   view:  changes what is shown (tags, layout, screen focus, the bars)
+--   focus: acts on the focused window or picks another one; only while a
+--          spawn_test_client window has focus (close would be kill_window)
+-- Every vimado binding needs a decision here or in SEND_REFUSED:
+-- spec/mcp/keymap_spec.lua reads vimado/init.lua and fails on one without.
+M.SEND = {
+  ["^view tag %d+$"] = "view", ["^view tag %d+ alongside$"] = "view",
+  ["^view previous tag$"] = "view", ["^view next tag$"] = "view", ["^view last tag$"] = "view",
+  ["^next layout$"] = "view", ["^prev layout$"] = "view",
+  ["^grow master$"] = "view", ["^shrink master$"] = "view",
+  ["^focus next screen$"] = "view", ["^focus previous screen$"] = "view",
+  ["^toggle aux side bar$"] = "view", ["^next keyboard layout$"] = "view", ["^show keybinds$"] = "view",
+  ["^focus next$"] = "focus", ["^focus prev$"] = "focus", ["^focus previous client$"] = "focus",
+  ["^swap next$"] = "focus", ["^swap prev$"] = "focus", ["^jump to urgent client$"] = "focus",
+  ["^restore minimized$"] = "focus", ["^move to tag %d+$"] = "focus", ["^move to next screen$"] = "focus",
+  ["^fullscreen$"] = "focus", ["^close$"] = "focus", ["^toggle floating$"] = "focus",
+  ["^toggle mark$"] = "focus", ["^maximize$"] = "focus", ["^minimize$"] = "focus",
+  ["^toggle keep on top$"] = "focus",
+}
+-- refused on purpose, by group or description (anything else unlisted is
+-- refused too, as "no send_keys decision")
+M.SEND_REFUSED = {
+  launcher = "starts programs (the danger tier's spawn)",
+  media = "changes the host's volume or brightness, or runs screenshot_cmd",
+  ["vimado ai"] = "opens vimado AI's chat prompt",
+}
+M.SEND_REFUSED_DESC = {
+  ["quit awesome"] = "ends the session (use vimado_restart)",
+  ["restart awesome"] = "restarts the session (use vimado_restart)",
+}
+
+-- binding (description, group) -> "view" | "focus", or nil and why not
+function M.send_kind(description, group)
+  local why = M.SEND_REFUSED[group] or M.SEND_REFUSED_DESC[description]
+  if why then return nil, why end
+  for pat, kind in pairs(M.SEND) do
+    if tostring(description):match(pat) then return kind end
+  end
+  return nil, "has no send_keys decision (vimado.mcp.keymap SEND)"
+end
+
+-- "Mod4+Shift+q" (as list_keys prints it, modifiers in any order) -> the
+-- normalised combo, or nil and an error
+function M.parse(s, ignore)
+  local parts = {}
+  for p in tostring(s):gmatch("[^+]+") do parts[#parts + 1] = p end
+  if #parts == 0 or tostring(s):find("++", 1, true) or tostring(s):sub(-1) == "+" then
+    return nil, ("'%s' is not a combo like Mod4+Shift+q"):format(tostring(s))
+  end
+  local key = table.remove(parts)
+  return M.combo(parts, key, ignore)
+end
+
+-- every installed hotkeys record for a normalised combo (list's scope
+-- rules), and whether list() reports the combo as a conflict
+function M.find(hotkeys, combo, global, client, ignore)
+  local listed = M.list(hotkeys, global, client, ignore)
+  local recs = {}
+  for _, k in ipairs(listed.keys) do
+    if k.combo == combo and k.scope ~= "other" then recs[#recs + 1] = k end
+  end
+  local conflict = false
+  for _, c in ipairs(listed.conflicts) do conflict = conflict or c.combo == combo end
+  return recs, conflict
+end
+
+-- nil if send_keys may run the binding behind `recs` (find's records), else
+-- why not. A combo bound twice, or one whose any record is refused, is
+-- refused whole: which callback runs isn't up to the agent.
+-- test_focus: the focused client is one spawn_test_client started
+function M.send_refusal(combo, recs, conflict, test_focus)
+  if #recs == 0 then return ("no binding %s (see list_keys)"):format(combo) end
+  if conflict then return ("%s is bound twice (list_keys conflicts)"):format(combo) end
+  for _, rec in ipairs(recs) do
+    local kind, why = M.send_kind(rec.description, rec.group)
+    if not kind then return ("%s (%s) %s"):format(combo, rec.description or "?", why) end
+    if (kind == "focus" or rec.scope == "client") and not test_focus then
+      return ("%s (%s) acts on the focused window: only on a spawn_test_client window")
+        :format(combo, rec.description or "?")
+    end
+  end
+end
+
 return M

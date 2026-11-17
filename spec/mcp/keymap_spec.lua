@@ -51,3 +51,87 @@ describe("mcp.keymap", function()
     assert.are.equal("global+client", out.conflicts[1].scope)
   end)
 end)
+
+describe("mcp.keymap send_keys", function()
+  local hotkeys = {
+    { mod = { "Mod4" }, key = "Return", description = "terminal", group = "launcher" },
+    { mod = { "Mod4", "Shift" }, key = "c", description = "close", group = "client" },
+    { mod = { "Mod4" }, key = "#11", description = "view tag 2", group = "tag" },
+    { mod = { "Mod4", "Shift" }, key = "#11", description = "move to tag 2", group = "tag" },
+    { mod = { "Mod4", "Control" }, key = "q", description = "quit awesome", group = "awesome" },
+    { mod = {}, key = "XF86AudioMute", description = "mute", group = "media" },
+    { mod = { "Mod4" }, key = "u", description = "something new", group = "tag" },
+    { mod = { "Mod4" }, key = "b", description = "toggle aux side bar", group = "awesome" },
+    { mod = { "Mod4" }, key = "b", description = "brightness", group = "media" },
+  }
+  local global = {}
+  for _, combo in ipairs({ { { "Mod4" }, "Return" }, { { "Mod4" }, "#11" }, { { "Mod4", "Shift" }, "#11" },
+      { { "Mod4", "Control" }, "q" }, { {}, "XF86AudioMute" }, { { "Mod4" }, "u" }, { { "Mod4" }, "b" } }) do
+    for _, o in ipairs(objs(combo[1], combo[2])) do global[#global + 1] = o end
+  end
+  local client = objs({ "Mod4", "Shift" }, "c")
+  local function refusal(s, test_focus)
+    local combo = assert(keymap.parse(s, IGNORE))
+    local recs, conflict = keymap.find(hotkeys, combo, global, client, IGNORE)
+    return keymap.send_refusal(combo, recs, conflict, test_focus)
+  end
+
+  it("parses combos as list_keys prints them, in any modifier order", function()
+    assert.are.equal("Mod4+Shift+c", keymap.parse("Shift+Mod4+c", IGNORE))
+    assert.are.equal("Mod4+#11", keymap.parse("Mod4+#11", IGNORE))
+    assert.matches("not a combo", select(2, keymap.parse("Mod4+", IGNORE)))
+    assert.matches("not a combo", select(2, keymap.parse("", IGNORE)))
+  end)
+
+  it("finds every installed record, and conflicts", function()
+    local recs, conflict = keymap.find(hotkeys, "Mod4+#11", global, client, IGNORE)
+    assert.are.same({ "view tag 2" }, { recs[1].description })
+    assert.is_false(conflict)
+    recs, conflict = keymap.find(hotkeys, "Mod4+b", global, client, IGNORE)
+    assert.are.equal(2, #recs)
+    assert.is_true(conflict)
+  end)
+
+  it("runs view bindings whatever has focus", function()
+    assert.is_nil(refusal("Mod4+#11", false))
+  end)
+
+  it("runs bindings that act on a window only on a test window", function()
+    assert.matches("only on a spawn_test_client window", refusal("Mod4+Shift+c", false))
+    assert.matches("only on a spawn_test_client window", refusal("Mod4+Shift+#11", false))  -- global
+    assert.is_nil(refusal("Mod4+Shift+c", true))
+    assert.is_nil(refusal("Mod4+Shift+#11", true))
+  end)
+
+  it("refuses launchers, media, quit, unlisted bindings, double bindings and unknown combos", function()
+    assert.matches("starts programs", refusal("Mod4+Return", true))
+    assert.matches("volume", refusal("XF86AudioMute", true))
+    assert.matches("ends the session", refusal("Control+Mod4+q", true))
+    assert.matches("has no send_keys decision", refusal("Mod4+u", true))
+    assert.matches("bound twice", refusal("Mod4+b", true))
+    assert.matches("no binding Mod4%+z", refusal("Mod4+z", true))
+  end)
+
+  -- vimado's own bindings, read from the source: a new one without a decision
+  -- (SEND or SEND_REFUSED) fails here, so the allow-list can't fall behind
+  it("has a decision for every vimado keybinding", function()
+    local found = 0
+    local function scan(path, pattern)
+      for line in io.lines(path) do
+        local desc, rest, group = line:match(pattern)
+        if desc then
+          -- "view tag " .. i .. " alongside" -> "view tag 1 alongside"
+          local full = desc .. (rest or ""):gsub('%s*%.%.%s*i%s*', "1"):gsub('%.%.%s*"([^"]*)"', "%1")
+          full = full:gsub('"', "")
+          found = found + 1
+          local kind, why = keymap.send_kind(full, group)
+          assert.is_truthy(kind or why ~= "has no send_keys decision (vimado.mcp.keymap SEND)",
+            ("%s: '%s' (%s) has no send_keys decision"):format(path, full, group))
+        end
+      end
+    end
+    scan("vimado/init.lua", 'description = "([^"]*)"([^,}]*), group = "([^"]+)"')
+    scan("src/vimado/ai/init.fnl", ':description "([^"]*)"(%s*):group "([^"]+)"')
+    assert.is_true(found > 40, "found only " .. found .. " bindings: the scan pattern broke")
+  end)
+end)

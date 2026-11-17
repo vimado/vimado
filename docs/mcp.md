@@ -40,7 +40,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
-| `dev` | `set_screen_size`, `vimado_restart` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
+| `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
 
 There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
 evals, runs a shell or writes a file. The one exception is `vimado/mcp/tools/dev.lua`, which writes
@@ -205,6 +205,20 @@ set awesome's environment.
   a fresh session. The MCP connection drops with the restart: reconnect, and `vimado_state.overlay`
   lists the overlay's keys in effect (minus any `setup{}` opts override). The handler validates it
   against defaults and `config.lua`, what the restart layers it on, not the live config.
+- `spawn_test_client {class, name?, floating?, urgent?}`: a dummy window with that WM_CLASS (an
+  xterm running `true` under `-hold`: no shell to type into), to test rules, `app_tags` routing,
+  urgent and floating borders and titlebars. Answers with the window id once vimado manages it.
+- `send_keys {keys}`: runs keybindings by combo, as `list_keys` prints them (`Mod4+#11` is mod+2).
+  It emits the binding's own `press`/`release`, never X input (`root.fake_input`), so it can't type
+  into an app, a prompt, rofi or a password field. It runs only what an allow-list
+  (`keymap.SEND`) names: view changes (tags, layouts, screens, the bars) anytime, and bindings that
+  act on or pick a window, global or per client (close, move to tag, swap, restore, jump to
+  urgent...), only while a `spawn_test_client` window has focus; focus is checked before each
+  combo. Refused: `launcher` bindings (they start programs: that is `spawn`, in `danger`), `media`
+  ones (they would change the host's volume or brightness), vimado AI's prompt, restart and quit,
+  a combo bound twice, and any binding without a decision (a spec fails on those). What it doesn't test is the X keycode
+  path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space leaves the layout switcher
+  up (no Mod release comes): `vimado_ui layoutswitcher hide`.
 
 ```sh
 VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5   # config: mcp = { allow = { "read", "act", "dev" } }
@@ -239,7 +253,8 @@ claude mcp add vimado-dev -- /path/to/vimado/bin/vimado-mcp -d :5
 
 `make test-integration-mcp` runs vimado in awesome under xvfb with a private D-Bus and runtime
 dir, and drives the socket through `bin/vimado-mcp`. The dev tier runs in Xephyr on the xvfb
-display (Xvfb can't change its screen size), so it needs `xorg-server-xephyr` too.
+display (Xvfb can't change its screen size), so it needs `xorg-server-xephyr` too. The scripts
+also need `socat`, `jq`, `xterm` (the harness's window and `spawn_test_client`'s) and `xdotool`.
 
 ### Adding a tool
 
