@@ -49,6 +49,9 @@ local function check(s, v, path)
   end
   if s.minimum and v < s.minimum then return ("%s must be >= %s"):format(name, s.minimum) end
   if s.maximum and v > s.maximum then return ("%s must be <= %s"):format(name, s.maximum) end
+  if s.minLength and #v < s.minLength then return ("%s must have at least %d characters"):format(name, s.minLength) end
+  if s.maxLength and #v > s.maxLength then return ("%s must have at most %d characters"):format(name, s.maxLength) end
+  if s.maxItems and #v > s.maxItems then return ("%s must have at most %d items"):format(name, s.maxItems) end
   if s.items then
     for i, item in ipairs(v) do
       local err = check(s.items, item, ("%s[%d]"):format(path, i))

@@ -36,7 +36,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | tier | tools | default |
 |------|-------|---------|
 | `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`, `session_state`; the [resources](#resources) | on |
-| `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
+| `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `add_tag`, `delete_tag`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
@@ -89,6 +89,11 @@ but only keys that can change without a restart (`settings.LIVE`): `global_ink`,
 (theme, density, keys, `mcp` itself) is refused with "needs a restart". Changes live in memory
 only: the agent can't write your `config.lua`, and a restart reverts them. `vimado_notify`
 notifications are labelled `agent`, so they can't pass as vimado's own.
+
+`add_tag {name, ink?, layout?}` appends a tag on every screen (at most 9, for mod+1..9);
+`delete_tag {tag}` removes one only if no window is on it on any screen. Later tags move down an
+index, and `app_tags` routing follows them (a rule for the deleted tag stops routing). Like
+`vimado_config_apply`, both are in memory only: a restart brings back the `tags` of `config.lua`.
 
 ## Log, tokens, contrast
 

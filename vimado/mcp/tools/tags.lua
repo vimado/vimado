@@ -30,6 +30,10 @@ local function pick_screen(n)
   return screen[n]
 end
 
+local INKS = {}
+for n in pairs(require("vimado.palette").ansi) do INKS[#INKS + 1] = n end
+table.sort(INKS)
+
 local function screens()
   local out = {}
   for i = 1, screen.count() do out[#out + 1] = screen[i] end
@@ -103,6 +107,69 @@ return {
       if not t then return { ok = false, error = "no tag " .. tostring(args.tag) .. " on screen " .. s.index } end
       require("awful").layout.set(require("vimado.layouts").by_name[args.layout], t)
       return { ok = true, result = { screen = s.index, tag = t.index, layout = t.layout.name } }
+    end,
+  },  {
+    name = "add_tag",
+    description = "Add a tag after the last one on every screen (at most 9: mod+1..9). ink "
+      .. "defaults to global_ink, layout to tile. Lasts until restart; tags in config.lua set "
+      .. "the list.",
+    inputSchema = schema.object({
+      name = { type = "string", minLength = 1, maxLength = 24 },
+      ink = { type = "string", enum = INKS },
+      layout = { type = "string", enum = layout_names() },
+    }, { "name" }),
+    handler = function(args)
+      local tags, app_tags = settings.tags_add(config, args)
+      if not tags then return { ok = false, error = app_tags } end
+      local awful, layouts = require("awful"), require("vimado.layouts")
+      local tdef = tags[#tags]
+      for _, s in ipairs(screens()) do
+        local portrait = aux.mode(s.geometry.width, s.geometry.height).orient == "horizontal"
+        local t = awful.tag.add(tdef.name, { screen = s,
+          layout = layouts.resolve(settings.tag_layout(tdef, portrait)) })
+        t.manga_ink, t.manga_sfx = tdef.ink, config.wallpaper_sfx
+      end
+      config.tags, config.app_tags = tags, app_tags
+      awesome.emit_signal("vimado::config_changed", { "tags" })
+      return { ok = true, result = { index = #tags, name = tdef.name, ink = tdef.ink, count = #tags } }
+    end,
+  },
+  {
+    name = "delete_tag",
+    description = "Delete tag `tag` (index) on every screen, only if no window is on it "
+      .. "anywhere; tags after it move down one index (mod+N and app_tags follow). A viewed "
+      .. "tag hands the view to another. Lasts until restart.",
+    inputSchema = schema.object({ tag = TAG }, { "tag" }),
+    handler = function(args)
+      local i = args.tag
+      local tags, app_tags = settings.tags_remove(config, i)
+      if not tags then return { ok = false, error = app_tags } end
+      local doomed = {}
+      for _, s in ipairs(screens()) do
+        local t = s.tags[i]
+        if t then
+          local n = #t:clients()
+          if n > 0 then
+            return { ok = false, error = ("tag %d on screen %d holds %d window%s"):format(i, s.index, n, n == 1 and "" or "s") }
+          end
+          doomed[#doomed + 1] = t
+        end
+      end
+      local name = config.tags[i].name
+      for _, t in ipairs(doomed) do
+        -- a viewed tag hands the view to its neighbour: awful's history may be empty
+        local s = t.screen
+        local fallback = s.tags[i == 1 and 2 or i - 1]
+        if not t:delete(fallback, true) then
+          return { ok = false, error = ("awesome refused to delete tag %d on screen %d"):format(i, s.index) }
+        end
+      end
+      for _, r in ipairs(require("awful").rules.rules) do
+        if r.vimado_app_tag then r.vimado_app_tag = settings.retag(r.vimado_app_tag, i) end
+      end
+      config.tags, config.app_tags = tags, app_tags
+      awesome.emit_signal("vimado::config_changed", { "tags" })
+      return { ok = true, result = { deleted = i, name = name, count = #tags } }
     end,
   },
 }

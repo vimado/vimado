@@ -29,6 +29,15 @@ describe("mcp.schema.check", function()
     assert.are.equal("value must be an object", schema.check(s, "x"))
   end)
 
+  it("checks string length and list size", function()
+    local t = schema.object({ name = { type = "string", minLength = 1, maxLength = 3 },
+      list = { type = "array", maxItems = 2 } })
+    assert.are.equal("'name' must have at least 1 characters", schema.check(t, { name = "" }))
+    assert.are.equal("'name' must have at most 3 characters", schema.check(t, { name = "four" }))
+    assert.are.equal("'list' must have at most 2 items", schema.check(t, { list = { 1, 2, 3 } }))
+    assert.is_nil(schema.check(t, { name = "abc", list = { 1, 2 } }))
+  end)
+
   it("checks enum and range", function()
     assert.are.equal("'mode' must be one of: pattern, panel, full", schema.check(s, { name = "x", mode = "tiled" }))
     assert.are.equal("'index' must be >= 1", schema.check(s, { name = "x", index = 0 }))

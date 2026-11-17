@@ -458,3 +458,46 @@ describe("settings.overlay", function()
     assert.are.equal("'tags[1].name' needs a restart", select(2, settings.overlay(live(), { tags = renamed })))
   end)
 end)
+
+describe("settings.tags_add / tags_remove", function()
+  local function live() return settings.resolve(nil, { root = "/opt/vimado/" }) end
+  local function eight()
+    local cfg = live()
+    cfg.tags[9] = nil
+    return cfg
+  end
+
+  it("appends a tag with the global ink by default, leaving the live table alone", function()
+    local cfg = eight()
+    local tags = assert(settings.tags_add(cfg, { name = "scratch" }))
+    assert.are.equal(9, #tags)
+    assert.are.same({ name = "scratch", ink = cfg.global_ink }, tags[9])
+    assert.are.equal(8, #cfg.tags)
+  end)
+
+  it("validates the new tag and caps the list at 9", function()
+    assert.matches("'tags%[9%]%.ink' must be one of", select(2, settings.tags_add(eight(), { name = "x", ink = "pink" })))
+    assert.matches("'tags%[9%]%.layout' must be one of", select(2, settings.tags_add(eight(), { name = "x", layout = "grid" })))
+    assert.are.equal("vimado has 9 tags already (mod+1..9)", select(2, settings.tags_add(live(), { name = "x" })))
+    local cfg = eight()
+    assert.are.equal(("a tag named '%s' exists"):format(cfg.tags[1].name),
+      select(2, settings.tags_add(cfg, { name = cfg.tags[1].name })))
+  end)
+
+  it("removes a tag and shifts app_tags past it", function()
+    local cfg = live()
+    cfg.app_tags = { firefox = 3, gimp = 5, mpv = 2 }
+    local tags, app_tags = assert(settings.tags_remove(cfg, 3))
+    assert.are.equal(8, #tags)
+    assert.are.equal(cfg.tags[4].name, tags[3].name)
+    assert.are.same({ gimp = 4, mpv = 2 }, app_tags)
+    assert.are.equal(9, #cfg.tags)
+  end)
+
+  it("keeps the last tag and names a missing one", function()
+    local cfg = live()
+    cfg.tags = { cfg.tags[1] }
+    assert.are.equal("the last tag can't go", select(2, settings.tags_remove(cfg, 1)))
+    assert.are.equal("no tag 4", select(2, settings.tags_remove(cfg, 4)))
+  end)
+end)

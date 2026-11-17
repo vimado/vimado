@@ -10,7 +10,7 @@ M.TIERS = {
              "vimado_log", "vimado_tokens", "vimado_contrast", "vimado_widget_tree", "vimado_widgets_state",
              "list_keys", "list_rules", "session_state" },
   act    = { "focus_window", "move_window", "resize_window", "move_to_tag", "view_tag",
-             "set_layout", "vimado_ui", "vimado_notify", "vimado_config_apply" },
+             "set_layout", "add_tag", "delete_tag", "vimado_ui", "vimado_notify", "vimado_config_apply" },
   -- what other programs wrote for the user's eyes (messages, login codes)
   private = { "list_notifications" },
   -- the screen can show secrets (password managers, mail)
