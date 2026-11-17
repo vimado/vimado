@@ -178,6 +178,51 @@ eq "add_tag: appended as 9" "$(text 57 | jq -c '.tags[8] | [.index, .name, .layo
 eq "vimado_state: config follows" "$(text 58 | jq -c '[(.tags | length), .tags[8].name, .tags[8].ink]')" '[9,"scratch","cyan"]'
 check "tags: awesome still alive" alive
 
+ui_session() {
+  call 60 vimado_ui '{"what":"layoutswitcher","action":"open"}'
+  call 61 vimado_ui '{"what":"layoutswitcher","action":"hide"}'
+  call 62 vimado_ui '{"what":"osd","action":"open","kind":"brightness","level":30}'
+  call 63 vimado_ui '{"what":"osd","action":"hide"}'
+  call 64 vimado_ui '{"what":"power","action":"open","level":3}'
+  call 65 vimado_notify '{"text":"t","preset":"critical","actions":["retry","skip"],"icon":"no-such-icon-xyz"}'
+  call 66 vimado_notify '{"text":"t","icon":"/etc/passwd"}'
+  call 67 vimado_notify '{"text":"t","preset":"low"}'
+  call 68 vimado_ui '{"what":"osd","action":"open","kind":"brightness","muted":true}'
+  # an agent-opened switcher, then a real Mod+Space cycle: none may stay up
+  call 69 vimado_ui '{"what":"layoutswitcher","action":"open"}'
+  call 70 vimado_state
+  # requests are pipelined: the key must come after the open, not before it
+  for _ in $(seq 50); do
+    grep -q '"id":70' "$tmp/ui.jsonl" 2>/dev/null && break
+    sleep 0.1
+  done
+  # held, as a user does: the grabber starts on the press, closes on Mod's release
+  xdotool keydown super key space
+  sleep 0.3
+  xdotool keyup super
+  sleep 0.5
+  call 71 vimado_state
+  call 72 vimado_ui '{"what":"osd","action":"open","level":10}'
+  call 73 vimado_state
+}
+session ui_session "$tmp/ui.jsonl"
+eq "vimado_ui: layout switcher open and hide" "$(r 60 | jq .result.isError),$(r 61 | jq .result.isError)" "false,false"
+eq "vimado_ui: osd open and hide" "$(text 62 | jq -cS .),$(r 63 | jq .result.isError)" '{"action":"open","what":"osd"},false'
+eq "vimado_ui: osd arguments only for osd" "$(text 64)" "level is only for osd"
+eq "vimado_notify: critical, icon not found" "$(text 65 | jq -c '[.preset, .icon_found, (.id > 0)]')" '["critical",false,true]'
+eq "vimado_notify: no icon paths" "$(text 66)" "icon must be an icon name (letters, digits, _ . -), not a path"
+eq "vimado_notify: low" "$(text 67 | jq -c '[.preset, .icon_found]')" '["low",null]'
+eq "vimado_ui: muted only for volume" "$(text 68)" "muted is only for kind volume"
+eq "vimado_ui: the opened switcher is held" "$(text 70 | jq -c .held.layoutswitcher)" true
+eq "vimado_ui: a Mod+Space cycle leaves no switcher up" "$(text 71 | jq -c .held.layoutswitcher)" false
+eq "vimado_ui: the osd is held" "$(text 73 | jq -c .held.osd)" true
+check "ui: awesome still alive" alive
+# the ui session's agent has gone: held chrome went with it
+held_session() { call 74 vimado_state; }
+session held_session "$tmp/held.jsonl"
+eq "vimado_ui: held chrome hidden when the agent left" "$(text 74 | jq -cS .held)" '{"layoutswitcher":false,"osd":false}'
+
+
 # a peer that never sends a newline is cut off at 1 MiB
 head -c 1100000 /dev/zero | tr '\0' 'a' | timeout 5 socat - UNIX-CONNECT:"$sock" >/dev/null 2>&1 || true
 check "line cap: awesome still alive" alive
@@ -221,9 +266,9 @@ eq "agent cell: acting on an act call" "$(text 3 | jq -c '[.agent.state, .agent.
 eq "agent cell: connected once the hold ends" "$(text 4 | jq -c '[.agent.state, .agent.count]')" '["connected",1]'
 
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
-# 5 sessions finish the handshake (4 + the deaf one); the stalled, capped and
+# 7 sessions finish the handshake (6 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)
-eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 5
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 7
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

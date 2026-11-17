@@ -68,8 +68,15 @@ local function span(color, text)
   return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
 end
 
--- kind: "volume" | "brightness"; level 0..100; muted only for volume
-function M.show(kind, level, muted)
+function M.visible() return box ~= nil and box.visible end
+
+function M.hide()
+  if box then timer:stop(); box.visible = false end
+end
+
+-- kind: "volume" | "brightness"; level 0..100; muted only for volume.
+-- hold: stay up until hide() (MCP's vimado_ui, to look at it)
+function M.show(kind, level, muted, hold)
   if not box then build() end
   local st = parts.st
   parts.name.markup = span(st.name_fg, skin.text(palette.skin, "osd_" .. kind))
@@ -86,7 +93,7 @@ function M.show(kind, level, muted)
   box.screen, box.width, box.height = s, width, height
   awful.placement.bottom(box, { parent = s, honor_workarea = true, margins = { bottom = palette.px(96) } })
   box.visible = true
-  timer:again()
+  if hold then timer:stop() else timer:again() end
 end
 
 -- change, then show what landed; unreadable output (no mixer) shows nothing

@@ -23,6 +23,8 @@
   pushed to connected agents (`logging/setLevel`). (#91)
 - MCP `add_tag` / `delete_tag` (`act`): add a tag or delete an empty one live, on every screen;
   later tags and `app_tags` routing move down an index. Restart reverts. (#91)
+- MCP `vimado_ui` opens the layout switcher and the OSD card; `vimado_notify` takes a preset
+  (low, normal, critical), up to 3 actions and an icon name. (#91)
 - The **nahui** skin: the themes `nahui-midnight` and `nahui-paper` (the id prefix picks the
   skin) bring its own top bar (no tasklist), titlebars, one accent instead of per-tag inks, and an
   8px screen edge. (#32)

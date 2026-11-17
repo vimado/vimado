@@ -13,13 +13,17 @@ local ui = require("vimado.ui")
 
 local L = {}
 local popup, grabber
+-- every popup shown and not yet collected: hide() and visible() cover them
+-- all, so one a later show() replaced can't stay on screen unseen
+local shown = setmetatable({}, { __mode = "k" })
 
 -- the 28px switcher pictogram (vimado/ui.lua draws it)
 local function pictogram() return ui.pictogram(palette.px(pictograms.size), 1.5) end
 
 function L.hide()
   if grabber then local g = grabber; grabber = nil; g:stop() end
-  if popup then popup.visible = false; popup = nil end
+  for p in pairs(shown) do p.visible = false; shown[p] = nil end
+  popup = nil
 end
 
 -- selected = the layout the screen is on; nahui's sel roles (accent-soft /
@@ -78,6 +82,7 @@ local function show(s)
     shape = gears.shape.rectangle,
     widget = { list, margins = palette.px(8), widget = wibox.container.margin },
   }
+  shown[popup] = true
 end
 
 -- the keygrabber's stop_key is the modifier *name* (Mod4): it matches the
@@ -100,10 +105,24 @@ end
 -- Mod(+Shift)+Space: cycle at once and keep the popup up until Mod is released
 function L.cycle(dir)
   if grabber then return end
+  -- a popup vimado_ui opened (no grabber): replace it, don't strand it on screen
+  L.hide()
   local s = awful.screen.focused()
   awful.layout.inc(dir)
   show(s)
   start()
+end
+
+-- the popup alone, for MCP's vimado_ui: the keygrabber would wait for a Mod
+-- release that never comes, so it stays up until hide() (or a mod+space cycle)
+function L.open()
+  L.hide()
+  show(awful.screen.focused())
+end
+
+function L.visible()
+  for p in pairs(shown) do if p.visible then return true end end
+  return false
 end
 
 -- screen objects can be replaced by RandR: drop the popup with its screen

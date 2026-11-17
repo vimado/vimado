@@ -6,7 +6,7 @@ local config = require("vimado.config")
 local settings = require("vimado.settings")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
-local transport = require("vimado.mcp.transport")
+local notifyargs = require("vimado.mcp.notifyargs")
 
 -- what vimado_ui can do to each piece of chrome; runtime modules load lazily
 local UI = {
@@ -19,7 +19,43 @@ local UI = {
   power      = { open = function() require("vimado.power").open() end,
                  hide = function() require("vimado.power").hide() end },
   aux_bar    = { toggle = function() require("vimado.wibar").toggle_aux() end },
+  -- the Mod+Space popup without its keygrabber: stays up until hide
+  layoutswitcher = { open = function() require("vimado.layoutswitcher").open() end,
+                     hide = function() require("vimado.layoutswitcher").hide() end },
+  -- the level as given, not read from a mixer: a nested session would change
+  -- the host's volume. Stays up until hide.
+  osd        = { open = function(a) require("vimado.osd").show(a.kind or "volume", a.level or 50, a.muted, true) end,
+                 hide = function() require("vimado.osd").hide() end },
 }
+-- arguments only osd takes
+local OSD_ARGS = { "kind", "level", "muted" }
+
+-- chrome vimado_ui holds up (no keygrabber or timer closes it): module names
+local HELD = { layoutswitcher = "vimado.layoutswitcher", osd = "vimado.osd" }
+
+-- what is held up now; a module never loaded holds nothing
+local function held()
+  local out = {}
+  for what, mod in pairs(HELD) do
+    local m = package.loaded[mod]
+    out[what] = m ~= nil and m.visible() or false
+  end
+  return out
+end
+
+-- held chrome must not outlive the agents: hide it when the last one leaves
+local release_hooked = false
+local function hook_release()
+  if release_hooked then return end
+  release_hooked = true
+  awesome.connect_signal("vimado::mcp_agents", function(n)
+    if n > 0 then return end
+    for _, mod in pairs(HELD) do
+      local m = package.loaded[mod]
+      if m and m.visible() then m.hide() end
+    end
+  end)
+end
 local UI_WHAT, UI_ACTIONS = {}, { "open", "hide", "toggle" }
 for k in pairs(UI) do UI_WHAT[#UI_WHAT + 1] = k end
 table.sort(UI_WHAT)
@@ -36,7 +72,8 @@ return {
     name = "vimado_state",
     description = "vimado's live state: theme, skin, density, current accent ink, per-tag "
       .. "inks, layouts and wallpapers, keyhint, vimado AI on, which MCP tiers/tools this "
-      .. "agent is allowed, and the bar's agent cell state.",
+      .. "agent is allowed, the bar's agent cell state, and held: the vimado_ui chrome held up "
+      .. "(layoutswitcher, osd).",
     inputSchema = schema.object({}),
     handler = function()
       local tags = {}
@@ -52,6 +89,7 @@ return {
         keyhint = config.keyhint, ai = config.ai ~= false,
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
         agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
+        held = held(),  -- vimado_ui chrome held up: layoutswitcher, osd
       } }
     end,
   },
@@ -97,10 +135,25 @@ return {
   {
     name = "vimado_ui",
     description = "Open or hide vimado chrome: launcher (open), cmdpalette, deskmenu, power "
-      .. "(the dialog only: choices still need a click), aux_bar (toggle).",
+      .. "(the dialog only: choices still need a click), aux_bar (toggle), layoutswitcher "
+      .. "(the Mod+Space popup; set_layout moves its selection), osd (the volume/brightness "
+      .. "card at kind, level, muted as given; no mixer is touched). layoutswitcher and osd "
+      .. "stay up until hide, or until the last agent disconnects (vimado_state.held says "
+      .. "what is up). The key hint shows itself on an empty desk with keyhint on.",
     inputSchema = schema.object({ what = { type = "string", enum = UI_WHAT },
-      action = { type = "string", enum = UI_ACTIONS } }, { "what", "action" }),
+      action = { type = "string", enum = UI_ACTIONS },
+      kind = { type = "string", enum = { "volume", "brightness" }, description = "osd only" },
+      level = { type = "integer", minimum = 0, maximum = 100, description = "osd only (default 50)" },
+      muted = { type = "boolean", description = "osd only" },
+    }, { "what", "action" }),
     handler = function(args)
+      if args.what ~= "osd" then
+        for _, k in ipairs(OSD_ARGS) do
+          if args[k] ~= nil then return { ok = false, error = k .. " is only for osd" } end
+        end
+      elseif args.muted ~= nil and (args.kind or "volume") ~= "volume" then
+        return { ok = false, error = "muted is only for kind volume" }
+      end
       local f = UI[args.what][args.action]
       if not f then
         local can = {}
@@ -108,20 +161,46 @@ return {
         table.sort(can)
         return { ok = false, error = ("%s can: %s"):format(args.what, table.concat(can, ", ")) }
       end
-      f()
+      if HELD[args.what] and args.action == "open" then hook_release() end
+      f(args)
       return { ok = true, result = { what = args.what, action = args.action } }
     end,
   },
   {
     name = "vimado_notify",
-    description = "Show a vimado notification, labelled as coming from the agent. Plain text "
-      .. "(markup is escaped). Prefer this over notify-send.",
-    inputSchema = schema.object({ title = { type = "string" }, text = { type = "string" } }, { "text" }),
+    description = "Show a vimado notification, labelled as coming from the agent (so a "
+      .. "critical one keeps the agent's edge, not the accent). Plain text (markup is "
+      .. "escaped). preset: low, normal (default), critical (closes after "
+      .. notifyargs.CRITICAL_TIMEOUT .. " s, unlike an app's). actions: up to 3 button labels; "
+      .. "a click logs 'vimado_notify: action N clicked' to vimado_log, N being its position in "
+      .. "your list (awesome 4.3 lays the buttons out in hash order, not that order). icon: an "
+      .. "icon name looked up in /usr/share/pixmaps and hicolor, never "
+      .. "a path; icon_found says whether it was. Prefer this over notify-send.",
+    inputSchema = schema.object({
+      title = { type = "string" }, text = { type = "string" },
+      preset = { type = "string", enum = notifyargs.PRESETS },
+      actions = { type = "array", maxItems = notifyargs.MAX_ACTIONS,
+        items = { type = "string", minLength = 1 } },
+      icon = { type = "string" },
+    }, { "text" }),
     handler = function(args)
-      local esc = require("gears").string.xml_escape
-      require("naughty").notify{ appname = "agent",
-        title = esc(transport.clip(args.title or "", 80)), text = esc(transport.clip(args.text, 400)) }
-      return { ok = true, result = {} }
+      local n, err = notifyargs.build(args)
+      if not n then return { ok = false, error = err } end
+      local naughty = require("naughty")
+      local icon = n.icon and require("awful.util").geticonpath(n.icon, { "png", "svg" },
+        notifyargs.ICON_DIRS, 48)
+      local actions
+      for i, label in ipairs(n.actions) do
+        actions = actions or {}
+        actions[label] = function()
+          require("vimado.mcp.log").audit(("vimado_notify: action %d clicked"):format(i))
+        end
+      end
+      local shown = naughty.notify{ appname = n.appname, title = n.title, text = n.text,
+        preset = naughty.config.presets[n.preset], timeout = n.timeout, actions = actions, icon = icon }
+      local found  -- only when an icon was asked for
+      if n.icon then found = icon ~= nil end
+      return { ok = true, result = { id = shown and shown.id, preset = n.preset, icon_found = found } }
     end,
   },
 }
