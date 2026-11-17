@@ -36,6 +36,7 @@ describe("mcp.schema.check", function()
     assert.are.equal("'name' must have at most 3 characters", schema.check(t, { name = "four" }))
     assert.are.equal("'list' must have at most 2 items", schema.check(t, { list = { 1, 2, 3 } }))
     assert.is_nil(schema.check(t, { name = "abc", list = { 1, 2 } }))
+    assert.is_nil(schema.check(t, { name = "タグ" }))  -- 3 characters, 6 bytes
   end)
 
   it("checks enum and range", function()

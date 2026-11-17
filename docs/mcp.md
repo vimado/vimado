@@ -90,7 +90,8 @@ but only keys that can change without a restart (`settings.LIVE`): `global_ink`,
 only: the agent can't write your `config.lua`, and a restart reverts them. `vimado_notify`
 notifications are labelled `agent`, so they can't pass as vimado's own.
 
-`add_tag {name, ink?, layout?}` appends a tag on every screen (at most 9, for mod+1..9);
+`add_tag {name, ink?, layout?}` appends a tag on every screen (at most 9, for mod+1..9; ink
+defaults to `global_ink`, layout to tile, tilebottom on a portrait screen);
 `delete_tag {tag}` removes one only if no window is on it on any screen. Later tags move down an
 index, and `app_tags` routing follows them (a rule for the deleted tag stops routing). Like
 `vimado_config_apply`, both are in memory only: a restart brings back the `tags` of `config.lua`.

@@ -108,11 +108,12 @@ return {
       require("awful").layout.set(require("vimado.layouts").by_name[args.layout], t)
       return { ok = true, result = { screen = s.index, tag = t.index, layout = t.layout.name } }
     end,
-  },  {
+  },
+  {
     name = "add_tag",
     description = "Add a tag after the last one on every screen (at most 9: mod+1..9). ink "
-      .. "defaults to global_ink, layout to tile. Lasts until restart; tags in config.lua set "
-      .. "the list.",
+      .. "defaults to global_ink, layout to tile (tilebottom on a portrait screen). Lasts until "
+      .. "restart; tags in config.lua set the list.",
     inputSchema = schema.object({
       name = { type = "string", minLength = 1, maxLength = 24 },
       ink = { type = "string", enum = INKS },
@@ -157,7 +158,9 @@ return {
       end
       local name = config.tags[i].name
       for _, t in ipairs(doomed) do
-        -- a viewed tag hands the view to its neighbour: awful's history may be empty
+        -- the fallback only receives clients (none here: checked above, it is
+        -- passed for any sticky one); a viewed tag's view is awful's pick:
+        -- the screen's tag history, then the first tag
         local s = t.screen
         local fallback = s.tags[i == 1 and 2 or i - 1]
         if not t:delete(fallback, true) then
