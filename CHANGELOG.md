@@ -25,6 +25,8 @@
   later tags and `app_tags` routing move down an index. Restart reverts. (#91)
 - MCP `vimado_ui` opens the layout switcher and the OSD card; `vimado_notify` takes a preset
   (low, normal, critical), up to 3 actions and an icon name. (#91)
+- MCP `vimado_restart {overlay?}` (`dev`): restart a nested session with theme, density, tags
+  and other restart-only looks layered over `config.lua`, which is never written. (#91)
 - The **nahui** skin: the themes `nahui-midnight` and `nahui-paper` (the id prefix picks the
   skin) bring its own top bar (no tasklist), titlebars, one accent instead of per-tag inks, and an
   8px screen edge. (#32)

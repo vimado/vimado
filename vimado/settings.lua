@@ -215,7 +215,39 @@ function S.load_user(path)
 end
 
 
--- ctx.root: the checkout dir (with trailing /); ctx.path: user file or nil.
+-- keys vimado_restart (MCP, dev tier) may layer over config.lua in a nested
+-- session: what needs a restart to show, minus anything that runs a command
+-- (power, terminal, editor, screenshot_cmd), grants the agent more (mcp, ai),
+-- rebinds keys (modkey) or writes outside the session (kitty)
+S.RESTART_KEYS = { theme = true, density = true, tags = true, app_tags = true, aux_bar = true,
+  keyhint = true, tag_inks = true, global_ink = true, wallpaper_mode = true,
+  wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
+  titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
+  show_toast = true, battery = true }
+
+-- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
+function S.restart_overlay(cfg, over)
+  for _, k in ipairs(sorted_keys(over)) do
+    if not S.RESTART_KEYS[k] then
+      return ("'%s' can't be overlaid: set it in config.lua"):format(k)
+    end
+  end
+  return S.validate(over, S.merge(cfg, over))
+end
+
+-- the overlay file (JSON, written by vimado_restart); nil, nil if there is none
+function S.load_overlay(path)
+  local f = io.open(path, "r")
+  if not f then return nil, nil end
+  local body = f:read("a")
+  f:close()
+  local t, _, err = require("vimado.vendor.dkjson").decode(body)
+  if type(t) ~= "table" then return nil, path .. ": " .. tostring(err or "must hold a JSON object") end
+  return t
+end
+
+-- ctx.root: the checkout dir (with trailing /); ctx.path: user file or nil;
+-- ctx.overlay: vimado_restart's overlay (nested sessions only) or nil.
 -- Returns the resolved config and a warning if the user file was skipped.
 -- Invalid opts raise: they come from code, so fail fast.
 function S.resolve(opts, ctx)
@@ -231,11 +263,27 @@ function S.resolve(opts, ctx)
     if err then warn = err .. " (user config skipped)" end
   end
 
+  if ctx.overlay then
+    local err = S.restart_overlay(cfg, ctx.overlay)
+    if err then
+      warn = (warn and warn .. "\n" or "") .. "vimado_restart overlay: " .. err .. " (overlay skipped)"
+    else
+      cfg = S.merge(cfg, ctx.overlay)
+      cfg.overlaid = sorted_keys(ctx.overlay)
+    end
+  end
+
   if opts then
     local merged = S.merge(cfg, opts)
     local err = S.validate(opts, merged)
     if err then error("vimado.setup: " .. err, 2) end
     cfg = merged
+    -- setup{} opts win over the overlay: list only the keys still in effect
+    if cfg.overlaid then
+      local kept = {}
+      for _, k in ipairs(cfg.overlaid) do if opts[k] == nil then kept[#kept + 1] = k end end
+      cfg.overlaid = #kept > 0 and kept or nil
+    end
   end
 
   for app, idx in pairs(cfg.app_tags) do

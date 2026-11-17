@@ -501,3 +501,47 @@ describe("settings.tags_add / tags_remove", function()
     assert.are.equal("no tag 4", select(2, settings.tags_remove(cfg, 4)))
   end)
 end)
+
+describe("settings vimado_restart overlay", function()
+  local function live() return settings.resolve(nil, { root = "/opt/vimado/" }) end
+
+  it("takes restart-only looks, validated", function()
+    assert.is_nil(settings.restart_overlay(live(), { theme = "nahui-paper", density = "tv", keyhint = true }))
+    assert.matches("'density' must be one of", settings.restart_overlay(live(), { density = "huge" }))
+  end)
+
+  it("refuses what runs commands, grants the agent more or writes outside the session", function()
+    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "screenshot_cmd", "modkey", "kitty" }) do
+      assert.are.equal(("'%s' can't be overlaid: set it in config.lua"):format(k),
+        settings.restart_overlay(live(), { [k] = defaults[k] or true }))
+    end
+  end)
+
+  it("layers over config.lua and under setup opts, and lists the keys still in effect", function()
+    local user = tmpfile('return { theme = "manga-yoru", global_ink = "green" }')
+    local cfg = settings.resolve({ global_ink = "blue" },
+      { root = "/r/", path = user, overlay = { theme = "nahui-paper", global_ink = "cyan" } })
+    os.remove(user)
+    assert.are.equal("nahui-paper", cfg.theme)
+    assert.are.equal("blue", cfg.global_ink)
+    assert.are.same({ "theme" }, cfg.overlaid)  -- opts set global_ink
+  end)
+
+  it("skips a bad overlay with a warning, keeping config.lua", function()
+    local cfg, warn = settings.resolve(nil, { root = "/r/", overlay = { mcp = { allow = { "danger" } } } })
+    assert.is_false(cfg.mcp)
+    assert.is_nil(cfg.overlaid)
+    assert.matches("vimado_restart overlay: 'mcp' can't be overlaid", warn)
+  end)
+
+  it("loads the JSON file, or nothing", function()
+    local path = tmpfile('{"theme":"nahui-midnight","tags":[{"name":"a","ink":"red"}]}')
+    local t = assert(settings.load_overlay(path))
+    assert.are.equal("nahui-midnight", t.theme)
+    assert.are.equal("a", t.tags[1].name)
+    local f = assert(io.open(path, "w")); f:write("[1,"); f:close()
+    assert.matches(path, select(2, settings.load_overlay(path)), nil, true)
+    os.remove(path)
+    assert.is_nil(select(2, settings.load_overlay(path)))
+  end)
+end)
