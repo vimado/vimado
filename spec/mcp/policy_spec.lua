@@ -16,6 +16,13 @@ describe("mcp.policy", function()
   -- keymap is fine; send_keys (#91) runs bindings' callbacks, never X input,
   -- refuses launchers, media and quit (keymap.send_refusal), and is dev only
   local KEYS_OK = { list_keys = true, send_keys = true }
+  it("shows pixels outside screenshot only where screenshot is granted", function()
+    assert.is_true(policy.shows_pixels({ allow = { "read", "dev", "screen" } }))
+    assert.is_true(policy.shows_pixels({ allow = { "dev", "screenshot" } }))
+    assert.is_false(policy.shows_pixels({ allow = { "read", "act", "dev" } }))
+    assert.is_false(policy.shows_pixels(false))
+  end)
+
   it("keeps send_keys in the dev tier", function()
     assert.are.equal("dev", policy.tier_of("send_keys"))
   end)
@@ -64,7 +71,7 @@ describe("mcp.policy", function()
     local set, dropped = policy.allowed_set{ "read", "dev" }
     assert.is_true(set.vimado_log)
     assert.is_nil(set.set_screen_size)
-    assert.are.same({ "send_keys", "set_screen_size", "spawn_test_client", "vimado_restart" }, dropped)
+    assert.are.same({ "screenshot_diff", "send_keys", "set_screen_size", "spawn_test_client", "vimado_restart" }, dropped)
     set, dropped = policy.allowed_set({ "set_screen_size" }, { nested = true })
     assert.is_true(set.set_screen_size)
     assert.are.same({}, dropped)

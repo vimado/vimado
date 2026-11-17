@@ -85,7 +85,7 @@ deny_session() {
 session deny_session "$tmp/deny.jsonl"
 eq "agent cell: denied on a refused call" "$(text 3 | jq -r .agent.state)" denied
 check "agent toast: refusal" logged "vimado: mcp: toast denied focus_window"
-check "dev dropped outside a nested session" logged "dev tools off: send_keys, set_screen_size, spawn_test_client, vimado_restart"
+check "dev dropped outside a nested session" logged "dev tools off: screenshot_diff, send_keys, set_screen_size, spawn_test_client, vimado_restart"
 check "awesome still alive" alive
 
 finish

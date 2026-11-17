@@ -8,7 +8,8 @@ and change live config. Off by default. Design and trade-offs: ADRs 0004 and 000
 
 ## Setup
 
-1. Install `socat` (the stdio bridge); `gtk3` too for screenshots (the `screen` tier).
+1. Install `socat` (the stdio bridge); `gtk3` too for screenshots (the `screen` tier and the dev
+   tier's `screenshot_diff`), and ImageMagick 7 for `screenshot_diff`.
 2. Enable it in `~/.config/vimado/config.lua` and restart awesome:
    ```lua
    return { mcp = true }
@@ -40,11 +41,12 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
-| `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
+| `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys`, `screenshot_diff` (its diff image only with `screen` too; otherwise the changed fraction alone) | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
 
 There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
-evals, runs a shell or writes a file. The one exception is `vimado/mcp/tools/dev.lua`, which writes
-only to a fixed path per display, never one from the agent: `vimado_restart`'s overlay
+evals, runs a shell or writes a file. The exceptions are in `vimado/mcp/tools/dev.lua`, which
+writes only to fixed paths per display, never one from the agent: `vimado_restart`'s overlay, and
+`screenshot_diff`'s captures and snapshots
 ([ADR 0008](https://github.com/vimado/vimado/blob/docs/adr/0008-dev-tier-restart-overlay-and-binding-keys.md)). An unknown tier or tool name makes the config fail to load,
 like any other bad key.
 
@@ -219,6 +221,16 @@ set awesome's environment.
   a combo bound twice, and any binding without a decision (a spec fails on those). What it doesn't test is the X keycode
   path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space leaves the layout switcher
   up (no Mod release comes): `vimado_ui layoutswitcher hide`.
+- `screenshot_diff {target, baseline?, save?}`: capture like `screenshot`, compare it with a
+  baseline through `magick compare -metric AE -fuzz 3%` (ImageMagick 7, which `bin/capture-ui.sh`
+  already needs) and return the changed fraction, plus the diff image when the session also grants
+  `screenshot` (the `screen` tier): the image is screen pixels. A baseline is a name, never a
+  path: `screens/<file>.png` (a `bin/capture-ui.sh` capture; match its theme, size and tag with
+  `vimado_restart`, `set_screen_size`, `send_keys`) or `snap/<name>`, a capture stored earlier with
+  `save: <name>`, for before/after checks across a `vimado_restart`; `save` is written after the
+  compare, so `baseline: snap/x, save: x` compares with the old `x`. At most 16 snapshots per
+  display, in `$XDG_RUNTIME_DIR/vimado/diff-<display>/`; each call's capture and diff files are
+  removed once it answers.
 
 ```sh
 VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5   # config: mcp = { allow = { "read", "act", "dev" } }

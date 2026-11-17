@@ -30,6 +30,9 @@
 - MCP `spawn_test_client` and `send_keys` (`dev`): dummy windows with a chosen class, and
   keybindings run by combo through their callbacks (no X input; launcher, media and quit
   refused). (#91)
+- MCP `screenshot_diff` (`dev`): compare a capture with a `docs/screens` baseline or an
+  earlier snapshot; returns the changed fraction, and the diff image when `screen` is granted
+  too. (#91)
 - The **nahui** skin: the themes `nahui-midnight` and `nahui-paper` (the id prefix picks the
   skin) bring its own top bar (no tasklist), titlebars, one accent instead of per-tag inks, and an
   8px screen edge. (#32)

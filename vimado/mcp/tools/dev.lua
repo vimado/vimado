@@ -7,6 +7,9 @@ local transport = require("vimado.mcp.transport")
 local settings = require("vimado.settings")
 local config = require("vimado.config")
 local keymap = require("vimado.mcp.keymap")
+local imgdiff = require("vimado.mcp.imgdiff")
+local grab = require("vimado.mcp.grab")
+local policy = require("vimado.mcp.policy")
 
 local RESTART_KEYS = {}
 for k in pairs(settings.RESTART_KEYS) do RESTART_KEYS[#RESTART_KEYS + 1] = k end
@@ -34,6 +37,14 @@ end
 
 local function pause(s)
   coroutine.yield(function(done) require("gears").timer.start_new(s, function() done() end) end)
+end
+
+local diff_seq = 0  -- screenshot_diff's per-call file names
+
+local function exists(path)
+  local f = io.open(path, "r")
+  if f then f:close() end
+  return f ~= nil
 end
 
 local RESTART_DELAY = 0.5  -- s: the reply goes out before awesome execs itself
@@ -210,6 +221,106 @@ return {
         if i < #args.keys then pause(KEY_GAP) end
       end
       return { ok = true, result = { sent = sent } }
+    end,
+  },  {
+    name = "screenshot_diff",
+    description = "Compare a capture (target as in screenshot) with a baseline and return the "
+      .. "changed fraction (ImageMagick compare, fuzz " .. imgdiff.FUZZ .. ") and the diff image "
+      .. "(changes in red). baseline: screens/<file>.png, a bin/capture-ui.sh capture under "
+      .. "docs/screens (their state: theme, size, windows; match it with vimado_restart and "
+      .. "set_screen_size), or snap/<name>, a capture saved earlier with save: <name>. Sizes "
+      .. "must match. save alone just stores the snapshot. Shows the nested screen's pixels.",
+    inputSchema = schema.object({
+      target = { type = "string", enum = { "screen", "wibar", "sidebar", "window" } },
+      id = { type = "integer", minimum = 1, description = "X window id, for target window" },
+      screen = { type = "integer", minimum = 1 },
+      baseline = { type = "string" },
+      save = { type = "string", description = "store this capture as snap/<save>" },
+    }, { "target" }),
+    handler = function(args)
+      if not (args.baseline or args.save) then return { ok = false, error = "give baseline, save, or both" } end
+      local base
+      if args.baseline then
+        local b, err = imgdiff.parse_baseline(args.baseline)
+        if not b then return { ok = false, error = err } end
+        base = b
+      end
+      if args.save then
+        local err = imgdiff.check_snap(args.save)
+        if err then return { ok = false, error = err } end
+      end
+      local dir, derr = transport.diff_dir(os.getenv)
+      if not dir then return { ok = false, error = derr } end
+      local g, lerr = grab.lib()
+      if not g then return { ok = false, error = lerr } end
+      g.GLib.mkdir_with_parents(dir, tonumber("700", 8))
+      local base_path
+      if base then
+        base_path = base.kind == "screens" and (config.root .. "docs/screens/" .. base.rel)
+          or (dir .. "/snap-" .. base.rel .. ".png")
+        if not exists(base_path) then return { ok = false, error = "no baseline " .. args.baseline } end
+      end
+
+      local snap = args.save and (dir .. "/snap-" .. args.save .. ".png")
+      if snap and not exists(snap) then
+        local names = {}
+        local e = require("lgi").Gio.File.new_for_path(dir):enumerate_children("standard::name", "NONE")
+        for info in function() return e:next_file() end do names[#names + 1] = info:get_name() end
+        if imgdiff.count_snaps(names) >= imgdiff.MAX_SNAPS then
+          return { ok = false, error = ("%d snapshots already: save over an old name"):format(imgdiff.MAX_SNAPS) }
+        end
+      end
+
+      local r, terr = grab.target_rect(args)
+      if not r then return { ok = false, error = terr } end
+      local pb, cerr = grab.capture(r)
+      if not pb then return { ok = false, error = cerr } end
+      local size = { width = math.floor(pb.width), height = math.floor(pb.height) }
+      local function save_snap()
+        if snap and not pb:savev(snap, "png", {}, {}) then return "can't store snapshot " .. args.save end
+      end
+      if not base then
+        local serr = save_snap()
+        if serr then return { ok = false, error = serr } end
+        return { ok = true, result = { saved = "snap/" .. args.save, size = size } }
+      end
+
+      local _, bw, bh = g.GdkPixbuf.Pixbuf.get_file_info(base_path)
+      -- gdk-pixbuf answers -1x-1 (or nothing) for a file it can't read as an image
+      if not bw or bw < 1 then return { ok = false, error = args.baseline .. " is not an image" } end
+      if bw ~= pb.width or bh ~= pb.height then
+        return { ok = false, error = ("sizes differ: capture %dx%d, %s %dx%d"):format(pb.width, pb.height,
+          args.baseline, bw, bh) }
+      end
+      -- per call: two agents may diff at once, and a stale diff must never answer
+      diff_seq = diff_seq + 1
+      local cur, diff = ("%s/current-%d.png"):format(dir, diff_seq), ("%s/diff-%d.png"):format(dir, diff_seq)
+      if not pb:savev(cur, "png", {}, {}) then return { ok = false, error = "can't store the capture" } end
+      local res = coroutine.yield(function(done)
+        local pid = require("awful").spawn.easy_async({ "magick", "compare", "-metric", "AE",
+          "-fuzz", imgdiff.FUZZ, base_path, cur, diff }, function(_, err, _, code)
+          done({ err = err, code = code })
+        end)
+        if type(pid) ~= "number" then done({ code = -1, err = "needs ImageMagick 7 (magick): " .. tostring(pid) }) end
+      end)
+      local dpb = exists(diff) and g.GdkPixbuf.Pixbuf.new_from_file(diff) or nil
+      os.remove(cur)
+      os.remove(diff)
+      local fraction, perr = imgdiff.parse_compare(res.err, res.code, pb.width, pb.height)
+      if not fraction then return { ok = false, error = transport.clip(perr, 300) } end
+      -- saved only now: save = baseline's name would otherwise compare the capture with itself
+      local serr = save_snap()
+      if serr then return { ok = false, error = serr } end
+      local summary = { baseline = args.baseline, fraction = fraction, size = size,
+        saved = args.save and "snap/" .. args.save or nil }
+      local content = { { type = "text", text = require("vimado.vendor.dkjson").encode(summary) } }
+      -- the diff image is screen pixels: only where screenshot is granted
+      if policy.shows_pixels(config.mcp) then
+        local data = dpb and grab.png64(dpb)
+        if not data then return { ok = false, error = "magick wrote no diff image" } end
+        table.insert(content, 1, { type = "image", mimeType = "image/png", data = data })
+      end
+      return { ok = true, content = content }
     end,
   },
 }

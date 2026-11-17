@@ -19,7 +19,7 @@ M.TIERS = {
   danger = { "kill_window", "spawn" },
   -- reshapes the session for testing: served only in a nested (Xephyr/test)
   -- session, see allowed_set
-  dev    = { "set_screen_size", "vimado_restart", "spawn_test_client", "send_keys" },
+  dev    = { "set_screen_size", "vimado_restart", "spawn_test_client", "send_keys", "screenshot_diff" },
 }
 M.DEFAULT_ALLOW = { "read", "act" }
 
@@ -64,6 +64,13 @@ end
 -- list_notifications alone grants that tool, not these fields.
 function M.reveals_private(mcp)
   return type(mcp) == "table" and type(mcp.allow) == "table" and M.allows_tier(mcp.allow, "private")
+end
+
+-- whether a tool other than screenshot may return screen pixels
+-- (screenshot_diff's diff image): only where screenshot itself is granted,
+-- as the screen tier or by name (ADR 0008); otherwise it answers numbers only
+function M.shows_pixels(mcp)
+  return type(mcp) == "table" and type(mcp.allow) == "table" and M.allowed_set(mcp.allow).screenshot == true
 end
 
 -- a validated allow list -> set of tool names, and the sorted dev tools it

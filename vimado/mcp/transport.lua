@@ -31,6 +31,13 @@ function M.overlay_path(getenv)
   return (sock:gsub("/mcp%-([^/]*)%.sock$", "/overlay-%1.json"))
 end
 
+-- screenshot_diff's captures and snapshots, per display (tmpfs)
+function M.diff_dir(getenv)
+  local sock, err = M.socket_path(getenv)
+  if not sock then return nil, err end
+  return (sock:gsub("/mcp%-([^/]*)%.sock$", "/diff-%1"))
+end
+
 local Framer = {}
 Framer.__index = Framer
 
