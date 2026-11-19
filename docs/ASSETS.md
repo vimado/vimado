@@ -112,6 +112,22 @@ failing it.
   starts dunst, mako or xfce4-notifyd from their service file on the first notification sent before
   awesome is up, or an XDG autostart entry does. Remove the autostart entry (or the daemon) and
   restart awesome; awesome queued for the name, so it also takes over once the other daemon exits.
-- **picom.** vimado draws its own hard shadows on popups and notifications, so picom's would double
-  them: set `shadow = false;` in `~/.config/picom.conf` (or `shadow-exclude` the vimado popups).
-  picom adds real transparency in the shadow corners and tear-free redraws.
+- **picom.** Opt-in (`vimado-picom.service`); whether vimado should start it by default is open (#40).
+  It adds real transparency in the shadow corners and tear-free redraws; vimado needs neither.
+  vimado draws its own hard shadows (toasts, OSD, command palette, layout switcher) and paints the
+  corners itself, so picom's `shadow` or `blur` would double them. Its popups are plain wiboxes
+  with no `WM_CLASS`, so match by window type (`notification`: toasts and OSD; `dialog`: palette
+  and layout switcher; this also excludes real dialogs):
+
+  ```
+  shadow-exclude = [
+    "window_type = 'notification'",
+    "window_type = 'dialog'",
+  ];
+  blur-background-exclude = [
+    "window_type = 'notification'",
+    "window_type = 'dialog'",
+  ];
+  ```
+
+  Or set `shadow = false;` and `blur-method = "none";` to turn both off globally.
