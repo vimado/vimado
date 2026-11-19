@@ -1,7 +1,11 @@
 # vimado — build and checks. The shell (vimado/) is Lua; vimado AI is Fennel in
 # src/vimado/ai/, compiled to the committed vimado/ai/*.lua (never edit those).
-LUA         = /usr/bin/lua5.3
-LUA_VERSION = 5.3
+# optional, untracked per-machine overrides (see .make.env.example); included
+# first so its values beat the ?= defaults below, while command-line values win
+-include .make.env
+
+LUA         ?= /usr/bin/lua5.3
+LUA_VERSION ?= 5.3
 
 FENNEL         ?= fennel
 
