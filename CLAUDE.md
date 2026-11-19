@@ -93,6 +93,7 @@ or MCP `set_screen_size`; multi-head can't be tested
 
 <!-- sync:commands:start -->
 ## Commands
+Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
 - `make check` - syntax, lint, compiled-drift, kitty-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
@@ -102,6 +103,7 @@ or MCP `set_screen_size`; multi-head can't be tested
 - `make gen-spec` - regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
+- `make check-assets` - fail if a tokens.json font is neither in fonts/ nor in docs/ASSETS.md (not in check)
 - `make gen-kitty` - regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama

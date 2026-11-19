@@ -249,15 +249,16 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 
 | Command | Description |
 |---------|-------------|
-| `make check` | syntax, lint, compiled-drift, kitty-drift and unit tests (no X server) |
-| `make test` | busted unit specs (shell + vimado AI) |
-| `make syntax` | parse every Lua file with Lua 5.3 (awesome's runtime) |
-| `make lint` | luacheck the shell (vimado/, rc.lua, theme.lua) |
+| `make check` | `syntax lint check-compiled check-kitty test`: the gate, no X server |
+| `make test` | `busted`: unit specs (shell + vimado AI) |
+| `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
+| `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
 | `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
 | `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
 | `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
-| `make gen-tokens` | regenerate vimado/tokens.lua from the design system's tokens.json |
-| `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json |
+| `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
+| `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
+| `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
 | `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
 | `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
@@ -266,6 +267,20 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 <!-- sync:commands:end -->
+
+### Make variables
+
+Defaults live in the Makefile. To override per machine, copy
+[`.make.env.example`](.make.env.example) to `.make.env` (untracked, included by the Makefile);
+`make VAR=value` and exported env vars win over it when the file uses `?=`.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `LUA` | `/usr/bin/lua5.3` | interpreter for `gen-*` and `check-assets` |
+| `LUA_VERSION` | `5.3` | version in the fennel install hint |
+| `FENNEL` | `fennel` | compiler for `compile-fennel`, `check-compiled` |
+| `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
+| `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
 
 ## License
 
