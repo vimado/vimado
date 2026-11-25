@@ -68,6 +68,7 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 | polkit-gnome | polkit agent: `pkexec` and other prompts (`vimado-polkit.service`) | `polkit-gnome` | `policykit-1-gnome` |
 | udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` |
 | nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` |
+| x11-ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf` (README "Session env") | `x11-ssh-askpass` | `ssh-askpass` |
 | nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` |
 
 ## Session daemons
@@ -87,7 +88,8 @@ failing it.
 | `vimado-nm-applet.service` | `nm-applet` | no |
 
 - **Session plumbing.** At startup (and on every reload) vimado runs `bin/vimado-session.sh start`:
-  it imports `DISPLAY`, `XAUTHORITY` and `DBUS_SESSION_BUS_ADDRESS` into the user manager
+  it imports `DISPLAY`, `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS` and, when set, `SSH_ASKPASS` and
+  `QT_QPA_PLATFORMTHEME` (README "Session env") into the user manager
   (`systemctl --user import-environment`, which works on any bus, plus
   `dbus-update-activation-environment --systemd` for D-Bus activation when it is installed),
   writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID` (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
