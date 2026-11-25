@@ -114,6 +114,17 @@ if [ "$NOFONTS" -eq 0 ]; then
 fi
 
 # optional programs: print the package hint, never fail
+# x11-ssh-askpass: Arch path, then Ubuntu's (package ssh-askpass)
+askpass_path() {
+  local p
+  for p in /usr/lib/ssh/x11-ssh-askpass /usr/bin/ssh-askpass; do
+    if [[ -x "$p" ]]; then
+      printf '%s\n' "$p"
+      return 0
+    fi
+  done
+  return 0 # none: empty output, not a failure under set -e
+}
 hint_missing() { # <command> <what> <arch pkg> <ubuntu pkg>
   command -v "$1" >/dev/null 2>&1 && return 0
   printf '  %-11s %s (pacman -S %s | apt install %s)\n' "$1" "$2" "$3" "$4"
@@ -136,6 +147,8 @@ MISSING="$(
   [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ||
      -x /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 ]] ||
     printf '  %-11s %s (pacman -S %s | apt install %s)\n' polkit-gnome "polkit agent (pkexec prompts)" polkit-gnome policykit-1-gnome
+  [[ -n "$(askpass_path)" ]] ||
+    printf '  %-11s %s (pacman -S %s | apt install %s)\n' ssh-askpass "ssh passphrase prompt without a tty" x11-ssh-askpass ssh-askpass
   hint_missing nvidia-smi "gpu widget" nvidia-utils "nvidia-utils-<driver version>"
 )"
 if [[ -n "$MISSING" ]]; then
@@ -172,7 +185,36 @@ if ! grep -qsx 'include vimado.conf' "$KITTYDIR/kitty.conf"; then
   echo "  include vimado.conf"
 fi
 
-# 6. session daemons — systemd user units, linked like the kitty themes; the
+# 6. session env — one file for the user manager (environment.d(5)) and, via
+# a line in ~/.xinitrc, for awesome: under xinit nothing reads environment.d
+# for awesome (checked in Xephyr, #136). Seeded once; the user owns it after.
+ENVFILE="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"
+if [[ ! -e "$ENVFILE" && ! -L "$ENVFILE" ]]; then
+  mkdir -p "${ENVFILE%/*}"
+  askpass="$(askpass_path)"
+  {
+    echo "# written by vimado/install.sh; yours now, install.sh never rewrites it."
+    echo "# Read by the systemd user manager (environment.d(5)) and by awesome"
+    echo "# through ~/.xinitrc; vimado-session.sh imports these into the manager."
+    echo "# ssh passphrase prompt when there is no tty (x11-ssh-askpass)"
+    if [[ -n "$askpass" ]]; then
+      echo "SSH_ASKPASS=$askpass"
+    else
+      echo "#SSH_ASKPASS=/usr/lib/ssh/x11-ssh-askpass"
+    fi
+    echo "# Qt theming, opt-in (#137): needs qt6ct"
+    echo "#QT_QPA_PLATFORMTHEME=qt6ct"
+  } >"$ENVFILE"
+  echo "seeded $ENVFILE"
+fi
+# shellcheck disable=SC2016 # printed for ~/.xinitrc, expanded there
+XINITRC_LINE='set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set +a'
+if ! grep -qsF -- "$XINITRC_LINE" "${XINITRC:-$HOME/.xinitrc}"; then
+  echo "session env: with startx/xinit, add this line to ~/.xinitrc before \`exec awesome\`:"
+  echo "  $XINITRC_LINE"
+fi
+
+# 7. session daemons — systemd user units, linked like the kitty themes; the
 # core ones enabled (a missing binary only skips its unit: Condition*), the
 # optional ones (picom, nm-applet) left for the user to enable
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
