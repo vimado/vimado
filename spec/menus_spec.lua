@@ -56,6 +56,20 @@ describe("menus.desk Files entry", function()
   end)
 end)
 
+describe("menus.palette Files", function()
+  it("is listed once, under applications", function()
+    local cfg = { terminal = "foot", editor = "vim", file_manager = "thunar", tags = {} }
+    local n, where = 0, nil
+    for _, s in ipairs(menus.palette(cfg, {}, "Mod4")) do
+      for _, it in ipairs(s.items) do
+        if it.label == "Files" then n, where = n + 1, s.title end
+      end
+    end
+    assert.are.equal(1, n)
+    assert.are.equal("applications", where)
+  end)
+end)
+
 describe("menus.apps", function()
   it("builds commands from the terminal and editor", function()
     local apps = menus.apps({ terminal = "foot", editor = "vim" })

@@ -84,7 +84,7 @@ function S.validate(over, cfg)
     end
   end
 
-  if cfg.file_manager == "" then return "'file_manager' must not be empty" end
+  if cfg.file_manager:match("^%s*$") then return "'file_manager' must not be empty" end
 
   if RENAMED_THEMES[cfg.theme] then
     return ("'theme' %q was renamed to %q"):format(cfg.theme, RENAMED_THEMES[cfg.theme])

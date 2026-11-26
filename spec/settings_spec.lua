@@ -247,6 +247,8 @@ describe("settings.resolve", function()
     assert.are.equal("'file_manager' must be a string", settings.validate({ file_manager = false }, {}))
     assert.are.equal("'file_manager' must not be empty",
       settings.validate({ file_manager = "" }, { file_manager = "", theme = "manga-kami" }))
+    assert.are.equal("'file_manager' must not be empty",
+      settings.validate({ file_manager = " \t" }, { file_manager = " \t", theme = "manga-kami" }))
   end)
 
   it("defaults screenshot_cmd and keeps an override; rejects a non-string", function()

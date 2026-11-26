@@ -155,6 +155,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | nvidia-smi | gpu widget | optional |
 | mpc / playerctl | now-playing, media keys | optional |
 | brightnessctl | brightness keys | optional |
+| thunar | file manager (`file_manager`) | optional |
 | maim + xclip | Print key (default `screenshot_cmd`) | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
 | x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |

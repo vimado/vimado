@@ -8,6 +8,8 @@
   there is no alias. (#20)
 
 ### Added
+- `file_manager` knob (default `thunar`): a "Files" entry in the desk menu, the command palette and
+  the launcher fallback; `install.sh` prints the `xdg-mime` line for `inode/directory`. (#138)
 - MCP control of the live session (`config.mcp`, off by default): a per-user socket that
   `bin/vimado-mcp` bridges to stdio, with tools in tiers (`read`, `act`, `screen`, `danger`) that
   `mcp.allow` grants; only `read` and `act` are on by default. The `read` tools withhold window
