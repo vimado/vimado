@@ -170,6 +170,9 @@ function M.setup(opts)
   -- synchronously, and vimado-xsettingsd.service has ConditionPathExists on it
   if config.gtk then require("vimado.gtksync").start(config.theme, ink) end
 
+  -- ── Qt6: qt6ct scheme + config follow the theme + ink, opt-in (#137) ─────
+  if config.qt then require("vimado.qtsync").start(config.theme, ink) end
+
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
   -- stop only on a real quit. The script no-ops without a user manager.

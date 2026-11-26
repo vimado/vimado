@@ -19,6 +19,10 @@ return {
   -- vimado-a/vimado-b themes, gtk-{3,4}.0/settings.ini and gtk-4.0/gtk.css (a file
   -- you wrote yourself is kept); live in GTK3 with vimado-xsettingsd.service
   gtk      = true,
+  -- theme Qt6 apps via qt6ct (vimado/qt.lua), opt-in: needs qt6ct and
+  -- QT_QPA_PLATFORMTHEME=qt6ct in the session env (docs/CUSTOMIZING.md#qt);
+  -- writes ~/.config/qt6ct/{qt6ct.conf,colors/vimado.conf} (a file you wrote is kept)
+  qt       = false,
   editor   = "nvim",
   -- "Files" in the desk menu and the palette; any command (a GTK/Qt file manager).
   -- Never pcmanfm-qt --desktop: it paints over the wallpaper and desk menu.

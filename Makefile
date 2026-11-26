@@ -20,10 +20,10 @@ TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk check-assets test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
 
 # the gate: everything below that needs no X server
-check: syntax lint check-compiled check-kitty check-gtk test  ## syntax, lint, compiled-drift, kitty/gtk-drift and unit tests (no X server)
+check: syntax lint check-compiled check-kitty check-gtk check-qt test  ## syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -97,6 +97,14 @@ gen-gtk:  ## regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua
 check-gtk:  ## fail if gtk/*.css is stale against vimado/tokens.lua
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-gtk.lua "$$tmp" \
 	  && diff -ru gtk "$$tmp" && echo "check-gtk: gtk/*.css are up to date"
+
+gen-qt:  ## regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado/tokens.lua
+	@mkdir -p qt && $(LUA) bin/gen-qt.lua qt && echo "Generated qt/vimado-*.conf"
+
+# part of check, like check-kitty
+check-qt:  ## fail if qt/*.conf is stale against vimado/tokens.lua
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-qt.lua "$$tmp" \
+	  && diff -ru qt "$$tmp" && echo "check-qt: qt/*.conf are up to date"
 
 # not part of check, like check-tokens: it needs tokens.json from the design branch
 check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a licence) nor in docs/ASSETS.md

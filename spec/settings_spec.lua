@@ -156,6 +156,7 @@ describe("settings.validate", function()
   it("rejects wrong types", function()
     assert.matches("'show_toast' must be a boolean", check{ show_toast = "yes" })
     assert.matches("'kitty' must be a boolean", check{ kitty = "yes" })
+    assert.matches("'qt' must be a boolean", check{ qt = "yes" })
   end)
 
   it("rejects unknown theme and inks", function()
@@ -559,7 +560,7 @@ describe("settings vimado_restart overlay", function()
   end)
 
   it("refuses what runs commands, grants the agent more or writes outside the session", function()
-    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "file_manager", "screenshot_cmd", "modkey", "kitty" }) do
+    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "file_manager", "screenshot_cmd", "modkey", "kitty", "qt" }) do
       assert.are.equal(("'%s' can't be overlaid: set it in config.lua"):format(k),
         settings.restart_overlay(live(), { [k] = defaults[k] or true }))
     end

@@ -143,6 +143,7 @@ MISSING="$(
   hint_missing xss-lock "lock button, lock on suspend" xss-lock xss-lock
   hint_missing i3lock "screen locker" i3lock i3lock
   hint_missing xsettingsd "GTK apps follow the tag ink live" xsettingsd xsettingsd
+  hint_missing qt6ct "Qt apps follow the theme and ink (opt-in: qt = true, see docs/CUSTOMIZING.md#qt)" qt6ct qt6ct
   hint_missing udiskie "automount removable media" udiskie udiskie
   hint_missing nm-applet "network tray applet" network-manager-applet network-manager-gnome
   # not on PATH: the agent lives in a per-distro libexec dir
@@ -204,7 +205,7 @@ if [[ ! -e "$ENVFILE" && ! -L "$ENVFILE" ]]; then
     else
       echo "#SSH_ASKPASS=/usr/lib/ssh/x11-ssh-askpass"
     fi
-    echo "# Qt theming, opt-in (#137): needs qt6ct"
+    echo "# Qt theming, opt-in (#137): uncomment, install qt6ct and set qt = true in config.lua"
     echo "#QT_QPA_PLATFORMTHEME=qt6ct"
   } >"$ENVFILE"
   echo "seeded $ENVFILE"
