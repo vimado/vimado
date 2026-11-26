@@ -168,6 +168,10 @@ function S.validate(over, cfg)
       return ("'power.%s' must be a string"):format(k)
     end
   end
+  if cfg.power.suspend_after > 0 and cfg.power.idle == 0 then
+    -- no screensaver, so xss-lock never sets the idle hint suspend_after reads
+    return "'power.suspend_after' needs 'power.idle' > 0 (the idle lock it counts from)"
+  end
   for _, k in ipairs(sorted_keys(over.battery or {})) do
     if not defaults.battery[k] then
       return ("unknown key 'battery.%s' (one of: %s)"):format(k, one_of(defaults.battery))

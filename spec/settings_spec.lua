@@ -96,6 +96,13 @@ describe("settings.validate", function()
     end
   end)
 
+  it("rejects suspend_after without an idle lock to count from (#141)", function()
+    assert.matches("'power.suspend_after' needs 'power.idle' > 0",
+      check{ power = { idle = 0, suspend_after = 600 } })
+    assert.is_nil(check{ power = { idle = 0, suspend_after = 0 } })
+    assert.is_nil(check{ power = { idle = 600, suspend_after = 600 } })
+  end)
+
   it("takes power.critical_action as an action name or false (#141)", function()
     assert.are.equal("suspend", defaults.power.critical_action)
     for _, ok in ipairs({ "suspend", "hibernate", "poweroff", false }) do

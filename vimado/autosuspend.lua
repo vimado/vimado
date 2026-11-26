@@ -10,24 +10,41 @@ local idle = require("vimado.idle")
 local A = {}
 A.INTERVAL = 60
 
-local timer, fired_since
+local timer, warned, fired_mem
+
+local function warn(msg)
+  if warned then return end
+  warned = true
+  gears.debug.print_warning("vimado.autosuspend: " .. msg)
+end
 
 -- true when the poller runs; idempotent (a reload keeps the one timer)
 function A.start()
   if timer then return true end
+  -- a nested/capture vimado shares the host's session id and must never
+  -- suspend the host
+  if config.power.suspend_after <= 0 or not idle.may_act(os.getenv) then return false end
   local id = os.getenv("XDG_SESSION_ID") or ""
-  -- VIMADO_SESSION=0: a nested/capture vimado shares the host's session id and
-  -- must never suspend the host
-  if config.power.suspend_after <= 0 or id == "" or os.getenv("VIMADO_SESSION") == "0" then
+  if id == "" then
+    warn("no logind session (XDG_SESSION_ID unset); power.suspend_after not applied")
     return false
   end
+  -- the idle period it last fired on, kept across mod+ctrl+r: logind still
+  -- reports it after resume, and a restart must not suspend again
+  local marker = idle.state_path(os.getenv, "suspend-fired")
   local argv = { "loginctl", "show-session", id, "-p", "IdleHint", "-p", "LockedHint", "-p", "IdleSinceHint" }
   timer = gears.timer{ timeout = A.INTERVAL, autostart = true, callback = function()
-    awful.spawn.easy_async(argv, function(out, _, _, code)
-      if code ~= 0 then return end
+    awful.spawn.easy_async(argv, function(out, err, _, code)
+      if code ~= 0 then
+        warn(("loginctl show-session %s failed (%s): %s"):format(id, tostring(code), err))
+        return
+      end
       local p = idle.session_props(out)
-      if idle.suspend_due(p, os.time(), config.power.suspend_after, fired_since) then
-        fired_since = p.since
+      -- %.17g round-trips the double; in memory too, in case the dir is missing
+      local fired = tonumber(idle.read_state(marker) or "") or fired_mem
+      if idle.suspend_due(p, os.time(), config.power.suspend_after, fired) then
+        fired_mem = p.since
+        idle.write_state(marker, ("%.17g"):format(p.since))
         awful.spawn.with_shell(config.power.suspend)
       end
     end)

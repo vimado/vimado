@@ -4,11 +4,47 @@
 local I = {}
 
 -- xset argv for config.power.blank: one timeout for standby, suspend and off
--- (so the screen goes straight to off); 0 turns DPMS off
+-- (so the screen goes straight to off); 0 turns DPMS off. +dpms re-enables it
+-- after an earlier blank = 0 or an Xorg Option "DPMS" "false".
 function I.dpms_argv(blank)
   if blank == 0 then return { "xset", "-dpms" } end
   local s = tostring(blank)
-  return { "xset", "dpms", s, s, s }
+  return { "xset", "+dpms", "dpms", s, s, s }
+end
+
+-- may this vimado suspend, hibernate or power off the machine? Not a nested or
+-- capture one: VIMADO_SESSION=0 (Xephyr, capture) or VIMADO_NESTED=1 (Xephyr,
+-- also with -s), which see the host's battery and logind session id.
+function I.may_act(getenv)
+  return getenv("VIMADO_SESSION") ~= "0" and getenv("VIMADO_NESTED") ~= "1"
+end
+
+-- a marker file under $XDG_RUNTIME_DIR/vimado/ that outlives a mod+ctrl+r
+-- restart (the Lua state is rebuilt) but not a reboot; nil without the dir var
+function I.state_path(getenv, name)
+  local run = getenv("XDG_RUNTIME_DIR")
+  if not run or run == "" then return nil end
+  return ("%s/vimado/%s"):format(run, name)
+end
+
+-- the marker's first line, or nil (no path, no file)
+function I.read_state(path)
+  local f = path and io.open(path, "r")
+  if not f then return nil end
+  local v = f:read("l")
+  f:close()
+  return v
+end
+
+-- write v (a string), or remove the marker for nil. The vimado/ dir is
+-- bin/vimado-session.sh's; without it the marker is just not kept.
+function I.write_state(path, v)
+  if not path then return end
+  if v == nil then os.remove(path) return end
+  local f = io.open(path, "w")
+  if not f then return end
+  f:write(v, "\n")
+  f:close()
 end
 
 -- `xset q` output -> whether the server has DPMS. On a server without it
