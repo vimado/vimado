@@ -8,6 +8,12 @@
   there is no alias. (#20)
 
 ### Added
+- GTK theming (#41): `gtk = true` (default) themes GTK 3 and libadwaita apps from the theme and the
+  tag ink. GTK 3 uses two theme slots (`vimado-a`/`vimado-b`) flipped through the new
+  `vimado-xsettingsd.service`, enabled by install.sh, so open windows follow the ink live. libadwaita
+  reads `~/.config/gtk-4.0/gtk.css` at start only. vimado writes `~/.config/gtk-{3,4}.0/settings.ini`
+  and `gtk-4.0/gtk.css` only while they carry its marker line; your own files are kept. See
+  docs/CUSTOMIZING.md#gtk.
 - Power after idle (#141): `power.blank` turns the screen off with DPMS (default 900 s; skipped
   on a server without DPMS), `power.suspend_after` runs `power.suspend` that long after the idle
   lock (default 0 = never; needs vimado-xss-lock.service), and `power.critical_action` acts at the
