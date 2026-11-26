@@ -5,8 +5,8 @@ repo, with its licence text), **package** (Arch / Ubuntu names) or **not needed*
 Spec: `type.families` in the vimado artifact's `tokens.json`. `make check-assets` fails when a
 family there (first name only) is neither shipped nor a row in the font table below.
 
-`install.sh` copies the shipped faces to `~/.local/share/fonts/vimado` and prints a package hint
-for the rest. Ubuntu names are for 24.04 (noble) and 26.04 (resolute), checked against Launchpad.
+`install.sh` copies the shipped faces to `~/.local/share/fonts/vimado` and prints the missing programs
+for the rest. Font package names for Ubuntu 24.04 (noble) and 26.04 (resolute) were checked against Launchpad.
 
 ## Fonts
 
@@ -56,21 +56,35 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 
 ## Programs
 
-| Tool | Used for | Arch | Ubuntu 24.04 / 26.04 |
-|------|----------|------|----------------------|
-| rofi | launcher (native fallback) | `rofi` | `rofi` |
-| kitty | terminal | `kitty` | `kitty` |
-| pamixer | volume (falls back to amixer) | `pamixer` | `pamixer` |
-| playerctl | now-playing | `playerctl` | `playerctl` |
-| mpc | now-playing | `mpc` | `mpc` |
-| picom | compositing (`vimado-picom.service`, opt-in) | `picom` | `picom` |
-| xss-lock + i3lock | lock button, lock before suspend (`vimado-xss-lock.service`) | `xss-lock` `i3lock` | `xss-lock` `i3lock` |
-| xsettingsd | GTK 3 apps follow the tag ink live (`vimado-xsettingsd.service`) | `xsettingsd` | `xsettingsd` |
-| polkit-gnome | polkit agent: `pkexec` and other prompts (`vimado-polkit.service`) | `polkit-gnome` | `policykit-1-gnome` |
-| udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` |
-| nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` |
-| x11-ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf` (README "Session env") | `x11-ssh-askpass` | `ssh-askpass` |
-| nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` |
+The desktop stack, one row per program; `install.sh` keeps the same rows in its `STACK` table and
+prints the ones not found. **core**: the default keys and the enabled session units use it.
+**optional**: vimado degrades gracefully without it. Ubuntu names are **unverified** (#142: the
+Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
+
+| Command | Role | Arch | Ubuntu (unverified) | Tier |
+|---------|------|------|---------------------|------|
+| rofi | launcher; native menu without it | `rofi` | `rofi` | core |
+| kitty | terminal | `kitty` | `kitty` | core |
+| pamixer | volume widget; amixer without it | `pamixer` | `pamixer` | core |
+| brightnessctl | brightness keys | `brightnessctl` | `brightnessctl` | core |
+| thunar | file manager (`file_manager`) | `thunar` | `thunar` | core |
+| maim | Print keys: screenshots | `maim` | `maim` | core |
+| xclip | Print keys: copy the shot | `xclip` | `xclip` | core |
+| xss-lock | lock button, lock on suspend (`vimado-xss-lock.service`) | `xss-lock` | `xss-lock` | core |
+| i3lock | screen locker | `i3lock` | `i3lock` | core |
+| xsettingsd | GTK apps follow the tag ink live (`vimado-xsettingsd.service`) | `xsettingsd` | `xsettingsd` | core |
+| polkit-gnome | polkit agent, pkexec prompts (`vimado-polkit.service`); found by path, not on `PATH` | `polkit-gnome` | `policykit-1-gnome` | core |
+| udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` | core |
+| playerctl | now-playing | `playerctl` | `playerctl` | optional |
+| mpc | now-playing | `mpc` | `mpc` | optional |
+| picom | compositing (`vimado-picom.service`, opt-in) | `picom` | `picom` | optional |
+| nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` | optional |
+| startx | start awesome from a tty (`~/.xinitrc`, README "Session env") | `xorg-xinit` | `xinit` | optional |
+| ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf`; found by path | `x11-ssh-askpass` | `ssh-askpass` | optional |
+| qt6ct | Qt theming, opt-in (`QT_QPA_PLATFORMTHEME=qt6ct`, #137) | `qt6ct` | `qt6ct` | optional |
+| nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` | optional |
+
+The Inter font is shipped (see Fonts), so it has no row here.
 
 ## Session daemons
 

@@ -113,48 +113,65 @@ if [ "$NOFONTS" -eq 0 ]; then
   echo "$nfonts fonts installed to $FONTDIR (families and licences: docs/ASSETS.md)"
 fi
 
-# optional programs: print the package hint, never fail
-# x11-ssh-askpass: Arch path, then Ubuntu's (package ssh-askpass)
-askpass_path() {
+# desktop stack: print what is missing, never fail. One row per program, the
+# same rows as docs/ASSETS.md "Programs":
+#   command | role | Arch package | Ubuntu package (unverified, #142) | core/optional
+# <command> is looked up on PATH; `name=/abs/a:/abs/b` checks those paths instead
+# (programs in a per-distro libexec dir). core: the default keys and enabled
+# session units use it; optional: vimado degrades gracefully without it.
+ASKPASS_PATHS=/usr/lib/ssh/x11-ssh-askpass:/usr/bin/ssh-askpass # Arch, then Ubuntu
+askpass_path() { # first existing x11-ssh-askpass; empty (not a failure) when none
   local p
-  for p in /usr/lib/ssh/x11-ssh-askpass /usr/bin/ssh-askpass; do
+  while IFS= read -r -d: p || [[ -n "$p" ]]; do
     if [[ -x "$p" ]]; then
       printf '%s\n' "$p"
       return 0
     fi
+  done <<<"$ASKPASS_PATHS"
+  return 0
+}
+STACK=(
+  "rofi|launcher; native menu without it|rofi|rofi|core"
+  "kitty|terminal|kitty|kitty|core"
+  "pamixer|volume widget; amixer without it|pamixer|pamixer|core"
+  "brightnessctl|brightness keys|brightnessctl|brightnessctl|core"
+  "thunar|file manager (file_manager)|thunar|thunar|core"
+  "maim|Print keys: screenshots|maim|maim|core"
+  "xclip|Print keys: copy the shot|xclip|xclip|core"
+  "xss-lock|lock button, lock on suspend|xss-lock|xss-lock|core"
+  "i3lock|screen locker|i3lock|i3lock|core"
+  "xsettingsd|GTK apps follow the tag ink live|xsettingsd|xsettingsd|core"
+  "polkit-gnome=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1:/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1|polkit agent (pkexec prompts)|polkit-gnome|policykit-1-gnome|core"
+  "udiskie|automount removable media|udiskie|udiskie|core"
+  "playerctl|now-playing|playerctl|playerctl|optional"
+  "mpc|now-playing|mpc|mpc|optional"
+  "picom|compositing|picom|picom|optional"
+  "nm-applet|network tray applet|network-manager-applet|network-manager-gnome|optional"
+  "startx|start awesome from a tty (~/.xinitrc)|xorg-xinit|xinit|optional"
+  "ssh-askpass=$ASKPASS_PATHS|ssh passphrase prompt without a tty|x11-ssh-askpass|ssh-askpass|optional"
+  "qt6ct|Qt theming, opt-in (#137)|qt6ct|qt6ct|optional"
+  "nvidia-smi|gpu widget|nvidia-utils|nvidia-utils-<driver version>|optional"
+)
+stack_missing() {
+  local row name check role arch ubuntu tier p found
+  for row in "${STACK[@]}"; do
+    IFS='|' read -r check role arch ubuntu tier <<<"$row"
+    name="${check%%=*}"
+    found=0
+    if [[ "$check" == *=* ]]; then
+      while IFS= read -r -d: p || [[ -n "$p" ]]; do
+        [[ -x "$p" ]] && found=1
+      done <<<"${check#*=}"
+    elif command -v "$name" >/dev/null 2>&1; then
+      found=1
+    fi
+    [[ "$found" -eq 1 ]] ||
+      printf '  %-13s %-8s %s (pacman -S %s | apt install %s)\n' "$name" "$tier" "$role" "$arch" "$ubuntu"
   done
-  return 0 # none: empty output, not a failure under set -e
 }
-hint_missing() { # <command> <what> <arch pkg> <ubuntu pkg>
-  command -v "$1" >/dev/null 2>&1 && return 0
-  printf '  %-11s %s (pacman -S %s | apt install %s)\n' "$1" "$2" "$3" "$4"
-}
-MISSING="$(
-  hint_missing rofi "launcher; native menu without it" rofi rofi
-  hint_missing kitty "terminal" kitty kitty
-  hint_missing pamixer "volume widget; amixer without it" pamixer pamixer
-  hint_missing playerctl "now-playing" playerctl playerctl
-  hint_missing mpc "now-playing" mpc mpc
-  hint_missing brightnessctl "brightness keys" brightnessctl brightnessctl
-  hint_missing thunar "file manager (file_manager)" thunar thunar
-  hint_missing maim "Print keys (screenshots)" maim maim
-  hint_missing xclip "Print keys: copy the shot" xclip xclip
-  hint_missing picom "compositing" picom picom
-  hint_missing xss-lock "lock button, lock on suspend" xss-lock xss-lock
-  hint_missing i3lock "screen locker" i3lock i3lock
-  hint_missing xsettingsd "GTK apps follow the tag ink live" xsettingsd xsettingsd
-  hint_missing udiskie "automount removable media" udiskie udiskie
-  hint_missing nm-applet "network tray applet" network-manager-applet network-manager-gnome
-  # not on PATH: the agent lives in a per-distro libexec dir
-  [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ||
-     -x /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 ]] ||
-    printf '  %-11s %s (pacman -S %s | apt install %s)\n' polkit-gnome "polkit agent (pkexec prompts)" polkit-gnome policykit-1-gnome
-  [[ -n "$(askpass_path)" ]] ||
-    printf '  %-11s %s (pacman -S %s | apt install %s)\n' ssh-askpass "ssh passphrase prompt without a tty" x11-ssh-askpass ssh-askpass
-  hint_missing nvidia-smi "gpu widget" nvidia-utils "nvidia-utils-<driver version>"
-)"
+MISSING="$(stack_missing)"
 if [[ -n "$MISSING" ]]; then
-  printf 'not found (optional, the rice degrades gracefully; docs/ASSETS.md):\n%s\n' "$MISSING"
+  printf 'not found (core: default keys and session units; optional: vimado degrades gracefully; Ubuntu names unverified; docs/ASSETS.md):\n%s\n' "$MISSING"
 fi
 # D-Bus can start any of these on the first notify-send; if that is before
 # awesome, it keeps the name (vimado warns at startup)
