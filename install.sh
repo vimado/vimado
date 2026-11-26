@@ -136,6 +136,7 @@ MISSING="$(
   hint_missing playerctl "now-playing" playerctl playerctl
   hint_missing mpc "now-playing" mpc mpc
   hint_missing brightnessctl "brightness keys" brightnessctl brightnessctl
+  hint_missing thunar "file manager (file_manager)" thunar thunar
   hint_missing maim "Print key (default screenshot_cmd)" maim maim
   hint_missing xclip "Print key: copies the shot" xclip xclip
   hint_missing picom "compositing" picom picom
@@ -236,6 +237,11 @@ else
   systemctl --user enable --quiet vimado-polkit.service vimado-xss-lock.service vimado-udiskie.service
   echo "session units linked into $UNITDIR; enabled polkit, xss-lock, udiskie"
   echo "  optional: systemctl --user enable vimado-picom.service vimado-nm-applet.service"
+fi
+
+# user config, so printed rather than run
+if command -v thunar >/dev/null 2>&1; then
+  echo "open folders from apps in thunar: xdg-mime default thunar.desktop inode/directory"
 fi
 
 if [[ "$KEPT_RC" -eq 1 ]]; then

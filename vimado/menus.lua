@@ -8,7 +8,8 @@ local M = {}
 -- tags named "·" are placeholders (see glyphs.desk); the menu skips them
 local function named(name) return name and name ~= "" and name ~= "·" end
 
-function M.desk(tags)
+-- `cfg` (optional) adds the Files entry; the palette omits it (apps lists it).
+function M.desk(tags, cfg)
   local items = {
     { section = "awesome wm" },
     { prefix = "▣", label = "open launcher",   keys = { "mod", "r" },        action = "launcher" },
@@ -26,6 +27,10 @@ function M.desk(tags)
     end
   end
   items[#items + 1] = { sep = true }
+  if cfg and cfg.file_manager then
+    items[#items + 1] = { prefix = "▢", label = "Files", keys = {}, action = "spawn",
+      arg = cfg.file_manager }
+  end
   items[#items + 1] = { prefix = "⏻", label = "logout / shutdown", keys = {},
     action = "power", danger = true }
   return items
@@ -38,6 +43,7 @@ function M.apps(cfg)
   return {
     { glyph = "▣", name = "jupyter", cat = "science", cmd = "jupyter-lab" },
     { glyph = "◐", name = "kitty",   cat = "shell",   cmd = term, keys = { "mod", "enter" } },
+    { glyph = "▢", name = "Files",   cat = "files",   cmd = cfg.file_manager },
     { glyph = "◇", name = "firefox", cat = "web",     cmd = "firefox" },
     { glyph = "⌬", name = "btop",    cat = "system",  cmd = term .. " -e btop" },
     { glyph = "▢", name = "neovim",  cat = "editor",  cmd = term .. " -e " .. cfg.editor },

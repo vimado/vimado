@@ -16,6 +16,9 @@ return {
   -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
   kitty    = true,
   editor   = "nvim",
+  -- "Files" in the desk menu and the palette; any command (a GTK/Qt file manager).
+  -- Never pcmanfm-qt --desktop: it paints over the wallpaper and desk menu.
+  file_manager = "thunar",
   -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
   -- Print key: a shell command (pipes allowed). Default: select a region,
   -- PNG to the clipboard (maim + xclip)
