@@ -163,6 +163,12 @@ describe("parse.battery_act (#141)", function()
     assert.is_nil(parse.battery_act(nil, nil, "ok"))
   end)
 
+  it("doesn't arm again after a restart in the same critical stretch", function()
+    -- a mod+ctrl+r rebuilds the state: the crossing shows again, the marker says acted
+    assert.is_nil(parse.battery_act(nil, "critical", "critical", true))
+    assert.are.equal("arm", parse.battery_act(nil, "critical", "critical", false))
+  end)
+
   it("fires once per crossing through the armed level", function()
     -- discharging 6 -> 5 -> 5 -> 4 (critical = 5): one arm, one run, then quiet
     local armed, pending, runs = "low", nil, 0

@@ -38,6 +38,9 @@ S.strings = {
     battery_low      = "battery at %d%%. plug in. (´-﹏-`；)",
     battery_critical = "battery at %d%%. plug in now! (╯°□°)╯",
     battery_action   = "%s in 1 min.",  -- after battery_critical (#141)
+    verb_suspend     = "suspend",       -- power.critical_action, in battery_action
+    verb_hibernate   = "hibernate",
+    verb_poweroff    = "power off",
   },
   nahui = {
     launcher_prompt = "run »",
@@ -60,6 +63,9 @@ S.strings = {
     battery_low      = "Battery at %d%%. Plug in soon.",
     battery_critical = "Battery at %d%%. Plug in now.",
     battery_action   = "It will %s in a minute.",
+    verb_suspend     = "suspend",
+    verb_hibernate   = "hibernate",
+    verb_poweroff    = "power off",
   },
 }
 

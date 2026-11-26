@@ -40,6 +40,16 @@ describe("skin", function()
     for k, s in pairs(skin.strings.manga) do assert.are.equal(s:lower(), s, k) end
   end)
 
+  it("has a verb for every power.critical_action (#141)", function()
+    local settings = require("vimado.settings")
+    for _, sk in ipairs({ "manga", "nahui" }) do
+      for action in pairs(settings.CRITICAL_ACTIONS) do
+        assert.is_string(skin.text(sk, "verb_" .. action))
+      end
+      assert.are.equal("power off", skin.text(sk, "verb_poweroff"))
+    end
+  end)
+
   it("text() fails fast on an unknown skin or key", function()
     assert.are.equal(skin.strings.nahui.launcher_prompt, skin.text("nahui", "launcher_prompt"))
     assert.has_error(function() skin.text("nahui", "nope") end)
