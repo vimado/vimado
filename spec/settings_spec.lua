@@ -84,6 +84,43 @@ describe("settings.validate", function()
     end
   end)
 
+  it("takes power.blank and power.suspend_after as whole seconds (#141)", function()
+    assert.are.equal(900, defaults.power.blank)
+    assert.are.equal(0, defaults.power.suspend_after)
+    for _, k in ipairs({ "blank", "suspend_after" }) do
+      assert.is_nil(check{ power = { [k] = 0 } })
+      assert.is_nil(check{ power = { [k] = 1800 } })
+      for _, bad in ipairs({ -1, 1.5, "600", false }) do
+        assert.matches("'power." .. k .. "' must be whole seconds", check{ power = { [k] = bad } })
+      end
+    end
+  end)
+
+  it("rejects suspend_after without an idle lock to count from (#141)", function()
+    assert.matches("'power.suspend_after' needs 'power.idle' > 0",
+      check{ power = { idle = 0, suspend_after = 600 } })
+    assert.is_nil(check{ power = { idle = 0, suspend_after = 0 } })
+    assert.is_nil(check{ power = { idle = 600, suspend_after = 600 } })
+  end)
+
+  it("takes power.critical_action as an action name or false (#141)", function()
+    assert.are.equal("suspend", defaults.power.critical_action)
+    for _, ok in ipairs({ "suspend", "hibernate", "poweroff", false }) do
+      assert.is_nil(check{ power = { critical_action = ok } })
+    end
+    assert.is_false(settings.merge(defaults, { power = { critical_action = false } }).power.critical_action)
+    for _, bad in ipairs({ "reboot", "systemctl suspend", true, 1 }) do
+      assert.matches("'power.critical_action' must be false or one of: hibernate, poweroff, suspend",
+        check{ power = { critical_action = bad } })
+    end
+  end)
+
+  it("keeps the critical action out of the agent's restart overlay (#141)", function()
+    assert.is_nil(settings.RESTART_KEYS.power)
+    assert.matches("'power' can't be overlaid",
+      settings.restart_overlay(defaults, { power = { critical_action = "poweroff" } }))
+  end)
+
   it("takes battery thresholds as whole percents, critical <= low (#84)", function()
     assert.are.same({ low = 15, critical = 5 }, defaults.battery)
     assert.is_nil(check{ battery = { low = 20 } })
@@ -240,8 +277,19 @@ describe("settings.resolve", function()
     assert.are.equal("dmenu_run", settings.resolve({ launcher_cmd = "dmenu_run" }, { root = root }).launcher_cmd)
   end)
 
-  it("defaults screenshot_cmd and keeps an override; rejects a non-string", function()
-    assert.matches("^maim ", settings.resolve(nil, { root = root }).screenshot_cmd)
+  it("defaults file_manager to thunar, keeps an override; rejects empty and non-string", function()
+    assert.are.equal("thunar", settings.resolve(nil, { root = root }).file_manager)
+    assert.are.equal("nautilus",
+      settings.resolve({ file_manager = "nautilus" }, { root = root }).file_manager)
+    assert.are.equal("'file_manager' must be a string", settings.validate({ file_manager = false }, {}))
+    assert.are.equal("'file_manager' must not be empty",
+      settings.validate({ file_manager = "" }, { file_manager = "", theme = "manga-kami" }))
+    assert.are.equal("'file_manager' must not be empty",
+      settings.validate({ file_manager = " \t" }, { file_manager = " \t", theme = "manga-kami" }))
+  end)
+
+  it("leaves screenshot_cmd unset, keeps an override; rejects a non-string", function()
+    assert.is_nil(settings.resolve(nil, { root = root }).screenshot_cmd)
     assert.are.equal("flameshot gui",
       settings.resolve({ screenshot_cmd = "flameshot gui" }, { root = root }).screenshot_cmd)
     assert.are.equal("'screenshot_cmd' must be a string",
@@ -511,7 +559,7 @@ describe("settings vimado_restart overlay", function()
   end)
 
   it("refuses what runs commands, grants the agent more or writes outside the session", function()
-    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "screenshot_cmd", "modkey", "kitty" }) do
+    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "file_manager", "screenshot_cmd", "modkey", "kitty" }) do
       assert.are.equal(("'%s' can't be overlaid: set it in config.lua"):format(k),
         settings.restart_overlay(live(), { [k] = defaults[k] or true }))
     end

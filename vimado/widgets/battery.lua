@@ -40,25 +40,57 @@ local function find()
   end
 end
 
-local function toast(b)
+local idle = require("vimado.idle")
+-- survives a mod+ctrl+r restart, so a restart while still critical doesn't
+-- run the action a second time (after resume); cleared once off critical
+local ACTED = idle.state_path(os.getenv, "battery-acted")
+
+-- the critical action's command, or nil: none set, or a nested/capture vimado,
+-- which reads the host's real battery but must never suspend the host
+local function action_command()
+  if not idle.may_act(os.getenv) then return nil end
+  return idle.critical_command(config.power.critical_action, config.power)
+end
+
+local function toast(b, will_act)
   local naughty = require("naughty")
   local palette = require("vimado.palette")
   local text = require("vimado.skin").text
   local critical = b.level == "critical"
+  local body = text(palette.skin, critical and "battery_critical" or "battery_low"):format(b.pct)
+  if critical and will_act then
+    local verb = text(palette.skin, "verb_" .. config.power.critical_action)
+    body = body .. " " .. text(palette.skin, "battery_action"):format(verb)
+  end
   naughty.notify{
     preset = critical and naughty.config.presets.critical or naughty.config.presets.normal,
-    appname = "battery", title = text(palette.skin, "battery"),
-    text = text(palette.skin, critical and "battery_critical" or "battery_low"):format(b.pct),
+    appname = "battery", title = text(palette.skin, "battery"), text = body,
   }
 end
 
-local watcher
-local function tick()
+-- `act`: false on B.poll(), which must not run a pending action early
+local watcher, pending
+local function tick(act)
   local cap, status = slurp(dir .. "capacity"), slurp(dir .. "status")
   local b = parse.battery(cap, status, config.battery.low, config.battery.critical)
   watcher:report(((cap or "") .. " " .. (status or "")):gsub("%s+", " "), not b and "no reading" or nil)
   if not b then return end
-  if parse.battery_alert(level, b.level) then toast(b) end
+  local alert = parse.battery_alert(level, b.level)
+  local cmd = action_command()
+  local acted = idle.read_state(ACTED) ~= nil
+  if b.level ~= "critical" and acted then idle.write_state(ACTED, nil); acted = false end
+  -- the critical action (#141): armed at the crossing, run one poll later
+  local step = act ~= false and parse.battery_act(pending, alert, b.level, acted) or nil
+  if alert then toast(b, cmd ~= nil and step == "arm") end
+  if step == "arm" and cmd then pending = true
+  elseif step == "cancel" then pending = nil
+  elseif step == "run" then
+    pending = nil
+    if cmd then
+      idle.write_state(ACTED, config.power.critical_action)
+      require("awful").spawn.with_shell(cmd)
+    end
+  end
   level = parse.battery_armed(level, b.level, (status or ""):match("^%s*Discharging") ~= nil)
   last = b
   awesome.emit_signal("vimado::battery", b)
@@ -80,6 +112,6 @@ function B.start()
 end
 
 -- re-read now (specs, and after a config reload)
-function B.poll() if timer then tick() end end
+function B.poll() if timer then tick(false) end end
 
 return B

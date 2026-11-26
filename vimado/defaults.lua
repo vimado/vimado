@@ -20,10 +20,12 @@ return {
   -- you wrote yourself is kept); live in GTK3 with vimado-xsettingsd.service
   gtk      = true,
   editor   = "nvim",
+  -- "Files" in the desk menu and the palette; any command (a GTK/Qt file manager).
+  -- Never pcmanfm-qt --desktop: it paints over the wallpaper and desk menu.
+  file_manager = "thunar",
   -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
-  -- Print key: a shell command (pipes allowed). Default: select a region,
-  -- PNG to the clipboard (maim + xclip)
-  screenshot_cmd = "maim -s | xclip -selection clipboard -t image/png",
+  -- screenshot_cmd: unset => Print saves a region, shift+Print the focused window,
+  -- mod+Print the screen (vimado.screenshot); set => it replaces Print's action only
 
   -- flavor toggles (mirror mockup TWEAK_DEFAULTS)
   show_registration = false,
@@ -62,6 +64,15 @@ return {
     -- seconds idle before the X screensaver fires, which xss-lock locks on
     -- (600 is the X server's own default); 0 = never
     idle     = 600,
+    -- seconds idle before DPMS turns the screen off (xset dpms; skipped on a
+    -- server without DPMS); 0 = DPMS off
+    blank    = 900,
+    -- seconds after the idle lock (logind's IdleSinceHint, fed by
+    -- vimado-xss-lock.service) before `suspend` runs; 0 = never
+    suspend_after = 0,
+    -- at the critical battery crossing, after a one-poll grace:
+    -- "suspend" | "hibernate" | "poweroff" | false
+    critical_action = "suspend",
   },
 
   -- percent left, while discharging, at which the battery cell alerts and
