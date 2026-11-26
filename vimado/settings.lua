@@ -55,6 +55,9 @@ end
 
 local function one_of(set) return table.concat(sorted_keys(set), ", ") end
 
+-- power.critical_action values (vimado/idle.lua maps them to commands)
+S.CRITICAL_ACTIONS = { suspend = true, hibernate = true, poweroff = true }
+
 S.WALL_MODES = { pattern = true, panel = true, full = true }
 
 -- tags[i].layout: awesome's names (vimado.layouts maps them to suits)
@@ -155,13 +158,21 @@ function S.validate(over, cfg)
   end
   for _, k in ipairs(sorted_keys(defaults.power)) do
     local v = cfg.power[k]
-    if k == "idle" then
+    if k == "idle" or k == "blank" or k == "suspend_after" then
       if type(v) ~= "number" or v % 1 ~= 0 or v < 0 then
-        return "'power.idle' must be whole seconds >= 0 (0 = never)"
+        return ("'power.%s' must be whole seconds >= 0 (0 = %s)"):format(k, k == "blank" and "DPMS off" or "never")
+      end
+    elseif k == "critical_action" then
+      if v ~= false and not S.CRITICAL_ACTIONS[v] then
+        return ("'power.critical_action' must be false or one of: %s"):format(one_of(S.CRITICAL_ACTIONS))
       end
     elseif type(v) ~= "string" then
       return ("'power.%s' must be a string"):format(k)
     end
+  end
+  if cfg.power.suspend_after > 0 and cfg.power.idle == 0 then
+    -- no screensaver, so xss-lock never sets the idle hint suspend_after reads
+    return "'power.suspend_after' needs 'power.idle' > 0 (the idle lock it counts from)"
   end
   for _, k in ipairs(sorted_keys(over.battery or {})) do
     if not defaults.battery[k] then

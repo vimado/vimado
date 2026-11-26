@@ -34,11 +34,32 @@ Restart awesome (mod+ctrl+r) after changes.
   session ([session daemons](ASSETS.md#session-daemons)).
   `power.idle` (default `600`) is the seconds of inactivity before the X screensaver fires,
   which `vimado-xss-lock.service` locks on; `0` = never. vimado sets it with `xset s` at every
-  start, so it overrides an `xset s` in `~/.xprofile`; DPMS is left alone.
+  start, so it overrides an `xset s` in `~/.xprofile`.
+  `power.blank` (default `900`) is the seconds of inactivity before DPMS turns the screen off
+  (`xset +dpms dpms`, one timeout for standby, suspend and off); `0` = DPMS off. Like `idle`, it
+  is set at every start, so it overrides an `xset dpms` in `~/.xprofile`. Skipped, with a
+  warning in awesome's log, on a server without DPMS (Xephyr, Xvfb, xpra).
+  `power.suspend_after` (default `0` = never) is the seconds after the idle lock before
+  `power.suspend` runs, once per idle period. vimado reads awesome's own logind session
+  (`IdleHint`, `LockedHint`, `IdleSinceHint`), which an X session only gets while
+  `vimado-xss-lock.service` runs: without xss-lock or a logind session (lingering xpra) it never
+  fires (a warning in awesome's log says so), and it needs `power.idle` > 0 (validation rejects
+  it otherwise). The system-wide alternative is a root `logind.conf.d` drop-in with `IdleAction=suspend`.
+  `power.critical_action` (default `"suspend"`; `"hibernate"`, `"poweroff"` or `false`) runs one
+  poll (60 s) after the battery crosses `battery.critical`, unless it is plugged in by then;
+  once per crossing, also across a `mod+ctrl+r` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
+  `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
+  (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
+  `suspend_after`.
+  Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
 - `battery` — `{ low = 15, critical = 5 }`: percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
-  60 s; a machine without a battery gets no cell. Lid and suspend stay with logind.
+  60 s; a machine without a battery gets no cell. The action at critical is
+  `power.critical_action`.
+- Lid, power and sleep keys stay with logind (`HandleLidSwitch`, `HandlePowerKey`,
+  `HandleSuspendKey` in `logind.conf`); vimado binds none of them. If you add a power daemon
+  (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.
 - Keyboard layouts are X's, not vimado's: load them with `setxkbmap -layout us,es` (in
   `~/.xprofile`) or the X config. With more than one loaded the bar shows the active one before
   the clock; click it or press `mod+i` for the next.

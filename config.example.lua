@@ -13,6 +13,7 @@ return {
   -- show_toast = false,
   -- warn_notify_owner = false,
   -- power    = { lock = "slock" },  -- or { idle = 300 }: lock after 5 min idle (0 = never)
+  -- power    = { blank = 600, suspend_after = 1800, critical_action = "hibernate" },  -- #141
   -- app_tags = { gimp = 3, weechat = false },
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },

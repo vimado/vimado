@@ -145,3 +145,42 @@ describe("parse.battery_alert", function()
     assert.are.equal("low", parse.battery_armed(nil, "low", true))
   end)
 end)
+
+describe("parse.battery_act (#141)", function()
+  it("arms at the critical crossing and runs one poll later", function()
+    assert.are.equal("arm", parse.battery_act(nil, "critical", "critical"))
+    assert.are.equal("run", parse.battery_act(true, nil, "critical"))
+  end)
+
+  it("cancels when plugged in or back above critical before the grace ends", function()
+    assert.are.equal("cancel", parse.battery_act(true, nil, "ok"))
+    assert.are.equal("cancel", parse.battery_act(true, nil, "low"))
+  end)
+
+  it("does nothing on a low crossing or while staying critical", function()
+    assert.is_nil(parse.battery_act(nil, "low", "low"))
+    assert.is_nil(parse.battery_act(nil, nil, "critical"))
+    assert.is_nil(parse.battery_act(nil, nil, "ok"))
+  end)
+
+  it("doesn't arm again after a restart in the same critical stretch", function()
+    -- a mod+ctrl+r rebuilds the state: the crossing shows again, the marker says acted
+    assert.is_nil(parse.battery_act(nil, "critical", "critical", true))
+    assert.are.equal("arm", parse.battery_act(nil, "critical", "critical", false))
+  end)
+
+  it("fires once per crossing through the armed level", function()
+    -- discharging 6 -> 5 -> 5 -> 4 (critical = 5): one arm, one run, then quiet
+    local armed, pending, runs = "low", nil, 0
+    for _, pct in ipairs({ 6, 5, 5, 4, 4 }) do
+      local b = parse.battery(tostring(pct), "Discharging", 15, 5)
+      local alert = parse.battery_alert(armed, b.level)
+      local act = parse.battery_act(pending, alert, b.level)
+      if act == "arm" then pending = true
+      elseif act == "run" then pending = nil; runs = runs + 1
+      elseif act == "cancel" then pending = nil end
+      armed = parse.battery_armed(armed, b.level, true)
+    end
+    assert.are.equal(1, runs)
+  end)
+end)
