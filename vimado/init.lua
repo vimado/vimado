@@ -166,7 +166,8 @@ function M.setup(opts)
   end
 
   -- ── GTK 3/4: theme slots + xsettingsd follow the theme + ink (#41) ────────
-  -- before the session target starts: vimado-xsettingsd needs its config
+  -- must run before the session block below: gtksync writes xsettingsd.conf
+  -- synchronously, and vimado-xsettingsd.service has ConditionPathExists on it
   if config.gtk then require("vimado.gtksync").start(config.theme, ink) end
 
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──

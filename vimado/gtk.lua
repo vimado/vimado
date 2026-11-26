@@ -233,8 +233,13 @@ function G.gtk4(id, opts)
   return table.concat(out, "\n") .. "\n"
 end
 
--- gtk-{3,4}.0/settings.ini: the fallback when xsettingsd isn't running
-function G.settings_ini(id)
+-- gtk-3.0/settings.ini: the fallback when xsettingsd isn't running. GTK 4
+-- gets the font only: the slots have no gtk-4.0 dir, and libadwaita warns on
+-- gtk-application-prefer-dark-theme.
+function G.settings_ini(id, gtk_version)
+  if gtk_version == 4 then
+    return table.concat({ G.MARKER_INI, "[Settings]", "gtk-font-name=" .. palette.fonts.gtk }, "\n") .. "\n"
+  end
   return table.concat({
     G.MARKER_INI,
     "[Settings]",
@@ -244,8 +249,10 @@ function G.settings_ini(id)
   }, "\n") .. "\n"
 end
 
--- the xsettingsd config pointing GTK at `slot`
+-- the xsettingsd config pointing GTK at `slot`; nil: no settings at all (the
+-- user owns gtk-3.0/settings.ini, so vimado doesn't override their theme or font)
 function G.xsettings(slot)
+  if slot == nil then return G.MARKER_INI .. "\n" end
   if slot ~= G.SLOTS[1] and slot ~= G.SLOTS[2] then
     error(("gtk: slot must be vimado-a or vimado-b, got %s"):format(tostring(slot)), 0)
   end
@@ -256,17 +263,37 @@ function G.xsettings(slot)
   }, "\n") .. "\n"
 end
 
--- the slot to flip to, from the current xsettingsd config text (nil: none yet)
-function G.next_slot(conf)
+-- the slot an xsettingsd config text serves, or nil
+function G.slot_of(conf)
   local cur = conf and conf:match('\nNet/ThemeName "([^"]+)"')
-  return cur == G.SLOTS[2] and G.SLOTS[1] or G.SLOTS[2]
+  if cur == G.SLOTS[1] or cur == G.SLOTS[2] then return cur end
 end
 
--- true if vimado may (re)write a file with this content (nil: no file yet)
-function G.ours(text)
+-- the slot to flip to from the one being served (nil: none yet). The caller
+-- keeps `served` itself: re-reading the config after two quick writes would
+-- name the slot xsettingsd already serves, and its one HUP would change nothing.
+function G.flip(served)
+  return served == G.SLOTS[2] and G.SLOTS[1] or G.SLOTS[2]
+end
+
+-- true if vimado may (re)write a file with this content (nil: no file yet);
+-- `marker` is the file type's own marker line (MARKER_CSS or MARKER_INI)
+function G.ours(text, marker)
   if text == nil then return true end
-  local first = text:match("^[^\n]*")
-  return first == G.MARKER_CSS or first == G.MARKER_INI
+  return text:match("^[^\n]*") == marker
+end
+
+-- whether the runtime may write GTK files at all. A nested vimado (Xephyr,
+-- capture: VIMADO_SESSION=0 or VIMADO_NESTED=1) shares the user's files and
+-- runtime dir, so it writes only when the test pointed all three XDG dirs
+-- elsewhere. getenv: os.getenv, injected for the spec.
+function G.enabled(getenv)
+  if getenv("VIMADO_SESSION") ~= "0" and getenv("VIMADO_NESTED") ~= "1" then return true end
+  local home = getenv("HOME") or ""
+  local cfg, data, run = getenv("XDG_CONFIG_HOME"), getenv("XDG_DATA_HOME"), getenv("XDG_RUNTIME_DIR")
+  return cfg ~= nil and cfg ~= home .. "/.config"
+    and data ~= nil and data ~= home .. "/.local/share"
+    and run ~= nil and not run:match("^/run/user/%d+/?$")
 end
 
 return G

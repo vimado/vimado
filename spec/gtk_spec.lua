@@ -113,25 +113,61 @@ describe("gtk", function()
     assert.is_truthy(ini:match("\ngtk%-font%-name=Inter 10\n"))
     assert.is_truthy(ini:match("\ngtk%-application%-prefer%-dark%-theme=true\n"))
     assert.is_truthy(gtk.settings_ini("manga-kami"):match("prefer%-dark%-theme=false"))
+    local ini4 = gtk.settings_ini("manga-yoru", 4)
+    assert.is_truthy(ini4:match("\ngtk%-font%-name=Inter 10\n"))
+    assert.is_nil(ini4:find("theme-name", 1, true))
+    assert.is_nil(ini4:find("prefer-dark", 1, true))
     local xs = gtk.xsettings("vimado-b")
     assert.is_truthy(xs:match('\nNet/ThemeName "vimado%-b"\n'))
     assert.is_truthy(xs:match('\nGtk/FontName "Inter 10"\n'))
     assert.has_error(function() gtk.xsettings("Adwaita") end)
+    assert.are.equal(gtk.MARKER_INI .. "\n", gtk.xsettings(nil))
   end)
 
-  it("flips between the two slots", function()
-    assert.are.equal("vimado-b", gtk.next_slot(nil))
-    assert.are.equal("vimado-b", gtk.next_slot(gtk.xsettings("vimado-a")))
-    assert.are.equal("vimado-a", gtk.next_slot(gtk.xsettings("vimado-b")))
-    assert.are.equal("vimado-b", gtk.next_slot("garbage"))
+  it("reads the served slot and flips from it", function()
+    assert.are.equal("vimado-a", gtk.slot_of(gtk.xsettings("vimado-a")))
+    assert.are.equal("vimado-b", gtk.slot_of(gtk.xsettings("vimado-b")))
+    assert.is_nil(gtk.slot_of(nil))
+    assert.is_nil(gtk.slot_of(gtk.xsettings(nil)))
+    assert.is_nil(gtk.slot_of('x\nNet/ThemeName "Adwaita"\n'))
+    assert.are.equal("vimado-b", gtk.flip(nil))
+    assert.are.equal("vimado-b", gtk.flip("vimado-a"))
+    assert.are.equal("vimado-a", gtk.flip("vimado-b"))
   end)
 
-  it("owns only files it wrote", function()
-    assert.is_true(gtk.ours(nil))
-    assert.is_true(gtk.ours(gtk.gtk4("manga-kami")))
-    assert.is_true(gtk.ours(gtk.settings_ini("manga-kami")))
-    assert.is_false(gtk.ours("[Settings]\ngtk-theme-name=Adwaita\n"))
-    assert.is_false(gtk.ours("window { color: red; }\n" .. gtk.MARKER_CSS))
+  it("alternates on every settle, whatever the config file says", function()
+    -- two quick ink changes: the served slot is kept in memory, so the second
+    -- settle still flips away from what xsettingsd serves
+    local served = "vimado-a"
+    local seen = {}
+    for i = 1, 4 do served = gtk.flip(served); seen[i] = served end
+    assert.are.same({ "vimado-b", "vimado-a", "vimado-b", "vimado-a" }, seen)
+  end)
+
+  it("runs nested only with all three XDG dirs pointed away", function()
+    local function env(t) return function(k) return t[k] end end
+    local home = { HOME = "/home/u", XDG_RUNTIME_DIR = "/run/user/1001" }
+    assert.is_true(gtk.enabled(env(home)))
+    local nested = { HOME = "/home/u", VIMADO_SESSION = "0", XDG_RUNTIME_DIR = "/run/user/1001" }
+    assert.is_false(gtk.enabled(env(nested)))
+    assert.is_false(gtk.enabled(env({ HOME = "/home/u", VIMADO_NESTED = "1" })))
+    nested.XDG_CONFIG_HOME, nested.XDG_DATA_HOME = "/tmp/t/conf", "/tmp/t/data"
+    assert.is_false(gtk.enabled(env(nested)))
+    nested.XDG_RUNTIME_DIR = "/tmp/t/run"
+    assert.is_true(gtk.enabled(env(nested)))
+    nested.XDG_CONFIG_HOME = "/home/u/.config"
+    assert.is_false(gtk.enabled(env(nested)))
+  end)
+
+  it("owns only files it wrote, by type", function()
+    local C, I = gtk.MARKER_CSS, gtk.MARKER_INI
+    assert.is_true(gtk.ours(nil, C))
+    assert.is_true(gtk.ours(gtk.gtk4("manga-kami"), C))
+    assert.is_true(gtk.ours(gtk.settings_ini("manga-kami"), I))
+    assert.is_false(gtk.ours(gtk.settings_ini("manga-kami"), C))
+    assert.is_false(gtk.ours(gtk.gtk4("manga-kami"), I))
+    assert.is_false(gtk.ours("[Settings]\ngtk-theme-name=Adwaita\n", I))
+    assert.is_false(gtk.ours("window { color: red; }\n" .. C, C))
   end)
 
   it("matches the committed gtk/*.css", function()
