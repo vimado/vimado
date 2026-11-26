@@ -58,6 +58,15 @@ return {
     -- seconds idle before the X screensaver fires, which xss-lock locks on
     -- (600 is the X server's own default); 0 = never
     idle     = 600,
+    -- seconds idle before DPMS turns the screen off (xset dpms; skipped on a
+    -- server without DPMS); 0 = DPMS off
+    blank    = 900,
+    -- seconds after the idle lock (logind's IdleSinceHint, fed by
+    -- vimado-xss-lock.service) before `suspend` runs; 0 = never
+    suspend_after = 0,
+    -- at the critical battery crossing, after a one-poll grace:
+    -- "suspend" | "hibernate" | "poweroff" | false
+    critical_action = "suspend",
   },
 
   -- percent left, while discharging, at which the battery cell alerts and

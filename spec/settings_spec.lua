@@ -84,6 +84,36 @@ describe("settings.validate", function()
     end
   end)
 
+  it("takes power.blank and power.suspend_after as whole seconds (#141)", function()
+    assert.are.equal(900, defaults.power.blank)
+    assert.are.equal(0, defaults.power.suspend_after)
+    for _, k in ipairs({ "blank", "suspend_after" }) do
+      assert.is_nil(check{ power = { [k] = 0 } })
+      assert.is_nil(check{ power = { [k] = 1800 } })
+      for _, bad in ipairs({ -1, 1.5, "600", false }) do
+        assert.matches("'power." .. k .. "' must be whole seconds", check{ power = { [k] = bad } })
+      end
+    end
+  end)
+
+  it("takes power.critical_action as an action name or false (#141)", function()
+    assert.are.equal("suspend", defaults.power.critical_action)
+    for _, ok in ipairs({ "suspend", "hibernate", "poweroff", false }) do
+      assert.is_nil(check{ power = { critical_action = ok } })
+    end
+    assert.is_false(settings.merge(defaults, { power = { critical_action = false } }).power.critical_action)
+    for _, bad in ipairs({ "reboot", "systemctl suspend", true, 1 }) do
+      assert.matches("'power.critical_action' must be false or one of: hibernate, poweroff, suspend",
+        check{ power = { critical_action = bad } })
+    end
+  end)
+
+  it("keeps the critical action out of the agent's restart overlay (#141)", function()
+    assert.is_nil(settings.RESTART_KEYS.power)
+    assert.matches("'power' can't be overlaid",
+      settings.restart_overlay(defaults, { power = { critical_action = "poweroff" } }))
+  end)
+
   it("takes battery thresholds as whole percents, critical <= low (#84)", function()
     assert.are.same({ low = 15, critical = 5 }, defaults.battery)
     assert.is_nil(check{ battery = { low = 20 } })

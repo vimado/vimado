@@ -170,6 +170,16 @@ function M.setup(opts)
   -- stop only on a real quit. The script no-ops without a user manager.
   -- idle lock (#85): the X screensaver timeout; per display, so idempotent on restart
   awful.spawn(require("vimado.lock").idle_argv(config.power.idle), false)
+  -- screen blank (#141): DPMS, only where the server has it (xset exits 0 either way)
+  awful.spawn.easy_async({ "xset", "q" }, function(out)
+    local idle = require("vimado.idle")
+    if idle.has_dpms(out) then
+      awful.spawn(idle.dpms_argv(config.power.blank), false)
+    else
+      gears.debug.print_warning("vimado: no DPMS on this X server; power.blank not applied")
+    end
+  end)
+  require("vimado.autosuspend").start()
   local session = config.root .. "bin/vimado-session.sh"
   awful.spawn({ session, "start", require("vimado.lock").color(config.theme) }, false)
   awesome.connect_signal("exit", function(restarting)
