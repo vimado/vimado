@@ -8,6 +8,12 @@
   there is no alias. (#20)
 
 ### Added
+- Qt theming (#137), opt-in: `qt = true` themes Qt 6 apps through qt6ct from the theme and the tag ink
+  (`vimado/qt.lua`): a colour scheme with all 21 QPalette roles per group, so item views keep the
+  theme's surface instead of turning black, and `qt6ct.conf` (Fusion, `Inter 10`). Needs qt6ct and
+  `QT_QPA_PLATFORMTHEME=qt6ct` uncommented in `~/.config/environment.d/90-vimado.conf`. Open Qt windows
+  repaint about 3 s after a tag switch (qt6ct's debounce). Your own qt6ct files are kept. See
+  docs/CUSTOMIZING.md#qt.
 - GTK theming (#41): `gtk = true` (default) themes GTK 3 and libadwaita apps from the theme and the
   tag ink. GTK 3 uses two theme slots (`vimado-a`/`vimado-b`) flipped through the new
   `vimado-xsettingsd.service`, enabled by install.sh, so open windows follow the ink live. libadwaita
