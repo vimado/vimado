@@ -277,16 +277,17 @@ function G.flip(served)
 end
 
 -- true if vimado may (re)write a file with this content (nil: no file yet);
--- `marker` is the file type's own marker line (MARKER_CSS or MARKER_INI)
+-- `marker` is the file type's own marker line (MARKER_CSS or MARKER_INI, or
+-- vimado/qt.lua's, which reuses this). No shared module until a fourth user.
 function G.ours(text, marker)
   if text == nil then return true end
   return text:match("^[^\n]*") == marker
 end
 
--- whether the runtime may write GTK files at all. A nested vimado (Xephyr,
--- capture: VIMADO_SESSION=0 or VIMADO_NESTED=1) shares the user's files and
--- runtime dir, so it writes only when the test pointed all three XDG dirs
--- elsewhere. getenv: os.getenv, injected for the spec.
+-- whether the runtime may write GTK files at all (vimado/qt.lua uses the same
+-- gate). A nested vimado (Xephyr, capture: VIMADO_SESSION=0 or VIMADO_NESTED=1)
+-- shares the user's files and runtime dir, so it writes only when the test
+-- pointed all three XDG dirs elsewhere. getenv: os.getenv, injected for the spec.
 function G.enabled(getenv)
   if getenv("VIMADO_SESSION") ~= "0" and getenv("VIMADO_NESTED") ~= "1" then return true end
   local home = getenv("HOME") or ""

@@ -67,6 +67,7 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 | xss-lock + i3lock | lock button, lock before suspend (`vimado-xss-lock.service`) | `xss-lock` `i3lock` | `xss-lock` `i3lock` |
 | xsettingsd | GTK 3 apps follow the tag ink live (`vimado-xsettingsd.service`) | `xsettingsd` | `xsettingsd` |
 | polkit-gnome | polkit agent: `pkexec` and other prompts (`vimado-polkit.service`) | `polkit-gnome` | `policykit-1-gnome` |
+| qt6ct | Qt 6 theming, opt-in (`qt = true`; [Qt](CUSTOMIZING.md#qt)) | `qt6ct` | `qt6ct` |
 | udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` |
 | nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` |
 | x11-ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf` (README "Session env") | `x11-ssh-askpass` | `ssh-askpass` |
