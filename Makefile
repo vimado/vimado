@@ -20,10 +20,10 @@ TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty check-assets test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk check-assets test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
 
 # the gate: everything below that needs no X server
-check: syntax lint check-compiled check-kitty test  ## syntax, lint, compiled-drift, kitty-drift and unit tests (no X server)
+check: syntax lint check-compiled check-kitty check-gtk test  ## syntax, lint, compiled-drift, kitty/gtk-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -89,6 +89,14 @@ gen-kitty:  ## regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 check-kitty:  ## fail if kitty/*.conf is stale against vimado/tokens.lua
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-kitty.lua "$$tmp" \
 	  && diff -ru kitty "$$tmp" && echo "check-kitty: kitty/*.conf are up to date"
+
+gen-gtk:  ## regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua
+	@mkdir -p gtk && $(LUA) bin/gen-gtk.lua gtk && echo "Generated gtk/vimado-*.css"
+
+# part of check, like check-kitty
+check-gtk:  ## fail if gtk/*.css is stale against vimado/tokens.lua
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-gtk.lua "$$tmp" \
+	  && diff -ru gtk "$$tmp" && echo "check-gtk: gtk/*.css are up to date"
 
 # not part of check, like check-tokens: it needs tokens.json from the design branch
 check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a licence) nor in docs/ASSETS.md
