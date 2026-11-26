@@ -151,6 +151,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Iosevka Charon Mono, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md): licences, packages) |
 | rofi | launcher | optional (native fallback) |
 | kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
+| xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | optional (`vimado-xsettingsd.service`) |
 | pamixer / amixer | volume widget and keys | optional |
 | nvidia-smi | gpu widget | optional |
 | mpc / playerctl | now-playing, media keys | optional |
@@ -166,7 +167,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 
 Session daemons run as systemd user units, not from the WM: `install.sh` links
 `systemd/user/vimado-*` into `~/.config/systemd/user` and enables the polkit agent, xss-lock
-(the power menu's **lock** needs it) and udiskie; picom and nm-applet are opt-in. vimado starts
+(the power menu's **lock** needs it), udiskie and xsettingsd; picom and nm-applet are opt-in. vimado starts
 `vimado-session.target` (bound to `graphical-session.target`) at startup and stops it on quit.
 A unit whose program is missing is skipped. Details: [docs/ASSETS.md](docs/ASSETS.md#session-daemons).
 
@@ -264,7 +265,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-compiled check-kitty test`: the gate, no X server |
+| `make check` | `syntax lint check-compiled check-kitty check-gtk test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -276,6 +277,8 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
 | `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
 | `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
+| `make gen-gtk` | regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua |
+| `make check-gtk` | fail if gtk/*.css is stale against vimado/tokens.lua |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |

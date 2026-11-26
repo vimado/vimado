@@ -65,6 +65,7 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 | mpc | now-playing | `mpc` | `mpc` |
 | picom | compositing (`vimado-picom.service`, opt-in) | `picom` | `picom` |
 | xss-lock + i3lock | lock button, lock before suspend (`vimado-xss-lock.service`) | `xss-lock` `i3lock` | `xss-lock` `i3lock` |
+| xsettingsd | GTK 3 apps follow the tag ink live (`vimado-xsettingsd.service`) | `xsettingsd` | `xsettingsd` |
 | polkit-gnome | polkit agent: `pkexec` and other prompts (`vimado-polkit.service`) | `polkit-gnome` | `policykit-1-gnome` |
 | udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` |
 | nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` |
@@ -84,6 +85,7 @@ failing it.
 | `vimado-polkit.service` | polkit-gnome authentication agent | yes |
 | `vimado-xss-lock.service` | `xss-lock --transfer-sleep-lock -- i3lock`, coloured from the theme | yes |
 | `vimado-udiskie.service` | `udiskie --notify` | yes |
+| `vimado-xsettingsd.service` | `xsettingsd -c $XDG_RUNTIME_DIR/vimado/xsettingsd.conf`: GTK theme slot + font, reloaded on each ink change ([GTK](CUSTOMIZING.md#gtk)) | yes |
 | `vimado-picom.service` | `picom` | no |
 | `vimado-nm-applet.service` | `nm-applet` | no |
 
