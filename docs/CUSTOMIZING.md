@@ -20,6 +20,9 @@ Restart awesome (mod+ctrl+r) after changes.
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
 - `terminal`, `editor`, `launcher_cmd` (unset: rofi with `rofi/vimado.rasi`, coloured per open from the theme and the active tag's ink).
+- `file_manager` — default `"thunar"`; the "Files" entry in the desk menu, the palette and the
+  launcher fallback. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
+  over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
 - `screenshot_cmd` — shell command that replaces Print's action (pipes allowed); unset by default.
   Without it Print screenshots a region, `shift+Print` the focused window and `mod+Print` the screen
   (maim + xclip): a PNG goes to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`, else `~/Pictures`), to the

@@ -240,6 +240,17 @@ describe("settings.resolve", function()
     assert.are.equal("dmenu_run", settings.resolve({ launcher_cmd = "dmenu_run" }, { root = root }).launcher_cmd)
   end)
 
+  it("defaults file_manager to thunar, keeps an override; rejects empty and non-string", function()
+    assert.are.equal("thunar", settings.resolve(nil, { root = root }).file_manager)
+    assert.are.equal("nautilus",
+      settings.resolve({ file_manager = "nautilus" }, { root = root }).file_manager)
+    assert.are.equal("'file_manager' must be a string", settings.validate({ file_manager = false }, {}))
+    assert.are.equal("'file_manager' must not be empty",
+      settings.validate({ file_manager = "" }, { file_manager = "", theme = "manga-kami" }))
+    assert.are.equal("'file_manager' must not be empty",
+      settings.validate({ file_manager = " \t" }, { file_manager = " \t", theme = "manga-kami" }))
+  end)
+
   it("leaves screenshot_cmd unset, keeps an override; rejects a non-string", function()
     assert.is_nil(settings.resolve(nil, { root = root }).screenshot_cmd)
     assert.are.equal("flameshot gui",
@@ -511,7 +522,7 @@ describe("settings vimado_restart overlay", function()
   end)
 
   it("refuses what runs commands, grants the agent more or writes outside the session", function()
-    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "screenshot_cmd", "modkey", "kitty" }) do
+    for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "file_manager", "screenshot_cmd", "modkey", "kitty" }) do
       assert.are.equal(("'%s' can't be overlaid: set it in config.lua"):format(k),
         settings.restart_overlay(live(), { [k] = defaults[k] or true }))
     end

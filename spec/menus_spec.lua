@@ -44,6 +44,32 @@ describe("menus.desk", function()
   end)
 end)
 
+describe("menus.desk Files entry", function()
+  it("spawns file_manager above the power row; absent without a cfg", function()
+    local got = menus.desk({}, { file_manager = "thunar" })
+    local files = got[#got - 1]
+    assert.are.equal("Files", files.label)
+    assert.are.equal("spawn", files.action)
+    assert.are.equal("thunar", files.arg)
+    assert.are.equal("power", got[#got].action)
+    for _, it in ipairs(menus.desk({})) do assert.is_not.equal("Files", it.label) end
+  end)
+end)
+
+describe("menus.palette Files", function()
+  it("is listed once, under applications", function()
+    local cfg = { terminal = "foot", editor = "vim", file_manager = "thunar", tags = {} }
+    local n, where = 0, nil
+    for _, s in ipairs(menus.palette(cfg, {}, "Mod4")) do
+      for _, it in ipairs(s.items) do
+        if it.label == "Files" then n, where = n + 1, s.title end
+      end
+    end
+    assert.are.equal(1, n)
+    assert.are.equal("applications", where)
+  end)
+end)
+
 describe("menus.apps", function()
   it("builds commands from the terminal and editor", function()
     local apps = menus.apps({ terminal = "foot", editor = "vim" })
@@ -53,6 +79,13 @@ describe("menus.apps", function()
     assert.are.same({ "mod", "enter" }, by.kitty.keys)
     assert.are.equal("foot -e vim", by.neovim.cmd)
     assert.is_nil(by.firefox.keys)
+  end)
+
+  it("lists Files with the file_manager command", function()
+    local apps = menus.apps({ terminal = "foot", editor = "vim", file_manager = "nautilus" })
+    local by = {}
+    for _, a in ipairs(apps) do by[a.name] = a end
+    assert.are.equal("nautilus", by.Files.cmd)
   end)
 end)
 

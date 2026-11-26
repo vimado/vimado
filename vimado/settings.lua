@@ -84,6 +84,8 @@ function S.validate(over, cfg)
     end
   end
 
+  if cfg.file_manager:match("^%s*$") then return "'file_manager' must not be empty" end
+
   if RENAMED_THEMES[cfg.theme] then
     return ("'theme' %q was renamed to %q"):format(cfg.theme, RENAMED_THEMES[cfg.theme])
   end
@@ -217,7 +219,7 @@ end
 
 -- keys vimado_restart (MCP, dev tier) may layer over config.lua in a nested
 -- session: what needs a restart to show, minus anything that runs a command
--- (power, terminal, editor, screenshot_cmd), grants the agent more (mcp, ai),
+-- (power, terminal, editor, file_manager, screenshot_cmd), grants the agent more (mcp, ai),
 -- rebinds keys (modkey) or writes outside the session (kitty)
 S.RESTART_KEYS = { theme = true, density = true, tags = true, app_tags = true, aux_bar = true,
   keyhint = true, tag_inks = true, global_ink = true, wallpaper_mode = true,
