@@ -57,7 +57,7 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 ## Programs
 
 The desktop stack, one row per program; `install.sh` keeps the same rows in its `STACK` table and
-prints the ones not found. **core**: the default keys and the enabled session units use it.
+prints the ones not found (print only: a missing program, core or not, never fails the install). **core**: the default keys and the enabled session units use it.
 **optional**: vimado degrades gracefully without it. Ubuntu names are **unverified** (#142: the
 Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 

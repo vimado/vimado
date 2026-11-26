@@ -118,16 +118,19 @@ fi
 #   command | role | Arch package | Ubuntu package (unverified, #142) | core/optional
 # <command> is looked up on PATH; `name=/abs/a:/abs/b` checks those paths instead
 # (programs in a per-distro libexec dir). core: the default keys and enabled
-# session units use it; optional: vimado degrades gracefully without it.
+# session units use it; optional: vimado degrades gracefully without it. A missing
+# program of either tier is printed, never a failure of the install.
 ASKPASS_PATHS=/usr/lib/ssh/x11-ssh-askpass:/usr/bin/ssh-askpass # Arch, then Ubuntu
 askpass_path() { # first existing x11-ssh-askpass; empty (not a failure) when none
+  local -a paths
   local p
-  while IFS= read -r -d: p || [[ -n "$p" ]]; do
+  IFS=: read -ra paths <<<"$ASKPASS_PATHS"
+  for p in "${paths[@]}"; do
     if [[ -x "$p" ]]; then
       printf '%s\n' "$p"
       return 0
     fi
-  done <<<"$ASKPASS_PATHS"
+  done
   return 0
 }
 STACK=(
@@ -153,15 +156,17 @@ STACK=(
   "nvidia-smi|gpu widget|nvidia-utils|nvidia-utils-<driver version>|optional"
 )
 stack_missing() {
+  local -a paths
   local row name check role arch ubuntu tier p found
   for row in "${STACK[@]}"; do
     IFS='|' read -r check role arch ubuntu tier <<<"$row"
     name="${check%%=*}"
     found=0
     if [[ "$check" == *=* ]]; then
-      while IFS= read -r -d: p || [[ -n "$p" ]]; do
+      IFS=: read -ra paths <<<"${check#*=}"
+      for p in "${paths[@]}"; do
         [[ -x "$p" ]] && found=1
-      done <<<"${check#*=}"
+      done
     elif command -v "$name" >/dev/null 2>&1; then
       found=1
     fi
@@ -171,7 +176,7 @@ stack_missing() {
 }
 MISSING="$(stack_missing)"
 if [[ -n "$MISSING" ]]; then
-  printf 'not found (core: default keys and session units; optional: vimado degrades gracefully; Ubuntu names unverified; docs/ASSETS.md):\n%s\n' "$MISSING"
+  printf 'not found (printed only, the install does not fail; core: default keys and session units; optional: vimado degrades gracefully; Ubuntu names unverified; docs/ASSETS.md):\n%s\n' "$MISSING"
 fi
 # D-Bus can start any of these on the first notify-send; if that is before
 # awesome, it keeps the name (vimado warns at startup)
