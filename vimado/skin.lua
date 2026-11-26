@@ -37,6 +37,7 @@ S.strings = {
     battery          = "battery",  -- head of the low-battery toasts (#84)
     battery_low      = "battery at %d%%. plug in. (´-﹏-`；)",
     battery_critical = "battery at %d%%. plug in now! (╯°□°)╯",
+    battery_action   = "%s in 1 min.",  -- after battery_critical (#141)
   },
   nahui = {
     launcher_prompt = "run »",
@@ -58,6 +59,7 @@ S.strings = {
     battery          = "Battery",  -- head of the low-battery toasts (#84)
     battery_low      = "Battery at %d%%. Plug in soon.",
     battery_critical = "Battery at %d%%. Plug in now.",
+    battery_action   = "It will %s in a minute.",
   },
 }
 

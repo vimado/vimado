@@ -117,6 +117,17 @@ function parse.battery_armed(prev, level, discharging)
   return level
 end
 
+-- the critical-battery action (#141), one poll after the crossing so the
+-- toast shows first and plugging in can still stop it. `pending`: an action
+-- is waiting; `alert`: battery_alert's result this poll; `level`: this poll's.
+-- -> "arm" (wait a poll), "run", "cancel" (no longer critical) or nil.
+-- ("critical" is only ever a discharging level, see parse.battery.)
+function parse.battery_act(pending, alert, level)
+  if pending then return level == "critical" and "run" or "cancel" end
+  if alert == "critical" then return "arm" end
+  return nil
+end
+
 -- append v to ring, dropping the oldest beyond n samples; returns ring
 function parse.spark_push(ring, v, n)
   ring[#ring + 1] = v

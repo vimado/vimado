@@ -40,25 +40,46 @@ local function find()
   end
 end
 
+-- the critical action's command, or nil: none set, or a nested/capture vimado
+-- (VIMADO_SESSION=0), which reads the host's real battery but must never
+-- suspend the host
+local function action_command()
+  if os.getenv("VIMADO_SESSION") == "0" then return nil end
+  return require("vimado.idle").critical_command(config.power.critical_action, config.power)
+end
+
 local function toast(b)
   local naughty = require("naughty")
   local palette = require("vimado.palette")
   local text = require("vimado.skin").text
   local critical = b.level == "critical"
+  local body = text(palette.skin, critical and "battery_critical" or "battery_low"):format(b.pct)
+  if critical and action_command() then
+    body = body .. " " .. text(palette.skin, "battery_action"):format(config.power.critical_action)
+  end
   naughty.notify{
     preset = critical and naughty.config.presets.critical or naughty.config.presets.normal,
-    appname = "battery", title = text(palette.skin, "battery"),
-    text = text(palette.skin, critical and "battery_critical" or "battery_low"):format(b.pct),
+    appname = "battery", title = text(palette.skin, "battery"), text = body,
   }
 end
 
-local watcher
+local watcher, pending
 local function tick()
   local cap, status = slurp(dir .. "capacity"), slurp(dir .. "status")
   local b = parse.battery(cap, status, config.battery.low, config.battery.critical)
   watcher:report(((cap or "") .. " " .. (status or "")):gsub("%s+", " "), not b and "no reading" or nil)
   if not b then return end
-  if parse.battery_alert(level, b.level) then toast(b) end
+  local alert = parse.battery_alert(level, b.level)
+  if alert then toast(b) end
+  -- the critical action (#141): armed at the crossing, run one poll later
+  local act = parse.battery_act(pending, alert, b.level)
+  local cmd = action_command()
+  if act == "arm" and cmd then pending = true
+  elseif act == "cancel" then pending = nil
+  elseif act == "run" then
+    pending = nil
+    if cmd then require("awful").spawn.with_shell(cmd) end
+  end
   level = parse.battery_armed(level, b.level, (status or ""):match("^%s*Discharging") ~= nil)
   last = b
   awesome.emit_signal("vimado::battery", b)
