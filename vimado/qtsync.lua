@@ -47,12 +47,14 @@ function M.start(theme_id, ink)
     return ok
   end
 
+  -- the user's GTK icon theme (vimado writes none): re-read per write, a user edit is cheap to follow
+  local gtk_ini = (os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")) .. "/gtk-3.0/settings.ini"
   local written
   local function sync(color)
     if color == written then return end
     -- scheme first: the conf write is what qt6ct reloads on
     if put_ours(scheme_path, qt.scheme(theme_id, { accent = color })) then
-      put_ours(conf_path, qt.conf(scheme_path))
+      put_ours(conf_path, qt.conf(scheme_path, { icon_theme = qt.icon_theme(slurp(gtk_ini)) }))
     end
     written = color
   end

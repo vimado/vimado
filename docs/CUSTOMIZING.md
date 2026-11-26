@@ -191,8 +191,12 @@ qt6ct's own debounce. Selection colours and links follow the ink; windows starte
 current one.
 
 Both files are rewritten only while they start with vimado's marker line, checked before every write;
-a `qt6ct.conf` you wrote (or saved from qt6ct's own dialog) is kept, with one warning. A nested vimado
+a `qt6ct.conf` you wrote (or saved from qt6ct's own dialog) is kept, with one warning. If you keep
+your own `qt6ct.conf` but pick the "vimado" scheme in it, `colors/vimado.conf` still follows the ink, but
+open windows repaint only when `qt6ct.conf` changes (qt6ct does not watch `colors/`): they take the
+new ink at their next start. A nested vimado
 (Xephyr: `VIMADO_SESSION=0` or `VIMADO_NESTED=1`) writes nothing unless `XDG_CONFIG_HOME`, `XDG_DATA_HOME`
 and `XDG_RUNTIME_DIR` all point away from yours. To stop: `qt = false`, delete the marked files and
 comment the env line out. `qt/vimado-<theme>.conf` are the committed schemes (theme accent), generated
-by `make gen-qt`; copy one into qt6ct's colours dir to use it by hand. Icon themes are left to the system.
+by `make gen-qt`; copy one into qt6ct's colours dir to use it by hand. The icon theme is the one in your `gtk-3.0/settings.ini` (`gtk-icon-theme-name`), if any; qt6ct
+otherwise falls back to hicolor and apps lose their icons.
