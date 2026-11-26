@@ -142,6 +142,7 @@ MISSING="$(
   hint_missing picom "compositing" picom picom
   hint_missing xss-lock "lock button, lock on suspend" xss-lock xss-lock
   hint_missing i3lock "screen locker" i3lock i3lock
+  hint_missing xsettingsd "GTK apps follow the tag ink live" xsettingsd xsettingsd
   hint_missing udiskie "automount removable media" udiskie udiskie
   hint_missing nm-applet "network tray applet" network-manager-applet network-manager-gnome
   # not on PATH: the agent lives in a per-distro libexec dir
@@ -234,8 +235,8 @@ else
     fi
   done
   systemctl --user daemon-reload
-  systemctl --user enable --quiet vimado-polkit.service vimado-xss-lock.service vimado-udiskie.service
-  echo "session units linked into $UNITDIR; enabled polkit, xss-lock, udiskie"
+  systemctl --user enable --quiet vimado-polkit.service vimado-xss-lock.service vimado-udiskie.service vimado-xsettingsd.service
+  echo "session units linked into $UNITDIR; enabled polkit, xss-lock, udiskie, xsettingsd"
   echo "  optional: systemctl --user enable vimado-picom.service vimado-nm-applet.service"
 fi
 

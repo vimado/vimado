@@ -165,6 +165,11 @@ function M.setup(opts)
     ink.subscribe(sync_kitty)
   end
 
+  -- ── GTK 3/4: theme slots + xsettingsd follow the theme + ink (#41) ────────
+  -- must run before the session block below: gtksync writes xsettingsd.conf
+  -- synchronously, and vimado-xsettingsd.service has ConditionPathExists on it
+  if config.gtk then require("vimado.gtksync").start(config.theme, ink) end
+
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
   -- stop only on a real quit. The script no-ops without a user manager.

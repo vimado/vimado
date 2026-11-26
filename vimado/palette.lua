@@ -73,6 +73,7 @@ P.fonts = {
   sfx     = "Permanent Marker 80",     -- big wallpaper onomatopoeia
   jp      = "Yusei Magic 24",          -- kana
   hand    = "Caveat Brush 13",         -- margin notes
+  gtk     = "Inter 10",                -- GTK apps (vimado/gtk.lua): a UI face, not the chrome's mono
   -- nahui shell (fllowm bar): JetBrains Mono 400, design px * 0.75 = pt
   shell     = "JetBrains Mono 9",      -- 12px: bar text, tag numerals
   shell_sm  = "JetBrains Mono 8.25",   -- 11px: widget values, key hint

@@ -15,6 +15,10 @@ return {
   -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf
   -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
   kitty    = true,
+  -- theme GTK 3/4 apps from the theme + tag ink (vimado/gtk.lua): writes the
+  -- vimado-a/vimado-b themes, gtk-{3,4}.0/settings.ini and gtk-4.0/gtk.css (a file
+  -- you wrote yourself is kept); live in GTK3 with vimado-xsettingsd.service
+  gtk      = true,
   editor   = "nvim",
   -- "Files" in the desk menu and the palette; any command (a GTK/Qt file manager).
   -- Never pcmanfm-qt --desktop: it paints over the wallpaper and desk menu.
