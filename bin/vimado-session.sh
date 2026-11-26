@@ -17,7 +17,9 @@ usage() {
 command -v systemctl >/dev/null 2>&1 || exit 0
 systemctl --user show-environment >/dev/null 2>&1 || exit 0
 
-VARS=(DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS)
+# toolkit vars come from environment.d/90-vimado.conf via ~/.xinitrc (#136):
+# importing them keeps the manager equal to awesome without a daemon-reload
+VARS=(DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SSH_ASKPASS QT_QPA_PLATFORMTHEME)
 ENVFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/vimado/session.env"
 
 case "${1:-}" in

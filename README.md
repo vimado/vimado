@@ -157,6 +157,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | brightnessctl | brightness keys | optional |
 | maim + xclip | Print key (default `screenshot_cmd`) | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
+| x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | socat | MCP bridge (`bin/vimado-mcp`) | optional (`mcp = true`) |
 | gtk3 | MCP `screenshot` (Gdk 3) | optional (`screen` tier) |
@@ -168,6 +169,20 @@ Session daemons run as systemd user units, not from the WM: `install.sh` links
 (the power menu's **lock** needs it) and udiskie; picom and nm-applet are opt-in. vimado starts
 `vimado-session.target` (bound to `graphical-session.target`) at startup and stops it on quit.
 A unit whose program is missing is skipped. Details: [docs/ASSETS.md](docs/ASSETS.md#session-daemons).
+
+### Session env
+
+Toolkit variables live in one file, `~/.config/environment.d/90-vimado.conf`, which `install.sh`
+seeds once and never rewrites (it's yours after that): `SSH_ASKPASS` (x11-ssh-askpass, for ssh
+prompts without a tty; commented out if the helper isn't installed) and, commented out,
+`QT_QPA_PLATFORMTHEME=qt6ct` for Qt theming (opt-in: uncomment it, needs qt6ct). The systemd
+user manager reads it at start; awesome doesn't under startx/xinit, so source it in
+`~/.xinitrc` before `exec awesome` (`install.sh` prints the line until it's there):
+```bash
+set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set +a
+```
+vimado then imports `SSH_ASKPASS` and `QT_QPA_PLATFORMTHEME` into the manager at startup, so units
+see what awesome sees even before the manager is reloaded. Log out and back in after editing it.
 
 ## Customize
 
