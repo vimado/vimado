@@ -8,7 +8,7 @@ local mcp_policy = require("vimado.mcp.policy")
 local S = {}
 
 -- keys a user may set that have no default value
-local OPTIONAL = { launcher_cmd = "string" }
+local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true } }

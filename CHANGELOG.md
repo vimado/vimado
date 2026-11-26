@@ -8,6 +8,10 @@
   there is no alias. (#20)
 
 ### Added
+- Screenshot keys: Print = region, `shift+Print` = focused window, `mod+Print` = whole screen. Each
+  saves a PNG to `$XDG_PICTURES_DIR/Screenshots` (else `~/Pictures/Screenshots`), copies it to the
+  clipboard and toasts the path. `screenshot_cmd` is now unset by default and replaces Print's
+  action only. (#140)
 - MCP control of the live session (`config.mcp`, off by default): a per-user socket that
   `bin/vimado-mcp` bridges to stdio, with tools in tiers (`read`, `act`, `screen`, `danger`) that
   `mcp.allow` grants; only `read` and `act` are on by default. The `read` tools withhold window
