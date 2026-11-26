@@ -256,7 +256,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | player (mpc, playerctl fallback) |
 | brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` | screenshot a region: PNG saved to `$XDG_PICTURES_DIR/Screenshots` (else `~/Pictures/Screenshots`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
+| `print` | screenshot a region: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
 | `shift+print` | screenshot the focused window, same save, copy and toast |
 | `mod+print` | screenshot the whole screen, same save, copy and toast |
 | right-click desktop | desk menu (Esc / left-click to close) |

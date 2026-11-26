@@ -215,7 +215,16 @@ function M.setup(opts)
         return
       end
     end
-    local path = shot.file(shot.dir(os.getenv("XDG_PICTURES_DIR"), os.getenv("HOME")), os.date("%Y%m%d-%H%M%S"))
+    local home = os.getenv("HOME")
+    local f = home and io.open(home .. "/.config/user-dirs.dirs", "r")
+    local userdirs = f and f:read("*a")
+    if f then f:close() end
+    local ok, dir = pcall(shot.dir, os.getenv("XDG_PICTURES_DIR"), home, userdirs)
+    if not ok then
+      naughty.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
+      return
+    end
+    local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))
     awful.spawn.easy_async_with_shell(shot.command(variant, path, window), function(_, err, _, code)
       local t = shot.toast(code, err, path)
       if not t then return end

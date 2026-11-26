@@ -22,7 +22,7 @@ Restart awesome (mod+ctrl+r) after changes.
 - `terminal`, `editor`, `launcher_cmd` (unset: rofi with `rofi/vimado.rasi`, coloured per open from the theme and the active tag's ink).
 - `screenshot_cmd` — shell command that replaces Print's action (pipes allowed); unset by default.
   Without it Print screenshots a region, `shift+Print` the focused window and `mod+Print` the screen
-  (maim + xclip): a PNG goes to `$XDG_PICTURES_DIR/Screenshots` (else `~/Pictures/Screenshots`), to the
+  (maim + xclip): a PNG goes to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`, else `~/Pictures`), to the
   clipboard, and a toast shows its path. The two other keys always use the built-in.
 - `power` — `lock`, `suspend`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,
