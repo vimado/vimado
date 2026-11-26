@@ -16,10 +16,12 @@ return {
   -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
   kitty    = true,
   editor   = "nvim",
+  -- "Files" in the desk menu and the palette; any command (a GTK/Qt file manager).
+  -- Never pcmanfm-qt --desktop: it paints over the wallpaper and desk menu.
+  file_manager = "thunar",
   -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
-  -- Print key: a shell command (pipes allowed). Default: select a region,
-  -- PNG to the clipboard (maim + xclip)
-  screenshot_cmd = "maim -s | xclip -selection clipboard -t image/png",
+  -- screenshot_cmd: unset => Print saves a region, shift+Print the focused window,
+  -- mod+Print the screen (vimado.screenshot); set => it replaces Print's action only
 
   -- flavor toggles (mirror mockup TWEAK_DEFAULTS)
   show_registration = false,

@@ -214,6 +214,35 @@ function M.setup(opts)
   end)
 
   -- ── keys ─────────────────────────────────────────────────────────────────
+  -- Print keys (#140): save a PNG under the pictures dir, copy it, toast the path
+  local function screenshot(variant)
+    local shot = require("vimado.screenshot")
+    local window
+    if variant == "window" then
+      window = client.focus and client.focus.window
+      if not window then
+        naughty.notify{ title = "screenshot", text = "no focused window" }
+        return
+      end
+    end
+    local home = os.getenv("HOME")
+    local f = home and io.open(home .. "/.config/user-dirs.dirs", "r")
+    local userdirs = f and f:read("*a")
+    if f then f:close() end
+    local ok, dir = pcall(shot.dir, os.getenv("XDG_PICTURES_DIR"), home, userdirs)
+    if not ok then
+      naughty.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
+      return
+    end
+    local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))
+    awful.spawn.easy_async_with_shell(shot.command(variant, path, window), function(_, err, _, code)
+      local t = shot.toast(code, err, path)
+      if not t then return end
+      naughty.notify{ title = t.title, text = t.text,
+        preset = t.critical and naughty.config.presets.critical or nil }
+    end)
+  end
+
   local globalkeys = gears.table.join(
     awful.key({ modkey }, "r", function() launcher.open() end,
       { description = "launcher", group = "launcher" }),
@@ -287,8 +316,13 @@ function M.setup(opts)
       { description = "brightness up", group = "media" }),
     awful.key({}, "XF86MonBrightnessDown", function() osd.brightness("down") end,
       { description = "brightness down", group = "media" }),
-    awful.key({}, "Print", function() awful.spawn.with_shell(config.screenshot_cmd) end,
-      { description = "screenshot", group = "media" })
+    awful.key({}, "Print", function()
+      if config.screenshot_cmd then awful.spawn.with_shell(config.screenshot_cmd) else screenshot("region") end
+    end, { description = "screenshot region", group = "media" }),
+    awful.key({ "Shift" }, "Print", function() screenshot("window") end,
+      { description = "screenshot window", group = "media" }),
+    awful.key({ modkey }, "Print", function() screenshot("full") end,
+      { description = "screenshot screen", group = "media" })
   )
 
   -- tag switching mod+1..9

@@ -13,6 +13,13 @@
   lock (default 0 = never; needs vimado-xss-lock.service), and `power.critical_action` acts at the
   critical battery crossing after a 60 s grace. **Its default is `"suspend"`: before, a critical
   battery only toasted**; set `false` to keep that. Nested vimado never acts. See docs/CUSTOMIZING.md.
+- Screenshot keys: Print = region, `shift+Print` = focused window, `mod+Print` = whole screen. Each
+  saves a PNG to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`,
+  else `~/Pictures`), copies it to the clipboard and toasts the path. `screenshot_cmd` is now unset by
+  default and replaces Print's action only: a config that still sets it keeps its command on Print and
+  skips the save and the toast; remove it to get the new behaviour. (#140)
+- `file_manager` knob (default `thunar`): a "Files" entry in the desk menu, the command palette and
+  the launcher fallback; `install.sh` prints the `xdg-mime` line for `inode/directory`. (#138)
 - MCP control of the live session (`config.mcp`, off by default): a per-user socket that
   `bin/vimado-mcp` bridges to stdio, with tools in tiers (`read`, `act`, `screen`, `danger`) that
   `mcp.allow` grants; only `read` and `act` are on by default. The `read` tools withhold window

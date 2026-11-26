@@ -200,7 +200,7 @@ set awesome's environment.
 - `vimado_restart {overlay?}`: restart awesome with a session-only overlay over `config.lua`, for
   keys that need a restart: `theme`, `density`, the `tags` list, `aux_bar`, `keyhint` and the other
   looks (`settings.RESTART_KEYS`). Keys that run commands (`power`, `terminal`, `editor`,
-  `screenshot_cmd`), grant the agent more (`mcp`, `ai`), rebind keys (`modkey`) or write outside the
+  `file_manager`, `screenshot_cmd`), grant the agent more (`mcp`, `ai`), rebind keys (`modkey`) or write outside the
   session (`kitty`) are refused. The overlay is JSON in `$XDG_RUNTIME_DIR/vimado/overlay-<display>.json`
   (0600), read at startup only with `VIMADO_NESTED=1`, so a leftover file can't reshape your real
   session; `vimado_restart` without `overlay` removes it, and `bin/test-xephyr.sh` removes it before

@@ -28,6 +28,7 @@ local actions = {
     if t then t:view_only() end
   end,
   power    = function() power.open() end,
+  spawn    = function(cmd) awful.spawn(cmd) end,
 }
 
 function M.hide()
@@ -122,7 +123,7 @@ local function build(s)
   local accent = ink.current().color
   local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
   local parts = {}
-  for _, it in ipairs(menus.desk(config.tags)) do
+  for _, it in ipairs(menus.desk(config.tags, config)) do
     if it.section then list:add(section(it.section))
     elseif it.sep then list:add(sep())
     else
