@@ -15,6 +15,10 @@ return {
   -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf
   -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
   kitty    = true,
+  -- theme GTK 3/4 apps from the theme + tag ink (vimado/gtk.lua): writes the
+  -- vimado-a/vimado-b themes, gtk-{3,4}.0/settings.ini and gtk-4.0/gtk.css (a file
+  -- you wrote yourself is kept); live in GTK3 with vimado-xsettingsd.service
+  gtk      = true,
   editor   = "nvim",
   -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
   -- Print key: a shell command (pipes allowed). Default: select a region,
