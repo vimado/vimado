@@ -8,6 +8,11 @@
   there is no alias. (#20)
 
 ### Added
+- Screenshot keys: Print = region, `shift+Print` = focused window, `mod+Print` = whole screen. Each
+  saves a PNG to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`,
+  else `~/Pictures`), copies it to the clipboard and toasts the path. `screenshot_cmd` is now unset by
+  default and replaces Print's action only: a config that still sets it keeps its command on Print and
+  skips the save and the toast; remove it to get the new behaviour. (#140)
 - `file_manager` knob (default `thunar`): a "Files" entry in the desk menu, the command palette and
   the launcher fallback; `install.sh` prints the `xdg-mime` line for `inode/directory`. (#138)
 - MCP control of the live session (`config.mcp`, off by default): a per-user socket that

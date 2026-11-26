@@ -156,7 +156,7 @@ Log out and choose "awesome", or `mod+shift+r` to reload.
 | mpc / playerctl | now-playing, media keys | optional |
 | brightnessctl | brightness keys | optional |
 | thunar | file manager (`file_manager`) | optional |
-| maim + xclip | Print key (default `screenshot_cmd`) | optional |
+| maim + xclip | Print keys (screenshots) | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
 | x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
@@ -257,7 +257,9 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | player (mpc, playerctl fallback) |
 | brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` | `screenshot_cmd` (default: region to the clipboard, maim + xclip) |
+| `print` | screenshot a region: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
+| `shift+print` | screenshot the focused window, same save, copy and toast |
+| `mod+print` | screenshot the whole screen, same save, copy and toast |
 | right-click desktop | desk menu (Esc / left-click to close) |
 
 <!-- sync:commands:start -->

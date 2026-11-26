@@ -251,8 +251,8 @@ describe("settings.resolve", function()
       settings.validate({ file_manager = " \t" }, { file_manager = " \t", theme = "manga-kami" }))
   end)
 
-  it("defaults screenshot_cmd and keeps an override; rejects a non-string", function()
-    assert.matches("^maim ", settings.resolve(nil, { root = root }).screenshot_cmd)
+  it("leaves screenshot_cmd unset, keeps an override; rejects a non-string", function()
+    assert.is_nil(settings.resolve(nil, { root = root }).screenshot_cmd)
     assert.are.equal("flameshot gui",
       settings.resolve({ screenshot_cmd = "flameshot gui" }, { root = root }).screenshot_cmd)
     assert.are.equal("'screenshot_cmd' must be a string",

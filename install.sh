@@ -137,8 +137,8 @@ MISSING="$(
   hint_missing mpc "now-playing" mpc mpc
   hint_missing brightnessctl "brightness keys" brightnessctl brightnessctl
   hint_missing thunar "file manager (file_manager)" thunar thunar
-  hint_missing maim "Print key (default screenshot_cmd)" maim maim
-  hint_missing xclip "Print key: copies the shot" xclip xclip
+  hint_missing maim "Print keys (screenshots)" maim maim
+  hint_missing xclip "Print keys: copy the shot" xclip xclip
   hint_missing picom "compositing" picom picom
   hint_missing xss-lock "lock button, lock on suspend" xss-lock xss-lock
   hint_missing i3lock "screen locker" i3lock i3lock

@@ -23,8 +23,10 @@ Restart awesome (mod+ctrl+r) after changes.
 - `file_manager` — default `"thunar"`; the "Files" entry in the desk menu, the palette and the
   launcher fallback. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
-- `screenshot_cmd` — shell command for the Print key (pipes allowed); default
-  `maim -s | xclip -selection clipboard -t image/png` (select a region, PNG to the clipboard).
+- `screenshot_cmd` — shell command that replaces Print's action (pipes allowed); unset by default.
+  Without it Print screenshots a region, `shift+Print` the focused window and `mod+Print` the screen
+  (maim + xclip): a PNG goes to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`, else `~/Pictures`), to the
+  clipboard, and a toast shows its path. The two other keys always use the built-in.
 - `power` — `lock`, `suspend`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
