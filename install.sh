@@ -152,7 +152,7 @@ STACK=(
   "nm-applet|network tray applet|network-manager-applet|network-manager-gnome|optional"
   "startx|start awesome from a tty (~/.xinitrc)|xorg-xinit|xinit|optional"
   "ssh-askpass=$ASKPASS_PATHS|ssh passphrase prompt without a tty|x11-ssh-askpass|ssh-askpass|optional"
-  "qt6ct|Qt theming, opt-in (#137)|qt6ct|qt6ct|optional"
+  "qt6ct|Qt apps follow the theme and ink (opt-in: qt = true, see docs/CUSTOMIZING.md#qt)|qt6ct|qt6ct|optional"
   "nvidia-smi|gpu widget|nvidia-utils|nvidia-utils-<driver version>|optional"
 )
 stack_missing() {
@@ -226,7 +226,7 @@ if [[ ! -e "$ENVFILE" && ! -L "$ENVFILE" ]]; then
     else
       echo "#SSH_ASKPASS=/usr/lib/ssh/x11-ssh-askpass"
     fi
-    echo "# Qt theming, opt-in (#137): needs qt6ct"
+    echo "# Qt theming, opt-in (#137): uncomment, install qt6ct and set qt = true in config.lua"
     echo "#QT_QPA_PLATFORMTHEME=qt6ct"
   } >"$ENVFILE"
   echo "seeded $ENVFILE"

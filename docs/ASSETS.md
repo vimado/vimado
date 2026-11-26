@@ -81,7 +81,7 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 | nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` | optional |
 | startx | start awesome from a tty (`~/.xinitrc`, README "Session env") | `xorg-xinit` | `xinit` | optional |
 | ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf`; found by path | `x11-ssh-askpass` | `ssh-askpass` | optional |
-| qt6ct | Qt theming, opt-in (`QT_QPA_PLATFORMTHEME=qt6ct`, #137) | `qt6ct` | `qt6ct` | optional |
+| qt6ct | Qt apps follow the theme and ink (opt-in: `qt = true`; [Qt](CUSTOMIZING.md#qt)) | `qt6ct` | `qt6ct` | optional |
 | nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` | optional |
 
 The Inter font is shipped (see Fonts), so it has no row here.

@@ -14,6 +14,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
 - `vimado/gtk.lua` — GTK3 slot CSS (Adwaita + selector rules), libadwaita colours, settings.ini, xsettingsd conf;
   `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (runtime).
+- `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
+  (`make gen-qt`). Pure. `vimado/qtsync.lua` writes them with the live ink (runtime, #137).
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
@@ -99,7 +101,7 @@ or MCP `set_screen_size`; multi-head can't be tested
 <!-- sync:commands:start -->
 ## Commands
 Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
-- `make check` - syntax, lint, compiled-drift, kitty/gtk-drift and unit tests (no X server)
+- `make check` - syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
@@ -112,6 +114,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make gen-kitty` - regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make gen-gtk` / `make check-gtk` - regenerate / drift-check gtk/*.css from vimado/tokens.lua
+- `make gen-qt` / `make check-qt` - regenerate / drift-check qt/*.conf from vimado/tokens.lua
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
