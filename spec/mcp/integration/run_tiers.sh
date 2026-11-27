@@ -86,6 +86,22 @@ session deny_session "$tmp/deny.jsonl"
 eq "agent cell: denied on a refused call" "$(text 3 | jq -r .agent.state)" denied
 check "agent toast: refusal" logged "vimado: mcp: toast denied focus_window"
 check "dev dropped outside a nested session" logged "dev tools off: screenshot_diff, send_keys, set_screen_size, spawn_test_client, vimado_restart"
+# #169: kill_window thaws a frozen client first, or it could never answer the close
+freeze_spawn() { call 30 spawn '{"argv":["xterm","-e","sleep","30"]}'; }
+session freeze_spawn "$tmp/fspawn.jsonl"
+fpid=$(text 30 | jq .pid)
+sleep 1.5
+freeze_list() { call 31 list_windows; }
+session freeze_list "$tmp/flist.jsonl"
+# the new xterm has focus: freeze it, and close it by its id
+fid=$(text 31 | jq '[.windows[] | select(.focused)][0].id')
+xdotool key super+shift+z
+sleep 0.5
+eq "freeze: the focused xterm is stopped" "$(awk '/^State:/ {print $2}' "/proc/$fpid/status")" T
+freeze_kill() { call 32 kill_window "{\"id\":$fid}"; }
+session freeze_kill "$tmp/fkill.jsonl"
+sleep 1
+check "kill_window: a frozen xterm thawed and closed" bash -c "! kill -0 $fpid 2>/dev/null"
 check "awesome still alive" alive
 
 finish

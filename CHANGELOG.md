@@ -8,6 +8,8 @@
   there is no alias. (#20)
 
 ### Added
+- `vimado_state.modal` (MCP read tier, #163): the running mode, pending keys, count and the keys on offer;
+  absent when no mode runs. MCP `kill_window` thaws a frozen client before closing it.
 - Pointer mode on the modal layer (`mod+shift+p`): a recursive 3x3 grid in `mode-pointer`, `u i o / j k l / m , .`
   narrow into a cell, `space`/`enter` left-click, `r` right-click, `esc` restores the pointer (#166).
 - Media mode on the modal layer (`mod+shift+m`): seek, volume, random/repeat, play, next/prev and a rofi library

@@ -10,7 +10,7 @@ unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado 'return { mcp = true }'
+start_vimado 'return { mcp = true, modal = true }'
 
 eq "socket is 0600" "$(stat -c %a "$sock")" 600
 eq "socket dir is 0700" "$(stat -c %a "$tmp/vimado")" 700
@@ -49,6 +49,7 @@ eq "list_windows: titles withheld without the private tier" \
   "$(text 3 | jq -c '[([.windows[] | has("title")] | any), .withheld]')" '[false,["title"]]'
 eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
+eq "vimado_state: no modal mode running" "$(text 5 | jq -c '.modal')" null
 eq "vimado_config_validate: rejects a bad ink" "$(text 6 | jq .valid)" false
 eq "spawn: not offered" "$(r 7 | jq .error.code)" -32602
 eq "schema: stray argument refused" "$(r 8 | jq -r .error.message)" "invalid arguments: unknown key 'x'"
@@ -222,6 +223,34 @@ held_session() { call 74 vimado_state; }
 session held_session "$tmp/held.jsonl"
 eq "vimado_ui: held chrome hidden when the agent left" "$(text 74 | jq -cS .held)" '{"layoutswitcher":false,"osd":false}'
 
+# #163: the modal state while a mode runs (keys by xdotool: the tool injects none)
+modal_session() {
+  xdotool key super+semicolon
+  sleep 0.5
+  call 80 vimado_state
+  xdotool key 3
+  sleep 0.3
+  call 82 vimado_state
+  xdotool key t
+  sleep 0.3
+  call 83 vimado_state
+  xdotool key Escape # clears the pending keys and count, stays in normal
+  sleep 0.3
+  call 84 vimado_state
+  xdotool key Escape # nothing pending: leaves
+  sleep 0.5
+  call 81 vimado_state
+}
+session modal_session "$tmp/modal.jsonl"
+eq "vimado_state: modal state in normal mode" \
+  "$(text 80 | jq -c '.modal | [.mode, .mode_label, .pending, .count, .keys, (.help | type)]')" '["normal","normal","",null,[],"array"]'
+eq "vimado_state: modal count" "$(text 82 | jq -c '.modal | [.pending, .count]')" '["3",3]'
+eq "vimado_state: modal sub-state label and its keys" \
+  "$(text 83 | jq -c '.modal | [.pending, .count, .label, .mode_label, .keys, ([.help[].key] | contains(["m", "l"]))]')" \
+  '["3t",3,"tag","normal",["t"],true]'
+eq "vimado_state: Escape clears pending first" "$(text 84 | jq -c '.modal | [.mode, .pending, .count, .keys]')" '["normal","",null,[]]'
+eq "vimado_state: modal gone after the second Escape" "$(text 81 | jq -c '.modal')" null
+check "ui: awesome alive after the modal session" alive
 
 # a peer that never sends a newline is cut off at 1 MiB
 head -c 1100000 /dev/zero | tr '\0' 'a' | timeout 5 socat - UNIX-CONNECT:"$sock" >/dev/null 2>&1 || true
@@ -266,9 +295,9 @@ eq "agent cell: acting on an act call" "$(text 3 | jq -c '[.agent.state, .agent.
 eq "agent cell: connected once the hold ends" "$(text 4 | jq -c '[.agent.state, .agent.count]')" '["connected",1]'
 
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
-# 7 sessions finish the handshake (6 + the deaf one); the stalled, capped and
+# 8 sessions finish the handshake (7 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)
-eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 7
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 8
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

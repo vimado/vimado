@@ -47,7 +47,7 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
 - `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
   NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
-- `vimado/mcp/{schema,policy,registry,protocol,transport,logring,notifyring,session,resources,widgettree,keymap,rulesummary,notifyargs,imgdiff}.lua`
+- `vimado/mcp/{schema,policy,registry,protocol,transport,logring,notifyring,session,resources,widgettree,keymap,modalstate,rulesummary,notifyargs,imgdiff}.lua`
   — MCP core (tiers, JSON-RPC, log/notification rings, resources, tool serializers and parsers). Pure. `vimado/mcp/{init,server,log,notifylog,grab}.lua` + `tools/*` — Gio socket,
   log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004-0006).
   New tools need a tier in `policy.lua`; `dev` ones are served only with `VIMADO_NESTED=1`. `bin/vimado-mcp` bridges stdio.

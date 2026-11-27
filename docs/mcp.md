@@ -40,7 +40,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `add_tag`, `delete_tag`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
-| `danger` | `kill_window`, `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
+| `danger` | `kill_window` (thaws a [frozen](../README.md#keybindings) client first, or it could not answer the close), `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
 | `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys`, `screenshot_diff` (its diff image only with `screen` too; otherwise the changed fraction alone) | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
 
 There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
@@ -113,6 +113,14 @@ refused. A click logs `vimado_notify: action N clicked` to `vimado_log`, N being
 in the agent's list: awesome 4.3 lays the buttons out in hash order, so on screen they may not
 follow it. `osd`'s `muted` is for `kind = "volume"` only. The layout switcher and OSD that
 `vimado_ui` holds up close when the last agent disconnects; `vimado_state.held` says what is up.
+
+## Modal state
+
+With `modal` on (see CUSTOMIZING), `vimado_state.modal` (read tier) reports the running mode, and is absent
+when none runs: `mode`, `mode_label` (the root keytable's), `label` (the current table's, so a sub-state's),
+`pending` (the count and keys typed so far, `"3g"`), `count`, `keys` (the pending sub-state keys) and
+`help` (`{ key, label, sub }` rows for what the current table offers). Nothing is injected: tests drive
+keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev tool with its own allow-list.
 
 ## Log, tokens, contrast
 
