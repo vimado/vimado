@@ -180,8 +180,8 @@ local function task_layout()
   return l
 end
 
-local function build_tasklist(s)
-  return awful.widget.tasklist{
+local function build_tasklist(s, undo)
+  local tl = awful.widget.tasklist{
     screen = s,
     filter = awful.widget.tasklist.filter.currenttags,
     buttons = gears.table.join(awful.button({}, 1, function(c)
@@ -236,6 +236,28 @@ local function build_tasklist(s)
       update_callback = function(self) self.render() end,
     },
   }
+
+  -- #168: hide it while the viewed tags hold fewer than wibar.tasklist_min clients.
+  -- Counts what the tasklist would list (currenttags filter), minimized included.
+  local function sync()
+    local mins = {}
+    for _, c in ipairs(s.all_clients or {}) do
+      if awful.widget.tasklist.filter.currenttags(c, s) then mins[#mins + 1] = c.minimized and true or false end
+    end
+    tl.visible = aux.tasklist_shown(config.wibar.tasklist_min, mins)
+  end
+  local sigs = { "tagged", "untagged", "property::minimized", "property::hidden" }
+  local function on_client(c) if c.screen == s or c.screen == nil then sync() end end
+  for _, name in ipairs(sigs) do client.connect_signal(name, on_client) end
+  local function on_client_tag(t) if t.screen == s then sync() end end
+  s:connect_signal("tag::history::update", sync)
+  tag.connect_signal("property::selected", on_client_tag)
+  undo[#undo + 1] = function()
+    for _, name in ipairs(sigs) do client.disconnect_signal(name, on_client) end
+    tag.disconnect_signal("property::selected", on_client_tag)
+  end
+  sync()
+  return tl
 end
 
 -- mod+b: show/hide the aux side bar on every screen; the top taglist flips
@@ -730,7 +752,7 @@ function W.setup(s, opts)
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
   if palette.skin == "nahui" then return nahui_setup(s, opts, undo) end
   s.mytaglist  = build_taglist(s, undo)
-  s.mytasklist = build_tasklist(s)
+  s.mytasklist = build_tasklist(s, undo)
 
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = palette.role.wibar_bg, fg = palette.role.wibar_fg }
