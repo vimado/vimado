@@ -14,6 +14,7 @@ local ui = require("vimado.ui")
 local parse = require("vimado.widgets.parse")
 local watchers = require("vimado.widgets.watchers")
 local xkb = require("vimado.xkb")
+local wibar_gradient = require("vimado.wibar_gradient")
 local GLib = require("lgi").GLib
 
 local W = {}
@@ -704,6 +705,24 @@ local function nahui_setup(s, opts, undo)
   s.mytaglist = nahui_taglist(s)
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
+  -- forest themes: the bar's top edge takes the accent while a client on this
+  -- screen has focus (vital's taskbar); flat wibar_bg otherwise
+  local stops = wibar_gradient.stops(role)
+  if stops then
+    local height = palette.metrics.wibar_height
+    local function paint()
+      local f = client.focus
+      s.mywibar.bg = (f and f.screen == s) and gears.color{
+        type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or role.wibar_bg
+    end
+    client.connect_signal("focus", paint)
+    client.connect_signal("unfocus", paint)
+    undo[#undo + 1] = function()
+      client.disconnect_signal("focus", paint)
+      client.disconnect_signal("unfocus", paint)
+    end
+    paint()
+  end
   local tray = rule_l(wibox.widget{
     { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
     left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
