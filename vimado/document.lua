@@ -28,6 +28,8 @@
 -- - iw = aw (no surrounding space); ic (same class on the line) is new and
 --   takes no count;
 -- - dw at a line's last word doesn't stop at the line end (vim's special case).
+local rowsrc = require("vimado.rowsrc")
+
 local M = {}
 
 -- the words a motion sees on line i
@@ -239,6 +241,15 @@ local function same_class(dir)
   end
 end
 
+-- n / N (#193): arg is the last / query; a client matches by class or name,
+-- as the palette's window rows do (vimado/rowsrc.lua)
+local function query_search(dir)
+  return function(doc, cur, n, arg)
+    if type(arg) ~= "string" or arg:match("^%s*$") then return nil end
+    return M.search(doc, cur, function(w) return rowsrc.score(arg, w.class, w.name) ~= nil end, dir, n)
+  end
+end
+
 -- name -> { fn(doc, cur, n, arg), kind, jump }: kind is how an operator
 -- takes the motion (linewise, exclusive, inclusive, as in vim), jump
 -- whether it goes on the jumplist. Callable: motions.j(doc, cur, n).
@@ -265,6 +276,8 @@ M.motions = {
   F = motion(find(-1), "exclusive"),
   ["*"] = motion(same_class(1), "exclusive", true),
   ["#"] = motion(same_class(-1), "exclusive", true),
+  n = motion(query_search(1), "exclusive", true),
+  N = motion(query_search(-1), "exclusive", true),
 }
 
 -- ── ranges ──────────────────────────────────────────────────────────────

@@ -333,7 +333,9 @@ for theme in manga-kami nahui-midnight; do
   settle 1430 890
   mkey Super_L+semicolon; sleep 1; shot "keyhint-mode-$theme-normal"
   mkey ctrl+w; sleep 0.7; shot "keyhint-mode-$theme-window"
-  mkey Escape; mkey Escape
+  # letter marks (#164): the bubble on the task (manga) and in the titlebar (nahui)
+  mkey Escape; mkey m a l m b; sleep 0.7; shot "marks-$theme"
+  mkey Escape
   stop
 done
 
@@ -344,7 +346,7 @@ mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
-  $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s ' "$t" "$m"; done; done) \
+  $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s ' "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done

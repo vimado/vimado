@@ -27,6 +27,8 @@ M.PARTS = {
   "vimado.modes.normal.motions",
   "vimado.modes.normal.window",
   "vimado.modes.normal.jumps",
+  "vimado.modes.normal.search",
+  "vimado.modes.normal.marks",
   "vimado.modes.normal.screens",
   "vimado.modes.normal.commands",
   "vimado.modes.normal.insert",
@@ -40,6 +42,7 @@ M.LABELS = {
   w = "next client, across lines", b = "previous client, across lines", e = "end of line",
   f = "find by class", F = "find by class, back", ["*"] = "next of this class", ["#"] = "previous of this class",
   [";"] = "repeat find", [","] = "repeat find, reversed",
+  n = "next match", N = "previous match",
 }
 M.PREFIX_LABELS = { g = "go" }
 
@@ -48,8 +51,11 @@ M.TAKES_KEY = { f = true, F = true }
 
 -- keys that repeat a motion with remembered arguments: key -> fn(shared)
 -- returning the motion's name and argument, or nil when there is nothing to
--- repeat. #193 adds n / N here.
+-- repeat. n / N repeat the last `/` query (shared.search, #193); they are
+-- document motions too (for d{motion}), so motion_keys skips names bound here.
 M.ARGS = {
+  n = function(shared) if shared.search then return "n", shared.search end end,
+  N = function(shared) if shared.search then return "N", shared.search end end,
   [";"] = function(shared) local f = shared.find; if f then return f.name, f.arg end end,
   [","] = function(shared)
     local f = shared.find
@@ -120,6 +126,7 @@ function M.motion_keys(handler, shared)
   shared = shared or {}
   local kt = {}
   for name in pairs(document.motions) do
+    if M.ARGS[name] then goto skip end
     local label = M.LABELS[name] or name
     local entry
     if M.TAKES_KEY[name] then
@@ -131,6 +138,7 @@ function M.motion_keys(handler, shared)
       entry = { function(ctx) handler(name, ctx.count) end, label = label }
     end
     place(kt, name, entry, label)
+    ::skip::
   end
   for key, provider in pairs(M.ARGS) do
     kt[key] = { function(ctx)

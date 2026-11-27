@@ -11,6 +11,7 @@ local aux = require("vimado.aux")
 local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
+local markbubble = require("vimado.markbubble")
 local parse = require("vimado.widgets.parse")
 local watchers = require("vimado.widgets.watchers")
 local xkb = require("vimado.xkb")
@@ -198,6 +199,7 @@ local function build_tasklist(s, undo)
               {
                 { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
                 { id = "name", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+                markbubble.template(), -- #164: the letter marks
                 { id = "path", font = palette.fonts.mono_xs, ellipsize = "end", widget = wibox.widget.textbox },
                 spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal,
               },
@@ -224,6 +226,7 @@ local function build_tasklist(s, undo)
           one("name").markup = span(f and palette.role.task_fg_focus or palette.role.task_fg_normal, esc(name))
           one("path").markup = f and span(palette.role.task_fg_normal, "· "..esc(c.name or "")) or ""
           one("path").visible = f
+          markbubble.set(self, c.vimado_mark)
           one("fill").bg = f and palette.role.task_bg_focus or nil
           -- 2px accent underline on the focused task (.wibar-task.focused)
           one("line").bottom = f and 2 or 0
@@ -247,6 +250,10 @@ local function build_tasklist(s, undo)
     end
     tl.visible = aux.tasklist_shown(config.wibar.tasklist_min, mins)
   end
+  -- awful's tasklist doesn't watch vimado_mark (#164): refresh it when a mark changes
+  local function on_mark() tl._do_tasklist_update() end
+  client.connect_signal("property::vimado_mark", on_mark)
+  undo[#undo + 1] = function() client.disconnect_signal("property::vimado_mark", on_mark) end
   local sigs = { "tagged", "untagged", "property::minimized", "property::hidden" }
   -- no screen check: on a screen move c.screen is already the new one when "untagged" fires
   local function on_client() sync() end
