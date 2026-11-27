@@ -403,6 +403,8 @@ function M.setup(opts)
     modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd")))
     -- media mode (#165): M in normal mode, or mod+shift+m directly; Escape returns to normal
     require("vimado.mediamode").register(modes)
+    -- pointer mode (#166): P in normal mode, or mod+shift+p directly; Escape returns to normal
+    require("vimado.pointer").register(modes)
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
@@ -410,6 +412,8 @@ function M.setup(opts)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
     local media_enter = modes.entry_key(config.modkey .. "+Shift+m", "media", taken)
     if media_enter then globalkeys = gears.table.join(globalkeys, media_enter) end
+    local pointer_enter = modes.entry_key(config.modkey .. "+Shift+p", "pointer", taken)
+    if pointer_enter then globalkeys = gears.table.join(globalkeys, pointer_enter) end
   end
 
   root.keys(globalkeys)

@@ -124,7 +124,7 @@ local function to(name) return function() modes.enter(name) end end
 modes.register("normal", { label = "normal",
   v = to("visual"), c = to("client"), m = to("media"), p = to("pointer"),
   g = { label = "g", a = function() end } })
-for _, name in ipairs({ "visual", "client", "media", "pointer" }) do
+for _, name in ipairs({ "visual", "client", "media" }) do
   modes.register(name, { label = name })
 end
 EOF

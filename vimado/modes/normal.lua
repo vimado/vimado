@@ -64,6 +64,8 @@ function M.keytable(cmd)
     -- media mode (vimado/mediamode.lua); its Escape comes back here. Not m:
     -- m<letter> and '<letter> are the client marks (#164)
     M = call(cmd, "media", "media mode"),
+    -- pointer mode (vimado/pointer.lua), the same shape: P mirrors mod+shift+p
+    P = call(cmd, "pointer", "pointer mode"),
     -- rofi can't grab the keyboard while the mode holds it (vimado/modes.lua)
     o = { function() cmd.launcher() end, exit = true, label = "launcher" },
   }
