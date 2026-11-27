@@ -13,6 +13,7 @@ local ink = require("vimado.ink")
 local menus = require("vimado.menus")
 local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
+local skin = require("vimado.skin")
 
 local TB = {}
 
@@ -166,7 +167,14 @@ local function nahui_setup()
       key.visible = t ~= nil
       key.markup = t and medium(role.fg_3, "Mod+" .. t.index) or ""
     end
-    paint(); set_key()
+    -- is-frozen (#169): the word after the path, before the Mod+N key
+    local frozen = wibox.widget{ font = palette.fonts.shell_xs, visible = false, widget = wibox.widget.textbox }
+    local function set_frozen()
+      frozen.visible = c.vimado_frozen == true
+      frozen.markup = medium(role.fg_3, skin.text(palette.skin, "frozen"))
+    end
+    paint(); set_key(); set_frozen()
+    c:connect_signal("property::vimado_frozen", set_frozen)
     for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
       c:connect_signal(sig, paint)
     end
@@ -181,7 +189,7 @@ local function nahui_setup()
           -- one line, ellipsized: align lays it out full height, place keeps it
           { { path, valign = "center", halign = "left", widget = wibox.container.place },
             left = palette.dpx(10), right = palette.dpx(10), widget = wibox.container.margin },
-          key,
+          { frozen, key, spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
           layout = wibox.layout.align.horizontal,
         },
         left = palette.dpx(10), right = palette.dpx(6), widget = wibox.container.margin,
@@ -216,6 +224,16 @@ function TB.setup()
     set_path()
     c:connect_signal("property::name", set_path)
 
+    -- is-frozen (#169): a word, so the state never rests on the border colour
+    local frozen = wibox.widget{ font = palette.fonts.mono_xs, visible = false, widget = wibox.widget.textbox }
+    local function set_frozen()
+      frozen.visible = c.vimado_frozen == true
+      frozen.markup = "<span letter_spacing='820'>"
+        .. span(palette.role.titlebar_fg_focus, skin.text(palette.skin, "frozen"):upper()) .. "</span>"
+    end
+    set_frozen()
+    c:connect_signal("property::vimado_frozen", set_frozen)
+
     local badge_text = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
     local badge_bg = wibox.widget{
       { badge_text, left = palette.dpx(5), right = palette.dpx(5), widget = wibox.container.margin },
@@ -231,7 +249,7 @@ function TB.setup()
 
     local min, rmin = ctl("–", false, function() c.minimized = true end)
     local max, rmax = ctl("□", false, function() c.maximized = not c.maximized; c:raise() end)
-    local close, rclose = ctl("×", true, function() c:kill() end)
+    local close, rclose = ctl("×", true, function() require("vimado.freezer").close(c) end)
 
     -- accents follow the tag's ink; drop the subscriber with the client
     local function repaint(state)
@@ -258,6 +276,7 @@ function TB.setup()
       { { path, valign = "center", halign = "left", widget = wibox.container.place },
         buttons = drag, layout = wibox.layout.flex.horizontal },
       {
+        { frozen, right = palette.dpx(8), widget = wibox.container.margin },
         { badge, right = palette.dpx(6), widget = wibox.container.margin },
         min, max, close,
         { right = palette.dpx(6), widget = wibox.container.margin },
