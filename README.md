@@ -71,6 +71,11 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 **`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
 quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
 
+Three more sources answer to the query: **windows** and **tags** (a client ranks by class before
+name; `enter` jumps), **processes** (two characters or more; `enter` asks, a second `enter` runs
+`pkill -x`, `esc` backs out) and **`rename <name>`** (renames the focused tag for the session).
+The palette never evaluates typed text.
+
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
 On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the

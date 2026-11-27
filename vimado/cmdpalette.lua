@@ -10,10 +10,13 @@ local ink = require("vimado.ink")
 local menus = require("vimado.menus")
 local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
+local aux = require("vimado.aux")
+local rowsrc = require("vimado.rowsrc")
+local skin = require("vimado.skin")
 
 local M = {}
 local popup, grabber
-local state  -- { sections, query, sel, top }
+local state  -- { sections, query, sel, top, procs?, confirm? }
 
 -- px scale with density and DPI: setup() applies both before requiring this
 local WIDTH = palette.px(560)
@@ -35,9 +38,59 @@ function M.hide()
   state = nil
 end
 
+local function strings() return skin.strings[palette.skin] end
+
+-- the query-driven rows (vimado.rowsrc): clients, tags, the process list ps
+-- returned at open, the focused tag. Re-read on every render: cheap, and a
+-- client that closes while the palette is open drops out.
+local function dynamic()
+  if state.confirm then return rowsrc.confirm(state.confirm, strings(), os.getenv("USER")) end
+  local s = state.screen
+  local data = { clients = {}, tags = {} }
+  for _, c in ipairs(client.get()) do
+    if c.valid and not c.skip_taskbar then
+      local t = c.first_tag
+      data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, tag = t and t.index, ref = c }
+    end
+  end
+  for _, t in ipairs(s.tags) do data.tags[#data.tags + 1] = { name = t.name, index = t.index, ref = t } end
+  local cur = aux.primary_tag(s)
+  return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and cur.name },
+    state.query, strings())
+end
+
+-- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
+-- only that row's "kill" signals anything, as an argv (no shell).
+local function run_op(op)
+  if op.kind == "ask" then
+    state.confirm, state.sel, state.top = op, 1, 1
+    M.render()
+    return
+  end
+  local s = state and state.screen or awful.screen.focused()
+  M.hide()
+  if op.kind == "jump" then
+    local c = op.client
+    if not c.valid then return end
+    local t = c.first_tag
+    if t then t:view_only() end
+    client.focus = c
+    c:raise()
+    awful.screen.focus(c.screen)
+  elseif op.kind == "view" then
+    if op.tag.valid then op.tag:view_only() end
+  elseif op.kind == "kill" then
+    awful.spawn(op.argv, false)
+  elseif op.kind == "rename" then
+    local t = aux.primary_tag(s)
+    if t then t.name = op.name end
+  end
+end
+
 -- deskmenu requires this module, so resolve its actions lazily
 local function run(it)
   local c = client.focus
+  if it.op then return run_op(it.op) end
   M.hide()
   if it.action == "spawn" then
     awful.spawn(it.arg)
@@ -53,7 +106,7 @@ local function run(it)
   end
 end
 
-local function runnable(it) return it.action or it.hotkey end
+local function runnable(it) return it.action or it.hotkey or it.op end
 
 local function flat(groups)
   local out = {}
@@ -221,7 +274,8 @@ end
 
 function M.render()
   if not (state and popup) then return end
-  local groups = menus.filter(state.sections, state.query)
+  local groups = state.confirm and {} or menus.filter(state.sections, state.query)
+  for i, g in ipairs(dynamic()) do table.insert(groups, i, g) end
   local count = #flat(groups)
   state.sel = math.max(1, math.min(state.sel, count))
   local frame = wibox.widget{
@@ -259,6 +313,11 @@ local function key(mods, k)
   for _, m in ipairs(mods) do if m == "Control" then ctrl = true end end
   local count = #flat(state.groups or {})
   if k == "space" then k = " " end
+  if state.confirm and k ~= "Return" and k ~= "KP_Enter" then
+    -- anything but Enter backs out of the kill confirmation first
+    state.confirm, state.sel, state.top = nil, 1, 1
+    if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.render(); return end
+  end
   if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.hide(); return end
   if k == "Return" or k == "KP_Enter" then
     local it = flat(state.groups or {})[state.sel]
@@ -285,7 +344,15 @@ function M.open()
   for _, it in ipairs(sections[2].items) do
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
-  state = { sections = sections, query = "", sel = 1, top = 1 }
+  state = { sections = sections, query = "", sel = 1, top = 1, screen = s }
+  -- argv, no shell. The list lands after the palette opens; a stale reply
+  -- (palette closed or reopened) is dropped.
+  local mine = state
+  awful.spawn.easy_async({ "ps", "-eo", "comm=" }, function(out)
+    if state ~= mine then return end
+    state.procs = rowsrc.parse_ps(out)
+    M.render()
+  end)
   local wa = s.workarea
   local width = math.min(WIDTH + palette.px(6), wa.width - 2 * palette.px(40))
   popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
