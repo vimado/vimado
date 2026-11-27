@@ -7,8 +7,9 @@
 --   motions       extend the selection (normal mode's, f / ; / n too)
 --   iw aw ip ap ic  select the object        space  toggle one client
 --   v / V         switch kind; the same key leaves
---   d x / y / c   cut / copy / change the selection (cmd.operate), then
---                 back to normal; "{a-z} before it names the register
+--   d x / y / c   cut / copy / change the selection (cmd.operate, which
+--                 records the change for `.`), then back to normal;
+--                 "{a-z0-9} before it names the register
 -- V views its lines together (multi-tag view). The undo of an operator goes
 -- on normal's stack (modes: share_undo), so `u` works after leaving.
 local normal = require("vimado.modes.normal")
@@ -18,7 +19,7 @@ local M = {}
 
 -- fx: motion(name, count, arg), object(name, count), toggle(), kind(k),
 -- operate(op, register) -> undo
--- shared: normal mode's (find, search: f ; n), and `change` for #194's `.`
+-- shared: normal mode's (find, search: f ; n)
 function M.keytable(fx, shared)
   local kt = normal.motion_keys(function(name, count, arg) fx.motion(name, count, arg) end, shared)
   normal.merge(kt, normal.object_keys(function(name, count) fx.object(name, count) end))
@@ -30,24 +31,23 @@ function M.keytable(fx, shared)
   local function op(name, label)
     return { function(ctx)
       local reg = operators.register(ctx.keys)
-      local undo = fx.operate(name, reg)
-      if undo and name ~= "yank" then shared.change = { op = name, how = undo.how, register = reg } end
-      return undo and undo.fn
+      -- cmd.operate records the change for `.` (#194)
+      return fx.operate(name, reg)
     end, exit = true, label = label }
   end
   local ops = {
     d = op("cut", "cut"), x = op("cut", "cut"), y = op("yank", "copy"), c = op("change", "change"),
   }
   for k, v in pairs(ops) do kt[k] = v end
-  -- "{a-z} then the operator; anything else cancels, as in normal mode
+  -- "{a-z0-9} then the operator; anything else cancels, as in normal mode
   local named = { label = "register", patterns = { { ".*", function() end } } }
   for k, v in pairs(ops) do named[k] = v end
-  kt['"'] = { label = "register", patterns = { { "%a", named, label = "register a-z (A-Z appends)" } } }
+  kt['"'] = { label = "register", patterns = { { "%w", named, label = "register a-z (A-Z appends), 0-9" } } }
   return kt
 end
 
 -- cmd: vimado/modes/cmd
-function M.effects(cmd, shared)
+function M.effects(cmd)
   local visual = require("vimado.visual")
   local aux = require("vimado.aux")
   local st            -- visual.new(...) while the mode runs
@@ -125,13 +125,11 @@ function M.effects(cmd, shared)
     sync()
   end
 
-  -- -> { fn = undo, how = the selection }, or nil when nothing changed
+  -- -> the undo closure, or nil when nothing changed
   function fx.operate(op, register)
     local sel = sync()
     if not sel then return nil end
-    local how = { ids = sel.ids, lines = sel.lines, linewise = sel.linewise }
-    local undo = cmd.operate(op, how, register)
-    return undo and { fn = undo, how = how } or nil
+    return cmd.operate(op, { ids = sel.ids, lines = sel.lines, linewise = sel.linewise }, register)
   end
 
   -- on_exit: unmark what the selection marked
@@ -150,7 +148,7 @@ end
 function M.start(kind) M.fx.start(kind) end
 
 function M.register(modes, cmd, shared)
-  local fx = M.effects(cmd, shared)
+  local fx = M.effects(cmd)
   M.fx = fx
   modes.register("visual", M.keytable(fx, shared), { parent = "normal", share_undo = true, on_exit = fx.clear })
   return fx

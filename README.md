@@ -321,6 +321,7 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
+| `v` / `V` | visual mode (`esc` returns): `v` selects clients from here, `V` whole lines, shown as `c.marked` (a `V` over several tags views them together); motions and text objects extend it, `space` toggles one client, `v` / `V` switch kind or leave; `d` `x` / `y` / `c` cut / copy / change the selection (`"{a-z0-9}` first names the register) and `u` undoes from normal |
 | `u` | undo the last change |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |

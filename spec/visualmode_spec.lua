@@ -22,7 +22,7 @@ describe("visual mode keytable", function()
     local fx = setmetatable({
       operate = function(op, reg)
         calls[#calls + 1] = { "operate", op, reg }
-        if op ~= "yank" then return { fn = function() end, how = { ids = { 1, 2 } } } end
+        if op ~= "yank" then return function() end end
       end,
     }, { __index = function(_, name)
       return function(...) calls[#calls + 1] = { name, ... } end
@@ -54,13 +54,12 @@ describe("visual mode keytable", function()
     end
   end)
 
-  it("a named register goes through, and a change leaves shared.change for .", function()
+  it("a named or numbered register goes through", function()
     keys('"', "a", "d")
     assert.are.same({ "operate", "cut", "a" }, calls[1])
-    assert.are.same({ op = "cut", how = { ids = { 1, 2 } }, register = "a" }, shared.change)
     st = modal.start(kt, { name = "visual" })
-    keys('"', "b", "y")
-    assert.are.same({ op = "cut", how = { ids = { 1, 2 } }, register = "a" }, shared.change) -- yank: unchanged
+    keys('"', "0", "y")
+    assert.are.same({ "operate", "yank", "0" }, calls[2])
   end)
 
   it("cancels an operator after the register on another key", function()
