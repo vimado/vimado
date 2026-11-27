@@ -1,0 +1,24 @@
+<!-- @dsCard group="Shell" height=470 subtitle="vim-like modes from vivid: bar chip, mode border, pointer grid (proposed)" -->
+<div class="wm-root" style="padding:16px">
+<div style="display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 16px;align-items:center">
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">normal</div>
+  <nav class="wm-bar" aria-label="Bar, normal mode"><span class="wm-mode" data-mode="normal"><span class="name"><span class="wm-only-nahui">Normal</span><span class="wm-only-manga">normal</span></span><span class="pending">3g</span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Nov 26 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">visual</div>
+  <nav class="wm-bar" aria-label="Bar, visual mode"><span class="wm-mode" data-mode="visual"><span class="name"><span class="wm-only-nahui">Visual</span><span class="wm-only-manga">visual</span></span><span class="pending">2 marked</span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Nov 26 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">client</div>
+  <nav class="wm-bar" aria-label="Bar, client mode"><span class="wm-mode" data-mode="client"><span class="name"><span class="wm-only-nahui">Client</span><span class="wm-only-manga">client</span></span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Nov 26 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">media</div>
+  <nav class="wm-bar" aria-label="Bar, media mode"><span class="wm-mode" data-mode="media"><span class="name"><span class="wm-only-nahui">Media</span><span class="wm-only-manga">media</span></span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Nov 26 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+
+  <div class="wm-mono" style="font-size:11px;color:var(--fg-2)">pointer</div>
+  <nav class="wm-bar" aria-label="Bar, pointer mode"><span class="wm-mode" data-mode="pointer"><span class="name"><span class="wm-only-nahui">Pointer</span><span class="wm-only-manga">pointer</span></span><span class="pending">k</span></span><span class="wm-clock"><span class="day"><span class="wm-only-nahui">Thu, Nov 26 ·</span><span class="wm-only-manga">thu</span></span>14:22</span></nav>
+</div>
+<div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;min-width:0">
+  <section class="wm-client is-focus" data-mode="normal" style="flex:1 1 220px;min-width:0"><header class="wm-titlebar"><span class="wm-title-dot"></span><span>term</span><span class="wm-title-path">~/src</span><span class="wm-task-mark" aria-label="mark a">a</span></header><div class="wm-client-body tui">mode border: the keys go here</div></section>
+  <div style="position:relative;flex:1 1 220px;min-width:0;height:140px;background:var(--surface-1)"><div class="wm-pointer-grid" aria-label="Pointer grid"><span><span class="k">u</span></span><span><span class="k">i</span></span><span><span class="k">o</span></span><span><span class="k">j</span></span><span><span class="k">k</span></span><span><span class="k">l</span></span><span><span class="k">m</span></span><span><span class="k">,</span></span><span><span class="k">.</span></span></div></div>
+</div>
+<div class="wm-keyhint" style="margin-top:14px"><span><span class="k">hjkl</span><span class="sep">focus</span></span><span><span class="k">3j</span><span class="sep">count</span></span><span><span class="k">t…</span><span class="sep">tag</span></span><span><span class="k">v</span><span class="sep">visual</span></span><span><span class="k">/</span><span class="sep">palette</span></span><span><span class="k">esc</span><span class="sep">leave</span></span></div>
+</div>

@@ -2,17 +2,17 @@
 
 **Name.** vimado: vi + 窓 *mado*, "window". Config lives in `~/.config/vimado/`. It started as the fllowm design system — `window.Fllowm` remains as a deprecated alias of `window.Vimado`.
 
-**Sources.** Four designs feed it. The two design systems (nahui, manga (t)ui) supply tokens and components. The two WM designs built on them — the **fllowm awesomewm shell** (nahui) and the **manga shell** (manga (t)ui) — supply the shell ("fllowm shell" below is that source design's own title, kept as written): bar, side wibar, titlebars, key hints. Where a WM design and its design system disagree about the shell, the WM design wins.
+**Sources.** Four designs feed it. The two design systems (nahui, manga (t)ui) supply tokens and components. The two WM designs built on them — the **fllowm awesomewm shell** (nahui) and the **manga shell** (manga (t)ui) — supply the shell ("fllowm shell" below is that source design's own title, kept as written): bar, side wibar, titlebars, key hints. Where a WM design and its design system disagree about the shell, the WM design wins. A fifth, older source, **vivid** (vivid, a MoonScript AwesomeWM config), contributes the vim-like modal layer (Modal) and its vital palette (`nahui-forest`). Its code is rewritten in Lua, not reused (vimado ADR 0011, #154).
 
 ## How the system is built
 
 Three layers, top to bottom:
 
 1. **The WM contract.** The shell vocabulary is the same in both skins: bar, taglist, tasklist, tray, clock, clients, titlebar controls, layouts, launcher, notifications. Its colour tokens are named for awesomewm `beautiful.*` keys (`wibar-bg` → `bg_normal`, `client-border-focus` → `border_focus`, `tag-bg-focus` → `taglist_bg_focus`), so a `theme.lua` per skin is a straight copy.
-2. **Themes = skin × mode.** `tokens.json` has eight themes: `nahui-midnight` (default), `nahui-paper`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
+2. **Themes = skin × mode.** `tokens.json` has ten themes: `nahui-midnight` (default), `nahui-paper`, `nahui-forest`, `nahui-forest-light`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
 3. **The `--wm-*` layer** (`components/bundle.css`). This maps the active skin's raw tokens onto one set of semantic variables (`--wm-bar-h`, `--wm-client-bw`, `--wm-font-chrome`, `--wm-ctl-close` …). Components read only `--wm-*` and the shared colour names. They never test which skin is active.
 
-Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all eight themes on one review sheet.
+Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all ten themes on one review sheet.
 
 ```html
 <html data-theme="manga-kami">
@@ -62,7 +62,7 @@ Every family from both source systems is here, drawn from one markup tree. The s
 
 | Group | Components |
 |---|---|
-| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher [m, n rofi] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] |
+| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Modal modes, mode chip, pointer grid [vivid] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher [m, n rofi] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] |
 | Layout | Sidebar [m, n Files/Settings] · SplitPane [m] · Tabs + window tabs [m] · Toolbar [m, n Files] · Statusbar [m] · Breadcrumb [m, n] · Panel [m] · Koma [m] · Card + stat/action/media [m] |
 | Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] · Kitty terminal theme [vimado] |
 | Form | Input [m, n] · Field + FieldRow + error [m] · Select / combo / multi [m] · Slider [m] · Segmented [n] · Settings rows + skin and ink pickers [n] · Toggle + Checkbox + Radio [m, n] |
@@ -78,7 +78,7 @@ Where only one source had a component, the other skin's side is built from that 
 
 ## E-book
 
-The Book group is a reading app's surfaces: pages, prose, notes, highlights, contents, type settings and a shelf. It works in all eight themes.
+The Book group is a reading app's surfaces: pages, prose, notes, highlights, contents, type settings and a shelf. It works in all ten themes.
 
 - **Per skin, like the rest of the kit.** The `--wm-book-*`, `--wm-hl-*`, `--wm-rbar-*`, `--wm-scrub-*`, `--wm-toc-*` and `--wm-cover-*` variables sit in a nahui block and a manga block, and their colours are roles. midnight, yoru, yami, kuro, shiro and sakura get a dark or tinted page with no extra rules. nahui-paper and manga-kami are the reference pages the values were tuned on.
 - **A reader can pin its own page**, like an e-reader's page colour: `data-theme` on `.wm-reader`, `.wm-book` or `.wm-shelf` nests inside any desktop theme. ReaderSettings' page picker offers the active skin's modes.
@@ -106,7 +106,7 @@ Example (empty state): nahui says "Nothing here yet. Drop files in, or press `N`
 
 ## Visual foundations
 
-**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
+**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). **nahui-forest** and **nahui-forest-light** keep the nahui skin on vivid's vital palette, Atelier Forest (Bram de Haan, MIT): base00–07 make the neutral spine, the accent is the blue base0D (`#4b85e7`, deepened to `#3664b1` on light), and the state colours come from base08–0C. Each was lifted or deepened just far enough for 4.5:1 on `surface-1` / `surface-0`. manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
 
 | id | ground | ink | for |
 |---|---|---|---|
@@ -167,6 +167,8 @@ Logos are per skin: nahui's mark and wordmark, and manga's wordmark. vimado itse
 
 `Mod` = Mod4 (Super). `Mod+1..9` view tag · `Mod+Shift+1..9` move client to tag · `Mod+J/K` next/previous client · `Mod+Shift+C` close · `Mod+U` urgent client · `Mod+M` mark · `Mod+Space` cycle layout · `Mod+R` launcher · `Mod+B` toggle the side wibar · `Mod+P` command palette · `Mod+Return` terminal · `Mod+Shift+R` reload · `Mod+Ctrl+Q` quit. Skins never rebind keys.
 
+**Proposed, from vivid** (#154): `Mod+;` enters normal mode (see Modal) · `Mod+Shift+N` dismiss all notifications · `Mod+Shift+Z` freeze / thaw the focused window.
+
 ## Layouts
 
 Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (`fair.horizontal`), `spiral`, `dwindle` (`spiral.dwindle`) and `max`. In config and code they replace manga's `master`, `cols-*`, `rows-*` and `mono`. The bar's layout cell keeps each skin's own label from its string table (manga shows `田 MASTER` for `tile`). manga's `bsp` is not in the contract: awesomewm has no BSP layout, so vimado maps it to `fairh` until a real one lands.
@@ -203,4 +205,6 @@ Measured on the generated tokens (WCAG 2.x; 4.5:1 for text, 3:1 for marks and bo
 - **nahui text on the accent.** White on amber is 3.8:1 in nahui-paper — bold or large labels only.
 - **nahui `fg-3` metadata** is 3.8:1. `success` text is 4.1–4.4:1 in nahui-paper.
 - **Agent chrome.** `agent` is 4.5:1 on the nahui-paper bar only by rounding, so it marks (the dot, borders) and never sets text. On the manga bar it is 1.6–2.9:1, so manga carries agent state in words on an inverted chip. The manga-kami denied chip (paper on `danger`) is 4.2:1: bold label only.
+- **nahui-forest.** `rose` is 3.0:1 and `violet` 3.6:1 on `surface-1`: tag inks and marks only, never text. **nahui-forest-light:** `fg-3` is 4.1:1 on `surface-0` (4.6:1 on `bg`), and `teal` and `lime` are 3.4:1 (marks only).
+- **Mode colours** (`mode-*`) are marks, at 3:1 or more on `surface-0` in every nahui theme. In nahui-paper they are deepened per theme, because the tag-ink hues they alias have no Paper values. On the manga bar they are rules on an inverted chip, like `agent`.
 - nahui's `violet`, `teal`, `rose` and `lime` have no Paper values in the source (about 2–2.6:1 on paper).

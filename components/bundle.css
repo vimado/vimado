@@ -2359,3 +2359,26 @@
 .wm-toast.agent.danger .wm-strip { background: var(--danger-soft); }
 .wm-client.is-agent:not(.is-focus) { border-color: var(--agent); }
 @media (prefers-reduced-motion: reduce) { .wm-agent[data-state="acting"] .wm-agent-dot::before { animation: none; } }
+
+/* ── Modal (proposed, from vivid; #154) ──────────────────────────
+   Skin differences are --wm-mode-* variables set per skin; components never test the skin. */
+[data-theme^="nahui"] { --wm-mode-chip-bg: transparent; --wm-mode-chip-fg: var(--fg-1); --wm-mode-chip-h: 100%; --wm-mode-chip-pad: 0; --wm-mode-rule-x: 0; --wm-mode-rule-y: -2px; --wm-mode-pending: var(--fg-3); }
+[data-theme^="manga"] { --wm-mode-chip-bg: var(--wibar-fg); --wm-mode-chip-fg: var(--wibar-bg); --wm-mode-chip-h: 18px; --wm-mode-chip-pad: 0 6px 0 9px; --wm-mode-rule-x: 3px; --wm-mode-rule-y: 0; --wm-mode-pending: var(--wibar-fg); }
+[data-mode="normal"]  { --wm-mode: var(--mode-normal); }
+[data-mode="visual"]  { --wm-mode: var(--mode-visual); }
+[data-mode="client"]  { --wm-mode: var(--mode-client); }
+[data-mode="media"]   { --wm-mode: var(--mode-media); }
+[data-mode="pointer"] { --wm-mode: var(--mode-pointer); }
+.wm-mode { display: inline-flex; align-items: center; align-self: stretch; gap: 6px; padding: 0 var(--wibar-pad); border-left: var(--wm-bar-sep); font-family: var(--wm-font-mono); font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wm-mode .name { display: inline-flex; align-items: center; height: var(--wm-mode-chip-h); padding: var(--wm-mode-chip-pad); background: var(--wm-mode-chip-bg); color: var(--wm-mode-chip-fg); box-shadow: inset var(--wm-mode-rule-x) var(--wm-mode-rule-y) 0 var(--wm-mode); }
+.wm-mode .pending { color: var(--wm-mode-pending); }
+.wm-client.is-focus[data-mode] { border-color: var(--wm-mode); }
+/* frozen client (SIGSTOP): dashed border plus the word, never colour alone */
+.wm-client.is-frozen { border-style: dashed; border-color: var(--client-border-frozen); }
+.wm-title-frozen { font-family: var(--wm-font-mono); font-size: 10px; color: var(--titlebar-fg); }
+/* letter mark bubble (m<a>): fg-1 letter on surface-3, ringed in task-mark */
+.wm-task-mark { display: inline-grid; place-items: center; min-width: 14px; height: 14px; padding: 0 3px; background: var(--surface-3); color: var(--fg-1); box-shadow: inset 0 0 0 1px var(--task-mark); font: 700 10px/1 var(--wm-font-mono); }
+/* pointer mode: 3x3 grid; cell keys on a surface-4 pill so they read over any window */
+.wm-pointer-grid { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); outline: 2px solid var(--mode-pointer); outline-offset: -2px; }
+.wm-pointer-grid > span { display: grid; place-items: center; border: 1px solid var(--mode-pointer); }
+.wm-pointer-grid .k { padding: 2px 7px; background: var(--surface-4); color: var(--fg-1); box-shadow: inset 0 0 0 1px var(--mode-pointer); font: 700 12px/1.2 var(--wm-font-mono); }

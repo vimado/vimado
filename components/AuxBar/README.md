@@ -9,4 +9,5 @@ The side wibar from the manga shell: a 32px strip on the left, toggled with `mod
 - **nahui:** `surface-0` strip, hairline rules; focus = `accent-soft` with a 2px accent edge.
 - When the side bar is on, drop the unviewed tags from the top bar (see Bar).
 - `is-compact` hides the names, widgets and progress bar for short screens (the manga shell's 720 / 540px steps).
+- On a laptop `wm-aux-sys` ends with a `bat` widget (`87`, `+87` while charging), `is-alert` at the low threshold while discharging. No battery, no cell.
 - The play button is the one solid `accent` cell; alerts colour the value, never the label.

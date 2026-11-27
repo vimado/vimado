@@ -19,3 +19,9 @@ The top wibar. Both WM designs keep it on top: the fllowm awesomewm shell (26px 
 **AI indicator.** While vimado AI is active, the tray shows a `wm-ai-dot` (or a `wm-ai-pill` with the word vimado) in `ai`.
 
 **Agent indicator.** While an MCP agent is connected, the bar shows an `Agent` cell between the tray and the vimado AI pill (see Agent). It uses `agent`, never the accent, so it stays outside the accent budget above.
+
+**Battery and keyboard layout.** On a laptop, nahui's `wm-widgets` end with a `bat` `wm-widget` after `net` (`87%`, `+87%` while charging); the value turns `danger` at the low threshold while discharging. manga shows the battery in the side bar instead (see AuxBar). With more than one keyboard layout loaded, a layout cell sits between the tray and the Agent cell: nahui a `wm-widget` (`KEY` / `es`), manga the layout name alone in mono on the bar. With one layout there is no cell. Neither takes the accent.
+
+**Mode chip** (proposed, #159). While a modal mode holds (see Modal), a `wm-mode` cell sits right after `wm-bar-layout`. In nahui it is the mode name in `fg-1` with a 2px `mode-*` rule; in manga an inverted chip with a 3px `mode-*` rule, like the Agent chip. Mode colours are outside the accent budget. No mode, no cell.
+
+**Tasklist with one client** (proposed, #168, from vivid). manga hides the tasklist while the viewed tag has fewer than `wibar.tasklist_min` clients (default 2), because one task only repeats the titlebar. The middle of the bar stays empty. nahui draws no tasklist anyway. A task can carry a `wm-task-mark` letter bubble (#164).
