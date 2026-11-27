@@ -36,6 +36,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
+  `vimado/modes/normal.lua`: normal mode's keytable from commands (#157, pure); `vimado/modes/cmd.lua` the commands (runtime).
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,

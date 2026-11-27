@@ -279,6 +279,28 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+print` | screenshot the whole screen, same save, copy and toast |
 | right-click desktop | desk menu (Esc / left-click to close) |
 
+### Normal mode
+
+With `modal` on, `mod+;` enters normal mode (`vimado/modes/normal.lua`). A count before a key
+repeats or scales it (`3j`, `3t.`, `5G`); `esc` clears pending keys, then leaves.
+
+| keys | action |
+|------|--------|
+| `h` `j` `k` `l` | focus left / down / up / right |
+| `gg` / `G` | first / last client (`3gg`, `3G`: the third) |
+| `g1`..`g9` | view tag 1..9 |
+| `dd` | close the client |
+| `t.` / `t,` | wider / narrower master |
+| `tm` / `tn` | more / fewer masters |
+| `t]` / `t[` | more / fewer columns |
+| `tl` / `tL` | next / previous layout |
+| `ss` / `sa` | next / previous screen |
+| `sm` | move the client to the next screen |
+| `/` | command palette (back in normal mode when it closes) |
+| `o` | launcher (leaves normal mode) |
+| `ZZ` | leave normal mode |
+| `ZQ` | session dialog (leaves normal mode) |
+
 <!-- sync:commands:start -->
 ## Commands
 

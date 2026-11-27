@@ -397,8 +397,7 @@ function M.setup(opts)
   if config.modal then
     local modes = require("vimado.modes")
     modes.setup()
-    -- an empty keytable until normal mode's keys land (#157): Escape leaves it
-    modes.register("normal", { label = "normal" })
+    modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd")))
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
