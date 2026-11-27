@@ -12,6 +12,7 @@
   `client-border-frozen` and `task-mark` tokens, from design snapshot 1795752821-9bbc; kitty, GTK and
   Qt files generated for both. The forest bars get vital's top-edge gradient (`wibar-edge` token)
   while a client on the screen has focus. (#158)
+- The forest side bar gets the same edge gradient from the screen edge (`wibar-edge` into `aux-bg`). (#180)
 - Qt theming (#137), opt-in: `qt = true` themes Qt 6 apps through qt6ct from the theme and the tag ink
   (`vimado/qt.lua`): a colour scheme with all 21 QPalette roles per group, so item views keep the
   theme's surface instead of turning black, and `qt6ct.conf` (Fusion, `Inter 10`). Needs qt6ct and
