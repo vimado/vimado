@@ -40,6 +40,13 @@ describe("states.tag_urgent", function()
   end)
 end)
 
+describe("states.border with a mode colour", function()
+  it("takes the mode colour on the focused client only", function()
+    assert.are.equal("#mode", states.border({}, true, theme, "#mode"))
+    assert.are.equal("#urgent", states.border({ urgent = true }, false, theme, "#mode"))
+  end)
+end)
+
 describe("states.border frozen (#169)", function()
   local t = { border_normal = "#normal", border_focus = "#focus", border_urgent = "#urgent",
     border_marked = "#marked", border_agent = "#agent", border_frozen = "#frozen" }
