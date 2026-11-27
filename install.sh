@@ -153,6 +153,7 @@ STACK=(
   "startx|start awesome from a tty (~/.xinitrc)|xorg-xinit|xinit|optional"
   "ssh-askpass=$ASKPASS_PATHS|ssh passphrase prompt without a tty|x11-ssh-askpass|ssh-askpass|optional"
   "qt6ct|Qt apps follow the theme and ink (opt-in: qt = true, see docs/CUSTOMIZING.md#qt)|qt6ct|qt6ct|optional"
+  "inotifywait|dev: test-xephyr.sh -w restarts the nested awesome on edits|inotify-tools|inotify-tools|optional"
   "nvidia-smi|gpu widget|nvidia-utils|nvidia-utils-<driver version>|optional"
 )
 stack_missing() {
