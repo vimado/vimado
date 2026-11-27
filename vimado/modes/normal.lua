@@ -29,6 +29,7 @@ M.PARTS = {
   "vimado.modes.normal.jumps",
   "vimado.modes.normal.screens",
   "vimado.modes.normal.commands",
+  "vimado.modes.normal.insert",
 }
 
 -- what the keyhint shows for each motion, and for the sub-states on the way
