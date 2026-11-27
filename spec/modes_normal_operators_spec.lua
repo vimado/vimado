@@ -75,9 +75,22 @@ describe("normal mode operators", function()
     assert.are.same({ { "cut", { motion = "*" } }, { "yank", { motion = "#" } } }, calls)
   end)
 
-  it("\"1 cancels instead of starting a count", function()
-    keys('"', "1", "d", "d")
-    assert.are.same({ { "cut", { line = true } } }, calls)
+  it("\"1 names a numbered register instead of starting a count", function()
+    keys('"', "1", "p")
+    assert.are.same({ { "put", { where = "after" }, "1" } }, calls)
+  end)
+
+  it(". repeats the last change through cmd.repeat_change, {n}. with a count", function()
+    local got = {}
+    local cmd = setmetatable({ repeat_change = function(n) got[#got + 1] = { n } end },
+      { __index = function() return function() end end })
+    local g = modal.start(normal.keytable(cmd))
+    for _, k in ipairs({ ".", "3", "." }) do
+      local actions
+      g, actions = modal.feed(g, {}, k, "press")
+      for _, a in ipairs(actions) do if a.kind == "run" then a.fn(a.ctx) end end
+    end
+    assert.are.same({ {}, { 3 } }, got)
   end)
 
   it("u undoes each change, yanks leave nothing to undo", function()
@@ -93,27 +106,11 @@ describe("normal mode operators", function()
     assert.are.equal("client", got["y i w"])
     -- the register's operators show once the register is pending, not as
     -- a second copy of every operator in the palette
-    assert.are.equal("register a-z (A-Z appends)", got['" a-z'])
+    assert.are.equal("register a-z (A-Z appends), 0-9", got['" a-z0-9'])
   end)
 end)
 
 describe("operators part", function()
-  it("leaves the last change in shared for . (#194), not a yank", function()
-    local shared = {}
-    local cmd = { operate = function(op) if op ~= "yank" then return function() end end end }
-    local kt = normal.merge({}, part.keys(cmd, shared))
-    local st = modal.start(kt)
-    local function keys(...)
-      for _, k in ipairs({ ... }) do
-        local actions
-        st, actions = modal.feed(st, {}, k, "press")
-        for _, a in ipairs(actions) do if a.kind == "run" then a.fn(a.ctx) end end
-      end
-    end
-    keys('"', "a", "d", "d", "y", "y")
-    assert.are.same({ op = "cut", how = { line = true }, register = "a" }, shared.change)
-  end)
-
   it("dn / dN repeat the last / query (#193) as a motion", function()
     local shared, got = { search = "kit" }, {}
     local cmd = { operate = function(op, how) got[#got + 1] = { op, how } end }
