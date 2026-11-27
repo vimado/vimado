@@ -13,7 +13,7 @@ return {
         if c.window == args.id then
           -- read before the kill: the agent toast names what closed
           local class, pid = require("vimado.mcp.transport").clip(c.class or "", 80), c.pid
-          c:kill()
+          require("vimado.freezer").close(c)  -- a frozen app can't answer the close: thaw first
           return { ok = true, result = { id = args.id, class = class, pid = pid } }
         end
       end

@@ -8,6 +8,8 @@
   there is no alias. (#20)
 
 ### Added
+- `vimado_state.modal` (MCP read tier, #163): the running mode, pending keys, count and the keys on offer;
+  absent when no mode runs. MCP `kill_window` thaws a frozen client before closing it.
 - Freeze/thaw a client (#169): `mod+shift+z` (and its palette row) SIGSTOPs/SIGCONTs the client's process, to
   park a heavy app. Frozen clients get a dashed `client-border-frozen` border and the word `frozen` in the
   titlebar. Clients sharing a pid freeze together; awesome and the session daemons are refused. Thawed on

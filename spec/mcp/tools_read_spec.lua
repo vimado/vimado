@@ -96,8 +96,11 @@ describe("mcp read tools", function()
   it("vimado_state reports theme, skin, inks, tags and the agent's own allowance", function()
     -- vimado.mcp.ack reads GLib's monotonic clock; stand in for it
     package.loaded["vimado.mcp.ack"] = { state = function() return { state = "listening", count = 0 } end }
+    -- vimado.modes needs awful: stand in, no mode running
+    package.loaded["vimado.modes"] = { info = function() return nil end }
     local st = run("vimado_state").result
-    package.loaded["vimado.mcp.ack"] = nil
+    package.loaded["vimado.mcp.ack"], package.loaded["vimado.modes"] = nil, nil
+    assert.is_nil(st.modal)
     assert.are.same({ state = "listening", count = 0 }, st.agent)
     assert.are.equal("manga-kami", st.theme)
     assert.are.equal("manga", st.skin)
@@ -107,6 +110,18 @@ describe("mcp read tools", function()
     assert.are.same({ "read", "act" }, st.mcp_allow)
     assert.are.same({ index = 1, name = "dev", ink = "blue", layout = "tile",
       wallpaper = { mode = "pattern", custom = false } }, st.tags[1])
+  end)
+
+  it("vimado_state reports the running mode, its keys as help rows (#163)", function()
+    package.loaded["vimado.mcp.ack"] = { state = function() return { state = "listening", count = 0 } end }
+    package.loaded["vimado.modes"] = { info = function()
+      return { mode = "normal", mode_label = "normal", label = "normal", pending = "3g", count = 3,
+        keys = { "g" }, table = { j = { label = "down", function() end } } }
+    end }
+    local st = run("vimado_state").result
+    package.loaded["vimado.mcp.ack"], package.loaded["vimado.modes"] = nil, nil
+    assert.are.same({ mode = "normal", mode_label = "normal", label = "normal", pending = "3g", count = 3,
+      keys = { "g" }, help = { { key = "j", label = "down", sub = false } } }, st.modal)
   end)
 
   it("vimado_config_validate checks an overlay against the live config", function()

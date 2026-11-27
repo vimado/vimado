@@ -74,7 +74,8 @@ return {
       .. "inks, layouts and wallpapers, keyhint, vimado AI on, which MCP tiers/tools this "
       .. "agent is allowed, the bar's agent cell state, held: the vimado_ui chrome held up "
       .. "(layoutswitcher, osd), and overlay: the keys a vimado_restart overlay set (nested "
-      .. "sessions).",
+      .. "sessions), and modal: the running mode of the modal layer (mode, pending keys, "
+      .. "count, the keys it offers), absent when none runs.",
     inputSchema = schema.object({}),
     handler = function()
       local tags = {}
@@ -92,6 +93,8 @@ return {
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
         agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
         held = held(),  -- vimado_ui chrome held up: layoutswitcher, osd
+        modal = require("vimado.mcp.modalstate").project(require("vimado.modes").info(),
+          require("vimado.modal").help),
       } }
     end,
   },
