@@ -1,31 +1,37 @@
 #!/usr/bin/env bash
 # bin/test-xephyr.sh — launch this rice in a nested Xephyr X server for testing.
 #
-# Usage: bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-s]
+# Usage: bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-s] [-w]
 #   -d  nested display to use (default :5); must be free
 #   -r  screen size (default 1280x800)
 #   -D  screen DPI (default 96; prefer multiples of 24: 120, 144, 168, 192)
 #   -s  start the session units (bin/vimado-session.sh): points the shared
 #       systemd user manager at this display until awesome quits
-# Requires: xorg-server-xephyr (Xephyr) + awesome.
+#   -w  watch vimado/, rc.lua, theme.lua; restart the nested awesome 1s after the
+#       last change (needs inotify-tools; skipped if the syntax check fails)
+# Requires: xorg-server-xephyr (Xephyr) + awesome; -w: inotify-tools.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DISP=":5"
 SESSION=0
+WATCH=0
 RES=1280x800
 DPI=96
 
-while getopts "d:r:D:sh" opt; do
+while getopts "d:r:D:swh" opt; do
   case "$opt" in
     d) DISP="$OPTARG" ;;
     r) RES="$OPTARG" ;;
     D) DPI="$OPTARG" ;;
     s) SESSION=1 ;;
-    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    w) WATCH=1 ;;
+    *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
 command -v Xephyr >/dev/null || { echo "install xorg-server-xephyr first"; exit 1; }
+[[ "$WATCH" -eq 0 ]] || command -v inotifywait >/dev/null ||
+  { echo "-w needs inotify-tools (pacman -S inotify-tools | apt install inotify-tools)" >&2; exit 1; }
 # another nested session may own it; Xephyr would fail late and awesome would
 # then attach to that session instead
 [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && { echo "display $DISP is in use; pick another with -d" >&2; exit 1; }
@@ -35,8 +41,8 @@ awesome -k -c "$SRC/rc.lua"
 
 # set before launching anything; INT/TERM too, since bash skips EXIT traps on
 # untrapped signals and background jobs ignore Ctrl-C -> orphaned Xephyr.
-XPID="" APID=""
-trap 'kill $APID $XPID 2>/dev/null || true' EXIT
+XPID="" APID="" WPID=""
+trap '[[ -z "$WPID" ]] || pkill -P "$WPID" 2>/dev/null || true; kill $WPID $APID $XPID 2>/dev/null || true' EXIT
 trap 'exit 130' INT TERM
 
 [[ "$RES" =~ ^[0-9]+x[0-9]+$ ]] || { echo "bad -r '$RES'; want WxH" >&2; exit 2; }
@@ -56,6 +62,30 @@ rm -f "${XDG_RUNTIME_DIR:-/nonexistent}/vimado/overlay-${overlay_id//[^[:alnum:]
 # VIMADO_NESTED=1: a throwaway session, so MCP may serve the dev tier if allowed.
 (cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 exec awesome -c "$SRC/rc.lua") &
 APID=$!
+
+# Restart = SIGHUP to our own awesome PID (documented in the awesome FAQ). Not
+# awesome-client: it talks to the shared D-Bus session bus, where the real
+# session owns org.awesomewm.awful, so it could restart the wrong instance.
+watch_restart() {
+  local _
+  while read -r _; do
+    # debounce: wait until 1s passes without further events
+    while read -r -t 1 _; do :; done
+    # a broken config would drop the nested awesome to its default rc;
+    # awesome -k parses rc.lua only, make syntax covers every module
+    if ! make -s -C "$SRC" syntax >/dev/null 2>&1; then
+      echo "watch: syntax check failed, not restarting" >&2
+      continue
+    fi
+    echo "watch: change detected, restarting awesome ($APID)"
+    kill -HUP "$APID" 2>/dev/null || return 0
+  done < <(cd "$SRC" && exec inotifywait -m -r -q -e close_write,moved_to,create,delete \
+    --exclude '(\.sw[a-z]$|~$|/\.#|/[0-9]+$)' --format x vimado rc.lua theme.lua)
+}
+if [[ "$WATCH" -eq 1 ]]; then
+  watch_restart &
+  WPID=$!
+fi
 
 cat <<EOF
 
