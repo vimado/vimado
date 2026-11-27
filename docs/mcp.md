@@ -118,7 +118,8 @@ follow it. `osd`'s `muted` is for `kind = "volume"` only. The layout switcher an
 
 - `vimado_log {lines?, level?}`: vimado's own recent log lines, oldest first, from a 500-line ring in
   awesome: startup errors, runtime Lua errors (`debug::error`), warnings
-  (`gears.debug.print_warning`) and the audit lines above. Lines are clipped; error text can quote
+  (`gears.debug.print_warning`), the audit lines above and the modal layer's `enter`/`exit` lines
+  (source `modal`; keys are not logged). Lines are clipped; error text can quote
   window titles, so it is untrusted data like them. Two warnings are cut here and keep their text
   on stderr: naughty's no-screen warning loses the notification's title and text, and vimado AI's
   "not valid JSON" / "missing 'type'" warnings lose the reply excerpt (it echoes your chat).
