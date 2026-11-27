@@ -121,6 +121,16 @@ describe("settings.validate", function()
       settings.restart_overlay(defaults, { power = { critical_action = "poweroff" } }))
   end)
 
+  it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
+    assert.are.same({ tasklist_min = 2 }, defaults.wibar)
+    assert.is_nil(check{ wibar = { tasklist_min = 0 } })
+    assert.is_nil(check{ wibar = { tasklist_min = 3 } })
+    for _, bad in ipairs{ -1, 1.5, "2", false } do
+      assert.matches("'wibar.tasklist_min' must be a whole number", check{ wibar = { tasklist_min = bad } })
+    end
+    assert.matches("unknown key 'wibar.x'", check{ wibar = { x = 1 } })
+  end)
+
   it("takes battery thresholds as whole percents, critical <= low (#84)", function()
     assert.are.same({ low = 15, critical = 5 }, defaults.battery)
     assert.is_nil(check{ battery = { low = 20 } })

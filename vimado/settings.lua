@@ -189,6 +189,15 @@ function S.validate(over, cfg)
   if cfg.battery.critical > cfg.battery.low then
     return "'battery.critical' must not be above 'battery.low'"
   end
+  for _, k in ipairs(sorted_keys(over.wibar or {})) do
+    if not defaults.wibar[k] then
+      return ("unknown key 'wibar.%s' (one of: %s)"):format(k, one_of(defaults.wibar))
+    end
+  end
+  local tmin = cfg.wibar.tasklist_min
+  if type(tmin) ~= "number" or tmin % 1 ~= 0 or tmin < 0 then
+    return "'wibar.tasklist_min' must be a whole number of clients >= 0 (0 = always show)"
+  end
   if type(cfg.mcp) == "table" then
     local err = mcp_policy.validate(cfg.mcp)
     if err then return err end
@@ -245,7 +254,7 @@ S.RESTART_KEYS = { theme = true, density = true, tags = true, app_tags = true, a
   keyhint = true, tag_inks = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
-  show_toast = true, battery = true }
+  show_toast = true, battery = true, wibar = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

@@ -250,6 +250,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+m` | maximize |
 | `mod+f` / `mod+n` / `mod+ctrl+n` | fullscreen / minimize / restore a minimized client |
 | `mod+t` | keep the client on top |
+| `mod+shift+n` | dismiss all notifications |
 | `mod+ctrl+space` | toggle floating |
 | `mod+i` | next keyboard layout (with more than one loaded) |
 | `mod+s` | keybinding help |

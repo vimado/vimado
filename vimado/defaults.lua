@@ -86,6 +86,10 @@ return {
   -- a toast shows (laptops only: no battery, no cell)
   battery = { low = 15, critical = 5 },
 
+  -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
+  -- tasklist_min (one entry repeats the titlebar); 0 = always show it
+  wibar = { tasklist_min = 2 },
+
   -- titlebars on tiled clients? (floating clients always get one; the
   -- mockup draws one on every window)
   titlebars_on_tiled = true,

@@ -71,6 +71,7 @@ M.SEND = {
   ["^next layout$"] = "view", ["^prev layout$"] = "view",
   ["^grow master$"] = "view", ["^shrink master$"] = "view",
   ["^focus next screen$"] = "view", ["^focus previous screen$"] = "view",
+  ["^dismiss all notifications$"] = "view",
   ["^toggle aux side bar$"] = "view", ["^next keyboard layout$"] = "view", ["^show keybinds$"] = "view",
   ["^focus next$"] = "focus", ["^focus prev$"] = "focus", ["^focus previous client$"] = "focus",
   ["^swap next$"] = "focus", ["^swap prev$"] = "focus", ["^jump to urgent client$"] = "focus",

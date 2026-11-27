@@ -52,6 +52,8 @@ Restart awesome (mod+ctrl+r) after changes.
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
   Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
+- `wibar` — `{ tasklist_min = 2 }`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
+  lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
 - `battery` — `{ low = 15, critical = 5 }`: percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
