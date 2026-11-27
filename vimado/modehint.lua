@@ -11,7 +11,8 @@ local PATTERN_KEY = { ["%d"] = "0-9" }
 
 local function shown(key)
   if key == "Escape" then return "esc" end
-  return PATTERN_KEY[key] or key
+  -- an exact-key pattern ("%*", the * motion) shows as its key
+  return PATTERN_KEY[key] or modal.display((key:gsub("^%%(%p)$", "%1")))
 end
 
 -- a keytable's labelled entries, in help order: { key=, label=, sub=bool }

@@ -38,7 +38,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
-  `vimado/modes/normal.lua`: normal mode's keytable from commands (#157, pure); `vimado/modes/cmd.lua` the commands (runtime).
+  `vimado/modes/normal.lua`: normal mode's keytable, motions generated from vimado/document (`motion_keys`, #190, pure);
+  `vimado/jumplist.lua` vim's jumplist (pure); `vimado/modes/cmd.lua` the commands (runtime).
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
 - `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.

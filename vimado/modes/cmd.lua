@@ -1,8 +1,11 @@
--- vimado/modes/cmd.lua — the commands behind the modal keytables (#157):
--- focus, tag and screen moves on the focused screen. Written fresh, not
+-- vimado/modes/cmd.lua — the commands behind the modal keytables (#157, #190):
+-- document motions (vimado/document.lua) and the jumplist, <C-w> window
+-- commands, tag and screen moves on the focused screen. Written fresh, not
 -- ported (vivid's cmd.moon had undefined globals). Runtime: requires awful.
 local awful = require("awful")
 local aux = require("vimado.aux")
+local document = require("vimado.document")
+local jumplist = require("vimado.jumplist")
 
 local M = {}
 
@@ -33,31 +36,20 @@ function M.focus(dir, n)
   activate(client.focus)
 end
 
--- the focusable clients on the focused screen, in mod+j order
-local function clients()
-  local out = {}
-  for _, c in ipairs(client.get(screen_of())) do
-    if c:isvisible() and awful.client.focus.filter(c) then out[#out + 1] = c end
-  end
-  return out
-end
-
--- the i-th client (1-based; -1 = the last); out of range clamps
-function M.client(i)
-  local list = clients()
-  if #list == 0 then return end
-  if i < 0 then i = #list + 1 + i end
-  activate(list[math.max(1, math.min(i, #list))])
-end
-
--- view tag i alone on the focused screen
-function M.tag(i)
-  local t = screen_of().tags[i]
-  if t then t:view_only() end
-end
+function M.swap(dir) awful.client.swap.bydirection(dir) end
+function M.cycle(n) awful.client.focus.byidx(n); activate(client.focus) end
 
 function M.close()
   if client.focus then client.focus:kill() end
+end
+
+function M.maximize()
+  local c = client.focus
+  if c then c.maximized = not c.maximized; c:raise() end
+end
+
+function M.float()
+  if client.focus then awful.client.floating.toggle(client.focus) end
 end
 
 -- the tag the t… keys tune; nil when none is selected (then they do nothing)
@@ -79,8 +71,17 @@ function M.ncol(d)
   local t = tag()
   if t then t.column_count = math.max(1, t.column_count + d) end
 end
+-- <C-w>=: awful's own defaults
+function M.reset()
+  local t = tag()
+  if t then t.master_width_factor, t.master_count, t.column_count = 0.5, 1, 1 end
+end
 function M.layout(d) awful.layout.inc(d, screen_of()) end
 function M.screen(d) awful.screen.focus_relative(d) end
+-- {n}gt: screen n, when there is one
+function M.screen_to(n)
+  if n >= 1 and n <= screen.count() then awful.screen.focus(screen[n]) end
+end
 
 function M.client_to_screen()
   if client.focus then client.focus:move_to_screen() end
@@ -121,6 +122,54 @@ function M.snapshot(s)
   end
   return { lines = lines }, { line = t and t.index or 1, word = word }, by_id
 end
+
+-- ── the document (#190) ─────────────────────────────────────────────────
+
+local jumps = jumplist.new()
+client.connect_signal("unmanage", function(c) jumps:forget(c.window) end)
+
+-- go to a document cursor on screen s: view its line (tag) unless it is
+-- already in view (a multi-tag view stays), then focus its word
+local function go(s, cur, by_id)
+  local t = s.tags[cur.line]
+  if t and not t.selected then t:view_only() end
+  local c = cur.word and by_id[cur.word]
+  if c and c.valid then activate(c) end
+end
+
+local function position(s, cur) return { screen = s.index, line = cur.line, word = cur.word } end
+
+-- run document motion `name` from the cursor; a jump motion records where it
+-- left. A motion that can't move does nothing.
+function M.motion(name, count, arg)
+  local s = screen_of()
+  local doc, cur, by_id = M.snapshot(s)
+  local mo = document.motions[name]
+  local to = mo(doc, cur, count, arg)
+  if not to or to == cur then return end
+  if mo.jump then jumps:push(position(s, cur)) end
+  go(s, to, by_id)
+end
+
+-- a jumplist position: its screen, line and client (a closed client: the line)
+local function restore(pos)
+  if not pos then return end
+  local s = screen[pos.screen]
+  if not s then return end
+  awful.screen.focus(s)
+  local _, _, by_id = M.snapshot(s)
+  go(s, { line = pos.line, word = pos.word }, by_id)
+end
+
+local function here()
+  local s = screen_of()
+  local _, cur = M.snapshot(s)
+  return position(s, cur)
+end
+
+function M.jump_back(n) restore(jumps:back(here(), n)) end
+function M.jump_forward(n) restore(jumps:forward(n)) end
+function M.jump_previous() restore(jumps:previous(here())) end
 
 -- required lazily: these build their wiboxes on first use
 function M.palette() require("vimado.cmdpalette").open() end

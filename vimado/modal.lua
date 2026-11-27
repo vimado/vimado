@@ -53,6 +53,9 @@ local MOD_ORDER = { "Control", "Mod1", "Mod4", "Mod5", "Shift" }
 -- carries it ("G", ">"). Other keys keep it, even when the keysym is already
 -- shifted ("Shift+ISO_Left_Tab").
 function M.keyname(mods, key)
+  -- awesome may name space by its character; Shift doesn't change it, so
+  -- keep the name (and Shift: "Shift+space")
+  if key == " " then key = "space" end
   local held = {}
   for _, m in ipairs(mods or {}) do held[m] = true end
   local parts = {}
@@ -343,9 +346,21 @@ function M.record(st, undo)
   return st
 end
 
--- the pending keys as typed, for the bar chip and keyhint: "3g", ""
+-- a keyname as vim shows it: "Control+w" -> "^W", "Mod1+x" -> "M-x"; other
+-- names as they are
+function M.display(name)
+  local c = name:match("^Control%+(.)$")
+  if c then return "^" .. c:upper() end
+  local a = name:match("^Mod1%+(.+)$")
+  if a then return "M-" .. a end
+  return name
+end
+
+-- the pending keys as typed, for the bar chip and keyhint: "3g", "^W", ""
 function M.pending(st)
-  return (st.count and tostring(st.count) or "") .. table.concat(st.path)
+  local keys = {}
+  for i, k in ipairs(st.path) do keys[i] = M.display(k) end
+  return (st.count and tostring(st.count) or "") .. table.concat(keys)
 end
 
 -- keytable -> { { key=, label=, sub=bool }, ... } sorted by key, for the keyhint;

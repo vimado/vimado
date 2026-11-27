@@ -285,28 +285,32 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 
 ### Normal mode
 
-With `modal` on, `mod+;` enters normal mode (`vimado/modes/normal.lua`); `esc` clears pending
-keys, then leaves. A count (top-row digits; keypad digits aren't counts) goes before the key:
-`hjkl` repeat it (`3j`), the `t…` keys scale their step (`3t.`), `gg` / `G` take it as an index
-(`5G`, the fifth client). Other keys ignore it.
+With `modal` on, `mod+;` enters normal mode (`vimado/modes/normal.lua`); `esc` clears pending keys,
+then leaves. Normal mode reads the desktop as a vim document ([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)):
+each tag is a line, the clients on it (in `mod+j` order) are its words, and each screen is a
+document. A count (top-row digits; keypad digits aren't counts) goes before the key and repeats a
+motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^W>`).
 
 | keys | action |
 |------|--------|
-| `h` `j` `k` `l` | focus left / down / up / right (`j` / `k` step through clients in max) |
-| `gg` / `G` | first / last client (`3gg`, `3G`: the third) |
-| `g1`..`g9` | view tag 1..9 |
-| `dd` | close the client |
-| `t.` / `t,` | wider / narrower master (5 % steps, 5-95 %) |
-| `tm` / `tn` | more / fewer masters |
-| `t]` / `t[` | more / fewer columns |
-| `tl` / `tL` | next / previous layout |
-| `ss` / `sa` | next / previous screen |
-| `sm` | move the client to the next screen |
-| `/` | command palette (`esc` returns to normal mode; running a row leaves it) |
+| `j` / `k` | next / previous tag; focus returns to the tag's last client |
+| `gg` / `G` / `{n}G` | first / last tag / tag n |
+| `h` / `l`, `0` / `$` | previous / next client on the tag, first / last client |
+| `w` / `b` / `e` | next / previous client, across tags; end of the tag, then the next tag's |
+| `{` / `}` | previous / next empty tag |
+| `f{c}` / `F{c}`, `;` / `,` | next / previous client on the tag whose class starts with `c`; repeat |
+| `*` / `#` | next / previous client of the focused client's class, on any tag |
+| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one |
+| `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
+| `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
+| `^W` `H` `J` `K` `L` | swap with the client in that direction |
+| `^W` `w` / `q` / `o` / `f` | next client / close it / maximize / toggle floating |
+| `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
+| `^W` `space` / `S-space` | next / previous layout |
+| `^W` `T` / `p` | move the client to the next screen / pointer mode |
+| `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |
-| `o` | launcher (leaves normal mode) |
-| `ZZ` | leave normal mode |
-| `ZQ` | session dialog (leaves normal mode) |
+| `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
 
 <!-- sync:commands:start -->
 ## Commands

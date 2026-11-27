@@ -77,7 +77,7 @@ describe("vimado.pointer keytable (#166)", function()
   end)
 
   it("clicks on space, Enter and r, and each click leaves the mode", function()
-    for _, key in ipairs({ "space", " ", "Return", "r" }) do assert.is_true(kt[key].exit, key) end
+    for _, key in ipairs({ "space", "Return", "r" }) do assert.is_true(kt[key].exit, key) end
     assert.is_nil(kt.k.exit)
   end)
 end)
