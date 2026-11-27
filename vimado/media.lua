@@ -53,6 +53,48 @@ function M.player(action)
   return ("mpc -q %s 2>/dev/null || playerctl %s 2>/dev/null"):format(a[1], a[2])
 end
 
+-- Argv builders for the media mode (#165): no shell, so a library path with
+-- quotes or spaces stays one argument. seek is a signed percent of the
+-- track, volume a signed percent step. A nil return means that backend has
+-- no such action (playerctl has no library search, no repeat toggle).
+local function signed(n) return (n < 0 and "-" or "+") .. math.abs(n) end
+
+local MPD_ARGV = {
+  toggle = function() return { "mpc", "-q", "toggle" } end,
+  next   = function() return { "mpc", "-q", "next" } end,
+  prev   = function() return { "mpc", "-q", "prev" } end,
+  seek   = function(n) return { "mpc", "-q", "seek", signed(n) .. "%" } end,
+  volume = function(n) return { "mpc", "-q", "volume", signed(n) } end,
+  random = function() return { "mpc", "-q", "random" } end,
+  repeat_ = function() return { "mpc", "-q", "repeat" } end,
+  clear  = function() return { "mpc", "-q", "clear" } end,
+  add    = function(uri) return { "mpc", "-q", "add", uri } end,
+  play   = function() return { "mpc", "-q", "play" } end,
+  listall = function() return { "mpc", "listall" } end,
+}
+
+-- playerctl seeks in seconds, so a percent can't map: a fixed 10 s step
+local PLAYERCTL_ARGV = {
+  toggle = function() return { "playerctl", "play-pause" } end,
+  next   = function() return { "playerctl", "next" } end,
+  prev   = function() return { "playerctl", "previous" } end,
+  seek   = function(n) return { "playerctl", "position", (n < 0 and "10-" or "10+") } end,
+  volume = function(n) return { "playerctl", "volume", ("%.2f%s"):format(math.abs(n) / 100, n < 0 and "-" or "+") } end,
+  random = function() return { "playerctl", "shuffle", "Toggle" } end,
+}
+
+-- action: toggle next prev seek volume random repeat clear add play listall
+function M.mpd_argv(action, arg)
+  local f = MPD_ARGV[action == "repeat" and "repeat_" or action]
+  if not f then error(("vimado.media: unknown mpd action %q"):format(tostring(action)), 2) end
+  return f(arg)
+end
+
+function M.playerctl_argv(action, arg)
+  local f = PLAYERCTL_ARGV[action]
+  return f and f(arg) or nil
+end
+
 function M.brightness(action, step)
   local a = check(BRIGHTNESS, "brightness", action)
   return "brightnessctl -q set " .. a:format(step or M.STEP)

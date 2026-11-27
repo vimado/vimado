@@ -10,6 +10,8 @@
 ### Added
 - `vimado_state.modal` (MCP read tier, #163): the running mode, pending keys, count and the keys on offer;
   absent when no mode runs. MCP `kill_window` thaws a frozen client before closing it.
+- Media mode on the modal layer (`mod+shift+m`): seek, volume, random/repeat, play, next/prev and a rofi library
+  search over mpd, through argv builders in `vimado/media.lua` (#165).
 - Freeze/thaw a client (#169): `mod+shift+z` (and its palette row) SIGSTOPs/SIGCONTs the client's process, to
   park a heavy app. Frozen clients get a dashed `client-border-frozen` border and the word `frozen` in the
   titlebar. Clients sharing a pid freeze together; awesome and the session daemons are refused. Thawed on
