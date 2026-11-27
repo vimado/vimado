@@ -87,7 +87,8 @@ end
 
 -- name -> keytable [, opts]: timeout (seconds of no key before the pending
 -- keys clear, then the mode exits), single_shot, parent (the mode the
--- automaton's exit returns to), on_enter(info), on_exit().
+-- automaton's exit returns to), share_undo (the undo stack is the parent's:
+-- visual mode's operators undo from normal), on_enter(info), on_exit().
 -- Registering again replaces the mode (the next enter() uses it).
 function M.register(name, keytable, opts)
   opts = opts or {}
@@ -143,7 +144,8 @@ function M.exit()
   if not cur then return end
   local name = cur.name
   local m = registry[name]
-  m.undo = cur.undo
+  local owner = m.opts.share_undo and registry[m.opts.parent] or m
+  owner.undo = cur.undo
   run = run + 1
   cur = nil
   stop_timer()
@@ -177,7 +179,8 @@ function M.enter(name)
   M.exit()
   run = run + 1
   cur = modal.start(m.keytable, { name = name, timeout = m.opts.timeout,
-                                  single_shot = m.opts.single_shot, undo = m.undo })
+                                  single_shot = m.opts.single_shot,
+                                  undo = (m.opts.share_undo and registry[m.opts.parent] or m).undo })
   -- the entry key's own releases reach the grabber too; modal drops releases
   -- it holds no entry for. The grab fails while another client holds the
   -- keyboard (rofi, i3lock): awful has queued on_key by then, so unqueue it,

@@ -29,6 +29,7 @@ M.PARTS = {
   "vimado.modes.normal.window",
   "vimado.modes.normal.jumps",
   "vimado.modes.normal.search",
+  "vimado.modes.normal.visual",
   "vimado.modes.normal.marks",
   "vimado.modes.normal.screens",
   "vimado.modes.normal.commands",
@@ -169,8 +170,10 @@ function M.object_keys(handler)
 end
 
 -- cmd -> the keytable vimado.modes registers as "normal"
-function M.keytable(cmd)
-  local shared, kt = {}, { label = "normal" }
+-- `shared` may be passed in: visual mode reads the same find / search / change
+function M.keytable(cmd, shared)
+  local kt
+  shared, kt = shared or {}, { label = "normal" }
   for _, part in ipairs(M.PARTS) do M.merge(kt, require(part).keys(cmd, shared)) end
   return kt
 end
