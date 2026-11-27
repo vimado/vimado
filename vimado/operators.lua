@@ -71,6 +71,17 @@ function M.cursor_after(line, cut, cur)
   return nil
 end
 
+-- where c's insert goes after its cut: the word before the first cut one on
+-- `line` (the new client follows it: placement "a"), or nil for the line's
+-- first place ("I")
+function M.change_anchor(line, cut)
+  local gone, first = set_of(cut), nil
+  for i, id in ipairs(line) do if gone[id] then first = i; break end end
+  if not first then return line[#line] end
+  for i = first - 1, 1, -1 do if not gone[line[i]] then return line[i] end end
+  return nil
+end
+
 -- the line's new order (ids) after putting `put` there: `where` is "after" /
 -- "before" the anchor word (p / P; off the words: the line's start), or
 -- "start" / "end" (a linewise put). nil when the anchor is itself put:

@@ -114,6 +114,19 @@ describe("operators part", function()
     assert.are.same({ op = "cut", how = { line = true }, register = "a" }, shared.change)
   end)
 
+  it("dn / dN repeat the last / query (#193) as a motion", function()
+    local shared, got = { search = "kit" }, {}
+    local cmd = { operate = function(op, how) got[#got + 1] = { op, how } end }
+    local kt = normal.merge({}, part.keys(cmd, shared))
+    local st = modal.start(kt)
+    for _, k in ipairs({ "d", "n", "y", "N" }) do
+      local actions
+      st, actions = modal.feed(st, {}, k, "press")
+      for _, a in ipairs(actions) do if a.kind == "run" then a.fn(a.ctx) end end
+    end
+    assert.are.same({ { "cut", { motion = "n", arg = "kit" } }, { "yank", { motion = "N", arg = "kit" } } }, got)
+  end)
+
   it("reads the register from the keys", function()
     assert.are.equal("a", part.register({ '"', "a", "d", "w" }))
     assert.is_nil(part.register({ "d", "w" }))

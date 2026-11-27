@@ -1,6 +1,6 @@
 -- vimado/modes/normal/operators.lua — vim's operators over clients (#191, ADR
 -- 0012): d{motion} / dd / x cut (the clients hide in a register), y{motion}
--- / yy copy, c{motion} / cc change (a cut until #192 adds insert), p / P put,
+-- / yy copy, c{motion} / cc change (a cut, then #192's launch into the gap), p / P put,
 -- J joins, "{a-z} names the register. Each runs cmd.operate(op, how,
 -- register) and returns its undo closure for u. Pure.
 --

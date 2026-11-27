@@ -8,6 +8,7 @@
 -- in `held`. After every change and every undo, a held client no register
 -- holds as a cut any more is shown again: nothing waits hidden for good.
 local awful = require("awful")
+local gears = require("gears")
 local operators = require("vimado.operators")
 local registers = require("vimado.registers")
 
@@ -149,8 +150,9 @@ local function retag(tags, drop, t)
 end
 
 -- d / c: take the range's lines (tags) off its clients; one left on no line
--- hides, keeping its tags for u
-local function cut(s, doc, cur, by_id, r, register)
+-- hides, keeping its tags for u. c then launches an app into the gap
+-- (vimado/insert, #192), after the mode has recorded the undo and left.
+local function cut(s, doc, cur, by_id, r, register, change)
   local list = clients_of(r.words, by_id)
   if #list == 0 then return nil end
   local undo = checkpoint(s, list)
@@ -167,7 +169,16 @@ local function cut(s, doc, cur, by_id, r, register)
   for _, w in ipairs(doc.lines[cur.line] and doc.lines[cur.line].words or {}) do
     if not w.hidden and not w.sticky then words[#words + 1] = w.id end
   end
-  activate(by_id[operators.cursor_after(words, ids_of(list), cur.word)])
+  if change then
+    local anchor = by_id[operators.change_anchor(words, ids_of(list))]
+    activate(anchor)
+    gears.timer.delayed_call(function()
+      require("vimado.modes").exit()
+      cmd().insert(anchor and "a" or "I")
+    end)
+  else
+    activate(by_id[operators.cursor_after(words, ids_of(list), cur.word)])
+  end
   return undo
 end
 
@@ -242,7 +253,7 @@ function M.operate(op, how, register)
     settle(s)
     return nil
   end
-  if op == "cut" or op == "change" then return cut(s, doc, cur, by_id, r, register) end
+  if op == "cut" or op == "change" then return cut(s, doc, cur, by_id, r, register, op == "change") end
   error(("operate: unknown operator %s"):format(tostring(op)), 2)
 end
 
