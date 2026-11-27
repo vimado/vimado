@@ -1,28 +1,47 @@
 -- vimado/document.lua — the desktop as a vim document (#189, ADR 0012): a screen
 -- is a document, its tags are lines, the clients on a tag are its words.
--- Motions and text objects over a snapshot; vimado/modes runs them. Pure: no
--- AwesomeWM requires (vimado/modes/cmd.lua builds the snapshot).
+-- Motions, searches, text objects and operator ranges over a snapshot;
+-- vimado/modes runs them. Pure: no AwesomeWM requires (vimado/modes/cmd.lua
+-- builds the snapshot).
 --
--- doc    = { lines = { [tag index] = { words = { word, ... }, last = id? } } }
--- word   = { id, class, name, hidden?, sticky? } in mod+j order; `last` is
---          the line's last focused client
--- cursor = { line = tag index, word = id or nil (an empty line) }
+-- doc    = { lines = { [tag index] = { words = { word, ... }, last = id?, selected = bool? } } }
+-- word   = { id, class, name, hidden?, sticky? } in mod+j order; `last` is the
+--          line's last focused client. A client on several tags (a yank)
+--          is a word on each of those lines, under the same id.
+-- cursor = { line = tag index, word = id or nil }
 --
--- Hidden words (minimized, held in a register) and sticky ones (on every
--- line) are skipped. A motion returns the new cursor, or the same one when it
--- can't move. Counts: nil means 1; G and gg take theirs as a line number.
+-- Words: hidden ones (minimized, held in a register) and sticky ones (on
+-- every line) are skipped, so a line holding only those counts as empty.
+-- Off the words: a cursor whose word is nil or skipped (an empty line, a
+-- sticky client focused) sits before the line's first word: l, w, e and f
+-- go to the first word (or onward), h, b and F find nothing on the line.
+--
+-- Results: a motion returns the new cursor, or nil when it can't move at
+-- all (the caller beeps; an operator aborts). Relative motions (j k h l w b
+-- e { } f F * #) fail that way; absolute ones (G gg 0 $) always succeed and
+-- return `cur` itself when already there. Counts: nil means 1; a count past
+-- the end goes as far as it can; G and gg take theirs as a line number.
+--
+-- Where this differs from vim, on purpose (ADR 0012):
+-- - a client is one character and one word, so e means "end of line, then
+--   the next line's end" (vivid's end_of_tag); de is d$ on a line;
+-- - iw = aw (no surrounding space); ic (same class on the line) is new and
+--   takes no count;
+-- - dw at a line's last word doesn't stop at the line end (vim's special case).
 local M = {}
 
 -- the words a motion sees on line i
 local function words(doc, i)
   local out = {}
-  for _, w in ipairs(doc.lines[i] and doc.lines[i].words or {}) do
+  local line = doc.lines[i]
+  for _, w in ipairs(line and line.words or {}) do
     if not w.hidden and not w.sticky then out[#out + 1] = w end
   end
   return out
 end
 
 local function pos(list, id)
+  if id == nil then return nil end
   for i, w in ipairs(list) do if w.id == id then return i end end
   return nil
 end
@@ -31,72 +50,21 @@ local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
 local function at(line, w) return { line = line, word = w and w.id } end
 
--- arriving on line i: its last focused word when visible, else the first
-local function arrive(doc, i)
-  local list = words(doc, i)
-  local last = doc.lines[i].last
-  if last and pos(list, last) then return { line = i, word = last } end
-  return at(i, list[1])
-end
-
--- ── lines ───────────────────────────────────────────────────────────────
-
-local function line_to(doc, i) return arrive(doc, clamp(i, 1, #doc.lines)) end
-
-M.motions = {}
-
-function M.motions.j(doc, cur, n) return line_to(doc, cur.line + (n or 1)) end
-function M.motions.k(doc, cur, n) return line_to(doc, cur.line - (n or 1)) end
--- vim's 5G / 5gg: line 5; alone, the last / the first line
-function M.motions.G(doc, _, n) return line_to(doc, n or #doc.lines) end
-function M.motions.gg(doc, _, n) return line_to(doc, n or 1) end
-
--- { / }: the n-th empty line back / forward; none left: the first / last line
-local function paragraph(doc, cur, n, dir)
-  local i = cur.line
-  for _ = 1, n or 1 do
-    local j = i + dir
-    while j >= 1 and j <= #doc.lines and #words(doc, j) > 0 do j = j + dir end
-    i = clamp(j, 1, #doc.lines)
-  end
-  return arrive(doc, i)
-end
-
-M.motions["{"] = function(doc, cur, n) return paragraph(doc, cur, n, -1) end
-M.motions["}"] = function(doc, cur, n) return paragraph(doc, cur, n, 1) end
-
--- ── within a line ───────────────────────────────────────────────────────
-
--- the cursor's place on its line; nil off the words (empty line, sticky)
+-- the cursor's place on its line: its index, or 0 off the words
 local function here(doc, cur)
   local list = words(doc, cur.line)
-  return list, cur.word and pos(list, cur.word)
+  return list, pos(list, cur.word) or 0
 end
 
--- h / l stop at the line's ends, like vim
-function M.motions.h(doc, cur, n)
-  local list, p = here(doc, cur)
-  if #list == 0 then return cur end
-  return at(cur.line, list[clamp((p or 1) - (n or 1), 1, #list)])
+-- arriving on line i from elsewhere: its last focused word when visible,
+-- else the first; on the cursor's own line nothing changes
+local function arrive(doc, cur, i)
+  if i == cur.line then return cur end
+  local list = words(doc, i)
+  local last = doc.lines[i] and doc.lines[i].last
+  if pos(list, last) then return { line = i, word = last } end
+  return at(i, list[1])
 end
-
-function M.motions.l(doc, cur, n)
-  local list, p = here(doc, cur)
-  if #list == 0 then return cur end
-  return at(cur.line, list[clamp((p or 0) + (n or 1), 1, #list)])
-end
-
-M.motions["0"] = function(doc, cur)
-  local list = words(doc, cur.line)
-  return #list > 0 and at(cur.line, list[1]) or cur
-end
-
-M.motions["$"] = function(doc, cur)
-  local list = words(doc, cur.line)
-  return #list > 0 and at(cur.line, list[#list]) or cur
-end
-
--- ── across lines ────────────────────────────────────────────────────────
 
 -- the next (dir 1) / previous (-1) non-empty line from i, or nil
 local function next_line(doc, i, dir)
@@ -108,141 +76,298 @@ local function next_line(doc, i, dir)
   return nil
 end
 
--- one w / b step: within the line, else onto the next / previous non-empty
--- line's first / last word; at the document's end it stays
-local function word_step(doc, cur, dir)
-  local list, p = here(doc, cur)
-  local q = (p or (dir > 0 and 0 or #list + 1)) + dir
-  if list[q] then return at(cur.line, list[q]) end
-  local i = next_line(doc, cur.line, dir)
-  if not i then return cur end
-  local other = words(doc, i)
-  return at(i, dir > 0 and other[1] or other[#other])
-end
+local function empty(doc, i) return #words(doc, i) == 0 end
 
-local function repeat_step(step)
+-- ── motion functions: (doc, cur, n, arg) -> cursor or nil ────────────────
+
+local function line_rel(dir)
   return function(doc, cur, n)
-    for _ = 1, n or 1 do cur = step(doc, cur) end
-    return cur
+    if #doc.lines == 0 then return nil end
+    local i = clamp(cur.line + dir * (n or 1), 1, #doc.lines)
+    if i == cur.line then return nil end
+    return arrive(doc, cur, i)
   end
 end
 
-M.motions.w = repeat_step(function(doc, cur) return word_step(doc, cur, 1) end)
-M.motions.b = repeat_step(function(doc, cur) return word_step(doc, cur, -1) end)
--- e: the line's last word; from there, the next non-empty line's last (vivid's end_of_tag)
-M.motions.e = repeat_step(function(doc, cur)
+local function line_abs(default)
+  return function(doc, cur, n)
+    if #doc.lines == 0 then return nil end
+    return arrive(doc, cur, clamp(n or default(doc), 1, #doc.lines))
+  end
+end
+
+-- } / {: vim's paragraph motion. Skip the empty lines at the cursor, then
+-- the non-empty run, and land on the empty line after it, or on the
+-- document's last / first line
+local function paragraph(dir)
+  return function(doc, cur, n)
+    local i, edge = cur.line, dir > 0 and #doc.lines or 1
+    for _ = 1, n or 1 do
+      if i == edge then break end
+      local j = i
+      while j ~= edge and empty(doc, j) do j = j + dir end
+      while j ~= edge and not empty(doc, j) do j = j + dir end
+      i = j
+    end
+    if i == cur.line then return nil end
+    return arrive(doc, cur, i)
+  end
+end
+
+-- h / l stop at the line's ends
+local function within(dir)
+  return function(doc, cur, n)
+    local list, p = here(doc, cur)
+    if #list == 0 then return nil end
+    if dir < 0 and p <= 1 then return nil end
+    if dir > 0 and p >= #list then return nil end
+    return at(cur.line, list[clamp(p + dir * (n or 1), 1, #list)])
+  end
+end
+
+local function line_end(first)
+  return function(doc, cur)
+    local list, p = here(doc, cur)
+    if #list == 0 then return nil end
+    local q = first and 1 or #list
+    if p == q then return cur end
+    return at(cur.line, list[q])
+  end
+end
+
+-- repeat a one-step motion n times; nil when the first step fails
+local function counted(step)
+  return function(doc, cur, n)
+    local out = step(doc, cur)
+    if not out then return nil end
+    for _ = 2, n or 1 do
+      local nxt = step(doc, out)
+      if not nxt then break end
+      out = nxt
+    end
+    return out
+  end
+end
+
+-- one w / b step: within the line, else the next / previous non-empty
+-- line's first / last word
+local function word_step(dir)
+  return function(doc, cur)
+    local list, p = here(doc, cur)
+    if list[p + dir] and p + dir >= 1 then return at(cur.line, list[p + dir]) end
+    local i = next_line(doc, cur.line, dir)
+    if not i then return nil end
+    local other = words(doc, i)
+    return at(i, dir > 0 and other[1] or other[#other])
+  end
+end
+
+local function end_step(doc, cur)
   local list, p = here(doc, cur)
   if #list > 0 and p ~= #list then return at(cur.line, list[#list]) end
   local i = next_line(doc, cur.line, 1)
-  if not i then return cur end
+  if not i then return nil end
   local other = words(doc, i)
   return at(i, other[#other])
-end)
-
--- ── find by class ───────────────────────────────────────────────────────
+end
 
 local function initial(w) return (w.class or ""):sub(1, 1):lower() end
 
--- f{c} (dir 1) / F{c} (dir -1): the n-th word after / before the cursor on
--- its line whose class starts with c (any case). ; and , replay the last
--- find with the same / the opposite dir.
-function M.find(doc, cur, c, dir, n)
-  local list, p = here(doc, cur)
-  c = c:lower()
-  local left = n or 1
-  local i = (p or (dir > 0 and 0 or #list + 1)) + dir
-  while list[i] do
-    if initial(list[i]) == c then
-      left = left - 1
-      if left == 0 then return at(cur.line, list[i]) end
+-- f{c} / F{c}: the n-th word after / before the cursor on its line whose
+-- class starts with c (any case). The caller keeps { c, dir } for ; and ,
+local function find(dir)
+  return function(doc, cur, n, c)
+    local list, p = here(doc, cur)
+    c = tostring(c or ""):lower()
+    local left, i = n or 1, p + dir
+    while i >= 1 and list[i] do
+      if initial(list[i]) == c then
+        left = left - 1
+        if left == 0 then return at(cur.line, list[i]) end
+      end
+      i = i + dir
     end
-    i = i + dir
+    return nil
   end
-  return cur
 end
 
--- * (dir 1) / # (-1): the n-th word of the cursor word's class, in document
--- order over every line, wrapping around like vim's search
-function M.same_class(doc, cur, dir, n)
+-- every visible word in document order, with its line
+local function all_words(doc)
   local all = {}
   for i = 1, #doc.lines do
     for _, w in ipairs(words(doc, i)) do all[#all + 1] = { line = i, w = w } end
   end
-  local k
-  for i, e in ipairs(all) do if e.w.id == cur.word then k = i end end
-  if not k then return cur end
-  local class, left, i = all[k].w.class, n or 1, k
-  for _ = 1, #all do
-    i = (i - 1 + dir) % #all + 1
-    if all[i].w.class == class then
-      left = left - 1
-      if left == 0 then return at(all[i].line, all[i].w) end
+  return all
+end
+
+-- the n-th word after (dir 1) / before (-1) the cursor matching pred(word),
+-- in document order over every line, wrapping like vim's search; the
+-- cursor's own word counts when the search comes back round to it. nil
+-- without a cursor word or another match. For * / # and #193's / n N.
+function M.search(doc, cur, pred, dir, n)
+  local all, k = all_words(doc), nil
+  for i, e in ipairs(all) do
+    if e.line == cur.line and e.w.id == cur.word then k = i; break end
+  end
+  if not k then return nil end
+  local hits = {}
+  for i, e in ipairs(all) do if pred(e.w) then hits[#hits + 1] = i end end
+  -- the cursor's place among the hits (between two when it doesn't match)
+  local below = 0
+  for _, i in ipairs(hits) do if i < k then below = below + 1 end end
+  local self_hit = pred(all[k].w)
+  if #hits == 0 or (#hits == 1 and self_hit) then return nil end
+  local j
+  if dir > 0 then
+    j = (below + (self_hit and 1 or 0) + (n or 1) - 1) % #hits + 1
+  else
+    j = (below - (n or 1)) % #hits + 1
+  end
+  local e = all[hits[j]]
+  return at(e.line, e.w)
+end
+
+local function same_class(dir)
+  return function(doc, cur, n)
+    local list, p = here(doc, cur)
+    if p == 0 then return nil end
+    local class = list[p].class
+    return M.search(doc, cur, function(w) return w.class == class end, dir, n)
+  end
+end
+
+-- name -> { fn(doc, cur, n, arg), kind, jump }: kind is how an operator
+-- takes the motion (linewise, exclusive, inclusive, as in vim), jump
+-- whether it goes on the jumplist. Callable: motions.j(doc, cur, n).
+local function motion(fn, kind, jump)
+  return setmetatable({ fn = fn, kind = kind, jump = jump or false },
+    { __call = function(self, ...) return self.fn(...) end })
+end
+
+M.motions = {
+  j = motion(line_rel(1), "linewise"),
+  k = motion(line_rel(-1), "linewise"),
+  G = motion(line_abs(function(doc) return #doc.lines end), "linewise", true),
+  gg = motion(line_abs(function() return 1 end), "linewise", true),
+  ["}"] = motion(paragraph(1), "exclusive", true),
+  ["{"] = motion(paragraph(-1), "exclusive", true),
+  h = motion(within(-1), "exclusive"),
+  l = motion(within(1), "exclusive"),
+  ["0"] = motion(line_end(true), "exclusive"),
+  ["$"] = motion(line_end(false), "inclusive"),
+  w = motion(counted(word_step(1)), "exclusive"),
+  b = motion(counted(word_step(-1)), "exclusive"),
+  e = motion(counted(end_step), "inclusive"),
+  f = motion(find(1), "inclusive"),
+  F = motion(find(-1), "exclusive"),
+  ["*"] = motion(same_class(1), "exclusive", true),
+  ["#"] = motion(same_class(-1), "exclusive", true),
+}
+
+-- ── ranges ──────────────────────────────────────────────────────────────
+
+-- unique ids, first seen first: a yanked client is on several lines
+local function uniq(list)
+  local out, seen = {}, {}
+  for _, id in ipairs(list) do
+    if not seen[id] then seen[id] = true; out[#out + 1] = id end
+  end
+  return out
+end
+
+local function span(a, b)
+  local lines = {}
+  for i = math.min(a, b), math.max(a, b) do lines[#lines + 1] = i end
+  return lines
+end
+
+-- a cursor's place in document order: (line, index), 0 off the words
+local function key(doc, cur)
+  local _, p = here(doc, cur)
+  return cur.line, p
+end
+
+local function before(l1, p1, l2, p2) return l1 < l2 or (l1 == l2 and p1 < p2) end
+
+-- the range an operator takes from `from` to `to` (a motion's result) ->
+-- { lines, words } like object(). linewise: whole lines; exclusive: the
+-- words from the earlier cursor up to, not including, the later one;
+-- inclusive: including it.
+function M.range(doc, from, to, kind)
+  if kind == "linewise" then
+    local lines, take = span(from.line, to.line), {}
+    for _, i in ipairs(lines) do
+      for _, w in ipairs(words(doc, i)) do take[#take + 1] = w.id end
+    end
+    return { lines = lines, words = uniq(take) }
+  end
+  if kind ~= "exclusive" and kind ~= "inclusive" then
+    error(("document: unknown range kind %s"):format(tostring(kind)), 2)
+  end
+  local la, pa = key(doc, from)
+  local lb, pb = key(doc, to)
+  if before(lb, pb, la, pa) then la, pa, lb, pb = lb, pb, la, pa end
+  local take = {}
+  for i = la, lb do
+    for q, w in ipairs(words(doc, i)) do
+      local after_start = not before(i, q, la, pa)
+      local before_end = before(i, q, lb, pb) or (kind == "inclusive" and i == lb and q == pb)
+      if after_start and before_end then take[#take + 1] = w.id end
     end
   end
-  return cur
+  return { lines = span(la, lb), words = uniq(take) }
 end
 
 -- ── text objects ────────────────────────────────────────────────────────
 
-local function ids(list)
-  local out = {}
-  for i, w in ipairs(list) do out[i] = w.id end
-  return out
-end
-
--- a run of non-empty lines around line i (ip); ap adds the empty lines after
--- it (vim's trailing blank lines), else the ones before
-local function paragraph_lines(doc, i, around)
-  if #words(doc, i) == 0 then return nil end
+-- the run of lines around i that are all empty or all non-empty
+local function run(doc, i)
+  local e = empty(doc, i)
   local first, last = i, i
-  while first > 1 and #words(doc, first - 1) > 0 do first = first - 1 end
-  while last < #doc.lines and #words(doc, last + 1) > 0 do last = last + 1 end
-  if around then
-    local after = last
-    while after < #doc.lines and #words(doc, after + 1) == 0 do after = after + 1 end
-    if after > last then
-      last = after
-    else
-      while first > 1 and #words(doc, first - 1) == 0 do first = first - 1 end
-    end
-  end
+  while first > 1 and empty(doc, first - 1) == e do first = first - 1 end
+  while last < #doc.lines and empty(doc, last + 1) == e do last = last + 1 end
   return first, last
 end
 
--- name ("iw", "aw", "ip", "ap", "ic") -> { lines = { index, ... }, words = { id, ... } },
--- or nil when there is nothing to take. iw / aw: n words from the cursor on
--- its line (a client has no surrounding space, so aw = iw); ip / ap: n
--- paragraphs; ic: the words on the line of the cursor word's class.
+-- name ("iw", "aw", "ip", "ap", "ic") -> { lines = { index, ... }, words = { id, ... } }
+-- or nil when there is nothing to take.
+-- iw / aw: n words from the cursor on its line (a count past the line's end
+-- takes to the end). ic: the line's words of the cursor word's class.
+-- ip: n runs, where empty lines make runs too (vim); ap: a non-empty run
+-- plus the empty lines after it (or before, at the end), on an empty run
+-- the empty lines plus the paragraph after them.
 function M.object(doc, cur, name, n)
   n = n or 1
-  local list, p = here(doc, cur)
-  if name == "iw" or name == "aw" then
-    if not p then return nil end
+  if name == "iw" or name == "aw" or name == "ic" then
+    local list, p = here(doc, cur)
+    if p == 0 then return nil end
     local take = {}
-    for i = p, math.min(p + n - 1, #list) do take[#take + 1] = list[i] end
-    return { lines = { cur.line }, words = ids(take) }
-  elseif name == "ic" then
-    if not p then return nil end
-    local take = {}
-    for _, w in ipairs(list) do if w.class == list[p].class then take[#take + 1] = w end end
-    return { lines = { cur.line }, words = ids(take) }
-  elseif name == "ip" or name == "ap" then
-    local first, last = paragraph_lines(doc, cur.line, name == "ap")
-    if not first then return nil end
-    for _ = 2, n do
-      local i = next_line(doc, last, 1)
-      if not i then break end
-      local _, l = paragraph_lines(doc, i, name == "ap")
-      last = l
+    if name == "ic" then
+      for _, w in ipairs(list) do if w.class == list[p].class then take[#take + 1] = w.id end end
+    else
+      for i = p, math.min(p + n - 1, #list) do take[#take + 1] = list[i].id end
     end
-    local lines, take = {}, {}
-    for i = first, last do
-      lines[#lines + 1] = i
-      for _, w in ipairs(words(doc, i)) do take[#take + 1] = w.id end
-    end
-    return { lines = lines, words = take }
+    return { lines = { cur.line }, words = take }
   end
-  error(("document: unknown text object %s"):format(tostring(name)), 2)
+  if name ~= "ip" and name ~= "ap" then
+    error(("document: unknown text object %s"):format(tostring(name)), 2)
+  end
+  if not doc.lines[cur.line] then return nil end
+  local first, last = run(doc, cur.line)
+  for _ = 2, n do
+    if last >= #doc.lines then break end
+    local _, l = run(doc, last + 1)
+    last = l
+  end
+  if name == "ap" then
+    if last < #doc.lines then
+      local _, l = run(doc, last + 1)
+      last = l
+    elseif first > 1 then
+      first = run(doc, first - 1)
+    end
+  end
+  return M.range(doc, { line = first }, { line = last }, "linewise")
 end
 
 return M
