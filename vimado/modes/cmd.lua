@@ -6,6 +6,7 @@ local awful = require("awful")
 local aux = require("vimado.aux")
 local document = require("vimado.document")
 local jumplist = require("vimado.jumplist")
+local marks = require("vimado.marks")
 
 local M = {}
 
@@ -201,6 +202,52 @@ function M.record_jump() jumps:push(M.here()) end
 function M.jump_back(n) restore(jumps:back(M.here(), n)) end
 function M.jump_forward(n) restore(jumps:forward(n)) end
 function M.jump_previous() restore(jumps:previous(M.here())) end
+
+-- ── letter marks (#164) ─────────────────────────────────────────────────
+
+local marked = marks.new()
+
+-- c.vimado_mark is the letters on c (nil when none): the tasklist and the nahui
+-- titlebar repaint on property::vimado_mark, as for vimado_frozen
+local function paint_mark(c)
+  if not (c and c.valid) then return end
+  local letters = marked:letters(c.window)
+  c.vimado_mark = letters ~= "" and letters or nil
+end
+
+client.connect_signal("unmanage", function(c) marked:forget(c.window) end)
+
+-- m{a}: mark the focused client; the letter leaves its old client
+function M.mark_set(letter)
+  local c = client.focus
+  if not (c and marks.valid(letter)) then return end
+  local old = marked:set(letter, c.window)
+  paint_mark(c)
+  for _, o in ipairs(client.get()) do
+    if o.window == old then paint_mark(o) end
+  end
+end
+
+-- '{a}: jump to the marked client wherever it is now (its first line, the
+-- cursor line when it shows on several); a minimized one is not un-minimized
+function M.mark_jump(letter)
+  local id = marks.valid(letter) and marked:get(letter)
+  if not id then return end
+  for _, c in ipairs(client.get()) do
+    if c.window == id then
+      local s = c.screen
+      local doc, cur = M.snapshot(s)
+      local line
+      for i, l in ipairs(doc.lines) do
+        for _, w in ipairs(l.words) do
+          if w.id == id and (line == nil or i == cur.line) then line = i end
+        end
+      end
+      if line then M.jump_to({ screen = s, line = line, word = id }) end
+      return
+    end
+  end
+end
 
 -- required lazily: these build their wiboxes on first use
 function M.palette() require("vimado.cmdpalette").open() end

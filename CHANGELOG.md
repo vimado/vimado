@@ -8,6 +8,8 @@
   there is no alias. (#20)
 
 ### Added
+- Letter marks in normal mode (#164): `m{a-z}` marks the focused client, `'{a}` / `` `{a} `` jump to it across
+  tags; the letters show as a `task-mark` bubble on its task and in the nahui titlebar.
 - `vimado_state.modal` (MCP read tier, #163): the running mode, pending keys, count and the keys on offer;
   absent when no mode runs. MCP `kill_window` thaws a frozen client before closing it.
 - Pointer mode on the modal layer (`mod+shift+p`): a recursive 3x3 grid in `mode-pointer`, `u i o / j k l / m , .`

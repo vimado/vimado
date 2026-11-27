@@ -14,6 +14,7 @@ local menus = require("vimado.menus")
 local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
 local skin = require("vimado.skin")
+local markbubble = require("vimado.markbubble")
 
 local TB = {}
 
@@ -173,8 +174,12 @@ local function nahui_setup()
       frozen.visible = c.vimado_frozen == true
       frozen.markup = medium(role.fg_3, skin.text(palette.skin, "frozen"))
     end
-    paint(); set_key(); set_frozen()
+    -- letter mark (#164): a bubble before the frozen word
+    local mark = wibox.widget(markbubble.template())
+    local function set_mark() markbubble.set(mark, c.vimado_mark) end
+    paint(); set_key(); set_frozen(); set_mark()
     c:connect_signal("property::vimado_frozen", set_frozen)
+    c:connect_signal("property::vimado_mark", set_mark)
     for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
       c:connect_signal(sig, paint)
     end
@@ -189,7 +194,7 @@ local function nahui_setup()
           -- one line, ellipsized: align lays it out full height, place keeps it
           { { path, valign = "center", halign = "left", widget = wibox.container.place },
             left = palette.dpx(10), right = palette.dpx(10), widget = wibox.container.margin },
-          { frozen, key, spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
+          { mark, frozen, key, spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
           layout = wibox.layout.align.horizontal,
         },
         left = palette.dpx(10), right = palette.dpx(6), widget = wibox.container.margin,
