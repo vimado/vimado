@@ -9,9 +9,9 @@ The manga shell's command palette (`mod+p`): one searchable list of applications
 - The desktop context menu (right-click root) shows the same WM actions — build both from one list.
 - The active row inverts (`row-active-*`); its key chips flip to `bg`.
 
-**From vivid** (proposed, #167). There are three more row sources:
-- **Windows:** open clients and tags, ranked by class before name. Enter jumps there, and the row ends in the client's `Mod+N` chip.
-- **Kill a process:** processes by command name. Enter shows one `is-danger` confirmation row (`Kill firefox (2 processes)` / `kill firefox ×2`) before anything is signalled.
-- **Rename tag:** renames the focused tag. The new name shows on the bar and the side bar.
+**From vivid** (shipped, #167). Three more row sources answer to the query. Their sections come after the static ones, so the first row stays a harmless command:
+- **Windows:** open clients and tags, ranked by class before name. Enter jumps there (restoring a minimized client), and the row ends in the client's `Mod+N` chip (none past tag 9).
+- **Kill a process:** only behind `kill <name>` (two characters or more), over the user's own processes by command name. Enter shows one `is-danger` confirmation row (`Kill firefox (2 processes)` / `kill firefox ×2`) before anything is signalled; a second Enter, after the first was released, kills. Any other key backs out.
+- **Rename tag:** `rename <name>` renames the focused tag for the session. The new name shows on the bar and the side bar.
 
 Also: **Dismiss all notifications** (`mod+shift+n`, #170), **Freeze / thaw window** (`mod+shift+z`, #169), and a `modes` section listing each modal mode's keys (#162). Eval stays out: the palette never runs typed code.
