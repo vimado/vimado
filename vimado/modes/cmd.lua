@@ -204,6 +204,9 @@ function M.jump_back(n) restore(jumps:back(M.here(), n)) end
 function M.jump_forward(n) restore(jumps:forward(n)) end
 function M.jump_previous() restore(jumps:previous(M.here())) end
 
+-- a A I o O: launch, then place the new client (vimado/insert.lua, #192)
+function M.insert(kind) require("vimado.insert").launch(M, kind) end
+
 -- ── letter marks (#164) ─────────────────────────────────────────────────
 
 local marked = marks.new()

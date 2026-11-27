@@ -42,6 +42,9 @@ local function words(doc, i)
   return out
 end
 
+-- the words a motion sees (hidden and sticky skipped), for vimado/placement
+M.words = words
+
 local function pos(list, id)
   if id == nil then return nil end
   for i, w in ipairs(list) do if w.id == id then return i end end
