@@ -1,0 +1,131 @@
+-- vimado/operators.lua — what vim's operators take and where a put lands, over
+-- vimado/document (#191, ADR 0012). Pure: no AwesomeWM requires;
+-- vimado/modes/operate.lua applies the results to clients.
+--
+-- A target names what an operator acts on:
+--   { motion = name, count = n, arg = c }  d{motion}: from the cursor to where the motion lands
+--   { object = name, count = n }           d{object}: iw aw ip ap ic
+--   { line = true, count = n }             dd / yy / cc: n lines from the cursor's
+--   { ids = { id, ... }, lines = { i, ... }, linewise = bool }
+--                                          a selection taken as it is (#160's visual mode)
+local document = require("vimado.document")
+
+local M = {}
+
+local LINEWISE_OBJECTS = { ip = true, ap = true }
+
+-- (doc, cur, target) -> { lines = { index, ... }, words = { id, ... }, linewise, jump }
+-- or nil when the motion can't move or the object is missing (vim's beep:
+-- the operator does nothing)
+function M.range(doc, cur, target)
+  if target.ids then
+    return { lines = target.lines or {}, words = target.ids, linewise = target.linewise and true or false, jump = false }
+  end
+  local r, linewise, jump
+  if target.motion then
+    local mo = document.motions[target.motion]
+    if not mo then error(("operators: unknown motion %s"):format(tostring(target.motion)), 2) end
+    local to = mo(doc, cur, target.count, target.arg)
+    if not to then return nil end
+    r, linewise, jump = document.range(doc, cur, to, mo.kind), mo.kind == "linewise", mo.jump
+  elseif target.object then
+    r = document.object(doc, cur, target.object, target.count)
+    if not r then return nil end
+    linewise = LINEWISE_OBJECTS[target.object] or false
+  elseif target.line then
+    if not doc.lines[cur.line] then return nil end
+    local last = math.min(#doc.lines, cur.line + (target.count or 1) - 1)
+    r, linewise = document.range(doc, { line = cur.line }, { line = last }, "linewise"), true
+  else
+    error("operators: a target needs motion, object, line or ids", 2)
+  end
+  r.linewise, r.jump = linewise, jump or false
+  return r
+end
+
+-- J / {n}J: the lines joined onto the cursor's, as a linewise range (vim:
+-- J and 2J join one line, 3J two), or nil on the last line
+function M.join(doc, cur, n)
+  local first = cur.line + 1
+  if first > #doc.lines then return nil end
+  local last = math.min(#doc.lines, cur.line + math.max(1, (n or 2) - 1))
+  local r = document.range(doc, { line = first }, { line = last }, "linewise")
+  r.linewise = true
+  return r
+end
+
+local function set_of(list)
+  local s = {}
+  for _, v in ipairs(list) do s[v] = true end
+  return s
+end
+
+-- the word the cursor takes after `cut` leaves `line` (ids in order): the
+-- one that moved into its place, else the one before; nil when none is left
+function M.cursor_after(line, cut, cur)
+  local gone, p = set_of(cut), nil
+  for i, id in ipairs(line) do if id == cur then p = i end end
+  if not p then p = 1 end
+  for i = p, #line do if not gone[line[i]] then return line[i] end end
+  for i = p - 1, 1, -1 do if not gone[line[i]] then return line[i] end end
+  return nil
+end
+
+-- where c's insert goes after its cut: the word before the first cut one on
+-- `line` (the new client follows it: placement "a"), or nil for the line's
+-- first place ("I")
+function M.change_anchor(line, cut)
+  local gone, first = set_of(cut), nil
+  for i, id in ipairs(line) do if gone[id] then first = i; break end end
+  if not first then return line[#line] end
+  for i = first - 1, 1, -1 do if not gone[line[i]] then return line[i] end end
+  return nil
+end
+
+-- the line's new order (ids) after putting `put` there: `where` is "after" /
+-- "before" the anchor word (p / P; off the words: the line's start), or
+-- "start" / "end" (a linewise put). nil when the anchor is itself put:
+-- nothing moves.
+function M.order(line, put, anchor, where)
+  local putting = set_of(put)
+  if anchor and putting[anchor] and (where == "after" or where == "before") then return nil end
+  local rest = {}
+  for _, id in ipairs(line) do if not putting[id] then rest[#rest + 1] = id end end
+  local at = 0
+  if where == "end" then
+    at = #rest
+  elseif where == "after" or where == "before" then
+    for i, id in ipairs(rest) do
+      if id == anchor then at = where == "after" and i or i - 1 end
+    end
+  elseif where ~= "start" then
+    error(("operators: unknown put place %s"):format(tostring(where)), 2)
+  end
+  local out = {}
+  for i = 1, at do out[#out + 1] = rest[i] end
+  for _, id in ipairs(put) do out[#out + 1] = id end
+  for i = at + 1, #rest do out[#out + 1] = rest[i] end
+  return out
+end
+
+-- the swaps that bring the ids of `want` into that order inside `list` (the
+-- screen's client order; the other ids keep their places) ->
+-- { { a, b }, ... } to apply in turn as a:swap(b)
+function M.swaps(list, want)
+  local cur, wanted = { table.unpack(list) }, set_of(want)
+  local slots = {}
+  for i, id in ipairs(cur) do if wanted[id] then slots[#slots + 1] = i end end
+  local out = {}
+  for k, id in ipairs(want) do
+    local slot = slots[k]
+    if slot and cur[slot] ~= id then
+      local j
+      for i, x in ipairs(cur) do if x == id then j = i end end
+      out[#out + 1] = { id, cur[slot] }
+      cur[slot], cur[j] = id, cur[slot]
+    end
+  end
+  return out
+end
+
+return M

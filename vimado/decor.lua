@@ -7,6 +7,7 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
+local states = require("vimado.states")
 
 local D = {}
 
@@ -115,17 +116,20 @@ local function build(s)
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
     local t = aux.primary_tag(s)
-    bubble.visible = (t ~= nil) and (#t:clients() == 0)
+    bubble.visible = (t ~= nil) and not states.tag_occupied(t)
   end
   s:connect_signal("tag::history::update", refresh_bubble)
   client.connect_signal("tagged", refresh_bubble)
   client.connect_signal("untagged", refresh_bubble)
   client.connect_signal("unmanage", refresh_bubble)
+  -- a cut (#191) hides a client without untagging it
+  client.connect_signal("property::hidden", refresh_bubble)
   d.undo[#d.undo + 1] = function()
     s:disconnect_signal("tag::history::update", refresh_bubble)
     client.disconnect_signal("tagged", refresh_bubble)
     client.disconnect_signal("untagged", refresh_bubble)
     client.disconnect_signal("unmanage", refresh_bubble)
+    client.disconnect_signal("property::hidden", refresh_bubble)
   end
   refresh_bubble()
   d.wiboxes[#d.wiboxes + 1] = bubble

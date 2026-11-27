@@ -127,7 +127,7 @@ local function build_taglist(s, undo)
           local accent = ink.current().color
           local active = t == aux.primary_tag(s)
           local sel = t.selected
-          local occ = #t:clients() > 0
+          local occ = states.tag_occupied(t)
           local urgent = not active and states.tag_urgent(t)
           local num, fill, tpad
           if active then
@@ -585,7 +585,7 @@ local function nahui_taglist(s)
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
         self.render = function()
-          local occ = #t:clients() > 0
+          local occ = states.tag_occupied(t)
           local urgent = not t.selected and states.tag_urgent(t)
           local fg, bg, num_fg
           if t.selected then fg, bg = role.tag_fg_focus, role.tag_bg_focus; num_fg = fg

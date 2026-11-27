@@ -38,6 +38,18 @@ describe("states.tag_urgent", function()
   it("is true when any client is urgent", function()
     assert.is_true(states.tag_urgent(tag({ {}, { urgent = true } })))
   end)
+  it("ignores a client cut into a register (#191)", function()
+    assert.is_false(states.tag_urgent(tag({ { urgent = true, vimado_cut = true } })))
+  end)
+end)
+
+describe("states.tag_occupied", function()
+  local function tag(clients) return { clients = function() return clients end } end
+  it("counts the clients not cut into a register", function()
+    assert.is_false(states.tag_occupied(tag({})))
+    assert.is_false(states.tag_occupied(tag({ { vimado_cut = true } })))
+    assert.is_true(states.tag_occupied(tag({ { vimado_cut = true }, {} })))
+  end)
 end)
 
 describe("states.border with a mode colour", function()

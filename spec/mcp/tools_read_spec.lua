@@ -64,7 +64,7 @@ describe("mcp read tools", function()
     local w = r.result.windows
     assert.are.equal(2, #w)
     assert.are.same({ id = 4194307, class = "kitty", instance = "kitty",
-      screen = 1, tags = { "dev" }, focused = true, floating = false, minimized = false,
+      screen = 1, tags = { "dev" }, focused = true, floating = false, minimized = false, hidden = false,
       maximized = false, fullscreen = false, urgent = false,
       geometry = { x = 0, y = 26, width = 640, height = 480 } }, w[1])
     assert.are.same({ "title" }, r.result.withheld)

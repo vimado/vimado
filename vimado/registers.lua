@@ -1,0 +1,72 @@
+-- vimado/registers.lua — vim's registers over clients (#191, ADR 0012). An entry
+-- is { ids = { client id, ... }, cut = { [id] = true }, linewise = bool }:
+-- `cut` marks the ids a cut took (hidden until a put), the others were
+-- copied; an appended register mixes both. Pure: no AwesomeWM requires;
+-- vimado/modes/operate.lua holds one store per session and hides / shows the
+-- clients.
+--
+-- Registers: "" (unnamed) holds the last cut or yank; "a .. "z store one
+-- (and "" too, as in vim); "A .. "Z append to "a .. "z. No numbered
+-- registers: a cut client nothing holds any more is an orphan, and the
+-- caller shows it where it is (holds(), store()'s result). Nothing is lost.
+local M = {}
+M.__index = M
+
+function M.new() return setmetatable({ regs = {} }, M) end
+
+-- every cut id some register holds
+local function held(regs)
+  local out = {}
+  for _, e in pairs(regs) do
+    for _, id in ipairs(e.ids) do if e.cut[id] then out[id] = true end end
+  end
+  return out
+end
+
+-- { op = "cut" | "yank", ids, linewise } into register `name` (nil or '"':
+-- the unnamed one) -> the orphan ids, sorted
+function M:store(entry, name)
+  local before = held(self.regs)
+  local e = { ids = {}, cut = {}, linewise = entry.linewise and true or false }
+  local function add(id, cut)
+    e.ids[#e.ids + 1] = id
+    if cut then e.cut[id] = true end
+  end
+  if name and name:match("^%u$") then
+    name = name:lower()
+    local old = self.regs[name]
+    if old then
+      for _, id in ipairs(old.ids) do add(id, old.cut[id]) end
+      e.linewise = old.linewise or e.linewise
+    end
+  end
+  for _, id in ipairs(entry.ids) do add(id, entry.op == "cut") end
+  if name and name ~= '"' then self.regs[name] = e end
+  self.regs['"'] = e
+  local after, orphans = held(self.regs), {}
+  for id in pairs(before) do if not after[id] then orphans[#orphans + 1] = id end end
+  table.sort(orphans)
+  return orphans
+end
+
+-- whether some register holds `id` as a cut
+function M:holds(id)
+  return held(self.regs)[id] == true
+end
+
+-- the entry in register `name` (default ""), or nil
+function M:get(name)
+  return self.regs[name and name:lower() or '"']
+end
+
+-- a client closed: drop it from every entry
+function M:forget(id)
+  for _, e in pairs(self.regs) do
+    for i = #e.ids, 1, -1 do
+      if e.ids[i] == id then table.remove(e.ids, i) end
+    end
+    e.cut[id] = nil
+  end
+end
+
+return M
