@@ -197,9 +197,26 @@ ui_session() {
     grep -q '"id":70' "$tmp/ui.jsonl" 2>/dev/null && break
     sleep 0.1
   done
-  # held, as a user does: the grabber starts on the press, closes on Mod's release
-  xdotool keydown super key space
-  sleep 0.3
+  # held, as a user does: the grabber starts on the press, closes on Mod's release.
+  # One run in ten, awesome never sees the press at all (#197: the layout stays
+  # put for seconds), so a press that did nothing is retried; a release is only
+  # sent once the press was handled, since one that comes first is lost.
+  before=$(grep '"id":70' "$tmp/ui.jsonl" | jq -c '.result.content[0].text | fromjson | [.tags[].layout]')
+  n=90
+  for attempt in 1 2 3; do
+    xdotool keydown super key space
+    for _ in $(seq 20); do
+      n=$((n + 1))
+      call "$n" vimado_state
+      sleep 0.1
+      now=$(grep "\"id\":$n[,}]" "$tmp/ui.jsonl" 2>/dev/null | jq -c '.result.content[0].text | fromjson | [.tags[].layout]' 2>/dev/null || true)
+      [[ -n $now && $now != "$before" ]] && break 2
+    done
+    echo "NOTE: Mod+Space press $attempt did nothing, retrying (#197)" >&2
+    xdotool keyup super
+    sleep 0.3
+  done
+  sleep 0.2
   xdotool keyup super
   sleep 0.5
   call 71 vimado_state
