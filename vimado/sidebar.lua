@@ -11,6 +11,7 @@ local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local states = require("vimado.states")
+local wibar_gradient = require("vimado.wibar_gradient")
 local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
 local mpd = require("vimado.widgets.mpd")
@@ -260,6 +261,15 @@ local function build(s, mode, visible)
     width  = (not horiz) and palette.metrics.sidebar_width or nil,
     height = horiz and palette.metrics.aux_height or nil,
     bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
+
+  -- forest themes: the screen-side edge takes the accent (vital's sidebar)
+  local stops = wibar_gradient.stops(palette.role, "aux_bg")
+  if stops then
+    local len = horiz and palette.metrics.aux_height or palette.metrics.sidebar_width
+    -- the edge sits against the screen edge: left for the side bar, bottom for the portrait one
+    bar.bg = gears.color{ type = "linear", from = horiz and { 0, len } or { 0, 0 },
+      to = horiz and { 0, 0 } or { len, 0 }, stops = stops }
+  end
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
   if mode.sys then tail[#tail + 1] = build_sys(s, horiz, trash) end

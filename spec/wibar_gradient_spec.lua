@@ -16,6 +16,12 @@ describe("vimado.wibar_gradient (#158)", function()
     }, grad.stops(t))
   end)
 
+  it("takes another role as the body, for the sidebar", function()
+    local t = tokens.themes["nahui-forest-light"]
+    assert.are.equal(t.aux_bg, grad.stops(t, "aux_bg")[4][2])
+    assert.is_nil(grad.stops(tokens.themes["manga-kami"], "aux_bg"))
+  end)
+
   it("stays flat for a translucent bar (rgba tables)", function()
     assert.is_nil(grad.stops({ wibar_edge = { 20, 22, 25, 0.72 }, wibar_bg = { 20, 22, 25, 0.72 } }))
   end)
