@@ -76,6 +76,8 @@ name; `enter` jumps), **`kill <name>`** (your own processes; `enter` asks, a sec
 `pkill -x`, `esc` backs out) and **`rename <name>`** (renames the focused tag for the session).
 The palette never evaluates typed text.
 
+![kill htop stops at its confirmation row](docs/screens/palette-kill.png)
+
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
 On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
