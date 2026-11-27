@@ -15,8 +15,9 @@ local document = require("vimado.document")
 
 local M = {}
 
--- how long a launch stays armed for its client: rofi plus a slow app
-M.TIMEOUT = 20
+-- how long a launch stays armed once the launcher is done (rofi exited 0,
+-- or nothing to watch): apps map fast; a slow one gets normal routing
+M.WINDOW = 5
 
 M.KINDS = { a = true, A = true, I = true, o = true, O = true }
 
@@ -63,6 +64,14 @@ function M.swaps(order, id, after)
   local out, step = {}, to > from and 1 or -1
   for i = from + step, to, step do out[#out + 1] = order[i] end
   return out
+end
+
+-- what a launcher event (vimado/launcher.lua) does to an armed launch:
+-- "disarm" when it was cancelled (rofi exited non-zero: Escape), else
+-- "window": keep it armed for M.WINDOW more seconds
+function M.on_launcher(event, ok)
+  if event == "exit" and not ok then return "disarm" end
+  return "window"
 end
 
 -- a client the launch should claim: not rofi itself (the launcher's own
