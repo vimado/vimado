@@ -1,0 +1,61 @@
+local freeze = require("vimado.freeze")
+
+describe("freeze.refusal", function()
+  it("accepts an ordinary app", function()
+    assert.is_nil(freeze.refusal(4242, 100, "firefox"))
+    assert.is_nil(freeze.refusal(4242, 100, nil))
+  end)
+  it("refuses a client with no pid", function()
+    assert.are.equal("no pid", freeze.refusal(nil, 100, nil))
+  end)
+  it("refuses pids that would signal a group or init", function()
+    for _, pid in ipairs({ 0, 1, -1, -4242 }) do
+      assert.are.equal("no pid", freeze.refusal(pid, 100, "x"))
+    end
+  end)
+  it("refuses a non-integer pid", function()
+    assert.are.equal("no pid", freeze.refusal(12.5, 100, "x"))
+    assert.are.equal("no pid", freeze.refusal("12", 100, "x"))
+  end)
+  it("refuses awesome itself", function()
+    assert.are.equal("awesome itself", freeze.refusal(100, 100, "anything"))
+  end)
+  it("refuses session processes by comm, including the 15-char truncation", function()
+    for _, comm in ipairs({ "awesome", "Xephyr", "xss-lock", "i3lock", "picom", "polkit-gnome-au" }) do
+      assert.is_truthy(freeze.refusal(4242, 100, comm), comm)
+    end
+  end)
+end)
+
+local function cl(pid, valid) return { pid = pid, valid = valid } end
+
+describe("freeze.group / orphaned", function()
+  it("collects every live client of a pid", function()
+    local a, b, c, dead = cl(7), cl(7), cl(8), cl(7, false)
+    local g = freeze.group({ a, b, c, dead }, 7)
+    assert.are.same({ a, b }, g)
+  end)
+  it("is orphaned when no other live client shares the pid", function()
+    local a, b = cl(7), cl(8)
+    assert.is_true(freeze.orphaned({ a, b }, a))
+  end)
+  it("is not orphaned while a sibling remains", function()
+    local a, b = cl(7), cl(7)
+    assert.is_false(freeze.orphaned({ a, b }, a))
+    assert.is_true(freeze.orphaned({ a, cl(7, false) }, a))
+  end)
+end)
+
+describe("freeze.argv", function()
+  it("builds kill argv, no shell, one call for all pids", function()
+    assert.are.same({ "kill", "-s", "STOP", "--", "12", "13" }, freeze.argv("stop", { 12, 13 }))
+    assert.are.same({ "kill", "-s", "CONT", "--", "12" }, freeze.argv("cont", { 12 }))
+  end)
+  it("rejects unknown signals, empty lists and unsafe pids", function()
+    assert.has_error(function() freeze.argv("term", { 12 }) end)
+    assert.has_error(function() freeze.argv("stop", {}) end)
+    for _, pid in ipairs({ 0, 1, -1, "12; rm" }) do
+      assert.has_error(function() freeze.argv("stop", { pid }) end)
+    end
+  end)
+end)

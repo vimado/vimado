@@ -45,6 +45,7 @@ fllowm is merged in (vimado AI, Fennel).
   — MCP core (tiers, JSON-RPC, log/notification rings, resources, tool serializers and parsers). Pure. `vimado/mcp/{init,server,log,notifylog,grab}.lua` + `tools/*` — Gio socket,
   log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004-0006).
   New tools need a tier in `policy.lua`; `dev` ones are served only with `VIMADO_NESTED=1`. `bin/vimado-mcp` bridges stdio.
+- `vimado/freeze.lua` — freeze/thaw rules: protected comms, pid groups, kill argv (#169). Pure; `vimado/freezer.lua` signals (runtime).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `rofi/vimado.rasi`, `fonts/`, `bin/`, `install.sh`.
