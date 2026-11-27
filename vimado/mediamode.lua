@@ -30,7 +30,8 @@ function M.keytable(fx)
     ["/"] = { function() fx.search() end, label = "search library", exit = true },
   }
   -- awesome 4.3 may name these by keysym or by character: bind both
-  kt[" "], kt.slash = kt.space, kt["/"]
+  -- (vimado/modal already names space "space" either way)
+  kt.slash = kt["/"]
   return kt
 end
 

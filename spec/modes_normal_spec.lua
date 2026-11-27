@@ -1,97 +1,139 @@
--- normal mode's keytable (#157) fed through vimado/modal with fake commands
+-- normal mode's keytable (#190) fed through vimado/modal with fake commands
 local modal = require("vimado.modal")
 local normal = require("vimado.modes.normal")
+local document = require("vimado.document")
+local modehint = require("vimado.modehint")
+
+-- feed keys into st, running the actions: "x" a key, { mods..., key } a chord
+local function feeder(kt)
+  local st = modal.start(kt, { name = "normal" })
+  local feed = {}
+  function feed.keys(...)
+    local exited = false
+    for _, k in ipairs({ ... }) do
+      local mods, key = {}, k
+      if type(k) == "table" then mods, key = { table.unpack(k, 1, #k - 1) }, k[#k] end
+      local actions
+      st, actions = modal.feed(st, mods, key, "press")
+      for _, a in ipairs(actions) do
+        if a.kind == "run" then st = modal.record(st, a.fn(a.ctx))
+        elseif a.kind == "undo" then a.fn()
+        elseif a.kind == "exit" then exited = true end
+      end
+      if not st.active then st = modal.start(kt, { name = "normal" }) end
+    end
+    return exited
+  end
+  function feed.state() return st end
+  return feed
+end
 
 describe("normal mode keytable", function()
-  local calls, cmd, st
+  local calls, cmd, f
 
   before_each(function()
     calls = {}
     cmd = setmetatable({}, { __index = function(_, name)
       return function(...) calls[#calls + 1] = { name, ... } end
     end })
-    st = modal.start(normal.keytable(cmd), { name = "normal" })
+    f = feeder(normal.keytable(cmd))
+  end)
+  local CW = { "Control", "w" }
+
+  it("binds every document motion under its keys, counts passed on", function()
+    f.keys("j", "3", "k", "5", "G", "g", "g", "h", "l", "0", "$", "w", "2", "b", "e", "}", "{", "*", "#")
+    assert.are.same({
+      { "motion", "j" }, { "motion", "k", 3 }, { "motion", "G", 5 }, { "motion", "gg" },
+      { "motion", "h" }, { "motion", "l" }, { "motion", "0" }, { "motion", "$" },
+      { "motion", "w" }, { "motion", "b", 2 }, { "motion", "e" }, { "motion", "}" },
+      { "motion", "{" }, { "motion", "*" }, { "motion", "#" },
+    }, calls)
   end)
 
-  -- type keys ("3", "g", ...), run the actions; -> the exit flag
-  local function keys(...)
-    local exited = false
-    for _, k in ipairs({ ... }) do
-      local actions
-      st, actions = modal.feed(st, {}, k, "press")
-      for _, a in ipairs(actions) do
-        if a.kind == "run" then a.fn(a.ctx) elseif a.kind == "exit" then exited = true end
-      end
-    end
-    return exited
-  end
-
-  it("hjkl focus by direction, counts repeat", function()
-    keys("h", "j", "k", "l", "3", "j")
-    assert.are.same({ { "focus", "left", 1 }, { "focus", "down", 1 }, { "focus", "up", 1 },
-                      { "focus", "right", 1 }, { "focus", "down", 3 } }, calls)
+  it("10j is a count, 0 alone is the first-client motion", function()
+    f.keys("1", "0", "j", "0")
+    assert.are.same({ { "motion", "j", 10 }, { "motion", "0" } }, calls)
   end)
 
-  it("gg / G pick the first / last client, a count picks the n-th", function()
-    keys("g", "g", "G", "2", "g", "g", "5", "G")
-    assert.are.same({ { "client", 1 }, { "client", -1 }, { "client", 2 }, { "client", 5 } }, calls)
+  it("f / F read the class letter; ; and , repeat it, reversed for ,", function()
+    f.keys("f", "x", "2", "F", "k", ";", ",")
+    assert.are.same({ { "motion", "f", nil, "x" }, { "motion", "F", 2, "k" },
+                      { "motion", "F", nil, "k" }, { "motion", "f", nil, "k" } }, calls)
   end)
 
-  it("g<n> views tag n", function()
-    keys("g", "4")
-    assert.are.same({ { "tag", 4 } }, calls)
-    assert.are.equal("", modal.pending(st))
+  it("; before any find does nothing", function()
+    f.keys(";", ",")
+    assert.are.same({}, calls)
   end)
 
-  it("dd closes the focused client", function()
-    keys("d")
-    assert.are.equal("d", modal.pending(st))
-    keys("d")
-    assert.are.same({ { "close" } }, calls)
+  it("gt / gT move between screens, {n}gt goes to screen n", function()
+    f.keys("g", "t", "g", "T", "2", "g", "t")
+    assert.are.same({ { "screen", 1 }, { "screen", -1 }, { "screen_to", 2 } }, calls)
   end)
 
-  it("t… tunes the tag, scaled by the count", function()
-    keys("t", ".", "3", "t", ",", "t", "m", "t", "n", "t", "]", "t", "[", "t", "l", "t", "L")
-    assert.are.same({ { "mwfact", 1 }, { "mwfact", -3 }, { "nmaster", 1 }, { "nmaster", -1 },
-                      { "ncol", 1 }, { "ncol", -1 }, { "layout", 1 }, { "layout", -1 } }, calls)
+  it("^O / ^I walk the jumplist, '' and `` swap with the last jump", function()
+    f.keys({ "Control", "o" }, "3", { "Control", "o" }, { "Control", "i" }, "'", "'", "`", "`")
+    assert.are.same({ { "jump_back", 1 }, { "jump_back", 3 }, { "jump_forward", 1 },
+                      { "jump_previous" }, { "jump_previous" } }, calls)
   end)
 
-  it("s… moves between screens", function()
-    keys("s", "s", "s", "a", "s", "m")
-    assert.are.same({ { "screen", 1 }, { "screen", -1 }, { "client_to_screen" } }, calls)
+  it("<C-w> holds the window commands", function()
+    f.keys(CW, "h", CW, "L", CW, "w", CW, "q", CW, "c", CW, "o", CW, "f")
+    f.keys(CW, ">", "3", CW, "<", CW, "+", CW, "-", CW, "]", CW, "[", CW, "=")
+    f.keys(CW, "space", CW, " ", CW, { "Shift", "space" }, CW, { "Shift", " " }, CW, "T", CW, "p")
+    assert.are.same({
+      { "focus", "left", 1 }, { "swap", "right" }, { "cycle", 1 }, { "close" }, { "close" },
+      { "maximize" }, { "float" },
+      { "mwfact", 1 }, { "mwfact", -3 }, { "nmaster", 1 }, { "nmaster", -1 },
+      { "ncol", 1 }, { "ncol", -1 }, { "reset" },
+      { "layout", 1 }, { "layout", 1 }, { "layout", -1 }, { "layout", -1 },
+      { "client_to_screen" }, { "pointer" },
+    }, calls)
+  end)
+
+  it("{n}^Ww goes to client n (vim's window n), a count reaches ^W j", function()
+    f.keys("3", CW, "w", "2", CW, "j")
+    assert.are.same({ { "window_n", 3 }, { "focus", "down", 2 } }, calls)
+  end)
+
+  it("Caps Lock doesn't break a Control chord: ^W arrives as Control+W", function()
+    f.keys({ "Control", "W" }, "h")
+    assert.are.same({ { "focus", "left", 1 } }, calls)
+  end)
+
+  it(": opens the palette, M media mode", function()
+    f.keys(":", "M")
+    assert.are.same({ { "palette" }, { "media" } }, calls)
+  end)
+
+  it("u undoes what a change returned", function()
+    local undone = 0
+    local kt = normal.keytable(cmd)
+    kt.x = { function() return function() undone = undone + 1 end end, label = "test change" }
+    local g = feeder(kt)
+    g.keys("x", "x", "2", "u")
+    assert.are.equal(2, undone)
   end)
 
   it("ZZ leaves the mode, ZQ opens the session dialog and leaves", function()
-    assert.is_true(keys("Z", "Z"))
-    assert.are.same({}, calls)
-    st = modal.start(normal.keytable(cmd), { name = "normal" })
-    assert.is_true(keys("Z", "Q"))
+    assert.is_true(f.keys("Z", "Z"))
+    assert.is_true(f.keys("Z", "Q"))
     assert.are.same({ { "session" } }, calls)
   end)
 
-  it("/ opens the palette and stays; o opens the launcher and leaves (rofi grabs)", function()
-    assert.is_false(keys("/"))
-    assert.is_true(keys("o"))
-    assert.are.same({ { "palette" }, { "launcher" } }, calls)
+  it("drops #157's t…, s… and g<n>", function()
+    f.keys("t", "s", "g", "4")
+    assert.are.same({}, calls)
   end)
 
-  it("M enters media mode", function()
-    keys("M")
-    assert.are.same({ { "media" } }, calls)
+  it("shows <C-w> as ^W while it is pending", function()
+    f.keys(CW)
+    assert.are.equal("^W", modal.pending(f.state()))
   end)
 
-  it("P enters pointer mode", function()
-    keys("P")
-    assert.are.same({ { "pointer" } }, calls)
-  end)
-
-  it("an unbound key in a submap replays at the root", function()
-    keys("t", "j")
-    assert.are.same({ { "focus", "down", 1 } }, calls)
-  end)
-
-  it("labels every key for the keyhint", function()
+  it("labels every key and sub-state for the keyhint", function()
     local function check(kt, where)
+      assert.is_string(kt.label, where)
       for _, item in ipairs(modal.help(kt)) do
         assert.is_string(item.label, where .. item.key)
         local e = kt[item.key]
@@ -99,5 +141,125 @@ describe("normal mode keytable", function()
       end
     end
     check(normal.keytable(cmd), "")
+  end)
+
+  it("the keyhint shows f's class letter as {c} and * as *", function()
+    local got = {}
+    for _, l in ipairs(modehint.leaves(normal.keytable(cmd))) do got[table.concat(l.keys, " ")] = l.label end
+    assert.are.equal("class initial", got["f {c}"])
+    assert.are.equal("next of this class", got["*"])
+    assert.are.equal("first line (n: line n)", got["g g"])
+  end)
+end)
+
+describe("normal parts", function()
+  it("each part is a fragment module keys(cmd, shared), merged without clashes", function()
+    local cmd = setmetatable({}, { __index = function() return function() end end })
+    for _, part in ipairs(normal.PARTS) do
+      assert.is_table(require(part).keys(cmd, {}), part)
+    end
+    assert.has_no.errors(function() normal.keytable(cmd) end)
+  end)
+end)
+
+describe("normal.merge", function()
+  local fn = function() end
+
+  it("merges sub-states and keeps their labels", function()
+    local out = normal.merge({ g = { label = "go", g = { fn, label = "a" } } }, { g = { t = { fn, label = "b" } } })
+    assert.are.equal("a", out.g.g.label)
+    assert.are.equal("b", out.g.t.label)
+    assert.are.equal("go", out.g.label)
+  end)
+
+  it("concatenates patterns instead of overwriting them", function()
+    local out = normal.merge({ patterns = { { "%*", fn } } }, { patterns = { { "%a", fn } } })
+    assert.are.same({ "%*", "%a" }, { out.patterns[1][1], out.patterns[2][1] })
+    local kt = normal.keytable(setmetatable({}, { __index = function() return fn end }))
+    normal.merge(kt, { patterns = { { "%a", fn } } })
+    assert.are.equal(2, #kt.patterns)
+  end)
+
+  it("raises on a key bound twice, naming its path", function()
+    assert.has_error(function() normal.merge({ x = { fn } }, { x = { fn } }) end, "normal: key x bound twice")
+    assert.has_error(function() normal.merge({ g = { t = fn } }, { g = { t = { fn } } }) end, "normal: key gt bound twice")
+    assert.has_error(function() normal.merge({ d = { fn } }, { d = { w = fn } }) end, "normal: key d bound twice")
+    assert.has_error(function() normal.merge({ g = { label = "go" } }, { g = { label = "goto" } }) end,
+      "normal: glabel set twice (go, goto)")
+  end)
+
+  it("lets an explicit override win", function()
+    local other = function() end
+    assert.are.equal(other, normal.merge({ x = fn }, { x = other }, true).x)
+  end)
+end)
+
+describe("normal.motion_keys", function()
+  local function run(kt, ...)
+    local st = modal.start(kt)
+    for _, k in ipairs({ ... }) do
+      local actions
+      st, actions = modal.feed(st, {}, k, "press")
+      for _, a in ipairs(actions) do if a.kind == "run" then a.fn(a.ctx) end end
+    end
+  end
+
+  it("hands any handler the motion's name, count and argument; ; and , too", function()
+    local got = {}
+    local d = normal.motion_keys(function(...) got[#got + 1] = { ... } end, {})
+    run({ d = d }, "3", "d", "w", "d", "f", "x", "d", ";", "d", ",", "d", "g", "g")
+    assert.are.same({ { "w", 3 }, { "f", nil, "x" }, { "f", nil, "x" }, { "F", nil, "x" }, { "gg" } }, got)
+  end)
+
+  it("shares the last find between fragments (normal's f, an operator's d;)", function()
+    local shared, got = {}, {}
+    local kt = normal.motion_keys(function() end, shared)
+    kt.d = normal.motion_keys(function(...) got[#got + 1] = { ... } end, shared)
+    run(kt, "f", "k", "d", ";")
+    assert.are.same({ { "f", nil, "k" } }, got)
+  end)
+
+  it("labels the sub-states on the way: g is go", function()
+    assert.are.equal("go", normal.motion_keys(function() end).g.label)
+  end)
+
+  it("covers document.motions and the ARGS repeats", function()
+    local kt = normal.motion_keys(function() end)
+    for name in pairs(document.motions) do
+      local t = kt
+      for i = 1, #name - 1 do t = t and t[name:sub(i, i)] end
+      local last = name:sub(-1)
+      local found = t and t[last] ~= nil
+      for _, p in ipairs(t and t.patterns or {}) do found = found or p[1] == "%" .. last end
+      assert.is_true(found, name)
+    end
+    for key in pairs(normal.ARGS) do assert.is_table(kt[key], key) end
+  end)
+end)
+
+describe("normal.object_keys", function()
+  it("binds iw aw ip ap ic, counted, labelled", function()
+    local got = {}
+    local kt = normal.object_keys(function(...) got[#got + 1] = { ... } end)
+    local st = modal.start({ d = kt })
+    for _, k in ipairs({ "d", "i", "w", "2", "d", "a", "p", "d", "i", "c", "d", "i", "p", "d", "a", "w" }) do
+      local actions
+      st, actions = modal.feed(st, {}, k, "press")
+      for _, a in ipairs(actions) do if a.kind == "run" then a.fn(a.ctx) end end
+    end
+    assert.are.same({ { "iw" }, { "ap", 2 }, { "ic" }, { "ip" }, { "aw" } }, got)
+    assert.are.equal("inner", kt.i.label)
+    assert.are.equal("around", kt.a.label)
+  end)
+
+  it("names only objects document.object knows", function()
+    local doc = { lines = { { words = { { id = 1, class = "x" } } } } }
+    for prefix, objs in pairs(normal.OBJECTS) do
+      for ch in pairs(objs) do
+        if ch ~= "label" then
+          assert.has_no.errors(function() document.object(doc, { line = 1, word = 1 }, prefix .. ch) end)
+        end
+      end
+    end
   end)
 end)

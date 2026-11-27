@@ -126,8 +126,8 @@ function M.keytable()
     for _, key in ipairs(row) do kt[key] = { function() pick(key) end, label = "cell " .. key } end
   end
   kt.comma, kt.period, kt.slash = kt[","], kt["."], kt["/"]
+  -- vimado/modal names space "space", by keysym or by character
   kt.space = { function() click(1) end, label = "click", exit = true }
-  kt[" "] = kt.space
   kt.Return = { function() click(1) end, label = "click", exit = true }
   kt.r = { function() click(3) end, label = "right click", exit = true }
   return kt

@@ -1,74 +1,167 @@
--- vimado/modes/normal.lua — normal mode's keytable (#157), after vivid's
--- vivace/movements: keys -> the commands in `cmd` (vimado/modes/cmd.lua at
--- runtime, fakes in spec/modes_normal_spec.lua). Counts collect at the root
--- (vimado/modal.lua): 3j, 2gg, 5G, 3t. Keypad digits (KP_1) aren't counts.
--- Every entry has a label for the keyhint.
--- Tags are fixed slots (their index carries the ink): no tag create, delete
--- or yank. Pure: no AwesomeWM requires.
+-- vimado/modes/normal.lua — normal mode's keytable (#190, ADR 0012): the desktop
+-- as a vim document. Tags are lines, clients are words (vimado/document.lua);
+-- keys run the commands in `cmd` (vimado/modes/cmd.lua at runtime, fakes in
+-- spec/modes_normal_spec.lua). Pure: no AwesomeWM requires.
+--
+-- Registration: each feature is a fragment module vimado/modes/normal/<feature>.lua
+-- exporting keys(cmd, shared) -> keytable fragment, listed in M.PARTS.
+-- keytable() strict-merges the parts, so two features binding one key fail
+-- loudly (in busted) instead of shadowing each other. `shared` is one table
+-- per keytable for state between parts: `find` ({ name, arg }, the last f/F).
+--
+-- Generators the parts and other modes reuse:
+-- - motion_keys(handler, shared): every document motion under its keys, plus
+--   the M.ARGS repeats (; ,), calling handler(name, count, arg). Normal mode
+--   moves the cursor; an operator (#191: d{motion}) or visual mode (#160)
+--   passes its own handler.
+-- - object_keys(handler): the text objects (iw aw ip ap ic) under i / a,
+--   calling handler(name, count).
+-- Counts collect at the root (vimado/modal.lua): 3j, 5G, 3dw; keypad digits
+-- aren't counts.
+local document = require("vimado.document")
+
 local M = {}
 
-local function times(ctx) return ctx.count or 1 end
+-- the features, in merge order; a new feature adds one line
+M.PARTS = {
+  "vimado.modes.normal.motions",
+  "vimado.modes.normal.window",
+  "vimado.modes.normal.jumps",
+  "vimado.modes.normal.screens",
+  "vimado.modes.normal.commands",
+}
 
--- an entry calling cmd[name](), the count ignored
-local function call(cmd, name, label)
-  return { function() cmd[name]() end, label = label }
+-- what the keyhint shows for each motion, and for the sub-states on the way
+M.LABELS = {
+  j = "line down", k = "line up", G = "last line (n: line n)", gg = "first line (n: line n)",
+  ["}"] = "next empty line", ["{"] = "previous empty line",
+  h = "previous client", l = "next client", ["0"] = "first client", ["$"] = "last client",
+  w = "next client, across lines", b = "previous client, across lines", e = "end of line",
+  f = "find by class", F = "find by class, back", ["*"] = "next of this class", ["#"] = "previous of this class",
+  [";"] = "repeat find", [","] = "repeat find, reversed",
+}
+M.PREFIX_LABELS = { g = "go" }
+
+-- the motions that read one more key: f{c}, F{c}
+M.TAKES_KEY = { f = true, F = true }
+
+-- keys that repeat a motion with remembered arguments: key -> fn(shared)
+-- returning the motion's name and argument, or nil when there is nothing to
+-- repeat. #193 adds n / N here.
+M.ARGS = {
+  [";"] = function(shared) local f = shared.find; if f then return f.name, f.arg end end,
+  [","] = function(shared)
+    local f = shared.find
+    if f then return f.name == "f" and "F" or "f", f.arg end
+  end,
+}
+
+M.OBJECTS = {
+  i = { label = "inner", w = "client", p = "paragraph of lines", c = "clients of this class" },
+  a = { label = "around", w = "client", p = "paragraph and empty lines" },
+}
+
+local function is_action(v)
+  return type(v) == "function"
+    or (type(v) == "table" and (type(v[1]) == "function" or v.press ~= nil or v.release ~= nil))
+end
+
+-- strict deep merge of keytable fragments: sub-states merge, `patterns`
+-- lists concatenate, equal labels agree. A key bound on both sides (action
+-- over action, or an action against a sub-state) raises unless `override`
+-- is true; then `from` wins.
+function M.merge(into, from, override, path)
+  path = path or ""
+  for k, v in pairs(from) do
+    local have, where = into[k], path .. tostring(k)
+    if have == nil then
+      into[k] = v
+    elseif k == "patterns" then
+      for _, p in ipairs(v) do have[#have + 1] = p end
+    elseif k == "label" or k == "timeout" or k == "single_shot" then
+      if have ~= v and not override then
+        error(("normal: %s set twice (%s, %s)"):format(where, tostring(have), tostring(v)), 2)
+      end
+      into[k] = v
+    elseif type(v) == "table" and type(have) == "table" and not is_action(v) and not is_action(have) then
+      M.merge(have, v, override, where)
+    elseif override then
+      into[k] = v
+    else
+      error(("normal: key %s bound twice"):format(where), 2)
+    end
+  end
+  return into
+end
+
+-- put entry at the key sequence `name` (one key per character) in kt
+local function place(kt, name, entry, label)
+  local t = kt
+  for i = 1, #name - 1 do
+    local ch = name:sub(i, i)
+    t[ch] = t[ch] or { label = M.PREFIX_LABELS[name:sub(1, i)] }
+    t = t[ch]
+  end
+  local last = name:sub(-1)
+  if last == "*" then
+    -- "*" is modal's catch-all: bind the key as an exact pattern instead
+    t.patterns = t.patterns or {}
+    table.insert(t.patterns, { "%*", entry, label = label })
+  else
+    t[last] = entry
+  end
+end
+
+-- handler(name, count, arg) -> a fragment with every motion of
+-- document.motions under its keys, f / F remembering their letter in
+-- shared.find, and the M.ARGS repeats, labelled
+function M.motion_keys(handler, shared)
+  shared = shared or {}
+  local kt = {}
+  for name in pairs(document.motions) do
+    local label = M.LABELS[name] or name
+    local entry
+    if M.TAKES_KEY[name] then
+      entry = { label = label, ["*"] = { function(ctx)
+        shared.find = { name = name, arg = ctx.key }
+        handler(name, ctx.count, ctx.key)
+      end, label = "class initial" } }
+    else
+      entry = { function(ctx) handler(name, ctx.count) end, label = label }
+    end
+    place(kt, name, entry, label)
+  end
+  for key, provider in pairs(M.ARGS) do
+    kt[key] = { function(ctx)
+      local name, arg = provider(shared)
+      if name then handler(name, ctx.count, arg) end
+    end, label = M.LABELS[key] or key }
+  end
+  return kt
+end
+
+-- handler(name, count) -> { i = { w, p, c }, a = { w, p } }: the text
+-- objects of document.object ("iw", "ap", ...), labelled
+function M.object_keys(handler)
+  local kt = {}
+  for prefix, objs in pairs(M.OBJECTS) do
+    local sub = { label = objs.label }
+    for ch, label in pairs(objs) do
+      if ch ~= "label" then
+        local name = prefix .. ch
+        sub[ch] = { function(ctx) handler(name, ctx.count) end, label = label }
+      end
+    end
+    kt[prefix] = sub
+  end
+  return kt
 end
 
 -- cmd -> the keytable vimado.modes registers as "normal"
 function M.keytable(cmd)
-  local function focus(dir)
-    return { function(ctx) cmd.focus(dir, times(ctx)) end, label = "focus " .. dir }
-  end
-  -- signed steps scale by the count: 3t. widens the master three steps
-  local function step(name, sign, label)
-    return { function(ctx) cmd[name](sign * times(ctx)) end, label = label }
-  end
-  return {
-    label = "normal",
-    h = focus("left"), j = focus("down"), k = focus("up"), l = focus("right"),
-    g = {
-      label = "go",
-      -- 3gg, like vim's line 3: the third client
-      g = { function(ctx) cmd.client(ctx.count or 1) end, label = "first client" },
-      patterns = { { "%d", function(ctx) cmd.tag(tonumber(ctx.captures[1])) end, label = "view tag n" } },
-    },
-    -- 5G is the fifth client, G alone the last
-    G = { function(ctx) cmd.client(ctx.count or -1) end, label = "last client" },
-    d = { label = "delete", d = call(cmd, "close", "close client") },
-    t = {
-      label = "tag",
-      ["."] = step("mwfact", 1, "wider master"),
-      [","] = step("mwfact", -1, "narrower master"),
-      m = step("nmaster", 1, "more masters"),
-      n = step("nmaster", -1, "fewer masters"),
-      ["]"] = step("ncol", 1, "more columns"),
-      ["["] = step("ncol", -1, "fewer columns"),
-      l = step("layout", 1, "next layout"),
-      L = step("layout", -1, "previous layout"),
-    },
-    s = {
-      label = "screen",
-      s = step("screen", 1, "next screen"),
-      a = step("screen", -1, "previous screen"),
-      m = call(cmd, "client_to_screen", "move client to next screen"),
-    },
-    Z = {
-      label = "quit",
-      Z = { function() end, exit = true, label = "leave normal mode" },
-      -- ZQ means leave: a cancelled dialog shouldn't drop back into the mode
-      Q = { function() cmd.session() end, exit = true, label = "session dialog" },
-    },
-    -- cmdpalette's grabber stacks over the mode: Escape hands the keys back,
-    -- a row leaves the mode before it runs (a launcher row needs rofi's grab)
-    ["/"] = call(cmd, "palette", "command palette"),
-    -- media mode (vimado/mediamode.lua); its Escape comes back here. Not m:
-    -- m<letter> and '<letter> are the client marks (#164)
-    M = call(cmd, "media", "media mode"),
-    -- pointer mode (vimado/pointer.lua), the same shape: P mirrors mod+shift+p
-    P = call(cmd, "pointer", "pointer mode"),
-    -- rofi can't grab the keyboard while the mode holds it (vimado/modes.lua)
-    o = { function() cmd.launcher() end, exit = true, label = "launcher" },
-  }
+  local shared, kt = {}, { label = "normal" }
+  for _, part in ipairs(M.PARTS) do M.merge(kt, require(part).keys(cmd, shared)) end
+  return kt
 end
 
 return M

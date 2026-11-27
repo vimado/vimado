@@ -128,7 +128,7 @@ Restart awesome (mod+ctrl+r) after changes.
   keys; `mode-*` colour) and the focused client's border takes the mode colour. Modes, keys and signals: `vimado/modes.lua`.
   Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
-  Pointer mode (`P` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
+  Pointer mode (`^W p` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
   holding the pointer; the grid stops narrowing at a 24px cell.
 
 ## Real BSP

@@ -7,11 +7,14 @@ local modal = require("vimado.modal")
 local M = {}
 
 -- pattern -> what to show on a key chip
-local PATTERN_KEY = { ["%d"] = "0-9" }
+local PATTERN_KEY = { ["%d"] = "0-9", ["%a"] = "a-z" }
 
 local function shown(key)
   if key == "Escape" then return "esc" end
-  return PATTERN_KEY[key] or key
+  -- an exact-key pattern ("%*", the * motion) shows as its key
+  -- "*" is a catch-all (f{c}: the class letter)
+  if key == "*" then return "{c}" end
+  return PATTERN_KEY[key] or modal.display((key:gsub("^%%(%p)$", "%1")))
 end
 
 -- a keytable's labelled entries, in help order: { key=, label=, sub=bool }
