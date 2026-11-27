@@ -184,3 +184,28 @@ describe("menus.filter", function()
     assert.are.equal("neovim", got[1].items[1].label)
   end)
 end)
+
+describe("menus.modes", function()
+  local function fn() end
+  local modes = {
+    { name = "normal", label = "normal", keytable = { label = "normal", h = { fn, label = "focus left" },
+      t = { label = "tag", ["."] = { fn, label = "wider master" } } } },
+    { name = "media", label = "media", keytable = { label = "media", space = { fn, label = "play / pause" } } },
+  }
+  it("lists every mode's keys as reference rows under the mode name", function()
+    local s = menus.modes(modes, "mod+;")
+    assert.are.equal("modes", s.title)
+    assert.are.equal("mod+;", s.note)
+    assert.are.equal(3, #s.items)
+    assert.are.same({ "t", "." }, s.items[2].keys)
+    assert.are.equal("wider master", s.items[2].label)
+    assert.are.equal("normal", s.items[2].hint)
+    assert.are.equal("media", s.items[3].hint)
+    assert.is_nil(s.items[1].action)
+  end)
+  it("is found by mode name or label under the palette filter", function()
+    local s = menus.modes(modes)
+    assert.are.equal(1, #menus.filter({ s }, "wider")[1].items)
+    assert.are.equal(1, #menus.filter({ s }, "media")[1].items)
+  end)
+end)

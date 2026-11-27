@@ -324,6 +324,19 @@ for theme in manga-kami nahui-midnight; do
   stop
 done
 
+# the key hint in normal mode and in the t submap (#162): the real normal
+# keytable (plain rc.lua), both skins; keyhint-mode-<theme>-{normal,tag}
+for theme in manga-kami nahui-midnight; do
+  printf 'return { theme = "%s", ai = {}, modal = true, keyhint = true }\n' "$theme" > "$USERCONF"
+  start 1440x900
+  apps
+  settle 1430 890
+  mkey Super_L+semicolon; sleep 1; shot "keyhint-mode-$theme-normal"
+  mkey t; sleep 0.7; shot "keyhint-mode-$theme-tag"
+  mkey Escape; mkey Escape
+  stop
+done
+
 check_log
 
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
@@ -331,7 +344,8 @@ mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
+  $(for t in manga-kami nahui-midnight; do for m in normal tag; do printf 'keyhint-mode-%s-%s ' "$t" "$m"; done; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

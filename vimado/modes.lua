@@ -71,6 +71,20 @@ function M.info()
            keys = keys, table = cur.table }
 end
 
+-- the registered modes, normal first, then by name: { { name, label, keytable } }
+-- (the palette's `modes` section, #162)
+function M.modes()
+  local out = {}
+  for name, m in pairs(registry) do
+    out[#out + 1] = { name = name, label = m.keytable.label or name, keytable = m.keytable }
+  end
+  table.sort(out, function(a, b)
+    if (a.name == "normal") ~= (b.name == "normal") then return a.name == "normal" end
+    return a.name < b.name
+  end)
+  return out
+end
+
 -- name -> keytable [, opts]: timeout (seconds of no key before the pending
 -- keys clear, then the mode exits), single_shot, parent (the mode the
 -- automaton's exit returns to), on_enter(info), on_exit().

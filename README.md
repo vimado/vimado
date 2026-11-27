@@ -208,7 +208,7 @@ return { theme = "manga-yoru", terminal = "foot", app_tags = { gimp = 3 } }
 ```
 Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 
-`keyhint = true` shows a bottom-centre strip of five key hints (read from the keymap) while no client has focus.
+`keyhint = true` shows a bottom-centre strip of five key hints (read from the keymap) while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the open sub-state's) instead, focus or not; keys that don't fit are dropped from the end. The command palette's `modes` section lists every mode's keys.
 
 ## vimado AI
 

@@ -2,6 +2,10 @@
 -- `Mod + key  action` spans on an ink bar, shown only while no client on the
 -- screen has focus. Off unless config.keyhint. The labels are read from the
 -- real keymap (awful.key.hotkeys), so a rebinding shows up here.
+-- While a modal mode holds (vimado::modal, vimado/modes.lua) the strip shows that
+-- mode's labelled keys, or the open sub-state's (vimado/modehint.lua), whether
+-- or not a client has focus, on the focused screen only (#162). Keys that
+-- don't fit the work area are dropped from the end; the palette lists all.
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -9,6 +13,7 @@ local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 local config = require("vimado.config")
 local ui = require("vimado.ui")
+local modehint = require("vimado.modehint")
 
 local K = {}
 
@@ -52,6 +57,22 @@ local function markup(accent)
   return table.concat(out, "<span foreground='" .. palette.ink_4 .. "'>   ·   </span>")
 end
 
+local function span(col, text) return "<span foreground='" .. col .. "'>" .. ui.esc(text) .. "</span>" end
+
+-- the first n items of a modehint strip; n < #items ends in an ellipsis
+local function mode_markup(strip, n, accent)
+  local out = {}
+  if strip.head then
+    out[1] = span(accent, strip.head.key) .. "  " .. span(palette.ink_4, strip.head.label or "")
+  end
+  for i = 1, math.min(n, #strip.items) do
+    local it = strip.items[i]
+    out[#out + 1] = span(palette.paper, it.key) .. "  " .. span(palette.ink_4, it.label)
+  end
+  if n < #strip.items then out[#out + 1] = span(palette.ink_4, "…") end
+  return table.concat(out, span(palette.ink_4, "   ·   "))
+end
+
 -- no client of s holds focus (client.focus may sit on another screen)
 local function empty(s)
   local c = client.focus
@@ -73,18 +94,40 @@ function K.setup(s)
     bar.x = wa.x + math.floor((wa.width - w) / 2)
     bar.y = wa.y + wa.height - bar.height - palette.metrics.gap_outer
   end
-  local function paint() tb.markup = markup(ink.current().color) end
+  local mode  -- the running mode's info while one holds (vimado::modal), else nil
+  local function in_mode() return mode ~= nil and s == awful.screen.focused() end
+
+  local function paint()
+    if not in_mode() then tb.markup = markup(ink.current().color); return end
+    local strip = modehint.strip(mode)
+    if not strip then tb.markup = ""; return end
+    local accent = ink.current().color
+    local room = s.workarea.width - 2 * palette.metrics.gap_outer - palette.px(28)
+    local n = #strip.items
+    tb.markup = mode_markup(strip, n, accent)
+    while n > 0 and tb:get_preferred_size(s) > room do
+      n = n - 1
+      tb.markup = mode_markup(strip, n, accent)
+    end
+  end
 
   -- client.focus is nil for a moment mid tag switch: look once the dust settles
   local function refresh()
     gears.timer.delayed_call(function()
       if not s.valid then return end
-      if empty(s) then paint(); place() end
-      bar.visible = empty(s)
+      local show = in_mode() or empty(s)
+      if show then paint(); place() end
+      bar.visible = show
     end)
   end
 
+  local function on_modal(event, info)
+    mode = event ~= "exit" and info or nil
+    refresh()
+  end
+
   local function on_ink() if bar.visible then paint(); place() end end
+  awesome.connect_signal("vimado::modal", on_modal)
 
   client.connect_signal("focus", refresh)
   client.connect_signal("unfocus", refresh)
@@ -98,6 +141,7 @@ function K.setup(s)
     client.disconnect_signal("unfocus", refresh)
     client.disconnect_signal("unmanage", refresh)
     ink.unsubscribe(on_ink)
+    awesome.disconnect_signal("vimado::modal", on_modal)
     bar.visible = false
   end)
 
