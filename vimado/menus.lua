@@ -3,6 +3,8 @@
 -- vimado/deskmenu.lua and vimado/cmdpalette.lua.
 -- Entries: { section = "..." } | { sep = true } |
 --          { prefix, label, keys = {...}, action, arg?, danger? }
+local modehint = require("vimado.modehint")
+
 local M = {}
 
 -- tags named "·" are placeholders (see glyphs.desk); the menu skips them
@@ -122,6 +124,19 @@ function M.palette(cfg, hotkeys, modkey)
     { title = "awesome wm", note = "right-click root", items = wm },
     { title = "keybindings", note = "mod+s", items = M.keys(hotkeys, modkey) },
   }
+end
+
+-- the palette's modes section (#162): one inert reference row per labelled key
+-- of each mode, sub-states flattened ("t ." under normal). modes: the list of
+-- vimado/modes.lua modes(); note: the key that enters normal mode, or nil
+function M.modes(modes, note)
+  local items = {}
+  for _, m in ipairs(modes) do
+    for _, leaf in ipairs(modehint.leaves(m.keytable)) do
+      items[#items + 1] = { glyph = "›", label = leaf.label, hint = m.label, keys = leaf.keys }
+    end
+  end
+  return { title = "modes", note = note, items = items }
 end
 
 -- case-insensitive substring over label, hint and keycaps; empty sections drop
