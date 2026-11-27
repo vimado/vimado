@@ -4,6 +4,7 @@
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
+local naughty = require("naughty")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
@@ -44,7 +45,8 @@ local function strings() return skin.strings[palette.skin] end
 -- returned at open, the focused tag. Re-read on every render: cheap, and a
 -- client that closes while the palette is open drops out.
 local function dynamic()
-  if state.confirm then return rowsrc.confirm(state.confirm, strings(), os.getenv("USER")) end
+  local user = os.getenv("USER")
+  if state.confirm then return rowsrc.confirm(state.confirm, strings(), user) end
   local s = state.screen
   local data = { clients = {}, tags = {} }
   for _, c in ipairs(client.get()) do
@@ -55,32 +57,37 @@ local function dynamic()
   end
   for _, t in ipairs(s.tags) do data.tags[#data.tags + 1] = { name = t.name, index = t.index, ref = t } end
   local cur = aux.primary_tag(s)
-  return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and cur.name },
-    state.query, strings())
+  return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and cur.name,
+    user = user }, state.query, strings())
 end
 
 -- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
 -- only that row's "kill" signals anything, as an argv (no shell).
 local function run_op(op)
   if op.kind == "ask" then
-    state.confirm, state.sel, state.top = op, 1, 1
+    -- Enter must be released and pressed again to accept (a held key repeats)
+    state.confirm, state.sel, state.top, state.armed = op, 1, 1, false
     M.render()
     return
   end
   local s = state and state.screen or awful.screen.focused()
   M.hide()
   if op.kind == "jump" then
-    local c = op.client
-    if not c.valid then return end
-    local t = c.first_tag
-    if t then t:view_only() end
-    client.focus = c
-    c:raise()
-    awful.screen.focus(c.screen)
+    -- like mcp focus_window: unminimizes, views the tag, focuses without warping
+    if op.client.valid then op.client:jump_to(false) end
   elseif op.kind == "view" then
-    if op.tag.valid then op.tag:view_only() end
+    if op.tag.valid then
+      op.tag:view_only()
+      awful.screen.focus(op.tag.screen)
+    end
   elseif op.kind == "kill" then
-    awful.spawn(op.argv, false)
+    local T = strings()
+    -- pkill exits 1 when nothing matched (the process ended meanwhile)
+    awful.spawn.easy_async(op.argv, function(_, _, _, code)
+      if code == 1 then
+        naughty.notify{ title = "pkill", text = T.pal_kill_none:format(op.name) }
+      end
+    end)
   elseif op.kind == "rename" then
     local t = aux.primary_tag(s)
     if t then t.name = op.name end
@@ -272,11 +279,20 @@ local function foot(count)
   }
 end
 
-function M.render()
+-- `keep`: an item to stay selected across the rebuild (matched by label and
+-- glyph), for a re-render the user didn't cause
+function M.render(keep)
   if not (state and popup) then return end
+  -- the dynamic rows follow the static ones, so the first row stays harmless
   local groups = state.confirm and {} or menus.filter(state.sections, state.query)
-  for i, g in ipairs(dynamic()) do table.insert(groups, i, g) end
-  local count = #flat(groups)
+  for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
+  local all = flat(groups)
+  local count = #all
+  if keep then
+    for i, it in ipairs(all) do
+      if it.label == keep.label and it.glyph == keep.glyph then state.sel = i; break end
+    end
+  end
   state.sel = math.max(1, math.min(state.sel, count))
   local frame = wibox.widget{
     {
@@ -308,7 +324,13 @@ function M.render()
   state.groups = groups
 end
 
+-- a modifier on its own is not a key: it must not back out of a confirmation
+local MODIFIER = { Shift_L = true, Shift_R = true, Control_L = true, Control_R = true, Alt_L = true,
+  Alt_R = true, Meta_L = true, Meta_R = true, Super_L = true, Super_R = true, Hyper_L = true,
+  Hyper_R = true, Caps_Lock = true, Num_Lock = true, Scroll_Lock = true, Mode_switch = true }
+
 local function key(mods, k)
+  if MODIFIER[k] or k:find("^ISO_") then return end
   local ctrl = false
   for _, m in ipairs(mods) do if m == "Control" then ctrl = true end end
   local count = #flat(state.groups or {})
@@ -320,6 +342,7 @@ local function key(mods, k)
   end
   if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.hide(); return end
   if k == "Return" or k == "KP_Enter" then
+    if state.confirm and not state.armed then return end
     local it = flat(state.groups or {})[state.sel]
     if it and runnable(it) then run(it) end
     return
@@ -347,12 +370,15 @@ function M.open()
   state = { sections = sections, query = "", sel = 1, top = 1, screen = s }
   -- argv, no shell. The list lands after the palette opens; a stale reply
   -- (palette closed or reopened) is dropped.
-  local mine = state
-  awful.spawn.easy_async({ "ps", "-eo", "comm=" }, function(out)
-    if state ~= mine then return end
-    state.procs = rowsrc.parse_ps(out)
-    M.render()
-  end)
+  -- ps lists this user's processes only, matching pkill -u: the counts are killable ones
+  local mine, user = state, os.getenv("USER")
+  if user and user ~= "" then
+    awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
+      if state ~= mine then return end
+      state.procs = rowsrc.parse_ps(out)
+      M.render(flat(state.groups or {})[state.sel])
+    end)
+  end
   local wa = s.workarea
   local width = math.min(WIDTH + palette.px(6), wa.width - 2 * palette.px(40))
   popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
@@ -361,7 +387,10 @@ function M.open()
   M.render()
   popup.visible = true
   grabber = awful.keygrabber.run(function(mods, k, event)
-    if event == "press" then key(mods, k) end
+    if event == "press" then key(mods, k)
+    elseif event == "release" and state and state.confirm and (k == "Return" or k == "KP_Enter") then
+      state.armed = true
+    end
   end)
 end
 

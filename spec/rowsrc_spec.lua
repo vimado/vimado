@@ -54,6 +54,11 @@ describe("rowsrc.windows", function()
     assert.are.same({}, big.keys)
   end)
 
+  it("gives tags past 9 no mod chip", function()
+    local out = rowsrc.windows({ tags = { { name = "extra", index = 10, ref = "t10" } } }, "extra", T)
+    assert.are.same({}, out[1].items[1].keys)
+  end)
+
   it("lists matching tags after the clients", function()
     local out = rowsrc.windows(data, "kitt", T)
     assert.are.equal(T.pal_windows, out[1].title)
@@ -62,9 +67,15 @@ describe("rowsrc.windows", function()
   end)
 end)
 
+describe("rowsrc.parse_ps trailing space", function()
+  it("keeps a name exactly, spaces included, and skips blank lines", function()
+    assert.are.same({ { name = "a b ", count = 1 } }, rowsrc.parse_ps("a b \n   \n"))
+  end)
+end)
+
 describe("rowsrc.parse_ps", function()
   it("counts duplicates, sorts, and drops blanks, options and control bytes", function()
-    local procs = rowsrc.parse_ps("zsh\nfirefox\n\nfirefox\n-rf\nbad\27x\n  kitty  \n")
+    local procs = rowsrc.parse_ps("zsh\nfirefox\n\nfirefox\n-rf\nbad\27x\nkitty\n")
     assert.are.same({
       { name = "firefox", count = 2 }, { name = "kitty", count = 1 }, { name = "zsh", count = 1 },
     }, procs)
@@ -74,12 +85,20 @@ end)
 describe("rowsrc.kill", function()
   local procs = rowsrc.parse_ps("firefox\nfirefox\nfirewalld\nxfire\nzsh\n")
 
-  it("needs two characters", function()
-    assert.are.same({}, rowsrc.kill(procs, "f", T))
+  it("needs the kill prefix and two characters", function()
+    assert.are.same({}, rowsrc.kill(procs, "fire", T, "gil"))
+    assert.are.same({}, rowsrc.kill(procs, "killfire", T, "gil"))
+    assert.are.same({}, rowsrc.kill(procs, "kill f", T, "gil"))
+    assert.are.same({}, rowsrc.kill(procs, "kill", T, "gil"))
+  end)
+
+  it("shows no rows without a user (the confirm scopes pkill with -u)", function()
+    assert.are.same({}, rowsrc.kill(procs, "kill fire", T, nil))
+    assert.are.same({}, rowsrc.kill(procs, "kill fire", T, ""))
   end)
 
   it("puts prefix matches before the rest and marks every row danger", function()
-    local items = rowsrc.kill(procs, "fire", T)[1].items
+    local items = rowsrc.kill(procs, "kill  fire", T, "gil")[1].items
     local names = {}
     for _, it in ipairs(items) do
       names[#names + 1] = it.label
@@ -93,23 +112,42 @@ describe("rowsrc.kill", function()
 end)
 
 describe("rowsrc.confirm", function()
-  it("builds an argv with no shell and a -- before the name", function()
+  local function argv(name, user)
+    return rowsrc.confirm({ name = name, count = 1 }, T, user or "gil")[1].items[1].op.argv
+  end
+
+  it("builds an argv with no shell, -u and a -- before the name", function()
     local row = rowsrc.confirm({ name = "firefox", count = 2 }, T, "gil")[1].items[1]
     assert.are.equal("kill firefox ×2", row.label)
     assert.is_true(row.danger)
     assert.are.same({ "pkill", "-x", "-u", "gil", "--", "firefox" }, row.op.argv)
   end)
 
+  it("escapes ERE metacharacters so the name matches only itself", function()
+    assert.are.equal("a\\.b", argv("a.b")[6])
+    assert.are.equal("\\(sd-pam\\)", argv("(sd-pam)")[6])
+    assert.are.equal("g\\+\\+", argv("g++")[6])
+    assert.are.equal("\\.\\*", argv(".*")[6])
+    assert.are.equal("\\[x\\]\\{1\\}\\|\\^\\$\\?\\\\", argv("[x]{1}|^$?\\")[6])
+  end)
+
+  it("the escaped pattern matches only the literal name under Lua-free ERE semantics", function()
+    -- every metacharacter the escape emits is preceded by a backslash
+    local pat = argv(".*")[6]
+    assert.is_nil(pat:find("^[^\\]"))
+  end)
+
   it("keeps a hostile name as one argv element", function()
-    local row = rowsrc.confirm({ name = "a b; rm -rf ~", count = 1 }, T)[1].items[1]
-    assert.are.same({ "pkill", "-x", "--", "a b; rm -rf ~" }, row.op.argv)
+    local a = argv("a b; rm -rf ~")
+    assert.are.equal(6, #a)
+    assert.are.equal("a b; rm -rf ~", a[6])
   end)
 
   it("words it per skin", function()
     local nahui = skin.strings.nahui
     assert.are.equal("Kill firefox (2 processes)",
-      rowsrc.confirm({ name = "firefox", count = 2 }, nahui)[1].items[1].label)
-    assert.are.equal("Kill zsh", rowsrc.confirm({ name = "zsh", count = 1 }, nahui)[1].items[1].label)
+      rowsrc.confirm({ name = "firefox", count = 2 }, nahui, "gil")[1].items[1].label)
+    assert.are.equal("Kill zsh", rowsrc.confirm({ name = "zsh", count = 1 }, nahui, "gil")[1].items[1].label)
   end)
 end)
 
@@ -141,11 +179,24 @@ describe("rowsrc.rename", function()
 end)
 
 describe("rowsrc.sections", function()
+  local ctx = { current_tag = "dev", user = "gil", procs = rowsrc.parse_ps("awesome\nrename\n"),
+    windows = { clients = { { name = "awesome notes", class = "x", ref = 1 } }, tags = {} } }
+
+  it("a plain query never lists a kill row, even for a process name", function()
+    for _, s in ipairs(rowsrc.sections(ctx, "awesome", T)) do
+      for _, it in ipairs(s.items) do assert.are_not.equal("ask", it.op and it.op.kind) end
+    end
+  end)
+
+  it("'kill <name>' lists the kill rows and hides the windows", function()
+    local out = rowsrc.sections(ctx, "kill awe", T)
+    assert.are.equal(1, #out)
+    assert.are.equal("ask", out[1].items[1].op.kind)
+  end)
+
   it("never produces an eval row: every runnable op is a known kind", function()
-    local ctx = { current_tag = "dev", procs = rowsrc.parse_ps("rename\nrename\n"),
-      windows = { clients = { { name = "rename me", class = "x", ref = 1 } }, tags = {} } }
     local known = { jump = true, view = true, ask = true, kill = true, rename = true }
-    for _, q in ipairs({ "rename x", "ren", "1+1", "os.execute('x')" }) do
+    for _, q in ipairs({ "rename x", "kill ren", "ren", "1+1", "os.execute('x')" }) do
       for _, s in ipairs(rowsrc.sections(ctx, q, T)) do
         for _, it in ipairs(s.items) do assert.is_true(it.op == nil or known[it.op.kind]) end
       end

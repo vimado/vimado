@@ -6,7 +6,7 @@
 --
 -- Rows are vimado.menus palette rows ({ glyph, label, hint?, keys, danger? })
 -- plus `op`: { kind = "jump", client = ref } | { kind = "view", tag = ref }
--- | { kind = "ask", name, count } | { kind = "kill", argv } | { kind = "rename", name }.
+-- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }.
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
 local M = {}
@@ -64,7 +64,7 @@ function M.windows(data, query, T)
   for _, t in ipairs(data.tags or {}) do
     if has(t.name, lower(q)) then
       tags[#tags + 1] = { glyph = "#", label = t.name, hint = "tag " .. t.index,
-        keys = { "mod", tostring(t.index) }, op = { kind = "view", tag = t.ref } }
+        keys = t.index <= 9 and { "mod", tostring(t.index) } or {}, op = { kind = "view", tag = t.ref } }
     end
   end
   if #tags > 0 then out[#out + 1] = { title = T.pal_tags, items = tags } end
@@ -76,8 +76,9 @@ end
 function M.parse_ps(out)
   local counts, names = {}, {}
   for line in (out or ""):gmatch("[^\n]+") do
-    local name = trim(line)
-    if name ~= "" and not name:find("%c") and name:sub(1, 1) ~= "-" then
+    -- not trimmed: pkill -x compares the name exactly
+    local name = line
+    if not name:find("^%s*$") and not name:find("%c") and name:sub(1, 1) ~= "-" then
       if not counts[name] then names[#names + 1] = name; counts[name] = 0 end
       counts[name] = counts[name] + 1
     end
@@ -88,10 +89,14 @@ function M.parse_ps(out)
   return procs
 end
 
--- processes matching the query (>= MIN_KILL chars): prefix matches first,
--- then the rest, each alphabetical. Enter asks first (kind "ask").
-function M.kill(procs, query, T)
-  local q = lower(trim(query or ""))
+-- "kill <name>": processes matching <name> (>= MIN_KILL chars): prefix matches
+-- first, then the rest, each alphabetical. Only behind the explicit prefix, so
+-- a habitual double Enter on a plain query can never reach a kill. Enter asks
+-- first (kind "ask"). No `user`: no rows (the confirm scopes pkill with -u).
+function M.kill(procs, query, T, user)
+  if not user or user == "" then return {} end
+  local arg = (query or ""):match("^%s*kill(%s.*)$")
+  local q = lower(trim(arg or ""))
   if #q < M.MIN_KILL then return {} end
   local pre, rest = {}, {}
   for _, p in ipairs(procs or {}) do
@@ -106,16 +111,20 @@ function M.kill(procs, query, T)
   return { { title = T.pal_procs, note = "enter asks first", items = pre } }
 end
 
--- the one danger row that follows an "ask". argv for pkill: exact name (-x),
--- this user's processes (-u), "--" so a name can't read as an option.
+-- pkill reads its pattern as an extended regex: escape every metacharacter so
+-- the name matches itself and nothing else ("a.b" is not "axb", ".*" is not all)
+function M.ere_escape(name)
+  return (name:gsub("[%\\.%[%]%(%)%*%+%?{}|%^%$]", "\\%0"))
+end
+
+-- the one danger row that follows an "ask". argv for pkill: exact name (-x,
+-- escaped), this user's processes (-u), "--" so a name can't read as an option.
 function M.confirm(op, T, user)
   local label = op.count > 1 and T.pal_kill_n:format(op.name, op.count) or T.pal_kill_1:format(op.name)
-  local argv = { "pkill", "-x" }
-  if user and user ~= "" then argv[#argv + 1] = "-u"; argv[#argv + 1] = user end
-  argv[#argv + 1] = "--"; argv[#argv + 1] = op.name
   return { { title = T.pal_procs, note = "esc cancels", items = {
     { glyph = "×", label = label, hint = T.pal_confirm, keys = {}, danger = true,
-      op = { kind = "kill", argv = argv } },
+      op = { kind = "kill", name = op.name,
+        argv = { "pkill", "-x", "-u", user, "--", M.ere_escape(op.name) } } },
   } } }
 end
 
@@ -148,14 +157,16 @@ function M.rename(query, current, T)
 end
 
 -- all dynamic sections for a query, in palette order. `ctx` = { windows =
--- data, procs = list, current_tag = name }. Rows are never merged with the
--- static sections: the caller appends them after menus.filter.
+-- data, procs = list, current_tag = name, user = name }. The caller appends
+-- them AFTER menus.filter's static rows (the first row stays a harmless one).
+-- "rename ..." and "kill ..." are explicit commands: they hide the windows.
 function M.sections(ctx, query, T)
+  local explicit = (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
   local out = {}
   for _, list in ipairs({
     M.rename(query, ctx.current_tag, T),
-    M.windows(ctx.windows or {}, query, T),
-    M.kill(ctx.procs, query, T),
+    explicit and {} or M.windows(ctx.windows or {}, query, T),
+    M.kill(ctx.procs, query, T, ctx.user),
   }) do
     for _, s in ipairs(list) do out[#out + 1] = s end
   end
