@@ -125,6 +125,17 @@ describe("modes (#156)", function()
     assert.are.equal(0, #grabbers)
   end)
 
+  it("lists the registered modes, normal first (#162)", function()
+    assert.are.same({}, modes.modes())
+    modes.register("pointer", { label = "point" })
+    modes.register("normal", { label = "normal" })
+    modes.register("media", {})
+    local got = {}
+    for _, m in ipairs(modes.modes()) do got[#got + 1] = m.name .. ":" .. m.label end
+    assert.are.same({ "normal:normal", "media:media", "pointer:point" }, got)
+    assert.is_table(modes.modes()[1].keytable)
+  end)
+
   it("switches modes from an action without running the rest of the batch", function()
     local left = 0
     modes.register("visual", {})

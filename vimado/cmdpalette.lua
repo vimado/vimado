@@ -13,6 +13,7 @@ local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
 local aux = require("vimado.aux")
 local rowsrc = require("vimado.rowsrc")
+local modes = require("vimado.modes")
 local skin = require("vimado.skin")
 
 local M = {}
@@ -380,6 +381,11 @@ function M.open()
   M.hide()
   local s = awful.screen.focused()
   local sections = menus.palette(config, awful.key.hotkeys, config.modkey)
+  -- the modal layer's keys, as reference rows (#162); none without config.modal
+  local modal_modes = modes.modes()
+  if #modal_modes > 0 then
+    sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key)
+  end
   -- the desk menu's layout row shows the live layout, like the mockup
   local lay = awful.layout.get(s)
   for _, it in ipairs(sections[2].items) do
