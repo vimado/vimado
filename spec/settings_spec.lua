@@ -448,6 +448,49 @@ describe("settings ai keybinding", function()
   end)
 end)
 
+describe("settings modal (#156)", function()
+  local root = "/opt/vimado/"
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("is off by default", function()
+    assert.is_false(defaults.modal)
+    assert.is_false(settings.resolve(nil, { root = root }).modal)
+  end)
+
+  it("takes true or a table, the entry key following modkey", function()
+    assert.are.same({ key = "Mod1+semicolon" },
+      settings.resolve({ modkey = "Mod1", modal = true }, { root = root }).modal)
+    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve({ modal = {} }, { root = root }).modal)
+    assert.are.same({ key = "Control+Mod1+m" },
+      settings.resolve({ modal = { key = "Control+Mod1+m" } }, { root = root }).modal)
+  end)
+
+  it("rejects other types, unknown keys and bad combos", function()
+    assert.matches("'modal' must be a boolean or a table", check{ modal = "on" })
+    assert.matches("unknown key 'modal.timeout' %(one of: key%)", check{ modal = { timeout = 1 } })
+    for _, bad in ipairs({ 1, "", "Mod4+", "Super+semicolon", "Mod4 + a", "+a" }) do
+      assert.matches("'modal.key' must be modifiers %+ a keysym", check{ modal = { key = bad } })
+    end
+  end)
+
+  it("stays out of the agent's restart overlay: it binds a key", function()
+    assert.matches("'modal' can't be overlaid", settings.restart_overlay(defaults, { modal = true }))
+  end)
+end)
+
+describe("settings.key_combo", function()
+  it("splits modifiers from the keysym", function()
+    local mods, key = settings.key_combo("Mod4+Shift+semicolon")
+    assert.are.same({ "Mod4", "Shift" }, mods)
+    assert.are.equal("semicolon", key)
+    mods, key = settings.key_combo("F12")
+    assert.are.same({}, mods)
+    assert.are.equal("F12", key)
+  end)
+end)
+
 describe("settings keyhint", function()
   local root = "/tmp/vimado-root"
 

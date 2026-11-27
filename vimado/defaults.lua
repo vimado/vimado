@@ -58,6 +58,9 @@ return {
   -- MCP control of this session by an agent (Claude): false, true (tiers read
   -- + act) or { allow = { "read", "act", "screen", "spawn" } } (tiers in vimado/mcp/policy.lua)
   mcp               = false,
+  -- vim-like modal layer (vimado/modes.lua, #154): false, true (mod+; enters
+  -- normal mode) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
+  modal             = false,
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {
