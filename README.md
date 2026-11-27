@@ -57,7 +57,7 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 
 ### Themes
 
-`theme = "<id>"` in your `config.lua` picks one of the six manga themes of the vimado design system. `nahui-midnight` and `nahui-paper` select the nahui skin, in progress (#32): its colours, top bar and titlebars so far (the wallpaper still follows).
+`theme = "<id>"` in your `config.lua` picks one of the six manga themes of the vimado design system. `nahui-midnight`, `nahui-paper`, `nahui-forest` and `nahui-forest-light` select the nahui skin, in progress (#32): its colours, top bar and titlebars so far (the wallpaper still follows).
 
 | | | |
 |---|---|---|
@@ -67,6 +67,8 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 | `manga-kuro` 黒 true black (OLED) | `manga-shiro` 白 true white (print) | `manga-sakura` 桜 blossom pink |
 | ![nahui-midnight](docs/screens/theme-nahui-midnight.png) | ![nahui-paper](docs/screens/theme-nahui-paper.png) | |
 | `nahui-midnight` amber on near-black | `nahui-paper` amber on paper | |
+| ![nahui-forest](docs/screens/theme-nahui-forest.png) | ![nahui-forest-light](docs/screens/theme-nahui-forest-light.png) | |
+| `nahui-forest` Atelier Forest, blue accent | `nahui-forest-light` the same palette on light | |
 
 **`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
 quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.

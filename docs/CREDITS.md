@@ -13,6 +13,8 @@
   - Yusei Magic — SIL Open Font License 1.1. https://fonts.google.com/specimen/Yusei+Magic
   - Permanent Marker — Apache License 2.0 (fonts/PermanentMarker-LICENSE.txt). https://fonts.google.com/specimen/Permanent+Marker
   - Caveat Brush — SIL Open Font License 1.1 (fonts/CaveatBrush-OFL.txt). https://fonts.google.com/specimen/Caveat+Brush
+- **Themes:** `nahui-forest` and `nahui-forest-light` use the Atelier Forest base16 palette by Bram de Haan
+  (MIT, https://github.com/atelierbram/base16-atelierforest-scheme), via vivid's vital theme.
 - **WM:** AwesomeWM — https://awesomewm.org
 - **MCP core:** `vimado/mcp/` is ported from AwesomeCPWM (MIT).
 - Code: MIT, see LICENSE.
