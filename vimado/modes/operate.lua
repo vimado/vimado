@@ -1,21 +1,38 @@
 -- vimado/modes/operate.lua — runs vim's operators on clients (#191, ADR 0012):
 -- vimado/operators decides what they take and where puts land, vimado/registers
--- holds what was cut or copied; this applies it (tags, c.hidden, order) and
+-- holds what was cut or copied; this applies it (tags, hiding, order) and
 -- returns undo closures. Runtime; reached through cmd.operate.
+--
+-- Hiding: vimado hides only the clients a cut takes off every line, marks
+-- them c.vimado_cut (the bar doesn't count them, vimado/states) and keeps them
+-- in `held`. After every change and every undo, a held client no register
+-- holds as a cut any more is shown again: nothing waits hidden for good.
 local awful = require("awful")
 local operators = require("vimado.operators")
 local registers = require("vimado.registers")
 
 local M = {}
 
--- one store for the session; a closed client leaves every register
+-- one store for the session; the clients vimado hid (weak: a closed one goes)
 M.registers = registers.new()
-client.connect_signal("unmanage", function(c) M.registers:forget(c.window) end)
+local held = setmetatable({}, { __mode = "k" })
+
+client.connect_signal("unmanage", function(c)
+  M.registers:forget(c.window)
+  held[c] = nil
+end)
+-- a held client can't light its tag or be jumped to by mod+u
+client.connect_signal("property::urgent", function(c)
+  if c.vimado_cut and c.urgent then c.urgent = false end
+end)
 
 local function cmd() return require("vimado.modes.cmd") end
 
+-- a client off the viewed tags would turn urgent instead of focused
 local function activate(c)
-  if c and c.valid then c:emit_signal("request::activate", "vimado.modal", { raise = true }) end
+  if c and c.valid and c:isvisible() then
+    c:emit_signal("request::activate", "vimado.modal", { raise = true })
+  end
 end
 
 local function by_window(id)
@@ -31,6 +48,29 @@ end
 local function on_tag(c, t)
   for _, ct in ipairs(c:tags()) do if ct == t then return true end end
   return false
+end
+
+local function hide(c)
+  held[c] = true
+  c.vimado_cut = true
+  c.urgent = false
+  c.hidden = true
+end
+
+local function unhide(c)
+  held[c] = nil
+  c.vimado_cut = nil
+  c.hidden = false
+end
+
+-- show the held clients no register keeps as a cut; repaint the taglists
+-- (awful's taglist doesn't watch c.hidden)
+local function settle(s)
+  for c in pairs(held) do
+    if not c.valid then held[c] = nil
+    elseif not M.registers:holds(c.window) then unhide(c) end
+  end
+  for _, t in ipairs(s.valid and s.tags or {}) do t:emit_signal("property::urgent") end
 end
 
 -- the clients on tag t in mod+j order, hidden ones too (puts order them)
@@ -50,34 +90,43 @@ local function arrange(s, want)
   end
 end
 
--- a closure undoing what happens next to `clients`: their screen, tags and
--- hidden state, screen s's client order and the focus
+-- `clients`' screen, tags and hiding, plus screen s's order, as one string:
+-- a change that leaves it equal changed nothing
+local function state_of(s, clients)
+  local parts = { table.concat(ids_of(client.get(s)), ",") }
+  for _, c in ipairs(clients) do
+    local tags = {}
+    for i, t in ipairs(c:tags()) do tags[i] = tostring(t) end
+    parts[#parts + 1] = ("%d:%s:%s:%s"):format(c.window, tostring(c.screen), table.concat(tags, ","),
+      tostring(held[c] or false))
+  end
+  return table.concat(parts, ";")
+end
+
+-- -> undo closure for what happens next to `clients` (screen, tags, hiding,
+-- screen s's order, the focus), and changed() telling whether anything did
 local function checkpoint(s, clients)
   local was, order, focused = {}, client.get(s), client.focus
   for _, c in ipairs(clients) do
-    was[c] = { screen = c.screen, tags = c:tags(), hidden = c.hidden }
+    was[c] = { screen = c.screen, tags = c:tags(), held = held[c] or false }
   end
-  return function()
+  local before = state_of(s, clients)
+  local function undo()
     for c, w in pairs(was) do
       if c.valid then
         if c.screen ~= w.screen and w.screen.valid then c:move_to_screen(w.screen) end
         c:tags(w.tags)
-        c.hidden = w.hidden
+        if w.held then hide(c) elseif held[c] then unhide(c) end
       end
     end
     local still = {}
     for _, c in ipairs(order) do if c.valid and c.screen == s then still[#still + 1] = c end end
     arrange(s, still)
+    -- a client the undo hid again that no register keeps comes back
+    settle(s)
     activate(focused)
   end
-end
-
--- cut clients nothing holds any more come back where they are
-local function show(ids)
-  for _, id in ipairs(ids) do
-    local c = by_window(id)
-    if c and c.hidden then c.hidden = false end
-  end
+  return undo, function() return state_of(s, clients) ~= before end
 end
 
 local function clients_of(ids, by_id)
@@ -86,6 +135,16 @@ local function clients_of(ids, by_id)
     local c = by_id[id] or by_window(id)
     if c and c.valid then out[#out + 1] = c end
   end
+  return out
+end
+
+-- tags minus the ones in `drop` (a set) plus t, in order, once each
+local function retag(tags, drop, t)
+  local out, seen = {}, {}
+  for _, x in ipairs(tags) do
+    if not drop[x] and not seen[x] then out[#out + 1] = x; seen[x] = true end
+  end
+  if t and not seen[t] then out[#out + 1] = t end
   return out
 end
 
@@ -98,11 +157,11 @@ local function cut(s, doc, cur, by_id, r, register)
   local lines = {}
   for _, i in ipairs(r.lines) do if s.tags[i] then lines[s.tags[i]] = true end end
   for _, c in ipairs(list) do
-    local keep = {}
-    for _, t in ipairs(c:tags()) do if not lines[t] then keep[#keep + 1] = t end end
-    if #keep == 0 then c.hidden = true else c:tags(keep) end
+    local keep = retag(c:tags(), lines)
+    if #keep == 0 then hide(c) else c:tags(keep) end
   end
-  show(M.registers:store({ op = "cut", ids = ids_of(list), linewise = r.linewise }, register))
+  M.registers:store({ op = "cut", ids = ids_of(list), linewise = r.linewise }, register)
+  settle(s)
   -- the cursor stays on its line, on the word that took the cut one's place
   local words = {}
   for _, w in ipairs(doc.lines[cur.line] and doc.lines[cur.line].words or {}) do
@@ -112,46 +171,56 @@ local function cut(s, doc, cur, by_id, r, register)
   return undo
 end
 
--- p / P: a cut moves its clients onto the cursor line, next to the cursor (a
--- linewise one at the line's end / start); a copy adds the line to them
--- and keeps their place in the one mod+j order. Another screen's client moves.
+-- p / P: a cut client comes onto the cursor line next to the cursor (a
+-- linewise one at the line's end / start), keeping the lines the cut left
+-- it; a copy gains the line and keeps its place in the one mod+j order.
+-- Another screen's client moves.
 local function put(s, cur, where, register)
   local e = M.registers:get(register)
   local t = s.tags[cur.line]
   if not (e and t) then return nil end
   local list = clients_of(e.ids, {})
   if #list == 0 then return nil end
-  local undo = checkpoint(s, list)
+  local undo, changed = checkpoint(s, list)
   local moved = {}
   for _, c in ipairs(list) do
-    if e.op == "cut" or c.screen ~= s then
-      if c.screen ~= s then c:move_to_screen(s) end
+    if c.screen ~= s then
+      c:move_to_screen(s)
       c:tags({ t })
+      moved[#moved + 1] = c
+    elseif e.cut[c.window] then
+      -- a held client's tags are the lines it was cut from: it left them all
+      c:tags(retag(held[c] and {} or c:tags(), {}, t))
       moved[#moved + 1] = c
     elseif not on_tag(c, t) then
       c:toggle_tag(t)
     end
-    c.hidden = false
+    if held[c] then unhide(c) end
   end
   if #moved > 0 then
     if e.linewise then where = where == "after" and "end" or "start" end
     local order = operators.order(ids_of(line_of(s, t)), ids_of(moved), cur.word, where)
     if order then arrange(s, clients_of(order, {})) end
   end
+  settle(s)
+  if not changed() then return nil end
   activate(list[1])
   return undo
 end
 
--- J: the next lines' clients move to the end of the cursor line
+-- J: the next lines' clients leave them for the cursor line's end
 local function join(s, doc, cur, by_id, count)
   local r = operators.join(doc, cur, count)
   local t = s.tags[cur.line]
   local list = r and clients_of(r.words, by_id) or {}
   if #list == 0 or not t then return nil end
   local undo = checkpoint(s, list)
-  for _, c in ipairs(list) do c:tags({ t }) end
+  local lines = {}
+  for _, i in ipairs(r.lines) do if s.tags[i] then lines[s.tags[i]] = true end end
+  for _, c in ipairs(list) do c:tags(retag(c:tags(), lines, t)) end
   local order = operators.order(ids_of(line_of(s, t)), ids_of(list), nil, "end")
   arrange(s, clients_of(order, {}))
+  settle(s)
   return undo
 end
 
@@ -169,7 +238,8 @@ function M.operate(op, how, register)
   if not r or #r.words == 0 then return nil end
   if r.jump then c.record_jump() end
   if op == "yank" then
-    show(M.registers:store({ op = "yank", ids = r.words, linewise = r.linewise }, register))
+    M.registers:store({ op = "yank", ids = r.words, linewise = r.linewise }, register)
+    settle(s)
     return nil
   end
   if op == "cut" or op == "change" then return cut(s, doc, cur, by_id, r, register) end

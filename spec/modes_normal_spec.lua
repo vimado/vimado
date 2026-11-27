@@ -136,7 +136,7 @@ describe("normal mode keytable", function()
       assert.is_string(kt.label, where)
       for _, item in ipairs(modal.help(kt)) do
         -- an operator's cancelling catch-all (#191) stays off the hint
-        if item.key ~= "*" or item.label then assert.is_string(item.label, where .. item.key) end
+        if item.key ~= ".*" or item.label then assert.is_string(item.label, where .. item.key) end
         local e = kt[item.key]
         if item.sub and e then check(e, where .. item.key) end
       end

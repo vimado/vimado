@@ -20,6 +20,8 @@ local function describe(c, reveal)
     title = reveal and clip(c.name or "", TITLE_MAX) or nil,
     instance = clip(c.instance or "", 80), screen = c.screen and c.screen.index, tags = tags,
     focused = c == client.focus, floating = c.floating, minimized = c.minimized,
+    -- hidden: a cut client waiting in a register (#191)
+    hidden = c.hidden or false,
     maximized = c.maximized, fullscreen = c.fullscreen, urgent = c.urgent or false,
     geometry = { x = g.x, y = g.y, width = g.width, height = g.height },
   }

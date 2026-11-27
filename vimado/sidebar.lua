@@ -107,7 +107,7 @@ local function build_taglist(s, mode, horiz, trash)
           local accent = ink.current()
           local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
-          local occ = #t:clients() > 0
+          local occ = states.tag_occupied(t)
           local urgent = not active and states.tag_urgent(t)
           local fg, name_fg, fill, bar
           if active then

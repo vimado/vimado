@@ -29,13 +29,22 @@ end
 function M.keys(cmd, shared)
   local function run(op, how, ctx)
     local reg = M.register(ctx and ctx.keys)
-    if op ~= "yank" then shared.change = { op = op, how = how, register = reg } end
-    return cmd.operate(op, how, reg)
+    local undo = cmd.operate(op, how, reg)
+    -- only a change that happened is worth repeating
+    if undo and op ~= "yank" then shared.change = { op = op, how = how, register = reg } end
+    return undo
   end
 
   -- an unbound key cancels an operator, as in vim, instead of dropping to
-  -- the parent table and running there (dx isn't x; "aj isn't register j)
-  local cancel = { function() end }
+  -- the parent table and running there (dx isn't x; "aj isn't register j).
+  -- The last pattern, not "*": modal tries exact keys and patterns first,
+  -- so the motion pattern %* (d*) still wins. A count goes first: 3dj,
+  -- 3"ayy (d3j cancels at the 3).
+  local function cancelling(kt)
+    kt.patterns = kt.patterns or {}
+    table.insert(kt.patterns, { ".*", function() end })
+    return kt
+  end
 
   -- d / y / c: an operator-pending table of every motion and text object,
   -- plus the doubled key for whole lines (dd)
@@ -46,7 +55,8 @@ function M.keys(cmd, shared)
     normal.merge(kt, normal.object_keys(function(name, count, ctx)
       return run(op, { object = name, count = count }, ctx)
     end))
-    kt.label, kt["*"] = label, cancel
+    kt.label = label
+    cancelling(kt)
     kt[key] = { function(ctx) return run(op, { line = true, count = ctx.count }, ctx) end, label = label .. " line" }
     return kt
   end
@@ -61,8 +71,9 @@ function M.keys(cmd, shared)
   local kt = {}
   for k, v in pairs(ops) do kt[k] = v end
   kt.J = { function(ctx) return run("join", { count = ctx.count }, ctx) end, label = "join lines" }
-  ops.label, ops["*"] = "register", cancel
-  kt['"'] = { label = "register", patterns = { { "%a", ops, label = "register a-z (A-Z appends)" } } }
+  ops.label = "register"
+  cancelling(ops)
+  kt['"'] = cancelling({ label = "register", patterns = { { "%a", ops, label = "register a-z (A-Z appends)" } } })
   return kt
 end
 

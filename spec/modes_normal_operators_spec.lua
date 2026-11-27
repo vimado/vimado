@@ -70,6 +70,16 @@ describe("normal mode operators", function()
     assert.are.equal(0, #st.path)
   end)
 
+  it("d* / y# take the class search motions; the cancel comes after them", function()
+    keys("d", "*", "y", "#")
+    assert.are.same({ { "cut", { motion = "*" } }, { "yank", { motion = "#" } } }, calls)
+  end)
+
+  it("\"1 cancels instead of starting a count", function()
+    keys('"', "1", "d", "d")
+    assert.are.same({ { "cut", { line = true } } }, calls)
+  end)
+
   it("u undoes each change, yanks leave nothing to undo", function()
     keys("x", "y", "y", "d", "d", "u", "u")
     assert.are.equal(2, undone)
@@ -90,7 +100,7 @@ end)
 describe("operators part", function()
   it("leaves the last change in shared for . (#194), not a yank", function()
     local shared = {}
-    local cmd = setmetatable({}, { __index = function() return function() end end })
+    local cmd = { operate = function(op) if op ~= "yank" then return function() end end end }
     local kt = normal.merge({}, part.keys(cmd, shared))
     local st = modal.start(kt)
     local function keys(...)

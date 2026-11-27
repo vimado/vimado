@@ -18,9 +18,18 @@ function S.border(c, focused, theme, mode_color)
   return theme.border_normal
 end
 
+-- vimado_cut: the client waits hidden in a register (#191, vimado/modes/operate):
+-- it neither occupies its tag nor lights it urgent
 function S.tag_urgent(t)
   for _, c in ipairs(t:clients()) do
-    if c.urgent then return true end
+    if c.urgent and not c.vimado_cut then return true end
+  end
+  return false
+end
+
+function S.tag_occupied(t)
+  for _, c in ipairs(t:clients()) do
+    if not c.vimado_cut then return true end
   end
   return false
 end
