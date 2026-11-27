@@ -47,7 +47,8 @@ end
 -- launcher; the selected line goes to stdout.
 function M.dmenu_argv(root, role, ink, input_file, prompt, skin_name, dpi)
   local argv = { "rofi", "-dmenu", "-i", "-input", input_file, "-p", prompt,
-    "-theme", root .. "rofi/vimado.rasi", "-theme-str", M.vars(role, ink, skin_name) }
+    "-theme", root .. "rofi/vimado.rasi", "-theme-str", M.vars(role, ink, skin_name),
+    "-theme-str", 'entry { placeholder: "search the library"; }' }
   if dpi then argv[#argv + 1] = "-dpi"; argv[#argv + 1] = tostring(math.floor(dpi + 0.5)) end
   return argv
 end

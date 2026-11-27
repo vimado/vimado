@@ -43,7 +43,8 @@ describe("vimado.rofi.dmenu_argv (#165)", function()
     assert.are.same({ "rofi", "-dmenu", "-i", "-input", "/tmp/x", "-p", "play", "-theme", "/k/rofi/vimado.rasi" },
       { table.unpack(a, 1, 9) })
     assert.equal("-theme-str", a[10])
-    assert.are.same({ "-dpi", "96" }, { a[12], a[13] })
+    assert.matches("search the library", a[13], 1, true)
+    assert.are.same({ "-dpi", "96" }, { a[14], a[15] })
   end)
 end)
 

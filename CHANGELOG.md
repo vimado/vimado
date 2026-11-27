@@ -8,6 +8,8 @@
   there is no alias. (#20)
 
 ### Added
+- Media mode on the modal layer (`mod+shift+m`): seek, volume, random/repeat, play, next/prev and a rofi library
+  search over mpd, through argv builders in `vimado/media.lua` (#165).
 - Themes `nahui-forest` and `nahui-forest-light` (vivid's vital, Atelier Forest) and the `mode-*`,
   `client-border-frozen` and `task-mark` tokens, from design snapshot 1795752821-9bbc; kitty, GTK and
   Qt files generated for both. The forest bars get vital's top-edge gradient (`wibar-edge` token)
