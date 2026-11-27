@@ -10,8 +10,21 @@
 --   { press=entry, release=entry } separate press and release entries
 --   any other table               a sub-state (a nested keytable)
 -- and may set: label (help text), timeout (seconds), single_shot,
--- patterns = { { "%d", entry, label= }, ... } (anchored, tried in order) and
--- ["*"] = entry (any other key). Bind modal.undo to pop the undo stack.
+-- patterns = { { "%d", entry, label= }, ... } and ["*"] = entry (any other key).
+-- Bind modal.undo to pop the undo stack.
+--
+-- Lookup in the current table: exact key, then patterns in order, then "*".
+-- A pattern matches one keyname, whole (no ^ or $ of its own): "g then a
+-- digit" is g = { patterns = { { "%d", fn } } }, not a root pattern "g%d".
+-- No match: the key drops to the parent table and is replayed there; at the
+-- root it is ignored (or ends a single_shot mode).
+-- Modifier keysyms (Shift_L, Control_R, ...) skip patterns, "*" and the
+-- fallback: they run only when the current table binds them exactly.
+-- Counts: digits collect at the root only (3dd, 10j; d3d is not 3dd), and a
+-- digit the root binds is a key until a count has started.
+-- Escape (with any modifiers) bound in the current table runs; otherwise it
+-- cancels like the timeout: it clears the pending keys and count, and exits
+-- only when nothing is pending. A root Escape binding runs only from the root.
 local M = {}
 
 -- an action's undo closures kept per state; the oldest fall off
@@ -37,13 +50,14 @@ local MOD_ORDER = { "Control", "Mod1", "Mod4", "Mod5", "Shift" }
 
 -- (mods, key) from awful.keygrabber -> the keytable key: "g", "G", "Control+i",
 -- "Shift+Return". Shift is dropped for one-character keys: the keysym already
--- carries it ("G", ">").
+-- carries it ("G", ">"). Other keys keep it, even when the keysym is already
+-- shifted ("Shift+ISO_Left_Tab").
 function M.keyname(mods, key)
   local held = {}
   for _, m in ipairs(mods or {}) do held[m] = true end
   local parts = {}
   for _, m in ipairs(MOD_ORDER) do
-    if held[m] and not (m == "Shift" and #key == 1) then parts[#parts + 1] = m end
+    if held[m] and not (m == "Shift" and utf8.len(key) == 1) then parts[#parts + 1] = m end
   end
   parts[#parts + 1] = key
   return table.concat(parts, "+")
@@ -95,8 +109,13 @@ function validate_table(kt, where, seen)
       error(("modal: %s: patterns must be a list"):format(where), 0)
     end
     for i, item in ipairs(kt.patterns) do
+      if type(item) ~= "table" then
+        error(("modal: %s.patterns[%d]: expected { pattern, entry }"):format(where, i), 0)
+      end
       local p = item[1]
-      if type(p) ~= "string" or not pcall(string.match, "", p) then
+      -- anchors are added on lookup; one of their own would never match
+      if type(p) ~= "string" or not pcall(string.match, "", p)
+          or p:match("^%^") or (p:match("%$$") and not p:match("%%%$$")) then
         error(("modal: %s.patterns[%d]: bad pattern %s"):format(where, i, tostring(p)), 0)
       end
       validate_entry(item[2], ("%s.patterns[%d]"):format(where, i), seen)
@@ -112,6 +131,9 @@ local function pattern_entry(item)
   local e = item[2]
   if type(e) == "function" then
     return { e, label = item.label, exit = item.exit, noexit = item.noexit }
+  end
+  if item.label ~= nil and e.label == nil and is_spec(e) then
+    return { e[1], label = item.label, exit = e.exit, noexit = e.noexit }
   end
   return e
 end
@@ -220,13 +242,21 @@ local function fire(st, e, ctx, actions)
   return to_root(st)
 end
 
-local function press(st, name, actions)
+-- releases match by the bare key, case-folded: Control may lift before x,
+-- Shift before G (released as g). A shifted symbol (">") released after Shift
+-- is reported as another keysym and doesn't match.
+local function held_key(key) return key:lower() end
+
+local function press(st, name, key, actions)
   -- Escape cancels (as the timeout does) unless the current table binds it,
   -- before "*" or the parent fallback can swallow it
-  if name == "Escape" and lookup(st.table, name) == nil then
+  if key == "Escape" and st.table[name] == nil then
     if pending(st) then return to_root(st) end
     return exit(st, actions)
   end
+  -- a bare modifier only builds a chord: "*", a broad pattern or the
+  -- fallback must not see it, nor drop the pending keys or count
+  if MODIFIER_KEYS[key] and st.table[name] == nil then return st end
   -- innermost table first; an unknown key drops to the parent and replays there
   while true do
     local e, caps = lookup(st.table, name)
@@ -241,7 +271,6 @@ local function press(st, name, actions)
     if e == nil then
       e, caps = st.table["*"], { name }
     end
-    if e == nil and MODIFIER_KEYS[name] then return st end
     if e == nil then
       if root then
         if single_shot(st) then return exit(st, actions) end
@@ -255,7 +284,7 @@ local function press(st, name, actions)
       local n = normalize(e)
       if n.press or n.release then
         st.held = copy(st.held)
-        st.held[name] = n.release
+        st.held[held_key(key)] = n.release
         n = n.press
         if not n then return st end
       end
@@ -278,16 +307,18 @@ end
 -- Each action is { kind = "run", fn, ctx = { key, keys, count, captures, label } },
 -- { kind = "undo", fn } or { kind = "exit" }. Run them in order; a run's
 -- return value goes back through modal.record. The input state is not changed.
+-- A release still held when the mode exits is dropped: the driver stops
+-- feeding an exited state.
 function M.feed(st, mods, key, event)
   if not st.active then error("modal: the mode has exited", 0) end
   st = copy(st)
   local actions = {}
   local name = M.keyname(mods, key)
   if event == "release" then
-    local e = st.held[name]
+    local e = st.held[held_key(key)]
     if e ~= nil then
       st.held = copy(st.held)
-      st.held[name] = nil
+      st.held[held_key(key)] = nil
       -- a release runs in place: it doesn't end the pending command
       local ctx = { key = name, keys = { name }, captures = {}, label = e.label }
       actions[#actions + 1] = { kind = "run", fn = e.run, ctx = ctx }
@@ -298,7 +329,7 @@ function M.feed(st, mods, key, event)
   if event ~= "press" then error(("modal: unknown event %s"):format(tostring(event)), 0) end
   st.stack = copy(st.stack)
   st.path = copy(st.path)
-  return settle(press(st, name, actions)), actions
+  return settle(press(st, name, key, actions)), actions
 end
 
 -- a run action's return value: a function is its undo and goes on the stack
@@ -331,7 +362,7 @@ function M.help(kt)
   table.sort(out, function(a, b) return a.key < b.key end)
   for _, item in ipairs(kt.patterns or {}) do
     local n = normalize(pattern_entry(item))
-    out[#out + 1] = { key = item[1], label = n.label, sub = n.sub ~= nil }
+    out[#out + 1] = { key = item[1], label = item.label or n.label, sub = n.sub ~= nil }
   end
   return out
 end
