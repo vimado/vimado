@@ -361,7 +361,7 @@ function M.setup(opts)
     awful.key({ modkey }, "f", function(c)
       c.fullscreen = not c.fullscreen; c:raise()
     end, { description = "fullscreen", group = "client" }),
-    awful.key({ modkey, "Shift" }, "c", function(c) c:kill() end,
+    awful.key({ modkey, "Shift" }, "c", function(c) require("vimado.freezer").close(c) end,
       { description = "close", group = "client" }),
     awful.key({ modkey, "Control" }, "space", awful.client.floating.toggle,
       { description = "toggle floating", group = "client" }),

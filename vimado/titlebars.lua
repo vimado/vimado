@@ -249,7 +249,7 @@ function TB.setup()
 
     local min, rmin = ctl("–", false, function() c.minimized = true end)
     local max, rmax = ctl("□", false, function() c.maximized = not c.maximized; c:raise() end)
-    local close, rclose = ctl("×", true, function() c:kill() end)
+    local close, rclose = ctl("×", true, function() require("vimado.freezer").close(c) end)
 
     -- accents follow the tag's ink; drop the subscriber with the client
     local function repaint(state)
