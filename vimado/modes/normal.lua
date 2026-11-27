@@ -34,6 +34,7 @@ M.PARTS = {
   "vimado.modes.normal.screens",
   "vimado.modes.normal.commands",
   "vimado.modes.normal.operators",
+  "vimado.modes.normal.repeat",
   "vimado.modes.normal.insert",
 }
 

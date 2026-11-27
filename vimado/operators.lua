@@ -82,6 +82,25 @@ function M.change_anchor(line, cut)
   return nil
 end
 
+-- `.` (#194): the change to run again, as cmd.operate's (op, how,
+-- register). A count replaces the change's own (vim's 3.); a put takes none.
+-- A selection (#160) can't be found again: it becomes as many clients
+-- (iw) or whole lines from the cursor, as vim repeats a visual change.
+function M.replay(change, count)
+  local how = {}
+  for k, v in pairs(change.how) do how[k] = v end
+  if how.ids then
+    if how.linewise then
+      how = { line = true, count = math.max(1, #(how.lines or {})) }
+    else
+      how = { object = "iw", count = math.max(1, #how.ids) }
+    end
+  end
+  if count then how.count = count end
+  if change.op == "put" then how.count = nil end
+  return change.op, how, change.register
+end
+
 -- the line's new order (ids) after putting `put` there: `where` is "after" /
 -- "before" the anchor word (p / P; off the words: the line's start), or
 -- "start" / "end" (a linewise put). nil when the anchor is itself put:

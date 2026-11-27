@@ -315,11 +315,12 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `c{motion}` / `cc` | change: cut, then launch an app into the gap (as `a`; leaves normal mode) |
 | `p` / `P` | put after / before the focused client; a whole-line cut goes to the line's end / start; `xp` swaps two |
 | `J` | join the next line's clients onto this one (`3J`: the next two) |
-| `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends. A cut client no register holds any more shows again |
+| `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends; `"1`..`"9` hold the last cuts, `"0` the last copy. A cut client no register holds any more shows again |
 | `^W` `m` | client mode (`esc` returns to normal mode): `hjkl` move a floating client, `HJKL` resize it (H narrower, L wider, K shorter, J taller; a tiled client changes the master width with `H` / `L`, its share of the column with `K` / `J`), `f` float, `m` maximize, `o` raise; a count multiplies the 20 px step |
 | `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the app rofi starts is placed on the cursor's tag if it maps within 5 s of rofi closing; after Escape nothing is) |
 | `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
 | `i` | leave normal mode into the focused client |
+| `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
 | `u` | undo the last change |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |

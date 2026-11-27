@@ -7,7 +7,7 @@ local modal = require("vimado.modal")
 local M = {}
 
 -- pattern -> what to show on a key chip
-local PATTERN_KEY = { ["%d"] = "0-9", ["%a"] = "a-z" }
+local PATTERN_KEY = { ["%d"] = "0-9", ["%a"] = "a-z", ["%w"] = "a-z0-9" }
 
 local function shown(key)
   if key == "Escape" then return "esc" end

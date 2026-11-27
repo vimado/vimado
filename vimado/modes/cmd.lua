@@ -281,6 +281,8 @@ function M.media() require("vimado.modes").enter("media") end
 function M.pointer() require("vimado.modes").enter("pointer") end
 -- the operators (#191): vimado/modes/operate.lua; -> an undo closure or nil
 function M.operate(op, how, register) return require("vimado.modes.operate").operate(op, how, register) end
+-- `.` (#194): the last change again; count replaces its own
+function M.repeat_change(count) return require("vimado.modes.operate").repeat_last(count) end
 function M.client_mode() require("vimado.modes").enter("client") end
 
 return M
