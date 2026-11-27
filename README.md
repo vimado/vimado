@@ -124,6 +124,10 @@ Restart awesome after a live change. Per-profile captures (13" 1920x1200 / 2880x
 retake them with `bin/capture-ui.sh -p WxH@DPI` (repeatable), or try one with
 `bin/test-xephyr.sh -r WxH -D DPI`.
 
+Dev loop: `bin/test-xephyr.sh -w` (needs `inotify-tools`) restarts the nested awesome 1s after
+the last change in `vimado/`, `rc.lua` or `theme.lua`; it skips a restart while `make syntax` fails.
+It only signals the awesome it started, never a real session.
+
 ## Install
 
 ```bash
