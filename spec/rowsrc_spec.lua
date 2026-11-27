@@ -203,3 +203,19 @@ describe("rowsrc.sections", function()
     end
   end)
 end)
+
+describe("rowsrc.clients (#193)", function()
+  local data = { clients = { { name = "one", class = "XTerm", ref = {} } },
+    tags = { { name = "term", index = 1, ref = {} } } }
+
+  it("returns the windows section without the tags", function()
+    local out = rowsrc.clients(data, "term", T)
+    assert.are.equal(1, #out)
+    assert.are.equal(T.pal_windows, out[1].title)
+  end)
+
+  it("is empty when no client matches, even if a tag does", function()
+    assert.are.same({}, rowsrc.clients(data, "nomatch", T))
+    assert.are.same({}, rowsrc.clients({ clients = {}, tags = data.tags }, "term", T))
+  end)
+end)
