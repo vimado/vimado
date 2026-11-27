@@ -105,9 +105,10 @@ function M.effects(cmd)
     if not st then return end
     collapse()
     local doc, cur = cmd.snapshot()
-    local a, c, kind = visual.object(doc, cur, name, count)
+    local a, c, kind, drop = visual.object(doc, cur, name, count)
     if not a then return end
-    st.kind = kind
+    st.kind, st.extra = kind, {}
+    for _, id in ipairs(drop or {}) do visual.toggle(st, id) end
     cmd.move_to({ screen = cmd.here().screen, line = c.line, word = c.word })
     st.anchor = a
     sync()

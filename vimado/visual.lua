@@ -60,8 +60,10 @@ function M.selection(st, doc, cur)
   return { ids = ids, lines = lines, linewise = st.kind == "V" }
 end
 
--- iw / aw / ip / ap / ic as a selection: -> anchor, cursor, kind, or nil
--- when there is no such object. Lines (ip, ap) select as V.
+-- iw / aw / ip / ap / ic as a selection: -> anchor, cursor, kind, drop, or nil
+-- when there is no such object. Lines (ip, ap) select as V. `drop` lists the
+-- ids the anchor..cursor range holds that the object doesn't (ic skips the
+-- clients of other classes in between): the caller toggles them out.
 function M.object(doc, cur, name, count)
   local r = document.object(doc, cur, name, count)
   if not r or (#r.words == 0 and #r.lines == 0) then return nil end
@@ -78,7 +80,13 @@ function M.object(doc, cur, name, count)
   local a_line, b_line = first, last
   for _, i in ipairs(r.lines) do if word_on(i, a_id) then a_line = i; break end end
   for k = #r.lines, 1, -1 do if word_on(r.lines[k], b_id) then b_line = r.lines[k]; break end end
-  return { line = a_line, word = a_id }, { line = b_line, word = b_id }, "v"
+  local a, c = { line = a_line, word = a_id }, { line = b_line, word = b_id }
+  local want, drop = {}, {}
+  for _, id in ipairs(r.words) do want[id] = true end
+  for _, id in ipairs(document.range(doc, a, c, "inclusive").words) do
+    if not want[id] then drop[#drop + 1] = id end
+  end
+  return a, c, "v", drop
 end
 
 return M

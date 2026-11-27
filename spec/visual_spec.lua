@@ -104,4 +104,20 @@ describe("visual objects (#160)", function()
   it("is nil on an empty line's iw", function()
     assert.is_nil(visual.object(doc, at(2), "iw", 1))
   end)
+
+  it("ic drops the clients of other classes between the first and last match", function()
+    local d = doc_of({ "x y x z x" }) -- ids 1..5, classes x y x z x
+    local a, c, kind, drop = visual.object(d, at(1, 1), "ic", 1)
+    assert.are.same({ at(1, 1), at(1, 5), "v" }, { a, c, kind })
+    assert.are.same({ 2, 4 }, drop)
+    -- the selection the caller builds from it: exactly the three x clients
+    local st = visual.new(kind, a)
+    for _, id in ipairs(drop) do visual.toggle(st, id) end
+    assert.are.same({ 1, 3, 5 }, visual.selection(st, d, c).ids)
+  end)
+
+  it("other objects drop nothing", function()
+    local _, _, _, drop = visual.object(doc, at(1, 1), "aw", 2)
+    assert.are.same({}, drop)
+  end)
 end)
