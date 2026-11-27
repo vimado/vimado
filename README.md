@@ -310,6 +310,7 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `space` / `S-space` | next / previous layout |
 | `^W` `T` / `p` | move the client to the next screen / pointer mode |
+| `^W` `m` | client mode (`esc` returns to normal mode): `hjkl` move a floating client, `HJKL` resize it (H narrower, L wider, K shorter, J taller; a tiled client changes the master width with `H` / `L`, its share of the column with `K` / `J`), `f` float, `m` maximize, `o` raise; a count multiplies the 20 px step |
 | `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the app rofi starts is placed on the cursor's tag if it maps within 5 s of rofi closing; after Escape nothing is) |
 | `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
 | `i` | leave normal mode into the focused client |

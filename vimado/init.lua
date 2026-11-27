@@ -405,6 +405,8 @@ function M.setup(opts)
     require("vimado.mediamode").register(modes)
     -- pointer mode (#166): ^W p in normal mode, or mod+shift+p directly; Escape returns to normal
     require("vimado.pointer").register(modes)
+    -- client mode (#161): ^W m in normal mode; Escape returns to normal
+    require("vimado.clientmode").register(modes, require("vimado.modes.cmd"))
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
