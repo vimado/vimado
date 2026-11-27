@@ -446,6 +446,49 @@ local function agent_slot(undo)
   return cell
 end
 
+-- modal mode chip, right after the layout cell (design: components/Modal, #159).
+-- Shows while a mode holds (vimado::modal from vimado/modes.lua), absent otherwise
+-- and with config.modal off. The word carries the mode, the colour is a mark:
+-- nahui a fg-1 word over a 2px mode rule, manga an inverted chip with a 3px rule.
+local function mode_slot(undo)
+  if not config.modal then return wibox.layout.fixed.horizontal() end
+  local modechip, modes = require("vimado.modechip"), require("vimado.modes")
+  local role, manga = palette.role, palette.skin == "manga"
+  local text = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local body, rule, chip
+  if manga then
+    rule = wibox.widget{ wibox.widget.textbox(), forced_width = palette.px(3), widget = wibox.container.background }
+    local inset = wibox.widget{ text, left = palette.px(6), right = palette.px(6), widget = wibox.container.margin }
+    chip = wibox.widget{ { rule, inset, layout = wibox.layout.fixed.horizontal },
+      forced_height = palette.px(18), widget = wibox.container.background }
+    body = chip
+  else
+    body = wibox.widget{ text, bottom = palette.dpx(2), widget = wibox.container.margin }
+  end
+  local cell = wibox.widget{
+    { body, valign = "center", widget = wibox.container.place },
+    left = palette.pad(manga and 6 or 10), right = palette.pad(manga and 6 or 10), widget = wibox.container.margin }
+  local function paint(info)
+    local st = modechip.style(info, palette.skin, role)
+    cell.visible = st ~= nil
+    if not st then return end
+    local m = span(st.name_fg, esc(st.word))
+    if st.pending then m = m .. span(st.pending_fg, " " .. esc(st.pending)) end
+    text.markup = m
+    if manga then
+      chip.bg = st.bg
+      rule.bg = st.rule
+    else
+      body.color = st.color
+    end
+  end
+  local function on_modal(event, info) paint(modechip.from_event(event, info)) end
+  paint(modes.info())
+  awesome.connect_signal("vimado::modal", on_modal)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::modal", on_modal) end
+  return cell
+end
+
 -- ── nahui bar (components/Bar, fllowm shell) ──────────────────────────────
 -- launch mark · tags · layout glyph · Mod+r hint | focused title |
 -- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
@@ -753,7 +796,7 @@ local function nahui_setup(s, opts, undo)
     { -- 1px wibar-border rule along the bottom, inside the bar height
       layout = wibox.layout.align.horizontal,
       { nahui_launch(opts.on_launcher or function() end), rule_r(s.mytaglist),
-        nahui_layout(s, undo), layout = wibox.layout.fixed.horizontal },
+        nahui_layout(s, undo), mode_slot(undo), layout = wibox.layout.fixed.horizontal },
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       { nahui_hint(), nahui_title(s, undo), layout = wibox.layout.align.horizontal },
@@ -780,7 +823,7 @@ function W.setup(s, opts)
   s.mywibar:setup{
     layout = wibox.layout.align.horizontal,
     { launcher_button(opts.on_launcher or function() end, undo),
-      aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)),
+      aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
       layout = wibox.layout.fixed.horizontal },
     s.mytasklist,
     { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },

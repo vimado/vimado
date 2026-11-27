@@ -115,6 +115,20 @@ dofile("rc.lua")
 require("gears").timer.start_new(12, function() require("vimado.power").open(); return false end)
 EOF
 
+# rc.lua plus stand-ins for the modes #160-#166 will register: normal's
+# v/c/m/p enter them, so every mode's chip can be captured (#159)
+cat > "$TMP/cfg/modal-rc.lua" <<'EOF'
+dofile("rc.lua")
+local modes = require("vimado.modes")
+local function to(name) return function() modes.enter(name) end end
+modes.register("normal", { label = "normal",
+  v = to("visual"), c = to("client"), m = to("media"), p = to("pointer"),
+  g = { label = "g", a = function() end } })
+for _, name in ipairs({ "visual", "client", "media", "pointer" }) do
+  modes.register(name, { label = name })
+end
+EOF
+
 # ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it
 set_theme() { printf 'return { theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
 
@@ -290,13 +304,34 @@ key shift+space; sleep 0.5
 DISPLAY="$NDISP" xdotool keyup super; sleep 1
 stop
 
+# the mode chip in every mode, both skins (#159): modal-<theme>-<mode>
+# the keygrabber needs a gap between keys (xdotool's default 12ms drops them)
+mkey() { DISPLAY="$NDISP" xdotool key --delay 100 "$@"; }
+for theme in manga-kami nahui-midnight; do
+  printf 'return { theme = "%s", ai = {}, modal = true }\n' "$theme" > "$USERCONF"
+  start 1440x900 modal-rc.lua
+  apps
+  settle 1430 890
+  mkey Super_L+semicolon; sleep 1; shot "modal-$theme-normal"
+  mkey 3 g; sleep 0.5; shot "modal-$theme-pending"
+  mkey Escape
+  for pair in v:visual c:client m:media p:pointer; do
+    mkey "${pair%%:*}"; sleep 0.7; shot "modal-$theme-${pair##*:}"
+    mkey Escape; sleep 0.5
+    [[ ${pair##*:} == pointer ]] || mkey Super_L+semicolon
+    sleep 0.5
+  done
+  stop
+done
+
 check_log
 
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
 mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
-  notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
+  notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
+  $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
 printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
