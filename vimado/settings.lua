@@ -206,8 +206,9 @@ function S.validate(over, cfg)
     for _, k in ipairs(sorted_keys(cfg.modal)) do
       if k ~= "key" then return ("unknown key 'modal.%s' (one of: key)"):format(k) end
     end
-    if cfg.modal.key ~= nil and not S.key_combo(cfg.modal.key) then
-      return "'modal.key' must be modifiers + a keysym, e.g. \"Mod4+semicolon\""
+    if cfg.modal.key ~= nil then
+      local ok, why = S.key_combo(cfg.modal.key)
+      if not ok then return "'modal.key' " .. why end
     end
   end
   for word, kana in pairs(cfg.wallpaper_sfx_jp) do
@@ -332,19 +333,33 @@ function S.resolve(opts, ctx)
   return cfg, warn
 end
 
--- the X modifier names awful.key takes
-local MODIFIERS = { Shift = true, Control = true, Lock = true, Mod1 = true, Mod2 = true,
-  Mod3 = true, Mod4 = true, Mod5 = true }
+-- the X modifiers a combo may name: Lock and Mod2 (NumLock) are
+-- awful.key.ignore_modifiers, so "Mod2+x" would fire on a bare x
+local MODIFIERS = { Shift = true, Control = true, Mod1 = true, Mod3 = true, Mod4 = true, Mod5 = true }
+-- keys that type no character, so they may go without Control/Mod*
+local BARE = { "^F%d+$", "^XF86%w+$", "^Print$", "^Pause$", "^Scroll_Lock$", "^Menu$", "^Insert$" }
 
--- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil for a bad combo
+local function bare_ok(key)
+  for _, p in ipairs(BARE) do if key:match(p) then return true end end
+  return false
+end
+
+-- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil, why for a bad combo
 function S.key_combo(s)
-  if type(s) ~= "string" then return nil end
+  local usage = ("must be modifiers (%s) + a keysym, e.g. \"Mod4+semicolon\""):format(one_of(MODIFIERS))
+  if type(s) ~= "string" then return nil, usage end
   local parts = {}
   for p in (s .. "+"):gmatch("([^+]*)%+") do parts[#parts + 1] = p end
   local key = table.remove(parts)
-  if not key or key == "" or key:match("%s") then return nil end
+  if not key or key == "" or key:match("%s") then return nil, usage end
+  local chord = false
   for _, m in ipairs(parts) do
-    if not MODIFIERS[m] then return nil end
+    if not MODIFIERS[m] then return nil, usage end
+    chord = chord or m ~= "Shift"
+  end
+  -- a bare or Shift-only printable key would steal that character from every app
+  if not chord and not bare_ok(key) then
+    return nil, "needs Control or a Mod modifier unless it is an F-key, XF86 key, Print, Pause, Scroll_Lock, Menu or Insert"
   end
   return parts, key
 end

@@ -480,8 +480,18 @@ describe("settings modal (#156)", function()
   it("rejects other types, unknown keys and bad combos", function()
     assert.matches("'modal' must be a boolean or a table", check{ modal = "on" })
     assert.matches("unknown key 'modal.timeout' %(one of: key%)", check{ modal = { timeout = 1 } })
-    for _, bad in ipairs({ 1, "", "Mod4+", "Super+semicolon", "Mod4 + a", "+a" }) do
-      assert.matches("'modal.key' must be modifiers %+ a keysym", check{ modal = { key = bad } })
+    for _, bad in ipairs({ 1, "", "Mod4+", "Super+semicolon", "Mod4 + a", "+a", "Mod2+semicolon", "Lock+a" }) do
+      assert.matches("'modal.key' must be modifiers %(Control, Mod1, Mod3, Mod4, Mod5, Shift%) %+ a keysym",
+        check{ modal = { key = bad } })
+    end
+  end)
+
+  it("rejects a key that types a character without Control or a Mod", function()
+    for _, bad in ipairs({ "semicolon", "Shift+semicolon", "a", "space", "Return" }) do
+      assert.matches("'modal.key' needs Control or a Mod modifier", check{ modal = { key = bad } })
+    end
+    for _, ok in ipairs({ "F12", "Shift+F1", "XF86Tools", "Menu", "Control+semicolon", "Mod1+Shift+a" }) do
+      assert.is_nil(check{ modal = { key = ok } })
     end
   end)
 
