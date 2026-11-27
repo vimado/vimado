@@ -27,9 +27,9 @@ local KEYS = { "foreground", "background", "cursor", "cursor_text_color",
 for i = 0, 15 do KEYS[#KEYS + 1] = "color" .. i end
 
 describe("kitty", function()
-  it("covers all 8 themes", function()
+  it("covers all 10 themes", function()
     assert.are.same(ids(), kitty.themes())
-    assert.are.equal(8, #kitty.themes())
+    assert.are.equal(10, #kitty.themes())
   end)
 
   it("renders every key as #rrggbb in every theme", function()

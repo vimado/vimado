@@ -243,7 +243,7 @@ apps
 settle 890 10
 shot portrait
 
-THEMES=(manga-kami manga-yoru manga-yami manga-kuro manga-shiro manga-sakura nahui-midnight nahui-paper)
+THEMES=(manga-kami manga-yoru manga-yami manga-kuro manga-shiro manga-sakura nahui-midnight nahui-paper nahui-forest nahui-forest-light)
 for theme in "${THEMES[@]}"; do
   set_theme "$theme"
   start 1440x900

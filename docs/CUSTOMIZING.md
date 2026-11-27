@@ -132,8 +132,8 @@ reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimad
 
 ## Themes
 Set `theme` in your config and restart awesome (mod+ctrl+r): `manga-kami` (default), `manga-yoru`,
-`manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`
-and `nahui-paper` select the nahui skin, which so far changes the colours, the launcher accent, the
+`manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
+`nahui-paper`, `nahui-forest` and `nahui-forest-light` select the nahui skin, which so far changes the colours, the launcher accent, the
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and
 `manga-yoru`; using them skips your config with a notification naming the new id.
 
