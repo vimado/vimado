@@ -86,6 +86,42 @@ function M.client_to_screen()
   if client.focus then client.focus:move_to_screen() end
 end
 
+local function on_tag(c, t)
+  if c.sticky then return true end
+  for _, ct in ipairs(c:tags()) do if ct == t then return true end end
+  return false
+end
+
+-- screen s (default: the focused one) as a vimado/document snapshot (#189):
+-- tags are lines (with `selected`), focusable clients in mod+j order are
+-- words. -> doc, cursor, { [id] = client }. The cursor's word is the focused
+-- client only when it is a visible word on the cursor line (the primary
+-- tag); a sticky, minimized or other-tag focus leaves it off the words.
+function M.snapshot(s)
+  s = s or screen_of()
+  local order, lines, by_id = client.get(s), {}, {}
+  for i, t in ipairs(s.tags) do
+    local words, last = {}, nil
+    for _, c in ipairs(order) do
+      if awful.client.focus.filter(c) and on_tag(c, t) then
+        words[#words + 1] = { id = c.window, class = c.class, name = c.name,
+                              hidden = c.minimized or c.hidden, sticky = c.sticky }
+        by_id[c.window] = c
+      end
+    end
+    for _, c in ipairs(awful.client.focus.history.list) do
+      if c.valid and not c.sticky and c.screen == s and on_tag(c, t) then last = c.window; break end
+    end
+    lines[i] = { words = words, last = last, selected = t.selected }
+  end
+  local t, c = aux.primary_tag(s), client.focus
+  local word
+  if t and c and c.screen == s and not (c.sticky or c.minimized or c.hidden) and on_tag(c, t) then
+    word = c.window
+  end
+  return { lines = lines }, { line = t and t.index or 1, word = word }, by_id
+end
+
 -- required lazily: these build their wiboxes on first use
 function M.palette() require("vimado.cmdpalette").open() end
 function M.launcher() require("vimado.launcher").open() end

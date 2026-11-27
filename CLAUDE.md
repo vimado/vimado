@@ -33,6 +33,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, agent, urgent, marked). Pure.
 - `vimado/agent.lua` — MCP agent cell state machine, per-skin look, tooltip, refusal merging (#93). Pure;
   `vimado/mcp/ack.lua` drives it from the server's `vimado::mcp_*` signals (runtime).
+- `vimado/document.lua` — the desktop as a vim document: tags are lines, clients words; motions, finds,
+  text objects over a snapshot (`vimado/modes/cmd.lua` builds it) (#189, ADR 0012). Pure.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
