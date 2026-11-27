@@ -189,6 +189,9 @@ local function restore(pos)
   go(s, { line = pos.line, word = word }, by_id)
 end
 
+-- go to a position without recording a jump (visual mode's text objects, #160)
+function M.move_to(pos) restore(pos) end
+
 -- a jump to `pos` (#164's marks, #193's n / N): record where it left, then go
 function M.jump_to(pos)
   if not pos then return end
@@ -273,6 +276,7 @@ end
 function M.palette() require("vimado.cmdpalette").open() end
 function M.session() require("vimado.power").open() end
 -- from an action: vimado.modes leaves normal mode first (media's parent)
+function M.visual(kind) require("vimado.visualmode").start(kind) end
 function M.media() require("vimado.modes").enter("media") end
 function M.pointer() require("vimado.modes").enter("pointer") end
 -- the operators (#191): vimado/modes/operate.lua; -> an undo closure or nil

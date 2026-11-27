@@ -400,7 +400,10 @@ function M.setup(opts)
   if config.modal then
     local modes = require("vimado.modes")
     modes.setup()
-    modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd")))
+    local shared = {}  -- normal mode's find / search / change, which visual mode reads too
+    modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd"), shared))
+    -- visual mode (#160): v / V in normal mode; Escape returns to normal
+    require("vimado.visualmode").register(modes, require("vimado.modes.cmd"), shared)
     -- media mode (#165): M in normal mode, or mod+shift+m directly; Escape returns to normal
     require("vimado.mediamode").register(modes)
     -- pointer mode (#166): ^W p in normal mode, or mod+shift+p directly; Escape returns to normal

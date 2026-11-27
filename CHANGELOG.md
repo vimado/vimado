@@ -8,6 +8,8 @@
   there is no alias. (#20)
 
 ### Added
+- Visual mode (#160): `v` selects clients, `V` lines (viewed together), as `c.marked`; motions, text objects and
+  `space` shape it, `d` / `x` / `y` / `c` act on it through `cmd.operate`.
 - Client search in normal mode (#193): `/` opens the palette scoped to windows and jumps to the pick;
   `n` / `N` repeat the last query forward / backward, wrapping across lines.
 - Letter marks in normal mode (#164): `m{a-z}` marks the focused client, `'{a}` / `` `{a} `` jump to it across

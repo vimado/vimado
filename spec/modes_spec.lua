@@ -226,6 +226,21 @@ describe("modes (#156)", function()
     assert.are.equal(0, #grabbers)
   end)
 
+  it("share_undo: an action in the child leaves its undo on the parent's stack", function()
+    local undone = 0
+    local undo = function() undone = undone + 1 end
+    modes.register("normal", { label = "normal", u = { require("vimado.modal").undo, label = "undo" },
+      v = { function() modes.enter("visual") end } })
+    modes.register("visual", { label = "visual", d = { function() return undo end, exit = true } },
+      { parent = "normal", share_undo = true })
+    modes.enter("normal")
+    press("v")
+    press("d")
+    assert.are.equal("normal", modes.info().mode)
+    press("u")
+    assert.are.equal(1, undone)
+  end)
+
   it("refuses enter() from on_exit, so a switch can't replace a mode silently", function()
     modes.register("a", {}, { on_exit = function() modes.enter("c") end })
     modes.register("b", {})

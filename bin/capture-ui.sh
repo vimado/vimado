@@ -115,20 +115,6 @@ dofile("rc.lua")
 require("gears").timer.start_new(12, function() require("vimado.power").open(); return false end)
 EOF
 
-# rc.lua plus stand-ins for the modes #160-#166 will register: normal's
-# v/c/m/p enter them, so every mode's chip can be captured (#159)
-cat > "$TMP/cfg/modal-rc.lua" <<'EOF'
-dofile("rc.lua")
-local modes = require("vimado.modes")
-local function to(name) return function() modes.enter(name) end end
-modes.register("normal", { label = "normal",
-  v = to("visual"), c = to("client"), m = to("media"), p = to("pointer"),
-  g = { label = "g", a = function() end } })
-for _, name in ipairs({ "visual", "client", "media" }) do
-  modes.register(name, { label = name })
-end
-EOF
-
 # ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it
 set_theme() { printf 'return { theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
 
@@ -304,22 +290,22 @@ key shift+space; sleep 0.5
 DISPLAY="$NDISP" xdotool keyup super; sleep 1
 stop
 
-# the mode chip in every mode, both skins (#159): modal-<theme>-<mode>
+# the mode chip in every mode, both skins (#159): modal-<theme>-<mode>; the real
+# modes: v visual, ^W m client, M media, ^W p pointer (each returns to normal on Escape)
 # the keygrabber needs a gap between keys (xdotool's default 12ms drops them)
 mkey() { DISPLAY="$NDISP" xdotool key --delay 100 "$@"; }
 for theme in manga-kami nahui-midnight; do
   printf 'return { theme = "%s", ai = {}, modal = true }\n' "$theme" > "$USERCONF"
-  start 1440x900 modal-rc.lua
+  start 1440x900
   apps
   settle 1430 890
   mkey Super_L+semicolon; sleep 1; shot "modal-$theme-normal"
   mkey 3 g; sleep 0.5; shot "modal-$theme-pending"
   mkey Escape
-  for pair in v:visual c:client m:media p:pointer; do
-    mkey "${pair%%:*}"; sleep 0.7; shot "modal-$theme-${pair##*:}"
+  for pair in "v:visual" "ctrl+w m:client" "M:media" "ctrl+w p:pointer"; do
+    # shellcheck disable=SC2086 # the key list is words
+    mkey ${pair%%:*}; sleep 0.7; shot "modal-$theme-${pair##*:}"
     mkey Escape; sleep 0.5
-    [[ ${pair##*:} == pointer ]] || mkey Super_L+semicolon
-    sleep 0.5
   done
   stop
 done

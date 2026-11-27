@@ -41,6 +41,7 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/modes/normal.lua`: normal mode's keytable, strict-merged from `vimado/modes/normal/<feature>.lua` parts (`PARTS`),
   `motion_keys` / `object_keys` generators (#190, pure); a new feature adds a part, never edits another's keys;
   `vimado/jumplist.lua` vim's jumplist (pure); `vimado/marks.lua` letter marks (pure, #164), `vimado/markbubble.lua` their bubble (runtime); `vimado/modes/cmd.lua` the commands (runtime).
+  `vimado/visual.lua` visual mode's selection (pure), `vimado/visualmode.lua` its keytable + effects (#160).
   Operators (#191): `vimado/operators.lua` targets / put order, `vimado/registers.lua` (pure); `vimado/modes/operate.lua` applies them (runtime).
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/clientgeom.lua` — client mode's move / resize steps (#161). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
