@@ -33,7 +33,16 @@ end
 
 local caps = ui.caps
 
+-- Enter arms the kill confirmation 150 ms after its release; any press in
+-- between cancels (without detectable auto-repeat X sends a held key as
+-- release+press pairs with no gap, so only a real pause arms it)
+local function disarm()
+  if state and state.arm_timer then state.arm_timer:stop(); state.arm_timer = nil end
+  if state then state.armed = false end
+end
+
 function M.hide()
+  disarm()
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
   state = nil
@@ -66,7 +75,8 @@ end
 local function run_op(op)
   if op.kind == "ask" then
     -- Enter must be released and pressed again to accept (a held key repeats)
-    state.confirm, state.sel, state.top, state.armed = op, 1, 1, false
+    disarm()
+    state.confirm, state.sel, state.top = op, 1, 1
     M.render()
     return
   end
@@ -337,6 +347,7 @@ local function key(mods, k)
   if k == "space" then k = " " end
   if state.confirm and k ~= "Return" and k ~= "KP_Enter" then
     -- anything but Enter backs out of the kill confirmation first
+    disarm()
     state.confirm, state.sel, state.top = nil, 1, 1
     if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.render(); return end
   end
@@ -387,9 +398,19 @@ function M.open()
   M.render()
   popup.visible = true
   grabber = awful.keygrabber.run(function(mods, k, event)
-    if event == "press" then key(mods, k)
-    elseif event == "release" and state and state.confirm and (k == "Return" or k == "KP_Enter") then
-      state.armed = true
+    if not state then return end
+    if event == "press" then
+      -- a press cancels a pending arm; key() then sees an unarmed confirm
+      if state.arm_timer then state.arm_timer:stop(); state.arm_timer = nil end
+      key(mods, k)
+    elseif event == "release" and state.confirm and (k == "Return" or k == "KP_Enter") then
+      if state.arm_timer then state.arm_timer:stop() end
+      local mine = state
+      state.arm_timer = gears.timer.start_new(0.15, function()
+        if state == mine and state.confirm then state.armed = true end
+        if state == mine then state.arm_timer = nil end
+        return false
+      end)
     end
   end)
 end
