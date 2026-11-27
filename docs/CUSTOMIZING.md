@@ -125,9 +125,9 @@ Restart awesome (mod+ctrl+r) after changes.
   `Mod1`, `Mod3`-`Mod5` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
   bound already is not taken (warned in the log). Modes, keys and signals: `vimado/modes.lua`.
-  Media mode (`modkey+Shift+m`, until normal mode has its own entry): mpd first, playerctl for what MPRIS can do
+  Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
-  Pointer mode (`modkey+Shift+p`, likewise standalone for now): a recursive 3x3 grid in `mode-pointer` over the screen
+  Pointer mode (`P` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
   holding the pointer; the grid stops narrowing at a 24px cell.
 
 ## Real BSP

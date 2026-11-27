@@ -51,6 +51,9 @@ end
 -- listall -> rofi -> clear, add, play: three argv calls in order. The list goes
 -- through a temp file for rofi -input, so no shell pipe is needed.
 local function search()
+  -- leave outright: the entry's exit = true would return to normal mode
+  -- (the parent), whose grab would keep rofi from grabbing the keyboard
+  require("vimado.modes").exit()
   local spawn = require("awful").spawn
   local palette, config, ink = require("vimado.palette"), require("vimado.config"), require("vimado.ink")
   spawn.easy_async(media.mpd_argv("listall"), function(out, _, _, code)
@@ -83,7 +86,7 @@ function M.register(modes)
     next = function() run("next") end,
     prev = function() run("prev") end,
     search = search,
-  }))
+  }), { parent = "normal" })
 end
 
 return M

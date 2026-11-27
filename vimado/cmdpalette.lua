@@ -70,6 +70,13 @@ local function dynamic()
     user = user }, state.query, strings())
 end
 
+-- a row runs outside any modal mode: under the mode's grab a launcher row
+-- couldn't start rofi (vimado/modes.lua). Escape alone hands back to the mode.
+local function hide_for_run()
+  M.hide()
+  if config.modal then require("vimado.modes").exit() end
+end
+
 -- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
 -- only that row's "kill" signals anything, as an argv (no shell).
 local function run_op(op)
@@ -81,7 +88,7 @@ local function run_op(op)
     return
   end
   local s = state and state.screen or awful.screen.focused()
-  M.hide()
+  hide_for_run()
   if op.kind == "jump" then
     -- like mcp focus_window: unminimizes, views the tag, focuses without warping
     if op.client.valid then op.client:jump_to(false) end
@@ -108,7 +115,7 @@ end
 local function run(it)
   local c = client.focus
   if it.op then return run_op(it.op) end
-  M.hide()
+  hide_for_run()
   if it.action == "spawn" then
     awful.spawn(it.arg)
   elseif it.action then

@@ -90,6 +90,9 @@ local function click(button)
   -- the grid is unmapped before the XTEST events: they reach the window below
   root.fake_input("button_press", button)
   root.fake_input("button_release", button)
+  -- leave outright: the entry's exit = true would return to normal mode (the
+  -- parent), whose grab would keep a rofi-opening control from grabbing the keyboard
+  require("vimado.modes").exit()
 end
 
 -- Enter the mode: remember the pointer, cover the screen it is on.
@@ -131,7 +134,7 @@ function M.keytable()
 end
 
 function M.register(modes)
-  modes.register("pointer", M.keytable(), { on_enter = M.on_enter, on_exit = M.on_exit })
+  modes.register("pointer", M.keytable(), { on_enter = M.on_enter, on_exit = M.on_exit, parent = "normal" })
 end
 
 return M
