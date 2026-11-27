@@ -302,6 +302,7 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `*` / `#` | next / previous client of the focused client's class, on any tag |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too) |
 | `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across tags; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; `dn` works once operators land) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |

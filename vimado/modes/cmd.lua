@@ -3,6 +3,7 @@
 -- commands, tag and screen moves on the focused screen. Written fresh, not
 -- ported (vivid's cmd.moon had undefined globals). Runtime: requires awful.
 local awful = require("awful")
+local gears = require("gears")
 local aux = require("vimado.aux")
 local document = require("vimado.document")
 local jumplist = require("vimado.jumplist")
@@ -228,25 +229,41 @@ function M.mark_set(letter)
   end
 end
 
--- '{a}: jump to the marked client wherever it is now (its first line, the
--- cursor line when it shows on several); a minimized one is not un-minimized
+-- jump to client c wherever it is now: its screen, its first line (the
+-- cursor line when it shows on several), through jump_to. A minimized one is
+-- not un-minimized. For '{a} and the `/` search pick (#193).
+local function jump_to_client(c)
+  if not (c and c.valid) then return end
+  local s = c.screen
+  local doc, cur = M.snapshot(s)
+  local line
+  for i, l in ipairs(doc.lines) do
+    for _, w in ipairs(l.words) do
+      if w.id == c.window and (line == nil or i == cur.line) then line = i end
+    end
+  end
+  if line then M.jump_to({ screen = s, line = line, word = c.window }) end
+end
+
+-- '{a}: jump to the marked client
 function M.mark_jump(letter)
   local id = marks.valid(letter) and marked:get(letter)
   if not id then return end
   for _, c in ipairs(client.get()) do
-    if c.window == id then
-      local s = c.screen
-      local doc, cur = M.snapshot(s)
-      local line
-      for i, l in ipairs(doc.lines) do
-        for _, w in ipairs(l.words) do
-          if w.id == id and (line == nil or i == cur.line) then line = i end
-        end
-      end
-      if line then M.jump_to({ screen = s, line = line, word = id }) end
-      return
-    end
+    if c.window == id then return jump_to_client(c) end
   end
+end
+
+-- `/`: pick a window in the palette (scoped to clients) and jump to it.
+-- remember(query) stores the query for n / N. The palette's row leaves the
+-- mode (a launcher row needs the keyboard), so normal mode is re-entered after
+-- the jump: `n` works at once, as after a vim search.
+function M.search(remember)
+  require("vimado.cmdpalette").open{ pick = function(query, c)
+    remember(query)
+    jump_to_client(c)
+    gears.timer.delayed_call(function() require("vimado.modes").enter("normal") end)
+  end }
 end
 
 -- required lazily: these build their wiboxes on first use

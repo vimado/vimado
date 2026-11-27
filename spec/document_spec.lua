@@ -32,6 +32,7 @@ describe("document motions table", function()
       h = "exclusive", l = "exclusive", ["0"] = "exclusive", ["$"] = "inclusive",
       w = "exclusive", b = "exclusive", e = "inclusive", f = "inclusive", F = "exclusive",
       ["*"] = "exclusive+jump", ["#"] = "exclusive+jump",
+      n = "exclusive+jump", N = "exclusive+jump",
     }, kinds)
   end)
 
@@ -290,5 +291,45 @@ describe("document.object", function()
   it("rejects an unknown object", function()
     assert.has_error(function() document.object(doc, c(1, 1), "i(") end,
       "document: unknown text object i(")
+  end)
+end)
+
+describe("document n / N (#193)", function()
+  local doc = { lines = {
+    { words = { { id = 1, class = "xterm", name = "one" }, { id = 2, class = "kitty", name = "two" } } },
+    { words = {} },
+    { words = { { id = 3, class = "XTerm", name = "three" }, { id = 4, class = "vim", name = "xterm notes" } } },
+  } }
+  local function at(line, word) return { line = line, word = word } end
+
+  it("n goes to the next match in document order, over empty lines", function()
+    assert.are.same(at(3, 3), document.motions.n(doc, at(1, 1), 1, "term"))
+    assert.are.same(at(3, 4), document.motions.n(doc, at(3, 3), 1, "term"))
+  end)
+
+  it("n wraps to the first match", function()
+    assert.are.same(at(1, 1), document.motions.n(doc, at(3, 4), 1, "term"))
+  end)
+
+  it("N goes back and wraps to the last", function()
+    assert.are.same(at(3, 3), document.motions.N(doc, at(3, 4), 1, "term"))
+    assert.are.same(at(3, 4), document.motions.N(doc, at(1, 1), 1, "term"))
+  end)
+
+  it("matches class or name, case-insensitively, and counts", function()
+    assert.are.same(at(1, 2), document.motions.n(doc, at(1, 1), 1, "TWO"))
+    assert.are.same(at(1, 1), document.motions.n(doc, at(3, 3), 2, "term"))
+  end)
+
+  it("does nothing without a query or a second match", function()
+    assert.is_nil(document.motions.n(doc, at(1, 1), 1, nil))
+    assert.is_nil(document.motions.n(doc, at(1, 1), 1, "  "))
+    assert.is_nil(document.motions.n(doc, at(1, 1), 1, "kitty-none"))
+    assert.is_nil(document.motions.n(doc, at(1, 2), 1, "kitty"))
+  end)
+
+  it("is a jump motion", function()
+    assert.is_true(document.motions.n.jump)
+    assert.is_true(document.motions.N.jump)
   end)
 end)
