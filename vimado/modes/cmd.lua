@@ -275,5 +275,6 @@ function M.session() require("vimado.power").open() end
 -- from an action: vimado.modes leaves normal mode first (media's parent)
 function M.media() require("vimado.modes").enter("media") end
 function M.pointer() require("vimado.modes").enter("pointer") end
+function M.client_mode() require("vimado.modes").enter("client") end
 
 return M

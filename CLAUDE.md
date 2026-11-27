@@ -42,6 +42,7 @@ fllowm is merged in (vimado AI, Fennel).
   `motion_keys` / `object_keys` generators (#190, pure); a new feature adds a part, never edits another's keys;
   `vimado/jumplist.lua` vim's jumplist (pure); `vimado/marks.lua` letter marks (pure, #164), `vimado/markbubble.lua` their bubble (runtime); `vimado/modes/cmd.lua` the commands (runtime).
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
+- `vimado/clientgeom.lua` — client mode's move / resize steps (#161). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
 - `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.
 - `vimado/modechip.lua` — bar mode chip look per skin from the `vimado::modal` info; mode border colour (#159). Pure.

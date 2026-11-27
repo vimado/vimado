@@ -1,6 +1,6 @@
 -- vimado/modes/normal/window.lua — <C-w>, vim's window commands (#190): the
 -- spatial ones (focus and swap by direction, master and columns, layout,
--- float, maximize, close, next screen) and pointer mode. #161 adds m. Pure.
+-- float, maximize, close, next screen), pointer mode and client mode. Pure.
 local M = {}
 
 local function times(ctx) return ctx.count or 1 end
@@ -43,6 +43,8 @@ function M.keys(cmd)
       T = call("client_to_screen", "move client to next screen"),
       -- pointer mode (vimado/pointer.lua); P is put-before (#191)
       p = call("pointer", "pointer mode"),
+      -- client mode (vimado/clientmode.lua): move and resize floating clients
+      m = call("client_mode", "client mode"),
     },
   }
 end
