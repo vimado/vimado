@@ -71,6 +71,12 @@ function M.windows(data, query, T)
   return out
 end
 
+-- the windows section alone, for the modal `/` search (#193): no tags
+function M.clients(data, query, T)
+  local first = M.windows(data, query, T)[1]
+  return (first and first.title == T.pal_windows) and { first } or {}
+end
+
 -- `ps -eo comm=` output -> { { name, count } } sorted by name. Lines with
 -- control bytes or a leading "-" drop: a name is only ever an argv element.
 function M.parse_ps(out)

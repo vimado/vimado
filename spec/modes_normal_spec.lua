@@ -289,3 +289,27 @@ describe("normal mode marks (#164)", function()
     assert.are.same({}, calls)
   end)
 end)
+
+describe("normal mode search (#193)", function()
+  local calls, f
+  before_each(function()
+    calls = {}
+    local cmd = setmetatable({}, { __index = function(_, name)
+      return function(...) calls[#calls + 1] = { name, ... } end
+    end })
+    cmd.motion = function(...) calls[#calls + 1] = { "motion", ... } end
+    f = feeder(normal.keytable(cmd))
+  end)
+
+  it("/ asks cmd.search, whose query n and N then repeat", function()
+    f.keys("n")
+    assert.are.same({}, calls)
+    f.keys("/")
+    assert.are.equal("search", calls[1][1])
+    calls[1][2]("term") -- the palette's pick remembers the query
+    calls = {}
+    f.keys("n", "N", "2", "n")
+    assert.are.same({ { "motion", "n", nil, "term" }, { "motion", "N", nil, "term" },
+      { "motion", "n", 2, "term" } }, calls)
+  end)
+end)
