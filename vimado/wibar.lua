@@ -247,7 +247,8 @@ local function build_tasklist(s, undo)
     tl.visible = aux.tasklist_shown(config.wibar.tasklist_min, mins)
   end
   local sigs = { "tagged", "untagged", "property::minimized", "property::hidden" }
-  local function on_client(c) if c.screen == s or c.screen == nil then sync() end end
+  -- no screen check: on a screen move c.screen is already the new one when "untagged" fires
+  local function on_client() sync() end
   for _, name in ipairs(sigs) do client.connect_signal(name, on_client) end
   local function on_client_tag(t) if t.screen == s then sync() end end
   s:connect_signal("tag::history::update", sync)

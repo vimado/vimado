@@ -31,7 +31,6 @@ function A.primary(prev, selected)
   return selected[1]
 end
 
--- primary for a screen-like table, remembered on it between calls
 -- Is the manga tasklist worth drawing? `minimized` = one bool per client on the
 -- viewed tags. With one client it repeats the titlebar (#168), so hide below
 -- `min` clients; min 0 always shows it. A minimized client keeps it shown: the
@@ -42,6 +41,7 @@ function A.tasklist_shown(min, minimized)
   return false
 end
 
+-- primary for a screen-like table, remembered on it between calls
 function A.primary_tag(s)
   s.manga_primary = A.primary(s.manga_primary, s.selected_tags)
   return s.manga_primary
