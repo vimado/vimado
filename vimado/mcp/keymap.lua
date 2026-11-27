@@ -90,6 +90,7 @@ M.SEND_REFUSED = {
 M.SEND_REFUSED_DESC = {
   ["quit awesome"] = "ends the session (use vimado_restart)",
   ["restart awesome"] = "restarts the session (use vimado_restart)",
+  ["freeze or thaw client"] = "SIGSTOPs a process (not a view or a window action: a stopped app stays stopped)",
 }
 
 -- binding (description, group) -> "view" | "focus", or nil and why not
