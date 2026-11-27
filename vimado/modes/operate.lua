@@ -235,11 +235,7 @@ local function join(s, doc, cur, by_id, count)
   return undo
 end
 
--- op: "cut" | "change" | "yank" | "put" | "join"; how: a vimado/operators
--- target (cut, change, yank), { where = "after" | "before" } (put) or
--- { count } (join); register: "a" .. "z", "A" .. "Z" (append) or nil.
--- -> the undo closure, or nil when nothing changed
-function M.operate(op, how, register)
+local function operate(op, how, register)
   local c = cmd()
   local s = client.focus and client.focus.screen or awful.screen.focused()
   local doc, cur, by_id = c.snapshot(s)
@@ -254,7 +250,28 @@ function M.operate(op, how, register)
     return nil
   end
   if op == "cut" or op == "change" then return cut(s, doc, cur, by_id, r, register, op == "change") end
-  error(("operate: unknown operator %s"):format(tostring(op)), 2)
+  error(("operate: unknown operator %s"):format(tostring(op)), 3)
+end
+
+-- the last change, for `.` (#194): every mode's operators come through here
+-- (normal's, #160's visual), so one record serves them all
+M.last = nil
+
+-- op: "cut" | "change" | "yank" | "put" | "join"; how: a vimado/operators
+-- target (cut, change, yank), { where = "after" | "before" } (put) or
+-- { count } (join); register: "a" .. "z", "A" .. "Z" (append) or nil.
+-- -> the undo closure, or nil when nothing changed. A change that happened
+-- (not a yank) becomes M.last.
+function M.operate(op, how, register)
+  local undo = operate(op, how, register)
+  if undo and op ~= "yank" then M.last = { op = op, how = how, register = register } end
+  return undo
+end
+
+-- `.`: run the last change again, a count replacing its own -> undo or nil
+function M.repeat_last(count)
+  if not M.last then return nil end
+  return M.operate(operators.replay(M.last, count))
 end
 
 return M

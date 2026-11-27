@@ -111,6 +111,39 @@ describe("operators.change_anchor", function()
   end)
 end)
 
+describe("operators.replay", function()
+  it("runs dw again, a count replacing its own", function()
+    local change = { op = "cut", how = { motion = "w" } }
+    assert.are.same({ "cut", { motion = "w" } }, { operators.replay(change) })
+    assert.are.same({ "cut", { motion = "w", count = 4 } }, { operators.replay(change, 4) })
+    assert.is_nil(change.how.count) -- the recorded change stays as it was
+  end)
+
+  it("runs 3x again as 3x, or with the new count", function()
+    local change = { op = "cut", how = { object = "iw", count = 3 } }
+    assert.are.same({ "cut", { object = "iw", count = 3 } }, { operators.replay(change) })
+    assert.are.same({ "cut", { object = "iw", count = 1 } }, { operators.replay(change, 1) })
+  end)
+
+  it("runs p again with its register, ignoring a count", function()
+    local change = { op = "put", how = { where = "after" }, register = "a" }
+    assert.are.same({ "put", { where = "after" }, "a" }, { operators.replay(change, 5) })
+  end)
+
+  it("keeps f's letter and J's count", function()
+    assert.are.same({ "change", { motion = "f", arg = "k", count = 2 } },
+      { operators.replay({ op = "change", how = { motion = "f", arg = "k" } }, 2) })
+    assert.are.same({ "join", { count = 3 } }, { operators.replay({ op = "join", how = { count = 3 } }) })
+  end)
+
+  it("turns a selection (#160) into as many clients or lines from the cursor", function()
+    assert.are.same({ "cut", { object = "iw", count = 2 } },
+      { operators.replay({ op = "cut", how = { ids = { 7, 9 }, lines = { 2 } } }) })
+    assert.are.same({ "cut", { line = true, count = 3 } },
+      { operators.replay({ op = "cut", how = { ids = { 7 }, lines = { 2, 3, 4 }, linewise = true } }) })
+  end)
+end)
+
 describe("operators.order", function()
   local line = { "a", "b", "c" }
 

@@ -5,10 +5,12 @@
 -- vimado/modes/operate.lua holds one store per session and hides / shows the
 -- clients.
 --
--- Registers: "" (unnamed) holds the last cut or yank; "a .. "z store one
--- (and "" too, as in vim); "A .. "Z append to "a .. "z. No numbered
--- registers: a cut client nothing holds any more is an orphan, and the
--- caller shows it where it is (holds(), store()'s result). Nothing is lost.
+-- Registers, as in vim: "" (unnamed) holds the last cut or yank; "a .. "z
+-- store one (and "" too); "A .. "Z append to "a .. "z. An unnamed cut
+-- shifts "1 .. "9 and becomes "1 (so x.. keeps three clients cut, #194); an
+-- unnamed yank goes to "0. A cut client nothing holds any more (pushed off
+-- "9, overwritten) is an orphan: the caller shows it where it is (holds(),
+-- store()'s result). Nothing is lost.
 local M = {}
 M.__index = M
 
@@ -41,7 +43,14 @@ function M:store(entry, name)
     end
   end
   for _, id in ipairs(entry.ids) do add(id, entry.op == "cut") end
-  if name and name ~= '"' then self.regs[name] = e end
+  if name and name ~= '"' then
+    self.regs[name] = e
+  elseif entry.op == "cut" then
+    for i = 9, 2, -1 do self.regs[tostring(i)] = self.regs[tostring(i - 1)] end
+    self.regs["1"] = e
+  else
+    self.regs["0"] = e
+  end
   self.regs['"'] = e
   local after, orphans = held(self.regs), {}
   for id in pairs(before) do if not after[id] then orphans[#orphans + 1] = id end end

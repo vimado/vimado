@@ -42,13 +42,24 @@ describe("registers", function()
     assert.are.same({ 1 }, r:get().ids)
   end)
 
+  it("shifts unnamed cuts through \"1 .. \"9; yanks go to \"0", function()
+    local r = registers.new()
+    r:store(cut(1)); r:store(cut(2)); r:store(yank(5))
+    assert.are.same({ 2 }, r:get("1").ids)
+    assert.are.same({ 1 }, r:get("2").ids)
+    assert.are.same({ 5 }, r:get("0").ids)
+    assert.are.same({ 5 }, r:get().ids)
+    r:store(cut(3), "a") -- a named cut leaves the numbered ones
+    assert.are.same({ 2 }, r:get("1").ids)
+  end)
+
   it("returns the cut ids nothing holds any more, so they can be shown", function()
     local r = registers.new()
-    assert.are.same({}, r:store(cut(3, 1)))
-    assert.are.same({ 1, 3 }, r:store(yank(5)))
-    r:store(cut(7), "a")
-    assert.are.same({}, r:store(yank(8))) -- "a still holds 7
-    assert.are.same({ 7 }, r:store(yank(9), "a"))
+    for i = 1, 9 do assert.are.same({}, r:store(cut(i))) end
+    assert.are.same({ 1 }, r:store(cut(10))) -- pushed off "9
+    assert.are.same({}, r:store(yank(11))) -- "1 .. "9 still hold the rest
+    r:store(cut(20), "a")
+    assert.are.same({ 20 }, r:store(yank(12), "a")) -- only "a held it
   end)
 
   it("tells whether a register holds an id as a cut", function()
