@@ -342,6 +342,9 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
 | `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
 | `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
+| `make check-design` | `check-manga-tokens` + `check-components`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot) |
+| `make check-manga-tokens` | fail if vimado's `manga-*` tokens drifted from manga (t)ui's tokens.json (runs the artifact's `tools/sync_manga.py`; needs python3) |
+| `make check-components` | fail if `tools/manga-components.json` disagrees with either snapshot's cards or vimado's README `[m]` tags |
 | `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
 | `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
 | `make gen-gtk` | regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua |
@@ -368,6 +371,7 @@ Defaults live in the Makefile. To override per machine, copy
 | `FENNEL` | `fennel` | compiler for `compile-fennel`, `check-compiled` |
 | `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
 | `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
+| `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |
 
 ## License
 
