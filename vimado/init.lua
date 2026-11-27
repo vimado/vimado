@@ -399,11 +399,15 @@ function M.setup(opts)
     modes.setup()
     -- an empty keytable until normal mode's keys land (#157): Escape leaves it
     modes.register("normal", { label = "normal" })
+    -- media mode (#165): standalone until normal mode's keys land (#157), so it has its own entry key
+    require("vimado.mediamode").register(modes)
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
+    local media_enter = modes.entry_key(config.modkey .. "+Shift+m", "media", taken)
+    if media_enter then globalkeys = gears.table.join(globalkeys, media_enter) end
   end
 
   root.keys(globalkeys)
