@@ -283,6 +283,10 @@ function M.setup(opts)
       local c = awful.client.restore()
       if c then c:emit_signal("request::activate", "key.unminimize", { raise = true }) end
     end, { description = "restore minimized", group = "client" }),
+    -- naughty's own sweep: every toast on every screen, suspended ones included
+    awful.key({ modkey, "Shift" }, "n", function()
+      naughty.destroy_all_notifications(nil, naughty.notificationClosedReason.dismissedByUser)
+    end, { description = "dismiss all notifications", group = "notify" }),
     -- closures: the palette presses keys with client.focus, which these
     -- would take for a screen
     awful.key({ modkey }, "Left", function() awful.tag.viewprev() end,
