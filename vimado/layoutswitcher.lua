@@ -93,6 +93,17 @@ local function start()
   grabber = awful.keygrabber{
     stop_key = mod, stop_event = "release",
     stop_callback = L.hide,
+    -- Mod may be up before the grab starts (a fast tap while awesome is busy,
+    -- with a client focused: the release went to the client), and the stop
+    -- on its release never comes. Any key press made without Mod then ends
+    -- the grab, so the popup can't stay up; the key itself is swallowed.
+    mask_modkeys = true,
+    keypressed_callback = function(g, mods)
+      for _, m in ipairs(mods) do
+        if m == mod then return end
+      end
+      g:stop()
+    end,
     keybindings = {
       { { mod },            "space",  step(1) },
       { { mod, "Shift" },   "space",  step(-1) },
