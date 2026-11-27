@@ -66,6 +66,8 @@ local function dynamic()
     end
   end
   for _, t in ipairs(s.tags) do data.tags[#data.tags + 1] = { name = t.name, index = t.index, ref = t } end
+  -- the modal `/` search (#193): the window rows alone
+  if state.pick then return rowsrc.clients(data, state.query, strings()) end
   local cur = aux.primary_tag(s)
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and cur.name,
     user = user }, state.query, strings())
@@ -89,8 +91,12 @@ local function run_op(op)
     return
   end
   local s = state and state.screen or awful.screen.focused()
+  -- a `/` search hands its pick and query back instead of jumping itself
+  local pick, query = state and state.pick, state and state.query
   hide_for_run()
-  if op.kind == "jump" then
+  if pick and op.kind == "jump" then
+    if op.client.valid then pick(query, op.client) end
+  elseif op.kind == "jump" then
     -- like mcp focus_window: unminimizes, views the tag, focuses without warping
     if op.client.valid then op.client:jump_to(false) end
   elseif op.kind == "view" then
@@ -377,26 +383,29 @@ local function key(mods, k)
   M.render()
 end
 
-function M.open()
+-- opts.pick(query, client) scopes it to the windows and returns the choice
+-- to the caller (normal mode's `/`, #193); no static rows, no process list
+function M.open(opts)
   M.hide()
+  opts = opts or {}
   local s = awful.screen.focused()
-  local sections = menus.palette(config, awful.key.hotkeys, config.modkey)
+  local sections = opts.pick and {} or menus.palette(config, awful.key.hotkeys, config.modkey)
   -- the modal layer's keys, as reference rows (#162); none without config.modal
-  local modal_modes = modes.modes()
+  local modal_modes = opts.pick and {} or modes.modes()
   if #modal_modes > 0 then
     sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key)
   end
   -- the desk menu's layout row shows the live layout, like the mockup
   local lay = awful.layout.get(s)
-  for _, it in ipairs(sections[2].items) do
+  for _, it in ipairs(opts.pick and {} or sections[2].items) do
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
-  state = { sections = sections, query = "", sel = 1, top = 1, screen = s }
+  state = { sections = sections, query = "", sel = 1, top = 1, screen = s, pick = opts.pick }
   -- argv, no shell. The list lands after the palette opens; a stale reply
   -- (palette closed or reopened) is dropped.
   -- ps lists this user's processes only, matching pkill -u: the counts are killable ones
   local mine, user = state, os.getenv("USER")
-  if user and user ~= "" then
+  if user and user ~= "" and not opts.pick then
     awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
       if state ~= mine then return end
       state.procs = rowsrc.parse_ps(out)

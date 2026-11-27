@@ -32,15 +32,33 @@ local function native_menu()
   return awful.menu({ theme = { width = palette.px(220) }, items = items })
 end
 
-function L.open()
+-- on_exit (optional), for the insert keys (#192): called once, with
+-- ("exit", ok) when the built-in rofi command ends (ok: it ran something,
+-- exit 0; Escape exits 1), or ("untracked") when there is no process to
+-- watch: a custom launcher_cmd or the native menu.
+function L.open(on_exit)
   detect(function(ok)
     if ok then
       -- built per open so the theme and the active tag's ink are current
-      awful.spawn.with_shell(config.launcher_cmd
+      local cmd = config.launcher_cmd
         or rofi.command(config.root, palette.role, ink.current(), config.terminal, palette.skin,
-          palette.metrics.dpi))
+          palette.metrics.dpi)
+      if not on_exit or config.launcher_cmd then
+        awful.spawn.with_shell(cmd)
+        if on_exit then on_exit("untracked") end
+        return
+      end
+      -- awesome reaps its children itself, so a GLib child watch sees -1; the
+      -- exit callback has the real code. easy_async would wait for the pipes
+      -- the launched app inherits (for the app to quit): drain them instead
+      local function drain() end
+      awful.spawn.with_line_callback({ "sh", "-c", cmd }, {
+        stdout = drain, stderr = drain,
+        exit = function(reason, code) on_exit("exit", reason == "exit" and code == 0) end,
+      })
     else
       native_menu():toggle()
+      if on_exit then on_exit("untracked") end
     end
   end)
 end

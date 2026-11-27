@@ -302,6 +302,7 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `*` / `#` | next / previous client of the focused client's class, on any tag |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too) |
 | `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across tags; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; `dn` works once operators land) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
@@ -315,6 +316,10 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `p` / `P` | put after / before the focused client; a whole-line cut goes to the line's end / start; `xp` swaps two |
 | `J` | join the next line's clients onto this one (`3J`: the next two) |
 | `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends. A cut client no register holds any more shows again |
+| `^W` `m` | client mode (`esc` returns to normal mode): `hjkl` move a floating client, `HJKL` resize it (H narrower, L wider, K shorter, J taller; a tiled client changes the master width with `H` / `L`, its share of the column with `K` / `J`), `f` float, `m` maximize, `o` raise; a count multiplies the 20 px step |
+| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the app rofi starts is placed on the cursor's tag if it maps within 5 s of rofi closing; after Escape nothing is) |
+| `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
+| `i` | leave normal mode into the focused client |
 | `u` | undo the last change |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |
