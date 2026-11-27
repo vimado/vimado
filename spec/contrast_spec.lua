@@ -166,6 +166,27 @@ local ALLOW = {
   { "nahui-paper", "ansi_red", "soft(ansi_red)", 3.75, "URGENT" },
   { "nahui-paper", "primary_fg", "primary", 3.75, "NAHUI" },
   { "nahui-paper", "row_active_fg", "row_active_bg", 3.75, "NAHUI" },
+  { "nahui-forest", "surface_3", "aux_tag_bg_focus", 1.03, "NAHUI" },
+  { "nahui-forest", "tag_fg_occupied", "fg_1", 1.71, "NAHUI" },
+  { "nahui-forest", "task_fg_minimized", "surface_3", 2.50, "MINIMIZED" },
+  { "nahui-forest", "fg_4", "aux_bg", 2.79, "EMPTY" },
+  { "nahui-forest", "danger", "surface_4", 3.42, "ALERT" },
+  { "nahui-forest", "ansi_red", "soft(ansi_red)", 3.95, "URGENT" },
+  { "nahui-forest", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.08, "NAHUI" },
+  { "nahui-forest", "menu_active_fg", "menu_active_bg", 4.08, "NAHUI" },
+  { "nahui-forest", "tag_fg_focus", "tag_bg_focus", 4.08, "NAHUI" },
+  { "nahui-forest-light", "surface_3", "aux_tag_bg_focus", 1.08, "NAHUI" },
+  { "nahui-forest-light", "fg_4", "aux_bg", 1.97, "EMPTY" },
+  { "nahui-forest-light", "task_fg_minimized", "surface_3", 2.09, "MINIMIZED" },
+  { "nahui-forest-light", "tag_fg_occupied", "fg_1", 2.71, "NAHUI" },
+  { "nahui-forest-light", "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", 2.83, "TITLEBAR" },
+  { "nahui-forest-light", "ansi_red", "soft(ansi_red)", 3.92, "URGENT" },
+  { "nahui-forest-light", "aux_label", "aux_bg", 4.06, "NAHUI" },
+  { "nahui-forest-light", "fg_3", "titlebar_bg", 4.06, "TITLEBAR" },
+  { "nahui-forest-light", "fg_3", "titlebar_bg_focus", 4.06, "TITLEBAR" },
+  { "nahui-forest-light", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.44, "NAHUI" },
+  { "nahui-forest-light", "menu_active_fg", "menu_active_bg", 4.44, "NAHUI" },
+  { "nahui-forest-light", "tag_fg_focus", "tag_bg_focus", 4.44, "NAHUI" },
 }
 
 describe("token contrast, all themes (#69)", function()
@@ -181,7 +202,7 @@ describe("token contrast, all themes (#69)", function()
   for id in pairs(tokens.themes) do ids[#ids + 1] = id end
   table.sort(ids)
 
-  it("covers all 8 themes", function() assert.are.equal(8, #ids) end)
+  it("covers all 10 themes", function() assert.are.equal(10, #ids) end)
 
   for _, id in ipairs(ids) do
     it(id .. ": every pair meets its level or is allowlisted", function()
@@ -214,5 +235,33 @@ describe("token contrast, all themes (#69)", function()
       if not found then stale[#stale + 1] = a[1] .. "|" .. a[2] .. "|" .. a[3] end
     end
     assert.are.equal("", table.concat(stale, "\n"))
+  end)
+end)
+
+-- #158: the mode-* marks and task-mark are drawn as borders, rules and rings,
+-- never as text, so they need 3:1 (WCAG 1.4.11) on surface_0 in every nahui theme.
+-- Known gap at the source: nahui-paper's task-mark (the violet, 1px ring) is 2.42:1;
+-- the Modal card only claims 3:1 for the mode-* tokens. Recorded as a floor.
+describe("mode and task-mark tokens (#158)", function()
+  local MARKS = { "mode_normal", "mode_visual", "mode_client", "mode_media", "mode_pointer", "task_mark" }
+  local GAP = { ["nahui-paper|task_mark"] = 2.4 }
+  for id, t in pairs(tokens.themes) do
+    if skin.of(id) == "nahui" then
+      it(id .. ": marks reach 3:1 on surface_0", function()
+        for _, role in ipairs(MARKS) do
+          assert.is_string(t[role], role)
+          local floor = GAP[id .. "|" .. role] or 3
+          assert.is_true(contrast.ratio(t[role], t.surface_0) >= floor, id .. " " .. role)
+        end
+      end)
+    end
+  end
+
+  it("ships the forest themes with the skin from the id prefix", function()
+    for _, id in ipairs{ "nahui-forest", "nahui-forest-light" } do
+      assert.is_table(tokens.themes[id])
+      assert.are.equal("nahui", skin.of(id))
+      assert.is_string(tokens.themes[id].client_border_frozen)
+    end
   end)
 end)
