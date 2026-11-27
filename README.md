@@ -263,6 +263,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+m` | maximize |
 | `mod+f` / `mod+n` / `mod+ctrl+n` | fullscreen / minimize / restore a minimized client |
 | `mod+t` | keep the client on top |
+| `mod+shift+z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
 | `mod+shift+n` | dismiss all notifications |
 | `mod+ctrl+space` | toggle floating |
 | `mod+i` | next keyboard layout (with more than one loaded) |
@@ -271,6 +272,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
 | `mod+;` | enter normal mode; `esc` leaves it (when `modal` is on) |
+| `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd) |
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | player (mpc, playerctl fallback) |
 | brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |

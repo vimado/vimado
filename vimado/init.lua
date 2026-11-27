@@ -361,7 +361,7 @@ function M.setup(opts)
     awful.key({ modkey }, "f", function(c)
       c.fullscreen = not c.fullscreen; c:raise()
     end, { description = "fullscreen", group = "client" }),
-    awful.key({ modkey, "Shift" }, "c", function(c) c:kill() end,
+    awful.key({ modkey, "Shift" }, "c", function(c) require("vimado.freezer").close(c) end,
       { description = "close", group = "client" }),
     awful.key({ modkey, "Control" }, "space", awful.client.floating.toggle,
       { description = "toggle floating", group = "client" }),
@@ -376,7 +376,10 @@ function M.setup(opts)
     awful.key({ modkey }, "o", function(c) if c then c:move_to_screen() end end,
       { description = "move to next screen", group = "screen" }),
     awful.key({ modkey }, "t", function(c) c.ontop = not c.ontop end,
-      { description = "toggle keep on top", group = "client" })
+      { description = "toggle keep on top", group = "client" }),
+    -- SIGSTOP/SIGCONT the client's process (#169)
+    awful.key({ modkey, "Shift" }, "z", function(c) require("vimado.freezer").toggle(c) end,
+      { description = "freeze or thaw client", group = "client" })
   )
 
   local clientbuttons = gears.table.join(
@@ -398,11 +401,15 @@ function M.setup(opts)
     local modes = require("vimado.modes")
     modes.setup()
     modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd")))
+    -- media mode (#165): M in normal mode, or mod+shift+m directly; Escape returns to normal
+    require("vimado.mediamode").register(modes)
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
+    local media_enter = modes.entry_key(config.modkey .. "+Shift+m", "media", taken)
+    if media_enter then globalkeys = gears.table.join(globalkeys, media_enter) end
   end
 
   root.keys(globalkeys)
@@ -484,11 +491,12 @@ function M.setup(opts)
     table.insert(awful.rules.rules, rule)
   end
 
-  -- border by state: focus (ink, .mt-window.focus) > urgent > marked > ink_4
+  -- border by state: focus (ink, .mt-window.focus) > frozen > agent > urgent > marked > ink_4
+  require("vimado.freezer").setup()
   local function paint_border(c)
     c.border_color = states.border(c, c == client.focus, beautiful)
   end
-  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked", "property::vimado_agent" }) do
+  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked", "property::vimado_agent", "property::vimado_frozen" }) do
     client.connect_signal(sig, paint_border)
   end
 
