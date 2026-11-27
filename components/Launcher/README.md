@@ -1,6 +1,8 @@
 # Launcher
 
-The keyboard launcher (rofi in nahui, the start menu in manga): an input row over a numbered list of matches, mono throughout.
+The keyboard launcher (rofi, in both skins): an input row over a numbered list of matches, mono throughout.
+
+**vimado's own card:** the `Mod+R` rofi prompt. It is not manga (t)ui's `Launcher` (a start menu with tiles); it borrows only that card's accent `>` prompt.
 
 **Provide** a `wm-launcher-query`, a `wm-launcher-count`, `wm-launcher-row`s (`idx`, glyph slot, `label`, `sub`; one `is-active`) and a `wm-launcher-foot` of `wm-kbd` hints.
 

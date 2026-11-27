@@ -1,0 +1,405 @@
+{
+  "about": "Component ownership between vimado and its manga-skin upstream manga (t)ui. owner manga: manga (t)ui owns the spec and vimado draws its manga side to match (plus the nahui side). split: each owns a half. vimado: WM-only or vimado's own; upstream lists what it borrows. Checked by vimado's make check-design.",
+  "upstream": "manga (t)ui",
+  "exclude": [
+    "Cover"
+  ],
+  "components": {
+    "AIChat": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Accordion": {
+      "owner": "manga",
+      "upstream": [
+        "Accordion"
+      ]
+    },
+    "Agent": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Annotations": {
+      "owner": "manga",
+      "upstream": [
+        "Annotations"
+      ]
+    },
+    "AuxBar": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Avatar": {
+      "owner": "manga",
+      "upstream": [
+        "Avatar"
+      ]
+    },
+    "Badge": {
+      "owner": "manga",
+      "upstream": [
+        "Badge"
+      ]
+    },
+    "Bar": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "BookPage": {
+      "owner": "manga",
+      "upstream": [
+        "BookPage"
+      ]
+    },
+    "BookProse": {
+      "owner": "manga",
+      "upstream": [
+        "BookProse"
+      ]
+    },
+    "Breadcrumb": {
+      "owner": "manga",
+      "upstream": [
+        "Breadcrumb"
+      ]
+    },
+    "Bubble": {
+      "owner": "manga",
+      "upstream": [
+        "Bubble"
+      ]
+    },
+    "Button": {
+      "owner": "manga",
+      "upstream": [
+        "Button"
+      ]
+    },
+    "Caption": {
+      "owner": "manga",
+      "upstream": [
+        "Caption"
+      ]
+    },
+    "Card": {
+      "owner": "manga",
+      "upstream": [
+        "Card"
+      ]
+    },
+    "Chip": {
+      "owner": "manga",
+      "upstream": [
+        "Chip"
+      ]
+    },
+    "Client": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Decorations": {
+      "owner": "manga",
+      "upstream": [
+        "Halftone",
+        "SpeedLines",
+        "Sfx",
+        "Kaomoji"
+      ]
+    },
+    "Desktop": {
+      "owner": "vimado",
+      "upstream": [
+        "Shell"
+      ],
+      "note": "the WM desktop; borrows manga (t)ui Shell's stage"
+    },
+    "Dialog": {
+      "owner": "manga",
+      "upstream": [
+        "Dialog"
+      ]
+    },
+    "EmptyState": {
+      "owner": "manga",
+      "upstream": [
+        "EmptyState"
+      ]
+    },
+    "Field": {
+      "owner": "manga",
+      "upstream": [
+        "Field"
+      ]
+    },
+    "Footnote": {
+      "owner": "manga",
+      "upstream": [
+        "Footnote"
+      ]
+    },
+    "Icons": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Input": {
+      "owner": "manga",
+      "upstream": [
+        "Input"
+      ]
+    },
+    "Kbd": {
+      "owner": "manga",
+      "upstream": [
+        "Kbd"
+      ]
+    },
+    "Keyhint": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Kitty": {
+      "owner": "split",
+      "upstream": [
+        "Kitty"
+      ],
+      "note": "16 colours, selection, url from manga (t)ui; cursor per tag ink, borders, tab bar, font and vimado.conf are vimado's"
+    },
+    "Koma": {
+      "owner": "manga",
+      "upstream": [
+        "Koma"
+      ]
+    },
+    "Launcher": {
+      "owner": "vimado",
+      "upstream": [
+        "Launcher"
+      ],
+      "note": "the Mod+R rofi prompt, not manga (t)ui's start menu; borrows only its accent > prompt"
+    },
+    "LayoutSwitcher": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Layouts": {
+      "owner": "vimado",
+      "upstream": [
+        "Tile"
+      ],
+      "note": "awesomewm layouts; borrows manga (t)ui Tile's drawing"
+    },
+    "Library": {
+      "owner": "manga",
+      "upstream": [
+        "Library"
+      ]
+    },
+    "List": {
+      "owner": "manga",
+      "upstream": [
+        "List"
+      ]
+    },
+    "Logo": {
+      "owner": "manga",
+      "upstream": [
+        "Logo"
+      ]
+    },
+    "Menu": {
+      "owner": "manga",
+      "upstream": [
+        "Menu"
+      ]
+    },
+    "Modal": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Note": {
+      "owner": "manga",
+      "upstream": [
+        "Note"
+      ]
+    },
+    "Notification": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "OSD": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Pagination": {
+      "owner": "manga",
+      "upstream": [
+        "Pagination"
+      ]
+    },
+    "Palette": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Panel": {
+      "owner": "manga",
+      "upstream": [
+        "Panel"
+      ]
+    },
+    "Portrait": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Progress": {
+      "owner": "manga",
+      "upstream": [
+        "Progress",
+        "Meter"
+      ]
+    },
+    "PromptBar": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Reader": {
+      "owner": "manga",
+      "upstream": [
+        "Reader"
+      ]
+    },
+    "ReaderSettings": {
+      "owner": "manga",
+      "upstream": [
+        "ReaderSettings"
+      ]
+    },
+    "Segmented": {
+      "owner": "vimado",
+      "upstream": [],
+      "note": "from nahui; its manga side is drawn here, so whether it belongs upstream is an open decision"
+    },
+    "Select": {
+      "owner": "manga",
+      "upstream": [
+        "Select"
+      ]
+    },
+    "Session": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Settings": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Sidebar": {
+      "owner": "manga",
+      "upstream": [
+        "Sidebar"
+      ]
+    },
+    "Skins": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Slider": {
+      "owner": "manga",
+      "upstream": [
+        "Slider"
+      ]
+    },
+    "Splash": {
+      "owner": "manga",
+      "upstream": [
+        "MangaCover"
+      ]
+    },
+    "SplitPane": {
+      "owner": "manga",
+      "upstream": [
+        "SplitPane"
+      ]
+    },
+    "Statusbar": {
+      "owner": "manga",
+      "upstream": [
+        "Statusbar"
+      ]
+    },
+    "Table": {
+      "owner": "manga",
+      "upstream": [
+        "Table"
+      ]
+    },
+    "Tabs": {
+      "owner": "manga",
+      "upstream": [
+        "Tabs"
+      ]
+    },
+    "Titlebar": {
+      "owner": "manga",
+      "upstream": [
+        "Titlebar"
+      ]
+    },
+    "Toast": {
+      "owner": "manga",
+      "upstream": [
+        "Toast"
+      ]
+    },
+    "Toc": {
+      "owner": "manga",
+      "upstream": [
+        "Toc"
+      ]
+    },
+    "Toggle": {
+      "owner": "manga",
+      "upstream": [
+        "Toggle",
+        "Checkbox",
+        "Radio"
+      ]
+    },
+    "Toolbar": {
+      "owner": "manga",
+      "upstream": [
+        "Toolbar"
+      ]
+    },
+    "Tooltip": {
+      "owner": "manga",
+      "upstream": [
+        "Tooltip"
+      ]
+    },
+    "Tree": {
+      "owner": "manga",
+      "upstream": [
+        "Tree"
+      ]
+    },
+    "TuiBlock": {
+      "owner": "manga",
+      "upstream": [
+        "TuiBlock"
+      ]
+    },
+    "Wallpaper": {
+      "owner": "vimado",
+      "upstream": []
+    }
+  },
+  "notPorted": {
+    "Taskbar": "replaced by Bar (manga shell wibar)",
+    "Window": "replaced by Client (manga shell window)",
+    "LyricSheet": "Songbook (v5.3): language-study UI, not WM chrome",
+    "RubyLine": "Songbook (v5.3): language-study UI, not WM chrome",
+    "LayerToggles": "Songbook (v5.3): language-study UI, not WM chrome",
+    "JlptMeter": "Songbook (v5.3): language-study UI, not WM chrome",
+    "NavRail": "Songbook (v5.3): language-study UI, not WM chrome"
+  }
+}

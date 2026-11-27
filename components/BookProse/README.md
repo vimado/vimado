@@ -2,6 +2,8 @@
 
 The elements a book's text column holds beyond paragraphs: epigraph, block quote, ruby, inline code, a code listing with its caption, and the scene break.
 
+**Manga side follows manga (t)ui `BookProse` (`Epigraph`, `BookFigure`, `SceneBreak`).** Change the manga spec there first, then port it here; vimado owns the nahui side.
+
 **Use inside a `.wm-book-text`.** Write plain semantic HTML; the column styles it.
 
 **Provide**

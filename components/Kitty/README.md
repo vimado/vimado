@@ -2,6 +2,8 @@
 
 The terminal theme: kitty's 16 colours, cursor, selection, borders and tab bar, taken from the tokens in every theme, so a terminal client looks like the `tui` client body it sits in. The preview shows the selected theme; switch themes to review the others.
 
+**Split ownership.** The 16 colours, selection and `url_color` follow manga (t)ui `Kitty` (`tools/kitty_theme.py`) in the manga themes; vimado owns the WM half: cursor per tag ink, borders, tab bar, font and the live `vimado.conf`.
+
 **Provide** nothing: a generator writes one `vimado-<theme>.conf` per theme from `tokens.json`, and the WM writes `~/.config/kitty/vimado.conf` for the active theme and tag ink. Never copy hex values into a kitty config by hand.
 
 This is chrome, like the Launcher's rofi theme: vimado colours the terminal and draws nothing inside it.

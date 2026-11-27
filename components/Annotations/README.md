@@ -2,6 +2,8 @@
 
 The reader's marks on a book: highlights in three colours and an underline, the selection menu that makes them, and the note attached to a highlight.
 
+**Manga side follows manga (t)ui `Annotations` (`Highlight`, `SelectionMenu`, `ReaderNote`).** Change the manga spec there first, then port it here; vimado owns the nahui side.
+
 **Provide**
 - `mark.wm-hl` around the passage; `data-hl="blue|green|line"` (yellow is the default). Add `has-note` when a note is attached (draws `✎`), `is-selecting` while the selection is live.
 - `.wm-book-sel[role="toolbar"]` with swatch buttons (`.sw[data-hl]` > `i`, `is-active` on the current one), a `.sep`, then text actions. Place it above the selection; its tail points down.

@@ -2,9 +2,11 @@
 
 The reading app's chrome around the pages: a top bar (back, contents, title, search, type settings, bookmark), the page stage, and a footer with the position scrubber.
 
+**Manga side follows manga (t)ui `Reader`.** Change the manga spec there first, then port it here; vimado owns the nahui side and the WM fit (client body, keys under `Mod`).
+
 Set the page theme on `.wm-reader` or above. The reader runs as a normal vimado client; its own bars sit inside the client body, under the WM titlebar.
 
-**Provide** `section.wm-reader` > `nav.wm-reader-bar` (`.wm-reader-btn` buttons with `.wm-glyph` slots, `.title` with a `.ch` part), `.wm-reader-stage` (one `.wm-book` or a `.wm-book-spread`), and `footer.wm-reader-foot`: location text, `.wm-scrub[role="slider"]` with `.fill`, a `.tick` per chapter start (`left` in %) and `.thumb`, then time left.
+**Provide** `section.wm-reader` > `nav.wm-reader-bar` (`.wm-reader-btn` buttons with `.wm-glyph` slots, `.title` with a `.ch` part; the type-settings button is `.wm-reader-btn.aa`, which keeps its case), `.wm-reader-stage` (one `.wm-book` or a `.wm-book-spread`), and `footer.wm-reader-foot`: location text, `.wm-scrub[role="slider"]` with `.fill`, a `.tick` per chapter start (`left` in %) and `.thumb`, then time left.
 
 | | nahui (paper shown; midnight follows the roles) | manga (kami shown; yoru … sakura follow the roles) |
 |---|---|---|

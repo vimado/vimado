@@ -2,6 +2,8 @@
 
 The shelf: typographic covers in a grid, each with its reading state underneath.
 
+**Manga side follows manga (t)ui `Library` (`Shelf`, `ShelfBook`).** Change the manga spec there first, then port it here; vimado owns the nahui side.
+
 Set the page theme on `.wm-shelf` or above.
 
 **Provide** `.wm-shelf` > `a.wm-book-item` > `.wm-cover` (`.tone`, `.vol`, `.ttl`, `.by > span`), then a Progress bar while reading and a `.meta` line: state · percentage, "Not started" · page count, or "Finished" · ✓. Add `is-new` for an unopened book (a `New` tab, `fg-1` on `bg` inverted).

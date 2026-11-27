@@ -2,6 +2,8 @@
 
 A book's contents: parts, chapters with dotted leaders and page numbers, sections under the current chapter, and the reader's place.
 
+**Manga side follows manga (t)ui `Toc`.** Change the manga spec there first, then port it here; vimado owns the nahui side.
+
 It opens from the reader bar's contents button, as a side panel or a popover.
 
 **Provide** `nav.wm-toc` > a `.wm-strip` header (label · book progress), `.wm-toc-book` (`b` title, `span` author · count), `.wm-toc-part` labels, and `a.wm-toc-row` rows of `.mk` (state mark), `.no`, `.t`, `.lead`, `.pg`. States: `is-done` (✓, dimmed title), `is-current` with `aria-current="true"` and an optional `.sub` line (page · time left), `lvl-2` for sections.

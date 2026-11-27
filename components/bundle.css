@@ -992,7 +992,7 @@
 
 /* ── Decorations (one skin only) ────────────────────────────────── */
 .wm-ht { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, var(--halftone-ink) 1.2px, transparent 1.5px) 0 0 / 7px 7px; opacity: .6; }
-.wm-ht.fade-down { -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+.wm-ht.fade-down { -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 90%); mask-image: linear-gradient(180deg, #000 0%, transparent 90%); }
 .wm-sfx { display: var(--wm-manga); }
 .wm-sfx > span {
   position: absolute; z-index: 6; pointer-events: none;
@@ -1513,7 +1513,8 @@
 .wm-toast .wm-strip { font-size: 10px; padding: 3px 10px; }
 .wm-toast.alert .wm-strip { background: var(--wm-alert-head-bg); color: var(--wm-alert-title); }
 .wm-toast-body { display: flex; align-items: flex-start; gap: 9px; padding: 9px 12px; font-size: 12.5px; font-weight: var(--wm-weight); line-height: 1.4; color: var(--fg-2); }
-.wm-toast-body .wm-kaomoji, .wm-toast-body .wm-glyph { color: var(--accent); flex: 0 0 auto; }
+.wm-toast-body .wm-glyph { color: var(--accent); flex: 0 0 auto; }
+.wm-toast-body .wm-kaomoji { color: var(--fg-1); flex: 0 0 auto; }
 
 /* ── Bubble ──────────────────────────────────────────────────────── */
 .wm-bubble { position: relative; display: inline-block; max-width: 320px; padding: 10px 14px 12px; background: var(--wm-bubble-bg); border: var(--wm-bubble-border); border-radius: var(--wm-bubble-r); font-family: var(--wm-font-ui); font-weight: var(--wm-weight); font-size: 13px; line-height: 1.45; color: var(--fg-1); }
@@ -1551,12 +1552,12 @@
 .wm-ht.h15 { background: radial-gradient(circle, var(--halftone-ink) 0.9px, transparent 1.1px) 0 0 / 8px 8px; opacity: .55; }
 .wm-ht.h30 { background: radial-gradient(circle, var(--halftone-ink) 1.2px, transparent 1.5px) 0 0 / 7px 7px; opacity: .6; }
 .wm-ht.h50 { background: radial-gradient(circle, var(--halftone-ink) 1.6px, transparent 1.9px) 0 0 / 6px 6px; opacity: .7; }
-.wm-ht.h70 { background: radial-gradient(circle, var(--halftone-ink) 2.1px, transparent 2.3px) 0 0 / 5px 5px; opacity: .8; }
-.wm-ht.fade-up { -webkit-mask-image: linear-gradient(0deg, #000, transparent); mask-image: linear-gradient(0deg, #000, transparent); }
-.wm-ht.fade-left { -webkit-mask-image: linear-gradient(270deg, #000, transparent); mask-image: linear-gradient(270deg, #000, transparent); }
-.wm-ht.fade-right { -webkit-mask-image: linear-gradient(90deg, #000, transparent); mask-image: linear-gradient(90deg, #000, transparent); }
-.wm-ht.spot-tr { -webkit-mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); }
-.wm-ht.spot-bl { -webkit-mask-image: radial-gradient(circle at 0 100%, #000, transparent 70%); mask-image: radial-gradient(circle at 0 100%, #000, transparent 70%); }
+.wm-ht.h70 { background: radial-gradient(circle, var(--halftone-ink) 2.1px, transparent 2.3px) 0 0 / 5px 5px; opacity: .85; }
+.wm-ht.fade-up { -webkit-mask-image: linear-gradient(0deg, #000 0%, transparent 90%); mask-image: linear-gradient(0deg, #000 0%, transparent 90%); }
+.wm-ht.fade-left { -webkit-mask-image: linear-gradient(270deg, transparent 0%, #000 90%); mask-image: linear-gradient(270deg, transparent 0%, #000 90%); }
+.wm-ht.fade-right { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 90%); mask-image: linear-gradient(90deg, transparent 0%, #000 90%); }
+.wm-ht.spot-tr { -webkit-mask-image: radial-gradient(circle at 80% 20%, #000 0%, transparent 70%); mask-image: radial-gradient(circle at 80% 20%, #000 0%, transparent 70%); }
+.wm-ht.spot-bl { -webkit-mask-image: radial-gradient(circle at 15% 85%, #000 0%, transparent 65%); mask-image: radial-gradient(circle at 15% 85%, #000 0%, transparent 65%); }
 .wm-speed { position: absolute; inset: 0; pointer-events: none; opacity: .42;
   background: repeating-conic-gradient(from 0deg at 50% 50%, var(--halftone-ink) 0deg .6deg, transparent .6deg 4deg); }
 .wm-speed.h { opacity: .32; background: repeating-linear-gradient(90deg, var(--halftone-ink) 0 1.5px, transparent 1.5px 7px); }
@@ -1564,7 +1565,7 @@
 .wm-speed.from-l { -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 65%); mask-image: linear-gradient(90deg, #000 0%, transparent 65%); }
 .wm-speed.from-b { -webkit-mask-image: linear-gradient(0deg, #000 0%, transparent 65%); mask-image: linear-gradient(0deg, #000 0%, transparent 65%); }
 .wm-speed.ring { -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 22%, #000 30% 70%, transparent 88% 100%); mask-image: radial-gradient(circle at 50% 50%, transparent 0 22%, #000 30% 70%, transparent 88% 100%); }
-.wm-sfx > span.outline { color: var(--bg); -webkit-text-stroke: 2px var(--fg-1); }
+.wm-sfx > span.outline { color: var(--bg); -webkit-text-stroke: 3px var(--fg-1); text-shadow: 7px 7px 0 var(--fg-1); }
 .wm-sfx > span.sm { font-size: 32px; } .wm-sfx > span.md { font-size: 48px; }
 .wm-sfx > span.lg { font-size: 72px; } .wm-sfx > span.xl { font-size: 96px; }
 .wm-tilt-l-15 { transform: rotate(-15deg); } .wm-tilt-l-8 { transform: rotate(-8deg); }
@@ -1626,7 +1627,7 @@
 
 /* ── manga (t)ui wordmark, set as type (the SVG can't carry its font through <img>) ── */
 .wm-logo-manga { display: inline-flex; flex-direction: column; gap: 6px; color: var(--fg-1); }
-.wm-logo-manga .word { font-family: var(--font-title); font-size: 54px; line-height: .9; letter-spacing: -.01em; white-space: nowrap; text-shadow: 3px 3px 0 var(--ansi-red); }
+.wm-logo-manga .word { font-family: var(--font-title); font-size: 54px; line-height: .9; letter-spacing: -.01em; white-space: nowrap; text-shadow: 4px 4px 0 var(--ansi-red); }
 .wm-logo-manga .vol { font-family: var(--wm-font-mono); font-weight: 700; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -1861,6 +1862,16 @@
   --wm-rbar-rule: var(--bw) solid var(--border-default);
   --wm-rbar-hover: var(--surface-3);
   --wm-rbar-on: var(--accent);
+  --wm-rbar-ch-op: 1;
+  --wm-rfoot-rule: var(--bw) solid var(--border-default);
+  --wm-rbar-ring: var(--focus-ring);
+  --wm-rbar-ring-offset: var(--wm-ring-offset);
+  --wm-book-cite-w: inherit;
+  --wm-book-fn-go-w: inherit;
+  --wm-book-note-meta-w: inherit;
+  --wm-toc-no-w: inherit;
+  --wm-shelf-progress-h: 4px;
+  --wm-book-new-r: var(--wm-r-control);
   --wm-scrub-h: 4px;
   --wm-scrub-track: var(--surface-3);
   --wm-scrub-border: 0 solid transparent;
@@ -2019,6 +2030,17 @@
   --wm-rbar-rule: 0 solid transparent;
   --wm-rbar-hover: var(--fg-2);
   --wm-rbar-on: var(--bg);
+  /* manga side follows manga (t)ui's Book group (v5.2) */
+  --wm-rbar-ch-op: .75;
+  --wm-rfoot-rule: var(--manga-hair) solid var(--fg-1);
+  --wm-rbar-ring: var(--bg);
+  --wm-rbar-ring-offset: -3px;
+  --wm-book-cite-w: 700;
+  --wm-book-fn-go-w: 700;
+  --wm-book-note-meta-w: 700;
+  --wm-toc-no-w: 400;
+  --wm-shelf-progress-h: 8px;
+  --wm-book-new-r: 0px;
   --wm-scrub-h: 10px;
   --wm-scrub-track: var(--bg);
   --wm-scrub-border: var(--manga-hair) solid var(--fg-1);
@@ -2088,7 +2110,7 @@
   display: flex; justify-content: space-between; gap: 16px;
   font-family: var(--wm-book-meta-font); font-weight: var(--wm-weight-ui); font-size: var(--wm-book-meta-fs);
   letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--wm-book-meta-fg);
-  line-height: 1.3; font-variant-numeric: tabular-nums;
+  line-height: 1.3; font-variant-numeric: tabular-nums lining-nums;
 }
 .wm-book-head { padding-bottom: 8px; margin-bottom: 28px; border-bottom: var(--wm-book-head-rule); }
 .wm-book-folio { justify-content: center; margin-top: auto; padding-top: 24px; }
@@ -2139,7 +2161,7 @@
 .wm-book-text blockquote + p, .wm-book-text .wm-book-fig + p { text-indent: 0; }
 
 .wm-book-epigraph { margin: 0 0 1.6em auto; max-width: 30em; text-align: right; font-family: var(--wm-book-epi-font); font-weight: 400; font-size: var(--wm-book-epi-fs); line-height: 1.35; color: var(--fg-2); }
-.wm-book-epigraph cite { display: block; margin-top: 4px; font-family: var(--wm-book-meta-font); font-style: normal; font-size: 11px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--wm-book-meta-fg); }
+.wm-book-epigraph cite { display: block; font-weight: var(--wm-book-cite-w); margin-top: 4px; font-family: var(--wm-book-meta-font); font-style: normal; font-size: 11px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--wm-book-meta-fg); }
 .wm-book-epigraph cite::before { content: "— "; }
 
 .wm-book-text blockquote { margin: 1em 0; padding: var(--wm-book-quote-pad); background: var(--wm-book-quote-bg); border: var(--wm-book-quote-border); color: var(--wm-book-quote-fg); }
@@ -2176,7 +2198,7 @@
 }
 .wm-book-fn .n { display: block; margin-bottom: 4px; font-family: var(--wm-book-meta-font); font-weight: 700; font-size: 10.5px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--wm-book-meta-fg); line-height: 1.3; }
 .wm-book-fn .n::before { content: var(--wm-book-fn-mark); }
-.wm-book-fn .go { display: block; margin-top: 6px; font-family: var(--wm-book-meta-font); font-size: 11px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--fg-2); line-height: 1.3; }
+.wm-book-fn .go { display: block; font-weight: var(--wm-book-fn-go-w); margin-top: 6px; font-family: var(--wm-book-meta-font); font-size: 11px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--fg-2); line-height: 1.3; }
 .wm-book-notes { margin-top: 2em; padding-top: 10px; border-top: var(--wm-hair) var(--wm-rule-style) var(--fg-3); font-size: .82em; line-height: 1.5; color: var(--fg-2); }
 .wm-book-notes ol { margin: 0; padding-left: 2.4ch; }
 .wm-book-notes li + li { margin-top: .35em; }
@@ -2226,10 +2248,10 @@
 .wm-book-note q > span { background: linear-gradient(transparent var(--wm-hl-from), var(--wm-hl-yellow) var(--wm-hl-from)), linear-gradient(transparent var(--wm-hl-from), var(--wm-hl-yellow) var(--wm-hl-from)); }
 .wm-book-note .body { font-family: var(--wm-book-note-font); font-weight: 400; font-size: var(--wm-book-note-fs); line-height: 1.25; color: var(--fg-1); }
 .wm-book-note .body::before { content: var(--wm-book-note-mark); }
-.wm-book-note .meta { display: block; margin-top: 6px; font-family: var(--wm-book-meta-font); font-size: 10.5px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--fg-2); }
+.wm-book-note .meta { display: block; font-weight: var(--wm-book-note-meta-w); margin-top: 6px; font-family: var(--wm-book-meta-font); font-size: 10.5px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--fg-2); }
 
 /* ── Reader chrome (top bar + bottom scrubber) ───────────────────── */
-.wm-reader { display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+.wm-reader { display: flex; flex-direction: column; min-width: 0; background: var(--bg); border: var(--wm-book-edge); }
 .wm-reader-bar {
   display: flex; align-items: center; gap: 4px; height: var(--wm-rbar-h); padding: 0 8px;
   background: var(--wm-rbar-bg); color: var(--wm-rbar-fg); border-bottom: var(--wm-rbar-rule);
@@ -2237,12 +2259,14 @@
   letter-spacing: var(--wm-ls-chrome); text-transform: var(--wm-case-chrome); line-height: 1;
 }
 .wm-reader-bar .title { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--wm-rbar-title-fg); }
-.wm-reader-bar .title .ch { color: var(--wm-rbar-fg); }
+.wm-reader-bar .title .ch { color: var(--wm-rbar-fg); opacity: var(--wm-rbar-ch-op); }
 .wm-reader-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: calc(var(--wm-rbar-h) - 8px); padding: 0 8px;
   border-radius: var(--wm-r-control); color: inherit; white-space: nowrap;
 }
 .wm-reader-btn:hover { background: var(--wm-rbar-hover); }
+.wm-reader-btn.aa { text-transform: none; }
+.wm-reader-btn:focus-visible { outline: 2px var(--wm-ring-style) var(--wm-rbar-ring); outline-offset: var(--wm-rbar-ring-offset); }
 .wm-reader-btn.is-on { color: var(--wm-rbar-on); }
 .wm-reader-btn .wm-glyph svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .wm-reader-btn.is-on .wm-glyph svg { fill: currentColor; }
@@ -2251,7 +2275,7 @@
 .wm-reader-stage { flex: 1; min-height: 0; padding: 20px; background: var(--surface-0); }
 .wm-reader-foot {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 8px 14px 10px;
-  background: var(--bg); border-top: var(--wm-rbar-rule);
+  background: var(--bg); border-top: var(--wm-rfoot-rule);
   font-family: var(--wm-book-meta-font); font-weight: var(--wm-weight-ui); font-size: 11px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case);
   color: var(--fg-2); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
@@ -2271,11 +2295,11 @@
 .wm-toc-part { padding: 10px 14px 4px; font-family: var(--wm-font-ui); font-size: var(--wm-label-fs); letter-spacing: var(--wm-label-ls); text-transform: var(--wm-label-case); color: var(--fg-2); font-weight: var(--wm-weight-ui); }
 .wm-toc-row {
   display: grid; grid-template-columns: 16px 2.4ch auto 1fr auto; align-items: baseline; gap: 0 8px; padding: 6px 14px;
-  font-family: var(--wm-book-font); font-weight: var(--wm-book-weight); font-size: 13.5px; line-height: 1.35; color: var(--fg-1); cursor: pointer;
+  font-family: var(--wm-book-font); font-weight: var(--wm-book-weight); font-size: 13.5px; line-height: 1.35; color: var(--fg-1); text-decoration: none; cursor: pointer;
 }
 .wm-toc-row:hover { background: var(--wm-hover-bg); }
 .wm-toc-row .mk { font-family: var(--wm-font-mono); font-size: 10px; text-align: center; color: var(--wm-toc-done-fg); }
-.wm-toc-row .no { font-family: var(--wm-toc-num-font); font-size: 1em; color: var(--fg-2); text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.wm-toc-row .no { font-family: var(--wm-toc-num-font); font-weight: var(--wm-toc-no-w); font-size: 1em; color: var(--fg-2); text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 .wm-toc-row .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wm-toc-row .lead { align-self: center; height: 0; margin-top: .45em; border-bottom: var(--wm-toc-leader); min-width: 12px; }
 .wm-toc-row .pg { font-family: var(--wm-font-mono); font-weight: var(--wm-weight); font-size: 11.5px; color: var(--fg-2); font-variant-numeric: tabular-nums lining-nums; }
@@ -2300,14 +2324,16 @@
 .wm-size-step .dots { display: inline-flex; gap: 4px; }
 .wm-size-step .dots > i { width: 6px; height: 6px; border-radius: var(--wm-dot-r); background: var(--fg-4); }
 .wm-size-step .dots > i.on { background: var(--fg-1); }
-.wm-page-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 170px; }
+/* --wm-pick-ring resolves on the strip, in the reader's own theme and ink: each swatch sets its own
+   data-theme, which would otherwise reset the ring to that theme's accent. */
+.wm-page-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 180px; --wm-pick-ring: var(--focus-ring); }
 .wm-page-pick button {
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 50px; height: 44px;
   background: var(--bg); color: var(--fg-1); border: var(--wm-book-edge); border-radius: var(--wm-book-r);
   font-family: var(--wm-book-font); font-weight: var(--wm-book-weight); font-size: 15px; line-height: 1;
 }
 .wm-page-pick button small { margin-top: 4px; font-family: var(--wm-book-meta-font); font-size: 9.5px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--wm-book-meta-fg); }
-.wm-page-pick button[aria-pressed="true"] { outline: 2px var(--wm-ring-style) var(--focus-ring); outline-offset: var(--wm-ring-offset); }
+.wm-page-pick button[aria-pressed="true"] { outline: 2px var(--wm-ring-style) var(--wm-pick-ring); outline-offset: var(--wm-ring-offset); }
 
 /* ── Library shelf + covers ──────────────────────────────────────── */
 .wm-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 18px; padding: 18px; background: var(--bg); }
@@ -2316,8 +2342,9 @@
   position: relative; display: flex; flex-direction: column; aspect-ratio: 2 / 3; overflow: hidden;
   background: var(--wm-cover-bg); border: var(--wm-cover-border); border-radius: var(--wm-cover-r); box-shadow: var(--wm-cover-shadow);
 }
+.wm-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .wm-cover::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 1; border-left: var(--wm-cover-spine); }
-.wm-cover .vol { align-self: flex-start; padding: 2px 8px; background: var(--wm-strip-bg); color: var(--wm-cover-vol-fg); font-family: var(--wm-strip-font); font-weight: var(--wm-strip-weight); font-size: 10px; letter-spacing: var(--wm-strip-ls); text-transform: var(--wm-strip-case); margin: 10px 0 0 10px; }
+.wm-cover .vol { position: relative; z-index: 2; align-self: flex-start; padding: 2px 8px; background: var(--wm-strip-bg); color: var(--wm-cover-vol-fg); font-family: var(--wm-strip-font); font-weight: var(--wm-strip-weight); font-size: 10px; letter-spacing: var(--wm-strip-ls); text-transform: var(--wm-strip-case); margin: 10px 0 0 10px; }
 .wm-cover .tone { position: absolute; inset: 38% 0 0 0; pointer-events: none; background: radial-gradient(circle, var(--halftone-ink) 1.2px, transparent 1.5px) 0 0 / 7px 7px; opacity: .55; -webkit-mask-image: linear-gradient(0deg, #000, transparent); mask-image: linear-gradient(0deg, #000, transparent); }
 .wm-cover .ttl {
   position: relative; z-index: 2; margin: 12px 12px 0; font-family: var(--wm-cover-title-font); font-weight: var(--wm-cover-title-weight); font-size: var(--wm-cover-title-fs);
@@ -2328,8 +2355,8 @@
 .wm-cover .by span { display: inline-block; padding: 1px 4px; background: var(--wm-cover-bg); }
 .wm-book-item .meta { display: flex; justify-content: space-between; gap: 6px; font-family: var(--wm-book-meta-font); font-size: 10.5px; letter-spacing: var(--wm-book-meta-ls); text-transform: var(--wm-book-meta-case); color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .wm-book-item .meta b { font-weight: 700; color: var(--fg-1); }
-.wm-book-item .wm-progress { --wm-progress-h: 4px; }
-.wm-book-item.is-new .wm-cover::after { content: var(--wm-book-new, "New"); position: absolute; top: 10px; right: 10px; padding: 2px 6px; background: var(--fg-1); color: var(--bg); font-family: var(--wm-font-mono); font-weight: 700; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; border-radius: var(--wm-r-control); }
+.wm-book-item .wm-progress { --wm-progress-h: var(--wm-shelf-progress-h); }
+.wm-book-item.is-new .wm-cover::after { content: var(--wm-book-new, "New"); position: absolute; top: 10px; right: 10px; z-index: 3; padding: 2px 6px; background: var(--fg-1); color: var(--bg); font-family: var(--wm-font-mono); font-weight: 700; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; border-radius: var(--wm-book-new-r); }
 
 /* Agent (MCP): who else is driving the session. See components/Agent/README.md.
    data-state = connected (shipped) | listening | acting | denied (proposed); mcp off = no element at all. */

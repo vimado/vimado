@@ -2,6 +2,8 @@
 
 A note reference in the text, the note it opens in place, and the chapter's note list.
 
+**Manga side follows manga (t)ui `Footnote`.** Change the manga spec there first, then port it here; vimado owns the nahui side.
+
 **Provide** `a.wm-book-ref` with the number as its text and an `href` to the note; `aside.wm-book-fn[role="note"]` with `.n` (label), the note text and an optional `.go` link to the full list; `section.wm-book-notes` > `ol[start]` at the chapter end. Position the popover yourself, under the reference line.
 
 | | nahui (paper shown; midnight follows the roles) | manga (kami shown; yoru … sakura follow the roles) |

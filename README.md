@@ -45,6 +45,7 @@ python3 tools/sync_manga.py ../manga-tui/tokens.json tokens.json           # reg
 - **Never hand-edit a value the map derives.** Change the upstream token or the rule, then regenerate. Tokens with no rule are vimado's own (their manga values are vimado aliases like `{fg-1}`), and those you edit here.
 - **A new upstream theme** becomes a `manga-<id>` column automatically. A theme removed upstream stops the script; removing it from vimado is a deliberate edit.
 - **New generic UI goes upstream.** Build it in manga (t)ui, then add the nahui side here. WM-only pieces (Bar, Client, Layouts, the WM half of Kitty) stay in vimado. Never author the same component in both places.
+- **Components have an owner.** `tools/manga-components.json` names each card's `owner` (`manga`: manga (t)ui owns the spec and vimado draws its manga side to match; `split`: each owns a half, like Kitty; `vimado`: WM-only) and the upstream cards it follows. A card whose manga side follows manga (t)ui says so in its first lines; change the upstream card first, then port it here. The repo's `make check-design` fails when a card is missing from the map, an upstream card is neither followed nor listed as not ported, a vimado card shares an upstream card's name without a note, or this README's `[m]` tags disagree with the map.
 
 ## Rules for building with it
 
@@ -58,19 +59,19 @@ python3 tools/sync_manga.py ../manga-tui/tokens.json tokens.json           # reg
 
 ## Components
 
-Every family from both source systems is here, drawn from one markup tree. The source of each is in brackets: m = manga (t)ui, n = nahui (its components or its desktop_shell apps).
+Every family from both source systems is here as of manga (t)ui v5.2, drawn from one markup tree (v5.3's Songbook is not ported: see below the shell table). The source of each is in brackets: m = manga (t)ui, n = nahui (its components or its desktop_shell apps), vimado = vimado's own. `tools/manga-components.json` is the same table for machines: who owns each card and which upstream cards it follows.
 
 | Group | Components |
 |---|---|
-| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Modal modes, mode chip, pointer grid [vivid] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher [m, n rofi] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] |
+| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Modal modes, mode chip, pointer grid [vivid] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher rofi prompt [n rofi, m `>` prompt] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] · OSD volume / brightness [vimado] · Agent MCP agent cell [vimado] |
 | Layout | Sidebar [m, n Files/Settings] · SplitPane [m] · Tabs + window tabs [m] · Toolbar [m, n Files] · Statusbar [m] · Breadcrumb [m, n] · Panel [m] · Koma [m] · Card + stat/action/media [m] |
-| Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] · Kitty terminal theme [vimado] |
+| Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] · Kitty terminal theme [m palette + vimado WM half] |
 | Form | Input [m, n] · Field + FieldRow + error [m] · Select / combo / multi [m] · Slider [m] · Segmented [n] · Settings rows + skin and ink pickers [n] · Toggle + Checkbox + Radio [m, n] |
 | Core | Button + group, sizes, disabled [m, n] · Badge + count badge [n, m] · Chip + tag chips + AI badge [m, n] · Avatar [m, n] · Kbd [m, n] · Tooltip [m] · Note [m] |
 | Overlay | Dialog + stage, alert/confirm/success/spike [m] · Toast + stack [m] · Bubble [m, n chat] · Caption [m] |
 | vimado AI | AIChat (chat widget, thinking state, stream cursor, auto-tag strip) [n] · PromptBar (launcher with AI rows) [n] |
-| Brand / skin | Splash [m MangaCover, n BrandVoice] · Logo [m, n] · Icons [n + ASCII map] · Decorations: screentone, speed lines, SFX, kaomoji [m] |
-| Book | BookPage + spread, ribbon · BookProse (epigraph, quote, ruby, listing, break) · Footnote · Annotations (highlights, selection menu, reader notes) · Reader (bar, stage, scrubber) · Toc · ReaderSettings · Library [vimado] |
+| Brand / skin | Splash [m MangaCover, n BrandVoice] · Logo [m, n] · Icons [n + ASCII map] · Decorations: screentone, speed lines, SFX, kaomoji [m] · Skins theme review sheet [vimado] |
+| Book | BookPage + spread, ribbon · BookProse (epigraph, quote, ruby, listing, break) · Footnote · Annotations (highlights, selection menu, reader notes) · Reader (bar, stage, scrubber) · Toc · ReaderSettings · Library [m, n] (vimado drew it first; manga (t)ui v5.2 adopted it and now owns the manga side) |
 
 Where only one source had a component, the other skin's side is built from that skin's existing tokens and patterns (for example, manga's Table in nahui uses the Files list's header and rows). These additions are named in each component's guidelines.
 
@@ -192,7 +193,7 @@ Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (
 | Portrait | — | `data-aux="bottom"`: the side wibar becomes a bottom bar |
 | Palette / power | Launcher / Dialog | `mod+p` palette with sections and key chips; power dialog on a screentone scrim |
 
-Not ported from the manga shell, on purpose: the **tablet / foldable device frames** and the tweaks panel. They are preview tooling around the design, not part of the window manager.
+Not ported from the manga shell, on purpose: the **tablet / foldable device frames** and the tweaks panel. They are preview tooling around the design, not part of the window manager. Not ported from manga (t)ui: the v5.3 **Songbook** (LyricSheet, RubyLine, LayerToggles, JlptMeter, NavRail), which is language-study UI rather than WM chrome; use manga (t)ui directly. Its Taskbar and Window are replaced by Bar and Client, which follow the manga shell.
 
 ## Known contrast gaps
 
