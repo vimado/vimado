@@ -10,11 +10,24 @@ local function activate(c)
   if c then c:emit_signal("request::activate", "vimado.modal", { raise = true }) end
 end
 
+-- the focused client's screen, like mod+j; else the mouse's
+local function screen_of() return client.focus and client.focus.screen or awful.screen.focused() end
+
+-- max stacks every client on one geometry, so there is no direction: j / k
+-- step through them in mod+j order instead
+local STACKED = { max = true, fullscreen = true }
+local IDX = { down = 1, up = -1 }
+
 -- n steps towards dir ("left", "down", "up", "right"); stops at the edge
 function M.focus(dir, n)
+  local stacked = STACKED[awful.layout.getname(awful.layout.get(screen_of()))]
   for _ = 1, n do
     local before = client.focus
-    awful.client.focus.bydirection(dir)
+    if stacked and IDX[dir] then
+      awful.client.focus.byidx(IDX[dir])
+    else
+      awful.client.focus.bydirection(dir)
+    end
     if client.focus == before then break end
   end
   activate(client.focus)
@@ -23,7 +36,7 @@ end
 -- the focusable clients on the focused screen, in mod+j order
 local function clients()
   local out = {}
-  for _, c in ipairs(client.get(awful.screen.focused())) do
+  for _, c in ipairs(client.get(screen_of())) do
     if c:isvisible() and awful.client.focus.filter(c) then out[#out + 1] = c end
   end
   return out
@@ -39,7 +52,7 @@ end
 
 -- view tag i alone on the focused screen
 function M.tag(i)
-  local t = awful.screen.focused().tags[i]
+  local t = screen_of().tags[i]
   if t then t:view_only() end
 end
 
@@ -47,12 +60,26 @@ function M.close()
   if client.focus then client.focus:kill() end
 end
 
-local function tag() return aux.primary_tag(awful.screen.focused()) end
+-- the tag the t… keys tune; nil when none is selected (then they do nothing)
+local function tag() return aux.primary_tag(screen_of()) end
 
-function M.mwfact(steps) awful.tag.incmwfact(0.05 * steps, tag()) end
-function M.nmaster(d) awful.tag.incnmaster(d, tag(), true) end
-function M.ncol(d) awful.tag.incncol(d, tag(), true) end
-function M.layout(d) awful.layout.inc(d, awful.screen.focused()) end
+local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
+-- awful drops an out-of-range value instead of clamping it (11t. would do
+-- nothing), so set the property clamped
+function M.mwfact(steps)
+  local t = tag()
+  if t then t.master_width_factor = clamp(t.master_width_factor + 0.05 * steps, 0.05, 0.95) end
+end
+function M.nmaster(d)
+  local t = tag()
+  if t then t.master_count = math.max(0, t.master_count + d) end
+end
+function M.ncol(d)
+  local t = tag()
+  if t then t.column_count = math.max(1, t.column_count + d) end
+end
+function M.layout(d) awful.layout.inc(d, screen_of()) end
 function M.screen(d) awful.screen.focus_relative(d) end
 
 function M.client_to_screen()
@@ -63,5 +90,7 @@ end
 function M.palette() require("vimado.cmdpalette").open() end
 function M.launcher() require("vimado.launcher").open() end
 function M.session() require("vimado.power").open() end
+-- from an action: vimado.modes leaves normal mode first (media's parent)
+function M.media() require("vimado.modes").enter("media") end
 
 return M

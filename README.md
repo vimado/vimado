@@ -272,7 +272,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
 | `mod+;` | enter normal mode; `esc` leaves it (when `modal` is on) |
-| `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd) |
+| `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd); `esc` returns to normal mode |
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | player (mpc, playerctl fallback) |
 | brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |
@@ -283,22 +283,25 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 
 ### Normal mode
 
-With `modal` on, `mod+;` enters normal mode (`vimado/modes/normal.lua`). A count before a key
-repeats or scales it (`3j`, `3t.`, `5G`); `esc` clears pending keys, then leaves.
+With `modal` on, `mod+;` enters normal mode (`vimado/modes/normal.lua`); `esc` clears pending
+keys, then leaves. A count (top-row digits; keypad digits aren't counts) goes before the key:
+`hjkl` repeat it (`3j`), the `t…` keys scale their step (`3t.`), `gg` / `G` take it as an index
+(`5G`, the fifth client). Other keys ignore it.
 
 | keys | action |
 |------|--------|
-| `h` `j` `k` `l` | focus left / down / up / right |
+| `h` `j` `k` `l` | focus left / down / up / right (`j` / `k` step through clients in max) |
 | `gg` / `G` | first / last client (`3gg`, `3G`: the third) |
 | `g1`..`g9` | view tag 1..9 |
 | `dd` | close the client |
-| `t.` / `t,` | wider / narrower master |
+| `t.` / `t,` | wider / narrower master (5 % steps, 5-95 %) |
 | `tm` / `tn` | more / fewer masters |
 | `t]` / `t[` | more / fewer columns |
 | `tl` / `tL` | next / previous layout |
 | `ss` / `sa` | next / previous screen |
 | `sm` | move the client to the next screen |
-| `/` | command palette (back in normal mode when it closes) |
+| `/` | command palette (`esc` returns to normal mode; running a row leaves it) |
+| `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |
 | `o` | launcher (leaves normal mode) |
 | `ZZ` | leave normal mode |
 | `ZQ` | session dialog (leaves normal mode) |

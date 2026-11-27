@@ -75,6 +75,11 @@ describe("normal mode keytable", function()
     assert.are.same({ { "palette" }, { "launcher" } }, calls)
   end)
 
+  it("M enters media mode", function()
+    keys("M")
+    assert.are.same({ { "media" } }, calls)
+  end)
+
   it("an unbound key in a submap replays at the root", function()
     keys("t", "j")
     assert.are.same({ { "focus", "down", 1 } }, calls)

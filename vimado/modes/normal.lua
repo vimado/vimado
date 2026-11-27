@@ -1,7 +1,8 @@
 -- vimado/modes/normal.lua — normal mode's keytable (#157), after vivid's
 -- vivace/movements: keys -> the commands in `cmd` (vimado/modes/cmd.lua at
 -- runtime, fakes in spec/modes_normal_spec.lua). Counts collect at the root
--- (vimado/modal.lua): 3j, 2gg, 5G, 3t. Every entry has a label for the keyhint.
+-- (vimado/modal.lua): 3j, 2gg, 5G, 3t. Keypad digits (KP_1) aren't counts.
+-- Every entry has a label for the keyhint.
 -- Tags are fixed slots (their index carries the ink): no tag create, delete
 -- or yank. Pure: no AwesomeWM requires.
 local M = {}
@@ -57,8 +58,12 @@ function M.keytable(cmd)
       -- ZQ means leave: a cancelled dialog shouldn't drop back into the mode
       Q = { function() cmd.session() end, exit = true, label = "session dialog" },
     },
-    -- cmdpalette's grabber stacks over the mode and hands the keys back
+    -- cmdpalette's grabber stacks over the mode: Escape hands the keys back,
+    -- a row leaves the mode before it runs (a launcher row needs rofi's grab)
     ["/"] = call(cmd, "palette", "command palette"),
+    -- media mode (vimado/mediamode.lua); its Escape comes back here. Not m:
+    -- m<letter> and '<letter> are the client marks (#164)
+    M = call(cmd, "media", "media mode"),
     -- rofi can't grab the keyboard while the mode holds it (vimado/modes.lua)
     o = { function() cmd.launcher() end, exit = true, label = "launcher" },
   }
