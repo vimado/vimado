@@ -72,7 +72,7 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
 
 Three more sources answer to the query: **windows** and **tags** (a client ranks by class before
-name; `enter` jumps), **processes** (two characters or more; `enter` asks, a second `enter` runs
+name; `enter` jumps), **`kill <name>`** (your own processes; `enter` asks, a second press of `enter` runs
 `pkill -x`, `esc` backs out) and **`rename <name>`** (renames the focused tag for the session).
 The palette never evaluates typed text.
 
