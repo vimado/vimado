@@ -28,6 +28,7 @@ M.PARTS = {
   "vimado.modes.normal.motions",
   "vimado.modes.normal.window",
   "vimado.modes.normal.jumps",
+  "vimado.modes.normal.marks",
   "vimado.modes.normal.screens",
   "vimado.modes.normal.commands",
   "vimado.modes.normal.operators",

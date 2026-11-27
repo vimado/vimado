@@ -301,6 +301,7 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the tag whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any tag |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too) |
+| `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across tags; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |

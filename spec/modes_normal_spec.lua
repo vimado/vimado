@@ -264,3 +264,29 @@ describe("normal.object_keys", function()
     end
   end)
 end)
+
+describe("normal mode marks (#164)", function()
+  local calls, f
+  before_each(function()
+    calls = {}
+    local cmd = setmetatable({}, { __index = function(_, name)
+      return function(...) calls[#calls + 1] = { name, ... } end
+    end })
+    f = feeder(normal.keytable(cmd))
+  end)
+
+  it("m{a} sets, '{a} and `{a} jump", function()
+    f.keys("m", "a", "'", "b", "`", "c")
+    assert.are.same({ { "mark_set", "a" }, { "mark_jump", "b" }, { "mark_jump", "c" } }, calls)
+  end)
+
+  it("keeps '' and `` as the jumplist's previous position", function()
+    f.keys("'", "'", "`", "`")
+    assert.are.same({ { "jump_previous" }, { "jump_previous" } }, calls)
+  end)
+
+  it("ignores a non-letter after m / '", function()
+    f.keys("m", "1", "'", "2")
+    assert.are.same({}, calls)
+  end)
+end)
