@@ -127,6 +127,8 @@ Restart awesome (mod+ctrl+r) after changes.
   bound already is not taken (warned in the log). Modes, keys and signals: `vimado/modes.lua`.
   Media mode (`modkey+Shift+m`, until normal mode has its own entry): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
+  Pointer mode (`modkey+Shift+p`, likewise standalone for now): a recursive 3x3 grid in `mode-pointer` over the screen
+  holding the pointer; the grid stops narrowing at a 24px cell.
 
 ## Real BSP
 Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install
