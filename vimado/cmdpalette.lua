@@ -4,16 +4,20 @@
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
+local naughty = require("naughty")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local menus = require("vimado.menus")
 local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
+local aux = require("vimado.aux")
+local rowsrc = require("vimado.rowsrc")
+local skin = require("vimado.skin")
 
 local M = {}
 local popup, grabber
-local state  -- { sections, query, sel, top }
+local state  -- { sections, query, sel, top, procs?, confirm? }
 
 -- px scale with density and DPI: setup() applies both before requiring this
 local WIDTH = palette.px(560)
@@ -29,15 +33,81 @@ end
 
 local caps = ui.caps
 
+-- Enter arms the kill confirmation 150 ms after its release; any press in
+-- between cancels (without detectable auto-repeat X sends a held key as
+-- release+press pairs with no gap, so only a real pause arms it)
+local function disarm()
+  if state and state.arm_timer then state.arm_timer:stop(); state.arm_timer = nil end
+  if state then state.armed = false end
+end
+
 function M.hide()
+  disarm()
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
   state = nil
 end
 
+local function strings() return skin.strings[palette.skin] end
+
+-- the query-driven rows (vimado.rowsrc): clients, tags, the process list ps
+-- returned at open, the focused tag. Re-read on every render: cheap, and a
+-- client that closes while the palette is open drops out.
+local function dynamic()
+  local user = os.getenv("USER")
+  if state.confirm then return rowsrc.confirm(state.confirm, strings(), user) end
+  local s = state.screen
+  local data = { clients = {}, tags = {} }
+  for _, c in ipairs(client.get()) do
+    if c.valid and not c.skip_taskbar then
+      local t = c.first_tag
+      data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, tag = t and t.index, ref = c }
+    end
+  end
+  for _, t in ipairs(s.tags) do data.tags[#data.tags + 1] = { name = t.name, index = t.index, ref = t } end
+  local cur = aux.primary_tag(s)
+  return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and cur.name,
+    user = user }, state.query, strings())
+end
+
+-- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
+-- only that row's "kill" signals anything, as an argv (no shell).
+local function run_op(op)
+  if op.kind == "ask" then
+    -- Enter must be released and pressed again to accept (a held key repeats)
+    disarm()
+    state.confirm, state.sel, state.top = op, 1, 1
+    M.render()
+    return
+  end
+  local s = state and state.screen or awful.screen.focused()
+  M.hide()
+  if op.kind == "jump" then
+    -- like mcp focus_window: unminimizes, views the tag, focuses without warping
+    if op.client.valid then op.client:jump_to(false) end
+  elseif op.kind == "view" then
+    if op.tag.valid then
+      op.tag:view_only()
+      awful.screen.focus(op.tag.screen)
+    end
+  elseif op.kind == "kill" then
+    local T = strings()
+    -- pkill exits 1 when nothing matched (the process ended meanwhile)
+    awful.spawn.easy_async(op.argv, function(_, _, _, code)
+      if code == 1 then
+        naughty.notify{ title = "pkill", text = T.pal_kill_none:format(op.name) }
+      end
+    end)
+  elseif op.kind == "rename" then
+    local t = aux.primary_tag(s)
+    if t then t.name = op.name end
+  end
+end
+
 -- deskmenu requires this module, so resolve its actions lazily
 local function run(it)
   local c = client.focus
+  if it.op then return run_op(it.op) end
   M.hide()
   if it.action == "spawn" then
     awful.spawn(it.arg)
@@ -53,7 +123,7 @@ local function run(it)
   end
 end
 
-local function runnable(it) return it.action or it.hotkey end
+local function runnable(it) return it.action or it.hotkey or it.op end
 
 local function flat(groups)
   local out = {}
@@ -219,10 +289,20 @@ local function foot(count)
   }
 end
 
-function M.render()
+-- `keep`: an item to stay selected across the rebuild (matched by label and
+-- glyph), for a re-render the user didn't cause
+function M.render(keep)
   if not (state and popup) then return end
-  local groups = menus.filter(state.sections, state.query)
-  local count = #flat(groups)
+  -- the dynamic rows follow the static ones, so the first row stays harmless
+  local groups = state.confirm and {} or menus.filter(state.sections, state.query)
+  for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
+  local all = flat(groups)
+  local count = #all
+  if keep then
+    for i, it in ipairs(all) do
+      if it.label == keep.label and it.glyph == keep.glyph then state.sel = i; break end
+    end
+  end
   state.sel = math.max(1, math.min(state.sel, count))
   local frame = wibox.widget{
     {
@@ -254,13 +334,26 @@ function M.render()
   state.groups = groups
 end
 
+-- a modifier on its own is not a key: it must not back out of a confirmation
+local MODIFIER = { Shift_L = true, Shift_R = true, Control_L = true, Control_R = true, Alt_L = true,
+  Alt_R = true, Meta_L = true, Meta_R = true, Super_L = true, Super_R = true, Hyper_L = true,
+  Hyper_R = true, Caps_Lock = true, Num_Lock = true, Scroll_Lock = true, Mode_switch = true }
+
 local function key(mods, k)
+  if MODIFIER[k] or k:find("^ISO_") then return end
   local ctrl = false
   for _, m in ipairs(mods) do if m == "Control" then ctrl = true end end
   local count = #flat(state.groups or {})
   if k == "space" then k = " " end
+  if state.confirm and k ~= "Return" and k ~= "KP_Enter" then
+    -- anything but Enter backs out of the kill confirmation first
+    disarm()
+    state.confirm, state.sel, state.top = nil, 1, 1
+    if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.render(); return end
+  end
   if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.hide(); return end
   if k == "Return" or k == "KP_Enter" then
+    if state.confirm and not state.armed then return end
     local it = flat(state.groups or {})[state.sel]
     if it and runnable(it) then run(it) end
     return
@@ -285,7 +378,18 @@ function M.open()
   for _, it in ipairs(sections[2].items) do
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
-  state = { sections = sections, query = "", sel = 1, top = 1 }
+  state = { sections = sections, query = "", sel = 1, top = 1, screen = s }
+  -- argv, no shell. The list lands after the palette opens; a stale reply
+  -- (palette closed or reopened) is dropped.
+  -- ps lists this user's processes only, matching pkill -u: the counts are killable ones
+  local mine, user = state, os.getenv("USER")
+  if user and user ~= "" then
+    awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
+      if state ~= mine then return end
+      state.procs = rowsrc.parse_ps(out)
+      M.render(flat(state.groups or {})[state.sel])
+    end)
+  end
   local wa = s.workarea
   local width = math.min(WIDTH + palette.px(6), wa.width - 2 * palette.px(40))
   popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
@@ -294,7 +398,20 @@ function M.open()
   M.render()
   popup.visible = true
   grabber = awful.keygrabber.run(function(mods, k, event)
-    if event == "press" then key(mods, k) end
+    if not state then return end
+    if event == "press" then
+      -- a press cancels a pending arm; key() then sees an unarmed confirm
+      if state.arm_timer then state.arm_timer:stop(); state.arm_timer = nil end
+      key(mods, k)
+    elseif event == "release" and state.confirm and (k == "Return" or k == "KP_Enter") then
+      if state.arm_timer then state.arm_timer:stop() end
+      local mine = state
+      state.arm_timer = gears.timer.start_new(0.15, function()
+        if state == mine and state.confirm then state.armed = true end
+        if state == mine then state.arm_timer = nil end
+        return false
+      end)
+    end
   end)
 end
 

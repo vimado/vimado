@@ -217,6 +217,11 @@ key super+b; sleep 1.2
 key super+r; sleep 2.5; shot launcher
 key Escape;  sleep 1
 key super+p; sleep 1.5; shot palette
+# #167 row sources: windows by class, then `kill <name>` stopped at its confirm row
+DISPLAY="$NDISP" xdotool type --delay 80 kitty; sleep 1; shot palette-windows
+key ctrl+u; DISPLAY="$NDISP" xdotool type --delay 80 "kill htop"; sleep 1.5
+key Return; sleep 1; shot palette-kill
+key Escape;  sleep 0.5
 key Escape;  sleep 1
 key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
 # desk menu: right-click the desktop; its power row sits 425px below the
@@ -290,8 +295,8 @@ check_log
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
 mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
+for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}"; do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
