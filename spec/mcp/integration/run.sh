@@ -228,14 +228,28 @@ modal_session() {
   xdotool key super+semicolon
   sleep 0.5
   call 80 vimado_state
-  xdotool key Escape
+  xdotool key 3
+  sleep 0.3
+  call 82 vimado_state
+  xdotool key t
+  sleep 0.3
+  call 83 vimado_state
+  xdotool key Escape # clears the pending keys and count, stays in normal
+  sleep 0.3
+  call 84 vimado_state
+  xdotool key Escape # nothing pending: leaves
   sleep 0.5
   call 81 vimado_state
 }
 session modal_session "$tmp/modal.jsonl"
 eq "vimado_state: modal state in normal mode" \
-  "$(text 80 | jq -c '.modal | [.mode, .mode_label, .pending, .keys, (.help | type)]')" '["normal","normal","",[],"array"]'
-eq "vimado_state: modal gone after Escape" "$(text 81 | jq -c '.modal')" null
+  "$(text 80 | jq -c '.modal | [.mode, .mode_label, .pending, .count, .keys, (.help | type)]')" '["normal","normal","",null,[],"array"]'
+eq "vimado_state: modal count" "$(text 82 | jq -c '.modal | [.pending, .count]')" '["3",3]'
+eq "vimado_state: modal sub-state label and its keys" \
+  "$(text 83 | jq -c '.modal | [.pending, .count, .label, .mode_label, .keys, ([.help[].key] | contains(["m", "l"]))]')" \
+  '["3t",3,"tag","normal",["t"],true]'
+eq "vimado_state: Escape clears pending first" "$(text 84 | jq -c '.modal | [.mode, .pending, .count, .keys]')" '["normal","",null,[]]'
+eq "vimado_state: modal gone after the second Escape" "$(text 81 | jq -c '.modal')" null
 check "ui: awesome alive after the modal session" alive
 
 # a peer that never sends a newline is cut off at 1 MiB
