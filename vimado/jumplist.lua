@@ -60,11 +60,25 @@ function M:previous(cur)
   return nil
 end
 
--- a client closed: its entries keep the line and lose the word
+-- a client closed: its entries keep the line and lose the word; positions
+-- that became the same keep their latest copy
 function M:forget(word)
+  local at_end = self.idx > #self.list
   for _, p in ipairs(self.list) do
     if p.word == word then p.word = nil end
   end
+  local out, dropped = {}, 0
+  for i = #self.list, 1, -1 do
+    local p, dup = self.list[i], false
+    for _, q in ipairs(out) do if same(p, q) then dup = true; break end end
+    if dup then
+      if i < self.idx then dropped = dropped + 1 end
+    else
+      table.insert(out, 1, p)
+    end
+  end
+  self.list = out
+  self.idx = at_end and #out + 1 or math.max(1, self.idx - dropped)
 end
 
 return M

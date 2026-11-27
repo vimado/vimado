@@ -39,6 +39,17 @@ end
 function M.swap(dir) awful.client.swap.bydirection(dir) end
 function M.cycle(n) awful.client.focus.byidx(n); activate(client.focus) end
 
+-- {n}^Ww: the n-th focusable client on the screen, in mod+j order (vim's window n)
+function M.window_n(n)
+  local i = 0
+  for _, c in ipairs(client.get(screen_of())) do
+    if c:isvisible() and awful.client.focus.filter(c) then
+      i = i + 1
+      if i == n then activate(c); return end
+    end
+  end
+end
+
 function M.close()
   if client.focus then client.focus:kill() end
 end
@@ -137,7 +148,16 @@ local function go(s, cur, by_id)
   if c and c.valid then activate(c) end
 end
 
-local function position(s, cur) return { screen = s.index, line = cur.line, word = cur.word } end
+-- a jumplist position: the screen object (indices shift after a RandR
+-- change), the line and the word
+local function position(s, cur) return { screen = s, line = cur.line, word = cur.word } end
+
+-- the cursor's position now, for the jumplist and #164's marks
+function M.here()
+  local s = screen_of()
+  local _, cur = M.snapshot(s)
+  return position(s, cur)
+end
 
 -- run document motion `name` from the cursor; a jump motion records where it
 -- left. A motion that can't move does nothing.
@@ -151,29 +171,39 @@ function M.motion(name, count, arg)
   go(s, to, by_id)
 end
 
--- a jumplist position: its screen, line and client (a closed client: the line)
+-- go to a position: its screen if still there, its line, and its word when
+-- that is still a visible word on the line (else the line alone, as forget
+-- does: a client minimized or moved since isn't brought back)
 local function restore(pos)
   if not pos then return end
-  local s = screen[pos.screen]
-  if not s then return end
+  local s = pos.screen
+  if not (s and s.valid) then return end
   awful.screen.focus(s)
-  local _, _, by_id = M.snapshot(s)
-  go(s, { line = pos.line, word = pos.word }, by_id)
+  local doc, _, by_id = M.snapshot(s)
+  local word
+  for _, w in ipairs(doc.lines[pos.line] and doc.lines[pos.line].words or {}) do
+    if w.id == pos.word and not w.hidden and not w.sticky then word = w.id end
+  end
+  go(s, { line = pos.line, word = word }, by_id)
 end
 
-local function here()
-  local s = screen_of()
-  local _, cur = M.snapshot(s)
-  return position(s, cur)
+-- a jump to `pos` (#164's marks, #193's n / N): record where it left, then go
+function M.jump_to(pos)
+  if not pos then return end
+  jumps:push(M.here())
+  restore(pos)
 end
 
-function M.jump_back(n) restore(jumps:back(here(), n)) end
+-- record the current position as a jump, for an operator that moves the
+-- cursor far (dG, d*: #191)
+function M.record_jump() jumps:push(M.here()) end
+
+function M.jump_back(n) restore(jumps:back(M.here(), n)) end
 function M.jump_forward(n) restore(jumps:forward(n)) end
-function M.jump_previous() restore(jumps:previous(here())) end
+function M.jump_previous() restore(jumps:previous(M.here())) end
 
 -- required lazily: these build their wiboxes on first use
 function M.palette() require("vimado.cmdpalette").open() end
-function M.launcher() require("vimado.launcher").open() end
 function M.session() require("vimado.power").open() end
 -- from an action: vimado.modes leaves normal mode first (media's parent)
 function M.media() require("vimado.modes").enter("media") end

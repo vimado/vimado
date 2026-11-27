@@ -272,7 +272,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
 | `mod+;` | enter normal mode; `esc` leaves it (when `modal` is on) |
-| `mod+shift+p` | enter pointer mode (when `modal` is on; `P` in normal mode): `u i o / j k l / m , .` pick a cell of a 3x3 grid and narrow into it, `space` / `enter` left-click, `r` right-click, `esc` puts the pointer back |
+| `mod+shift+p` | enter pointer mode (when `modal` is on; `^W p` in normal mode): `u i o / j k l / m , .` pick a cell of a 3x3 grid and narrow into it, `space` / `enter` left-click, `r` right-click, `esc` puts the pointer back |
 | `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd) |
 | `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd); `esc` returns to normal mode |
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
@@ -300,14 +300,15 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `{` / `}` | previous / next empty tag |
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the tag whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any tag |
-| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one |
+| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
-| `^W` `w` / `q` / `o` / `f` | next client / close it / maximize / toggle floating |
+| `^W` `w` / `q` `c` / `o` / `f` | next client (`{n}^W w`: client n) / close it / maximize / toggle floating |
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `space` / `S-space` | next / previous layout |
 | `^W` `T` / `p` | move the client to the next screen / pointer mode |
+| `u` | undo the last change |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |

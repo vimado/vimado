@@ -36,6 +36,12 @@ describe("modehint.strip", function()
     assert.are.equal("3g", s.head.key)
     assert.are.same({ "g=first client", "0-9=view tag n", "esc=back" }, pairs_of(s.items))
   end)
+  it("shows letters as a-z, chords vim-style, a catch-all as {c} and an exact pattern as its key", function()
+    local t = { label = "m", ["Control+w"] = { fn, label = "w" }, ["*"] = { fn, label = "any" },
+      patterns = { { "%a", fn, label = "mark" }, { "%*", fn, label = "star" } } }
+    local s = modehint.strip({ table = t, pending = "", keys = {}, label = "m" })
+    assert.are.same({ "{c}=any", "^W=w", "a-z=mark", "*=star", "esc=leave" }, pairs_of(s.items))
+  end)
   it("keeps a table's own Escape instead of adding one", function()
     local t = { label = "m", Escape = { fn, label = "close" }, a = { fn, label = "a" } }
     assert.are.same({ "esc=close", "a=a" }, pairs_of(modehint.strip({ table = t, pending = "", keys = {} }).items))

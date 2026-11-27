@@ -58,6 +58,9 @@ function M.keyname(mods, key)
   if key == " " then key = "space" end
   local held = {}
   for _, m in ipairs(mods or {}) do held[m] = true end
+  -- a Control chord is case-blind, as in vim: Caps Lock turns ^W into
+  -- Control+W otherwise
+  if held.Control and key:match("^%a$") then key = key:lower() end
   local parts = {}
   for _, m in ipairs(MOD_ORDER) do
     if held[m] and not (m == "Shift" and utf8.len(key) == 1) then parts[#parts + 1] = m end
@@ -346,13 +349,15 @@ function M.record(st, undo)
   return st
 end
 
--- a keyname as vim shows it: "Control+w" -> "^W", "Mod1+x" -> "M-x"; other
--- names as they are
+-- a keyname as vim shows it: "Control+w" -> "^W", "Mod1+x" -> "M-x",
+-- "Shift+space" -> "S-space"; other names as they are
 function M.display(name)
   local c = name:match("^Control%+(.)$")
   if c then return "^" .. c:upper() end
   local a = name:match("^Mod1%+(.+)$")
   if a then return "M-" .. a end
+  local sh = name:match("^Shift%+(.+)$")
+  if sh then return "S-" .. sh end
   return name
 end
 
