@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-11-27T04:13:07Z",
+    "at": "2026-11-27T04:41:00Z",
     "via": "Claude Code",
-    "note": "vivid absorbed (#154): nahui-forest + nahui-forest-light themes from vital; mode-*, client-border-frozen, task-mark tokens; Modal card; Bar, Client, Palette, Keyhint, Notification, Skins notes"
+    "note": "wibar-edge token + Bar edge gradient note for the forest themes (#158)"
   }
 }
