@@ -11,11 +11,12 @@
 --
 -- Generators the parts and other modes reuse:
 -- - motion_keys(handler, shared): every document motion under its keys, plus
---   the M.ARGS repeats (; ,), calling handler(name, count, arg). Normal mode
+--   the M.ARGS repeats (; ,), calling handler(name, count, arg, ctx). Normal mode
 --   moves the cursor; an operator (#191: d{motion}) or visual mode (#160)
 --   passes its own handler.
 -- - object_keys(handler): the text objects (iw aw ip ap ic) under i / a,
---   calling handler(name, count).
+--   calling handler(name, count, ctx).
+-- Both return what the handler returns: a change's undo closure (vimado/modal).
 -- Counts collect at the root (vimado/modal.lua): 3j, 5G, 3dw; keypad digits
 -- aren't counts.
 local document = require("vimado.document")
@@ -29,6 +30,7 @@ M.PARTS = {
   "vimado.modes.normal.jumps",
   "vimado.modes.normal.screens",
   "vimado.modes.normal.commands",
+  "vimado.modes.normal.operators",
 }
 
 -- what the keyhint shows for each motion, and for the sub-states on the way
@@ -124,17 +126,17 @@ function M.motion_keys(handler, shared)
     if M.TAKES_KEY[name] then
       entry = { label = label, ["*"] = { function(ctx)
         shared.find = { name = name, arg = ctx.key }
-        handler(name, ctx.count, ctx.key)
+        return handler(name, ctx.count, ctx.key, ctx)
       end, label = "class initial" } }
     else
-      entry = { function(ctx) handler(name, ctx.count) end, label = label }
+      entry = { function(ctx) return handler(name, ctx.count, nil, ctx) end, label = label }
     end
     place(kt, name, entry, label)
   end
   for key, provider in pairs(M.ARGS) do
     kt[key] = { function(ctx)
       local name, arg = provider(shared)
-      if name then handler(name, ctx.count, arg) end
+      if name then return handler(name, ctx.count, arg, ctx) end
     end, label = M.LABELS[key] or key }
   end
   return kt
@@ -149,7 +151,7 @@ function M.object_keys(handler)
     for ch, label in pairs(objs) do
       if ch ~= "label" then
         local name = prefix .. ch
-        sub[ch] = { function(ctx) handler(name, ctx.count) end, label = label }
+        sub[ch] = { function(ctx) return handler(name, ctx.count, ctx) end, label = label }
       end
     end
     kt[prefix] = sub

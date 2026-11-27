@@ -308,6 +308,12 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `space` / `S-space` | next / previous layout |
 | `^W` `T` / `p` | move the client to the next screen / pointer mode |
+| `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`) |
+| `y{motion}` / `yy` | copy clients: a put adds the line (tag) to them, so they show on both |
+| `c{motion}` / `cc` | change: cuts, for now (insert follows with #192) |
+| `p` / `P` | put after / before the focused client; a whole-line cut goes to the line's end / start; `xp` swaps two |
+| `J` | join the next line's clients onto this one (`3J`: the next two) |
+| `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends. A cut client no register holds any more shows again |
 | `u` | undo the last change |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |

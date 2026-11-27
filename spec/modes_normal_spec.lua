@@ -135,7 +135,8 @@ describe("normal mode keytable", function()
     local function check(kt, where)
       assert.is_string(kt.label, where)
       for _, item in ipairs(modal.help(kt)) do
-        assert.is_string(item.label, where .. item.key)
+        -- an operator's cancelling catch-all (#191) stays off the hint
+        if item.key ~= "*" or item.label then assert.is_string(item.label, where .. item.key) end
         local e = kt[item.key]
         if item.sub and e then check(e, where .. item.key) end
       end
@@ -206,7 +207,7 @@ describe("normal.motion_keys", function()
 
   it("hands any handler the motion's name, count and argument; ; and , too", function()
     local got = {}
-    local d = normal.motion_keys(function(...) got[#got + 1] = { ... } end, {})
+    local d = normal.motion_keys(function(n, c, arg) got[#got + 1] = { n, c, arg } end, {})
     run({ d = d }, "3", "d", "w", "d", "f", "x", "d", ";", "d", ",", "d", "g", "g")
     assert.are.same({ { "w", 3 }, { "f", nil, "x" }, { "f", nil, "x" }, { "F", nil, "x" }, { "gg" } }, got)
   end)
@@ -214,7 +215,7 @@ describe("normal.motion_keys", function()
   it("shares the last find between fragments (normal's f, an operator's d;)", function()
     local shared, got = {}, {}
     local kt = normal.motion_keys(function() end, shared)
-    kt.d = normal.motion_keys(function(...) got[#got + 1] = { ... } end, shared)
+    kt.d = normal.motion_keys(function(n, c, arg) got[#got + 1] = { n, c, arg } end, shared)
     run(kt, "f", "k", "d", ";")
     assert.are.same({ { "f", nil, "k" } }, got)
   end)
@@ -240,7 +241,7 @@ end)
 describe("normal.object_keys", function()
   it("binds iw aw ip ap ic, counted, labelled", function()
     local got = {}
-    local kt = normal.object_keys(function(...) got[#got + 1] = { ... } end)
+    local kt = normal.object_keys(function(n, c) got[#got + 1] = { n, c } end)
     local st = modal.start({ d = kt })
     for _, k in ipairs({ "d", "i", "w", "2", "d", "a", "p", "d", "i", "c", "d", "i", "p", "d", "a", "w" }) do
       local actions
