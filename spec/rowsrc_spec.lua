@@ -1,0 +1,154 @@
+local rowsrc = require("vimado.rowsrc")
+local skin = require("vimado.skin")
+
+local T = skin.strings.manga
+
+describe("rowsrc.score", function()
+  it("ranks a class match above a name match, both above either", function()
+    assert.are.equal(2, rowsrc.score("fire", "Firefox", "docs"))
+    assert.are.equal(1, rowsrc.score("fire", "kitty", "firewall notes"))
+    assert.are.equal(3, rowsrc.score("fire", "Firefox", "firefox - home"))
+    assert.is_nil(rowsrc.score("zzz", "Firefox", "home"))
+  end)
+
+  it("is case-insensitive and never a Lua pattern", function()
+    assert.are.equal(2, rowsrc.score("FIRE", "firefox", ""))
+    assert.is_nil(rowsrc.score(".*", "firefox", "home"))
+    assert.are.equal(1, rowsrc.score("a.b", "x", "a.b"))
+    assert.are.equal(0, rowsrc.score("", "x", "y"))
+  end)
+end)
+
+describe("rowsrc.windows", function()
+  local data = {
+    clients = {
+      { name = "notes", class = "kitty", tag = 2, ref = "c1" },
+      { name = "kitty config", class = "Alacritty", tag = 1, ref = "c2" },
+      { name = "build", class = "kitty", tag = 12, ref = "c3" },
+      { name = "Kitty docs", class = "firefox", tag = 3, ref = "c4" },
+    },
+    tags = { { name = "dev", index = 1, ref = "t1" }, { name = "kitties", index = 2, ref = "t2" } },
+  }
+
+  it("orders by score, then name, then input order", function()
+    local out = rowsrc.windows(data, "kitty", T)
+    local refs = {}
+    for _, it in ipairs(out[1].items) do refs[#refs + 1] = it.op.client end
+    -- class match (2): build, notes; name match (1): "kitty config", "Kitty docs"
+    assert.are.same({ "c3", "c1", "c2", "c4" }, refs)
+  end)
+
+  it("shows nothing for an empty query and drops empty sections", function()
+    assert.are.same({}, rowsrc.windows(data, "", T))
+    assert.are.same({}, rowsrc.windows(data, "   ", T))
+    assert.are.same({}, rowsrc.windows(data, "nomatch", T))
+  end)
+
+  it("jumps with the client ref and a mod+tag chip for tags 1..9", function()
+    local out = rowsrc.windows(data, "notes", T)
+    local it = out[1].items[1]
+    assert.are.equal("jump", it.op.kind)
+    assert.are.equal("c1", it.op.client)
+    assert.are.same({ "mod", "2" }, it.keys)
+    local big = rowsrc.windows(data, "build", T)[1].items[1]
+    assert.are.same({}, big.keys)
+  end)
+
+  it("lists matching tags after the clients", function()
+    local out = rowsrc.windows(data, "kitt", T)
+    assert.are.equal(T.pal_windows, out[1].title)
+    assert.are.equal(T.pal_tags, out[2].title)
+    assert.are.same({ kind = "view", tag = "t2" }, out[2].items[1].op)
+  end)
+end)
+
+describe("rowsrc.parse_ps", function()
+  it("counts duplicates, sorts, and drops blanks, options and control bytes", function()
+    local procs = rowsrc.parse_ps("zsh\nfirefox\n\nfirefox\n-rf\nbad\27x\n  kitty  \n")
+    assert.are.same({
+      { name = "firefox", count = 2 }, { name = "kitty", count = 1 }, { name = "zsh", count = 1 },
+    }, procs)
+  end)
+end)
+
+describe("rowsrc.kill", function()
+  local procs = rowsrc.parse_ps("firefox\nfirefox\nfirewalld\nxfire\nzsh\n")
+
+  it("needs two characters", function()
+    assert.are.same({}, rowsrc.kill(procs, "f", T))
+  end)
+
+  it("puts prefix matches before the rest and marks every row danger", function()
+    local items = rowsrc.kill(procs, "fire", T)[1].items
+    local names = {}
+    for _, it in ipairs(items) do
+      names[#names + 1] = it.label
+      assert.is_true(it.danger)
+      assert.are.equal("ask", it.op.kind)
+    end
+    assert.are.same({ "firefox", "firewalld", "xfire" }, names)
+    assert.are.equal("×2", items[1].hint)
+    assert.is_nil(items[2].hint)
+  end)
+end)
+
+describe("rowsrc.confirm", function()
+  it("builds an argv with no shell and a -- before the name", function()
+    local row = rowsrc.confirm({ name = "firefox", count = 2 }, T, "gil")[1].items[1]
+    assert.are.equal("kill firefox ×2", row.label)
+    assert.is_true(row.danger)
+    assert.are.same({ "pkill", "-x", "-u", "gil", "--", "firefox" }, row.op.argv)
+  end)
+
+  it("keeps a hostile name as one argv element", function()
+    local row = rowsrc.confirm({ name = "a b; rm -rf ~", count = 1 }, T)[1].items[1]
+    assert.are.same({ "pkill", "-x", "--", "a b; rm -rf ~" }, row.op.argv)
+  end)
+
+  it("words it per skin", function()
+    local nahui = skin.strings.nahui
+    assert.are.equal("Kill firefox (2 processes)",
+      rowsrc.confirm({ name = "firefox", count = 2 }, nahui)[1].items[1].label)
+    assert.are.equal("Kill zsh", rowsrc.confirm({ name = "zsh", count = 1 }, nahui)[1].items[1].label)
+  end)
+end)
+
+describe("rowsrc.rename", function()
+  it("offers a runnable row for 'rename <name>'", function()
+    local row = rowsrc.rename("rename  web  ", "dev", T)[1].items[1]
+    assert.are.same({ kind = "rename", name = "web" }, row.op)
+    assert.are.equal("dev", row.hint)
+  end)
+
+  it("shows an inert hint for a bare 'rename'", function()
+    local row = rowsrc.rename("rename", "dev", T)[1].items[1]
+    assert.is_nil(row.op)
+    assert.are.equal(T.pal_rename_hint, row.label)
+  end)
+
+  it("ignores other queries and needs a focused tag", function()
+    assert.are.same({}, rowsrc.rename("renamed", "dev", T))
+    assert.are.same({}, rowsrc.rename("rename x", nil, T))
+    assert.are.same({}, rowsrc.rename("web", "dev", T))
+  end)
+
+  it("cleans the name: control bytes, length, bad utf-8", function()
+    assert.are.equal("a b", rowsrc.clean_name("a\nb"))
+    assert.is_nil(rowsrc.clean_name("  \t "))
+    assert.is_nil(rowsrc.clean_name("\xff\xfe"))
+    assert.are.equal(rowsrc.MAX_NAME, utf8.len(rowsrc.clean_name(("é"):rep(100))))
+  end)
+end)
+
+describe("rowsrc.sections", function()
+  it("never produces an eval row: every runnable op is a known kind", function()
+    local ctx = { current_tag = "dev", procs = rowsrc.parse_ps("rename\nrename\n"),
+      windows = { clients = { { name = "rename me", class = "x", ref = 1 } }, tags = {} } }
+    local known = { jump = true, view = true, ask = true, kill = true, rename = true }
+    for _, q in ipairs({ "rename x", "ren", "1+1", "os.execute('x')" }) do
+      for _, s in ipairs(rowsrc.sections(ctx, q, T)) do
+        for _, it in ipairs(s.items) do assert.is_true(it.op == nil or known[it.op.kind]) end
+      end
+    end
+  end)
+end)
