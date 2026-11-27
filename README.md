@@ -272,6 +272,8 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
 | `mod+;` | enter normal mode; `esc` leaves it (when `modal` is on) |
+| `mod+shift+p` | enter pointer mode (when `modal` is on; `P` in normal mode): `u i o / j k l / m , .` pick a cell of a 3x3 grid and narrow into it, `space` / `enter` left-click, `r` right-click, `esc` puts the pointer back |
+| `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd) |
 | `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd); `esc` returns to normal mode |
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | player (mpc, playerctl fallback) |

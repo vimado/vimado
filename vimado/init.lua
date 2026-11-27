@@ -403,6 +403,8 @@ function M.setup(opts)
     modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd")))
     -- media mode (#165): M in normal mode, or mod+shift+m directly; Escape returns to normal
     require("vimado.mediamode").register(modes)
+    -- pointer mode (#166): P in normal mode, or mod+shift+p directly; Escape returns to normal
+    require("vimado.pointer").register(modes)
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
@@ -410,6 +412,8 @@ function M.setup(opts)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
     local media_enter = modes.entry_key(config.modkey .. "+Shift+m", "media", taken)
     if media_enter then globalkeys = gears.table.join(globalkeys, media_enter) end
+    local pointer_enter = modes.entry_key(config.modkey .. "+Shift+p", "pointer", taken)
+    if pointer_enter then globalkeys = gears.table.join(globalkeys, pointer_enter) end
   end
 
   root.keys(globalkeys)
@@ -491,13 +495,22 @@ function M.setup(opts)
     table.insert(awful.rules.rules, rule)
   end
 
+  -- while a modal mode holds, the focused one takes its colour (#159)
+  local mode_color
   -- border by state: focus (ink, .mt-window.focus) > frozen > agent > urgent > marked > ink_4
   require("vimado.freezer").setup()
   local function paint_border(c)
-    c.border_color = states.border(c, c == client.focus, beautiful)
+    c.border_color = states.border(c, c == client.focus, beautiful, mode_color)
   end
   for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked", "property::vimado_agent", "property::vimado_frozen" }) do
     client.connect_signal(sig, paint_border)
+  end
+  if config.modal then
+    awesome.connect_signal("vimado::modal", function(event, info)
+      local c = require("vimado.modechip").from_event(event, info)
+      mode_color = c and require("vimado.modechip").color(c.mode, palette.role) or nil
+      if client.focus then paint_border(client.focus) end
+    end)
   end
 
   -- only floating clients get a titlebar by default

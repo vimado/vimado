@@ -80,6 +80,11 @@ describe("normal mode keytable", function()
     assert.are.same({ { "media" } }, calls)
   end)
 
+  it("P enters pointer mode", function()
+    keys("P")
+    assert.are.same({ { "pointer" } }, calls)
+  end)
+
   it("an unbound key in a submap replays at the root", function()
     keys("t", "j")
     assert.are.same({ { "focus", "down", 1 } }, calls)

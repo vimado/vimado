@@ -124,9 +124,12 @@ Restart awesome (mod+ctrl+r) after changes.
 - `modal` — `false` (default), `true` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
-  bound already is not taken (warned in the log). Modes, keys and signals: `vimado/modes.lua`.
-  Media mode (`modkey+Shift+m`, until normal mode has its own entry): mpd first, playerctl for what MPRIS can do
+  bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
+  keys; `mode-*` colour) and the focused client's border takes the mode colour. Modes, keys and signals: `vimado/modes.lua`.
+  Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
+  Pointer mode (`P` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
+  holding the pointer; the grid stops narrowing at a 24px cell.
 
 ## Real BSP
 Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install

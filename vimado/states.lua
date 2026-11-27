@@ -8,8 +8,9 @@ local S = {}
 -- vimado_frozen: its process is SIGSTOPped (#169); never colour alone, see
 -- S.dashes and the titlebar's "frozen" word.
 -- vimado_agent: an MCP agent just touched it (vimado/mcp/ack.lua, 800ms).
-function S.border(c, focused, theme)
-  if focused then return theme.border_focus end
+-- mode_color: a modal mode holds (#159): the focused border shows where the keys go.
+function S.border(c, focused, theme, mode_color)
+  if focused then return mode_color or theme.border_focus end
   if c.vimado_frozen then return theme.border_frozen end
   if c.vimado_agent then return theme.border_agent end
   if c.urgent then return theme.border_urgent end
