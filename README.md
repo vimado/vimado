@@ -73,6 +73,13 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 **`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
 quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
 
+Three more sources answer to the query: **windows** and **tags** (a client ranks by class before
+name; `enter` jumps), **`kill <name>`** (your own processes; `enter` asks, a second press of `enter` runs
+`pkill -x`, `esc` backs out) and **`rename <name>`** (renames the focused tag for the session).
+The palette never evaluates typed text.
+
+![kill htop stops at its confirmation row](docs/screens/palette-kill.png)
+
 <img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
 On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
@@ -263,6 +270,7 @@ awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 | `mod+shift+r` | restart awesome |
 | `mod+ctrl+q` | quit awesome |
 | `mod+g` | vimado AI chat (when `ai` is on) |
+| `mod+;` | enter normal mode; `esc` leaves it (when `modal` is on) |
 | volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | player (mpc, playerctl fallback) |
 | brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |

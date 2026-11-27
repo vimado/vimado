@@ -393,6 +393,19 @@ function M.setup(opts)
     end)
   )
 
+  -- the modal layer (#154): off by default; the entry key skips a combo bound above
+  if config.modal then
+    local modes = require("vimado.modes")
+    modes.setup()
+    -- an empty keytable until normal mode's keys land (#157): Escape leaves it
+    modes.register("normal", { label = "normal" })
+    -- vimado AI binds its chat key at startup, after this: check it here too
+    local taken = { globalkeys, clientkeys }
+    if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
+    local enter = modes.entry_key(config.modal.key, "normal", taken)
+    if enter then globalkeys = gears.table.join(globalkeys, enter) end
+  end
+
   root.keys(globalkeys)
 
   -- required only when enabled: vimado AI pings Ollama at startup

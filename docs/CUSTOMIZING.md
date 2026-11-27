@@ -120,6 +120,12 @@ Restart awesome (mod+ctrl+r) after changes.
   (`read`, `act`, `private`, `screen`, `danger`) and/or tool names. Lets an agent drive the session over
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
+## Modal layer
+- `modal` — `false` (default), `true` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
+  `Mod1`, `Mod3`-`Mod5` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
+  Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
+  bound already is not taken (warned in the log). Modes, keys and signals: `vimado/modes.lua`.
+
 ## Real BSP
 Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install
 [bling](https://github.com/blingcorp/bling) or [machi](https://github.com/xinhaoyuan/layout-machi)

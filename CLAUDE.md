@@ -16,6 +16,7 @@ fllowm is merged in (vimado AI, Fennel).
   `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (runtime).
 - `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
   (`make gen-qt`). Pure. `vimado/qtsync.lua` writes them with the live ink (runtime, #137).
+- `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167). Pure.
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/rofi.lua` — rofi `-theme-str` colours + launcher command from theme role + ink. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
@@ -33,7 +34,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/agent.lua` — MCP agent cell state machine, per-skin look, tooltip, refusal merging (#93). Pure;
   `vimado/mcp/ack.lua` drives it from the server's `vimado::mcp_*` signals (runtime).
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
-  sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure.
+  sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
+  `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,

@@ -11,7 +11,8 @@ local S = {}
 local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
-local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true } }
+local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
+  modal = { boolean = true, table = true } }
 -- pre-design-system theme ids: fail with the new name (no silent alias)
 local RENAMED_THEMES = { paper = "manga-kami", night = "manga-yoru" }
 
@@ -201,6 +202,15 @@ function S.validate(over, cfg)
     local err = mcp_policy.validate(cfg.mcp)
     if err then return err end
   end
+  if type(cfg.modal) == "table" then
+    for _, k in ipairs(sorted_keys(cfg.modal)) do
+      if k ~= "key" then return ("unknown key 'modal.%s' (one of: key)"):format(k) end
+    end
+    if cfg.modal.key ~= nil then
+      local ok, why = S.key_combo(cfg.modal.key)
+      if not ok then return "'modal.key' " .. why end
+    end
+  end
   for word, kana in pairs(cfg.wallpaper_sfx_jp) do
     if type(kana) ~= "string" then
       return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))
@@ -316,8 +326,42 @@ function S.resolve(opts, ctx)
   if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
   if cfg.mcp == true then cfg.mcp = {} end
   if type(cfg.mcp) == "table" and cfg.mcp.allow == nil then cfg.mcp.allow = copy(mcp_policy.DEFAULT_ALLOW) end
+  if cfg.modal == true then cfg.modal = {} end
+  -- the entry key follows modkey unless the user picked one
+  if type(cfg.modal) == "table" and cfg.modal.key == nil then cfg.modal.key = cfg.modkey .. "+semicolon" end
   cfg.root = ctx.root
   return cfg, warn
+end
+
+-- the X modifiers a combo may name: Lock and Mod2 (NumLock) are
+-- awful.key.ignore_modifiers, so "Mod2+x" would fire on a bare x
+local MODIFIERS = { Shift = true, Control = true, Mod1 = true, Mod3 = true, Mod4 = true, Mod5 = true }
+-- keys that type no character, so they may go without Control/Mod*
+local BARE = { "^F%d+$", "^XF86%w+$", "^Print$", "^Pause$", "^Scroll_Lock$", "^Menu$", "^Insert$" }
+
+local function bare_ok(key)
+  for _, p in ipairs(BARE) do if key:match(p) then return true end end
+  return false
+end
+
+-- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil, why for a bad combo
+function S.key_combo(s)
+  local usage = ("must be modifiers (%s) + a keysym, e.g. \"Mod4+semicolon\""):format(one_of(MODIFIERS))
+  if type(s) ~= "string" then return nil, usage end
+  local parts = {}
+  for p in (s .. "+"):gmatch("([^+]*)%+") do parts[#parts + 1] = p end
+  local key = table.remove(parts)
+  if not key or key == "" or key:match("%s") then return nil, usage end
+  local chord = false
+  for _, m in ipairs(parts) do
+    if not MODIFIERS[m] then return nil, usage end
+    chord = chord or m ~= "Shift"
+  end
+  -- a bare or Shift-only printable key would steal that character from every app
+  if not chord and not bare_ok(key) then
+    return nil, "needs Control or a Mod modifier unless it is an F-key, XF86 key, Print, Pause, Scroll_Lock, Menu or Insert"
+  end
+  return parts, key
 end
 
 -- the wallpaper for tag `index`: its own override, else the screen default.

@@ -41,6 +41,15 @@ S.strings = {
     verb_suspend     = "suspend",       -- power.critical_action, in battery_action
     verb_hibernate   = "hibernate",
     verb_poweroff    = "power off",
+    pal_windows      = "windows",  -- palette row sources (#167)
+    pal_tags         = "tags",
+    pal_procs        = "processes",
+    pal_kill_1       = "kill %s",
+    pal_kill_n       = "kill %s ×%d",
+    pal_confirm      = "enter kills",
+    pal_kill_none    = "no process %s. (´-﹏-`；)",
+    pal_rename       = "rename tag to %s",
+    pal_rename_hint  = "rename <new name>",
   },
   nahui = {
     launcher_prompt = "run »",
@@ -66,6 +75,15 @@ S.strings = {
     verb_suspend     = "suspend",
     verb_hibernate   = "hibernate",
     verb_poweroff    = "power off",
+    pal_windows      = "Windows",
+    pal_tags         = "Tags",
+    pal_procs        = "Processes",
+    pal_kill_1       = "Kill %s",
+    pal_kill_n       = "Kill %s (%d processes)",
+    pal_confirm      = "Enter kills",
+    pal_kill_none    = "No process named %s.",
+    pal_rename       = "Rename tag to %s",
+    pal_rename_hint  = "Rename <new name>",
   },
 }
 

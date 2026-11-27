@@ -1,0 +1,228 @@
+-- vimado/modes.lua — runs vimado/modal keytables on awful.keygrabber (#156, ADR 0011).
+-- One mode runs at a time. A mode is registered by name with its keytable;
+-- enter() starts it, and the automaton ends it: Escape from the root, the
+-- keytable's timeout or an `exit = true` entry. A mode registered with a
+-- `parent` then enters its parent (visual -> normal); exit() leaves outright.
+--
+-- Actions: an action may enter() another mode or exit(), but then its
+-- returned undo is dropped: to leave after an undoable action use
+-- `exit = true`. on_exit must not enter() (it errors): use `parent`. An entry
+-- that spawns something grabbing the keyboard itself (rofi: the launcher,
+-- a media search) needs `exit = true`, or it can't grab while the mode holds
+-- the keyboard; vimado's own grabbers (cmdpalette, power) stack over the mode
+-- and hand the keys back when they close.
+--
+-- Signal: awesome "vimado::modal" (event, info), for the bar chip, the keyhint
+-- and MCP. event is "enter", "state" (the pending keys, count or sub-state
+-- changed) or "exit". info is M.info() at that moment: { mode, mode_label
+-- (the root keytable's label), label (the current table's), pending ("3g"),
+-- count, keys (the pending sub-state keys), table (the current keytable: it
+-- holds functions, so serialize it through modal.help) }; on "exit" it is
+-- { mode } only. A switch emits the old mode's exit before the new enter.
+--
+-- Releases: awful.keygrabber (4.3) reports keysyms, not keycodes, so a
+-- { press=, release= } entry matches its release by the case-folded keysym
+-- (vimado/modal.lua). A shifted symbol (">") released after Shift arrives as
+-- another keysym ("period") and its release entry doesn't run.
+--
+-- Runtime module: nothing grabs or connects until setup() / enter().
+local awful = require("awful")
+local gears = require("gears")
+local modal = require("vimado.modal")
+local settings = require("vimado.settings")
+local keymap = require("vimado.mcp.keymap")
+local logring = require("vimado.mcp.logring")
+
+local M = {}
+
+local registry = {}  -- name -> { keytable, opts, undo }
+local cur            -- the running modal state, or nil
+local grabber, timer
+local exiting = false  -- inside an on_exit
+-- bumped on every enter and exit: a batch of actions stops once one of them
+-- switched or left the mode, so the rest don't run against a stale state
+local run = 0
+
+-- enter/exit lines only: the session log (stderr) and vimado_log over MCP.
+-- Keys are not logged.
+local function log(line)
+  io.stderr:write("vimado: modal: ", line, "\n")
+  logring.default:push("info", "modal", line)
+end
+
+local function protected(fn, ...)
+  local ok, ret = xpcall(fn, debug.traceback, ...)
+  if not ok then gears.debug.print_warning("vimado: modal: " .. tostring(ret)) end
+  return ok, ret
+end
+
+local function emit(event, info) awesome.emit_signal("vimado::modal", event, info) end
+
+local function stop_timer()
+  if timer then timer:stop(); timer = nil end
+end
+
+-- the running mode as the chrome reads it, or nil
+function M.info()
+  if not cur then return nil end
+  local keys = {}
+  for i, k in ipairs(cur.path) do keys[i] = k end
+  return { mode = cur.name, mode_label = registry[cur.name].keytable.label, label = cur.label, pending = modal.pending(cur), count = cur.count,
+           keys = keys, table = cur.table }
+end
+
+-- name -> keytable [, opts]: timeout (seconds of no key before the pending
+-- keys clear, then the mode exits), single_shot, parent (the mode the
+-- automaton's exit returns to), on_enter(info), on_exit().
+-- Registering again replaces the mode (the next enter() uses it).
+function M.register(name, keytable, opts)
+  opts = opts or {}
+  for _, k in ipairs({ "on_enter", "on_exit" }) do
+    if opts[k] ~= nil and type(opts[k]) ~= "function" then
+      error(("modes: %s: %s must be a function"):format(tostring(name), k), 2)
+    end
+  end
+  if opts.parent ~= nil and (type(opts.parent) ~= "string" or opts.parent == name) then
+    error(("modes: %s: parent must be another mode's name"):format(tostring(name)), 2)
+  end
+  -- fail at registration, not at the first mod+;
+  modal.start(keytable, { name = name, timeout = opts.timeout, single_shot = opts.single_shot })
+  registry[name] = { keytable = keytable, opts = opts, undo = registry[name] and registry[name].undo }
+end
+
+local arm, leave
+
+-- run one feed/cancel result: the actions in order, then signal and re-arm
+local function apply(st, actions)
+  local id, before = run, cur
+  cur = st
+  for _, a in ipairs(actions) do
+    if a.kind == "exit" then leave(); return end
+    local ok, ret = protected(a.fn, a.ctx)
+    if run ~= id then return end
+    if ok and a.kind == "run" then cur = modal.record(cur, ret) end
+  end
+  if cur.table ~= before.table or modal.pending(cur) ~= modal.pending(before) then
+    emit("state", M.info())
+  end
+  arm()
+end
+
+-- the automaton's timeout restarts on every key
+function arm()
+  stop_timer()
+  if not (cur and cur.timeout) then return end
+  local id = run
+  timer = gears.timer.start_new(cur.timeout, function()
+    timer = nil
+    if cur and run == id then apply(modal.cancel(cur)) end
+    return false
+  end)
+end
+
+local function on_key(mods, key, event)
+  if cur then apply(modal.feed(cur, mods, key, event)) end
+end
+
+-- leave the running mode outright (restart, screen removal, an action)
+function M.exit()
+  if not cur then return end
+  local name = cur.name
+  local m = registry[name]
+  m.undo = cur.undo
+  run = run + 1
+  cur = nil
+  stop_timer()
+  if grabber then awful.keygrabber.stop(grabber); grabber = nil end
+  log("exit " .. name)
+  -- signal first: whatever on_exit does comes after the exit
+  emit("exit", { mode = name })
+  if m.opts.on_exit then
+    exiting = true
+    protected(m.opts.on_exit)
+    exiting = false
+  end
+end
+
+-- the automaton's exit: back to the parent mode, if any
+function leave()
+  local parent = registry[cur.name].opts.parent
+  M.exit()
+  if parent then M.enter(parent) end
+end
+
+-- start mode `name`, leaving the running one first
+-- -> true, or false (warned) when the keyboard can't be grabbed
+function M.enter(name)
+  if exiting then error("modes: on_exit must not enter(); register a parent instead", 2) end
+  local m = registry[name]
+  if not m then error(("modes: no mode %q"):format(tostring(name)), 2) end
+  if m.opts.parent and not registry[m.opts.parent] then
+    error(("modes: %s: no parent mode %q"):format(name, m.opts.parent), 2)
+  end
+  M.exit()
+  run = run + 1
+  cur = modal.start(m.keytable, { name = name, timeout = m.opts.timeout,
+                                  single_shot = m.opts.single_shot, undo = m.undo })
+  -- the entry key's own releases reach the grabber too; modal drops releases
+  -- it holds no entry for. The grab fails while another client holds the
+  -- keyboard (rofi, i3lock): awful has queued on_key by then, so unqueue it,
+  -- or every later awful.keygrabber.run would wait behind it
+  local ok, err = pcall(awful.keygrabber.run, on_key)
+  if not ok then
+    pcall(awful.keygrabber.stop, on_key)
+    cur = nil
+    run = run + 1
+    gears.debug.print_warning(("vimado: modal: %s not entered: %s"):format(name, tostring(err)))
+    return false
+  end
+  grabber = on_key
+  log("enter " .. name)
+  local id = run
+  if m.opts.on_enter then protected(m.opts.on_enter, M.info()) end
+  if run ~= id then return true end
+  emit("enter", M.info())
+  arm()
+  return true
+end
+
+-- the tag keys bind keycodes "#10".."#19": read them as the digit row they
+-- are on QWERTY-family layouts (on others, AZERTY, a clash can slip through)
+local function keysym(key)
+  local code = tonumber(key:match("^#(%d+)$"))
+  if code and code >= 10 and code <= 19 then return tostring((code - 9) % 10) end
+  return key
+end
+
+-- the awful.key that enters `mode` on `combo` (config.modal.key), or nil
+-- with a warning when the combo is already bound in one of `taken` (lists
+-- of key objects or { modifiers, key } records, compared as
+-- vimado/mcp/keymap.lua's list_keys does)
+function M.entry_key(combo, mode, taken)
+  local mods, key = settings.key_combo(combo)
+  local ignore = awful.key.ignore_modifiers
+  local want = keymap.combo(mods, keysym(key), ignore)
+  for _, set in ipairs(taken or {}) do
+    for _, k in ipairs(set) do
+      if keymap.combo(k.modifiers, keysym(k.key), ignore) == want then
+        gears.debug.print_warning(("vimado: modal.key %s is bound already; modal entry not bound"):format(combo))
+        return nil
+      end
+    end
+  end
+  return awful.key(mods, key, function() M.enter(mode) end,
+    { description = "enter " .. mode .. " mode", group = "modal" })
+end
+
+local connected = false
+
+-- leave the mode on restart and when a screen goes (a mode may hold per-screen
+-- state); once per session
+function M.setup()
+  if connected then return end
+  connected = true
+  awesome.connect_signal("exit", function() M.exit() end)
+  screen.connect_signal("removed", function() M.exit() end)
+end
+
+return M

@@ -1,0 +1,176 @@
+-- vimado/rowsrc.lua — the mod+p palette's query-driven row sources (#167, from
+-- vivid's flunky): jump to a window or tag, kill a process, rename a tag.
+-- Pure: no AwesomeWM requires. The runtime (vimado/cmdpalette.lua) gathers the
+-- data (clients, tags, `ps` output) and runs the `op` a row carries; nothing
+-- here spawns anything or evaluates typed text.
+--
+-- Rows are vimado.menus palette rows ({ glyph, label, hint?, keys, danger? })
+-- plus `op`: { kind = "jump", client = ref } | { kind = "view", tag = ref }
+-- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }.
+-- Matching is plain, case-insensitive substring: a typed query is never a Lua
+-- pattern (flunky's case_insensitive_pattern let one through).
+local M = {}
+
+-- a candidate shows only once the query has this many characters
+M.MIN_WINDOWS = 1
+M.MIN_KILL = 2
+-- longest tag name `rename` accepts; the bars clip, this only stops a paste
+M.MAX_NAME = 32
+
+local function lower(s) return (s or ""):lower() end
+local function has(hay, q) return lower(hay):find(q, 1, true) ~= nil end
+
+-- score of a client against a query: class match first (2), name second (1),
+-- both 3, none nil. An empty query matches everything at 0.
+function M.score(query, class, name)
+  local q = lower(query)
+  if q == "" then return 0 end
+  local s = (has(class, q) and 2 or 0) + (has(name, q) and 1 or 0)
+  return s > 0 and s or nil
+end
+
+local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+
+-- Windows and tags. `data` = { clients = { { name, class, tag = index?, ref } },
+-- tags = { { name, index, ref } } } in the order the runtime lists them.
+-- Clients sort by score (desc), then name, then input order; tags keep their
+-- order. Sections drop when empty.
+function M.windows(data, query, T)
+  local q = trim(query or "")
+  if #q < M.MIN_WINDOWS then return {} end
+  local ranked = {}
+  for i, c in ipairs(data.clients or {}) do
+    local s = M.score(q, c.class, c.name)
+    if s then ranked[#ranked + 1] = { c = c, s = s, i = i } end
+  end
+  table.sort(ranked, function(a, b)
+    if a.s ~= b.s then return a.s > b.s end
+    local an, bn = lower(a.c.name), lower(b.c.name)
+    if an ~= bn then return an < bn end
+    return a.i < b.i
+  end)
+  local out = {}
+  if #ranked > 0 then
+    local items = {}
+    for _, r in ipairs(ranked) do
+      local c = r.c
+      local keys = (c.tag and c.tag >= 1 and c.tag <= 9) and { "mod", tostring(c.tag) } or {}
+      items[#items + 1] = { glyph = "▢", label = c.name ~= "" and c.name or (c.class or "?"),
+        hint = c.class, keys = keys, op = { kind = "jump", client = c.ref } }
+    end
+    out[#out + 1] = { title = T.pal_windows, note = "enter jumps", items = items }
+  end
+  local tags = {}
+  for _, t in ipairs(data.tags or {}) do
+    if has(t.name, lower(q)) then
+      tags[#tags + 1] = { glyph = "#", label = t.name, hint = "tag " .. t.index,
+        keys = t.index <= 9 and { "mod", tostring(t.index) } or {}, op = { kind = "view", tag = t.ref } }
+    end
+  end
+  if #tags > 0 then out[#out + 1] = { title = T.pal_tags, items = tags } end
+  return out
+end
+
+-- `ps -eo comm=` output -> { { name, count } } sorted by name. Lines with
+-- control bytes or a leading "-" drop: a name is only ever an argv element.
+function M.parse_ps(out)
+  local counts, names = {}, {}
+  for line in (out or ""):gmatch("[^\n]+") do
+    -- not trimmed: pkill -x compares the name exactly
+    local name = line
+    if not name:find("^%s*$") and not name:find("%c") and name:sub(1, 1) ~= "-" then
+      if not counts[name] then names[#names + 1] = name; counts[name] = 0 end
+      counts[name] = counts[name] + 1
+    end
+  end
+  table.sort(names)
+  local procs = {}
+  for _, n in ipairs(names) do procs[#procs + 1] = { name = n, count = counts[n] } end
+  return procs
+end
+
+-- "kill <name>": processes matching <name> (>= MIN_KILL chars): prefix matches
+-- first, then the rest, each alphabetical. Only behind the explicit prefix, so
+-- a habitual double Enter on a plain query can never reach a kill. Enter asks
+-- first (kind "ask"). No `user`: no rows (the confirm scopes pkill with -u).
+function M.kill(procs, query, T, user)
+  if not user or user == "" then return {} end
+  local arg = (query or ""):match("^%s*kill(%s.*)$")
+  local q = lower(trim(arg or ""))
+  if #q < M.MIN_KILL then return {} end
+  local pre, rest = {}, {}
+  for _, p in ipairs(procs or {}) do
+    local l = lower(p.name)
+    local row = { glyph = "×", label = p.name, hint = p.count > 1 and ("×" .. p.count) or nil,
+      keys = {}, danger = true, op = { kind = "ask", name = p.name, count = p.count } }
+    if l:sub(1, #q) == q then pre[#pre + 1] = row
+    elseif l:find(q, 1, true) then rest[#rest + 1] = row end
+  end
+  for _, r in ipairs(rest) do pre[#pre + 1] = r end
+  if #pre == 0 then return {} end
+  return { { title = T.pal_procs, note = "enter asks first", items = pre } }
+end
+
+-- pkill reads its pattern as an extended regex: escape every metacharacter so
+-- the name matches itself and nothing else ("a.b" is not "axb", ".*" is not all)
+function M.ere_escape(name)
+  return (name:gsub("[%\\.%[%]%(%)%*%+%?{}|%^%$]", "\\%0"))
+end
+
+-- the one danger row that follows an "ask". argv for pkill: exact name (-x,
+-- escaped), this user's processes (-u), "--" so a name can't read as an option.
+function M.confirm(op, T, user)
+  local label = op.count > 1 and T.pal_kill_n:format(op.name, op.count) or T.pal_kill_1:format(op.name)
+  return { { title = T.pal_procs, note = "esc cancels", items = {
+    { glyph = "×", label = label, hint = T.pal_confirm, keys = {}, danger = true,
+      op = { kind = "kill", name = op.name,
+        argv = { "pkill", "-x", "-u", user, "--", M.ere_escape(op.name) } } },
+  } } }
+end
+
+-- a tag name: trimmed, no control characters, MAX_NAME characters at most.
+-- nil when nothing usable is left.
+function M.clean_name(s)
+  s = trim((s or ""):gsub("%c", " "))
+  if s == "" then return nil end
+  if utf8.len(s) == nil then return nil end
+  if utf8.len(s) > M.MAX_NAME then s = s:sub(1, utf8.offset(s, M.MAX_NAME + 1) - 1) end
+  return s
+end
+
+-- "rename <name>" renames the focused tag. Bare "rename" shows an inert hint
+-- row. `current` is the focused tag's name (nil without one: no row).
+function M.rename(query, current, T)
+  if not current then return {} end
+  local arg = (query or ""):match("^%s*rename(%s.*)$")
+  if not arg and trim(query or "") == "rename" then arg = "" end
+  if not arg then return {} end
+  local name = M.clean_name(arg)
+  local row
+  if name then
+    row = { glyph = "✎", label = T.pal_rename:format(name), hint = current, keys = {},
+      op = { kind = "rename", name = name } }
+  else
+    row = { glyph = "✎", label = T.pal_rename_hint, hint = current, keys = {} }
+  end
+  return { { title = T.pal_tags, items = { row } } }
+end
+
+-- all dynamic sections for a query, in palette order. `ctx` = { windows =
+-- data, procs = list, current_tag = name, user = name }. The caller appends
+-- them AFTER menus.filter's static rows (the first row stays a harmless one).
+-- "rename ..." and "kill ..." are explicit commands: they hide the windows.
+function M.sections(ctx, query, T)
+  local explicit = (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
+  local out = {}
+  for _, list in ipairs({
+    M.rename(query, ctx.current_tag, T),
+    explicit and {} or M.windows(ctx.windows or {}, query, T),
+    M.kill(ctx.procs, query, T, ctx.user),
+  }) do
+    for _, s in ipairs(list) do out[#out + 1] = s end
+  end
+  return out
+end
+
+return M
