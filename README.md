@@ -308,7 +308,7 @@ motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `space` / `S-space` | next / previous layout |
 | `^W` `T` / `p` | move the client to the next screen / pointer mode |
-| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the client that appears next is placed, on the cursor's tag: until you cancel rofi, or 5 s after it launches something) |
+| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the app rofi starts is placed on the cursor's tag if it maps within 5 s of rofi closing; after Escape nothing is) |
 | `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
 | `i` | leave normal mode into the focused client |
 | `u` | undo the last change |

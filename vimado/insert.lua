@@ -1,10 +1,12 @@
 -- vimado/insert.lua — the insert keys' runtime (#192, ADR 0012): open the launcher,
 -- then place the next client that appears where vimado/placement says. One
 -- launch is armed at a time: a one-shot `manage` hook that claims the first
--- app client. It lives as long as the launcher: rofi cancelled (exit 1) or
--- the next mode entry disarms it, rofi done (exit 0) leaves placement.WINDOW
--- seconds, and a launcher with no process to watch (launcher_cmd, the native
--- menu) gets that window at once. Runtime: requires awful.
+-- app client. It lives as long as the launcher: rofi failing or the next mode
+-- entry disarms it, rofi done leaves placement.WINDOW seconds, and a launcher
+-- with no process to watch (launcher_cmd, the native menu) gets that window
+-- at once. After rofi, only a client whose process started between the key
+-- and rofi's exit is placed (placement.claims): rofi's Escape exits 0 too,
+-- and a window opened after it is not the launch. Runtime: requires awful.
 local awful = require("awful")
 local gears = require("gears")
 local naughty = require("naughty")
@@ -15,6 +17,34 @@ local M = {}
 
 local pending  -- { target = { line, after? }, screen, timer }
 local on_manage, on_modal
+
+local function uptime()
+  local f = io.open("/proc/uptime")
+  local t = f and f:read("n")
+  if f then f:close() end
+  return t
+end
+
+-- clock ticks per second, for /proc/<pid>/stat
+local hz
+local function clk_tck()
+  if not hz then
+    local f = io.popen("getconf CLK_TCK")
+    hz = f and tonumber(f:read("l")) or 100
+    if f then f:close() end
+  end
+  return hz
+end
+
+-- when the client's process started, in seconds since boot; nil if unknown
+local function started(c)
+  if not c.pid then return nil end
+  local f = io.open("/proc/" .. c.pid .. "/stat")
+  if not f then return nil end
+  local stat = f:read("a")
+  f:close()
+  return placement.parse_start(stat, clk_tck())
+end
 
 local function disarm()
   if not pending then return end
@@ -54,7 +84,10 @@ function M.launch(cmd, kind)
     return
   end
   disarm()
-  local p = { target = target, screen = s }
+  -- tracked (rofi: its exit is watched) until the launcher says otherwise;
+  -- a custom launcher_cmd is known now
+  local p = { target = target, screen = s, t0 = uptime(),
+              tracked = not require("vimado.config").launcher_cmd }
   -- started when the launcher is done, not now
   p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = disarm }
   pending = p
@@ -63,12 +96,15 @@ function M.launch(cmd, kind)
   on_manage = function(c)
     if pending ~= p then return end
     if not placement.eligible({ class = c.class, type = c.type }) then return end
+    if not placement.claims(p, started(c)) then return end
     disarm()
     if s.valid then place(cmd, c, p) end
   end
   client.connect_signal("manage", on_manage)
   require("vimado.launcher").open(function(event, ok)
     if pending ~= p then return end
+    p.tracked = event == "exit"
+    p.t1 = uptime()
     if placement.on_launcher(event, ok) == "disarm" then disarm() else p.timer:again() end
   end)
 end
