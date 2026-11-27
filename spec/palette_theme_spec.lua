@@ -5,7 +5,7 @@ local function fresh()
 end
 
 local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura",
-              "nahui-midnight", "nahui-paper" }
+              "nahui-midnight", "nahui-paper", "nahui-forest", "nahui-forest-light" }
 
 describe("palette themes", function()
   after_each(function() package.loaded["vimado.palette"] = nil end)
@@ -18,7 +18,7 @@ describe("palette themes", function()
     assert.are.equal("#8c8778", p.role.tag_fg_empty)
   end)
 
-  it("exposes exactly the eight design-system themes", function()
+  it("exposes exactly the ten design-system themes", function()
     local p = fresh()
     for _, id in ipairs(IDS) do assert.is_table(p.themes[id], id) end
     local n = 0
