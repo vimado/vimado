@@ -115,7 +115,9 @@ end
 -- keysyms, never keycodes, so mod+shift+1..9 can only be read back to the tag
 -- keys (#10..#18) from the symbol, and only where the layout is known: on
 -- QWERTZ shift+8 is "(", US's shift+9. Other layouts get no fold (no
--- pass-through for mod+shift+n in a mode: space >n still works).
+-- pass-through for mod+shift+n in a mode: space >n still works). With
+-- NumLock on, a keypad digit arrives as the digit, so mod+KP_1 passes through
+-- as mod+1 in a mode (outside one, the keycode-bound tag keys ignore it).
 local US_SHIFTED = { ["!"] = "1", ["@"] = "2", ["#"] = "3", ["$"] = "4", ["%"] = "5",
                      ["^"] = "6", ["&"] = "7", ["*"] = "8", ["("] = "9", [")"] = "0" }
 

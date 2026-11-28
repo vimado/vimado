@@ -27,7 +27,8 @@ mode's `space` leader: `space r` is `mod+r`, `space 3` is `mod+3`.
   - A mode reads keys by symbol, not by position (awesome 4.3's keygrabber reports no keycode). The tag
     keys bind keycodes, so inside a mode `mod+1..9` passes through only where the digit row types
     digits (not on AZERTY), and `mod+shift+1..9` only on a `us` layout, where `!@#…` map back to the
-    digits. Elsewhere, use `space 1..9` and `space >1..9`.
+    digits. Elsewhere, use `space 1..9` and `space >1..9`. For the same reason, with NumLock on,
+    `mod` + a keypad digit views that tag inside a mode, though it does nothing outside one.
 - `keys` in your config moves a global key or drops it, by its description; its mode key stays
   ([CUSTOMIZING.md](CUSTOMIZING.md#keys)).
 
