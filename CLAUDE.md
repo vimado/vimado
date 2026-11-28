@@ -105,6 +105,11 @@ or MCP `set_screen_size`; multi-head can't be tested
 - RandR can replace the screen object: undo global signals / `ink.subscribe` / timers on `s` "removed".
 - `awful.widget.watch` timers re-arm via `again()` after `stop()`; veto with a "start" handler.
 
+## Docs
+- README: identity, features, key shots, doc index only. Install/deps/session env: `INSTALL.md`; make targets
+  (`sync:commands` block), tools, captures: `CONTRIBUTING.md`. New keys/modes: `docs/KEYBINDINGS.md`; new knobs:
+  `docs/CUSTOMIZING.md` (MCP serves it as "every key"); themes/density/DPI/screens: `docs/THEMES.md`.
+
 ## Design & forge
 - Design source: the vimado artifact (above); snapshot on orphan branch `docs/vimado-design`
   (`SOURCE.md` names the version). Its manga-skin upstream, the manga (t)ui artifact
