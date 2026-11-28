@@ -20,6 +20,12 @@
 -- holds functions, so serialize it through modal.help) }; on "exit" it is
 -- { mode } only. A switch emits the old mode's exit before the new enter.
 --
+-- Global keys (ADR 0014): the keygrabber holds the keyboard, so root keys
+-- don't fire while a mode runs. set_globals(index) hands over vimado/bindings'
+-- index; a press whose combo is a global runs it, unless a table on the
+-- current stack binds that key exactly. It drops the pending keys first; a
+-- global marked `exit` (the launcher: rofi grabs) leaves the mode first.
+--
 -- Releases: awful.keygrabber (4.3) reports keysyms, not keycodes, so a
 -- { press=, release= } entry matches its release by the case-folded keysym
 -- (vimado/modal.lua). A shifted symbol (">") released after Shift arrives as
@@ -29,6 +35,7 @@
 local awful = require("awful")
 local gears = require("gears")
 local modal = require("vimado.modal")
+local bindings = require("vimado.bindings")
 local settings = require("vimado.settings")
 local keymap = require("vimado.mcp.keymap")
 local logring = require("vimado.mcp.logring")
@@ -37,6 +44,7 @@ local M = {}
 
 local registry = {}  -- name -> { keytable, opts, undo }
 local cur            -- the running modal state, or nil
+local globals        -- vimado/bindings index: combo -> binding
 local grabber, timer
 local exiting = false  -- inside an on_exit
 -- bumped on every enter and exit: a batch of actions stops once one of them
@@ -135,9 +143,27 @@ function arm()
   end)
 end
 
-local function on_key(mods, key, event)
-  if cur then apply(modal.feed(cur, mods, key, event)) end
+-- a global key pressed while the mode holds
+local function pass(b)
+  if b.exit then
+    M.exit()
+  elseif modal.pending(cur) ~= "" then
+    apply(modal.cancel(cur))
+  end
+  protected(b.fn, { client = client.focus, keys = b.keys, captures = {}, global = true })
 end
+
+local function on_key(mods, key, event)
+  if not cur then return end
+  if event == "press" and globals then
+    local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers)]
+    if b and not modal.binds(cur, modal.keyname(mods, key)) then return pass(b) end
+  end
+  apply(modal.feed(cur, mods, key, event))
+end
+
+-- the global keys to run while a mode holds: bindings.index(...) or nil
+function M.set_globals(index) globals = index end
 
 -- leave the running mode outright (restart, screen removal, an action)
 function M.exit()
@@ -203,13 +229,7 @@ function M.enter(name)
   return true
 end
 
--- the tag keys bind keycodes "#10".."#19": read them as the digit row they
--- are on QWERTY-family layouts (on others, AZERTY, a clash can slip through)
-local function keysym(key)
-  local code = tonumber(key:match("^#(%d+)$"))
-  if code and code >= 10 and code <= 19 then return tostring((code - 9) % 10) end
-  return key
-end
+local keysym = bindings.keysym
 
 -- the awful.key that enters `mode` on `combo` (config.modal.key), or nil
 -- with a warning when the combo is already bound in one of `taken` (lists

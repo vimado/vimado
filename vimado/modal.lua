@@ -364,6 +364,16 @@ function M.record(st, undo)
   return st
 end
 
+-- does a table on the current stack bind keyname `name` exactly? (vimado/modes.lua
+-- runs a global key in a mode only when not: the mode's own binding wins)
+function M.binds(st, name)
+  if RESERVED[name] then return false end
+  for i = #st.stack, 1, -1 do
+    if st.stack[i][name] ~= nil then return true end
+  end
+  return false
+end
+
 -- a keyname as vim shows it: "Control+w" -> "^W", "Mod1+x" -> "M-x",
 -- "Shift+space" -> "S-space"; other names as they are
 function M.display(name)

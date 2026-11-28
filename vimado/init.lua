@@ -259,6 +259,8 @@ function M.setup(opts)
     local modes = require("vimado.modes")
     modes.setup()
     modes.register("normal", normal_kt)
+    -- the globals keep working while a mode holds the keyboard
+    modes.set_globals(bindings.index(bound))
     -- visual mode (#160): v / V in normal mode; Escape returns to normal
     require("vimado.visualmode").register(modes, cmd, shared)
     -- media mode (#165): M in normal mode, or mod+shift+m (its global); Escape returns to normal
