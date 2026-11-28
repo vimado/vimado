@@ -146,7 +146,9 @@ return {
       .. "(what the key hint and the command palette show) and its scope: global (root keys), "
       .. "client (handed out by a rule), both (the combo is installed in both), other (built, "
       .. "never installed). conflicts lists combos bound twice in one scope, and every both "
-      .. "combo as global+client (the global binding wins; the client one never fires).",
+      .. "combo as global+client (the global binding wins; the client one never fires). "
+      .. "A binding a mode keytable exports (vimado/bindings) has modal { mode, keys }: the "
+      .. "mode keys of the same action (normal: space j is mod+j).",
     inputSchema = schema.object({}),
     handler = function()
       local awful = require("awful")
@@ -157,7 +159,7 @@ return {
         for _, k in ipairs(type(ks) == "table" and ks or {}) do client_keys[#client_keys + 1] = k end
       end
       return { ok = true, result = keymap.list(awful.key.hotkeys, root.keys(), client_keys,
-        awful.key.ignore_modifiers) }
+        awful.key.ignore_modifiers, require("vimado.bindings").installed) }
     end,
   },
   {

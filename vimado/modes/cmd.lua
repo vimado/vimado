@@ -287,4 +287,109 @@ function M.operate(op, how, register) return require("vimado.modes.operate").ope
 function M.repeat_change(count) return require("vimado.modes.operate").repeat_last(count) end
 function M.client_mode() require("vimado.modes").enter("client") end
 
+-- ── the desktop keys (vimado/modes/normal/desktop.lua, ADR 0014) ────────────
+-- what the former global keys ran, unchanged; vimado/bindings.lua exports them
+function M.launcher() require("vimado.launcher").open() end
+function M.terminal() awful.spawn(require("vimado.config").terminal) end
+function M.layout_cycle(d) require("vimado.layoutswitcher").cycle(d) end
+function M.focus_idx(n) awful.client.focus.byidx(n) end
+function M.swap_idx(n) awful.client.swap.byidx(n) end
+function M.incmwfact(d) awful.tag.incmwfact(d) end
+function M.focus_back()
+  awful.client.focus.history.previous()
+  if client.focus then client.focus:raise() end
+end
+function M.restore()
+  local c = awful.client.restore()
+  if c then c:emit_signal("request::activate", "key.unminimize", { raise = true }) end
+end
+-- naughty's own sweep: every toast on every screen, suspended ones included
+function M.dismiss_all()
+  local naughty = require("naughty")
+  naughty.destroy_all_notifications(nil, naughty.notificationClosedReason.dismissedByUser)
+end
+function M.tag_step(d) if d < 0 then awful.tag.viewprev() else awful.tag.viewnext() end end
+function M.tag_last() awful.tag.history.restore() end
+function M.urgent() awful.client.urgent.jumpto(false) end
+function M.restart() awesome.restart() end
+function M.quit() awesome.quit() end
+function M.aux_bar() require("vimado.wibar").toggle_aux() end
+function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
+function M.help() require("awful.hotkeys_popup").show_help() end
+function M.volume(how) require("vimado.osd").volume(how) end
+function M.brightness(how) require("vimado.osd").brightness(how) end
+function M.player(op) require("vimado.widgets.mpd")[op]() end
+
+function M.view_tag(i)
+  local t = awful.screen.focused().tags[i]
+  if t then t:view_only() end
+end
+function M.toggle_tag(i)
+  local t = awful.screen.focused().tags[i]
+  if t then awful.tag.viewtoggle(t) end
+end
+function M.move_to_tag(i)
+  if client.focus then
+    local t = client.focus.screen.tags[i]
+    if t then client.focus:move_to_tag(t) end
+  end
+end
+
+-- client keys: c is the client awful hands a client binding, else the focused one
+function M.fullscreen(c)
+  c = c or client.focus
+  if c then c.fullscreen = not c.fullscreen; c:raise() end
+end
+function M.mark(c)
+  c = c or client.focus
+  if c then c.marked = not c.marked end
+end
+function M.minimize(c)
+  c = c or client.focus
+  if c then c.minimized = true end
+end
+function M.ontop(c)
+  c = c or client.focus
+  if c then c.ontop = not c.ontop end
+end
+function M.freeze(c)
+  c = c or client.focus
+  if c then require("vimado.freezer").toggle(c) end
+end
+
+-- Print keys (#140): save a PNG under the pictures dir, copy it, toast the
+-- path; screenshot_cmd replaces the region variant
+function M.screenshot(variant)
+  local naughty = require("naughty")
+  local config = require("vimado.config")
+  if variant == "region" and config.screenshot_cmd then
+    return awful.spawn.with_shell(config.screenshot_cmd)
+  end
+  local shot = require("vimado.screenshot")
+  local window
+  if variant == "window" then
+    window = client.focus and client.focus.window
+    if not window then
+      naughty.notify{ title = "screenshot", text = "no focused window" }
+      return
+    end
+  end
+  local home = os.getenv("HOME")
+  local f = home and io.open(home .. "/.config/user-dirs.dirs", "r")
+  local userdirs = f and f:read("*a")
+  if f then f:close() end
+  local ok, dir = pcall(shot.dir, os.getenv("XDG_PICTURES_DIR"), home, userdirs)
+  if not ok then
+    naughty.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
+    return
+  end
+  local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))
+  awful.spawn.easy_async_with_shell(shot.command(variant, path, window), function(_, err, _, code)
+    local t = shot.toast(code, err, path)
+    if not t then return end
+    naughty.notify{ title = t.title, text = t.text,
+      preset = t.critical and naughty.config.presets.critical or nil }
+  end)
+end
+
 return M

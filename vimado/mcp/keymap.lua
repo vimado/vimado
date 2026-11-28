@@ -30,9 +30,15 @@ end
 -- objects don't say which record they came from) and always a conflict,
 -- scope "global+client": X activates the grab nearest the root, so the global
 -- binding wins and the client one never fires.
--- -> { keys = { { combo, mods, key, description, group, scope } },
+-- modal: vimado/bindings' installed list (ADR 0014) or nil; a record it
+-- exported gains modal = { mode, keys } (the mode keys of the same action).
+-- -> { keys = { { combo, mods, key, description, group, scope, modal? } },
 --      conflicts = { { scope, combo, descriptions } } }
-function M.list(hotkeys, global, client, ignore)
+function M.list(hotkeys, global, client, ignore, modal)
+  local reach = {}
+  for _, b in ipairs(modal or {}) do
+    reach[M.combo(b.mods, b.key, ignore) .. "\0" .. tostring(b.description)] = { mode = b.mode, keys = b.keys }
+  end
   local g, c = set_of(global, ignore), set_of(client, ignore)
   local keys, by = {}, {}
   for _, hk in ipairs(hotkeys or {}) do
@@ -40,7 +46,8 @@ function M.list(hotkeys, global, client, ignore)
     local scope = g[combo] and c[combo] and "both" or g[combo] and "global"
       or c[combo] and "client" or "other"
     keys[#keys + 1] = { combo = combo, mods = hk.mod or {}, key = hk.key,
-                        description = hk.description, group = hk.group, scope = scope }
+                        description = hk.description, group = hk.group, scope = scope,
+                        modal = reach[combo .. "\0" .. tostring(hk.description)] }
     if scope ~= "other" then
       local cscope = scope == "both" and "global+client" or scope
       local id = cscope .. " " .. combo
@@ -64,7 +71,8 @@ end
 --   focus: acts on the focused window or picks another one; only while a
 --          spawn_test_client window has focus (close would be kill_window)
 -- Every vimado binding needs a decision here or in SEND_REFUSED:
--- spec/mcp/keymap_spec.lua reads vimado/init.lua and fails on one without.
+-- spec/mcp/keymap_spec.lua reads the keytables' globals (vimado/bindings.lua)
+-- and vimado AI's source, and fails on one without.
 M.SEND = {
   ["^view tag %d+$"] = "view", ["^view tag %d+ alongside$"] = "view",
   ["^view previous tag$"] = "view", ["^view next tag$"] = "view", ["^view last tag$"] = "view",
@@ -86,6 +94,7 @@ M.SEND_REFUSED = {
   launcher = "starts programs (the danger tier's spawn)",
   media = "changes the host's volume or brightness, or runs screenshot_cmd",
   ["vimado ai"] = "opens vimado AI's chat prompt",
+  modal = "enters a modal mode, whose keygrabber send_keys can't reach",
 }
 M.SEND_REFUSED_DESC = {
   ["quit awesome"] = "ends the session (use vimado_restart)",

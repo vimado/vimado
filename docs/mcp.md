@@ -119,7 +119,10 @@ follow it. `osd`'s `muted` is for `kind = "volume"` only. The layout switcher an
 With `modal` on (see CUSTOMIZING), `vimado_state.modal` (read tier) reports the running mode, and is absent
 when none runs: `mode`, `mode_label` (the root keytable's), `label` (the current table's, so a sub-state's),
 `pending` (the count and keys typed so far, `"3g"`), `count`, `keys` (the pending sub-state keys) and
-`help` (`{ key, label, sub }` rows for what the current table offers). Nothing is injected: tests drive
+`help` (`{ key, label, sub, global }` rows for what the current table offers; `global` is the combo
+bound for that entry after the `keys` knob, as `list_keys` prints it (`Mod4+j`), and absent when there
+is none). While a mode holds, the global keys still run: a combo the
+current table doesn't bind passes through to its global. Nothing is injected: tests drive
 keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev tool with its own allow-list.
 
 ## Log, tokens, contrast
@@ -161,6 +164,9 @@ keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev
   `both` (the combo is installed in both scopes) or `other` (built, never installed), plus
   `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (X
   activates the grab nearest the root: the global binding wins, the client one never fires).
+  A binding a mode keytable exports (every vimado key: [KEYBINDINGS.md](KEYBINDINGS.md#one-source))
+  carries `modal`, `{ mode, keys }`: the mode keys of the same action (`mod+j` has
+  `{ mode = "normal", keys = { "space", "j" } }`).
 - `list_rules`: the client rules in order: matchers, properties (functions and objects by type
   only), whether a callback runs, and `app_tag` (tag index and name) for the `app_tags` routing.
 
@@ -227,7 +233,8 @@ set awesome's environment.
   act on or pick a window, global or per client (close, move to tag, swap, restore, jump to
   urgent...), only while a `spawn_test_client` window has focus; focus is checked before each
   combo. Refused: `launcher` bindings (they start programs: that is `spawn`, in `danger`), `media`
-  ones (they would change the host's volume or brightness), vimado AI's prompt, restart and quit,
+  ones (they would change the host's volume or brightness), vimado AI's prompt, the `modal` group's
+  mode-entry keys (a keygrabber `send_keys` can't reach), restart and quit,
   a combo bound twice, and any binding without a decision (a spec fails on those). What it doesn't test is the X keycode
   path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space leaves the layout switcher
   up (no Mod release comes): `vimado_ui layoutswitcher hide`.

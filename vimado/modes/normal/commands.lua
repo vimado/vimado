@@ -8,9 +8,10 @@ function M.keys(cmd)
   return {
     -- the palette's grabber stacks over the mode: Escape hands the keys
     -- back, a row leaves the mode before it runs
-    [":"] = { function() cmd.palette() end, label = "command palette" },
+    [":"] = { function() cmd.palette() end, label = "command palette", global = "mod+p", group = "launcher" },
     -- media mode (vimado/mediamode.lua); its Escape comes back here
-    M = { function() cmd.media() end, label = "media mode" },
+    M = { function() cmd.media() end, label = "media mode",
+          global = "mod+Shift+m", description = "enter media mode", group = "modal" },
     -- the changes (#191 on) return undo closures to vimado/modal
     u = { modal.undo, label = "undo" },
     Z = {

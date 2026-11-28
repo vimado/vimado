@@ -38,11 +38,15 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
-  `vimado/modes/normal.lua`: normal mode's keytable, strict-merged from `vimado/modes/normal/<feature>.lua` parts (`PARTS`),
+  `vimado/modes/normal.lua`: normal mode's keytable, strict-merged from `vimado/modes/normal/<feature>.lua` parts (`PARTS`;
+  `desktop.lua` is the `space` leader holding the former global-only actions),
   `motion_keys` / `object_keys` generators (#190, pure); a new feature adds a part, never edits another's keys;
   `vimado/jumplist.lua` vim's jumplist (pure); `vimado/marks.lua` letter marks (pure, #164), `vimado/markbubble.lua` their bubble (runtime); `vimado/modes/cmd.lua` the commands (runtime).
   `vimado/visual.lua` visual mode's selection (pure), `vimado/visualmode.lua` its keytable + effects (#160).
   Operators (#191): `vimado/operators.lua` targets / put order, `vimado/registers.lua` (pure); `vimado/modes/operate.lua` applies them (runtime).
+- `vimado/bindings.lua` — the global keys, derived from keytable entries that carry `global` (ADR 0014): collect,
+  resolve (`mod` = modkey), derive (`keys` overrides, clashes), the passthrough index `vimado/modes.lua` runs
+  while a mode holds. Pure. A new global key is a keytable entry, never an `awful.key` in `vimado/init.lua`.
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/clientgeom.lua` — client mode's move / resize steps (#161). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).

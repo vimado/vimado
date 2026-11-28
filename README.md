@@ -36,9 +36,12 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 - **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow),
   and ASCII `– □ ×` titlebars on every window (the tiled master wears an `M`) over a foot
   with `● master · <layout>` and the window title.
-- **Modal layer** (`mod+;`, opt-in): the desktop as a vim document. Tags are lines, clients
+- **Modal layer** (`mod+;`, on by default): the desktop as a vim document. Tags are lines, clients
   are words: motions, counts, marks, operators and registers, plus visual, client, media and
   pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer).
+- **One keybinding source**: every key is a mode action, and the `mod+` keys are the subset bound
+  globally. They keep working inside a mode, `keys` rebinds them, and `modal = false` keeps only
+  them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
 - **MCP** (opt-in): an agent such as Claude Code inspects and drives the session over a local
   socket, in permission tiers, with no eval. See [docs/mcp.md](docs/mcp.md).
 - **vimado AI** (`mod+g`, opt-in): ask in plain English ("move firefox to tag 3"); a local
@@ -66,7 +69,7 @@ All ten themes, density, DPI, portrait screens and the rest of the tour: [docs/T
 ```bash
 git clone <this-repo> vimado && cd vimado
 ./install.sh                          # rc.lua -> this checkout, config, fonts, session units
-$EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", modal = true }
+$EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", keyhint = true }
 ```
 
 Log out and choose "awesome", or `mod+shift+r` to reload. Flags, dependencies and the session

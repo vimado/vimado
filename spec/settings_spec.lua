@@ -464,9 +464,10 @@ describe("settings modal (#156)", function()
     return settings.validate(over, settings.merge(defaults, over))
   end
 
-  it("is off by default", function()
-    assert.is_false(defaults.modal)
-    assert.is_false(settings.resolve(nil, { root = root }).modal)
+  it("is on by default (ADR 0014); false still turns it off", function()
+    assert.is_true(defaults.modal)
+    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve(nil, { root = root }).modal)
+    assert.is_false(settings.resolve({ modal = false }, { root = root }).modal)
   end)
 
   it("takes true or a table, the entry key following modkey", function()
@@ -655,5 +656,31 @@ describe("settings vimado_restart overlay", function()
     assert.matches(path, select(2, settings.load_overlay(path)), nil, true)
     os.remove(path)
     assert.is_nil(select(2, settings.load_overlay(path)))
+  end)
+end)
+
+describe("settings keys (ADR 0014)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("takes combos (mod standing for modkey) and false, merging across layers", function()
+    assert.is_nil(check{ keys = { ["focus next"] = "mod+n", ["toggle mark"] = false, mute = "XF86AudioMute" } })
+    local user = settings.merge(defaults, { keys = { ["toggle mark"] = false } })
+    local cfg = settings.merge(user, { keys = { ["focus next"] = "Mod1+n" } })
+    assert.are.same({ ["toggle mark"] = false, ["focus next"] = "Mod1+n" }, cfg.keys)
+  end)
+
+  it("rejects a bad combo or value, naming the id", function()
+    assert.matches("'keys%[\"focus next\"%]' needs Control or a Mod modifier", check{ keys = { ["focus next"] = "n" } })
+    assert.matches("'keys%[\"x\"%]' must be modifiers .*, or false", check{ keys = { x = true } })
+    assert.matches("'keys' must be a table", check{ keys = "mod+n" })
+  end)
+
+  it("rejects an id that isn't a string (review of #211)", function()
+    assert.are.equal("'keys' ids must be strings (an awful.key description), got number 1",
+      check{ keys = { [1] = false } })
+    assert.are.equal("'keys' ids must be strings (an awful.key description), got number 1",
+      check{ keys = { "mod+n" } })
   end)
 end)

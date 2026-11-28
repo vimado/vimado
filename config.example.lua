@@ -19,4 +19,6 @@ return {
   -- wallpaper_images = { full = "~/Pictures/city.png" },
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
   -- mcp = true,                                       -- agent control over bin/vimado-mcp (docs/mcp.md)
+  -- modal = false,                                    -- global keys only, no mod+; normal mode
+  -- keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false },  -- rebind / drop a global key
 }

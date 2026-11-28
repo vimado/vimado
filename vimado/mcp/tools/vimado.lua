@@ -94,7 +94,7 @@ return {
         agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
         held = held(),  -- vimado_ui chrome held up: layoutswitcher, osd
         modal = require("vimado.mcp.modalstate").project(require("vimado.modes").info(),
-          require("vimado.modal").help),
+          require("vimado.modal").help, require("vimado.bindings").installed),
       } }
     end,
   },

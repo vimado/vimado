@@ -3,11 +3,20 @@
 ## Unreleased
 
 ### Breaking
+- The modal layer is on by default (ADR 0014): with `modal` unset, `mod+;` enters normal mode and
+  `mod+shift+m` / `mod+shift+p` enter media / pointer mode. `modal = false` restores the previous
+  keymap exactly.
 - Themes renamed to the vimado design system ids: `paper` is now `manga-kami`, `night` is now
   `manga-yoru` (no longer Solarized Dark). The old ids fail config validation with the new name;
   there is no alias. (#20)
 
 ### Added
+- One keybinding source (ADR 0014): the global keys are derived from the mode keytables
+  (`vimado/bindings.lua`); every former global also has a mode key, most under normal mode's `space`
+  leader (`vimado/modes/normal/desktop.lua`). The global keys keep working while a mode holds the
+  keyboard. The new `keys` knob rebinds an action's global or drops it (`false`) by its description.
+  MCP `list_keys` records gain `modal` (the mode keys of the same action), and `vimado_state.modal`
+  help rows gain `global`.
 - Visual mode (#160): `v` selects clients, `V` lines (viewed together), as `c.marked`; motions, text objects and
   `space` shape it, `d` / `x` / `y` / `c` act on it through `cmd.operate`.
 - Client search in normal mode (#193): `/` opens the palette scoped to windows and jumps to the pick;

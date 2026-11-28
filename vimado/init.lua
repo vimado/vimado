@@ -10,6 +10,7 @@ require("awful.hotkeys_popup.keys")
 
 local config    = require("vimado.config")
 local settings  = require("vimado.settings")
+local bindings  = require("vimado.bindings")
 local palette   = require("vimado.palette")
 local density   = require("vimado.density")
 local skin      = require("vimado.skin")
@@ -53,14 +54,11 @@ function M.setup(opts)
   local sidebar   = require("vimado.sidebar")
   local decor     = require("vimado.decor")
   local launcher  = require("vimado.launcher")
-  local layoutswitcher = require("vimado.layoutswitcher")
   local deskmenu  = require("vimado.deskmenu")
   local cmdpalette = require("vimado.cmdpalette")
   local states    = require("vimado.states")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
-  local osd       = require("vimado.osd")
-  local mpd       = require("vimado.widgets.mpd")
 
   -- ── error handling ───────────────────────────────────────────────────────
   -- MCP's vimado_log and notification rings, before anything can warn or notify
@@ -221,166 +219,27 @@ function M.setup(opts)
     apply_tag_ink(s)
   end)
 
-  -- ── keys ─────────────────────────────────────────────────────────────────
-  -- Print keys (#140): save a PNG under the pictures dir, copy it, toast the path
-  local function screenshot(variant)
-    local shot = require("vimado.screenshot")
-    local window
-    if variant == "window" then
-      window = client.focus and client.focus.window
-      if not window then
-        naughty.notify{ title = "screenshot", text = "no focused window" }
-        return
-      end
-    end
-    local home = os.getenv("HOME")
-    local f = home and io.open(home .. "/.config/user-dirs.dirs", "r")
-    local userdirs = f and f:read("*a")
-    if f then f:close() end
-    local ok, dir = pcall(shot.dir, os.getenv("XDG_PICTURES_DIR"), home, userdirs)
-    if not ok then
-      naughty.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
-      return
-    end
-    local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))
-    awful.spawn.easy_async_with_shell(shot.command(variant, path, window), function(_, err, _, code)
-      local t = shot.toast(code, err, path)
-      if not t then return end
-      naughty.notify{ title = t.title, text = t.text,
-        preset = t.critical and naughty.config.presets.critical or nil }
-    end)
+  -- ── keys: derived from the mode keytables (vimado/bindings.lua, ADR 0014) ──
+  -- a normal-mode entry that carries `global` is also a root (or client) key;
+  -- with modal off the modes aren't registered, the globals still are
+  local cmd = require("vimado.modes.cmd")
+  local shared = {}  -- normal mode's find / search / change, which visual mode reads too
+  local normal_kt = require("vimado.modes.normal").keytable(cmd, shared)
+  local bound, key_warnings = bindings.derive(bindings.collect(normal_kt, "normal"), {
+    modkey = modkey, keys = config.keys, modal = config.modal and true or false,
+    ignore = awful.key.ignore_modifiers })
+  for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
+  bindings.installed = bound
+  local gkeys, ckeys = {}, {}
+  for _, b in ipairs(bound) do
+    -- awful hands a client binding its client; the palette passes client.focus
+    local k = awful.key(b.mods, b.key, function(c)
+      return b.fn({ client = c, keys = b.keys, captures = {}, global = true })
+    end, { description = b.description, group = b.group })
+    table.insert(b.client and ckeys or gkeys, k)
   end
-
-  local globalkeys = gears.table.join(
-    awful.key({ modkey }, "r", function() launcher.open() end,
-      { description = "launcher", group = "launcher" }),
-    awful.key({ modkey }, "p", function() cmdpalette.open() end,
-      { description = "command palette", group = "launcher" }),
-    awful.key({ modkey }, "Return", function() awful.spawn(terminal) end,
-      { description = "terminal", group = "launcher" }),
-    awful.key({ modkey }, "space", function() layoutswitcher.cycle(1) end,
-      { description = "next layout", group = "layout" }),
-    awful.key({ modkey, "Shift" }, "space", function() layoutswitcher.cycle(-1) end,
-      { description = "prev layout", group = "layout" }),
-    awful.key({ modkey }, "j", function() awful.client.focus.byidx(1) end,
-      { description = "focus next", group = "client" }),
-    awful.key({ modkey }, "k", function() awful.client.focus.byidx(-1) end,
-      { description = "focus prev", group = "client" }),
-    awful.key({ modkey, "Shift" }, "j", function() awful.client.swap.byidx(1) end,
-      { description = "swap next", group = "client" }),
-    awful.key({ modkey, "Shift" }, "k", function() awful.client.swap.byidx(-1) end,
-      { description = "swap prev", group = "client" }),
-    awful.key({ modkey }, "l", function() awful.tag.incmwfact(0.05) end,
-      { description = "grow master", group = "layout" }),
-    awful.key({ modkey }, "h", function() awful.tag.incmwfact(-0.05) end,
-      { description = "shrink master", group = "layout" }),
-    awful.key({ modkey }, "Tab", function()
-      awful.client.focus.history.previous()
-      if client.focus then client.focus:raise() end
-    end, { description = "focus previous client", group = "client" }),
-    -- the only way back for a minimized client where there is no tasklist (nahui)
-    awful.key({ modkey, "Control" }, "n", function()
-      local c = awful.client.restore()
-      if c then c:emit_signal("request::activate", "key.unminimize", { raise = true }) end
-    end, { description = "restore minimized", group = "client" }),
-    -- naughty's own sweep: every toast on every screen, suspended ones included
-    awful.key({ modkey, "Shift" }, "n", function()
-      naughty.destroy_all_notifications(nil, naughty.notificationClosedReason.dismissedByUser)
-    end, { description = "dismiss all notifications", group = "notify" }),
-    -- closures: the palette presses keys with client.focus, which these
-    -- would take for a screen
-    awful.key({ modkey }, "Left", function() awful.tag.viewprev() end,
-      { description = "view previous tag", group = "tag" }),
-    awful.key({ modkey }, "Right", function() awful.tag.viewnext() end,
-      { description = "view next tag", group = "tag" }),
-    awful.key({ modkey }, "Escape", function() awful.tag.history.restore() end,
-      { description = "view last tag", group = "tag" }),
-    awful.key({ modkey, "Control" }, "j", function() awful.screen.focus_relative(1) end,
-      { description = "focus next screen", group = "screen" }),
-    awful.key({ modkey, "Control" }, "k", function() awful.screen.focus_relative(-1) end,
-      { description = "focus previous screen", group = "screen" }),
-    awful.key({ modkey }, "u", function() awful.client.urgent.jumpto(false) end,
-      { description = "jump to urgent client", group = "client" }),
-    awful.key({ modkey, "Shift" }, "r", awesome.restart,
-      { description = "restart awesome", group = "awesome" }),
-    awful.key({ modkey, "Control" }, "q", awesome.quit,
-      { description = "quit awesome", group = "awesome" }),
-    awful.key({ modkey }, "b", function() wibar.toggle_aux() end,
-      { description = "toggle aux side bar", group = "awesome" }),
-    awful.key({ modkey }, "i", wibar.next_keyboard_layout,
-      { description = "next keyboard layout", group = "awesome" }),
-    awful.key({ modkey }, "s", require("awful.hotkeys_popup").show_help,
-      { description = "show keybinds", group = "awesome" }),
-    -- system keys, no modifier: outside the vimado keymap contract (#22, #80)
-    awful.key({}, "XF86AudioRaiseVolume", function() osd.volume("up") end,
-      { description = "volume up", group = "media" }),
-    awful.key({}, "XF86AudioLowerVolume", function() osd.volume("down") end,
-      { description = "volume down", group = "media" }),
-    awful.key({}, "XF86AudioMute", function() osd.volume("mute") end,
-      { description = "mute", group = "media" }),
-    awful.key({}, "XF86AudioPlay", mpd.toggle,
-      { description = "play / pause", group = "media" }),
-    awful.key({}, "XF86AudioNext", mpd.next,
-      { description = "next track", group = "media" }),
-    awful.key({}, "XF86AudioPrev", mpd.prev,
-      { description = "previous track", group = "media" }),
-    awful.key({}, "XF86MonBrightnessUp", function() osd.brightness("up") end,
-      { description = "brightness up", group = "media" }),
-    awful.key({}, "XF86MonBrightnessDown", function() osd.brightness("down") end,
-      { description = "brightness down", group = "media" }),
-    awful.key({}, "Print", function()
-      if config.screenshot_cmd then awful.spawn.with_shell(config.screenshot_cmd) else screenshot("region") end
-    end, { description = "screenshot region", group = "media" }),
-    awful.key({ "Shift" }, "Print", function() screenshot("window") end,
-      { description = "screenshot window", group = "media" }),
-    awful.key({ modkey }, "Print", function() screenshot("full") end,
-      { description = "screenshot screen", group = "media" })
-  )
-
-  -- tag switching mod+1..9
-  for i = 1, 9 do
-    globalkeys = gears.table.join(globalkeys,
-      awful.key({ modkey }, "#" .. i + 9, function()
-        local s = awful.screen.focused()
-        local t = s.tags[i]
-        if t then t:view_only() end
-      end, { description = "view tag " .. i, group = "tag" }),
-      awful.key({ modkey, "Control" }, "#" .. i + 9, function()
-        local t = awful.screen.focused().tags[i]
-        if t then awful.tag.viewtoggle(t) end
-      end, { description = "view tag " .. i .. " alongside", group = "tag" }),
-      awful.key({ modkey, "Shift" }, "#" .. i + 9, function()
-        if client.focus then
-          local t = client.focus.screen.tags[i]
-          if t then client.focus:move_to_tag(t) end
-        end
-      end, { description = "move to tag " .. i, group = "tag" }))
-  end
-
-  local clientkeys = gears.table.join(
-    awful.key({ modkey }, "f", function(c)
-      c.fullscreen = not c.fullscreen; c:raise()
-    end, { description = "fullscreen", group = "client" }),
-    awful.key({ modkey, "Shift" }, "c", function(c) require("vimado.freezer").close(c) end,
-      { description = "close", group = "client" }),
-    awful.key({ modkey, "Control" }, "space", awful.client.floating.toggle,
-      { description = "toggle floating", group = "client" }),
-    awful.key({ modkey }, "m", function(c) c.marked = not c.marked end,
-      { description = "toggle mark", group = "client" }),
-    awful.key({ modkey, "Control" }, "m", function(c)
-      c.maximized = not c.maximized; c:raise()
-    end, { description = "maximize", group = "client" }),
-    awful.key({ modkey }, "n", function(c) c.minimized = true end,
-      { description = "minimize", group = "client" }),
-    -- the palette runs it with no client when nothing is focused (group isn't "client")
-    awful.key({ modkey }, "o", function(c) if c then c:move_to_screen() end end,
-      { description = "move to next screen", group = "screen" }),
-    awful.key({ modkey }, "t", function(c) c.ontop = not c.ontop end,
-      { description = "toggle keep on top", group = "client" }),
-    -- SIGSTOP/SIGCONT the client's process (#169)
-    awful.key({ modkey, "Shift" }, "z", function(c) require("vimado.freezer").toggle(c) end,
-      { description = "freeze or thaw client", group = "client" })
-  )
+  local globalkeys = gears.table.join(table.unpack(gkeys))
+  local clientkeys = gears.table.join(table.unpack(ckeys))
 
   local clientbuttons = gears.table.join(
     awful.button({}, 1, function(c)
@@ -396,29 +255,26 @@ function M.setup(opts)
     end)
   )
 
-  -- the modal layer (#154): off by default; the entry key skips a combo bound above
+  -- the modal layer (#154, ADR 0014); the entry key skips a combo bound above
   if config.modal then
     local modes = require("vimado.modes")
     modes.setup()
-    local shared = {}  -- normal mode's find / search / change, which visual mode reads too
-    modes.register("normal", require("vimado.modes.normal").keytable(require("vimado.modes.cmd"), shared))
+    modes.register("normal", normal_kt)
+    -- the globals keep working while a mode holds the keyboard
+    modes.set_globals(bindings.index(bound))
     -- visual mode (#160): v / V in normal mode; Escape returns to normal
-    require("vimado.visualmode").register(modes, require("vimado.modes.cmd"), shared)
-    -- media mode (#165): M in normal mode, or mod+shift+m directly; Escape returns to normal
+    require("vimado.visualmode").register(modes, cmd, shared)
+    -- media mode (#165): M in normal mode, or mod+shift+m (its global); Escape returns to normal
     require("vimado.mediamode").register(modes)
-    -- pointer mode (#166): ^W p in normal mode, or mod+shift+p directly; Escape returns to normal
+    -- pointer mode (#166): ^W p in normal mode, or mod+shift+p (its global); Escape returns to normal
     require("vimado.pointer").register(modes)
     -- client mode (#161): ^W m in normal mode; Escape returns to normal
-    require("vimado.clientmode").register(modes, require("vimado.modes.cmd"))
+    require("vimado.clientmode").register(modes, cmd)
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
-    local media_enter = modes.entry_key(config.modkey .. "+Shift+m", "media", taken)
-    if media_enter then globalkeys = gears.table.join(globalkeys, media_enter) end
-    local pointer_enter = modes.entry_key(config.modkey .. "+Shift+p", "pointer", taken)
-    if pointer_enter then globalkeys = gears.table.join(globalkeys, pointer_enter) end
   end
 
   root.keys(globalkeys)

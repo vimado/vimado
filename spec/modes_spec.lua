@@ -303,4 +303,87 @@ describe("modes (#156)", function()
       assert.is_nil(modes.entry_key("Mod4+g", "normal", { {}, {}, { { modifiers = { "Mod4" }, key = "g" } } }))
     end)
   end)
+
+  describe("global keys while a mode holds (ADR 0014)", function()
+    local bindings = require("vimado.bindings")
+    local ran
+
+    local function globals(list)
+      local out = bindings.derive(list, { modkey = "Mod4", ignore = { "Lock", "Mod2" } })
+      modes.set_globals(bindings.index(out))
+    end
+
+    before_each(function()
+      ran = {}
+      _G.client = { focus = "C" }
+      _G.awesome.xkb_get_group_names = function() return "pc+us+inet(evdev)" end
+      _G.awesome.xkb_get_layout_group = function() return 0 end
+    end)
+    after_each(function() _G.client = nil end)
+
+    it("runs a global's command on its chord and stays in the mode", function()
+      modes.register("normal", { j = function() ran[#ran + 1] = "line down" end })
+      globals({ { id = "focus next", global = "mod+j", fn = function(ctx) ran[#ran + 1] = ctx.client end },
+                { id = "swap next", global = "mod+Shift+j", fn = function() ran[#ran + 1] = "swap" end },
+                { id = "move to tag 1", global = "mod+Shift+#10", fn = function() ran[#ran + 1] = "tag 1" end } })
+      modes.enter("normal")
+      press("j", { "Mod4" })
+      press("J", { "Mod4", "Shift" })
+      press("!", { "Mod4", "Shift" })
+      press("j")
+      assert.are.same({ "C", "swap", "tag 1", "line down" }, ran)
+      assert.are.equal("normal", modes.info().mode)
+    end)
+
+    it("folds mod+shift+symbol to a tag key on a US layout only", function()
+      modes.register("normal", {})
+      globals({ { id = "move to tag 9", global = "mod+Shift+#18", fn = function() ran[#ran + 1] = "tag 9" end } })
+      _G.awesome.xkb_get_group_names = function() return "pc+de+inet(evdev)" end
+      modes.enter("normal")
+      press("(", { "Mod4", "Shift" })  -- QWERTZ shift+8
+      assert.are.same({}, ran)
+    end)
+
+    it("lets the mode's own exact binding win", function()
+      modes.register("normal", { ["Mod4+j"] = function() ran[#ran + 1] = "mode" end })
+      globals({ { id = "focus next", global = "mod+j", fn = function() ran[#ran + 1] = "global" end } })
+      modes.enter("normal")
+      press("j", { "Mod4" })
+      assert.are.same({ "mode" }, ran)
+    end)
+
+    it("checks before * so a pending f{c} doesn't take the chord, and drops the pending keys", function()
+      modes.register("normal", { f = { ["*"] = function() ran[#ran + 1] = "class" end } })
+      globals({ { id = "focus next", global = "mod+j", fn = function() ran[#ran + 1] = "global" end } })
+      modes.enter("normal")
+      press("f")
+      press("j", { "Mod4" })
+      assert.are.same({ "global" }, ran)
+      assert.are.equal("", modes.info().pending)
+    end)
+
+    it("never passes Escape through: with any modifiers it cancels, then leaves", function()
+      modes.register("normal", { t = { x = function() end } })
+      globals({ { id = "view last tag", global = "mod+Escape", fn = function() ran[#ran + 1] = "last tag" end } })
+      modes.enter("normal")
+      press("t")
+      press("Escape", { "Mod4" })
+      assert.are.same({}, ran)
+      assert.are.equal("", modes.info().pending)
+      press("Escape", { "Mod4" })
+      assert.are.same({}, ran)
+      assert.is_nil(modes.info())
+    end)
+
+    it("leaves the mode before an exit global runs", function()
+      modes.register("normal", {})
+      local mode_then
+      globals({ { id = "launcher", global = "mod+r", exit = true,
+                  fn = function() mode_then = modes.info() or false end } })
+      modes.enter("normal")
+      press("r", { "Mod4" })
+      assert.is_false(mode_then)
+      assert.are.equal(0, #grabbers)
+    end)
+  end)
 end)

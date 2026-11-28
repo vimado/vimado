@@ -3,10 +3,29 @@
 -- so it goes out as vimado.modal.help's rows. Read tier, no key injection.
 local M = {}
 
--- info: vimado.modes.info() (nil when no mode runs); help: vimado.modal.help
--- -> nil, or { mode, mode_label, label, pending, count, keys, help }
-function M.project(info, help)
+-- the installed bindings (vimado.bindings.installed) by mode + key path
+local function by_path(installed)
+  local out = {}
+  for _, b in ipairs(installed or {}) do
+    out[(b.mode or "") .. "\0" .. table.concat(b.keys or {}, "\0")] = b.combo
+  end
+  return out
+end
+
+-- info: vimado.modes.info() (nil when no mode runs); help: vimado.modal.help;
+-- installed: vimado.bindings.installed (what the `keys` knob left bound)
+-- -> nil, or { mode, mode_label, label, pending, count, keys, help }.
+-- A help row's global is the combo actually bound for it (`keys` may have
+-- moved or dropped the keytable's), or absent.
+function M.project(info, help, installed)
   if not info then return nil end
+  local rows = info.table and help(info.table) or {}
+  local combos = by_path(installed)
+  for _, r in ipairs(rows) do
+    local path = { table.unpack(info.keys or {}) }
+    path[#path + 1] = r.key
+    r.global = combos[(info.mode or "") .. "\0" .. table.concat(path, "\0")]
+  end
   return {
     mode = info.mode,
     mode_label = info.mode_label,  -- the root keytable's label
@@ -14,7 +33,7 @@ function M.project(info, help)
     pending = info.pending,        -- "3g": the count and keys typed so far
     count = info.count,
     keys = info.keys,
-    help = info.table and help(info.table) or {},
+    help = rows,
   }
 end
 
