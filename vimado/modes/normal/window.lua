@@ -9,8 +9,14 @@ function M.keys(cmd)
   local function step(name, sign, label)
     return { function(ctx) cmd[name](sign * times(ctx)) end, label = label }
   end
-  local function call(name, label)
-    return { function() cmd[name]() end, label = label }
+  local function call(name, label, global)
+    local e = { function() cmd[name]() end, label = label }
+    -- the same command as a former global key: carry it (ADR 0014)
+    for k, v in pairs(global or {}) do e[k] = v end
+    return e
+  end
+  local function client_key(combo, description, group)
+    return { global = combo, description = description, group = group or "client", client = true }
   end
   local function focus(dir)
     return { function(ctx) cmd.focus(dir, times(ctx)) end, label = "focus " .. dir }
@@ -27,10 +33,10 @@ function M.keys(cmd)
       w = { function(ctx)
         if ctx.count then cmd.window_n(ctx.count) else cmd.cycle(1) end
       end, label = "next client (n: client n)" },
-      q = call("close", "close client"),
+      q = call("close", "close client", client_key("mod+Shift+c", "close")),
       c = call("close", "close client"),
-      o = call("maximize", "maximize"),
-      f = call("float", "toggle floating"),
+      o = call("maximize", "maximize", client_key("mod+Control+m", "maximize")),
+      f = call("float", "toggle floating", client_key("mod+Control+space", "toggle floating")),
       [">"] = step("mwfact", 1, "wider master"),
       ["<"] = step("mwfact", -1, "narrower master"),
       ["+"] = step("nmaster", 1, "more masters"),
@@ -40,9 +46,11 @@ function M.keys(cmd)
       ["="] = call("reset", "reset master and columns"),
       space = step("layout", 1, "next layout"),
       ["Shift+space"] = step("layout", -1, "previous layout"),
-      T = call("client_to_screen", "move client to next screen"),
+      T = call("client_to_screen", "move client to next screen",
+        client_key("mod+o", "move to next screen", "screen")),
       -- pointer mode (vimado/pointer.lua); P is put-before (#191)
-      p = call("pointer", "pointer mode"),
+      p = call("pointer", "pointer mode",
+        { global = "mod+Shift+p", description = "enter pointer mode", group = "modal" }),
       -- client mode (vimado/clientmode.lua): move and resize floating clients
       m = call("client_mode", "client mode"),
     },

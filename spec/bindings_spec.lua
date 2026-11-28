@@ -101,3 +101,67 @@ describe("bindings", function()
     end)
   end)
 end)
+
+-- the no-regression proof at the data level: the default keytables export
+-- exactly the keymap vimado/init.lua used to write out
+describe("the default keytables' globals (ADR 0014)", function()
+  local normal = require("vimado.modes.normal")
+  local golden = dofile("spec/helpers/keymap_golden.lua")
+
+  local function exported(opts)
+    local calls = {}
+    local cmd = setmetatable({}, { __index = function(_, name)
+      return function(...) calls[#calls + 1] = { name, ... } end
+    end })
+    local list, warn = bindings.derive(bindings.collect(normal.keytable(cmd), "normal"),
+      { modkey = "Mod4", ignore = IGNORE, modal = opts.modal })
+    return list, warn, calls
+  end
+
+  local function rows(list)
+    local out = {}
+    for _, b in ipairs(list) do
+      local mods = { table.unpack(b.mods) }
+      table.sort(mods)
+      out[#out + 1] = table.concat({ b.key, table.concat(mods, "+"), b.description, b.group,
+                                     b.client and "client" or "global" }, " | ")
+    end
+    table.sort(out)
+    return out
+  end
+
+  it("is today's 72 records with modal off, without a clash", function()
+    local want = {}
+    for _, r in ipairs(golden) do
+      local mods = { table.unpack(r[2]) }
+      table.sort(mods)
+      want[#want + 1] = table.concat({ r[1], table.concat(mods, "+"), r[3], r[4], r[5] }, " | ")
+    end
+    table.sort(want)
+    local list, warn = exported({ modal = false })
+    assert.are.same({}, warn)
+    assert.are.same(want, rows(list))
+  end)
+
+  it("adds the media and pointer mode entries with modal on", function()
+    local list = exported({ modal = true })
+    local extra = {}
+    for _, b in ipairs(list) do if b.group == "modal" then extra[#extra + 1] = b.combo .. " " .. b.description end end
+    table.sort(extra)
+    assert.are.same({ "Mod4+Shift+m enter media mode", "Mod4+Shift+p enter pointer mode" }, extra)
+  end)
+
+  it("runs the command a global replaced, with its argument", function()
+    local list, _, calls = exported({ modal = false })
+    local by = {}
+    for _, b in ipairs(list) do by[b.description] = b end
+    local c = {}
+    by["view tag 3"].fn({})
+    by["fullscreen"].fn({ client = c })
+    by["close"].fn({})
+    by["prev layout"].fn({})
+    by["screenshot screen"].fn({})
+    assert.are.same({ { "view_tag", 3 }, { "fullscreen", c }, { "close" }, { "layout_cycle", -1 },
+                      { "screenshot", "full" } }, calls)
+  end)
+end)

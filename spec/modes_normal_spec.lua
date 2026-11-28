@@ -151,6 +151,16 @@ describe("normal mode keytable", function()
     assert.are.equal("next of this class", got["*"])
     assert.are.equal("first line (n: line n)", got["g g"])
   end)
+
+  it("space leads to the desktop keys, the former globals (ADR 0014)", function()
+    local exited = f.keys("space", "j", "space", "J", "space", "3", "space", { "Control", "3" },
+      "space", ">", "3", "space", "BackSpace", "space", "f", "space", { "Control", "Print" })
+    assert.is_false(exited)
+    assert.are.same({ { "focus_idx", 1 }, { "swap_idx", 1 }, { "view_tag", 3 }, { "toggle_tag", 3 },
+      { "move_to_tag", 3 }, { "tag_last" }, { "fullscreen" }, { "screenshot", "full" } }, calls)
+    -- the launcher leaves: rofi grabs the keyboard
+    assert.is_true(f.keys("space", "r"))
+  end)
 end)
 
 describe("normal parts", function()

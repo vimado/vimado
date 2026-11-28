@@ -36,6 +36,7 @@ M.PARTS = {
   "vimado.modes.normal.operators",
   "vimado.modes.normal.repeat",
   "vimado.modes.normal.insert",
+  "vimado.modes.normal.desktop",
 }
 
 -- what the keyhint shows for each motion, and for the sub-states on the way
