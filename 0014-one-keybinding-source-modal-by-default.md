@@ -4,13 +4,14 @@ Date: 2026-11-27
 
 ## Status
 
-Accepted (plan approved by the human on 2026-11-27). Amends 0011 and 0012, which kept the modal
+Accepted (plan approved by the human on 2026-11-27). Amended the same day after #211's review:
+overrides win clashes, Escape never passes through, and shifted digits fold on a US layout only. Amends 0011 and 0012, which kept the modal
 layer opt-in, and 0008, which named `vimado/init.lua` as the source the `send_keys` decision scan
 reads.
 
 ## Context
 
-vimado has two keymaps that know nothing of each other. About 75 `awful.key` records are written
+vimado has two keymaps that know nothing of each other. 72 `awful.key` records are written
 out in `vimado/init.lua`: the global and client keys, plus the tag loop. The modal keytables
 (`vimado/modes/normal/*.lua`, visual, client, media, pointer) hold the vim-like keys. Some actions
 exist in both with separate code, such as close, maximize and floating. Most exist only as
@@ -62,19 +63,26 @@ as it is.
 
 **Globals are derived.** A pure `vimado/bindings.lua` walks the registered keytables, resolves
 `mod`, applies the user's overrides and returns the bindings. `vimado/init.lua` turns them into
-root keys and client keys. With `modal = false` the derived set is exactly the old 75 records
+root keys and client keys. With `modal = false` the derived set is exactly the old 72 records
 (a busted golden list pins it), and the `modal` group (the mode entry keys) is dropped.
 
 **Conflicts:**
 
-- **Global with global:** a duplicate combo in the default set fails busted. At runtime (a user
-  override) the second binding is skipped with a warning, and `list_keys` reports it as a
-  conflict.
+- **Global with global:** a duplicate combo in the default set fails busted. At runtime the
+  ids the user overrode are derived first, so an override beats a default. The binding that
+  loses is skipped with a warning naming the default, and it is never installed, so
+  `list_keys` doesn't show it.
 - **Global with mode key:** separate namespaces. While a mode holds, `vimado/modes.lua` passes a
   press through to the global with that combo unless a table on the current stack binds that
   key exactly. The mode's own binding wins, as a buffer-local map does in vim, and the check
   runs before patterns and `*`. A global interrupts the pending keys. A global marked `exit`
-  (the launcher, the palette) leaves the mode first, so rofi can grab.
+  (the launcher) leaves the mode first, so rofi can grab; the palette's own grabber stacks over
+  the mode. Escape never passes through, whatever modifiers are held: it is the way out of
+  every mode, so `mod+Escape` leaves instead of viewing the last tag.
+- **Keysyms, not keycodes:** awesome 4.3's keygrabber reports no keycode, and the tag keys bind
+  keycodes. `mod+1..9` passes through where the digit row types digits. `mod+shift+1..9` folds
+  `!@#…` back to the digits only on a `us` xkb layout (QWERTZ's shift+8 is `(`, US's shift+9).
+  Elsewhere `space >n` is the mode key.
 - **Entry keys** (`modal.key`) keep the warn-and-skip check against the derived set.
 
 **User overrides:** a new `keys` knob maps an id to a combo, or to `false` to drop the global.
