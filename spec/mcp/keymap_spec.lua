@@ -112,26 +112,36 @@ describe("mcp.keymap send_keys", function()
     assert.matches("no binding Mod4%+z", refusal("Mod4+z", true))
   end)
 
-  -- vimado's own bindings, read from the source: a new one without a decision
-  -- (SEND or SEND_REFUSED) fails here, so the allow-list can't fall behind
+  -- vimado's own bindings: the globals the keytables export (ADR 0014) and vimado
+  -- AI's, read from its source. A new one without a decision (SEND or
+  -- SEND_REFUSED) fails here, so the allow-list can't fall behind
   it("has a decision for every vimado keybinding", function()
     local found = 0
+    local function check(where, desc, group)
+      found = found + 1
+      local kind, why = keymap.send_kind(desc, group)
+      assert.is_truthy(kind or why ~= "has no send_keys decision (vimado.mcp.keymap SEND)",
+        ("%s: '%s' (%s) has no send_keys decision"):format(where, desc, group))
+    end
+    local bindings = require("vimado.bindings")
+    local cmd = setmetatable({}, { __index = function() return function() end end })
+    local kt = require("vimado.modes.normal").keytable(cmd)
+    for _, b in ipairs(bindings.derive(bindings.collect(kt, "normal"), { modal = true })) do
+      check("vimado/modes/normal", b.description, b.group)
+    end
+    -- vimado.modes.entry_key: modal.key
+    check("vimado/modes.lua", "enter normal mode", "modal")
     local function scan(path, pattern)
       for line in io.lines(path) do
         local desc, rest, group = line:match(pattern)
         if desc then
           -- "view tag " .. i .. " alongside" -> "view tag 1 alongside"
           local full = desc .. (rest or ""):gsub('%s*%.%.%s*i%s*', "1"):gsub('%.%.%s*"([^"]*)"', "%1")
-          full = full:gsub('"', "")
-          found = found + 1
-          local kind, why = keymap.send_kind(full, group)
-          assert.is_truthy(kind or why ~= "has no send_keys decision (vimado.mcp.keymap SEND)",
-            ("%s: '%s' (%s) has no send_keys decision"):format(path, full, group))
+          check(path, (full:gsub('"', "")), group)
         end
       end
     end
-    scan("vimado/init.lua", 'description = "([^"]*)"([^,}]*), group = "([^"]+)"')
     scan("src/vimado/ai/init.fnl", ':description "([^"]*)"(%s*):group "([^"]+)"')
-    assert.is_true(found > 40, "found only " .. found .. " bindings: the scan pattern broke")
+    assert.is_true(found > 70, "found only " .. found .. " bindings: the scan pattern broke")
   end)
 end)
