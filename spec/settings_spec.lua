@@ -464,9 +464,10 @@ describe("settings modal (#156)", function()
     return settings.validate(over, settings.merge(defaults, over))
   end
 
-  it("is off by default", function()
-    assert.is_false(defaults.modal)
-    assert.is_false(settings.resolve(nil, { root = root }).modal)
+  it("is on by default (ADR 0014); false still turns it off", function()
+    assert.is_true(defaults.modal)
+    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve(nil, { root = root }).modal)
+    assert.is_false(settings.resolve({ modal = false }, { root = root }).modal)
   end)
 
   it("takes true or a table, the entry key following modkey", function()
