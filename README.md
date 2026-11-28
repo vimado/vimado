@@ -139,66 +139,8 @@ It only signals the awesome it started, never a real session.
 
 ## Install
 
-```bash
-git clone <this-repo> vimado && cd vimado
-./install.sh            # writes ~/.config/awesome/rc.lua pointing at this checkout,
-                        # seeds ~/.config/vimado/config.lua, installs fonts
-#   ./install.sh --replace-rc  back up an existing rc.lua and replace it
-#   ./install.sh --no-fonts    skip font install
-#   ./install.sh --no-units    skip the systemd user units (session daemons)
-```
-The checkout stays where you cloned it (move it => rerun). An existing `rc.lua` is kept unless
-you pass `--replace-rc` (install.sh then exits 1): vimado sets up tags, bars, keys and rules, so it can't be mixed into
-another config. Nothing else in `~/.config/awesome` is touched; older copy/symlink installs are
-migrated.
-Log out and choose "awesome", or `mod+shift+r` to reload.
-
-**Coming from fllowm?** Set `ai = true`
-([docs/ai.md](docs/ai.md)) and remove `require("fllowm")` from your rc.
-
-## Dependencies
-
-| tool | used for | required? |
-|------|----------|-----------|
-| awesome 4.3 | the WM | yes |
-| Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Iosevka Charon Mono, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md): licences, packages) |
-| rofi | launcher | optional (native fallback) |
-| kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
-| qt6ct | Qt 6 apps themed from the tokens and ink, opt-in: `qt = true` ([Qt](docs/CUSTOMIZING.md#qt)) | optional |
-| xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | optional (`vimado-xsettingsd.service`) |
-| pamixer / amixer | volume widget and keys | optional |
-| nvidia-smi | gpu widget | optional |
-| mpc / playerctl | now-playing, media keys | optional |
-| brightnessctl | brightness keys | optional |
-| thunar | file manager (`file_manager`) | optional |
-| maim + xclip | Print keys (screenshots) | optional |
-| xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](docs/ASSETS.md#session-daemons)) |
-| x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
-| Ollama + curl | vimado AI | optional (`ai = true`) |
-| socat | MCP bridge (`bin/vimado-mcp`) | optional (`mcp = true`) |
-| gtk3 | MCP `screenshot` (Gdk 3) | optional (`screen` tier) |
-
-### Autostart
-
-Session daemons run as systemd user units, not from the WM: `install.sh` links
-`systemd/user/vimado-*` into `~/.config/systemd/user` and enables the polkit agent, xss-lock
-(the power menu's **lock** needs it), udiskie and xsettingsd; picom and nm-applet are opt-in. vimado starts
-`vimado-session.target` (bound to `graphical-session.target`) at startup and stops it on quit.
-A unit whose program is missing is skipped. Details: [docs/ASSETS.md](docs/ASSETS.md#session-daemons).
-
-### Session env
-
-Toolkit variables live in one file, `~/.config/environment.d/90-vimado.conf`, which `install.sh`
-seeds once and never rewrites (it's yours after that): `SSH_ASKPASS` (x11-ssh-askpass, for ssh
-prompts without a tty; commented out if the helper isn't installed) and, commented out,
-`QT_QPA_PLATFORMTHEME=qt6ct` for Qt theming (opt-in: uncomment it, needs qt6ct). The systemd
-user manager reads it at start; awesome doesn't under startx/xinit, so source it in
-`~/.xinitrc` before `exec awesome` (`install.sh` prints the line until it's there):
-```bash
-set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set +a
-```
-vimado then imports `SSH_ASKPASS` and `QT_QPA_PLATFORMTHEME` into the manager at startup, so units
-see what awesome sees even before the manager is reloaded. Log out and back in after editing it.
+`./install.sh` from a clone; flags, dependencies, autostart and the session env:
+[INSTALL.md](INSTALL.md).
 
 ## Customize
 
@@ -224,20 +166,6 @@ Off by default. `mcp = true` lets an agent such as Claude Code inspect and drive
 (windows, tags, layouts, vimado's chrome and live config) over a local socket: `claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp`. What it may
 do comes in tiers (`read`, `act`, `private`, `screen`, `danger`); no eval. Setup and threat model:
 [docs/mcp.md](docs/mcp.md).
-
-## Use as a library
-
-The whole rice from your own `rc.lua`, with the checkout anywhere:
-```lua
-package.path = "/path/to/vimado/?.lua;/path/to/vimado/?/init.lua;" .. package.path
-require("vimado").setup{ terminal = "foot", modkey = "Mod1" }   -- overrides config.lua
-```
-Or just pieces (these read the defaults, not your `config.lua`):
-```lua
-beautiful.init("/path/to/vimado/theme.lua")
-local wibar = require("vimado.wibar")      -- ensure the repo is on package.path
-awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
-```
 
 ## Keybindings
 

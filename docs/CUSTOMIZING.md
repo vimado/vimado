@@ -225,3 +225,17 @@ and `XDG_RUNTIME_DIR` all point away from yours. To stop: `qt = false`, delete t
 comment the env line out. `qt/vimado-<theme>.conf` are the committed schemes (theme accent), generated
 by `make gen-qt`; copy one into qt6ct's colours dir to use it by hand. The icon theme is the one in your `gtk-3.0/settings.ini` (`gtk-icon-theme-name`), if any; qt6ct
 otherwise falls back to hicolor and apps lose their icons.
+
+## Use as a library
+
+The whole rice from your own `rc.lua`, with the checkout anywhere:
+```lua
+package.path = "/path/to/vimado/?.lua;/path/to/vimado/?/init.lua;" .. package.path
+require("vimado").setup{ terminal = "foot", modkey = "Mod1" }   -- overrides config.lua
+```
+Or just pieces (these read the defaults, not your `config.lua`):
+```lua
+beautiful.init("/path/to/vimado/theme.lua")
+local wibar = require("vimado.wibar")      -- ensure the repo is on package.path
+awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
+```
