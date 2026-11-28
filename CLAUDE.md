@@ -107,7 +107,9 @@ or MCP `set_screen_size`; multi-head can't be tested
 
 ## Design & forge
 - Design source: the vimado artifact (above); snapshot on orphan branch `docs/vimado-design`
-  (`SOURCE.md` names the version). Orphan branch `docs/design` is the legacy
+  (`SOURCE.md` names the version). Its manga-skin upstream, the manga (t)ui artifact
+  (docs/vimado-design), is snapshotted the same way on `docs/manga-tui-design`;
+  after re-snapshotting either, run `make check-design`. Orphan branch `docs/design` is the legacy
   handoff: reference only; on conflict the artifact wins.
 - Forgejo at `github.com` (SSH `github.com`), repo `vimado/vimado`; the
   source repo is `fllowm`.
@@ -129,6 +131,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
 - `make check-assets` - fail if a tokens.json font is neither in fonts/ nor in docs/ASSETS.md (not in check)
+- `make check-design` - `check-manga-tokens` (sync_manga.py --check) + `check-components` (ownership manifest) on both snapshots (not in check)
 - `make gen-kitty` - regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make gen-gtk` / `make check-gtk` - regenerate / drift-check gtk/*.css from vimado/tokens.lua

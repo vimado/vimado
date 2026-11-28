@@ -18,9 +18,13 @@ AI_OUT = vimado/ai
 TOKENS_REF  ?= origin/docs/vimado-design
 TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
+# a design system's cards: components/<Name>/ dirs with a README.md or preview.html
+CARDS = git ls-tree -r --name-only "$(1):components" | grep -E '^[^/]+/(README\.md|preview\.html)$$' | cut -d/ -f1 | sort -u
+# the manga skin's upstream, manga (t)ui, snapshotted on the orphan branch docs/manga-tui-design
+MANGA_REF   ?= origin/docs/manga-tui-design
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets check-design check-manga-tokens check-components test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty check-gtk check-qt test  ## syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
@@ -109,6 +113,27 @@ check-qt:  ## fail if qt/*.conf is stale against vimado/tokens.lua
 # not part of check, like check-tokens: it needs tokens.json from the design branch
 check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a licence) nor in docs/ASSETS.md
 	@$(TOKENS_CAT) | $(LUA) bin/check-assets.lua
+
+# not part of check, like check-tokens: both need the design branches, and a design change
+# shouldn't fail unrelated work. Run check-design after every artifact re-snapshot.
+check-design: check-manga-tokens check-components  ## fail if vimado's design snapshot drifted from manga (t)ui's (tokens + component ownership)
+
+# runs the vimado artifact's own tools/sync_manga.py (python3, stdlib only) on the two snapshots
+check-manga-tokens:  ## fail if vimado's manga-* tokens drifted from manga (t)ui's tokens.json
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT \
+	  && git show "$(TOKENS_REF):tools/sync_manga.py" > "$$tmp/sync_manga.py" \
+	  && git show "$(TOKENS_REF):tools/manga-sync.json" > "$$tmp/manga-sync.json" \
+	  && git show "$(TOKENS_REF):tokens.json" > "$$tmp/vimado.json" \
+	  && git show "$(MANGA_REF):tokens.json" > "$$tmp/manga.json" \
+	  && python3 -I "$$tmp/sync_manga.py" --check "$$tmp/manga.json" "$$tmp/vimado.json"
+
+check-components:  ## fail if tools/manga-components.json disagrees with either snapshot's components/ or vimado's README tags
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT \
+	  && git show "$(TOKENS_REF):tools/manga-components.json" > "$$tmp/manifest.json" \
+	  && $(call CARDS,$(TOKENS_REF)) > "$$tmp/vimado" \
+	  && $(call CARDS,$(MANGA_REF)) > "$$tmp/manga" \
+	  && git show "$(TOKENS_REF):README.md" > "$$tmp/README.md" \
+	  && $(LUA) bin/check-components.lua "$$tmp/manifest.json" "$$tmp/vimado" "$$tmp/manga" "$$tmp/README.md"
 
 test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
 	xvfb-run -a bash spec/ai/integration/run.sh
