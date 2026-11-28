@@ -93,7 +93,7 @@ see what awesome sees even before the manager is reloaded. Log out and back in a
 ## DPI
 
 vimado has no DPI knob: it reads the session's (`Xft.dpi`, else the X server's) and scales its px
-metrics by `dpi / 96` ([README](README.md#dpi)). Set it for the whole session,
+metrics by `dpi / 96` ([docs/THEMES.md](docs/THEMES.md#dpi)). Set it for the whole session,
 before awesome starts, so kitty, rofi and GTK follow too; prefer multiples of 24
 (96/120/144/168/192):
 

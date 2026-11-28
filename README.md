@@ -7,8 +7,8 @@ model and one keymap. The design system is the
 
 Today the **manga** skin ships, for [AwesomeWM](https://awesomewm.org) v4.3: numbered taglist,
 glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper, a rofi launcher,
-manga-styled notifications, print-page decorations, and an optional **vimado AI** chat that
-drives the WM through a local Ollama model. nahui follows.
+manga-styled notifications and print-page decorations. **nahui** is in progress: its colours,
+bar, titlebars and wallpaper are in.
 
 vimado takes in an earlier project: **fllowm** (the AI layer).
 
@@ -27,13 +27,20 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
-- **Command palette** (`mod+p`): one centred search over the apps, the desk menu's commands
-  and every keybinding.
+- **Command palette** (`mod+p`): one centred search over the apps, the desk menu's commands,
+  every keybinding, open windows and tags, plus `kill <name>` and `rename <name>`.
+- **Themed apps**: kitty, GTK 3/4 and (opt-in) Qt 6 apps are generated from the same tokens and
+  follow the tag ink live. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#kitty).
 - **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
   and a **power · session** dialog (lock / suspend / logout / reboot / shutdown).
 - **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow),
   and ASCII `– □ ×` titlebars on every window (the tiled master wears an `M`) over a foot
   with `● master · <layout>` and the window title.
+- **Modal layer** (`mod+;`, opt-in): the desktop as a vim document. Tags are lines, clients
+  are words: motions, counts, marks, operators and registers, plus visual, client, media and
+  pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer).
+- **MCP** (opt-in): an agent such as Claude Code inspects and drives the session over a local
+  socket, in permission tiers, with no eval. See [docs/mcp.md](docs/mcp.md).
 - **vimado AI** (`mod+g`, opt-in): ask in plain English ("move firefox to tag 3"); a local
   Ollama model answers, and every change asks for confirmation. See [docs/ai.md](docs/ai.md).
 - Bundled **Inter Tight** + **Inter** + **JetBrains Mono** + **Iosevka Charon** (+ **Iosevka Charon Mono** for kitty) + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
@@ -42,135 +49,45 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
 
 | | |
 |---|---|
-| ![Aux side bar hidden, all nine tags in the top bar](docs/screens/aux-hidden.png) | ![manga-yoru theme](docs/screens/theme-manga-yoru.png) |
-| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **manga-yoru** (indigo night): `theme = "manga-yoru"` in your `config.lua`. All six themes are [below](#themes). |
-| ![Rofi launcher](docs/screens/launcher.png) | ![Empty tag with the SHIIN bubble over the SFX wallpaper](docs/screens/empty-tag.png) |
-| **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. |
-| ![Desk menu on right-click of the desktop](docs/screens/desk-menu.png) | ![Power · session confirm dialog](docs/screens/power.png) |
-| **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. | **logout / shutdown** opens the power dialog; commands come from `config.power`. |
-| ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](docs/screens/wall-full.png) |
-| `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
-| ![Notifications: a normal and a critical toast, top right](docs/screens/notify-manga-kami.png) | ![Notifications in the manga-yoru theme](docs/screens/notify-manga-yoru.png) |
-| **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in **manga-yoru**. |
-
-![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png)
-
-### Themes
-
-`theme = "<id>"` in your `config.lua` picks one of the six manga themes of the vimado design system. `nahui-midnight`, `nahui-paper`, `nahui-forest` and `nahui-forest-light` select the nahui skin, in progress (#32): its colours, top bar and titlebars so far (the wallpaper still follows).
+| ![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png) | ![Normal mode: the mode chip in the bar and the mode-coloured border](docs/screens/modal-manga-kami-normal.png) |
+| **`mod+p`**: one search over apps, desk commands, keybindings, windows and tags. | **Normal mode**: the chip in the bar, the focused client in the mode colour. |
+| ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Notifications: a normal and a critical toast, top right](docs/screens/notify-manga-kami.png) |
+| `wallpaper_mode = "panel"`: your image as one **koma** on the desk, inked. | **Notifications** in the tag's ink; critical ones turn red. |
 
 | | | |
 |---|---|---|
-| ![manga-kami](docs/screens/theme-manga-kami.png) | ![manga-yoru](docs/screens/theme-manga-yoru.png) | ![manga-yami](docs/screens/theme-manga-yami.png) |
-| `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `manga-yami` 闇 sumi night |
-| ![manga-kuro](docs/screens/theme-manga-kuro.png) | ![manga-shiro](docs/screens/theme-manga-shiro.png) | ![manga-sakura](docs/screens/theme-manga-sakura.png) |
-| `manga-kuro` 黒 true black (OLED) | `manga-shiro` 白 true white (print) | `manga-sakura` 桜 blossom pink |
-| ![nahui-midnight](docs/screens/theme-nahui-midnight.png) | ![nahui-paper](docs/screens/theme-nahui-paper.png) | |
-| `nahui-midnight` amber on near-black | `nahui-paper` amber on paper | |
-| ![nahui-forest](docs/screens/theme-nahui-forest.png) | ![nahui-forest-light](docs/screens/theme-nahui-forest-light.png) | |
-| `nahui-forest` Atelier Forest, blue accent | `nahui-forest-light` the same palette on light | |
+| ![manga-kami](docs/screens/theme-manga-kami.png) | ![manga-yoru](docs/screens/theme-manga-yoru.png) | ![nahui-midnight](docs/screens/theme-nahui-midnight.png) |
+| `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `nahui-midnight` amber on near-black |
 
-**`mod+p`** opens the command palette: type to filter by name, category or keys (`ctl` finds
-quit), `↑↓` to move, `enter` to run, `esc` to close. Rows like `mod+1..9` are reference only.
+All ten themes, density, DPI, portrait screens and the rest of the tour: [docs/THEMES.md](docs/THEMES.md).
 
-Three more sources answer to the query: **windows** and **tags** (a client ranks by class before
-name; `enter` jumps), **`kill <name>`** (your own processes; `enter` asks, a second press of `enter` runs
-`pkill -x`, `esc` backs out) and **`rename <name>`** (renames the focused tag for the session).
-The palette never evaluates typed text.
-
-![kill htop stops at its confirmation row](docs/screens/palette-kill.png)
-
-<img src="docs/screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
-
-On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
-now-playing strip with a horizontal progress bar. It also compacts on short screens
-(names hidden below 720px, sys widgets below 540px) and rebuilds live when you rotate or
-change resolution. Tags without their own layout start in `tilebottom` there (chosen when
-the tags are created, not on rotate).
-
-<br clear="right">
-
-Regenerate every capture with `bin/capture-ui.sh` (nested Xephyr at 96 dpi, demo terminals, PNG8
-output); `-p WxH@DPI` takes the DPI profile set instead (see [DPI](#dpi)).
-
-### Density
-
-`density = "normal" | "touch" | "tv"` in your `config.lua` (restart awesome to apply, like `theme`)
-resizes the chrome: `vimado/density.lua` merges one table over `palette.metrics` at setup, so the
-bars, titlebars, gaps, wallpaper and borders all follow.
-
-| | normal | touch | tv |
-|---|---|---|---|
-| bar height | 28 | 40 | 64 |
-| bar pad | 14 | 14 | 22 |
-| tag hit min | 22 | 44 | 56 |
-| task max | 200 | 280 | 360 |
-| chrome font | 11px | 14px | 18px |
-| gap / edge | 8 / 10 | 12 / 12 | 20 / 24 |
-| client border | 2 | 3 | 4 |
-
-The aux bar (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
-fonts scale (`mono*`); the wordmark and wallpaper type do not.
-
-### DPI
-
-The px above are at 96 dpi. vimado reads the session DPI at startup (`Xft.dpi`, else the X
-server's) and scales every px metric by `dpi / 96`, the same factor Pango applies to the pt
-fonts, so bars, titlebars, popups and pictograms grow with the type; the rofi launcher gets
-`-dpi` (its theme sizes are mm). Prefer multiples of 24
-(96/120/144/168/192). There is no vimado knob: set it for the whole session, before awesome
-starts, so kitty, rofi and GTK follow too:
+## Quick start
 
 ```bash
-echo 'Xft.dpi: 144' >> ~/.Xresources   # merged by xinit/most display managers
-# in ~/.xinitrc, before `exec awesome`:
-xrdb -merge ~/.Xresources
-xrandr --dpi 144
+git clone <this-repo> vimado && cd vimado
+./install.sh                          # rc.lua -> this checkout, config, fonts, session units
+$EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", modal = true }
 ```
 
-Restart awesome after a live change. Per-profile captures (13" 1920x1200 / 2880x1800,
-15" 1920x1080, 27" 4K at 120–192 dpi) live in [`docs/screens/dpi/`](docs/screens/dpi/);
-retake them with `bin/capture-ui.sh -p WxH@DPI` (repeatable), or try one with
-`bin/test-xephyr.sh -r WxH -D DPI`.
+Log out and choose "awesome", or `mod+shift+r` to reload. Flags, dependencies and the session
+env: [INSTALL.md](INSTALL.md).
 
-## Install
+## Documentation
 
-`./install.sh` from a clone; flags, dependencies, autostart and the session env:
-[INSTALL.md](INSTALL.md).
+| doc | what |
+|-----|------|
+| [INSTALL.md](INSTALL.md) | install.sh, dependencies, autostart units, session env, DPI |
+| [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | every `config.lua` key, tags, wallpaper, themes, kitty/GTK/Qt, library use |
+| [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md) | global keys, mouse, popups, the modal layer (normal, visual, client, media, pointer) |
+| [docs/THEMES.md](docs/THEMES.md) | the ten themes, density, DPI, portrait and short screens, screenshot tour |
+| [docs/ai.md](docs/ai.md) | vimado AI: the Ollama chat, options, actions, security |
+| [docs/mcp.md](docs/mcp.md) | MCP: setup, tool tiers, dev tier, threat model |
+| [docs/ASSETS.md](docs/ASSETS.md) | fonts, programs per distro, session daemons |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | tools, make targets, the gate, nested sessions, captures |
+| [CHANGELOG.md](CHANGELOG.md) | what changed |
 
-## Customize
-
-Don't edit the checkout. Put overrides in `~/.config/vimado/config.lua` (or `$VIMADO_CONFIG`):
-```lua
-return { theme = "manga-yoru", terminal = "foot", app_tags = { gimp = 3 } }
-```
-Only the keys you set change; the rest come from `vimado/defaults.lua`. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
-
-`keyhint = true` shows a bottom-centre strip of five key hints (read from the keymap) while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the open sub-state's) instead, focus or not; keys that don't fit are dropped from the end. The command palette's `modes` section lists every mode's keys.
-
-## vimado AI
-
-Off by default. With [Ollama](https://ollama.ai) running locally and a model pulled
-(`ollama pull qwen2.5:3b`), set `ai = true` in `~/.config/vimado/config.lua` and restart; `mod+g`
-toggles the chat. Options and the full action list: [docs/ai.md](docs/ai.md).
-
-`type=lua` responses execute arbitrary Lua inside AwesomeWM. User confirmation is the only safety gate — this is intentional for power users. Treat your Ollama model as trusted.
-
-## MCP
-
-Off by default. `mcp = true` lets an agent such as Claude Code inspect and drive the session
-(windows, tags, layouts, vimado's chrome and live config) over a local socket: `claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp`. What it may
-do comes in tiers (`read`, `act`, `private`, `screen`, `danger`); no eval. Setup and threat model:
-[docs/mcp.md](docs/mcp.md).
-
-## Keybindings
-
-Every key, mouse binding and modal mode (normal, visual, client, media, pointer):
-[docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
-
-## Contributing
-
-Build, checks, captures and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
+vimado AI's `type=lua` replies run arbitrary Lua inside AwesomeWM, gated only by your confirmation:
+treat the Ollama model as trusted ([docs/ai.md](docs/ai.md#security)).
 
 ## License
 

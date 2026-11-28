@@ -187,7 +187,7 @@ shows as `c.marked`; a `V` over several tags views them together.
 
 Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 
-![Visual mode over two clients, manga-kami](screens/modal-manga-kami-visual.png)
+![Visual mode: the selected client and the visual chip, manga-kami](screens/modal-manga-kami-visual.png)
 
 ### Client mode
 

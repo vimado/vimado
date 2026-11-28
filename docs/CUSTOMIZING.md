@@ -151,7 +151,7 @@ reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimad
 
 ## Density
 `density` — `"normal"` (default), `"touch"` or `"tv"`: bar height, hit targets, chrome font, gaps and
-borders (`vimado/density.lua`); restart to apply. Sizes per density: [README](../README.md#density).
+borders (`vimado/density.lua`); restart to apply. Sizes per density: [THEMES.md](THEMES.md#density).
 
 ## Themes
 Set `theme` in your config and restart awesome (mod+shift+r): `manga-kami` (default), `manga-yoru`,
