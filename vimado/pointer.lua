@@ -2,7 +2,7 @@
 -- a recursive 3x3 grid (vimado/pointergrid.lua) over the screen holding the
 -- pointer, drawn in mode-pointer. u i o / j k l / m , . pick a cell: the grid
 -- narrows into it and the pointer moves to its centre. space / Enter click
--- left, r right; Escape (or the mode timing out) puts the pointer back.
+-- left, r right; Escape puts the pointer back.
 -- Runtime module: nothing is built until the mode is entered.
 --
 -- The grid is one input-passthrough wibox over the screen, shaped to just its
@@ -105,7 +105,7 @@ function M.on_enter()
   show()
 end
 
--- Leave the mode: Escape and the timeout put the pointer back; a click keeps it.
+-- Leave the mode: Escape puts the pointer back; a click keeps it.
 function M.on_exit()
   hide()
   if not clicked and saved then move(saved.x, saved.y) end
@@ -125,7 +125,7 @@ function M.keytable()
   for _, row in ipairs(grid.ROWS) do
     for _, key in ipairs(row) do kt[key] = { function() pick(key) end, label = "cell " .. key } end
   end
-  kt.comma, kt.period, kt.slash = kt[","], kt["."], kt["/"]
+  kt.comma, kt.period = kt[","], kt["."]
   -- vimado/modal names space "space", by keysym or by character
   kt.space = { function() click(1) end, label = "click", exit = true }
   kt.Return = { function() click(1) end, label = "click", exit = true }

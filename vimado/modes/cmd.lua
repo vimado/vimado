@@ -52,8 +52,10 @@ function M.window_n(n)
   end
 end
 
+-- through the freezer, like mod+shift+c: a frozen client is thawed first, or
+-- it could never answer WM_DELETE_WINDOW and would stay stopped (#169)
 function M.close()
-  if client.focus then client.focus:kill() end
+  if client.focus then require("vimado.freezer").close(client.focus) end
 end
 
 function M.maximize()

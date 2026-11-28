@@ -7,6 +7,11 @@
 (fn get-naughty []
   (or _G.naughty (require :naughty)))
 
+;; the ai ink from theme.lua's theme.ai, as the bar pill reads it; nil before
+;; beautiful.init (fllowm's cfg.theme_ai: vimado's config.merge never kept it)
+(fn theme-ai []
+  (. (require :beautiful) :ai))
+
 (local M {})
 
 (fn M.create [cfg]
@@ -26,8 +31,7 @@
           title     (if (= role :code)      "vimado AI [lua]"
                         (= role :assistant) "vimado AI suggestion"
                                             "vimado AI")
-          ai-fg     (and self._cfg self._cfg.theme_ai
-                         (. self._cfg.theme_ai :fg))
+          ai-fg     (?. (theme-ai) :fg)
           use-ai    (and (= role :assistant) ai-fg)]
       (if use-ai
           ((. (get-naughty) :notify)
@@ -88,9 +92,9 @@
     (var submitted false)
     (awful.prompt.run
       {:prompt       (or (and self._cfg self._cfg.widget self._cfg.widget.prompt)
-                         (if (and self._cfg self._cfg.theme_ai)
+                         (if (theme-ai)
                              (string.format "<span foreground='%s'>\u{2726}</span> "
-                               (or (. self._cfg.theme_ai :fg) "#B488E8"))
+                               (or (. (theme-ai) :fg) "#B488E8"))
                              "> "))
        :textbox      self.textbox
        :history_path (.. (gears.filesystem.get_xdg_data_home) "/vimado/ai-prompt-history")

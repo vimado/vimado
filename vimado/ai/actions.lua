@@ -88,7 +88,7 @@ local function resolve_layout(name)
 end
 local function _11_(params)
   for _, c in ipairs(require_clients(params)) do
-    c:kill()
+    require("vimado.freezer").close(c)
   end
   return nil
 end

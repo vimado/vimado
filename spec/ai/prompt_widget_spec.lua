@@ -61,6 +61,42 @@ describe("prompt_widget", function()
         assert.equals("hello",  calls[1].text)
       end)
 
+      it("borders assistant replies in beautiful.ai's ink, others not", function()
+        local calls = {}
+        _G.naughty = {
+          notify  = function(t) calls[#calls+1] = t; return {} end,
+          destroy = function() end,
+        }
+        local saved = beautiful.ai
+        beautiful.ai = { fg = "#aa00aa" }
+        package.loaded["vimado.ai.prompt_widget"] = nil
+        local inst = require("vimado.ai.prompt_widget").create(make_cfg())
+
+        inst:add_message("assistant", "hello")
+        inst:add_message("user", "hi")
+        beautiful.ai = saved
+
+        assert.equals("#aa00aa", calls[1].border_color)
+        assert.is_nil(calls[2].border_color)
+      end)
+
+      it("leaves the border alone without beautiful.ai", function()
+        local calls = {}
+        _G.naughty = {
+          notify  = function(t) calls[#calls+1] = t; return {} end,
+          destroy = function() end,
+        }
+        local saved = beautiful.ai
+        beautiful.ai = nil
+        package.loaded["vimado.ai.prompt_widget"] = nil
+        local inst = require("vimado.ai.prompt_widget").create(make_cfg())
+
+        inst:add_message("assistant", "hello")
+        beautiful.ai = saved
+
+        assert.is_nil(calls[1].border_color)
+      end)
+
       it("uses urgency 'critical' for error role", function()
         local calls = {}
         _G.naughty = {
