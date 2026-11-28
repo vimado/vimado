@@ -229,6 +229,7 @@ function M.setup(opts)
     modkey = modkey, keys = config.keys, modal = config.modal and true or false,
     ignore = awful.key.ignore_modifiers })
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
+  bindings.installed = bound
   local gkeys, ckeys = {}, {}
   for _, b in ipairs(bound) do
     -- awful hands a client binding its client; the palette passes client.focus

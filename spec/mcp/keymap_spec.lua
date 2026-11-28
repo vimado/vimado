@@ -25,6 +25,22 @@ describe("mcp.keymap", function()
     assert.are.same({}, out.conflicts)
   end)
 
+  it("adds the mode keys of a binding a keytable exports (ADR 0014)", function()
+    local hotkeys = {
+      { mod = { "Mod4" }, key = "j", description = "focus next", group = "client" },
+      { mod = { "Mod4" }, key = "#12", description = "view tag 3", group = "tag" },
+      { mod = { "Mod4" }, key = "g", description = "Toggle vimado AI chat", group = "vimado ai" },
+    }
+    local installed = {
+      { mods = { "Mod4" }, key = "j", description = "focus next", mode = "normal", keys = { "space", "j" } },
+      { mods = { "Mod4" }, key = "#12", description = "view tag 3", mode = "normal", keys = { "space", "3" } },
+    }
+    local out = keymap.list(hotkeys, {}, {}, IGNORE, installed)
+    assert.are.same({ mode = "normal", keys = { "space", "j" } }, out.keys[1].modal)
+    assert.are.same({ mode = "normal", keys = { "space", "3" } }, out.keys[2].modal)
+    assert.is_nil(out.keys[3].modal)
+  end)
+
   it("reports a combo bound twice in one scope", function()
     local hotkeys = {
       { mod = { "Mod4" }, key = "b", description = "toggle aux side bar" },

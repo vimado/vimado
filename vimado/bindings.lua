@@ -12,6 +12,9 @@ local keymap = require("vimado.mcp.keymap")
 
 local M = {}
 
+-- the bindings vimado/init.lua installed (derive's list), for list_keys; nil before
+M.installed = nil
+
 local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true }
 
 local function is_spec(e) return type(e) == "table" and type(e[1]) == "function" end

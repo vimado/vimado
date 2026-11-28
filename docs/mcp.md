@@ -119,7 +119,9 @@ follow it. `osd`'s `muted` is for `kind = "volume"` only. The layout switcher an
 With `modal` on (see CUSTOMIZING), `vimado_state.modal` (read tier) reports the running mode, and is absent
 when none runs: `mode`, `mode_label` (the root keytable's), `label` (the current table's, so a sub-state's),
 `pending` (the count and keys typed so far, `"3g"`), `count`, `keys` (the pending sub-state keys) and
-`help` (`{ key, label, sub }` rows for what the current table offers). Nothing is injected: tests drive
+`help` (`{ key, label, sub, global }` rows for what the current table offers; `global` is the combo
+an entry exports, as written: `mod+j`). While a mode holds, the global keys still run: a combo the
+current table doesn't bind passes through to its global. Nothing is injected: tests drive
 keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev tool with its own allow-list.
 
 ## Log, tokens, contrast
@@ -161,6 +163,9 @@ keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev
   `both` (the combo is installed in both scopes) or `other` (built, never installed), plus
   `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (X
   activates the grab nearest the root: the global binding wins, the client one never fires).
+  A binding a mode keytable exports (every vimado key: [KEYBINDINGS.md](KEYBINDINGS.md#one-source))
+  carries `modal`, `{ mode, keys }`: the mode keys of the same action (`mod+j` has
+  `{ mode = "normal", keys = { "space", "j" } }`).
 - `list_rules`: the client rules in order: matchers, properties (functions and objects by type
   only), whether a callback runs, and `app_tag` (tag index and name) for the `app_tags` routing.
 
