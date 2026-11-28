@@ -134,7 +134,8 @@ combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
 - `keys` — unset by default. Maps an action's id to its global combo, or `false` to unbind it:
   `keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }`. The id is the description `mod+s`
   and the palette show (`"view tag 3"`, `"enter media mode"`); `mod` stands for `modkey`. A combo is
-  modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`, `mod`) + a keysym, as `modal.key` takes.
+  modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`) + a keysym, like `modal.key`; only `keys`
+  also takes `mod` for `modkey` (`modal.key` names the modifier: `"Mod4+semicolon"`).
   This changes the global only: the mode key (`space j`) stays. A bad combo skips the user config,
   like any other bad value; an unknown id, or a combo another key holds already, is skipped with a
   warning in awesome's log.
