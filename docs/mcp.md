@@ -208,9 +208,10 @@ set awesome's environment.
   and 480x640 for portrait); read the result back with `list_screens`.
 - `vimado_restart {overlay?}`: restart awesome with a session-only overlay over `config.lua`, for
   keys that need a restart: `theme`, `density`, the `tags` list, `aux_bar`, `keyhint` and the other
-  looks (`settings.RESTART_KEYS`). Keys that run commands (`power`, `terminal`, `editor`,
-  `file_manager`, `screenshot_cmd`), grant the agent more (`mcp`, `ai`), rebind keys (`modkey`) or write outside the
-  session (`kitty`) are refused. The overlay is JSON in `$XDG_RUNTIME_DIR/vimado/overlay-<display>.json`
+  looks (`settings.RESTART_KEYS`, an allow-list). Every other key is refused: those that run commands
+  (`power`, `terminal`, `editor`, `file_manager`, `launcher_cmd`, `screenshot_cmd`), grant the agent more
+  (`mcp`, `ai`), rebind keys (`modkey`, `modal`) or write outside the session (`kitty`, `gtk`, `qt`), and
+  `warn_notify_owner`. The overlay is JSON in `$XDG_RUNTIME_DIR/vimado/overlay-<display>.json`
   (0600), read at startup only with `VIMADO_NESTED=1`, so a leftover file can't reshape your real
   session; `vimado_restart` without `overlay` removes it, and `bin/test-xephyr.sh` removes it before
   a fresh session. The MCP connection drops with the restart: reconnect, and `vimado_state.overlay`

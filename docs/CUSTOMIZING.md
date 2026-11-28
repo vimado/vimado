@@ -15,11 +15,11 @@ Validation: an unknown key, wrong type, unknown theme/ink or bad tag skips the *
 file* with a critical notification (the rice still starts on defaults + `setup` opts).
 The same mistake in `setup{}` opts raises: awesome falls back to its default config.
 
-Restart awesome (mod+ctrl+r) after changes.
+Restart awesome (mod+shift+r) after changes.
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
-- `terminal`, `editor`, `launcher_cmd` (unset: rofi with `rofi/vimado.rasi`, coloured per open from the theme and the active tag's ink).
+- `terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: rofi with `rofi/vimado.rasi`, coloured per open from the theme and the active tag's ink).
 - `file_manager` — default `"thunar"`; the "Files" entry in the desk menu, the palette and the
   launcher fallback. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
@@ -47,14 +47,19 @@ Restart awesome (mod+ctrl+r) after changes.
   it otherwise). The system-wide alternative is a root `logind.conf.d` drop-in with `IdleAction=suspend`.
   `power.critical_action` (default `"suspend"`; `"hibernate"`, `"poweroff"` or `false`) runs one
   poll (60 s) after the battery crosses `battery.critical`, unless it is plugged in by then;
-  once per crossing, also across a `mod+ctrl+r` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
+  once per crossing, also across a `mod+shift+r` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
   Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
+- `aux_bar` (default `true`) — show the aux side bar at startup; `mod+b` toggles it either way.
+- `keyhint` (default `false`) — a bottom-centre strip of five key hints (read from the keymap) while no
+  client has focus. While a modal mode holds, it shows that mode's labelled keys (or the open
+  sub-state's) instead, focus or not; keys that don't fit are dropped from the end. The command
+  palette's `modes` section lists every mode's keys.
 - `wibar` — `{ tasklist_min = 2 }`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
-- `battery` — `{ low = 15, critical = 5 }`: percent left, while discharging, at which the `bat`
+- `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
   60 s; a machine without a battery gets no cell. The action at critical is
@@ -67,7 +72,7 @@ Restart awesome (mod+ctrl+r) after changes.
   the clock; click it or press `mod+i` for the next.
 
 ## Tags
-`config.tags` is a 9-element list of `{ name, layout?, ink, wallpaper? }`:
+`config.tags` is a list of 1 to 9 `{ name, layout?, ink, wallpaper? }`:
 - `layout` — an awesomewm name: `tile, tileleft, tilebottom, fair, fairh, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is `spiral.dwindle`).
   Unset: `tile`, or `tilebottom` on a portrait screen (read when the tags are created).
@@ -81,7 +86,7 @@ Restart awesome (mod+ctrl+r) after changes.
   (`image` optional: the mode's `wallpaper_images` entry). See *Wallpaper modes*.
 
 ## Per-tag inks
-- `tag_inks = true` — each tag uses its own `ink`. `false` — `global_ink` everywhere.
+- `tag_inks = true` — each tag uses its own `ink`. `false` — `global_ink` (default `"red"`) everywhere.
 
 ## Wallpaper modes
 - `wallpaper_mode` — the screen default:
@@ -100,11 +105,14 @@ Restart awesome (mod+ctrl+r) after changes.
   registration mark or margin note, and an empty tag reads "Nothing here yet."
 
 ## Wallpaper SFX
-- `wallpaper_sfx` — one of the keys in `wallpaper_sfx_jp` (`"ZAWA ZAWA"`, `"KATA KATA"`,
+- `wallpaper_sfx` — default `"ZAWA ZAWA"`; one of the keys in `wallpaper_sfx_jp` (`"ZAWA ZAWA"`, `"KATA KATA"`,
   `"KIRA KIRA"`, `"DOON"`, `"SHIIN"`). Add your own `word = "かな"` pairs.
 
 ## Flavor toggles
-- `show_registration`, `show_margin_notes`, `show_toast`, `titlebars_on_tiled` (default `true`;
+- `show_registration`, `show_margin_notes` (default `false`): manga's print-page registration marks in the
+  screen corners and the page mark in the top-right margin.
+- `show_toast` (default `true`): the "ink loaded" toast at startup.
+- `titlebars_on_tiled` (default `true`;
   `false` keeps titlebar + foot on floating clients only). Clients that request no titlebar
   (Motif hints, e.g. frameless Electron apps) never get titlebar or foot.
 - `warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
@@ -117,7 +125,7 @@ Restart awesome (mod+ctrl+r) after changes.
 
 ## MCP
 - `mcp` — `false` (default), `true` (tiers `read` + `act`) or `{ allow = { ... } }` listing tiers
-  (`read`, `act`, `private`, `screen`, `danger`) and/or tool names. Lets an agent drive the session over
+  (`read`, `act`, `private`, `screen`, `danger`, and `dev`, served only in a nested session) and/or tool names. Lets an agent drive the session over
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
 ## Modal layer
@@ -141,8 +149,12 @@ Colors come from the vimado design system's `tokens.json` (orphan branch `docs/v
 `vimado/tokens.lua` by `make gen-tokens` (`TOKENS_JSON=path` reads a local file instead; `make check-tokens`
 reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimado/palette.lua`.
 
+## Density
+`density` — `"normal"` (default), `"touch"` or `"tv"`: bar height, hit targets, chrome font, gaps and
+borders (`vimado/density.lua`); restart to apply. Sizes per density: [README](../README.md#density).
+
 ## Themes
-Set `theme` in your config and restart awesome (mod+ctrl+r): `manga-kami` (default), `manga-yoru`,
+Set `theme` in your config and restart awesome (mod+shift+r): `manga-kami` (default), `manga-yoru`,
 `manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
 `nahui-paper`, `nahui-forest` and `nahui-forest-light` select the nahui skin, which so far changes the colours, the launcher accent, the
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and
