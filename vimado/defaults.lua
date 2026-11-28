@@ -64,7 +64,7 @@ return {
   modal             = true,
   -- keys: unset. A global key by its id (the description mod+s shows) ->
   -- a combo ("mod" is modkey) or false to unbind it; the mode key stays:
-  -- keys = { ["focus next"] = "mod+n", ["toggle mark"] = false }
+  -- keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

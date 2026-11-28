@@ -132,7 +132,7 @@ Restart awesome (mod+shift+r) after changes.
 Every vimado key is one action in a mode keytable; the global keys are the subset that carries a
 combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
 - `keys` — unset by default. Maps an action's id to its global combo, or `false` to unbind it:
-  `keys = { ["focus next"] = "mod+n", ["toggle mark"] = false }`. The id is the description `mod+s`
+  `keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }`. The id is the description `mod+s`
   and the palette show (`"view tag 3"`, `"enter media mode"`); `mod` stands for `modkey`. A combo is
   modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`, `mod`) + a keysym, as `modal.key` takes.
   This changes the global only: the mode key (`space j`) stays. A bad combo skips the user config,
