@@ -133,10 +133,6 @@ Restart awesome after a live change. Per-profile captures (13" 1920x1200 / 2880x
 retake them with `bin/capture-ui.sh -p WxH@DPI` (repeatable), or try one with
 `bin/test-xephyr.sh -r WxH -D DPI`.
 
-Dev loop: `bin/test-xephyr.sh -w` (needs `inotify-tools`) restarts the nested awesome 1s after
-the last change in `vimado/`, `rc.lua` or `theme.lua`; it skips a restart while `make syntax` fails.
-It only signals the awesome it started, never a real session.
-
 ## Install
 
 `./install.sh` from a clone; flags, dependencies, autostart and the session env:
@@ -172,51 +168,9 @@ do comes in tiers (`read`, `act`, `private`, `screen`, `danger`); no eval. Setup
 Every key, mouse binding and modal mode (normal, visual, client, media, pointer):
 [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
-<!-- sync:commands:start -->
-## Commands
+## Contributing
 
-| Command | Description |
-|---------|-------------|
-| `make check` | `syntax lint check-compiled check-kitty check-gtk check-qt test`: the gate, no X server |
-| `make test` | `busted`: unit specs (shell + vimado AI) |
-| `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
-| `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
-| `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
-| `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
-| `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
-| `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
-| `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
-| `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
-| `make check-design` | `check-manga-tokens` + `check-components`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot) |
-| `make check-manga-tokens` | fail if vimado's `manga-*` tokens drifted from manga (t)ui's tokens.json (runs the artifact's `tools/sync_manga.py`; needs python3) |
-| `make check-components` | fail if `tools/manga-components.json` disagrees with either snapshot's cards or vimado's README `[m]` tags |
-| `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
-| `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
-| `make gen-gtk` | regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua |
-| `make check-gtk` | fail if gtk/*.css is stale against vimado/tokens.lua |
-| `make gen-qt` | regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado/tokens.lua |
-| `make check-qt` | fail if qt/*.conf is stale against vimado/tokens.lua |
-| `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
-| `make test-integration-prompt` | as test-integration, with the simple prompt widget |
-| `make test-integration-real` | vimado AI against a real Ollama on :11434 |
-| `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
-| `make xephyr` | run vimado in a nested Xephyr display (functional test) |
-<!-- sync:commands:end -->
-
-### Make variables
-
-Defaults live in the Makefile. To override per machine, copy
-[`.make.env.example`](.make.env.example) to `.make.env` (untracked, included by the Makefile);
-`make VAR=value` and exported env vars win over it when the file uses `?=`.
-
-| Variable | Default | Purpose |
-|----------|---------|---------|
-| `LUA` | `/usr/bin/lua5.3` | interpreter for `gen-*` and `check-assets` |
-| `LUA_VERSION` | `5.3` | version in the fennel install hint |
-| `FENNEL` | `fennel` | compiler for `compile-fennel`, `check-compiled` |
-| `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
-| `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
-| `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |
+Build, checks, captures and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

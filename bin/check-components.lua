@@ -1,9 +1,9 @@
 -- bin/check-components.lua — component ownership between vimado and manga (t)ui, the
 -- upstream of its manga skin. Checks the vimado design system's tools/manga-components.json
--- against both snapshots' components/ dirs and vimado's README components table
--- (make check-components). Rules: docs/vimado-design README, "Upstream sync".
+-- against both snapshots' components/ dirs and the components table in the
+-- docs/vimado-design snapshot's README.md (make check-components; not vimado's README). Rules: docs/vimado-design README, "Upstream sync".
 --
---   lua bin/check-components.lua <manifest.json> <vimado cards> <manga cards> <vimado README.md>
+--   lua bin/check-components.lua <manifest.json> <vimado cards> <manga cards> <docs/vimado-design README.md>
 --
 -- The card lists are one name per line (git ls-tree --name-only <ref>:components). Exit 1 and
 -- one line per problem on drift, 0 when in sync.

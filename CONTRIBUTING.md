@@ -1,0 +1,116 @@
+# Contributing to vimado
+
+Agent and contributor rules (module layout, pure vs runtime modules, px and colour conventions,
+AwesomeWM 4.3 gotchas) live in [CLAUDE.md](CLAUDE.md); this file doesn't repeat them. Read it
+before changing `vimado/`.
+
+## Tools
+
+| tool | for |
+|------|-----|
+| `lua5.3` (`luac5.3`) | `make syntax` (awesome's runtime) and the `gen-*` / `check-*` scripts |
+| busted | `make test` |
+| luacheck | `make lint` |
+| fennel | `make compile-fennel`, `make check-compiled` (vimado AI) |
+| python3 | `make check-manga-tokens` |
+| Xephyr (`xorg-server-xephyr`) | `bin/test-xephyr.sh`, `make xephyr`, `bin/capture-ui.sh` |
+| inotify-tools | `bin/test-xephyr.sh -w` |
+| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, rofi | `bin/capture-ui.sh` |
+| xvfb (`xvfb-run`) | `make test-integration*` |
+
+## Verify
+
+1. `make check` — the gate: syntax (Lua 5.3), lint, compiled-drift, kitty/gtk/qt drift, busted. No X server.
+2. `bin/test-xephyr.sh` — the real functional test; `awesome -k` only parses.
+3. After UI changes, `bin/capture-ui.sh` retakes `docs/screenshot.png` and `docs/screens/`; after
+   chrome size changes, `bin/capture-ui.sh -p WxH@DPI` (repeatable) retakes `docs/screens/dpi/`.
+4. After re-snapshotting a design branch, `make check-design`.
+
+busted may run a newer Lua than awesome's 5.3, so a green spec doesn't prove 5.3 compatibility;
+`make syntax` does.
+
+### Nested sessions
+
+`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-s] [-w]` runs this checkout in a nested Xephyr:
+
+| flag | effect |
+|------|--------|
+| `-d :N` | nested display (default `:5`); must be free |
+| `-r WxH` | screen size (default `1280x800`); resize at runtime with `xrandr -d :N -s WxH` |
+| `-D DPI` | screen DPI (default 96; prefer multiples of 24) |
+| `-s` | start the session units, pointing the shared user manager at this display until awesome quits |
+| `-w` | restart the nested awesome 1s after the last change in `vimado/`, `rc.lua` or `theme.lua`; skipped while `make syntax` fails |
+
+It only signals the awesome it started, never a real session. Multi-head can't be tested
+(awesome sees one RandR output). The MCP `dev` tier ([docs/mcp.md](docs/mcp.md#dev-tier-nested-sessions-only))
+drives a nested session from an agent.
+
+### Captures
+
+`bin/capture-ui.sh [-d :N] [-o outdir] [-p WxH@DPI]...` runs a temp copy of the working tree in
+Xephyr at 96 dpi with demo terminals, a fake `mpc` and a scratch config, and writes PNG8 images:
+`docs/screenshot.png` and `docs/screens/*.png` (the images the docs embed), or with `-p`
+a legibility subset per profile into `docs/screens/dpi/`.
+
+<!-- sync:commands:start -->
+## Make targets
+
+| Command | Description |
+|---------|-------------|
+| `make check` | `syntax lint check-compiled check-kitty check-gtk check-qt test`: the gate, no X server |
+| `make test` | `busted`: unit specs (shell + vimado AI) |
+| `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
+| `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
+| `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
+| `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
+| `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
+| `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
+| `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
+| `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
+| `make check-design` | `check-manga-tokens` + `check-components`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot) |
+| `make check-manga-tokens` | fail if vimado's `manga-*` tokens drifted from manga (t)ui's tokens.json (runs the artifact's `tools/sync_manga.py`; needs python3) |
+| `make check-components` | fail if `tools/manga-components.json` disagrees with either snapshot's cards or the `[m]` tags in the vimado-design snapshot's README components table |
+| `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
+| `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
+| `make gen-gtk` | regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua |
+| `make check-gtk` | fail if gtk/*.css is stale against vimado/tokens.lua |
+| `make gen-qt` | regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado/tokens.lua |
+| `make check-qt` | fail if qt/*.conf is stale against vimado/tokens.lua |
+| `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
+| `make test-integration-prompt` | as test-integration, with the simple prompt widget |
+| `make test-integration-real` | vimado AI against a real Ollama on :11434 |
+| `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
+| `make xephyr` | run vimado in a nested Xephyr display (functional test) |
+<!-- sync:commands:end -->
+
+## Make variables
+
+Defaults live in the Makefile. To override per machine, copy
+[`.make.env.example`](.make.env.example) to `.make.env` (untracked, included by the Makefile);
+`make VAR=value` and exported env vars win over it when the file uses `?=`.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `LUA` | `/usr/bin/lua5.3` | interpreter for `gen-*`, `check-assets` and `check-components` |
+| `LUA_VERSION` | `5.3` | version in the fennel install hint |
+| `FENNEL` | `fennel` | compiler for `compile-fennel`, `check-compiled` |
+| `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
+| `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
+| `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |
+
+## Design sources
+
+The design system is the [vimado artifact](docs/vimado-design),
+snapshotted on the orphan branch `docs/vimado-design` (`SOURCE.md` names the version); its
+manga-skin upstream, the [manga (t)ui artifact](docs/vimado-design),
+on `docs/manga-tui-design`. `vimado/tokens.lua`, `kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are
+generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`): never edit them.
+`vimado/ai/*.lua` is compiled from `src/vimado/ai/*.fnl`: edit the `.fnl`, run `make compile-fennel`.
+
+## Commits and decisions
+
+- [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `chore:`...),
+  atomic, imperative subject of 72 chars or less. User-facing changes get a line in
+  [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
+- Branch off `main`, open a PR on the forge (`github.com`, repo `vimado/vimado`).
+- Non-trivial decisions are ADRs (`NNNN-title.md`, Nygard format) on the `docs/adr` branch.
