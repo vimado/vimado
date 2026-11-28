@@ -5,6 +5,9 @@ local naughty = require("naughty")
 local function get_naughty()
   return (_G.naughty or require("naughty"))
 end
+local function theme_ai()
+  return require("beautiful").ai
+end
 local M = {}
 M.create = function(cfg)
   local instance = {}
@@ -38,7 +41,15 @@ M.create = function(cfg)
     else
       title = "vimado AI"
     end
-    local ai_fg = (self._cfg and self._cfg.theme_ai and self._cfg.theme_ai.fg)
+    local ai_fg
+    do
+      local t_5_ = theme_ai()
+      if (nil ~= t_5_) then
+        t_5_ = t_5_.fg
+      else
+      end
+      ai_fg = t_5_
+    end
     local use_ai = ((role == "assistant") and ai_fg)
     if use_ai then
       return get_naughty().notify({title = title, text = tostring(text), urgency = urgency, border_color = ai_fg})
@@ -79,7 +90,7 @@ M.create = function(cfg)
     self._confirm_notif = get_naughty().notify({title = "vimado AI", text = question, timeout = 0})
     self._confirming = true
     local submitted = false
-    local function _9_(input)
+    local function _11_(input)
       submitted = true
       local notif = self._confirm_notif
       self._confirming = false
@@ -101,7 +112,7 @@ M.create = function(cfg)
       end
       return self:_start_prompt()
     end
-    local function _14_()
+    local function _16_()
       if not submitted then
         local notif = self._confirm_notif
         self._confirming = false
@@ -119,20 +130,20 @@ M.create = function(cfg)
         return nil
       end
     end
-    return awful.prompt.run({prompt = "[y/n] ", textbox = self.textbox, history_path = nil, exe_callback = _9_, done_callback = _14_})
+    return awful.prompt.run({prompt = "[y/n] ", textbox = self.textbox, history_path = nil, exe_callback = _11_, done_callback = _16_})
   end
   instance._start_prompt = function(self)
     self._prompting = true
     local submitted = false
-    local or_18_ = (self._cfg and self._cfg.widget and self._cfg.widget.prompt)
-    if not or_18_ then
-      if (self._cfg and self._cfg.theme_ai) then
-        or_18_ = string.format("<span foreground='%s'>\226\156\166</span> ", (self._cfg.theme_ai.fg or "#B488E8"))
+    local or_20_ = (self._cfg and self._cfg.widget and self._cfg.widget.prompt)
+    if not or_20_ then
+      if theme_ai() then
+        or_20_ = string.format("<span foreground='%s'>\226\156\166</span> ", (theme_ai().fg or "#B488E8"))
       else
-        or_18_ = "> "
+        or_20_ = "> "
       end
     end
-    local function _20_(input)
+    local function _22_(input)
       submitted = true
       self._prompting = false
       if ((input == nil) or input:match("^%s*$")) then
@@ -145,7 +156,7 @@ M.create = function(cfg)
         return self:_start_prompt()
       end
     end
-    local function _22_()
+    local function _24_()
       if not submitted then
         self._prompting = false
         return self.textbox:set_text("")
@@ -153,7 +164,7 @@ M.create = function(cfg)
         return nil
       end
     end
-    return awful.prompt.run({prompt = or_18_, textbox = self.textbox, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _20_, done_callback = _22_})
+    return awful.prompt.run({prompt = or_20_, textbox = self.textbox, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _22_, done_callback = _24_})
   end
   return instance
 end
