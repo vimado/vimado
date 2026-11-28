@@ -24,7 +24,7 @@ return {
 }
 ```
 
-Restart awesome (`mod+ctrl+r`), then press `mod+g` to toggle the chat panel. With `ai = false`
+Restart awesome (`mod+shift+r`), then press `mod+g` to toggle the chat panel. With `ai = false`
 the module isn't even loaded. If Ollama can't be reached, vimado still starts and vimado AI
 says so in a notification.
 
@@ -41,15 +41,22 @@ ai = {
     model         = "qwen2.5:3b",       -- any model loaded in Ollama
     timeout       = 30,                 -- curl --max-time (seconds)
     history_limit = 20,                 -- max past messages sent to the LLM
+    api           = "ollama",           -- "ollama" (/api/chat) or "openai" (/v1/chat/completions)
+    max_tokens    = 1024,               -- reply length cap
   },
   widget = {
     type   = "full",                    -- "full" (floating panel) or "simple" (prompt)
     width  = 600,                       -- "full" only
     height = 400,                       -- "full" only
+    prompt = nil,                       -- "simple" only: the prompt text
   },
   spec_path = nil,                      -- custom AwesomeWM API spec (nil = bundled)
 }
 ```
+
+Validation: `ollama.port` 1-65535, `timeout` > 0, `history_limit` >= 1, `widget.type` `"full"` or
+`"simple"`, `ollama.api` `"ollama"` or `"openai"`; a bad value disables vimado AI with an error.
+Unknown keys at the top of `ai` are dropped.
 
 **`"full"`** (default) is a floating chat panel that the keybinding opens and closes.
 **`"simple"`** is an `awful.prompt` textbox with replies as notifications. vimado's bar has no

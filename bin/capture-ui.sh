@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/capture-ui.sh — retake the README UI captures in a nested Xephyr.
+# bin/capture-ui.sh — retake the docs' UI captures in a nested Xephyr.
 #
 # Runs the rice from a temp copy of the working tree (so uncommitted changes
 # are captured), with demo-only tweaks: a fake `mpc` that reports a track from
@@ -11,7 +11,7 @@
 #   -d  nested display to use (default :6); must be free
 #   -o  output dir (default: <repo>/docs)
 #   -p  display profile, repeatable (e.g. -p 1920x1200@144): instead of the
-#       README set, take a legibility subset per profile into
+#       docs set, take a legibility subset per profile into
 #       <outdir>/screens/dpi/<WxH>-<DPI>-<shot>.png. Default: 1440x900 at 96.
 # Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
 # ImageMagick 7 (magick), kitty, nvim, htop, rofi.
@@ -336,4 +336,4 @@ for name in aux-hidden launcher palette palette-windows palette-kill empty-tag d
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

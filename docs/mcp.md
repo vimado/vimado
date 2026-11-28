@@ -40,7 +40,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | `act` | `focus_window`, `move_window`, `resize_window`, `move_to_tag`, `view_tag`, `set_layout`, `add_tag`, `delete_tag`, `vimado_ui`, `vimado_notify`, `vimado_config_apply` | on |
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
-| `danger` | `kill_window` (thaws a [frozen](../README.md#keybindings) client first, or it could not answer the close), `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
+| `danger` | `kill_window` (thaws a [frozen](KEYBINDINGS.md#global-keys) client first, or it could not answer the close), `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
 | `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys`, `screenshot_diff` (its diff image only with `screen` too; otherwise the changed fraction alone) | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
 
 There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
@@ -208,9 +208,10 @@ set awesome's environment.
   and 480x640 for portrait); read the result back with `list_screens`.
 - `vimado_restart {overlay?}`: restart awesome with a session-only overlay over `config.lua`, for
   keys that need a restart: `theme`, `density`, the `tags` list, `aux_bar`, `keyhint` and the other
-  looks (`settings.RESTART_KEYS`). Keys that run commands (`power`, `terminal`, `editor`,
-  `file_manager`, `screenshot_cmd`), grant the agent more (`mcp`, `ai`), rebind keys (`modkey`) or write outside the
-  session (`kitty`) are refused. The overlay is JSON in `$XDG_RUNTIME_DIR/vimado/overlay-<display>.json`
+  looks (`settings.RESTART_KEYS`, an allow-list). Every other key is refused: those that run commands
+  (`power`, `terminal`, `editor`, `file_manager`, `launcher_cmd`, `screenshot_cmd`), grant the agent more
+  (`mcp`, `ai`), rebind keys (`modkey`, `modal`) or write outside the session (`kitty`, `gtk`, `qt`), and
+  `warn_notify_owner`. The overlay is JSON in `$XDG_RUNTIME_DIR/vimado/overlay-<display>.json`
   (0600), read at startup only with `VIMADO_NESTED=1`, so a leftover file can't reshape your real
   session; `vimado_restart` without `overlay` removes it, and `bin/test-xephyr.sh` removes it before
   a fresh session. The MCP connection drops with the restart: reconnect, and `vimado_state.overlay`

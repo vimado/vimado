@@ -127,7 +127,7 @@ check-manga-tokens:  ## fail if vimado's manga-* tokens drifted from manga (t)ui
 	  && git show "$(MANGA_REF):tokens.json" > "$$tmp/manga.json" \
 	  && python3 -I "$$tmp/sync_manga.py" --check "$$tmp/manga.json" "$$tmp/vimado.json"
 
-check-components:  ## fail if tools/manga-components.json disagrees with either snapshot's components/ or vimado's README tags
+check-components:  ## fail if tools/manga-components.json disagrees with either snapshot's components/ or the vimado-design README's tags
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT \
 	  && git show "$(TOKENS_REF):tools/manga-components.json" > "$$tmp/manifest.json" \
 	  && $(call CARDS,$(TOKENS_REF)) > "$$tmp/vimado" \

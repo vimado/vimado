@@ -1,0 +1,107 @@
+# Installing vimado
+
+vimado runs on [AwesomeWM](https://awesomewm.org) **4.3**. Arch is the checked target; Ubuntu
+package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
+
+## install.sh
+
+```bash
+git clone <this-repo> vimado && cd vimado
+./install.sh
+```
+
+It writes `~/.config/awesome/rc.lua` pointing at this checkout, seeds `~/.config/vimado/config.lua`
+(from `config.example.lua`, once), installs the bundled fonts into `~/.local/share/fonts/vimado`, the
+kitty themes, the [session env](#session-env) file, and links and enables the
+[systemd user units](#autostart). Then it lists the programs of the desktop stack it didn't find
+(printed only; a missing program never fails the install).
+
+| flag | effect |
+|------|--------|
+| `--replace-rc` | back up an existing `rc.lua` (`rc.lua.bak.<timestamp>`) and replace it |
+| `--no-fonts` | skip the font install |
+| `--no-units` | skip the systemd user units (session daemons) |
+| `-h`, `--help` | usage |
+
+The checkout stays where you cloned it (move it => rerun). An `rc.lua` that install.sh didn't write
+is kept unless you pass `--replace-rc`: vimado sets up tags, bars, keys and rules, so it can't be
+mixed into another config. When it keeps yours, install.sh still installs the rest but exits 1,
+since vimado is not active. Nothing else in `~/.config/awesome` is touched; older
+copy/symlink installs are migrated. Log out and choose "awesome", or `mod+shift+r` to reload.
+
+Overrides go in `~/.config/vimado/config.lua`, never in the checkout: [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
+To use vimado from your own `rc.lua` instead, see [library use](docs/CUSTOMIZING.md#use-as-a-library).
+
+### Coming from fllowm
+
+Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
+`require("fllowm")` from your rc.
+
+## Dependencies
+
+| tool | used for | required? |
+|------|----------|-----------|
+| awesome 4.3 | the WM | yes |
+| Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Iosevka Charon Mono, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md#fonts): licences, packages) |
+| rofi | launcher | optional (native fallback) |
+| kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
+| qt6ct | Qt 6 apps themed from the tokens and ink, opt-in: `qt = true` ([Qt](docs/CUSTOMIZING.md#qt)) | optional |
+| xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | optional (`vimado-xsettingsd.service`) |
+| pamixer / amixer | volume widget and keys | optional |
+| nvidia-smi | gpu widget | optional |
+| mpc / playerctl | now-playing, media keys, media mode | optional |
+| brightnessctl | brightness keys | optional |
+| thunar | file manager (`file_manager`) | optional |
+| maim + xclip | Print keys (screenshots) | optional |
+| xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](#autostart)) |
+| picom, nm-applet | compositing, network tray applet | optional (opt-in units) |
+| x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
+| xinit (`startx`) | start awesome from a tty (`~/.xinitrc`) | optional |
+| Ollama + curl | vimado AI | optional (`ai = true`) |
+| socat | MCP bridge (`bin/vimado-mcp`) | optional (`mcp = true`) |
+| gtk3 | MCP `screenshot` (Gdk 3) | optional (`screen` tier) |
+
+Package names per distro, and which programs the default keys and units rely on ("core"):
+[docs/ASSETS.md](docs/ASSETS.md#programs).
+
+## Autostart
+
+Session daemons run as systemd user units, not from the WM: `install.sh` links
+`systemd/user/vimado-*` into `~/.config/systemd/user` and enables the polkit agent, xss-lock
+(the power menu's **lock** needs it), udiskie and xsettingsd; picom and nm-applet are opt-in
+(`systemctl --user enable vimado-picom.service vimado-nm-applet.service`). vimado starts
+`vimado-session.target` (bound to `graphical-session.target`) at startup and stops it on quit.
+A unit whose program is missing is skipped. `VIMADO_SESSION=0` turns the session start off (the
+nested test sessions set it). Details: [docs/ASSETS.md](docs/ASSETS.md#session-daemons).
+
+## Session env
+
+Toolkit variables live in one file, `~/.config/environment.d/90-vimado.conf`, which `install.sh`
+seeds once and never rewrites (it's yours after that): `SSH_ASKPASS` (x11-ssh-askpass, for ssh
+prompts without a tty; commented out if the helper isn't installed) and, commented out,
+`QT_QPA_PLATFORMTHEME=qt6ct` for Qt theming (opt-in: uncomment it, needs qt6ct). The systemd
+user manager reads it at start; awesome doesn't under startx/xinit, so source it in
+`~/.xinitrc` before `exec awesome` (`install.sh` prints the line until it's there):
+
+```bash
+set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set +a
+```
+
+vimado then imports `SSH_ASKPASS` and `QT_QPA_PLATFORMTHEME` into the manager at startup, so units
+see what awesome sees even before the manager is reloaded. Log out and back in after editing it.
+
+## DPI
+
+vimado has no DPI knob: it reads the session's (`Xft.dpi`, else the X server's) and scales its px
+metrics by `dpi / 96` ([docs/THEMES.md](docs/THEMES.md#dpi)). Set it for the whole session,
+before awesome starts, so kitty, rofi and GTK follow too; prefer multiples of 24
+(96/120/144/168/192):
+
+```bash
+echo 'Xft.dpi: 144' >> ~/.Xresources   # merged by xinit/most display managers
+# in ~/.xinitrc, before `exec awesome`:
+xrdb -merge ~/.Xresources
+xrandr --dpi 144
+```
+
+Restart awesome after a live change.

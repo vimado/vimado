@@ -79,9 +79,10 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 | mpc | now-playing | `mpc` | `mpc` | optional |
 | picom | compositing (`vimado-picom.service`, opt-in) | `picom` | `picom` | optional |
 | nm-applet | network tray applet (`vimado-nm-applet.service`, opt-in) | `network-manager-applet` | `network-manager-gnome` | optional |
-| startx | start awesome from a tty (`~/.xinitrc`, README "Session env") | `xorg-xinit` | `xinit` | optional |
+| startx | start awesome from a tty (`~/.xinitrc`, [session env](../INSTALL.md#session-env)) | `xorg-xinit` | `xinit` | optional |
 | ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf`; found by path | `x11-ssh-askpass` | `ssh-askpass` | optional |
 | qt6ct | Qt apps follow the theme and ink (opt-in: `qt = true`; [Qt](CUSTOMIZING.md#qt)) | `qt6ct` | `qt6ct` | optional |
+| inotifywait | dev: `bin/test-xephyr.sh -w` restarts the nested awesome on edits | `inotify-tools` | `inotify-tools` | optional |
 | nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` | optional |
 
 The Inter font is shipped (see Fonts), so it has no row here.
@@ -105,7 +106,7 @@ failing it.
 
 - **Session plumbing.** At startup (and on every reload) vimado runs `bin/vimado-session.sh start`:
   it imports `DISPLAY`, `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS` and, when set, `SSH_ASKPASS` and
-  `QT_QPA_PLATFORMTHEME` (README "Session env") into the user manager
+  `QT_QPA_PLATFORMTHEME` ([session env](../INSTALL.md#session-env)) into the user manager
   (`systemctl --user import-environment`, which works on any bus, plus
   `dbus-update-activation-environment --systemd` for D-Bus activation when it is installed),
   writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID` (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
