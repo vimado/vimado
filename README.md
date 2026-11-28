@@ -239,93 +239,10 @@ local wibar = require("vimado.wibar")      -- ensure the repo is on package.path
 awful.screen.connect_for_each_screen(function(s) wibar.setup(s) end)
 ```
 
-## Keybindings (defaults)
+## Keybindings
 
-| keys | action |
-|------|--------|
-| `mod+r` | launcher |
-| `mod+p` | command palette |
-| `mod+enter` | terminal |
-| `mod+space` / `mod+shift+space` | next / prev layout; a switcher popup stays up while `mod` is held (`esc` closes it) |
-| `mod+1..9` | view tag |
-| `mod+ctrl+1..9`, shift+click tag | view tag alongside |
-| `mod+b` | toggle aux side bar |
-| `mod+shift+1..9` | move client to tag |
-| `mod+j/k` | focus next/prev |
-| `mod+tab` | focus the previous client |
-| `mod+left/right`, `mod+esc` | previous / next tag, last viewed tag |
-| `mod+ctrl+j/k` | focus next/prev screen |
-| `mod+o` | move client to the next screen |
-| `mod+u` | jump to urgent client |
-| `mod+h/l` | shrink/grow master |
-| `mod+shift+c` | close client |
-| `mod+m` | toggle mark |
-| `mod+ctrl+m` | maximize |
-| `mod+f` / `mod+n` / `mod+ctrl+n` | fullscreen / minimize / restore a minimized client |
-| `mod+t` | keep the client on top |
-| `mod+shift+z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
-| `mod+shift+n` | dismiss all notifications |
-| `mod+ctrl+space` | toggle floating |
-| `mod+i` | next keyboard layout (with more than one loaded) |
-| `mod+s` | keybinding help |
-| `mod+shift+r` | restart awesome |
-| `mod+ctrl+q` | quit awesome |
-| `mod+g` | vimado AI chat (when `ai` is on) |
-| `mod+;` | enter normal mode; `esc` leaves it (when `modal` is on) |
-| `mod+shift+p` | enter pointer mode (when `modal` is on; `^W p` in normal mode): `u i o / j k l / m , .` pick a cell of a 3x3 grid and narrow into it, `space` / `enter` left-click, `r` right-click, `esc` puts the pointer back |
-| `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd) |
-| `mod+shift+m` | enter media mode (when `modal` is on): `h`/`l` seek, `j`/`k` volume, `r`/`R` random/repeat, `space` play, `n`/`p` track, `/` search the library (mpd); `esc` returns to normal mode |
-| volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
-| play / next / prev keys | player (mpc, playerctl fallback) |
-| brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` | screenshot a region: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
-| `shift+print` | screenshot the focused window, same save, copy and toast |
-| `mod+print` | screenshot the whole screen, same save, copy and toast |
-| right-click desktop | desk menu (Esc / left-click to close) |
-
-### Normal mode
-
-With `modal` on, `mod+;` enters normal mode (`vimado/modes/normal.lua`); `esc` clears pending keys,
-then leaves. Normal mode reads the desktop as a vim document ([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)):
-each tag is a line, the clients on it (in `mod+j` order) are its words, and each screen is a
-document. A count (top-row digits; keypad digits aren't counts) goes before the key and repeats a
-motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`) or scales a step (`3^W>`).
-
-| keys | action |
-|------|--------|
-| `j` / `k` | next / previous tag; focus returns to the tag's last client |
-| `gg` / `G` / `{n}G` | first / last tag / tag n |
-| `h` / `l`, `0` / `$` | previous / next client on the tag, first / last client |
-| `w` / `b` / `e` | next / previous client, across tags; end of the tag, then the next tag's |
-| `{` / `}` | previous / next empty tag |
-| `f{c}` / `F{c}`, `;` / `,` | next / previous client on the tag whose class starts with `c`; repeat |
-| `*` / `#` | next / previous client of the focused client's class, on any tag |
-| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too) |
-| `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across tags; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
-| `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; `dn` works once operators land) |
-| `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
-| `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
-| `^W` `H` `J` `K` `L` | swap with the client in that direction |
-| `^W` `w` / `q` `c` / `o` / `f` | next client (`{n}^W w`: client n) / close it / maximize / toggle floating |
-| `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
-| `^W` `space` / `S-space` | next / previous layout |
-| `^W` `T` / `p` | move the client to the next screen / pointer mode |
-| `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`) |
-| `y{motion}` / `yy` | copy clients: a put adds the line (tag) to them, so they show on both |
-| `c{motion}` / `cc` | change: cut, then launch an app into the gap (as `a`; leaves normal mode) |
-| `p` / `P` | put after / before the focused client; a whole-line cut goes to the line's end / start; `xp` swaps two |
-| `J` | join the next line's clients onto this one (`3J`: the next two) |
-| `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends; `"1`..`"9` hold the last cuts, `"0` the last copy. A cut client no register holds any more shows again |
-| `^W` `m` | client mode (`esc` returns to normal mode): `hjkl` move a floating client, `HJKL` resize it (H narrower, L wider, K shorter, J taller; a tiled client changes the master width with `H` / `L`, its share of the column with `K` / `J`), `f` float, `m` maximize, `o` raise; a count multiplies the 20 px step |
-| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the app rofi starts is placed on the cursor's tag if it maps within 5 s of rofi closing; after Escape nothing is) |
-| `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
-| `i` | leave normal mode into the focused client |
-| `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
-| `v` / `V` | visual mode (`esc` returns): `v` selects clients from here, `V` whole lines, shown as `c.marked` (a `V` over several tags views them together); motions and text objects extend it, `space` toggles one client, `v` / `V` switch kind or leave; `d` `x` / `y` / `c` cut / copy / change the selection (`"{a-z0-9}` first names the register) and `u` undoes from normal |
-| `u` | undo the last change |
-| `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
-| `M` | media mode (also `mod+shift+m`; its `esc` returns to normal mode) |
-| `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
+Every key, mouse binding and modal mode (normal, visual, client, media, pointer):
+[docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
 <!-- sync:commands:start -->
 ## Commands
