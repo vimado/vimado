@@ -8,7 +8,8 @@ local mcp_policy = require("vimado.mcp.policy")
 local S = {}
 
 -- keys a user may set that have no default value
-local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string" }
+-- keys: action id (an awful.key description) -> global combo | false (ADR 0014)
+local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
@@ -211,6 +212,14 @@ function S.validate(over, cfg)
       if not ok then return "'modal.key' " .. why end
     end
   end
+  -- ids aren't checked here: they live in the keytables (vimado/bindings warns)
+  for _, id in ipairs(sorted_keys(cfg.keys or {})) do
+    local v = cfg.keys[id]
+    if v ~= false then
+      local ok, why = S.key_combo(v, cfg.modkey)
+      if not ok then return ("'keys[%q]' %s, or false"):format(id, why) end
+    end
+  end
   for word, kana in pairs(cfg.wallpaper_sfx_jp) do
     if type(kana) ~= "string" then
       return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))
@@ -344,14 +353,18 @@ local function bare_ok(key)
   return false
 end
 
--- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil, why for a bad combo
-function S.key_combo(s)
+-- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil, why for a bad combo.
+-- With modkey, a "mod" modifier stands for it ("mod+Shift+j", ADR 0014).
+function S.key_combo(s, modkey)
   local usage = ("must be modifiers (%s) + a keysym, e.g. \"Mod4+semicolon\""):format(one_of(MODIFIERS))
   if type(s) ~= "string" then return nil, usage end
   local parts = {}
   for p in (s .. "+"):gmatch("([^+]*)%+") do parts[#parts + 1] = p end
   local key = table.remove(parts)
   if not key or key == "" or key:match("%s") then return nil, usage end
+  if modkey then
+    for i, m in ipairs(parts) do if m == "mod" then parts[i] = modkey end end
+  end
   local chord = false
   for _, m in ipairs(parts) do
     if not MODIFIERS[m] then return nil, usage end

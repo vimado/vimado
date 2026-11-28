@@ -52,15 +52,7 @@ function M.collect(kt, mode)
 end
 
 -- "mod+Shift+j", "Mod4" -> { "Mod4", "Shift" }, "j"; nil, why for a bad combo
-function M.resolve(global, modkey)
-  if type(global) ~= "string" then return settings.key_combo(global) end
-  local parts = {}
-  for p in (global .. "+"):gmatch("([^+]*)%+") do parts[#parts + 1] = p end
-  for i = 1, #parts - 1 do
-    if parts[i] == "mod" then parts[i] = modkey end
-  end
-  return settings.key_combo(table.concat(parts, "+"))
-end
+function M.resolve(global, modkey) return settings.key_combo(global, modkey) end
 
 -- the tag keys bind keycodes "#10".."#19": read them as the digit row they
 -- are on QWERTY-family layouts (on others, AZERTY, a clash can slip through)
