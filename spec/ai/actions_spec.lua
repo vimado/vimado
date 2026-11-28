@@ -125,6 +125,16 @@ describe("close_client", function()
     a.execute({ name = "Terminal" })
     assert.equals(100, killed[1])
   end)
+  it("closes through vimado.freezer, which thaws a frozen client first", function()
+    local _, _, clients = setup_clients()
+    local saved, closed = package.loaded["vimado.freezer"], {}
+    package.loaded["vimado.freezer"] = { close = function(c) closed[#closed+1] = c.window end }
+    clients[1].kill = function() error("bypassed the freezer") end
+    local ok, err = pcall(actions.find("close_client").execute, { window = 100 })
+    package.loaded["vimado.freezer"] = saved
+    assert.is_true(ok, err)
+    assert.are.same({ 100 }, closed)
+  end)
 end)
 
 describe("minimize_client / unminimize_client", function()
