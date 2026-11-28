@@ -121,7 +121,8 @@ keys.
 
 Rules every mode shares:
 
-- `esc` first clears pending keys and the count; with nothing pending it leaves the mode. Every
+- `esc` first clears pending keys and the count; with nothing pending it leaves the mode. That holds
+  with any modifiers held: `mod+esc` leaves the mode too, rather than viewing the last tag. Every
   mode below normal returns to normal mode, however you entered it.
 - A count is top-row digits typed before the key (keypad digits aren't counts).
 - No mode times out.

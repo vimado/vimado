@@ -23,7 +23,8 @@
 -- Global keys (ADR 0014): the keygrabber holds the keyboard, so root keys
 -- don't fire while a mode runs. set_globals(index) hands over vimado/bindings'
 -- index; a press whose combo is a global runs it, unless a table on the
--- current stack binds that key exactly. It drops the pending keys first; a
+-- current stack binds that key exactly. Escape, with any modifiers, never
+-- passes through: it is the way out of every mode. It drops the pending keys first; a
 -- global marked `exit` (the launcher: rofi grabs) leaves the mode first.
 --
 -- Releases: awful.keygrabber (4.3) reports keysyms, not keycodes, so a
@@ -155,7 +156,9 @@ end
 
 local function on_key(mods, key, event)
   if not cur then return end
-  if event == "press" and globals then
+  -- Escape always cancels, then leaves, whatever modifiers are held: it
+  -- never passes through (mod+Escape stays "view last tag" outside a mode)
+  if event == "press" and globals and key ~= "Escape" then
     local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers)]
     if b and not modal.binds(cur, modal.keyname(mods, key)) then return pass(b) end
   end

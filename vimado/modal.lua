@@ -27,6 +27,8 @@
 -- Escape (with any modifiers) bound in the current table runs; otherwise it
 -- cancels like the timeout: it clears the pending keys and count, and exits
 -- only when nothing is pending. A root Escape binding runs only from the root.
+-- vimado/modes.lua never hands Escape to a global key (mod+Escape included), so
+-- this always holds in a running mode (ADR 0014).
 local M = {}
 
 -- an action's undo closures kept per state; the oldest fall off
