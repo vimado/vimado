@@ -676,4 +676,11 @@ describe("settings keys (ADR 0014)", function()
     assert.matches("'keys%[\"x\"%]' must be modifiers .*, or false", check{ keys = { x = true } })
     assert.matches("'keys' must be a table", check{ keys = "mod+n" })
   end)
+
+  it("rejects an id that isn't a string (review of #211)", function()
+    assert.are.equal("'keys' ids must be strings (an awful.key description), got number 1",
+      check{ keys = { [1] = false } })
+    assert.are.equal("'keys' ids must be strings (an awful.key description), got number 1",
+      check{ keys = { "mod+n" } })
+  end)
 end)

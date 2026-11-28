@@ -212,7 +212,13 @@ function S.validate(over, cfg)
       if not ok then return "'modal.key' " .. why end
     end
   end
-  -- ids aren't checked here: they live in the keytables (vimado/bindings warns)
+  -- ids aren't checked here: they live in the keytables (vimado/bindings warns);
+  -- a non-string one (a list entry, [1] = ...) can't be a description
+  for id in pairs(cfg.keys or {}) do
+    if type(id) ~= "string" then
+      return ("'keys' ids must be strings (an awful.key description), got %s %s"):format(type(id), tostring(id))
+    end
+  end
   for _, id in ipairs(sorted_keys(cfg.keys or {})) do
     local v = cfg.keys[id]
     if v ~= false then
