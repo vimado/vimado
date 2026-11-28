@@ -72,8 +72,9 @@ describe("bindings", function()
         { keys = { c = "k", nope = "mod+z" } })
       assert.are.same({ "a" }, { out[1].id, out[2] and out[2].id })
       assert.are.same({
-        "keys: b: mod+j is bound already (a); not bound",
+        -- overrides go first (c), then the defaults in order (b after a)
         "keys: c: 'k' needs Control or a Mod modifier unless it is an F-key, XF86 key, Print, Pause, Scroll_Lock, Menu or Insert",
+        "keys: b: mod+j is bound already (a); not bound",
         "keys: no action 'nope' (an awful.key description, see mod+s)",
       }, warn)
     end)
@@ -141,6 +142,28 @@ describe("the default keytables' globals (ADR 0014)", function()
     local list, warn = exported({ modal = false })
     assert.are.same({}, warn)
     assert.are.same(want, rows(list))
+  end)
+
+  -- review of #211: an override beats a default whatever the keys' sort order
+  local function override(keys)
+    local cmd = setmetatable({}, { __index = function() return function() end end })
+    local list, warn = bindings.derive(bindings.collect(normal.keytable(cmd), "normal"),
+      { modkey = "Mod4", ignore = IGNORE, keys = keys })
+    local by = {}
+    for _, b in ipairs(list) do by[b.combo] = b.description end
+    return by, warn
+  end
+
+  it("lets an override win a clash with a default that sorts first", function()
+    local by, warn = override({ fullscreen = "mod+o" })
+    assert.are.equal("fullscreen", by["Mod4+o"])
+    assert.are.same({ "keys: move to next screen: mod+o is bound already (fullscreen); not bound" }, warn)
+  end)
+
+  it("names the default that lost, not the action the user configured", function()
+    local by, warn = override({ ["toggle floating"] = "mod+j" })
+    assert.are.equal("toggle floating", by["Mod4+j"])
+    assert.are.same({ "keys: focus next: mod+j is bound already (toggle floating); not bound" }, warn)
   end)
 
   it("adds the media and pointer mode entries with modal on", function()

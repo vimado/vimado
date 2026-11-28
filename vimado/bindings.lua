@@ -71,11 +71,16 @@ end
 -- A binding: the entry plus description, mods, key, combo (keymap.combo,
 -- keysym-folded). A combo taken already (in its scope, or across global and
 -- client: X fires the global one) skips the later binding with a warning.
+-- The ids the user overrode go first, so an override beats a default and the
+-- warning names the default that lost.
 function M.derive(entries, opts)
   opts = opts or {}
   local over = opts.keys or {}
   local out, warnings, taken, known = {}, {}, {}, {}
-  for _, e in ipairs(entries) do
+  local ordered = {}
+  for _, e in ipairs(entries) do if over[e.id] ~= nil then ordered[#ordered + 1] = e end end
+  for _, e in ipairs(entries) do if over[e.id] == nil then ordered[#ordered + 1] = e end end
+  for _, e in ipairs(ordered) do
     known[e.id] = true
     local global = e.global
     if over[e.id] ~= nil then global = over[e.id] end
