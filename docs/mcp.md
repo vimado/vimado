@@ -120,7 +120,8 @@ With `modal` on (see CUSTOMIZING), `vimado_state.modal` (read tier) reports the 
 when none runs: `mode`, `mode_label` (the root keytable's), `label` (the current table's, so a sub-state's),
 `pending` (the count and keys typed so far, `"3g"`), `count`, `keys` (the pending sub-state keys) and
 `help` (`{ key, label, sub, global }` rows for what the current table offers; `global` is the combo
-an entry exports, as written: `mod+j`). While a mode holds, the global keys still run: a combo the
+bound for that entry after the `keys` knob, as `list_keys` prints it (`Mod4+j`), and absent when there
+is none). While a mode holds, the global keys still run: a combo the
 current table doesn't bind passes through to its global. Nothing is injected: tests drive
 keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev tool with its own allow-list.
 

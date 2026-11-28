@@ -28,6 +28,20 @@ describe("modalstate.project", function()
     assert.is_false(has_fn(modalstate.project(info, modal.help)))
   end)
 
+  it("shows each row's installed combo, not the keytable's as written (review of #211)", function()
+    local f = function() end
+    local info = { mode = "normal", pending = "", keys = { "space" },
+      table = { j = { f, label = "focus next", global = "mod+j" }, m = { f, label = "toggle mark", global = "mod+m" },
+                x = { f, label = "x" } } }
+    -- keys = { ["focus next"] = "mod+n", ["toggle mark"] = false }
+    local installed = { { mode = "normal", keys = { "space", "j" }, combo = "Mod4+n" } }
+    local by = {}
+    for _, r in ipairs(modalstate.project(info, modal.help, installed).help) do by[r.key] = r end
+    assert.are.equal("Mod4+n", by.j.global)
+    assert.is_nil(by.m.global)
+    assert.is_nil(by.x.global)
+  end)
+
   it("tolerates a missing keytable", function()
     assert.are.same({}, modalstate.project({ mode = "m", keys = {} }, modal.help).help)
   end)

@@ -451,10 +451,10 @@ describe("modal", function()
       }, modal.help(kt))
     end)
 
-    it("carries an entry's global combo (ADR 0014)", function()
+    it("leaves an entry's global out: vimado/mcp/modalstate adds the installed combo", function()
       local kt = { j = { f, label = "focus next", global = "mod+j", group = "client" }, k = f }
       assert.are.same({
-        { key = "j", label = "focus next", sub = false, global = "mod+j" },
+        { key = "j", label = "focus next", sub = false },
         { key = "k", sub = false },
       }, modal.help(kt))
     end)

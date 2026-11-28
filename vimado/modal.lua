@@ -80,7 +80,7 @@ local function is_spec(t) return type(t[1]) == "function" end
 local function normalize(e)
   if type(e) == "function" then return { run = e } end
   if is_spec(e) then
-    return { run = e[1], label = e.label, exit = e.exit, noexit = e.noexit, global = e.global }
+    return { run = e[1], label = e.label, exit = e.exit, noexit = e.noexit }
   end
   if is_pair(e) then
     return { press = e.press and normalize(e.press), release = e.release and normalize(e.release) }
@@ -395,8 +395,7 @@ function M.pending(st)
   return (st.count and tostring(st.count) or "") .. table.concat(keys)
 end
 
--- keytable -> { { key=, label=, sub=bool, global= }, ... } sorted by key, for
--- the keyhint (global: the entry's global combo as written, or nil);
+-- keytable -> { { key=, label=, sub=bool }, ... } sorted by key, for the keyhint;
 -- patterns list under their pattern and come after the keys, in order
 function M.help(kt)
   local out = {}
@@ -404,7 +403,7 @@ function M.help(kt)
     if not RESERVED[k] then
       local n = normalize(e)
       local p = n.press or n.release or n
-      out[#out + 1] = { key = k, label = n.label or p.label, sub = p.sub ~= nil, global = p.global }
+      out[#out + 1] = { key = k, label = n.label or p.label, sub = p.sub ~= nil }
     end
   end
   table.sort(out, function(a, b) return a.key < b.key end)
