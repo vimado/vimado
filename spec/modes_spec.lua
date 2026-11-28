@@ -316,6 +316,8 @@ describe("modes (#156)", function()
     before_each(function()
       ran = {}
       _G.client = { focus = "C" }
+      _G.awesome.xkb_get_group_names = function() return "pc+us+inet(evdev)" end
+      _G.awesome.xkb_get_layout_group = function() return 0 end
     end)
     after_each(function() _G.client = nil end)
 
@@ -331,6 +333,15 @@ describe("modes (#156)", function()
       press("j")
       assert.are.same({ "C", "swap", "tag 1", "line down" }, ran)
       assert.are.equal("normal", modes.info().mode)
+    end)
+
+    it("folds mod+shift+symbol to a tag key on a US layout only", function()
+      modes.register("normal", {})
+      globals({ { id = "move to tag 9", global = "mod+Shift+#18", fn = function() ran[#ran + 1] = "tag 9" end } })
+      _G.awesome.xkb_get_group_names = function() return "pc+de+inet(evdev)" end
+      modes.enter("normal")
+      press("(", { "Mod4", "Shift" })  -- QWERTZ shift+8
+      assert.are.same({}, ran)
     end)
 
     it("lets the mode's own exact binding win", function()

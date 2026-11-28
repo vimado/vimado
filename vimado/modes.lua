@@ -144,6 +144,14 @@ function arm()
   end)
 end
 
+-- is the active xkb group a US layout? (bindings.grabbed folds mod+shift+!
+-- to the tag key only there)
+local function us_layout()
+  if not (awesome.xkb_get_group_names and awesome.xkb_get_layout_group) then return false end
+  local groups = require("vimado.xkb").groups(awesome.xkb_get_group_names())
+  return groups[awesome.xkb_get_layout_group() + 1] == "us"
+end
+
 -- a global key pressed while the mode holds
 local function pass(b)
   if b.exit then
@@ -159,7 +167,7 @@ local function on_key(mods, key, event)
   -- Escape always cancels, then leaves, whatever modifiers are held: it
   -- never passes through (mod+Escape stays "view last tag" outside a mode)
   if event == "press" and globals and key ~= "Escape" then
-    local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers)]
+    local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
     if b and not modal.binds(cur, modal.keyname(mods, key)) then return pass(b) end
   end
   apply(modal.feed(cur, mods, key, event))

@@ -22,6 +22,10 @@ mode's `space` leader: `space r` is `mod+r`, `space 3` is `mod+3`.
   before, and the mode-entry keys (`mod+;`, `mod+shift+m`, `mod+shift+p`) are not.
 - While a mode holds the keyboard, the global keys still run. A key the current mode binds itself
   wins, and a global key drops the pending keys and count.
+  - A mode reads keys by symbol, not by position (awesome 4.3's keygrabber reports no keycode). The tag
+    keys bind keycodes, so inside a mode `mod+1..9` passes through only where the digit row types
+    digits (not on AZERTY), and `mod+shift+1..9` only on a `us` layout, where `!@#…` map back to the
+    digits. Elsewhere, use `space 1..9` and `space >1..9`.
 - `keys` in your config moves a global key or drops it, by its description; its mode key stays
   ([CUSTOMIZING.md](CUSTOMIZING.md#keys)).
 

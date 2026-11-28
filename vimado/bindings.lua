@@ -111,18 +111,21 @@ function M.derive(entries, opts)
   return out, warnings
 end
 
--- the digit row's shifted symbols on QWERTY-family layouts, as
--- awful.keygrabber reports mod+shift+1..0 (keysyms, not keycodes)
-local SHIFTED = { ["!"] = "1", ["@"] = "2", ["#"] = "3", ["$"] = "4", ["%"] = "5",
-                  ["^"] = "6", ["&"] = "7", ["*"] = "8", ["("] = "9", [")"] = "0" }
+-- the US digit row's shifted symbols. awful.keygrabber (4.3) reports
+-- keysyms, never keycodes, so mod+shift+1..9 can only be read back to the tag
+-- keys (#10..#18) from the symbol, and only where the layout is known: on
+-- QWERTZ shift+8 is "(", US's shift+9. Other layouts get no fold (no
+-- pass-through for mod+shift+n in a mode: space >n still works).
+local US_SHIFTED = { ["!"] = "1", ["@"] = "2", ["#"] = "3", ["$"] = "4", ["%"] = "5",
+                     ["^"] = "6", ["&"] = "7", ["*"] = "8", ["("] = "9", [")"] = "0" }
 
 -- a keygrabber press (mods, key) -> the combo derive() keys bindings by:
--- Shift+J is Shift+j, Shift+! is Shift+1
-function M.grabbed(mods, key, ignore)
+-- Shift+J is Shift+j; with us (the active xkb layout is "us"), Shift+! is Shift+1
+function M.grabbed(mods, key, ignore, us)
   local shift = false
   for _, m in ipairs(mods or {}) do shift = shift or m == "Shift" end
   if key == " " then key = "space" end
-  if shift and SHIFTED[key] then key = SHIFTED[key] end
+  if shift and us and US_SHIFTED[key] then key = US_SHIFTED[key] end
   if utf8.len(key) == 1 then key = key:lower() end
   return keymap.combo(mods, key, ignore)
 end

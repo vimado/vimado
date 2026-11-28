@@ -95,7 +95,9 @@ describe("bindings", function()
         { id = "prev layout", global = "mod+Shift+space", fn = f },
       }, { ignore = IGNORE }))
       assert.are.equal("swap next", b[bindings.grabbed({ "Mod4", "Shift", "Mod2" }, "J", IGNORE)].id)
-      assert.are.equal("move to tag 1", b[bindings.grabbed({ "Shift", "Mod4" }, "!", IGNORE)].id)
+      assert.are.equal("move to tag 1", b[bindings.grabbed({ "Shift", "Mod4" }, "!", IGNORE, true)].id)
+      -- off a US layout the symbol isn't read back: QWERTZ shift+8 is "(", US's shift+9
+      assert.is_nil(b[bindings.grabbed({ "Shift", "Mod4" }, "!", IGNORE, false)])
       assert.are.equal("view tag 2", b[bindings.grabbed({ "Mod4" }, "2", IGNORE)].id)
       assert.are.equal("prev layout", b[bindings.grabbed({ "Mod4", "Shift" }, " ", IGNORE)].id)
       assert.is_nil(b[bindings.grabbed({}, "j", IGNORE)])
