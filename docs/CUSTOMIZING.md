@@ -9,7 +9,7 @@ later wins:
 3. `require("vimado").setup{ ... }` in `rc.lua`.
 
 Merging: maps merge (`app_tags`, `wallpaper_sfx_jp`, `wallpaper_images`; set a key to `false` to drop it),
-lists replace (`tags`). Routes in `app_tags` that point past a shorter `tags` list are dropped.
+lists replace (`tags`). `keys` merges too, but there `false` is kept: it unbinds that key. Routes in `app_tags` that point past a shorter `tags` list are dropped.
 
 Validation: an unknown key, wrong type, unknown theme/ink or bad tag skips the *whole user
 file* with a critical notification (the rice still starts on defaults + `setup` opts).
@@ -128,16 +128,38 @@ Restart awesome (mod+shift+r) after changes.
   (`read`, `act`, `private`, `screen`, `danger`, and `dev`, served only in a nested session) and/or tool names. Lets an agent drive the session over
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
+## Keys
+Every vimado key is one action in a mode keytable; the global keys are the subset that carries a
+combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
+- `keys` — unset by default. Maps an action's id to its global combo, or `false` to unbind it:
+  `keys = { ["focus next"] = "mod+n", ["toggle mark"] = false }`. The id is the description `mod+s`
+  and the palette show (`"view tag 3"`, `"enter media mode"`); `mod` stands for `modkey`. A combo is
+  modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`, `mod`) + a keysym, as `modal.key` takes.
+  This changes the global only: the mode key (`space j`) stays. A bad combo skips the user config,
+  like any other bad value; an unknown id, or a combo another key holds already, is skipped with a
+  warning in awesome's log.
+
 ## Modal layer
-- `modal` — `false` (default), `true` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
+- `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
-  keys; `mode-*` colour) and the focused client's border takes the mode colour. Modes, keys and signals: `vimado/modes.lua`.
+  keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
+  working. Modes, keys and signals: `vimado/modes.lua`.
+  `false` binds the global keys only, exactly the keymap from before the layer was on by default.
   Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
   Pointer mode (`^W p` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
-  holding the pointer; the grid stops narrowing at a 24px cell.
+  holding the pointer; the grid stops narrowing at a 24px cell. Both entry keys can be rebound
+  through `keys` (`"enter media mode"`, `"enter pointer mode"`).
+
+### Migrating (ADR 0014)
+- With `modal` unset you now get `mod+;`, `mod+shift+m` and `mod+shift+p` as well. To keep the old
+  keymap exactly, set `modal = false`.
+- Keys you added in `rc.lua` after `require("vimado").setup()` (`root.keys(gears.table.join(root.keys(), ...))`)
+  still work. To move or drop one of vimado's own keys, use `keys` instead of patching `vimado/init.lua`.
+- The `awful.key` descriptions didn't change, so palette searches and MCP `send_keys` combos still
+  match.
 
 ## Real BSP
 Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install

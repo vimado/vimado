@@ -232,7 +232,8 @@ set awesome's environment.
   act on or pick a window, global or per client (close, move to tag, swap, restore, jump to
   urgent...), only while a `spawn_test_client` window has focus; focus is checked before each
   combo. Refused: `launcher` bindings (they start programs: that is `spawn`, in `danger`), `media`
-  ones (they would change the host's volume or brightness), vimado AI's prompt, restart and quit,
+  ones (they would change the host's volume or brightness), vimado AI's prompt, the `modal` group's
+  mode-entry keys (a keygrabber `send_keys` can't reach), restart and quit,
   a combo bound twice, and any binding without a decision (a spec fails on those). What it doesn't test is the X keycode
   path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space leaves the layout switcher
   up (no Mod release comes): `vimado_ui layoutswitcher hide`.

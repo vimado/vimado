@@ -3,57 +3,74 @@
 `mod` is `modkey` (default `Mod4`, Super; [CUSTOMIZING.md](CUSTOMIZING.md#core)). The keys below
 are the defaults; `mod+s` lists the live ones, and the command palette (`mod+p`) searches them.
 
+- [One source](#one-source): mode actions, with the global keys as a subset
 - [Global keys](#global-keys)
 - [Mouse](#mouse)
 - [Popups](#popups): command palette, layout switcher, power dialog
 - [Modal layer](#modal-layer): [normal](#normal-mode), [visual](#visual-mode),
   [client](#client-mode), [media](#media-mode), [pointer](#pointer-mode)
 
+## One source
+
+Every vimado key is an action in a mode keytable (`vimado/modes/normal/*.lua`). An action that also has
+a global key carries that combo, and vimado binds those combos as the global keys (`vimado/bindings.lua`,
+[ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keybinding-source-modal-by-default.md)).
+So each global key below has a mode key that runs the same action. Most of them sit under normal
+mode's `space` leader: `space r` is `mod+r`, `space 3` is `mod+3`.
+
+- The modal layer is on by default. With `modal = false` only the global keys are bound, as
+  before, and the mode-entry keys (`mod+;`, `mod+shift+m`, `mod+shift+p`) are not.
+- While a mode holds the keyboard, the global keys still run. A key the current mode binds itself
+  wins, and a global key drops the pending keys and count.
+- `keys` in your config moves a global key or drops it, by its description; its mode key stays
+  ([CUSTOMIZING.md](CUSTOMIZING.md#keys)).
+
 ## Global keys
 
-| keys | action |
-|------|--------|
-| `mod+r` | launcher |
-| `mod+p` | command palette |
-| `mod+enter` | terminal |
-| `mod+space` / `mod+shift+space` | next / prev layout; a switcher popup stays up while `mod` is held (`esc` closes it) |
-| `mod+1..9` | view tag |
-| `mod+ctrl+1..9` | view tag alongside |
-| `mod+b` | toggle aux side bar |
-| `mod+shift+1..9` | move client to tag |
-| `mod+j` / `mod+k` | focus next / prev |
-| `mod+shift+j` / `mod+shift+k` | swap with the next / prev client |
-| `mod+tab` | focus the previous client |
-| `mod+left/right`, `mod+esc` | previous / next tag, last viewed tag |
-| `mod+ctrl+j/k` | focus next/prev screen |
-| `mod+o` | move client to the next screen |
-| `mod+u` | jump to urgent client |
-| `mod+h/l` | shrink/grow master |
-| `mod+shift+c` | close client (thaws a frozen one first) |
-| `mod+m` | toggle mark |
-| `mod+ctrl+m` | maximize |
-| `mod+f` / `mod+n` / `mod+ctrl+n` | fullscreen / minimize / restore a minimized client |
-| `mod+t` | keep the client on top |
-| `mod+shift+z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
-| `mod+shift+n` | dismiss all notifications |
-| `mod+ctrl+space` | toggle floating |
-| `mod+i` | next keyboard layout (with more than one loaded) |
-| `mod+s` | keybinding help |
-| `mod+shift+r` | restart awesome |
-| `mod+ctrl+q` | quit awesome |
-| `mod+g` | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)) |
-| `mod+;` | enter [normal mode](#normal-mode) (when `modal` is on; the key is `modal.key`) |
-| `mod+shift+m` | enter [media mode](#media-mode) (when `modal` is on) |
-| `mod+shift+p` | enter [pointer mode](#pointer-mode) (when `modal` is on) |
-| volume up / down / mute keys | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
-| play / next / prev keys | player (mpc, playerctl fallback) |
-| brightness up / down keys | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` | screenshot a region: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
-| `shift+print` | screenshot the focused window, same save, copy and toast |
-| `mod+print` | screenshot the whole screen, same save, copy and toast |
+| keys | mode key | action |
+|------|----------|--------|
+| `mod+r` | `space r` | launcher |
+| `mod+p` | `:` | command palette |
+| `mod+enter` | `space enter` | terminal |
+| `mod+space` / `mod+shift+space` | `space space` / `space S-space` | next / prev layout; a switcher popup stays up while `mod` is held (`esc` closes it) |
+| `mod+1..9` | `space 1..9` | view tag |
+| `mod+ctrl+1..9` | `space ^1..^9` | view tag alongside |
+| `mod+b` | `space b` | toggle aux side bar |
+| `mod+shift+1..9` | `space >1..9` | move client to tag |
+| `mod+j` / `mod+k` | `space j` / `space k` | focus next / prev |
+| `mod+shift+j` / `mod+shift+k` | `space J` / `space K` | swap with the next / prev client |
+| `mod+tab` | `space tab` | focus the previous client |
+| `mod+left/right`, `mod+esc` | `space left/right`, `space backspace` | previous / next tag, last viewed tag |
+| `mod+ctrl+j/k` | `gt` / `gT` | focus next/prev screen |
+| `mod+o` | `^W T` | move client to the next screen |
+| `mod+u` | `space u` | jump to urgent client |
+| `mod+h/l` | `space h` / `space l` | shrink/grow master |
+| `mod+shift+c` | `^W q` | close client (thaws a frozen one first) |
+| `mod+m` | `space m` | toggle mark |
+| `mod+ctrl+m` | `^W o` | maximize |
+| `mod+f` / `mod+n` / `mod+ctrl+n` | `space f` / `space n` / `space ^N` | fullscreen / minimize / restore a minimized client |
+| `mod+t` | `space t` | keep the client on top |
+| `mod+shift+z` | `space Z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
+| `mod+shift+n` | `space N` | dismiss all notifications |
+| `mod+ctrl+space` | `^W f` | toggle floating |
+| `mod+i` | `space i` | next keyboard layout (with more than one loaded) |
+| `mod+s` | `space s` | keybinding help |
+| `mod+shift+r` | `space R` | restart awesome |
+| `mod+ctrl+q` | `space ^Q` | quit awesome |
+| `mod+g` | | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)); bound by vimado AI itself, so it has no mode key and doesn't run inside a mode |
+| `mod+;` | | enter [normal mode](#normal-mode) (the key is `modal.key`) |
+| `mod+shift+m` | `M` | enter [media mode](#media-mode) |
+| `mod+shift+p` | `^W p` | enter [pointer mode](#pointer-mode) |
+| volume up / down / mute keys | `space` + the key | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
+| play / next / prev keys | `space` + the key | player (mpc, playerctl fallback) |
+| brightness up / down keys | `space` + the key | backlight ±5 % (brightnessctl), shown in an OSD |
+| `print` | `space print` | screenshot a region: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
+| `shift+print` | `space S-print` | screenshot the focused window, same save, copy and toast |
+| `mod+print` | `space ^print` | screenshot the whole screen, same save, copy and toast |
 
-The mode keys `mod+shift+m` and `mod+shift+p` follow `modkey` but can't be rebound; like
-`modal.key`, a combo something else already holds is skipped with a warning in awesome's log.
+The mode-entry keys follow `modkey`. `mod+shift+m` and `mod+shift+p` can be moved with `keys`. A
+combo something else already holds is skipped with a warning in awesome's log, and so is
+`modal.key`.
 
 ## Mouse
 
@@ -97,8 +114,8 @@ text.
 
 ## Modal layer
 
-Opt-in: `modal = true` (or `{ key = "..." }`, [CUSTOMIZING.md](CUSTOMIZING.md#modal-layer)).
-While a mode holds, the bar shows its chip (mode word plus pending keys) and the focused
+On by default; `modal = false` turns it off (`{ key = "..." }` moves the entry key,
+[CUSTOMIZING.md](CUSTOMIZING.md#modal-layer)). While a mode holds, the bar shows its chip (mode word plus pending keys) and the focused
 client's border takes the mode colour; with `keyhint = true` the bottom strip shows the mode's
 keys.
 
@@ -108,6 +125,7 @@ Rules every mode shares:
   mode below normal returns to normal mode, however you entered it.
 - A count is top-row digits typed before the key (keypad digits aren't counts).
 - No mode times out.
+- The [global keys](#global-keys) work in every mode, unless the mode binds that key itself.
 
 | | |
 |---|---|
@@ -141,7 +159,7 @@ document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
-| `^W` `w` / `q` `c` / `o` / `f` | next client (`{n}^W w`: client n) / close it (without thawing a frozen client: use `mod+shift+c` for those) / maximize / toggle floating |
+| `^W` `w` / `q` `c` / `o` / `f` | next client (`{n}^W w`: client n) / close it (a frozen client is thawed first; `mod+shift+c`) / maximize (`mod+ctrl+m`) / toggle floating (`mod+ctrl+space`) |
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `space` / `S-space` | next / previous layout |
 | `^W` `T` / `p` / `m` | move the client to the next screen / [pointer mode](#pointer-mode) / [client mode](#client-mode) |
@@ -160,6 +178,7 @@ document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | [media mode](#media-mode) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
+| `space` | the desktop leader: the global keys without `mod` (`space r` launcher, `space 3` tag 3, `space >3` move to tag 3; [table](#global-keys)). `space r` leaves normal mode, because rofi grabs the keyboard |
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line
 (tag), `ic` the clients of the focused client's class. A key that isn't bound after an operator
