@@ -450,6 +450,29 @@ describe("modal", function()
         { key = "m%a", label = "mark", sub = true },
       }, modal.help(kt))
     end)
+
+    it("carries an entry's global combo (ADR 0014)", function()
+      local kt = { j = { f, label = "focus next", global = "mod+j", group = "client" }, k = f }
+      assert.are.same({
+        { key = "j", label = "focus next", sub = false, global = "mod+j" },
+        { key = "k", sub = false },
+      }, modal.help(kt))
+    end)
+  end)
+
+  describe("global-key fields (ADR 0014)", function()
+    it("accepts global, group, description and client of the right types", function()
+      assert.has_no.errors(function()
+        modal.start({ c = { f, global = "mod+shift+c", group = "client", description = "close", client = true } })
+      end)
+    end)
+
+    it("rejects a wrongly typed field, naming it", function()
+      assert.has_error(function() modal.start({ j = { f, global = 1 } }) end,
+        "modal: root.j: global must be a string")
+      assert.has_error(function() modal.start({ g = { j = { f, client = "yes" } } }) end,
+        "modal: root.g.j: client must be a boolean")
+    end)
   end)
 end)
 

@@ -6,7 +6,9 @@
 --
 -- A keytable maps a key name (modal.keyname) to an entry:
 --   function                      an action, called as fn(ctx)
---   { fn, label=, exit=, noexit= } an action with options
+--   { fn, label=, exit=, noexit= } an action with options; the global-key
+--                                 fields (global=, group=, client=,
+--                                 description=) are vimado/bindings.lua's (ADR 0014)
 --   { press=entry, release=entry } separate press and release entries
 --   any other table               a sub-state (a nested keytable)
 -- and may set: label (help text), timeout (seconds), single_shot,
@@ -75,7 +77,9 @@ local function is_spec(t) return type(t[1]) == "function" end
 -- entry -> { run=, label=, exit=, noexit= } | { sub= } | { press=, release= }
 local function normalize(e)
   if type(e) == "function" then return { run = e } end
-  if is_spec(e) then return { run = e[1], label = e.label, exit = e.exit, noexit = e.noexit } end
+  if is_spec(e) then
+    return { run = e[1], label = e.label, exit = e.exit, noexit = e.noexit, global = e.global }
+  end
   if is_pair(e) then
     return { press = e.press and normalize(e.press), release = e.release and normalize(e.release) }
   end
@@ -84,13 +88,24 @@ end
 
 local validate_table
 
+-- an action's global-key fields (ADR 0014) and the type each must have
+local SPEC_FIELDS = { global = "string", group = "string", description = "string", client = "boolean" }
+
+local function validate_spec(e, where)
+  for k, want in pairs(SPEC_FIELDS) do
+    if e[k] ~= nil and type(e[k]) ~= want then
+      error(("modal: %s: %s must be a %s"):format(where, k, want), 0)
+    end
+  end
+end
+
 local function validate_entry(e, where, seen)
   local t = type(e)
   if t == "function" then return end
   if t ~= "table" then
     error(("modal: %s: expected a function or a table, got %s"):format(where, t), 0)
   end
-  if is_spec(e) then return end
+  if is_spec(e) then return validate_spec(e, where) end
   if is_pair(e) then
     local r = e.release
     if type(r) == "table" and not is_spec(r) then
@@ -368,7 +383,8 @@ function M.pending(st)
   return (st.count and tostring(st.count) or "") .. table.concat(keys)
 end
 
--- keytable -> { { key=, label=, sub=bool }, ... } sorted by key, for the keyhint;
+-- keytable -> { { key=, label=, sub=bool, global= }, ... } sorted by key, for
+-- the keyhint (global: the entry's global combo as written, or nil);
 -- patterns list under their pattern and come after the keys, in order
 function M.help(kt)
   local out = {}
@@ -376,7 +392,7 @@ function M.help(kt)
     if not RESERVED[k] then
       local n = normalize(e)
       local p = n.press or n.release or n
-      out[#out + 1] = { key = k, label = n.label or p.label, sub = p.sub ~= nil }
+      out[#out + 1] = { key = k, label = n.label or p.label, sub = p.sub ~= nil, global = p.global }
     end
   end
   table.sort(out, function(a, b) return a.key < b.key end)
