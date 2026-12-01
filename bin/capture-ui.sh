@@ -141,7 +141,9 @@ apps() { # demo clients on the current tag; the newest becomes master, so nvim g
     'clear; printf "%s\n\n" "vimado · awesome v4.3"; PS1="kaito@arch-tenshi ~ \$ "; export PS1; exec sh -i' \
     >/dev/null 2>&1 &)
   sleep 1.2
-  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e htop >/dev/null 2>&1 &)
+  # htop sees every host process, full command lines included (other agents'
+  # prompts, paths): show only the demo's own kitty windows
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e htop --filter="kitty -e" >/dev/null 2>&1 &)
   sleep 1.2
   (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e nvim --clean -n vimado/palette.lua >/dev/null 2>&1 &)
   sleep 2
