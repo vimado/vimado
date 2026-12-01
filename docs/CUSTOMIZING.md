@@ -60,8 +60,10 @@ Restart awesome (mod+shift+r) after changes.
   - `{ show = "timeout", timeout = 600 }`: a panel of every labelled key of the mode or sub-state, in
     columns, shown when no key follows within `timeout` ms of entering it (which-key style). The
     default for a table.
-  - `{ show = "key", key = "F1" }`: the same panel, toggled by `key` in any mode. The key is a mode key
-    name, modifiers + a keysym as the keytables write them (`"F1"`, `"Control+h"`), not `Escape` or `?`.
+  - `{ show = "key", key = "F1" }`: the same panel, toggled by `key` in any mode. The key is kept by every
+    mode, so it must type nothing: an F-key (`"F1"`, `"Shift+F2"`) or Control / Mod1 / Mod4 + a keysym
+    as the keytables write it (`"Mod4+h"`), not `Escape` or `?`. A key some mode binds (`"Control+w"`)
+    is refused with a warning in the log, and the panel then has no key.
 
   Both table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.

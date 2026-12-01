@@ -404,6 +404,18 @@ function M.binds(st, name)
   return false
 end
 
+-- does keytable kt bind keyname `name` anywhere, root or sub-state? (a key
+-- reserved in every mode must not hide one: vimado/init.lua's keyhint key)
+function M.uses(kt, name)
+  for k, v in pairs(kt) do
+    if not RESERVED[k] then
+      if k == name then return true end
+      if type(v) == "table" and type(v[1]) ~= "function" and M.uses(v, name) then return true end
+    end
+  end
+  return false
+end
+
 -- a keyname -> the (mods, key) that feed() turns back into it: "Control+w" ->
 -- { "Control" }, "w"; "+" -> {}, "+"
 function M.split(name)

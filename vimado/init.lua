@@ -12,6 +12,7 @@ local config    = require("vimado.config")
 local settings  = require("vimado.settings")
 local bindings  = require("vimado.bindings")
 local keymap    = require("vimado.mcp.keymap")
+local modal     = require("vimado.modal")
 local palette   = require("vimado.palette")
 local density   = require("vimado.density")
 local skin      = require("vimado.skin")
@@ -290,7 +291,15 @@ function M.setup(opts)
     -- kept by every mode, as Escape is (ADR 0016): ? opens the palette on the
     -- mode's own keys; the keyhint knob's key toggles its panel (#220)
     modes.reserve("?", function(info) require("vimado.cmdpalette").open({ mode = info }) end)
-    if type(config.keyhint) == "table" and config.keyhint.show == "key" then
+    local hint_key = type(config.keyhint) == "table" and config.keyhint.show == "key" and config.keyhint.key
+    for _, m in ipairs(hint_key and modes.modes() or {}) do
+      if hint_key and modal.uses(m.keytable, hint_key) then
+        gears.debug.print_warning(("vimado: keyhint.key %s is a key of %s mode; the panel has no key"):format(
+          hint_key, m.name))
+        hint_key = nil
+      end
+    end
+    if hint_key then
       -- the panel toggled on holds the mode's timeout until it goes: the key
       -- again, or the mode entered or left (the panel hides then)
       local panel = false

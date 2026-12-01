@@ -368,6 +368,14 @@ local MODIFIERS = { Shift = true, Control = true, Mod1 = true, Mod3 = true, Mod4
 -- key name, as the keytables write it: "F1", "Control+h" }
 S.KEYHINT_TIMEOUT = 600
 S.KEYHINT_KEY = "F1"
+-- keys that type no character, so they may go without Control/Mod*
+local BARE = { "^F%d+$", "^XF86%w+$", "^Print$", "^Pause$", "^Scroll_Lock$", "^Menu$", "^Insert$" }
+
+local function bare_ok(key)
+  for _, p in ipairs(BARE) do if key:match(p) then return true end end
+  return false
+end
+
 local KEYHINT_SHOW = { always = true, timeout = true, key = true }
 -- what every mode keeps for itself: Escape leaves, ? opens the mode palette
 local MODE_RESERVED = { Escape = true, ["?"] = true, question = true }
@@ -392,18 +400,16 @@ function S.check_keyhint(kh)
       local mods, key = modal.split(k)
       for _, m in ipairs(mods) do ok = ok and MODIFIERS[m] end
       ok = ok and key ~= "" and modal.keyname(mods, key) == k
+      -- reserved in every mode, before its tables: a key that types (j,
+      -- space, Shift+x) would be taken from every mode (review #241)
+      local chord = false
+      for _, m in ipairs(mods) do chord = chord or m ~= "Shift" end
+      ok = ok and (chord or bare_ok(key))
     end
     if not ok then
-      return "'keyhint.key' must be a mode key: modifiers (Control, Mod1, Mod4, Shift) + a keysym, as \"F1\" or \"Control+h\", not Escape or ?"
+      return "'keyhint.key' must be a mode key that types nothing: an F-key, or Control / Mod1 / Mod4 + a keysym, as \"F1\" or \"Mod4+h\", not Escape or ?"
     end
   end
-end
--- keys that type no character, so they may go without Control/Mod*
-local BARE = { "^F%d+$", "^XF86%w+$", "^Print$", "^Pause$", "^Scroll_Lock$", "^Menu$", "^Insert$" }
-
-local function bare_ok(key)
-  for _, p in ipairs(BARE) do if key:match(p) then return true end end
-  return false
 end
 
 -- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil, why for a bad combo.

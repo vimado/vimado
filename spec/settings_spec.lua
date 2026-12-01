@@ -629,7 +629,8 @@ describe("settings keyhint (#220)", function()
     assert.matches("unknown key 'keyhint.delay' %(one of: key, show, timeout%)", check{ keyhint = { delay = 1 } })
     assert.matches("'keyhint.show' must be one of: always, timeout, key", check{ keyhint = { show = "hover" } })
     assert.matches("'keyhint.timeout' must be milliseconds > 0", check{ keyhint = { timeout = 0 } })
-    for _, bad in ipairs({ "", "Escape", "?", "Hyper+x", "x+Control", 3 }) do
+    -- a key that types would be taken from every mode (review #241)
+    for _, bad in ipairs({ "", "Escape", "?", "Hyper+x", "x+Control", 3, "j", "space", "Shift+x", "Return" }) do
       assert.matches("'keyhint.key' must be a mode key", check{ keyhint = { key = bad } })
     end
     for _, ok in ipairs({ "F1", "Control+h", "Mod1+question", "Shift+F2" }) do

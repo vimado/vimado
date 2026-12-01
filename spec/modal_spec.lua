@@ -579,3 +579,20 @@ describe("modal once-runs", function()
     assert.are.same({ "x" }, keys_)
   end)
 end)
+
+-- review #241: the keyhint key is reserved in every mode, so it must not be a
+-- key any keytable binds, at its root or in a sub-state
+describe("modal.uses", function()
+  local modal = require("vimado.modal")
+  local f = function() end
+  local kt = { label = "normal", j = f, ["Control+w"] = { label = "window", h = { f, label = "left" } },
+               m = { label = "mark", patterns = { { "%a", { f } } } } }
+  it("finds a key at the root or in a sub-state, not in fields or patterns", function()
+    assert.is_true(modal.uses(kt, "j"))
+    assert.is_true(modal.uses(kt, "Control+w"))
+    assert.is_true(modal.uses(kt, "h"))
+    assert.is_false(modal.uses(kt, "F1"))
+    assert.is_false(modal.uses(kt, "label"))
+    assert.is_false(modal.uses(kt, "a"))
+  end)
+end)
