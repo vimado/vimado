@@ -86,9 +86,11 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
-- A restart (`mod+shift+r`) keeps the lines: their order, names, layouts, the viewed line and which
-  clients are on each, in `$XDG_RUNTIME_DIR/vimado/document-<display>.json` (0600, read once and
-  deleted). A quit or a new login starts again on one line.
+- A restart (`mod+shift+r`) keeps the lines: their order, names, layouts, master width and count,
+  the viewed lines and which clients are on each, in `$XDG_RUNTIME_DIR/vimado/document-<display>.json`
+  (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
+  line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
+  one line, and so does a session without `XDG_RUNTIME_DIR` (it warns).
 - One ink for every line: `global_ink` (default `"red"`), one of `red, green, yellow, blue,
   magenta, cyan, white, black`.
 - **Retired** (ADR 0015): `tags`, `app_tags` and `tag_inks`. A config that still sets them loads;
