@@ -126,6 +126,9 @@ function M.register(name, keytable, opts)
 end
 
 local arm, leave
+-- who pauses the running mode's timeout (M.hold): a reserved UI the user is
+-- reading, the mode palette or the key hint panel (#220)
+local holds = {}
 
 -- run one feed/cancel result: the actions in order, then signal and re-arm
 local function apply(st, actions)
@@ -146,7 +149,7 @@ end
 -- the automaton's timeout restarts on every key
 function arm()
   stop_timer()
-  if not (cur and cur.timeout) then return end
+  if next(holds) or not (cur and cur.timeout) then return end
   local id = run
   timer = gears.timer.start_new(cur.timeout, function()
     timer = nil
@@ -301,9 +304,21 @@ function M.run_once(keys, ctx)
 end
 
 -- feed keynames to the running mode as if typed (the mode palette's rows,
--- #220); nothing without a mode
-function M.feed(keys)
-  if cur then apply(modal.feed_keys(cur, keys)) end
+-- #220). mode: the mode they were picked in; when it is gone (left by a
+-- timeout or a signal while the palette was up) they are dropped, warned
+function M.feed(keys, mode)
+  if cur and (mode == nil or cur.name == mode) then return apply(modal.feed_keys(cur, keys)) end
+  gears.debug.print_warning(("vimado: modal: %s is no longer running; %s not run"):format(
+    tostring(mode), table.concat(keys, " ")))
+end
+
+-- pause the running mode's timeout (a once-run's after_timeout too) while
+-- `who` holds the user's attention; unhold re-arms it from zero
+function M.hold(who) holds[who] = true; stop_timer() end
+function M.unhold(who)
+  if not holds[who] then return end
+  holds[who] = nil
+  arm()
 end
 
 -- name: a keyname ("?", "F1"); fn(info) runs on its press in every mode,

@@ -496,5 +496,38 @@ describe("modes (#156)", function()
       assert.are.equal("f", got.pending)
       modes.reserve("?", nil)
     end)
+
+    -- review #241: a pick from the mode palette after the 1.5 s must still run
+    it("a hold pauses the once-run's timeout; unhold re-arms it; feed reaches the mode", function()
+      modes.register("normal", { z = function() modes.enter("client") end })
+      modes.register("client", { after = "insert", after_timeout = 1.5,
+                                 f = function() ran[#ran + 1] = "f" end }, { parent = "normal" })
+      modes.run_once({ "z" })
+      local armed = timers[#timers]
+      modes.hold("palette")
+      assert.is_true(armed.stopped)
+      local n = #timers
+      press("f")  -- a key the mode still reads while held: no timer comes back
+      assert.are.equal(n, #timers)
+      modes.feed({ "f" }, "client")
+      assert.are.same({ "f", "f" }, ran)
+      assert.are.equal("client", modes.info().mode)
+      modes.unhold("palette")
+      local t = timers[#timers]
+      assert.are.equal(1.5, t.timeout)
+      assert.is_falsy(t.stopped)
+      t.fn()
+      assert.is_nil(modes.info())
+    end)
+
+    it("feed drops keys for a mode that is gone, with a warning", function()
+      modes.register("normal", { f = function() ran[#ran + 1] = "f" end })
+      modes.feed({ "f" }, "client")
+      assert.are.same({}, ran)
+      assert.matches("client is no longer running", warnings[#warnings])
+      modes.enter("normal")
+      modes.feed({ "f" }, "client")
+      assert.are.same({}, ran)
+    end)
   end)
 end)

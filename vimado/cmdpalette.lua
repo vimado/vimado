@@ -46,6 +46,8 @@ function M.hide()
   disarm()
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
+  -- the mode palette held the mode's timeout: re-arm it
+  if state and state.mode then require("vimado.modes").unhold("palette") end
   state = nil
 end
 
@@ -126,8 +128,9 @@ local function run(it)
   if it.op then return run_op(it.op) end
   -- a mode palette row (#220): its keys go to the mode, which still holds
   if it.mode_keys then
+    local mode = state.mode.mode
     M.hide()
-    gears.timer.delayed_call(function() require("vimado.modes").feed(it.mode_keys) end)
+    gears.timer.delayed_call(function() require("vimado.modes").feed(it.mode_keys, mode) end)
     return
   end
   hide_for_run()
@@ -415,6 +418,8 @@ function M.open(opts)
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
   state = { sections = sections, query = "", sel = 1, top = 1, screen = s, pick = opts.pick, mode = opts.mode }
+  -- a once-run's timeout must not end the mode while its palette is up
+  if opts.mode then modes.hold("palette") end
   -- argv, no shell. The list lands after the palette opens; a stale reply
   -- (palette closed or reopened) is dropped.
   -- ps lists this user's processes only, matching pkill -u: the counts are killable ones

@@ -282,7 +282,17 @@ function M.setup(opts)
     -- mode's own keys; the keyhint knob's key toggles its panel (#220)
     modes.reserve("?", function(info) require("vimado.cmdpalette").open({ mode = info }) end)
     if type(config.keyhint) == "table" and config.keyhint.show == "key" then
-      modes.reserve(config.keyhint.key, function() awesome.emit_signal("vimado::keyhint", "key") end)
+      -- the panel toggled on holds the mode's timeout until it goes: the key
+      -- again, or the mode entered or left (the panel hides then)
+      local panel = false
+      modes.reserve(config.keyhint.key, function()
+        panel = not panel
+        if panel then modes.hold("panel") else modes.unhold("panel") end
+        awesome.emit_signal("vimado::keyhint", "key")
+      end)
+      awesome.connect_signal("vimado::modal", function(ev)
+        if ev ~= "state" and panel then panel = false; modes.unhold("panel") end
+      end)
     end
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
