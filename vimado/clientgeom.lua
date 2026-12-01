@@ -33,4 +33,20 @@ function M.resize(geo, dir, n, step, min)
            width = grow(geo.width, d[1] * n * step), height = grow(geo.height, d[2] * n * step) }
 end
 
+-- Grid cell n (1-9: top-left ... bottom-right, after vivid's numeric
+-- placements) of `area` (the workarea): the client keeps its size and sits
+-- at the cell's edge or centre; bw = border width, drawn outside width/height.
+function M.place(geo, area, n, bw)
+  if type(n) ~= "number" or n < 1 or n > 9 or n % 1 ~= 0 then
+    error("clientgeom: no grid cell " .. tostring(n), 2)
+  end
+  local function at(start, span, size, i)
+    local outer = size + 2 * bw
+    return start + ((span - outer) * i) // 2
+  end
+  local col, row = (n - 1) % 3, (n - 1) // 3
+  return { x = at(area.x, area.width, geo.width, col), y = at(area.y, area.height, geo.height, row),
+           width = geo.width, height = geo.height }
+end
+
 return M

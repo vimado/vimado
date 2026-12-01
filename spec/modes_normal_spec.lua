@@ -121,8 +121,9 @@ describe("normal mode keytable", function()
     assert.are.same({ { "session" } }, calls)
   end)
 
-  it("drops #157's t…, s… and g<n>", function()
-    f.keys("t", "s", "g", "4")
+  -- #157's t… came back as the tag leader (#218, spec/modes_normal_tag_spec.lua)
+  it("drops #157's s… and g<n>", function()
+    f.keys("s", "g", "4")
     assert.are.same({}, calls)
   end)
 
