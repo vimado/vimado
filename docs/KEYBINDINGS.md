@@ -166,6 +166,7 @@ document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (
 | `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across tags; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
+| `g>` / `g<` | swap every tag, with its view, with the next / previous screen, and follow (multi-head; vim's `:tabmove`) |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
 | `^W` `w` / `q` `c` / `o` / `f` | next client (`{n}^W w`: client n) / close it (a frozen client is thawed first; `mod+shift+c`) / maximize (`mod+ctrl+m`) / toggle floating (`mod+ctrl+space`) |
@@ -236,7 +237,8 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 
 ### Client mode
 
-`^W m` in normal mode (`vimado/clientmode.lua`). Steps are 20 px (scaled by DPI) times the count.
+`^W m` in normal mode (`vimado/clientmode.lua`). Steps are 20 px (scaled by DPI); digits place
+the client, so the mode takes no count.
 
 | keys | action |
 |------|--------|
@@ -244,6 +246,7 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 % |
 | `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 % |
 | `f` / `m` / `o` | toggle floating / toggle maximize / raise |
+| `1` … `9` | place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client floats first) |
 | `\` / `\|` | toggle maximized horizontally / vertically |
 | `y` / `t` / `b` / `s` | toggle fullscreen / keep on top / keep below / sticky |
 | `-` / `=` | opacity −/+ 10 % (needs a compositor, picom) |
