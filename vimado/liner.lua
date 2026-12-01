@@ -233,9 +233,10 @@ function M.setup(s)
     if t then t.selected = true end
     return
   end
-  local layouts = require("vimado.layouts")
+  -- save stores awesome's name ("fairv"); vimado.layouts.list holds them all
+  local list = require("vimado.layouts").list
   for i, l in ipairs(mine.lines) do
-    M.insert(s, i, { name = l.name, layout = l.layout and layouts.by_name[l.layout] or nil })
+    M.insert(s, i, { name = l.name, layout = docstate.find_layout(list, l.layout) })
   end
   local t = s.tags[mine.selected] or s.tags[1]
   if t then t.selected = true end

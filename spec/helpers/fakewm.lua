@@ -162,14 +162,17 @@ function F.install()
   end
   function client_mt.move_to_screen(c, s) c.screen = s end
 
-  package.loaded["gears"] = { timer = {
-    delayed_call = function(fn) W.queue[#W.queue + 1] = fn end,
-  } }
+  W.warnings = {}
+  package.loaded["gears"] = {
+    timer = { delayed_call = function(fn) W.queue[#W.queue + 1] = fn end },
+    debug = { print_warning = function(msg) W.warnings[#W.warnings + 1] = msg end },
+  }
   package.loaded["naughty"] = { notify = function(args) W.toast = args end }
   package.loaded["awful"] = {
     tag = { add = function(name, props)
       local s = props.screen
       local t = new_tag(s, name)
+      rawset(t, "layout", props.layout)
       table.insert(s.tags, t)
       return t
     end },

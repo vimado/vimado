@@ -71,6 +71,14 @@ function M.decode(text)
   return out
 end
 
+-- a layout of `list` (awesome layout objects) by its awesome name, as save
+-- stores it (t.layout.name: "fairv", not vimado's config name "fair"), or nil
+function M.find_layout(list, name)
+  if not name then return nil end
+  for _, l in ipairs(list) do if l.name == name then return l end end
+  return nil
+end
+
 -- screens -> { [window id] = { screen = index, lines = { line index, ... } } }:
 -- where each client goes back to (a yanked client is on several lines)
 function M.index(screens)

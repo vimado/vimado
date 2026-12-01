@@ -51,3 +51,13 @@ describe("docstate.index", function()
     assert.is_nil(idx[999])
   end)
 end)
+
+describe("docstate.find_layout", function()
+  local list = { { name = "tile" }, { name = "fairv" }, { name = "floating" } }
+  it("finds a layout by awesome's name, as save stores it", function()
+    assert.are.equal(list[2], docstate.find_layout(list, "fairv"))
+    assert.are.equal(list[3], docstate.find_layout(list, "floating"))
+    assert.is_nil(docstate.find_layout(list, "bsp"))
+    assert.is_nil(docstate.find_layout(list, nil))
+  end)
+end)
