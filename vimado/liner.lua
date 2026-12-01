@@ -100,14 +100,15 @@ end
 function M.delete(t)
   if not (t and t.activated) then return false end
   local s, at = t.screen, t.index
-  if #s.tags <= 1 then return false end
+  local fallback = s.tags[lines.fallback(#s.tags, at) or 0]
+  if not fallback then return false end
   for _, c in ipairs(t:clients()) do
     if not c.vimado_cut then return false end
     local keep = {}
     for _, ct in ipairs(c:tags()) do if ct ~= t then keep[#keep + 1] = ct end end
-    c:tags(keep)
+    -- never no line: a client on none is lost once the register lets it go
+    c:tags(#keep > 0 and keep or { fallback })
   end
-  local fallback = s.tags[at == 1 and 2 or at - 1]
   if not t:delete(fallback, true) then return false end
   awesome.emit_signal("vimado::lines", s, at, -1)
   return true

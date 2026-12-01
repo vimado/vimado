@@ -152,7 +152,12 @@ local function checkpoint(s, clients)
     for c, w in pairs(was) do
       if c.valid then
         if c.screen ~= w.screen and w.screen.valid then c:move_to_screen(w.screen) end
-        c:tags(live_tags(w.tags))
+        -- its lines gone and none made back (max_lines): it stays where it
+        -- is, never on no line (it would be unreachable)
+        local tags = live_tags(w.tags)
+        if #tags == 0 then tags = live_tags(c:tags()) end
+        if #tags == 0 and s.tags[1] then tags = { s.tags[1] } end
+        c:tags(tags)
         if w.held then hide(c) elseif held[c] then unhide(c) end
       end
     end
