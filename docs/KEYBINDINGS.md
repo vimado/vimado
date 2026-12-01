@@ -32,8 +32,8 @@ amending [ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keyb
   key (`mod+z L L` widens twice), and visual and pointer mode stay until their operator or
   click. Then they return to insert.
 
-Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters normal mode), `w` and
-`` ` `` (`mod+w` is `^W`; `` ` `` is `'`), and `$` / `#` (`mod+shift+4` / `mod+shift+3` move to a line).
+Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters normal mode), `w`
+(`mod+w` is `^W`), and `$` / `#` (`mod+shift+4` / `mod+shift+3` move to a line).
 
 - With `modal = false` only the globals that complete an action are bound. The ones that open more
   keys (`mod+w`, `mod+t`, `mod+z`, ...) need the modes.
@@ -200,8 +200,8 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `{` / `}` | previous / next empty line |
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any line |
-| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
-| `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (vim's `` ` `` is gone: `'` does the same here). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
+| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `gu` | jump to the urgent client |

@@ -10,7 +10,8 @@
   maximize stays on `^W o`), `t r` / `t n` / `t{n}` restore, make a new line and view one
   alongside, `>{n}` / `>o` move a client, `r`, `enter`, `space`, `tab` and `backspace` are root
   keys, and `Z` holds `Zb` `Zi` `Zs` `Zn` `ZR` `Z^Q`. Dropped duplicates: `^W q` (`^W c` closes),
-  `^W f` (client `f`), `^W space`, `^W m`, client `m` maximize. Old global → new key:
+  `^W f` (client `f`), `^W space`, `^W m`, client `m` maximize, and `` ` `` (`'` jumps to
+  marks and back). Old global → new key:
 
   | old | new | old | new |
   |---|---|---|---|
