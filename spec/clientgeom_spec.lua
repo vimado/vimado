@@ -33,6 +33,28 @@ describe("clientgeom.resize", function()
   end)
 end)
 
+describe("clientgeom.place", function()
+  local AREA = { x = 0, y = 20, width = 1000, height = 700 }
+  local C = { x = 5, y = 5, width = 200, height = 100 }
+
+  it("puts the client in grid cell 1-9 of the area, keeping its size", function()
+    local xs, ys = { 0, 400, 800 }, { 20, 320, 620 }
+    for n = 1, 9 do
+      local g = geom.place(C, AREA, n, 0)
+      assert.same({ x = xs[(n - 1) % 3 + 1], y = ys[(n - 1) // 3 + 1], width = 200, height = 100 }, g)
+    end
+  end)
+
+  it("counts the border on both sides", function()
+    assert.same({ x = 796, y = 616, width = 200, height = 100 }, geom.place(C, AREA, 9, 2))
+    assert.same({ x = 398, y = 318, width = 200, height = 100 }, geom.place(C, AREA, 5, 2))
+  end)
+
+  it("rejects a cell outside 1-9", function()
+    assert.has_error(function() geom.place(C, AREA, 0, 0) end)
+  end)
+end)
+
 describe("client mode keytable", function()
   local calls, st, kt
 
@@ -63,6 +85,43 @@ describe("client mode keytable", function()
   it("f m o toggle floating, maximize, raise", function()
     for _, k in ipairs({ "f", "m", "o" }) do press(k) end
     assert.same({ { "float" }, { "maximize" }, { "raise" } }, calls)
+  end)
+
+  it("toggles vivid's client properties", function()
+    for _, k in ipairs({ "\\", "|", "t", "b", "s", "y" }) do press(k) end
+    assert.same({ { "toggle", "maximized_horizontal" }, { "toggle", "maximized_vertical" },
+                  { "toggle", "ontop" }, { "toggle", "below" }, { "toggle", "sticky" },
+                  { "fullscreen" } }, calls)
+  end)
+
+  it("- / = step the opacity, , the titlebar, r the rules, i the info toast", function()
+    for _, k in ipairs({ "-", "=", ",", "r", "i" }) do press(k) end
+    assert.same({ { "opacity", -1 }, { "opacity", 1 }, { "titlebar" }, { "rules" }, { "info" } }, calls)
+  end)
+
+  it("g1-g9 place the client on the grid; digits stay counts", function()
+    for n = 1, 9 do press("g"); press(tostring(n)) end
+    local want = {}
+    for n = 1, 9 do want[n] = { "place", n } end
+    assert.same(want, calls)
+    calls = {}
+    press("1"); press("2"); press("l")
+    assert.same({ { "move", "right", 12 } }, calls)
+  end)
+
+  it("leaves the dropped and #217 keys unbound", function()
+    for _, k in ipairs({ "p", "/", "`", "z", "d", "n", "u" }) do assert.is_nil(kt[k]) end
+  end)
+end)
+
+describe("clientmode.info_text", function()
+  it("lists the client's name and state", function()
+    local text = clientmode.info_text({ name = "vim", class = "kitty", floating = true, ontop = false,
+      sticky = false, fullscreen = false, maximized = false, maximized_horizontal = false,
+      maximized_vertical = false, below = false, opacity = 0.8 })
+    assert.matches("^kitty: vim\n", text)
+    assert.matches("floating: true", text)
+    assert.matches("opacity: 0.8", text)
   end)
 end)
 

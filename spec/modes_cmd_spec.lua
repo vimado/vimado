@@ -38,3 +38,51 @@ describe("modes.cmd close", function()
     assert.are.same({}, closed)
   end)
 end)
+
+-- the tag leader's gap step is a 96-dpi px literal: scaled by the DPI (#233)
+describe("modes.cmd tag_gap", function()
+  local cmd, t, saved, scale
+
+  before_each(function()
+    saved = { client = _G.client }
+    for _, m in ipairs({ "awful", "gears", "vimado.aux", "vimado.palette", "vimado.modes.cmd" }) do
+      saved[m] = package.loaded[m]
+    end
+    t = { gap = 10 }
+    scale = 1
+    package.loaded["awful"] = { screen = { focused = function() return {} end } }
+    package.loaded["gears"] = {}
+    package.loaded["vimado.aux"] = { primary_tag = function() return t end }
+    package.loaded["vimado.palette"] = { dpx = function(n) return n * scale end }
+    package.loaded["vimado.modes.cmd"] = nil
+    _G.client = { connect_signal = function() end }
+    cmd = require("vimado.modes.cmd")
+  end)
+
+  after_each(function()
+    _G.client = saved.client
+    for _, m in ipairs({ "awful", "gears", "vimado.aux", "vimado.palette", "vimado.modes.cmd" }) do
+      package.loaded[m] = saved[m]
+    end
+  end)
+
+  it("steps by one px at 96 dpi, a count steps more", function()
+    cmd.tag_gap(1)
+    assert.are.equal(11, t.gap)
+    cmd.tag_gap(-3)
+    assert.are.equal(8, t.gap)
+  end)
+
+  it("scales the step with the DPI", function()
+    scale = 2
+    cmd.tag_gap(1)
+    assert.are.equal(12, t.gap)
+    cmd.tag_gap(-2)
+    assert.are.equal(8, t.gap)
+  end)
+
+  it("never goes below zero", function()
+    cmd.tag_gap(-99)
+    assert.are.equal(0, t.gap)
+  end)
+end)

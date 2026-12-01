@@ -52,7 +52,8 @@ fllowm is merged in (vimado AI, Fennel).
   resolve (`mod` = modkey), derive (`keys` overrides, clashes), the passthrough index `vimado/modes.lua` runs
   while a mode holds. Pure. A new global key is a keytable entry, never an `awful.key` in `vimado/init.lua`.
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
-- `vimado/clientgeom.lua` — client mode's move / resize steps (#161). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
+- `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
+- `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
 - `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.
 - `vimado/modechip.lua` — bar mode chip look per skin from the `vimado::modal` info; mode border colour (#159). Pure.

@@ -3,6 +3,14 @@
 vimado runs on [AwesomeWM](https://awesomewm.org) **4.3**. Arch is the checked target; Ubuntu
 package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
 
+### Other awesome builds
+
+| Build | Status | Notes |
+|---|---|---|
+| `awesome` 4.3 (Arch extra, Lua 5.3) | supported | the only build `make check` and the integration tests cover |
+| `awesome-git` (AUR, Lua 5.5) | best effort | starts and renders; known gaps listed in #221; fixes welcome, nothing tests it |
+| `awesome-luajit` (AUR) | unsupported | vimado needs Lua 5.3 (`//`, `utf8`, `math.type`, `table.unpack`); the package also breaks `awful.spawn` on current GLib |
+
 ## install.sh
 
 ```bash

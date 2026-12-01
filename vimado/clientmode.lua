@@ -8,6 +8,19 @@
 --             column (K / J)
 --   f m o     toggle floating / maximize, raise
 --   {n}       a count multiplies the step
+-- and the rest of vivid's (#218):
+--   g1-g9     place the client on a 3x3 grid of the workarea (top-left ...
+--             bottom-right); under g so digits stay counts
+--   \ |       toggle maximized horizontal / vertical
+--   y t b s   toggle fullscreen, ontop, below, sticky
+--   - =       opacity down / up (needs a compositor: picom)
+--   ,         toggle the titlebar (until the client floats or tiles again)
+--   r         re-apply the rules
+--   i         info toast: class, title, state
+-- Not ported: p pinned, / hide on hover (vivid's own properties), ` shapes
+-- (the skin owns them), g focusable (a client that can't take focus can't be
+-- toggled back from here and leaves the document), d kill (<C-w>q: no
+-- destructive single key, ADR 0012).
 --
 -- The keytable builder is pure and takes the effects (the spec feeds it a
 -- recorder); awful is required inside functions only.
@@ -17,7 +30,21 @@ M.STEP = 20  -- px at 96 dpi, scaled with palette.px
 M.MIN = 60   -- px: the smallest a resize makes a floating client
 M.WFACT = 0.05  -- a tiled J / K step, like <C-w>> and its master width
 
--- fx: move(dir, n), resize(dir, n), float(), maximize(), raise()
+M.OPACITY = 0.1  -- an opacity step; it never goes below one step
+
+-- the state the info toast lists, in order
+M.INFO_PROPS = { "floating", "maximized", "maximized_horizontal", "maximized_vertical",
+  "fullscreen", "ontop", "below", "sticky", "opacity" }
+
+-- c (a client, or any table with its fields) -> the info toast's text
+function M.info_text(c)
+  local lines = { ("%s: %s"):format(tostring(c.class or "?"), tostring(c.name or "")) }
+  for _, p in ipairs(M.INFO_PROPS) do lines[#lines + 1] = p .. ": " .. tostring(c[p]) end
+  return table.concat(lines, "\n")
+end
+
+-- fx: move(dir, n), resize(dir, n), float(), maximize(), raise(), place(n), toggle(prop),
+-- fullscreen(), opacity(sign), titlebar(), rules(), info()
 function M.keytable(fx)
   local function times(ctx) return ctx.count or 1 end
   local kt = { label = "client" }
@@ -30,6 +57,23 @@ function M.keytable(fx)
   kt.f = { function() fx.float() end, label = "toggle floating" }
   kt.m = { function() fx.maximize() end, label = "maximize" }
   kt.o = { function() fx.raise() end, label = "raise" }
+  local function toggle(prop, label) return { function() fx.toggle(prop) end, label = label } end
+  kt["\\"] = toggle("maximized_horizontal", "maximize horizontally")
+  kt["|"] = toggle("maximized_vertical", "maximize vertically")
+  kt.t = toggle("ontop", "keep on top")
+  kt.b = toggle("below", "keep below")
+  kt.s = toggle("sticky", "sticky")
+  kt.y = { function() fx.fullscreen() end, label = "fullscreen" }
+  kt["-"] = { function() fx.opacity(-1) end, label = "more transparent" }
+  kt["="] = { function() fx.opacity(1) end, label = "more opaque" }
+  kt[","] = { function() fx.titlebar() end, label = "toggle titlebar" }
+  kt.r = { function() fx.rules() end, label = "re-apply rules" }
+  kt.i = { function() fx.info() end, label = "client info" }
+  local CELLS = { "top left", "top", "top right", "left", "centre", "right", "bottom left", "bottom", "bottom right" }
+  kt.g = { label = "place" }
+  for n = 1, 9 do
+    kt.g[tostring(n)] = { function() fx.place(n) end, label = CELLS[n] }
+  end
   return kt
 end
 
@@ -73,6 +117,31 @@ function M.effects(cmd)
     float = function() cmd.float() end,
     maximize = function() cmd.maximize() end,
     raise = with_client(function(c) c:raise() end),
+    -- a tiled client floats first (like MCP move_window): the layout would take it back
+    place = with_client(function(c, n)
+      local awful = require("awful")
+      if c.maximized or c.fullscreen then return end
+      if not free(awful, c) then c.floating = true end
+      c:geometry(require("vimado.clientgeom").place(c:geometry(), c.screen.workarea, n, c.border_width))
+    end),
+    toggle = with_client(function(c, prop) c[prop] = not c[prop] end),
+    fullscreen = function() cmd.fullscreen() end,
+    opacity = with_client(function(c, sign)
+      c.opacity = math.max(M.OPACITY, math.min(1, (c.opacity or 1) + sign * M.OPACITY))
+    end),
+    -- init.lua's update_titlebar shows / hides them again on a floating change
+    titlebar = with_client(function(c)
+      local awful = require("awful")
+      local palette = require("vimado.palette")
+      local foot = require("vimado.skin").traits[palette.skin].titlebar_foot
+      for _, pos in ipairs(foot and { "top", "bottom" } or { "top" }) do awful.titlebar.toggle(c, pos) end
+    end),
+    rules = with_client(function(c) require("awful").rules.apply(c) end),
+    info = with_client(function(c)
+      -- titles are the program's text: escape them for naughty's markup
+      local text = require("gears").string.xml_escape(M.info_text(c))
+      require("naughty").notify({ title = "client", text = text, screen = c.screen })
+    end),
   }
 end
 

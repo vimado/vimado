@@ -99,6 +99,69 @@ function M.screen_to(n)
   if n >= 1 and n <= screen.count() then awful.screen.focus(screen[n]) end
 end
 
+-- the tag leader `t` (#218): the primary tag's layout, gap and fill policy
+function M.tag_layout(name)
+  local t, l = tag(), awful.layout.suit
+  for part in name:gmatch("[^.]+") do l = l and l[part] end
+  if t and l then t.layout = l end
+end
+-- d steps of 1 px at 96 dpi, scaled by the DPI only (the gap isn't chrome text)
+function M.tag_gap(d)
+  local t = tag()
+  if t then t.gap = math.max(0, t.gap + d * require("vimado.palette").dpx(1)) end
+end
+function M.tag_fill_policy()
+  local t = tag()
+  if t then
+    t.master_fill_policy = t.master_fill_policy == "expand" and "master_width_factor" or "expand"
+  end
+end
+
+-- tags across screens (vimado/tagmove.lua plans, here applied); tag objects are the ids
+local function apply_tagmove(planner, ...)
+  local s = screen_of()
+  local state = { focused = s.index, primary = aux.primary_tag(s), screens = {} }
+  for i = 1, screen.count() do
+    local tags = {}
+    for _, t in ipairs(screen[i].tags) do tags[#tags + 1] = { id = t, selected = t.selected } end
+    state.screens[i] = tags
+  end
+  local plan = planner(state, ...)
+  if not plan then return end
+  -- set_screen runs c:tags({t}) on each client of the moved tag: a client on
+  -- several moved tags would keep only the last, so record them to give back
+  local before, seen = {}, {}
+  for _, m in ipairs(plan.moves) do
+    for _, c in ipairs(m.tag:clients()) do
+      if not seen[c] then
+        seen[c] = true
+        before[#before + 1] = { client = c, tags = c:tags() }
+      end
+    end
+  end
+  for _, m in ipairs(plan.moves) do m.tag.screen = screen[m.screen] end
+  local now = { tag_screen = {}, clients = {} }
+  for _, rec in ipairs(before) do
+    local c = rec.client
+    if c.valid then now.clients[c] = { screen = c.screen.index, tags = c:tags() } end
+    for _, t in ipairs(rec.tags) do
+      if t.screen then now.tag_screen[t] = t.screen.index end
+    end
+  end
+  for _, fix in ipairs(require("vimado.tagmove").restore(before, now)) do fix.client:tags(fix.tags) end
+  -- it also keeps t.selected and restores the old screen's history: set
+  -- every touched screen's whole view afterwards
+  for i, view in pairs(plan.selected) do
+    local want = {}
+    for _, t in ipairs(view) do want[t] = true end
+    for _, t in ipairs(screen[i].tags) do t.selected = want[t] or false end
+  end
+  awful.screen.focus(screen[plan.focus])
+end
+function M.tag_to_screen() apply_tagmove(require("vimado.tagmove").to_next) end
+function M.tags_away() apply_tagmove(require("vimado.tagmove").others_away) end
+function M.screen_swap(d) apply_tagmove(require("vimado.tagmove").swap, d) end
+
 function M.client_to_screen()
   if client.focus then client.focus:move_to_screen() end
 end
