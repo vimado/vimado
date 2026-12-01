@@ -1,5 +1,7 @@
 -- vimado/registers.lua — vim's registers over clients (#191, ADR 0012). An entry
--- is { ids = { client id, ... }, cut = { [id] = true }, linewise = bool }:
+-- is { ids = { client id, ... }, cut = { [id] = true }, linewise = bool,
+-- lines = { { ids, name? }, ... }? } (`lines`: a linewise entry's line
+-- structure, so a put makes those lines again, ADR 0015):
 -- `cut` marks the ids a cut took (hidden until a put), the others were
 -- copied; an appended register mixes both. Pure: no AwesomeWM requires;
 -- vimado/modes/operate.lua holds one store per session and hides / shows the
@@ -25,11 +27,12 @@ local function held(regs)
   return out
 end
 
--- { op = "cut" | "yank", ids, linewise } into register `name` (nil or '"':
+-- { op = "cut" | "yank", ids, linewise, lines? } into register `name` (nil or '"':
 -- the unnamed one) -> the orphan ids, sorted
 function M:store(entry, name)
   local before = held(self.regs)
   local e = { ids = {}, cut = {}, linewise = entry.linewise and true or false }
+  local groups = {}
   local function add(id, cut)
     e.ids[#e.ids + 1] = id
     if cut then e.cut[id] = true end
@@ -40,9 +43,14 @@ function M:store(entry, name)
     if old then
       for _, id in ipairs(old.ids) do add(id, old.cut[id]) end
       e.linewise = old.linewise or e.linewise
+      for _, g in ipairs(old.lines or {}) do groups[#groups + 1] = g end
     end
   end
   for _, id in ipairs(entry.ids) do add(id, entry.op == "cut") end
+  for _, g in ipairs(entry.lines or {}) do
+    groups[#groups + 1] = { ids = { table.unpack(g.ids) }, name = g.name }
+  end
+  if e.linewise and #groups > 0 then e.lines = groups end
   if name and name ~= '"' then
     self.regs[name] = e
   elseif entry.op == "cut" then
@@ -73,6 +81,11 @@ function M:forget(id)
   for _, e in pairs(self.regs) do
     for i = #e.ids, 1, -1 do
       if e.ids[i] == id then table.remove(e.ids, i) end
+    end
+    for _, g in ipairs(e.lines or {}) do
+      for i = #g.ids, 1, -1 do
+        if g.ids[i] == id then table.remove(g.ids, i) end
+      end
     end
     e.cut[id] = nil
   end

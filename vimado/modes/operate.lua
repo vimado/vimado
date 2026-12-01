@@ -7,8 +7,13 @@
 -- them c.vimado_cut (the bar doesn't count them, vimado/states) and keeps them
 -- in `held`. After every change and every undo, a held client no register
 -- holds as a cut any more is shown again: nothing waits hidden for good.
+--
+-- Lines are dynamic (ADR 0015): a line an operator empties goes (vimado/liner's
+-- volatility, which doesn't count cut clients), a linewise put makes new
+-- lines, and undo brings deleted lines back at their index.
 local awful = require("awful")
 local gears = require("gears")
+local liner = require("vimado.liner")
 local operators = require("vimado.operators")
 local registers = require("vimado.registers")
 
@@ -104,19 +109,50 @@ local function state_of(s, clients)
   return table.concat(parts, ";")
 end
 
+-- a line deleted since may have come back as another tag (an undo makes it
+-- again): follow it there
+local reborn = setmetatable({}, { __mode = "k" })
+local function current(t)
+  while t and not t.activated and reborn[t] do t = reborn[t] end
+  return t
+end
+
+-- tags as they are now (current()), the deleted ones left out
+local function live_tags(tags)
+  local out = {}
+  for _, t in ipairs(tags) do
+    t = current(t)
+    if t and t.activated then out[#out + 1] = t end
+  end
+  return out
+end
+
 -- -> undo closure for what happens next to `clients` (screen, tags, hiding,
--- screen s's order, the focus), and changed() telling whether anything did
+-- screen s's lines and order, the focus), and changed() telling whether
+-- anything did
 local function checkpoint(s, clients)
   local was, order, focused = {}, client.get(s), client.focus
   for _, c in ipairs(clients) do
     was[c] = { screen = c.screen, tags = c:tags(), held = held[c] or false }
   end
+  local lines_was = {}
+  for i, t in ipairs(s.tags) do lines_was[i] = { tag = t, name = t.vimado_name, layout = t.layout } end
   local before = state_of(s, clients)
   local function undo()
+    -- the lines the change deleted come back where they were
+    if s.valid then
+      for i, l in ipairs(lines_was) do
+        local t = current(l.tag)
+        if not (t and t.activated) then
+          local nt = liner.insert(s, i, { name = l.name, layout = l.layout })
+          if nt then reborn[l.tag] = nt end
+        end
+      end
+    end
     for c, w in pairs(was) do
       if c.valid then
         if c.screen ~= w.screen and w.screen.valid then c:move_to_screen(w.screen) end
-        c:tags(w.tags)
+        c:tags(live_tags(w.tags))
         if w.held then hide(c) elseif held[c] then unhide(c) end
       end
     end
@@ -162,8 +198,15 @@ local function cut(s, doc, cur, by_id, r, register, change)
     local keep = retag(c:tags(), lines)
     if #keep == 0 then hide(c) else c:tags(keep) end
   end
-  M.registers:store({ op = "cut", ids = ids_of(list), linewise = r.linewise }, register)
+  M.registers:store({ op = "cut", ids = ids_of(list), linewise = r.linewise,
+    lines = r.linewise and operators.groups(doc, r) or nil }, register)
   settle(s)
+  -- a line the cut emptied goes, as vim's dd takes the line; c keeps it for
+  -- the client it launches (vim's cc leaves an empty line)
+  if not change then
+    for t in pairs(lines) do liner.mark(t) end
+    if s.tags[cur.line] then liner.mark(s.tags[cur.line]) end
+  end
   -- the cursor stays on its line, on the word that took the cut one's place
   local words = {}
   for _, w in ipairs(doc.lines[cur.line] and doc.lines[cur.line].words or {}) do
@@ -182,12 +225,66 @@ local function cut(s, doc, cur, by_id, r, register, change)
   return undo
 end
 
+-- dd on empty lines: they go (vim deletes an empty line too); the register
+-- keeps nothing, a put never brings an empty line back
+local function cut_empty(s, r)
+  local undo, changed = checkpoint(s, {})
+  for k = #r.lines, 1, -1 do liner.delete(s.tags[r.lines[k]]) end
+  return changed() and undo or nil
+end
+
+-- p / P of a linewise entry with lines (ADR 0015): its lines come back as
+-- new lines below / above the cursor line, each with its clients in order;
+-- a cut client leaves where it is held, a copy gains the new line. The view
+-- goes to the first new line.
+local function put_lines(s, cur, where, e)
+  local list = clients_of(e.ids, {})
+  if #list == 0 then return nil end
+  local undo = checkpoint(s, list)
+  local at, made = operators.put_at(cur, where), {}
+  for _, g in ipairs(e.lines) do
+    local cs = clients_of(g.ids, {})
+    if #cs > 0 then
+      local t = liner.insert(s, at + #made, { name = g.name })
+      if not t then break end
+      made[#made + 1] = { tag = t, clients = cs }
+    end
+  end
+  if #made == 0 then return nil end
+  local onto = {}
+  for _, m in ipairs(made) do
+    for _, c in ipairs(m.clients) do
+      onto[c] = onto[c] or {}
+      onto[c][#onto[c] + 1] = m.tag
+    end
+  end
+  for c, ts in pairs(onto) do
+    if c.screen ~= s then
+      c:move_to_screen(s)
+      c:tags(ts)
+    elseif e.cut[c.window] then
+      local tags = held[c] and {} or c:tags()
+      for _, t in ipairs(ts) do tags = retag(tags, {}, t) end
+      c:tags(tags)
+    else
+      for _, t in ipairs(ts) do if not on_tag(c, t) then c:toggle_tag(t) end end
+    end
+    if held[c] then unhide(c) end
+  end
+  for _, m in ipairs(made) do arrange(s, m.clients) end
+  settle(s)
+  made[1].tag:view_only()
+  activate(made[1].clients[1])
+  return undo
+end
+
 -- p / P: a cut client comes onto the cursor line next to the cursor (a
--- linewise one at the line's end / start), keeping the lines the cut left
--- it; a copy gains the line and keeps its place in the one mod+j order.
--- Another screen's client moves.
+-- linewise one without lines at the line's end / start), keeping the lines
+-- the cut left it; a copy gains the line and keeps its place in the one
+-- mod+j order. Another screen's client moves.
 local function put(s, cur, where, register)
   local e = M.registers:get(register)
+  if e and e.linewise and e.lines and #e.lines > 0 then return put_lines(s, cur, where, e) end
   local t = s.tags[cur.line]
   if not (e and t) then return nil end
   local list = clients_of(e.ids, {})
@@ -232,6 +329,7 @@ local function join(s, doc, cur, by_id, count)
   local order = operators.order(ids_of(line_of(s, t)), ids_of(list), nil, "end")
   arrange(s, clients_of(order, {}))
   settle(s)
+  for x in pairs(lines) do liner.mark(x) end -- the joined lines are empty: they go
   return undo
 end
 
@@ -242,10 +340,12 @@ local function operate(op, how, register)
   if op == "put" then return put(s, cur, how.where, register) end
   if op == "join" then return join(s, doc, cur, by_id, how.count) end
   local r = operators.range(doc, cur, how)
+  if r and #r.words == 0 and r.linewise and op == "cut" then return cut_empty(s, r) end
   if not r or #r.words == 0 then return nil end
   if r.jump then c.record_jump() end
   if op == "yank" then
-    M.registers:store({ op = "yank", ids = r.words, linewise = r.linewise }, register)
+    M.registers:store({ op = "yank", ids = r.words, linewise = r.linewise,
+      lines = r.linewise and operators.groups(doc, r) or nil }, register)
     settle(s)
     return nil
   end
