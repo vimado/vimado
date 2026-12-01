@@ -229,13 +229,13 @@ if ((${#PROFILES[@]})); then
     shot "$p-hero"
     key super+r; sleep 2.5; shot "$p-launcher"
     key Escape;  sleep 1
-    key super+p; sleep 1.5; shot "$p-palette"
+    key super+shift+colon; sleep 1.5; shot "$p-palette"
     key Escape;  sleep 1
     DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
     key space; sleep 1; shot "$p-layout-switcher"
     key shift+space; sleep 0.5
     DISPLAY="$NDISP" xdotool keyup super; sleep 1
-    key super+ctrl+o; sleep 1.5   # a new, empty line (ADR 0015)
+    key --delay 100 super+t n; sleep 1.5   # a new, empty line (ADR 0015, 0016: t n)
     DISPLAY="$NDISP" xdotool mousemove $((w / 4)) $((h / 5)) click 3; sleep 1; shot "$p-desk-menu"
     key Escape; sleep 1
     # key hint on the empty first line, then the power dialog opens over it (power-rc.lua)
@@ -265,18 +265,18 @@ start 1440x900
 apps
 settle 1430 890
 shot hero
-key super+b; sleep 1.5; shot aux-hidden
-key super+b; sleep 1.2
+key --delay 100 super+shift+z b; sleep 1.5; shot aux-hidden
+key --delay 100 super+shift+z b; sleep 1.2
 key super+r; sleep 2.5; shot launcher
 key Escape;  sleep 1
-key super+p; sleep 1.5; shot palette
+key super+shift+colon; sleep 1.5; shot palette
 # #167 row sources: windows by class, then `kill <name>` stopped at its confirm row
 DISPLAY="$NDISP" xdotool type --delay 80 kitty; sleep 1; shot palette-windows
 key ctrl+u; DISPLAY="$NDISP" xdotool type --delay 80 "kill htop"; sleep 1.5
 key Return; sleep 1; shot palette-kill
 key Escape;  sleep 0.5
 key Escape;  sleep 1
-key super+ctrl+o; sleep 2;   shot empty-tag   # a new, empty line (ADR 0015)
+key --delay 100 super+t n; sleep 2;   shot empty-tag   # a new, empty line (ADR 0015, 0016: t n)
 # desk menu: right-click the desktop; its power row sits 425px below the
 # pointer (frame top-left lands on the pointer)
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
@@ -344,7 +344,7 @@ DISPLAY="$NDISP" xdotool keyup super; sleep 1
 stop
 
 # the mode chip in every mode, both skins (#159): modal-<theme>-<mode>; the real
-# modes: v visual, ^W m client, M media, ^W p pointer (each returns to normal on Escape)
+# modes: v visual, z client, M media, ^W p pointer (each returns to normal on Escape)
 # the keygrabber needs a gap between keys (xdotool's default 12ms drops them)
 mkey() { DISPLAY="$NDISP" xdotool key --delay 100 "$@"; }
 for theme in manga-kami nahui-midnight; do
@@ -355,7 +355,7 @@ for theme in manga-kami nahui-midnight; do
   mkey Super_L+semicolon; sleep 1; shot "modal-$theme-normal"
   mkey 3 g; sleep 0.5; shot "modal-$theme-pending"
   mkey Escape
-  for pair in "v:visual" "ctrl+w m:client" "M:media" "ctrl+w p:pointer"; do
+  for pair in "v:visual" "z:client" "M:media" "ctrl+w p:pointer"; do
     # shellcheck disable=SC2086 # the key list is words
     mkey ${pair%%:*}; sleep 0.7; shot "modal-$theme-${pair##*:}"
     mkey Escape; sleep 0.5

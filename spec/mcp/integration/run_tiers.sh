@@ -95,7 +95,8 @@ freeze_list() { call 31 list_windows; }
 session freeze_list "$tmp/flist.jsonl"
 # the new xterm has focus: freeze it, and close it by its id
 fid=$(text 31 | jq '[.windows[] | select(.focused)][0].id')
-xdotool key super+shift+z
+# client mode z freezes (ADR 0016: mod+z z); the grabber needs a gap between keys
+xdotool key --delay 100 super+z z
 sleep 0.5
 eq "freeze: the focused xterm is stopped" "$(awk '/^State:/ {print $2}' "/proc/$fpid/status")" T
 freeze_kill() { call 32 kill_window "{\"id\":$fid}"; }

@@ -71,23 +71,22 @@ end
 --   focus: acts on the focused window or picks another one; only while a
 --          spawn_test_client window has focus (close would be kill_window)
 -- Every vimado binding needs a decision here or in SEND_REFUSED:
--- spec/mcp/keymap_spec.lua reads the keytables' globals (vimado/bindings.lua)
+-- spec/mcp/keymap_spec.lua reads the keytables' globals (vimado/bindings.lua,
+-- ADR 0016: a prefix global is group modal, refused: it needs the grabber)
 -- and vimado AI's source, and fails on one without.
 M.SEND = {
-  ["^view tag %d+$"] = "view", ["^view tag %d+ alongside$"] = "view",
-  ["^view previous tag$"] = "view", ["^view next tag$"] = "view", ["^view last tag$"] = "view",
+  -- the lines (ADR 0015, 0016): mod+j / k, {n}G, the line keys
+  ["^line down$"] = "view", ["^line up$"] = "view", ["^last line %(n: line n%)$"] = "view",
+  ["^next empty line$"] = "view", ["^previous empty line$"] = "view",
+  ["^view tag %d+$"] = "view", ["^view tag %d+ alongside$"] = "view", ["^view last tag$"] = "view",
   ["^next layout$"] = "view", ["^prev layout$"] = "view",
-  ["^grow master$"] = "view", ["^shrink master$"] = "view",
-  ["^focus next screen$"] = "view", ["^focus previous screen$"] = "view",
-  ["^dismiss all notifications$"] = "view",
-  ["^toggle aux side bar$"] = "view", ["^next keyboard layout$"] = "view", ["^show keybinds$"] = "view",
-  ["^focus next$"] = "focus", ["^focus prev$"] = "focus", ["^focus previous client$"] = "focus",
-  ["^swap next$"] = "focus", ["^swap prev$"] = "focus", ["^jump to urgent client$"] = "focus",
-  ["^restore minimized$"] = "focus", ["^move to tag %d+$"] = "focus", ["^move to next screen$"] = "focus",
-  ["^fullscreen$"] = "focus", ["^close$"] = "focus", ["^toggle floating$"] = "focus",
-  ["^toggle mark$"] = "focus", ["^maximize$"] = "focus", ["^minimize$"] = "focus",
-  ["^toggle keep on top$"] = "focus",
-  ["^new line$"] = "view", ["^move to new line$"] = "focus", ["^move to new line above$"] = "focus",
+  -- the cursor over the clients (ADR 0012)
+  ["^next client$"] = "focus", ["^previous client$"] = "focus", ["^first client$"] = "focus",
+  ["^last client$"] = "focus", ["^end of line$"] = "focus", ["^previous client, across lines$"] = "focus",
+  ["^previous of this class$"] = "focus", ["^repeat find, reversed$"] = "focus",
+  ["^next match$"] = "focus", ["^previous match$"] = "focus",
+  ["^jump back$"] = "focus", ["^jump forward$"] = "focus", ["^focus previous client$"] = "focus",
+  ["^move to tag %d+$"] = "focus",
 }
 -- refused on purpose, by group or description (anything else unlisted is
 -- refused too, as "no send_keys decision")
@@ -98,6 +97,14 @@ M.SEND_REFUSED = {
   modal = "enters a modal mode, whose keygrabber send_keys can't reach",
 }
 M.SEND_REFUSED_DESC = {
+  -- the changes (#191): they move clients between lines and registers, and
+  -- undo / . may touch any client, not just the test one
+  ["cut client"] = "a change: moves a client into a register",
+  ["put after"] = "a change: moves register clients", ["put before"] = "a change: moves register clients",
+  ["join lines"] = "a change: moves clients between lines",
+  ["undo"] = "undoes a change, which may move any client",
+  ["repeat last change"] = "repeats a change, which may move any client",
+  ["search clients"] = "opens the palette's own keygrabber",
   ["quit awesome"] = "ends the session (use vimado_restart)",
   ["restart awesome"] = "restarts the session (use vimado_restart)",
   ["freeze or thaw client"] = "SIGSTOPs a process (not a view or a window action: a stopped app stays stopped)",

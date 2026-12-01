@@ -369,8 +369,8 @@ function M.operate(op, how, register) return require("vimado.modes.operate").ope
 function M.repeat_change(count) return require("vimado.modes.operate").repeat_last(count) end
 function M.client_mode() require("vimado.modes").enter("client") end
 
--- ── the desktop keys (vimado/modes/normal/desktop.lua, ADR 0014) ────────────
--- what the former global keys ran, unchanged; vimado/bindings.lua exports them
+-- ── the desktop keys (ADR 0014; homes per ADR 0016) ──────────────────────
+-- what the former global keys ran, unchanged; their keys are in the modes
 function M.launcher() require("vimado.launcher").open() end
 function M.terminal() awful.spawn(require("vimado.config").terminal) end
 function M.layout_cycle(d) require("vimado.layoutswitcher").cycle(d) end
@@ -400,7 +400,6 @@ function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 function M.help() require("awful.hotkeys_popup").show_help() end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end
-function M.player(op) require("vimado.widgets.mpd")[op]() end
 
 -- mod+n (ADR 0015): line n, the last one past the end
 function M.view_tag(i)

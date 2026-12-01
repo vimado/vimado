@@ -1,21 +1,75 @@
 -- vimado/bindings.lua — the global keys, derived from the mode keytables
--- (ADR 0014). A keytable entry (vimado/modal spec form) may carry its global:
---   { fn, label = "focus next", global = "mod+j", group = "client",
---     client = true, description = "..." }
--- global: X modifier names + a keysym, `mod` standing for modkey; group: the
--- hotkeys popup group; client: a per-client key (fn gets ctx.client);
--- description: the binding's id, default the label. Ids are the awful.key
--- descriptions send_keys, the palette and list_keys key on.
+-- (ADR 0014, 0016). mod+<key> does what <key> does in normal mode: every
+-- root key of the normal keytable is a global (derived), run by feeding its
+-- key to normal mode (vimado/modes.lua run_once; a prefix such as ^W opens its
+-- sub-state for one command). An entry (vimado/modal spec form) may set:
+--   global = false            no global (i: nothing to do from insert)
+--   global = "mod+w"          an exception: this combo instead (a sub-state
+--                             may set it too: ^W is mod+w)
+--   group, description        the hotkeys popup group; the binding's id
+--                             (default the label; a prefix's "<label> keys")
+-- The globals a key can't derive (digits are counts) are key paths a part
+-- declares (vimado/modes/normal.lua globals(): mod+n is {n}G). Another mode's
+-- entry with a string global (media's XF86 and Print keys) runs directly.
+-- global: X modifier names + a keysym, `mod` standing for modkey. Ids are the
+-- awful.key descriptions send_keys, the palette and list_keys key on.
 -- Pure: no AwesomeWM requires (vimado/init.lua makes the awful.keys).
 local settings = require("vimado.settings")
 local keymap = require("vimado.mcp.keymap")
+local modal = require("vimado.modal")
 
 local M = {}
 
 -- the bindings vimado/init.lua installed (derive's list), for list_keys; nil before
 M.installed = nil
 
-local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true }
+local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
+                   after = true, after_timeout = true, global = true }
+
+-- a one-character key's keysym and whether it is shifted, on a US layout
+-- (other layouts may put the symbol elsewhere; awesome binds the keysym's
+-- keycode, so the global follows the symbol where Shift agrees)
+M.PUNCT = {
+  [":"] = { "colon", true }, [";"] = { "semicolon" }, ["/"] = { "slash" }, ["?"] = { "question", true },
+  ["."] = { "period" }, [","] = { "comma" }, ["'"] = { "apostrophe" }, ["`"] = { "grave" },
+  ['"'] = { "quotedbl", true }, ["$"] = { "dollar", true }, ["#"] = { "numbersign", true },
+  ["*"] = { "asterisk", true }, ["{"] = { "braceleft", true }, ["}"] = { "braceright", true },
+  [">"] = { "greater", true }, ["<"] = { "less", true }, ["["] = { "bracketleft" },
+  ["]"] = { "bracketright" }, ["="] = { "equal" }, ["+"] = { "plus", true }, ["-"] = { "minus" },
+  ["\\"] = { "backslash" }, ["|"] = { "bar", true }, ["!"] = { "exclam", true }, ["@"] = { "at", true },
+  ["%"] = { "percent", true }, ["^"] = { "asciicircum", true }, ["&"] = { "ampersand", true },
+  ["("] = { "parenleft", true }, [")"] = { "parenright", true }, ["_"] = { "underscore", true },
+  ["~"] = { "asciitilde", true },
+}
+
+-- a normal-mode keyname -> its derived global "mod+...", or nil when it has
+-- none: "G" -> "mod+Shift+g", ":" -> "mod+Shift+colon", "Control+o" ->
+-- "mod+Control+o", "Shift+space" -> "mod+Shift+space"
+-- The shifted digit row (US: ! @ # $ ...) gives none: mod+shift+digit is
+-- the tag-move keycode global (ADR 0016), the same physical keys.
+local DIGIT_ROW = { ["!"] = true, ["@"] = true, ["#"] = true, ["$"] = true, ["%"] = true,
+                    ["^"] = true, ["&"] = true, ["*"] = true, ["("] = true, [")"] = true }
+function M.global_of(name)
+  local mods, key = modal.split(name)
+  if DIGIT_ROW[key] then return nil end
+  local shift = false
+  for _, m in ipairs(mods) do shift = shift or m == "Shift" end
+  if utf8.len(key) == 1 then
+    if key:match("^%u$") then
+      key = key:lower()
+      if not shift then mods[#mods + 1] = "Shift" end
+    elseif not key:match("^[%l%d]$") then
+      local p = M.PUNCT[key]
+      if not p then return nil end
+      key = p[1]
+      if p[2] and not shift then mods[#mods + 1] = "Shift" end
+    end
+  end
+  local parts = { "mod" }
+  for _, m in ipairs(mods) do parts[#parts + 1] = m end
+  parts[#parts + 1] = key
+  return table.concat(parts, "+")
+end
 
 local function is_spec(e) return type(e) == "table" and type(e[1]) == "function" end
 local function is_sub(e)
@@ -40,7 +94,7 @@ function M.collect(kt, mode)
       local e = t[k]
       local keys = { table.unpack(path) }
       keys[#keys + 1] = k
-      if is_spec(e) and e.global then
+      if is_spec(e) and type(e.global) == "string" then
         out[#out + 1] = { id = e.description or e.label, global = e.global, fn = e[1], group = e.group,
                           client = e.client or false, exit = e.exit or false, mode = mode, keys = keys }
       elseif is_sub(e) and not seen[e] then
@@ -52,6 +106,69 @@ function M.collect(kt, mode)
   end
   walk(kt, {}, { [kt] = true })
   return out
+end
+
+-- the normal keytable's root keys -> their derived globals, in key order:
+-- { { id, global, keys, fn, group, client, exit, mode, prefix }, ... }. A leaf's
+-- fn is its action; a prefix (a sub-state) has none: it needs the mode
+-- (vimado/modes.lua run_once), so it is group "modal".
+function M.derived(kt)
+  local out = {}
+  for _, k in ipairs(sorted(kt)) do
+    local e = kt[k]
+    if type(e) == "function" then e = { e } end
+    if type(e) == "table" and e.global ~= false then
+      local global = type(e.global) == "string" and e.global or M.global_of(k)
+      if global and is_spec(e) then
+        out[#out + 1] = { id = e.description or e.label or k, global = global, fn = e[1],
+                          group = e.group or "normal", client = e.client or false,
+                          exit = e.exit or false, mode = "normal", keys = { k }, prefix = false }
+      elseif global and is_sub(e) then
+        out[#out + 1] = { id = (e.label or k) .. " keys", global = global, group = "modal",
+                          client = false, exit = false, mode = "normal", keys = { k }, prefix = true }
+      end
+    end
+  end
+  return out
+end
+
+-- the key-path globals (vimado/modes/normal.lua globals()) -> entries
+function M.paths(list)
+  local out = {}
+  for _, g in ipairs(list) do
+    out[#out + 1] = { id = g.id, global = g.global, group = g.group or "normal", client = false,
+                      exit = false, mode = "normal", keys = g.keys, prefix = false, path = true }
+  end
+  return out
+end
+
+-- every global: the normal keytable's derived ones, the key paths, and each
+-- other mode's string-global entries. extras: { { keytable, mode }, ... }
+function M.entries(normal_kt, paths, extras)
+  local out = M.derived(normal_kt)
+  for _, e in ipairs(M.paths(paths or {})) do out[#out + 1] = e end
+  for _, x in ipairs(extras or {}) do
+    for _, e in ipairs(M.collect(x[1], x[2])) do out[#out + 1] = e end
+  end
+  return out
+end
+
+-- run a key path in keytable kt without a mode (no grab): feed it to a
+-- fresh state and run what it fires. For a path that ends on an action
+-- (modal = false, a direct global); ctx fields (client) join each action's.
+-- -> the last action's return value (an undo closure, or nil)
+function M.direct(kt, keys, ctx)
+  local _, acts = modal.feed_keys(modal.start(kt), keys)
+  local ret
+  for _, a in ipairs(acts) do
+    if a.kind == "run" then
+      local c = {}
+      for k, v in pairs(a.ctx) do c[k] = v end
+      for k, v in pairs(ctx or {}) do if c[k] == nil then c[k] = v end end
+      ret = a.fn(c)
+    end
+  end
+  return ret
 end
 
 -- "mod+Shift+j", "Mod4" -> { "Mod4", "Shift" }, "j"; nil, why for a bad combo
@@ -115,7 +232,7 @@ end
 -- keysyms, never keycodes, so mod+shift+1..9 can only be read back to the tag
 -- keys (#10..#18) from the symbol, and only where the layout is known: on
 -- QWERTZ shift+8 is "(", US's shift+9. Other layouts get no fold (no
--- pass-through for mod+shift+n in a mode: space >n still works). With
+-- pass-through for mod+shift+n in a mode: >n still works). With
 -- NumLock on, a keypad digit arrives as the digit, so mod+KP_1 passes through
 -- as mod+1 in a mode (outside one, the keycode-bound tag keys ignore it).
 local US_SHIFTED = { ["!"] = "1", ["@"] = "2", ["#"] = "3", ["$"] = "4", ["%"] = "5",
@@ -128,6 +245,7 @@ function M.grabbed(mods, key, ignore, us)
   for _, m in ipairs(mods or {}) do shift = shift or m == "Shift" end
   if key == " " then key = "space" end
   if shift and us and US_SHIFTED[key] then key = US_SHIFTED[key] end
+  if M.PUNCT[key] then key = M.PUNCT[key][1] end
   if utf8.len(key) == 1 then key = key:lower() end
   return keymap.combo(mods, key, ignore)
 end

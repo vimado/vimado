@@ -57,13 +57,13 @@ return {
   -- MCP control of this session by an agent (Claude): false, true (tiers read
   -- + act) or { allow = { "read", "act", "screen", "spawn" } } (tiers in vimado/mcp/policy.lua)
   mcp               = false,
-  -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014): true (mod+; enters
-  -- normal mode; mod+shift+m / mod+shift+p media / pointer mode), false (the
-  -- global keys only) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
+  -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014, 0016): true (mod+;
+  -- enters normal mode; mod+<key> runs <key> once), false (only the globals
+  -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
   modal             = true,
   -- keys: unset. A global key by its id (the description mod+s shows) ->
   -- a combo ("mod" is modkey) or false to unbind it; the mode key stays:
-  -- keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }
+  -- keys = { ["show keybinds"] = "mod+F1", ["undo"] = false }
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

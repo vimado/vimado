@@ -211,14 +211,27 @@ function M.setup(opts)
     apply_tag_ink(s)
   end)
 
-  -- ── keys: derived from the mode keytables (vimado/bindings.lua, ADR 0014) ──
-  -- a normal-mode entry that carries `global` is also a root (or client) key;
-  -- with modal off the modes aren't registered, the globals still are
+  -- ── keys: derived from the mode keytables (vimado/bindings.lua, ADR 0014, 0016) ──
+  -- mod+<key> is <key> in normal mode, fed by vimado/modes.lua run_once; with
+  -- modal off the modes aren't registered and only the globals that complete
+  -- an action are bound (bindings.direct). Media mode's system keys (XF86,
+  -- Print) run as themselves.
   local cmd = require("vimado.modes.cmd")
   local shared = {}  -- normal mode's find / search / change, which visual mode reads too
-  local normal_kt = require("vimado.modes.normal").keytable(cmd, shared)
-  local bound, key_warnings = bindings.derive(bindings.collect(normal_kt, "normal"), {
-    modkey = modkey, keys = config.keys, modal = config.modal and true or false,
+  local normal = require("vimado.modes.normal")
+  local normal_kt = normal.keytable(cmd, shared)
+  local mediamode = require("vimado.mediamode")
+  local media_kt = mediamode.keytable(mediamode.effects(cmd))
+  local entries = bindings.entries(normal_kt, normal.globals(), { { media_kt, "media" } })
+  -- vimado AI's chat key (mod+g) wins over the g prefix's global (ADR 0016):
+  -- the g keys stay reachable through the modal entry key
+  local keys = config.keys
+  if config.ai and (keys or {})["go keys"] == nil then
+    keys = { ["go keys"] = false }
+    for k, v in pairs(config.keys or {}) do keys[k] = v end
+  end
+  local bound, key_warnings = bindings.derive(entries, {
+    modkey = modkey, keys = keys, modal = config.modal and true or false,
     ignore = awful.key.ignore_modifiers })
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
   bindings.installed = bound
@@ -226,7 +239,10 @@ function M.setup(opts)
   for _, b in ipairs(bound) do
     -- awful hands a client binding its client; the palette passes client.focus
     local k = awful.key(b.mods, b.key, function(c)
-      return b.fn({ client = c, keys = b.keys, captures = {}, global = true })
+      local ctx = { client = c, keys = b.keys, captures = {}, global = true }
+      if b.mode ~= "normal" then return b.fn(ctx) end
+      if config.modal then return require("vimado.modes").run_once(b.keys, { client = c }) end
+      return bindings.direct(normal_kt, b.keys, ctx)
     end, { description = b.description, group = b.group })
     table.insert(b.client and ckeys or gkeys, k)
   end
@@ -257,10 +273,10 @@ function M.setup(opts)
     -- visual mode (#160): v / V in normal mode; Escape returns to normal
     require("vimado.visualmode").register(modes, cmd, shared)
     -- media mode (#165): M in normal mode, or mod+shift+m (its global); Escape returns to normal
-    require("vimado.mediamode").register(modes)
-    -- pointer mode (#166): ^W p in normal mode, or mod+shift+p (its global); Escape returns to normal
+    mediamode.register(modes, media_kt)
+    -- pointer mode (#166): ^W p in normal mode, or mod+w p; Escape returns to normal
     require("vimado.pointer").register(modes)
-    -- client mode (#161): ^W m in normal mode; Escape returns to normal
+    -- client mode (#161): z in normal mode, or mod+z (ADR 0016); Escape returns to normal
     require("vimado.clientmode").register(modes, cmd)
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }

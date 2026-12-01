@@ -121,7 +121,8 @@ local function pick(key)
 end
 
 function M.keytable()
-  local kt = { label = "pointer" }
+  -- from a once-run (mod+w p) it stays until the click: picking cells takes keys
+  local kt = { label = "pointer", after = "insert" }
   for _, row in ipairs(grid.ROWS) do
     for _, key in ipairs(row) do kt[key] = { function() pick(key) end, label = "cell " .. key } end
   end

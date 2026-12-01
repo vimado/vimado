@@ -24,6 +24,8 @@ function M.keytable(fx, shared)
   local kt = normal.motion_keys(function(name, count, arg) fx.motion(name, count, arg) end, shared)
   normal.merge(kt, normal.object_keys(function(name, count) fx.object(name, count) end))
   kt.label = "visual"
+  -- from a once-run (mod+v) it stays until an operator or Escape ends it
+  kt.after = "insert"
   kt.space = { function() fx.toggle() end, label = "toggle client" }
   kt.v = { function() fx.kind("v") end, label = "clients" }
   kt.V = { function() fx.kind("V") end, label = "lines" }

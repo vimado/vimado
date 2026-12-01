@@ -71,7 +71,7 @@ end)
 describe("mcp.keymap send_keys", function()
   local hotkeys = {
     { mod = { "Mod4" }, key = "Return", description = "terminal", group = "launcher" },
-    { mod = { "Mod4", "Shift" }, key = "c", description = "close", group = "client" },
+    { mod = { "Mod4", "Shift" }, key = "c", description = "next client", group = "client" },
     { mod = { "Mod4" }, key = "#11", description = "view tag 2", group = "tag" },
     { mod = { "Mod4", "Shift" }, key = "#11", description = "move to tag 2", group = "tag" },
     { mod = { "Mod4", "Control" }, key = "q", description = "quit awesome", group = "awesome" },
@@ -128,7 +128,7 @@ describe("mcp.keymap send_keys", function()
     assert.matches("no binding Mod4%+z", refusal("Mod4+z", true))
   end)
 
-  -- vimado's own bindings: the globals the keytables export (ADR 0014) and vimado
+  -- vimado's own bindings: the globals the keytables export (ADR 0014, 0016) and vimado
   -- AI's, read from its source. A new one without a decision (SEND or
   -- SEND_REFUSED) fails here, so the allow-list can't fall behind
   it("has a decision for every vimado keybinding", function()
@@ -141,8 +141,10 @@ describe("mcp.keymap send_keys", function()
     end
     local bindings = require("vimado.bindings")
     local cmd = setmetatable({}, { __index = function() return function() end end })
-    local kt = require("vimado.modes.normal").keytable(cmd)
-    for _, b in ipairs(bindings.derive(bindings.collect(kt, "normal"), { modal = true })) do
+    local normal = require("vimado.modes.normal")
+    local media = require("vimado.mediamode").keytable(cmd)
+    local es = bindings.entries(normal.keytable(cmd), normal.globals(), { { media, "media" } })
+    for _, b in ipairs(bindings.derive(es, { modal = true })) do
       check("vimado/modes/normal", b.description, b.group)
     end
     -- vimado.modes.entry_key: modal.key

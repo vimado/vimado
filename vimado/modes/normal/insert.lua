@@ -7,10 +7,11 @@ local M = {}
 
 function M.keys(cmd)
   local function launch(kind, label)
-    return { function() cmd.insert(kind) end, exit = true, label = label }
+    return { function() cmd.insert(kind) end, exit = true, label = label, group = "launcher" }
   end
   return {
-    i = { function() end, exit = true, label = "insert mode" },
+    -- no global: from insert mode, mod+i would do nothing
+    i = { function() end, exit = true, label = "insert mode", global = false },
     a = launch("a", "launch after the cursor"),
     A = launch("A", "launch at the end of the line"),
     I = launch("I", "launch as master"),

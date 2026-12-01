@@ -104,14 +104,14 @@ input_session() {
   call 31 spawn_test_client '{"class":"bad/class"}'
   call 32 send_keys '["Mod4+Return"]'
   call 33 send_keys '{"keys":["Mod4+Return"]}'
-  call 34 send_keys '{"keys":["Mod4+Shift+c"]}'
+  call 34 send_keys '{"keys":["Mod4+l"]}'
   call 47 send_keys '{"keys":["Mod4+Shift+#10"]}'
   call 48 spawn_test_client '{"class":"-x"}'
   call 35 send_keys '{"keys":["Mod4+#12","Mod4+#14"]}'
   sleep 0.5 # it yields between combos: later requests would overtake it
   call 36 list_tags
   call 37 list_windows
-  call 38 send_keys '{"keys":["Shift+Mod4+c"]}'
+  call 38 send_keys '{"keys":["Shift+Mod4+#11"]}'
   sleep 1
   call 39 list_windows
 }
@@ -121,19 +121,20 @@ eq "spawn_test_client: class checked" "$(text 31)" "class starts with a letter o
 eq "spawn_test_client: no leading dash (an xterm option)" "$(text 48)" "class starts with a letter or digit, then letters, digits, _ . -"
 eq "send_keys: launchers refused" "$(text 33)" \
   "keys[1] Mod4+Return (terminal) starts programs (the danger tier's spawn) (0 sent before it)"
-check "send_keys: client bindings refused off a test window" grep -q "only on a spawn_test_client window" <(text 34)
+check "send_keys: focus bindings refused off a test window" grep -q "only on a spawn_test_client window" <(text 34)
 check "send_keys: a global binding on the focused window refused off a test window" \
   grep -q "^keys\[1\] Mod4+Shift+#10 (move to tag 1) acts on the focused window" <(text 47)
 eq "send_keys: mod+3 then mod+5" "$(text 35 | jq -c '[.sent[].description]')" '["view tag 3","view tag 5"]'
 eq "send_keys: past the last line, the last viewed" "$(text 36 | jq -c '[.tags[] | select(.selected) | .index]')" '[1]'
 eq "send_keys: the test window has focus" "$(text 37 | jq -c '[.windows[] | select(.class == "Firefox") | .focused]')" '[true]'
-eq "send_keys: close runs on a test window" "$(text 38 | jq -c '[.sent[].description]')" '["close"]'
-eq "send_keys: the test window is gone" "$(text 39 | jq -c '[.windows[] | select(.class == "Firefox")]')" '[]'
+eq "send_keys: move to tag runs on a test window" "$(text 38 | jq -c '[.sent[].description]')" '["move to tag 2"]'
+# lines are unnamed (ADR 0015): moved off the viewed line, it loses focus
+eq "send_keys: the test window moved off its line" "$(text 39 | jq -c '[.windows[] | select(.class == "Firefox") | .focused]')" '[false]'
 diff_session() {
   call 40 screenshot_diff '{"target":"screen","save":"s0"}'
   call 41 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
   sleep 2
-  call 42 send_keys '{"keys":["Mod4+b"]}'
+  call 42 send_keys '{"keys":["Mod4+Shift+space"]}'
   sleep 0.5
   call 43 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
   sleep 2

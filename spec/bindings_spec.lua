@@ -105,20 +105,86 @@ describe("bindings", function()
   end)
 end)
 
--- the no-regression proof at the data level: the default keytables export
--- exactly the keymap vimado/init.lua used to write out
-describe("the default keytables' globals (ADR 0014)", function()
+-- ADR 0016: mod+<key> does what <key> does in normal mode
+describe("global_of", function()
+  it("derives mod + the key, Shift for uppercase and shifted symbols", function()
+    assert.are.equal("mod+j", bindings.global_of("j"))
+    assert.are.equal("mod+Shift+g", bindings.global_of("G"))
+    assert.are.equal("mod+Shift+colon", bindings.global_of(":"))
+    assert.are.equal("mod+slash", bindings.global_of("/"))
+    assert.are.equal("mod+Control+o", bindings.global_of("Control+o"))
+    assert.are.equal("mod+Shift+space", bindings.global_of("Shift+space"))
+    assert.are.equal("mod+Return", bindings.global_of("Return"))
+    -- the shifted digit row is the tag-move keycode global
+    assert.is_nil(bindings.global_of("$"))
+    assert.is_nil(bindings.global_of("#"))
+  end)
+
+  it("folds a grabbed punctuation key to the keysym the global binds", function()
+    local b = bindings.index(bindings.derive({
+      { id = "palette", global = "mod+Shift+colon", fn = f },
+      { id = "line", global = "mod+Shift+braceleft", fn = f },
+    }, { ignore = IGNORE }))
+    assert.are.equal("palette", b[bindings.grabbed({ "Mod4", "Shift" }, ":", IGNORE)].id)
+    assert.are.equal("palette", b[bindings.grabbed({ "Mod4", "Shift" }, "colon", IGNORE)].id)
+    assert.are.equal("line", b[bindings.grabbed({ "Mod4", "Shift" }, "{", IGNORE)].id)
+  end)
+end)
+
+describe("derived and direct", function()
+  it("derives a root leaf, a prefix (no fn, group modal) and skips global = false", function()
+    local kt = {
+      j = { f, label = "line down" },
+      i = { f, label = "insert mode", global = false },
+      ["Control+w"] = { label = "window", global = "mod+w", h = { f, label = "focus left" } },
+      t = { label = "tag", s = { f, label = "s" } },
+    }
+    local out = bindings.derived(kt)
+    for _, e in ipairs(out) do e.fn = nil end
+    assert.are.same({
+      { id = "window keys", global = "mod+w", group = "modal", client = false, exit = false,
+        mode = "normal", keys = { "Control+w" }, prefix = true },
+      { id = "line down", global = "mod+j", group = "normal", client = false, exit = false,
+        mode = "normal", keys = { "j" }, prefix = false },
+      { id = "tag keys", global = "mod+t", group = "modal", client = false, exit = false,
+        mode = "normal", keys = { "t" }, prefix = true },
+    }, out)
+  end)
+
+  it("runs a key path without a mode, count and sub-states included", function()
+    local got = {}
+    local kt = {
+      G = { function(ctx) got[#got + 1] = { "G", ctx.count, ctx.client } end },
+      [">"] = { ["3"] = { function() got[#got + 1] = { ">3" } end } },
+    }
+    bindings.direct(kt, { "3", "G" }, { client = "c" })
+    bindings.direct(kt, { ">", "3" })
+    assert.are.same({ { "G", 3, "c" }, { ">3" } }, got)
+  end)
+end)
+
+-- the data-level proof of ADR 0016's keymap
+describe("the default keytables' globals (ADR 0016)", function()
   local normal = require("vimado.modes.normal")
+  local media = require("vimado.mediamode")
   local golden = dofile("spec/helpers/keymap_golden.lua")
 
-  local function exported(opts)
+  local function recorder()
     local calls = {}
-    local cmd = setmetatable({}, { __index = function(_, name)
+    return setmetatable({}, { __index = function(_, name)
       return function(...) calls[#calls + 1] = { name, ... } end
-    end })
-    local list, warn = bindings.derive(bindings.collect(normal.keytable(cmd), "normal"),
-      { modkey = "Mod4", ignore = IGNORE, modal = opts.modal })
-    return list, warn, calls
+    end }), calls
+  end
+
+  local function exported(opts)
+    local cmd, calls = recorder()
+    local kt = normal.keytable(cmd)
+    local fx = media.keytable(setmetatable({}, { __index = function(_, n)
+      return function(...) calls[#calls + 1] = { "fx." .. n, ... } end
+    end }))
+    local list, warn = bindings.derive(bindings.entries(kt, normal.globals(), { { fx, "media" } }),
+      { modkey = "Mod4", ignore = IGNORE, modal = opts.modal, keys = opts.keys })
+    return list, warn, calls, kt
   end
 
   local function rows(list)
@@ -133,60 +199,130 @@ describe("the default keytables' globals (ADR 0014)", function()
     return out
   end
 
-  it("is the 72 records plus ADR 0015's 2 with modal off, without a clash", function()
-    local want = {}
+  local function want(modal_on)
+    local out = {}
     for _, r in ipairs(golden) do
-      local mods = { table.unpack(r[2]) }
-      table.sort(mods)
-      want[#want + 1] = table.concat({ r[1], table.concat(mods, "+"), r[3], r[4], r[5] }, " | ")
+      if modal_on or r[4] ~= "modal" then
+        local mods = { table.unpack(r[2]) }
+        table.sort(mods)
+        out[#out + 1] = table.concat({ r[1], table.concat(mods, "+"), r[3], r[4], r[5] }, " | ")
+      end
     end
-    table.sort(want)
-    local list, warn = exported({ modal = false })
-    assert.are.same({}, warn)
-    assert.are.same(want, rows(list))
-  end)
-
-  -- review of #211: an override beats a default whatever the keys' sort order
-  local function override(keys)
-    local cmd = setmetatable({}, { __index = function() return function() end end })
-    local list, warn = bindings.derive(bindings.collect(normal.keytable(cmd), "normal"),
-      { modkey = "Mod4", ignore = IGNORE, keys = keys })
-    local by = {}
-    for _, b in ipairs(list) do by[b.combo] = b.description end
-    return by, warn
+    table.sort(out)
+    return out
   end
 
-  it("lets an override win a clash with a default that sorts first", function()
-    local by, warn = override({ fullscreen = "mod+o" })
-    assert.are.equal("fullscreen", by["Mod4+o"])
-    assert.are.same({ "keys: move to next screen: mod+o is bound already (fullscreen); not bound" }, warn)
+  it("is the golden list with modal on, without a clash", function()
+    local list, warn = exported({ modal = true })
+    assert.are.same({}, warn)
+    assert.are.same(want(true), rows(list))
   end)
 
-  it("names the default that lost, not the action the user configured", function()
-    local by, warn = override({ ["toggle floating"] = "mod+j" })
-    assert.are.equal("toggle floating", by["Mod4+j"])
-    assert.are.same({ "keys: focus next: mod+j is bound already (toggle floating); not bound" }, warn)
+  it("drops the prefixes and mode entries with modal off", function()
+    local list, warn = exported({ modal = false })
+    assert.are.same({}, warn)
+    assert.are.same(want(false), rows(list))
   end)
 
-  it("adds the media and pointer mode entries with modal on", function()
+  -- ADR 0016's exceptions: every other global is mod + its normal key
+  local EXCEPTIONS = {
+    ["window keys"] = "mod+w",
+    ["screenshot region"] = "Print", ["screenshot window"] = "Shift+Print", ["screenshot screen"] = "mod+Print",
+  }
+  for i = 1, 9 do
+    local code = "#" .. (i + 9)
+    EXCEPTIONS["view tag " .. i] = "mod+" .. code
+    EXCEPTIONS["view tag " .. i .. " alongside"] = "mod+Control+" .. code
+    EXCEPTIONS["move to tag " .. i] = "mod+Shift+" .. code
+  end
+
+  it("binds every global as mod + its normal key, except the listed exceptions", function()
     local list = exported({ modal = true })
-    local extra = {}
-    for _, b in ipairs(list) do if b.group == "modal" then extra[#extra + 1] = b.combo .. " " .. b.description end end
-    table.sort(extra)
-    assert.are.same({ "Mod4+Shift+m enter media mode", "Mod4+Shift+p enter pointer mode" }, extra)
+    for _, b in ipairs(list) do
+      local ex = EXCEPTIONS[b.description]
+      if ex then
+        assert.are.equal(ex, b.global, b.description)
+      elseif b.description:match("^XF86") or b.global:match("^XF86") then
+        assert.are.equal("media", b.mode, b.description)
+      else
+        assert.are.same({ b.mode, 1 }, { "normal", #b.keys }, b.description)
+        assert.are.equal(bindings.global_of(b.keys[1]), b.global, b.description)
+      end
+    end
   end)
 
-  it("runs the command a global replaced, with its argument", function()
-    local list, _, calls = exported({ modal = false })
+  it("lets an override win a clash with a default", function()
+    local list, warn = exported({ modal = true, keys = { ["next layout"] = "mod+j" } })
+    local by = {}
+    for _, b in ipairs(list) do by[b.combo] = b.description end
+    assert.are.equal("next layout", by["Mod4+j"])
+    assert.are.same({ "keys: line down: mod+j is bound already (next layout); not bound" }, warn)
+  end)
+
+  it("runs the command a global replaced: a leaf directly, a key path through normal", function()
+    local list, _, calls, kt = exported({ modal = false })
     local by = {}
     for _, b in ipairs(list) do by[b.description] = b end
-    local c = {}
-    by["view tag 3"].fn({})
-    by["fullscreen"].fn({ client = c })
-    by["close"].fn({})
     by["prev layout"].fn({})
+    bindings.direct(kt, by["view tag 3"].keys)
+    bindings.direct(kt, by["move to tag 4"].keys)
+    bindings.direct(kt, by["view tag 2 alongside"].keys)
     by["screenshot screen"].fn({})
-    assert.are.same({ { "view_tag", 3 }, { "fullscreen", c }, { "close" }, { "layout_cycle", -1 },
-                      { "screenshot", "full" } }, calls)
+    assert.are.same({ { "layout_cycle", -1 }, { "motion", "G", 3 }, { "move_to_tag", 4 },
+                      { "toggle_tag", 2 }, { "fx.screenshot", "full" } }, calls)
+  end)
+
+  -- one action, one home: an action's id is reachable from one keytable only
+  it("reaches no action from two keytables", function()
+    local modehint = require("vimado.modehint")
+    local nop = setmetatable({}, { __index = function() return function() end end })
+    local tables = {
+      normal = normal.keytable(nop),
+      client = require("vimado.clientmode").keytable(nop),
+      media = media.keytable(nop),
+      visual = require("vimado.visualmode").keytable(nop, {}),
+    }
+    -- visual mode's motions, objects and operators are its own variants of
+    -- normal's (extend the selection, act on it: ADR 0012)
+    local own = {}
+    for _, l in pairs(normal.LABELS) do own[l] = true end
+    for _, o in pairs(normal.OBJECTS) do for _, l in pairs(o) do own[l] = true end end
+    for _, l in ipairs({ "cut", "copy", "change", "class initial", "register a-z (A-Z appends), 0-9" }) do
+      own[l] = true
+    end
+    local where = {}
+    for mode, kt in pairs(tables) do
+      local seen = {}
+      for _, leaf in ipairs(modehint.leaves(kt)) do
+        if not seen[leaf.label] and not (mode == "visual" and own[leaf.label]) then
+          seen[leaf.label] = true
+          where[leaf.label] = where[leaf.label] or {}
+          table.insert(where[leaf.label], mode)
+        end
+      end
+    end
+    local twice = {}
+    for label, modes in pairs(where) do
+      if #modes > 1 then table.sort(modes); twice[#twice + 1] = label .. ": " .. table.concat(modes, ", ") end
+    end
+    table.sort(twice)
+    assert.are.same({}, twice)
+  end)
+
+  it("binds no mode's reserved keys: ? (mode palette) and Escape", function()
+    local nop = setmetatable({}, { __index = function() return function() end end })
+    for name, kt in pairs({ normal = normal.keytable(nop), client = require("vimado.clientmode").keytable(nop),
+                            media = media.keytable(nop), visual = require("vimado.visualmode").keytable(nop, {}) }) do
+      local function walk(t, seen)
+        if seen[t] then return end
+        seen[t] = true
+        assert.is_nil(rawget(t, "?"), name)
+        assert.is_nil(rawget(t, "question"), name)
+        for k, e in pairs(t) do
+          if type(e) == "table" and type(e[1]) ~= "function" and k ~= "patterns" then walk(e, seen) end
+        end
+      end
+      walk(kt, {})
+    end
   end)
 end)
