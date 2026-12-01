@@ -184,11 +184,20 @@ local function state_path() return docstate.path(os.getenv("XDG_RUNTIME_DIR"), o
 -- the state read at startup (nil without one) and where its clients go back
 local saved, placed
 
+local warned_no_dir = false
+
 -- write every screen's lines, names, layouts and windows; 0600 (Gio
 -- PRIVATE) in the runtime dir. A failure only loses the layout of lines.
 local function save()
   local path = state_path()
-  if not path then return end
+  if not path then
+    -- no runtime dir: no safe place (never /tmp, other users see it)
+    if not warned_no_dir then
+      warned_no_dir = true
+      gears.debug.print_warning("vimado: lines: no XDG_RUNTIME_DIR: the lines don't survive the restart")
+    end
+    return
+  end
   local screens = {}
   for s in screen do
     local lines = {}
