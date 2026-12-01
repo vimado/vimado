@@ -48,7 +48,8 @@ end
 local function retitle(t)
   if not (t and t.activated) then return end
   local title = M.title(t)
-  if t.name ~= title then t.name = title end
+  -- awesome keeps "" as nil: compare as strings, or every refresh rewrites it
+  if (t.name or "") ~= title then t.name = title end
 end
 
 -- every line of s (a title that changes repaints the taglists: property::name)
