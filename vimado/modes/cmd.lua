@@ -126,9 +126,29 @@ local function apply_tagmove(planner, ...)
   end
   local plan = planner(state, ...)
   if not plan then return end
-  -- set_screen keeps t.selected and restores the old screen's history: set
-  -- every touched screen's whole view afterwards
+  -- set_screen runs c:tags({t}) on each client of the moved tag: a client on
+  -- several moved tags would keep only the last, so record them to give back
+  local before, seen = {}, {}
+  for _, m in ipairs(plan.moves) do
+    for _, c in ipairs(m.tag:clients()) do
+      if not seen[c] then
+        seen[c] = true
+        before[#before + 1] = { client = c, tags = c:tags() }
+      end
+    end
+  end
   for _, m in ipairs(plan.moves) do m.tag.screen = screen[m.screen] end
+  local now = { tag_screen = {}, clients = {} }
+  for _, rec in ipairs(before) do
+    local c = rec.client
+    if c.valid then now.clients[c] = { screen = c.screen.index, tags = c:tags() } end
+    for _, t in ipairs(rec.tags) do
+      if t.screen then now.tag_screen[t] = t.screen.index end
+    end
+  end
+  for _, fix in ipairs(require("vimado.tagmove").restore(before, now)) do fix.client:tags(fix.tags) end
+  -- it also keeps t.selected and restores the old screen's history: set
+  -- every touched screen's whole view afterwards
   for i, view in pairs(plan.selected) do
     local want = {}
     for _, t in ipairs(view) do want[t] = true end

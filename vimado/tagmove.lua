@@ -75,4 +75,32 @@ function M.swap(state, d)
   return { moves = moves, selected = { [state.focused] = view(b), [n] = view(a) }, focus = n }
 end
 
+-- awesome 4.3's tag.screen setter runs c:tags({t}) on every client of the
+-- moved tag, so a client on several moved tags ends with only the last one.
+-- before = { { client =, tags = { tag, ... } }, ... } (recorded before the moves);
+-- now    = { tag_screen = { [tag] = screen index },
+--            clients = { [client] = { screen = index, tags = { tag, ... } } } }
+-- -> { { client =, tags = }, ... }: the clients to give tags back, each with
+-- every recorded tag that is now on the client's screen. A client that has
+-- them all, is gone, or has no recorded tag on its screen is left alone.
+function M.restore(before, now)
+  local out = {}
+  for _, rec in ipairs(before) do
+    local cur = now.clients[rec.client]
+    if cur then
+      local have, want = {}, {}
+      for _, t in ipairs(cur.tags) do have[t] = true end
+      local missing = false
+      for _, t in ipairs(rec.tags) do
+        if now.tag_screen[t] == cur.screen then
+          want[#want + 1] = t
+          if not have[t] then missing = true end
+        end
+      end
+      if missing then out[#out + 1] = { client = rec.client, tags = want } end
+    end
+  end
+  return out
+end
+
 return M

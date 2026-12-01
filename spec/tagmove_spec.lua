@@ -91,3 +91,43 @@ describe("tagmove", function()
     end)
   end)
 end)
+
+-- awesome 4.3's tag.screen setter runs c:tags({t}) on every client of the
+-- moved tag, so a client on several moved tags keeps only the last (#233)
+describe("tagmove.restore", function()
+  local function now(tag_screen, clients) return { tag_screen = tag_screen, clients = clients } end
+
+  it("gives a client on several moved tags all of them back", function()
+    local before = { { client = "c", tags = { "a", "b" } } }
+    local plan = tagmove.restore(before, now({ a = 2, b = 2 }, { c = { screen = 2, tags = { "b" } } }))
+    assert.are.same({ { client = "c", tags = { "a", "b" } } }, plan)
+  end)
+
+  it("leaves a client alone that still has every tag", function()
+    local before = { { client = "c", tags = { "a", "b" } } }
+    -- the order awesome reports doesn't matter
+    assert.are.same({}, tagmove.restore(before,
+      now({ a = 2, b = 2 }, { c = { screen = 2, tags = { "b", "a" } } })))
+  end)
+
+  it("restores only the tags that are now on the client's screen", function()
+    -- others_away: c was on moved tag a and the primary tag p that stayed
+    local before = { { client = "c", tags = { "a", "p" } } }
+    assert.are.same({}, tagmove.restore(before,
+      now({ a = 2, p = 1 }, { c = { screen = 2, tags = { "a" } } })))
+  end)
+
+  it("keeps the client's own tags when none of the recorded ones apply", function()
+    local before = { { client = "c", tags = { "p" } } }
+    assert.are.same({}, tagmove.restore(before,
+      now({ p = 1 }, { c = { screen = 2, tags = { "x" } } })))
+  end)
+
+  it("handles several clients and skips one that is gone", function()
+    local before = { { client = "c", tags = { "a", "b" } }, { client = "d", tags = { "a" } },
+                     { client = "gone", tags = { "a", "b" } } }
+    local plan = tagmove.restore(before, now({ a = 1, b = 1 },
+      { c = { screen = 1, tags = { "a" } }, d = { screen = 1, tags = { "a" } } }))
+    assert.are.same({ { client = "c", tags = { "a", "b" } } }, plan)
+  end)
+end)
