@@ -66,16 +66,25 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- and never touches the bar that replaced its own
   local dead = false
   trash[#trash + 1] = function() dead = true end
-  local cells = {}
+  -- each line's render, weak by tag: a deleted (volatile) line's goes too
+  local cells = setmetatable({}, { __mode = "k" })
+  local pending = false
   local function repaint()
-    if dead then return end
-    for _, f in ipairs(cells) do f() end
+    if dead or pending then return end
+    pending = true
+    -- signals come in bursts (a retag, a swap): one repaint per pass
+    gears.timer.delayed_call(function()
+      pending = false
+      if dead then return end
+      for t, f in pairs(cells) do if t.activated then f() end end
+    end)
   end
   local sub = ink.subscribe(repaint)
   trash[#trash + 1] = function() ink.unsubscribe(sub) end
   -- the taglist repaints on tag changes and focus; a cell also changes when
-  -- clients swap, hide or change class
-  for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden", "property::class" }) do
+  -- clients swap, hide, stick or change class
+  for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden", "property::class",
+      "property::sticky" }) do
     client.connect_signal(sig, repaint)
     trash[#trash + 1] = function() client.disconnect_signal(sig, repaint) end
   end
@@ -201,7 +210,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
         self:connect_signal("mouse::leave", function() hover = false; self.render() end)
-        cells[#cells + 1] = self.render
+        cells[t] = self.render
         self.render()
       end,
       update_callback = function(self) self.render() end,
