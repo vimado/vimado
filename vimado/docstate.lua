@@ -5,8 +5,9 @@
 -- Pure: no AwesomeWM requires.
 --
 -- state = { version = 2, pid = awesome's pid, screens = { [screen index] = {
---   selected = line index,
---   lines = { { name = string?, layout = awesome layout name?, windows = { X id, ... } }, ... } } } }
+--   selected = line index, viewed = { line index, ... },
+--   lines = { { name = string?, layout = awesome layout name?, mwfact = number?,
+--               nmaster = integer?, windows = { X id, ... } }, ... } } } }
 --
 -- The pid ties the file to the awesome that wrote it: restart execs in
 -- place, so only that process reads it back. A file left behind (the new
@@ -26,8 +27,11 @@ function M.path(runtime_dir, display)
   return ("%s/vimado/document-%s.json"):format(runtime_dir, id)
 end
 
--- screens: { [index] = { selected = i, lines = { { name?, layout?, windows } } } }
--- pid: the writing awesome's -> the JSON text
+local function array(t) return setmetatable(t, { __jsontype = "array" }) end
+
+-- screens: { [index] = { selected = i, viewed = { i, ... }?, lines = { { name?,
+-- layout?, mwfact?, nmaster?, windows } } } }, pid: the writing awesome's
+-- -> the JSON text
 function M.encode(screens, pid)
   local out = { version = M.VERSION, pid = pid, screens = {} }
   for si, s in pairs(screens) do
@@ -35,9 +39,11 @@ function M.encode(screens, pid)
     for i, l in ipairs(s.lines) do
       local ws = {}
       for k, id in ipairs(l.windows or {}) do ws[k] = id end
-      lines[i] = { name = l.name, layout = l.layout, windows = setmetatable(ws, { __jsontype = "array" }) }
+      lines[i] = { name = l.name, layout = l.layout, mwfact = l.mwfact, nmaster = l.nmaster, windows = array(ws) }
     end
-    out.screens[tostring(si)] = { selected = s.selected, lines = lines }
+    local viewed = {}
+    for k, i in ipairs(s.viewed or { s.selected }) do viewed[k] = i end
+    out.screens[tostring(si)] = { selected = s.selected, viewed = array(viewed), lines = lines }
   end
   return json.encode(out)
 end
@@ -46,6 +52,8 @@ local function valid_line(l)
   if type(l) ~= "table" then return false end
   if l.name ~= nil and type(l.name) ~= "string" then return false end
   if l.layout ~= nil and type(l.layout) ~= "string" then return false end
+  if l.mwfact ~= nil and (type(l.mwfact) ~= "number" or l.mwfact <= 0 or l.mwfact >= 1) then return false end
+  if l.nmaster ~= nil and (type(l.nmaster) ~= "number" or l.nmaster < 0 or l.nmaster % 1 ~= 0) then return false end
   if type(l.windows) ~= "table" then return false end
   for _, id in ipairs(l.windows) do
     if math.type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
@@ -74,7 +82,12 @@ function M.decode(text, pid)
       if not valid_line(l) then return nil, "bad line on screen " .. tostring(k) end
     end
     local sel = tonumber(s.selected)
-    out[si] = { selected = (sel and sel >= 1 and sel <= #s.lines) and math.floor(sel) or 1, lines = s.lines }
+    sel = (sel and sel >= 1 and sel <= #s.lines) and math.floor(sel) or 1
+    local viewed = {}
+    for _, i in ipairs(type(s.viewed) == "table" and s.viewed or {}) do
+      if type(i) == "number" and i % 1 == 0 and i >= 1 and i <= #s.lines then viewed[#viewed + 1] = i end
+    end
+    out[si] = { selected = sel, viewed = #viewed > 0 and viewed or { sel }, lines = s.lines }
   end
   return out
 end

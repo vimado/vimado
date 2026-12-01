@@ -62,6 +62,24 @@ describe("docstate across sessions (#235 review)", function()
   end)
 end)
 
+describe("docstate keeps the view (#235 review)", function()
+  it("keeps the viewed lines and each line's master width and count", function()
+    local text = docstate.encode({ [1] = { selected = 2, viewed = { 1, 2 }, lines = {
+      { windows = {}, mwfact = 0.6, nmaster = 2 }, { windows = {} } } } }, 1)
+    local back = assert(docstate.decode(text, 1))
+    assert.are.same({ 1, 2 }, back[1].viewed)
+    assert.are.equal(0.6, back[1].lines[1].mwfact)
+    assert.are.equal(2, back[1].lines[1].nmaster)
+    assert.is_nil(back[1].lines[2].mwfact)
+  end)
+
+  it("drops viewed lines that aren't there", function()
+    local back = assert(docstate.decode(
+      '{"version":2,"pid":1,"screens":{"1":{"selected":1,"viewed":[1,7],"lines":[{"windows":[]}]}}}', 1))
+    assert.are.same({ 1 }, back[1].viewed)
+  end)
+end)
+
 describe("docstate.find_layout", function()
   local list = { { name = "tile" }, { name = "fairv" }, { name = "floating" } }
   it("finds a layout by awesome's name, as save stores it", function()

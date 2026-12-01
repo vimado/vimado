@@ -210,14 +210,16 @@ local function save()
   end
   local screens = {}
   for s in screen do
-    local lines = {}
+    local lines, viewed = {}, {}
     for i, t in ipairs(s.tags) do
       local ws = {}
       for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
-      lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws }
+      lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
+                   mwfact = t.master_width_factor, nmaster = t.master_count }
+      if t.selected then viewed[#viewed + 1] = i end
     end
     local primary = require("vimado.aux").primary_tag(s)
-    screens[s.index] = { selected = primary and primary.index or 1, lines = lines }
+    screens[s.index] = { selected = primary and primary.index or 1, viewed = viewed, lines = lines }
   end
   gears.filesystem.make_directories(path:match("^(.*)/"))
   local Gio = require("lgi").Gio
@@ -263,10 +265,16 @@ function M.setup(s)
   -- save stores awesome's name ("fairv"); vimado.layouts.list holds them all
   local list = require("vimado.layouts").list
   for i, l in ipairs(mine.lines) do
-    M.insert(s, i, { name = l.name, layout = docstate.find_layout(list, l.layout) })
+    local t = M.insert(s, i, { name = l.name, layout = docstate.find_layout(list, l.layout) })
+    if t then
+      if l.mwfact then t.master_width_factor = l.mwfact end
+      if l.nmaster then t.master_count = l.nmaster end
+    end
   end
-  local t = s.tags[mine.selected] or s.tags[1]
-  if t then t.selected = true end
+  for _, i in ipairs(mine.viewed) do
+    if s.tags[i] then s.tags[i].selected = true end
+  end
+  if #s.selected_tags == 0 and s.tags[1] then s.tags[1].selected = true end
 end
 
 -- a client managed at startup goes back to its lines (after awful.rules and
