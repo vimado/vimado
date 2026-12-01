@@ -24,7 +24,7 @@ CARDS = git ls-tree -r --name-only "$(1):components" | grep -E '^[^/]+/(README\.
 MANGA_REF   ?= origin/docs/manga-tui-design
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets check-design check-manga-tokens check-components test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty check-gtk check-qt test  ## syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
@@ -116,7 +116,7 @@ check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a
 
 # not part of check, like check-tokens: both need the design branches, and a design change
 # shouldn't fail unrelated work. Run check-design after every artifact re-snapshot.
-check-design: check-manga-tokens check-components  ## fail if vimado's design snapshot drifted from manga (t)ui's (tokens + component ownership)
+check-design: check-manga-tokens check-components check-canon  ## fail if vimado's design snapshot drifted from manga (t)ui's (tokens, component ownership, text canons)
 
 # runs the vimado artifact's own tools/sync_manga.py (python3, stdlib only) on the two snapshots
 check-manga-tokens:  ## fail if vimado's manga-* tokens drifted from manga (t)ui's tokens.json
@@ -134,6 +134,17 @@ check-components:  ## fail if tools/manga-components.json disagrees with either 
 	  && $(call CARDS,$(MANGA_REF)) > "$$tmp/manga" \
 	  && git show "$(TOKENS_REF):README.md" > "$$tmp/README.md" \
 	  && $(LUA) bin/check-components.lua "$$tmp/manifest.json" "$$tmp/vimado" "$$tmp/manga" "$$tmp/README.md"
+
+# vimado's Canon README says the canons are "copied unchanged from manga (t)ui": hold it to that
+CANONS = sfx kaomoji ascii-art
+check-canon:  ## fail if vimado's assets/Canon/{sfx,kaomoji,ascii-art}.md differ from manga (t)ui's assets/
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && rc=0 \
+	  && for c in $(CANONS); do \
+	    git show "$(TOKENS_REF):assets/Canon/$$c.md" > "$$tmp/vimado-$$c.md" \
+	    && git show "$(MANGA_REF):assets/$$c.md" > "$$tmp/manga-$$c.md" \
+	    && { diff -u "$$tmp/manga-$$c.md" "$$tmp/vimado-$$c.md" || { echo "check-canon: $$c.md drifted from manga (t)ui" >&2; rc=1; }; } \
+	    || exit 2; \
+	  done && [ $$rc = 0 ] && echo "check-canon: $(CANONS) match manga (t)ui"
 
 test-integration:  ## vimado AI in awesome under xvfb against a mock Ollama
 	xvfb-run -a bash spec/ai/integration/run.sh
