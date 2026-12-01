@@ -71,24 +71,28 @@ describe("normal mode keytable", function()
     assert.are.same({ { "screen", 1 }, { "screen", -1 }, { "screen_to", 2 } }, calls)
   end)
 
-  it("^O / ^I walk the jumplist, '' and `` swap with the last jump", function()
+  it("^O / ^I walk the jumplist, '' swaps with the last jump; ` is unbound (ADR 0016)", function()
     f.keys({ "Control", "o" }, "3", { "Control", "o" }, { "Control", "i" }, "'", "'", "`", "`")
     assert.are.same({ { "jump_back", 1 }, { "jump_back", 3 }, { "jump_forward", 1 },
-                      { "jump_previous" }, { "jump_previous" } }, calls)
+                      { "jump_previous" } }, calls)
+    assert.is_nil(normal.keytable(cmd)["`"])
   end)
 
   it("<C-w> holds the window commands", function()
-    f.keys(CW, "h", CW, "L", CW, "w", CW, "q", CW, "c", CW, "o", CW, "f")
+    f.keys(CW, "h", CW, "L", CW, "w", CW, "c", CW, "o", CW, "x", CW, "X")
     f.keys(CW, ">", "3", CW, "<", CW, "+", CW, "-", CW, "]", CW, "[", CW, "=")
-    f.keys(CW, "space", CW, " ", CW, { "Shift", "space" }, CW, { "Shift", " " }, CW, "T", CW, "p")
+    f.keys(CW, "T", CW, "p")
     assert.are.same({
-      { "focus", "left", 1 }, { "swap", "right" }, { "cycle", 1 }, { "close" }, { "close" },
-      { "maximize" }, { "float" },
+      { "focus", "left", 1 }, { "swap", "right" }, { "cycle", 1 }, { "close" },
+      { "maximize" }, { "swap_idx", 1 }, { "swap_idx", -1 },
       { "mwfact", 1 }, { "mwfact", -3 }, { "nmaster", 1 }, { "nmaster", -1 },
       { "ncol", 1 }, { "ncol", -1 }, { "reset" },
-      { "layout", 1 }, { "layout", 1 }, { "layout", -1 }, { "layout", -1 },
       { "client_to_screen" }, { "pointer" },
     }, calls)
+    -- one home each (ADR 0016): q (close), f (client mode), space (root), m (z)
+    for _, k in ipairs({ "q", "f", "space", "Shift+space", "m" }) do
+      assert.is_nil(normal.keytable(setmetatable({}, { __index = function() return function() end end }))["Control+w"][k], k)
+    end
   end)
 
   it("{n}^Ww goes to client n (vim's window n), a count reaches ^W j", function()
@@ -153,14 +157,17 @@ describe("normal mode keytable", function()
     assert.are.equal("first line (n: line n)", got["g g"])
   end)
 
-  it("space leads to the desktop keys, the former globals (ADR 0014)", function()
-    local exited = f.keys("space", "j", "space", "J", "space", "3", "space", { "Control", "3" },
-      "space", ">", "3", "space", "BackSpace", "space", "f", "space", { "Control", "Print" })
+  it("holds 0014's space leader in its homes (ADR 0016)", function()
+    local exited = f.keys("space", { "Shift", "space" }, "Tab", "BackSpace", "Return",
+      ">", "3", ">", "o", "t", "3", "t", "r", "t", "n", "g", "u",
+      "Z", "b", "Z", "i", "Z", "s", "Z", "n", "Z", "R", "Z", { "Control", "q" }, "z")
     assert.is_false(exited)
-    assert.are.same({ { "focus_idx", 1 }, { "swap_idx", 1 }, { "view_tag", 3 }, { "toggle_tag", 3 },
-      { "move_to_tag", 3 }, { "tag_last" }, { "fullscreen" }, { "screenshot", "full" } }, calls)
+    assert.are.same({ { "layout_cycle", 1 }, { "layout_cycle", -1 }, { "focus_back" }, { "tag_last" },
+      { "terminal" }, { "move_to_tag", 3 }, { "send_new_line", 1 }, { "toggle_tag", 3 }, { "restore" },
+      { "new_line" }, { "urgent" }, { "aux_bar" }, { "xkb_next" }, { "help" }, { "dismiss_all" },
+      { "restart" }, { "quit" }, { "client_mode" } }, calls)
     -- the launcher leaves: rofi grabs the keyboard
-    assert.is_true(f.keys("space", "r"))
+    assert.is_true(f.keys("r"))
   end)
 end)
 
@@ -286,14 +293,14 @@ describe("normal mode marks (#164)", function()
     f = feeder(normal.keytable(cmd))
   end)
 
-  it("m{a} sets, '{a} and `{a} jump", function()
-    f.keys("m", "a", "'", "b", "`", "c")
-    assert.are.same({ { "mark_set", "a" }, { "mark_jump", "b" }, { "mark_jump", "c" } }, calls)
+  it("m{a} sets, '{a} jumps", function()
+    f.keys("m", "a", "'", "b")
+    assert.are.same({ { "mark_set", "a" }, { "mark_jump", "b" } }, calls)
   end)
 
-  it("keeps '' and `` as the jumplist's previous position", function()
-    f.keys("'", "'", "`", "`")
-    assert.are.same({ { "jump_previous" }, { "jump_previous" } }, calls)
+  it("keeps '' as the jumplist's previous position", function()
+    f.keys("'", "'")
+    assert.are.same({ { "jump_previous" } }, calls)
   end)
 
   it("ignores a non-letter after m / '", function()

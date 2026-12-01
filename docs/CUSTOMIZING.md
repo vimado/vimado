@@ -15,7 +15,7 @@ Validation: an unknown key, wrong type or unknown theme/ink skips the *whole use
 file* with a critical notification (the rice still starts on defaults + `setup` opts).
 The same mistake in `setup{}` opts raises: awesome falls back to its default config.
 
-Restart awesome (mod+shift+r) after changes.
+Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
@@ -47,16 +47,26 @@ Restart awesome (mod+shift+r) after changes.
   it otherwise). The system-wide alternative is a root `logind.conf.d` drop-in with `IdleAction=suspend`.
   `power.critical_action` (default `"suspend"`; `"hibernate"`, `"poweroff"` or `false`) runs one
   poll (60 s) after the battery crosses `battery.critical`, unless it is plugged in by then;
-  once per crossing, also across a `mod+shift+r` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
+  once per crossing, also across a restart, `ZR` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
   Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
-- `aux_bar` (default `true`) — show the aux side bar at startup; `mod+b` toggles it either way.
-- `keyhint` (default `false`) — a bottom-centre strip of five key hints (read from the keymap) while no
-  client has focus. While a modal mode holds, it shows that mode's labelled keys (or the open
-  sub-state's) instead, focus or not; keys that don't fit are dropped from the end. The command
-  palette's `modes` section lists every mode's keys.
+- `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way.
+- `keyhint` (default `false`) — the key hints (#220):
+  - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
+    while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
+    open sub-state's) instead, focus or not; keys that don't fit are dropped from the end.
+  - `{ show = "timeout", timeout = 600 }`: a panel of every labelled key of the mode or sub-state, in
+    columns, shown when no key follows within `timeout` ms of entering it (which-key style). The
+    default for a table.
+  - `{ show = "key", key = "F1" }`: the same panel, toggled by `key` in any mode. The key is kept by every
+    mode, so it must type nothing: an F-key (`"F1"`, `"Shift+F2"`) or Control / Mod1 / Mod4 + a keysym
+    as the keytables write it (`"Mod4+h"`), not `Escape` or `?`. A key some mode binds (`"Control+w"`)
+    is refused with a warning in the log, and the panel then has no key.
+
+  Both table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
+  that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
 - `wibar` — `{ tasklist_min = 2 }`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
@@ -69,7 +79,7 @@ Restart awesome (mod+shift+r) after changes.
   (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.
 - Keyboard layouts are X's, not vimado's: load them with `setxkbmap -layout us,es` (in
   `~/.xprofile`) or the X config. With more than one loaded the bar shows the active one before
-  the clock; click it or press `mod+i` for the next.
+  the clock; click it or press `Zi` (`mod+shift+z i`) for the next.
 
 ## Lines
 Lines (tags) are dynamic and unnamed
@@ -86,7 +96,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
-- A restart (`mod+shift+r`) keeps the lines: their order, names, layouts, master width and count,
+- A restart (`ZR`) keeps the lines: their order, names, layouts, master width and count,
   the viewed lines and which clients are on each, in `$XDG_RUNTIME_DIR/vimado/document-<display>.json`
   (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
   line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
@@ -138,16 +148,23 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
 ## Keys
-Every vimado key is one action in a mode keytable; the global keys are the subset that carries a
-combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
-- `keys` — unset by default. Maps an action's id to its global combo, or `false` to unbind it:
-  `keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }`. The id is the description `mod+s`
-  and the palette show (`"view tag 3"`, `"enter media mode"`); `mod` stands for `modkey`. A combo is
+Every vimado key is one action in a mode keytable, and a global is `mod` + its normal-mode key
+([KEYBINDINGS.md](KEYBINDINGS.md#one-source), ADR 0016).
+- `keys` — unset by default. Maps a global's id to another combo, or `false` to unbind it:
+  `keys = { ["next layout"] = "mod+F1", ["undo"] = false }`. The id is the description the keybinding
+  help (`Zs`) and the palette show (`"view tag 3"`, `"enter media mode"`, `"window keys"` for `mod+w`);
+  `mod` stands for `modkey`. A combo is
   modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`) + a keysym, like `modal.key`; only `keys`
   also takes `mod` for `modkey` (`modal.key` names the modifier: `"Mod4+semicolon"`).
-  This changes the global only: the mode key (`space j`) stays. A bad combo skips the user config,
+  This changes the global only: the mode key (`j`) stays. A bad combo skips the user config,
   like any other bad value; an unknown id, or a combo another key holds already, is skipped with a
   warning in awesome's log.
+  A combo can also map to a **key path** of normal mode, which binds a global of its own: an action
+  inside a sub-state has no global, so this is how it gets one, with or without the modal layer:
+  `keys = { ["mod+F1"] = { "Z", "s" }, ["mod+shift+c"] = { "Control+w", "c" } }`. Key names are the
+  keytables' (`"Control+w"` for `^W`, `"Return"`, `"G"`). A path to an action runs it at once; one
+  that stops on a prefix (`{ "t", "l" }`) enters normal mode there, and needs the modal layer. A path
+  that binds nothing is skipped with a warning.
 
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
@@ -156,16 +173,29 @@ combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
   working. Modes, keys and signals: `vimado/modes.lua`.
-  `false` binds the global keys only, exactly the keymap from before the layer was on by default.
+  `false` binds only the globals that complete an action (`mod+j`, `mod+r`, `mod+1..9`); the ones that
+  open more keys (`mod+w`, `mod+t`, `mod+z`) need the modes.
   Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
-  Pointer mode (`^W p` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
-  holding the pointer; the grid stops narrowing at a 24px cell. Both entry keys can be rebound
-  through `keys` (`"enter media mode"`, `"enter pointer mode"`).
+  Pointer mode (`^W p` in normal mode, or `mod+w p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
+  holding the pointer; the grid stops narrowing at a 24px cell. Client mode: `z`, or `mod+z`.
+  A global that opens a mode runs one command there, then returns to insert; client and media mode
+  wait 1.5 s for another key first ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
+
+### Migrating (ADR 0016)
+- Globals are `mod` + their normal-mode key now: about 25 old globals moved or changed meaning
+  (`mod+j` is the next line, fullscreen is `mod+z y`, the palette is `mod+:`). The full table:
+  [KEYBINDINGS.md](KEYBINDINGS.md#global-keys).
+- `keys` ids of actions that kept a global are unchanged. An id whose global is gone (`"fullscreen"`,
+  `"focus next"`, `"toggle mark"`) now warns "no action" in the log: the action has a mode key, not a
+  global. To keep the old combo, map it to the action's key path:
+  `["mod+shift+c"] = { "Control+w", "c" }` (close), `["mod+f"] = { "z", "y" }` (fullscreen; `mod+f`
+  is then no longer find by class), `["mod+shift+r"] = { "Z", "R" }` (restart).
+- `modal = false` no longer restores the pre-0014 keymap: it binds the leaf globals only, plus the key
+  paths `keys` maps.
 
 ### Migrating (ADR 0014)
-- With `modal` unset you now get `mod+;`, `mod+shift+m` and `mod+shift+p` as well. To keep the old
-  keymap exactly, set `modal = false`.
+- With `modal` unset you now get `mod+;` and the mode keys as well.
 - Keys you added in `rc.lua` after `require("vimado").setup()` (`root.keys(gears.table.join(root.keys(), ...))`)
   still work. To move or drop one of vimado's own keys, use `keys` instead of patching `vimado/init.lua`.
 - The `awful.key` descriptions didn't change, so palette searches and MCP `send_keys` combos still
@@ -186,7 +216,7 @@ reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimad
 borders (`vimado/density.lua`); restart to apply. Sizes per density: [THEMES.md](THEMES.md#density).
 
 ## Themes
-Set `theme` in your config and restart awesome (mod+shift+r): `manga-kami` (default), `manga-yoru`,
+Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
 `manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
 `nahui-paper`, `nahui-forest` and `nahui-forest-light` select the nahui skin, which so far changes the colours, the launcher accent, the
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and

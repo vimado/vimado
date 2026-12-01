@@ -375,6 +375,34 @@ describe("modes (#156)", function()
       assert.is_nil(modes.info())
     end)
 
+    -- ADR 0016: a normal-mode global is its key
+    local function nglobals(list)
+      for _, e in ipairs(list) do e.mode = "normal" end
+      globals(list)
+    end
+
+    it("feeds a normal global's keys in normal mode, after dropping the pending ones", function()
+      modes.register("normal", { j = function() ran[#ran + 1] = "line down" end,
+                                 t = { x = function() ran[#ran + 1] = "tx" end } })
+      nglobals({ { id = "line down", global = "mod+j", keys = { "j" } } })
+      modes.enter("normal")
+      press("t")
+      press("j", { "Mod4" })
+      assert.are.same({ "line down" }, ran)
+      assert.are.equal("", modes.info().pending)
+      assert.are.equal("normal", modes.info().mode)
+    end)
+
+    it("leaves another mode for normal and feeds the key there", function()
+      modes.register("normal", { j = function() ran[#ran + 1] = "line down" end })
+      modes.register("client", { h = function() end }, { parent = "normal" })
+      nglobals({ { id = "line down", global = "mod+j", keys = { "j" } } })
+      modes.enter("client")
+      press("j", { "Mod4" })
+      assert.are.same({ "line down" }, ran)
+      assert.are.equal("normal", modes.info().mode)
+    end)
+
     it("leaves the mode before an exit global runs", function()
       modes.register("normal", {})
       local mode_then
@@ -384,6 +412,122 @@ describe("modes (#156)", function()
       press("r", { "Mod4" })
       assert.is_false(mode_then)
       assert.are.equal(0, #grabbers)
+    end)
+  end)
+
+  -- vivid's run_once (ADR 0016)
+  describe("run_once", function()
+    local ran
+    before_each(function() ran = {} end)
+
+    it("runs a path that completes an action without a grab, its undo on normal's stack", function()
+      local undone = 0
+      modes.register("normal", {
+        x = function() ran[#ran + 1] = "x"; return function() undone = undone + 1 end end,
+        u = (require("vimado.modal")).undo,
+      })
+      modes.run_once({ "x" })
+      assert.are.same({ "x" }, ran)
+      assert.are.equal(0, #grabbers)
+      assert.is_nil(modes.info())
+      modes.run_once({ "u" })
+      assert.are.equal(1, undone)
+      assert.are.equal(0, #grabbers)
+    end)
+
+    it("enters normal mode for a prefix and returns to insert after the action", function()
+      modes.register("normal", { t = { s = function() ran[#ran + 1] = "ts" end } })
+      modes.run_once({ "t" })
+      assert.are.equal(1, #grabbers)
+      assert.are.equal("t", modes.info().pending)
+      assert.is_true(modes.info().once)
+      press("s")
+      assert.are.same({ "ts" }, ran)
+      assert.is_nil(modes.info())
+      assert.are.equal(0, #grabbers)
+    end)
+
+    it("Escape in a once-run goes to insert, not the parent", function()
+      modes.register("normal", { v = function() modes.enter("visual") end })
+      modes.register("visual", { after = "insert", h = function() end }, { parent = "normal" })
+      modes.run_once({ "v" })
+      assert.are.equal("visual", modes.info().mode)
+      assert.is_true(modes.info().once)
+      press("h")
+      assert.are.equal("visual", modes.info().mode)
+      press("Escape")
+      assert.is_nil(modes.info())
+    end)
+
+    it("a mode an action enters inherits the run and stays until it idles (after_timeout)", function()
+      modes.register("normal", { z = function() modes.enter("client") end })
+      modes.register("client", { after = "insert", after_timeout = 1.5,
+                                 h = function() ran[#ran + 1] = "h" end }, { parent = "normal" })
+      modes.run_once({ "z" })
+      assert.are.equal("client", modes.info().mode)
+      press("h"); press("h")
+      assert.are.same({ "h", "h" }, ran)
+      assert.are.equal("client", modes.info().mode)
+      local t = timers[#timers]
+      assert.are.equal(1.5, t.timeout)
+      t.fn()
+      assert.is_nil(modes.info())
+    end)
+
+    it("after = normal turns the run into a session", function()
+      modes.register("normal", { z = function() modes.enter("client") end })
+      modes.register("client", { after = "normal", h = function() end }, { parent = "normal" })
+      modes.run_once({ "z" })
+      press("h")
+      assert.are.equal("client", modes.info().mode)
+      assert.is_false(modes.info().once)
+      press("Escape")
+      assert.are.equal("normal", modes.info().mode)
+    end)
+
+    it("hands a reserved key to its function in any mode, before the mode's tables", function()
+      local got
+      modes.register("normal", { f = { ["*"] = function() ran[#ran + 1] = "class" end } })
+      modes.reserve("?", function(info) got = info end)
+      modes.enter("normal")
+      press("f")
+      press("?", { "Shift" })
+      assert.are.same({}, ran)
+      assert.are.equal("f", got.pending)
+      modes.reserve("?", nil)
+    end)
+
+    -- review #241: a pick from the mode palette after the 1.5 s must still run
+    it("a hold pauses the once-run's timeout; unhold re-arms it; feed reaches the mode", function()
+      modes.register("normal", { z = function() modes.enter("client") end })
+      modes.register("client", { after = "insert", after_timeout = 1.5,
+                                 f = function() ran[#ran + 1] = "f" end }, { parent = "normal" })
+      modes.run_once({ "z" })
+      local armed = timers[#timers]
+      modes.hold("palette")
+      assert.is_true(armed.stopped)
+      local n = #timers
+      press("f")  -- a key the mode still reads while held: no timer comes back
+      assert.are.equal(n, #timers)
+      modes.feed({ "f" }, "client")
+      assert.are.same({ "f", "f" }, ran)
+      assert.are.equal("client", modes.info().mode)
+      modes.unhold("palette")
+      local t = timers[#timers]
+      assert.are.equal(1.5, t.timeout)
+      assert.is_falsy(t.stopped)
+      t.fn()
+      assert.is_nil(modes.info())
+    end)
+
+    it("feed drops keys for a mode that is gone, with a warning", function()
+      modes.register("normal", { f = function() ran[#ran + 1] = "f" end })
+      modes.feed({ "f" }, "client")
+      assert.are.same({}, ran)
+      assert.matches("client is no longer running", warnings[#warnings])
+      modes.enter("normal")
+      modes.feed({ "f" }, "client")
+      assert.are.same({}, ran)
     end)
   end)
 end)

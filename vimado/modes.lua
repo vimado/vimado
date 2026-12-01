@@ -20,12 +20,21 @@
 -- holds functions, so serialize it through modal.help) }; on "exit" it is
 -- { mode } only. A switch emits the old mode's exit before the new enter.
 --
--- Global keys (ADR 0014): the keygrabber holds the keyboard, so root keys
--- don't fire while a mode runs. set_globals(index) hands over vimado/bindings'
--- index; a press whose combo is a global runs it, unless a table on the
--- current stack binds that key exactly. Escape, with any modifiers, never
--- passes through: it is the way out of every mode. It drops the pending keys first; a
--- global marked `exit` (the launcher: rofi grabs) leaves the mode first.
+-- Global keys (ADR 0014, 0016): mod+<key> is <key> in normal mode.
+-- run_once(keys) feeds a global's key path to normal mode, as vivid's
+-- run_once did: a path that completes an action runs it without a grab; a
+-- prefix (mod+w, mod+t) enters normal mode as a once-run, which returns to
+-- insert after one action unless the mode declares `after` (vimado/modal.lua).
+-- A mode an action enters during a once-run inherits it.
+-- The keygrabber holds the keyboard, so root keys don't fire while a mode
+-- runs. set_globals(index) hands over vimado/bindings' index; a press whose
+-- combo is a global runs it, unless a table on the current stack binds that
+-- key exactly: the pending keys clear, then in normal mode the global is its
+-- key; another mode is left for normal mode and the key fed there. Another
+-- mode's own global (media's XF86 keys) runs as itself. Escape, with any
+-- modifiers, never passes through: it is the way out of every mode.
+-- reserve(name, fn): a key every mode hands to fn(info) before its own
+-- tables, as Escape is reserved: ? opens the mode palette, the keyhint key.
 --
 -- Releases: awful.keygrabber (4.3) reports keysyms, not keycodes, so a
 -- { press=, release= } entry matches its release by the case-folded keysym
@@ -48,6 +57,8 @@ local cur            -- the running modal state, or nil
 local globals        -- vimado/bindings index: combo -> binding
 local grabber, timer
 local exiting = false  -- inside an on_exit
+local once_next = false  -- a direct run_once is running: an enter() is a once-run
+local reserved = {}      -- keyname -> fn(info), before any mode's tables
 -- bumped on every enter and exit: a batch of actions stops once one of them
 -- switched or left the mode, so the rest don't run against a stale state
 local run = 0
@@ -77,7 +88,7 @@ function M.info()
   local keys = {}
   for i, k in ipairs(cur.path) do keys[i] = k end
   return { mode = cur.name, mode_label = registry[cur.name].keytable.label, label = cur.label, pending = modal.pending(cur), count = cur.count,
-           keys = keys, table = cur.table }
+           keys = keys, table = cur.table, once = cur.once or false }
 end
 
 -- the registered modes, normal first, then by name: { { name, label, keytable } }
@@ -115,13 +126,16 @@ function M.register(name, keytable, opts)
 end
 
 local arm, leave
+-- who pauses the running mode's timeout (M.hold): a reserved UI the user is
+-- reading, the mode palette or the key hint panel (#220)
+local holds = {}
 
 -- run one feed/cancel result: the actions in order, then signal and re-arm
 local function apply(st, actions)
   local id, before = run, cur
   cur = st
   for _, a in ipairs(actions) do
-    if a.kind == "exit" then leave(); return end
+    if a.kind == "exit" then leave(a.to); return end
     local ok, ret = protected(a.fn, a.ctx)
     if run ~= id then return end
     if ok and a.kind == "run" then cur = modal.record(cur, ret) end
@@ -135,7 +149,7 @@ end
 -- the automaton's timeout restarts on every key
 function arm()
   stop_timer()
-  if not (cur and cur.timeout) then return end
+  if next(holds) or not (cur and cur.timeout) then return end
   local id = run
   timer = gears.timer.start_new(cur.timeout, function()
     timer = nil
@@ -154,18 +168,34 @@ end
 
 -- a global key pressed while the mode holds
 local function pass(b)
-  if b.exit then
+  local own = b.mode ~= "normal"  -- another mode's own global (a system key)
+  if own and b.exit then
     M.exit()
   elseif modal.pending(cur) ~= "" then
     apply(modal.cancel(cur))
   end
-  protected(b.fn, { client = client.focus, keys = b.keys, captures = {}, global = true })
+  if own then
+    return protected(b.fn, { client = client.focus, keys = b.keys, captures = {}, global = true })
+  end
+  if not cur then return end
+  if cur.name ~= "normal" then
+    local once = cur.once
+    M.exit()
+    if once then return M.run_once(b.keys) end
+    if not M.enter("normal") then return end
+  end
+  apply(modal.feed_keys(cur, b.keys))
 end
 
 local function on_key(mods, key, event)
   if not cur then return end
+  if event == "press" then
+    local name = modal.keyname(mods, key)
+    local fn = reserved[name] or (name == "question" and reserved["?"])
+    if fn then return protected(fn, M.info()) end
+  end
   -- Escape always cancels, then leaves, whatever modifiers are held: it
-  -- never passes through (mod+Escape stays "view last tag" outside a mode)
+  -- never passes through (mod+Escape is no global: last line is mod+BackSpace)
   if event == "press" and globals and key ~= "Escape" then
     local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
     if b and not modal.binds(cur, modal.keyname(mods, key)) then return pass(b) end
@@ -198,25 +228,30 @@ function M.exit()
 end
 
 -- the automaton's exit: back to the parent mode, if any
-function leave()
-  local parent = registry[cur.name].opts.parent
+-- (to = "insert": a once-run's exit goes back to insert)
+function leave(to)
+  local parent = to ~= "insert" and registry[cur.name].opts.parent or nil
   M.exit()
   if parent then M.enter(parent) end
 end
 
--- start mode `name`, leaving the running one first
+-- start mode `name`, leaving the running one first. opts: state (a modal
+-- state to run instead of a fresh one: run_once's fed prefix), once. A mode
+-- entered during a once-run is a once-run too.
 -- -> true, or false (warned) when the keyboard can't be grabbed
-function M.enter(name)
+function M.enter(name, opts)
+  opts = opts or {}
   if exiting then error("modes: on_exit must not enter(); register a parent instead", 2) end
   local m = registry[name]
   if not m then error(("modes: no mode %q"):format(tostring(name)), 2) end
   if m.opts.parent and not registry[m.opts.parent] then
     error(("modes: %s: no parent mode %q"):format(name, m.opts.parent), 2)
   end
+  local once = opts.once or once_next or (cur ~= nil and cur.once) or nil
   M.exit()
   run = run + 1
-  cur = modal.start(m.keytable, { name = name, timeout = m.opts.timeout,
-                                  single_shot = m.opts.single_shot,
+  cur = opts.state or modal.start(m.keytable, { name = name, timeout = m.opts.timeout,
+                                  single_shot = m.opts.single_shot, once = once,
                                   undo = (m.opts.share_undo and registry[m.opts.parent] or m).undo })
   -- the entry key's own releases reach the grabber too; modal drops releases
   -- it holds no entry for. The grab fails while another client holds the
@@ -239,6 +274,56 @@ function M.enter(name)
   arm()
   return true
 end
+
+-- feed a global's key path to normal mode (vivid's run_once, ADR 0016).
+-- In a mode, the passthrough rule above. From insert: a path that completes
+-- an action runs it here, with no grab (its undo goes on normal's stack); a
+-- prefix enters normal mode as a once-run holding the fed keys.
+-- ctx: fields for the actions (client: the client a client key got)
+function M.run_once(keys, ctx)
+  if cur then return pass({ mode = "normal", keys = keys }) end
+  local m = registry.normal
+  if not m then error("modes: run_once needs the normal mode registered", 2) end
+  local st, acts = modal.feed_keys(modal.start(m.keytable, { name = "normal", timeout = m.opts.timeout,
+                                                            once = true, undo = m.undo }), keys)
+  if st.active then
+    if M.enter("normal", { state = st }) then apply(cur, acts) end
+    return
+  end
+  once_next = true
+  for _, a in ipairs(acts) do
+    if a.kind ~= "exit" then
+      local c = a.ctx or {}
+      for k, v in pairs(ctx or {}) do if c[k] == nil then c[k] = v end end
+      local ok, ret = protected(a.fn, c)
+      if ok and a.kind == "run" then st = modal.record(st, ret) end
+    end
+  end
+  once_next = false
+  m.undo = st.undo
+end
+
+-- feed keynames to the running mode as if typed (the mode palette's rows,
+-- #220). mode: the mode they were picked in; when it is gone (left by a
+-- timeout or a signal while the palette was up) they are dropped, warned
+function M.feed(keys, mode)
+  if cur and (mode == nil or cur.name == mode) then return apply(modal.feed_keys(cur, keys)) end
+  gears.debug.print_warning(("vimado: modal: %s is no longer running; %s not run"):format(
+    tostring(mode), table.concat(keys, " ")))
+end
+
+-- pause the running mode's timeout (a once-run's after_timeout too) while
+-- `who` holds the user's attention; unhold re-arms it from zero
+function M.hold(who) holds[who] = true; stop_timer() end
+function M.unhold(who)
+  if not holds[who] then return end
+  holds[who] = nil
+  arm()
+end
+
+-- name: a keyname ("?", "F1"); fn(info) runs on its press in every mode,
+-- before the mode's own tables; nil frees it
+function M.reserve(name, fn) reserved[name] = fn end
 
 local keysym = bindings.keysym
 

@@ -82,9 +82,14 @@ describe("client mode keytable", function()
                   { "resize", "up", 1 }, { "resize", "right", 1 } }, calls)
   end)
 
-  it("f m o toggle floating, maximize, raise", function()
-    for _, k in ipairs({ "f", "m", "o" }) do press(k) end
-    assert.same({ { "float" }, { "maximize" }, { "raise" } }, calls)
+  it("f o toggle floating, raise; m n z mark, minimize, freeze (ADR 0016)", function()
+    for _, k in ipairs({ "f", "o", "m", "n", "z" }) do press(k) end
+    assert.same({ { "float" }, { "raise" }, { "mark" }, { "minimize" }, { "freeze" } }, calls)
+  end)
+
+  it("stays after a once-run's action until it idles (after = insert)", function()
+    assert.are.equal("insert", kt.after)
+    assert.are.equal(clientmode.AFTER_TIMEOUT, kt.after_timeout)
   end)
 
   it("toggles vivid's client properties", function()
@@ -110,7 +115,7 @@ describe("client mode keytable", function()
   end)
 
   it("leaves the dropped and #217 keys unbound", function()
-    for _, k in ipairs({ "p", "/", "`", "z", "d", "n", "u" }) do assert.is_nil(kt[k]) end
+    for _, k in ipairs({ "p", "/", "`", "d", "u" }) do assert.is_nil(kt[k]) end
   end)
 end)
 
@@ -125,16 +130,15 @@ describe("clientmode.info_text", function()
   end)
 end)
 
-describe("<C-w>m", function()
-  it("enters client mode from normal mode", function()
+describe("z", function()
+  it("enters client mode from normal mode (ADR 0016; ^W m before)", function()
     local called = {}
     local cmd = setmetatable({}, { __index = function(_, name)
       return function() called[#called + 1] = name end
     end })
     local st = modal.start(normal.keytable(cmd), { name = "normal" })
     local actions
-    st, actions = modal.feed(st, { "Control" }, "w", "press")
-    st, actions = modal.feed(st, {}, "m", "press")
+    st, actions = modal.feed(st, {}, "z", "press")
     for _, a in ipairs(actions) do if a.kind == "run" then a.fn(a.ctx) end end
     assert.same({ "client_mode" }, called)
   end)

@@ -53,7 +53,7 @@ function M.window_n(n)
   end
 end
 
--- through the freezer, like mod+shift+c: a frozen client is thawed first, or
+-- through the freezer, like ^W c: a frozen client is thawed first, or
 -- it could never answer WM_DELETE_WINDOW and would stay stopped (#169)
 function M.close()
   if client.focus then require("vimado.freezer").close(client.focus) end
@@ -369,8 +369,8 @@ function M.operate(op, how, register) return require("vimado.modes.operate").ope
 function M.repeat_change(count) return require("vimado.modes.operate").repeat_last(count) end
 function M.client_mode() require("vimado.modes").enter("client") end
 
--- ── the desktop keys (vimado/modes/normal/desktop.lua, ADR 0014) ────────────
--- what the former global keys ran, unchanged; vimado/bindings.lua exports them
+-- ── the desktop keys (ADR 0014; homes per ADR 0016) ──────────────────────
+-- what the former global keys ran, unchanged; their keys are in the modes
 function M.launcher() require("vimado.launcher").open() end
 function M.terminal() awful.spawn(require("vimado.config").terminal) end
 function M.layout_cycle(d) require("vimado.layoutswitcher").cycle(d) end
@@ -400,7 +400,6 @@ function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 function M.help() require("awful.hotkeys_popup").show_help() end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end
-function M.player(op) require("vimado.widgets.mpd")[op]() end
 
 -- mod+n (ADR 0015): line n, the last one past the end
 function M.view_tag(i)
@@ -428,7 +427,7 @@ function M.move_to_tag(i)
   if t then c:move_to_tag(t) end
 end
 
--- new line (mod+ctrl+o): stay on an empty line, go to an empty next one, or
+-- new line (t n): stay on an empty line, go to an empty next one, or
 -- insert one below; view it
 function M.new_line()
   local s = screen_of()

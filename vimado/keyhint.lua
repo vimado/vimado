@@ -6,6 +6,10 @@
 -- mode's labelled keys, or the open sub-state's (vimado/modehint.lua), whether
 -- or not a client has focus, on the focused screen only (#162). Keys that
 -- don't fit the work area are dropped from the end; the palette lists all.
+-- keyhint = { show = "timeout" | "key" } (#220) draws the panel instead:
+-- every labelled key of the mode or sub-state, in columns, after a which-key
+-- timeout or on the hint key (vimado/modes.lua reserves it and signals
+-- vimado::keyhint); no strip outside a mode then.
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -18,12 +22,13 @@ local modehint = require("vimado.modehint")
 local K = {}
 
 -- keymap description -> label shown next to the key
+-- (ADR 0016: each is mod + its normal-mode key)
 local HINTS = {
   { "terminal",           "terminal" },
   { "launcher",           "launcher" },
   { "command palette",    "palette" },
-  { "toggle aux side bar", "side bar" },
-  { "show keybinds",      "keys" },
+  { "next layout",        "layout" },
+  { "window keys",        "window" },
 }
 
 local function lookup(description)
@@ -79,7 +84,97 @@ local function empty(s)
   return not (c and c.screen == s)
 end
 
+-- the panel (#220): every labelled key of the running mode, in columns
+local function panel_setup(s)
+  local kh = config.keyhint
+  local font = palette.fonts.mono_sm
+  local head = wibox.widget{ font = font, widget = wibox.widget.textbox }
+  local cols = wibox.layout.fixed.horizontal()
+  cols.spacing = palette.px(22)
+  local body = wibox.widget{ head, cols, spacing = palette.px(6), layout = wibox.layout.fixed.vertical }
+  local box = wibox{
+    screen = s, visible = false, ontop = true, type = "dock", bg = palette.ink, fg = palette.paper,
+    widget = wibox.widget{ body, left = palette.px(14), right = palette.px(14), top = palette.px(8),
+                           bottom = palette.px(8), widget = wibox.container.margin },
+  }
+  local mode, shown, timer = nil, false, nil
+
+  -- a column: its keys and its labels side by side, top-aligned (the chrome
+  -- font is quasi-proportional: spaces can't line the labels up)
+  local gutter = palette.px(8)
+  local function column(col)
+    local keys, labels = {}, {}
+    for i, it in ipairs(col) do
+      keys[i] = span(palette.paper, it.key)
+      labels[i] = span(palette.ink_4, it.label)
+    end
+    local function tb(lines)
+      return wibox.widget{ markup = table.concat(lines, "\n"), font = font, valign = "top",
+                           widget = wibox.widget.textbox }
+    end
+    return wibox.widget{ tb(keys), tb(labels), spacing = gutter, layout = wibox.layout.fixed.horizontal }
+  end
+  local function paint()
+    local strip = modehint.strip(mode)
+    if not strip then return false end
+    local accent = ink.current().color
+    head.visible = strip.head ~= nil
+    if strip.head then
+      head.markup = span(accent, strip.head.key) .. "  " .. span(palette.ink_4, strip.head.label or "")
+    end
+    -- the widest key and label decide how many columns the work area takes
+    local wa = s.workarea
+    local room = wa.width - 2 * palette.metrics.gap_outer - palette.px(28)
+    local colw = wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
+      { screen = s, dpi = s.dpi }, column(strip.items), room, wa.height)
+    local n = math.max(1, math.floor((room + cols.spacing) / (colw + cols.spacing)))
+    local rows = modehint.rows_for(#strip.items, n)
+    cols:reset()
+    for _, col in ipairs(modehint.columns(strip.items, rows)) do cols:add(column(col)) end
+    local w, h = wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
+      { screen = s, dpi = s.dpi }, box.widget, room, wa.height)
+    box.width, box.height = math.max(1, w), math.max(1, h)
+    box.x = wa.x + math.floor((wa.width - box.width) / 2)
+    box.y = wa.y + wa.height - box.height - palette.metrics.gap_outer
+    return true
+  end
+  local function show(on)
+    shown = on and mode ~= nil and s == awful.screen.focused() and paint()
+    box.visible = shown and true or false
+  end
+  local function event(ev)
+    if timer then timer:stop(); timer = nil end
+    local on, arm = modehint.trigger(kh, shown, ev)
+    show(on)
+    if arm then
+      timer = gears.timer.start_new(arm, function()
+        timer = nil
+        event("timeout")
+        return false
+      end)
+    end
+  end
+  local function on_modal(ev, info)
+    mode = ev ~= "exit" and info or nil
+    event(ev)
+  end
+  local function on_key() event("key") end
+  local function on_ink() if shown then paint() end end
+  awesome.connect_signal("vimado::modal", on_modal)
+  awesome.connect_signal("vimado::keyhint", on_key)
+  ink.subscribe(on_ink)
+  s:connect_signal("removed", function()
+    if timer then timer:stop() end
+    awesome.disconnect_signal("vimado::modal", on_modal)
+    awesome.disconnect_signal("vimado::keyhint", on_key)
+    ink.unsubscribe(on_ink)
+    box.visible = false
+  end)
+  return box
+end
+
 function K.setup(s)
+  if modehint.panel(config.keyhint) then return panel_setup(s) end
   local tb = wibox.widget{ font = palette.fonts.mono_sm, align = "center", widget = wibox.widget.textbox }
   local bar = wibox{
     screen = s, visible = false, ontop = true, type = "dock",

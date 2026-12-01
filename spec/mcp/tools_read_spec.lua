@@ -125,7 +125,7 @@ describe("mcp read tools", function()
     local st = run("vimado_state").result
     package.loaded["vimado.mcp.ack"], package.loaded["vimado.modes"] = nil, nil
     assert.are.same({ mode = "normal", mode_label = "normal", label = "normal", pending = "3g", count = 3,
-      keys = { "g" }, help = { { key = "j", label = "down", sub = false } } }, st.modal)
+      keys = { "g" }, once = false, help = { { key = "j", label = "down", sub = false } } }, st.modal)
   end)
 
   it("vimado_config_validate checks an overlay against the live config", function()

@@ -490,3 +490,109 @@ describe("modal.display (#190)", function()
     assert.are.equal("^W", modal.pending(st))
   end)
 end)
+
+-- run_once (#220, ADR 0016): a global feeds its key path; a once-run returns
+-- to insert after one action unless the mode declares `after`
+describe("modal once-runs", function()
+  local function exits(acts)
+    for _, a in ipairs(acts) do if a.kind == "exit" then return a end end
+  end
+
+  it("split is keyname's inverse", function()
+    assert.are.same({ { "Control" }, "w" }, { modal.split("Control+w") })
+    assert.are.same({ { "Shift" }, "space" }, { modal.split("Shift+space") })
+    assert.are.same({ {}, "G" }, { modal.split("G") })
+    assert.are.same({ {}, "+" }, { modal.split("+") })
+    for _, n in ipairs({ "Control+w", "Shift+space", "G", "+", "Mod1+x", "Control+Shift+Return" }) do
+      assert.are.equal(n, modal.keyname(modal.split(n)))
+    end
+  end)
+
+  it("feed_keys feeds a key path and gathers the actions", function()
+    local kt = { ["Control+w"] = { h = f }, G = g }
+    local st, acts = modal.feed_keys(modal.start(kt), { "Control+w", "h" })
+    assert.are.same({ "run" }, kinds(acts))
+    assert.are.same({ "Control+w", "h" }, acts[1].ctx.keys)
+    st, acts = modal.feed_keys(st, { "3", "G" })
+    assert.are.equal(3, acts[1].ctx.count)
+    assert.is_true(st.active)
+  end)
+
+  it("a completed action returns to insert by default", function()
+    local st, acts = modal.feed_keys(modal.start({ t = { s = f } }, { once = true }), { "t" })
+    assert.is_true(st.active)
+    st, acts = keys(st, "s")
+    assert.are.same({ "run", "exit" }, kinds(acts))
+    assert.are.equal("insert", exits(acts).to)
+    assert.is_false(st.active)
+  end)
+
+  it("Escape and an exit entry in a once-run go to insert, not the parent", function()
+    local _, acts = keys(modal.start({ t = { s = f } }, { once = true }), { "t", "Escape", "Escape" })
+    assert.are.equal("insert", exits(acts).to)
+    _, acts = keys(modal.start({ x = { f, exit = true } }, { once = true }), "x")
+    assert.are.equal("insert", exits(acts).to)
+    -- outside a once-run an exit names no target: the driver's parent rule holds
+    _, acts = keys(modal.start({ x = { f, exit = true } }), "x")
+    assert.is_nil(exits(acts).to)
+  end)
+
+  it("after = normal turns the run into an ordinary session", function()
+    local st, acts = keys(modal.start({ after = "normal", x = f }, { once = true }), "x")
+    assert.are.same({ "run" }, kinds(acts))
+    assert.is_true(st.active)
+    assert.is_falsy(st.once)
+    st, acts = keys(st, "x")
+    assert.are.same({ "run" }, kinds(acts))
+  end)
+
+  it("after = insert stays, timing out to insert after after_timeout", function()
+    local kt = { after = "insert", after_timeout = 1.5, timeout = 4, h = f, g = { x = f } }
+    local st = modal.start(kt, { once = true })
+    local acts
+    st, acts = keys(st, "hh")
+    assert.are.same({ "run", "run" }, kinds(acts))
+    assert.is_true(st.active)
+    assert.are.equal(1.5, st.timeout)
+    -- with keys pending the table's own timeout holds
+    st = keys(st, "g")
+    assert.are.equal(4, st.timeout)
+    st = modal.cancel(st)
+    st, acts = modal.cancel(st)
+    assert.are.equal("insert", exits(acts).to)
+    -- outside a once-run after_timeout doesn't apply
+    assert.is_nil(modal.start({ after = "insert", after_timeout = 1.5, h = f }).timeout)
+  end)
+
+  it("validates after and after_timeout", function()
+    assert.has_error(function() modal.start({ after = "visual" }) end,
+      "modal: root: after must be \"normal\" or \"insert\"")
+    assert.has_error(function() modal.start({ after_timeout = 0 }) end,
+      "modal: root: after_timeout must be a positive number")
+  end)
+
+  it("help leaves after and after_timeout out", function()
+    local keys_ = {}
+    for _, h in ipairs(modal.help({ after = "insert", after_timeout = 1, x = { f, label = "x" } })) do
+      keys_[#keys_ + 1] = h.key
+    end
+    assert.are.same({ "x" }, keys_)
+  end)
+end)
+
+-- review #241: the keyhint key is reserved in every mode, so it must not be a
+-- key any keytable binds, at its root or in a sub-state
+describe("modal.uses", function()
+  local modal = require("vimado.modal")
+  local f = function() end
+  local kt = { label = "normal", j = f, ["Control+w"] = { label = "window", h = { f, label = "left" } },
+               m = { label = "mark", patterns = { { "%a", { f } } } } }
+  it("finds a key at the root or in a sub-state, not in fields or patterns", function()
+    assert.is_true(modal.uses(kt, "j"))
+    assert.is_true(modal.uses(kt, "Control+w"))
+    assert.is_true(modal.uses(kt, "h"))
+    assert.is_false(modal.uses(kt, "F1"))
+    assert.is_false(modal.uses(kt, "label"))
+    assert.is_false(modal.uses(kt, "a"))
+  end)
+end)

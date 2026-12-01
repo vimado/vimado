@@ -72,3 +72,58 @@ describe("modehint.leaves", function()
     for _, l in ipairs(leaves) do assert.is_truthy(l.label) end
   end)
 end)
+
+-- the keyhint knob's triggers and the full-mode panel (#220)
+describe("modehint.trigger", function()
+  local T = { show = "timeout", timeout = 600, key = "F1" }
+  local K = { show = "key", timeout = 600, key = "F1" }
+
+  it("timeout: hides and arms on entering a mode or a sub-state, shows when it fires", function()
+    assert.are.same({ false, 0.6 }, { modehint.trigger(T, false, "enter") })
+    assert.are.same({ true }, { modehint.trigger(T, false, "timeout") })
+    -- a key that opens a sub-state re-arms: the panel follows what is typed
+    assert.are.same({ false, 0.6 }, { modehint.trigger(T, true, "state") })
+    assert.are.same({ false }, { modehint.trigger(T, true, "exit") })
+    -- the hint key does nothing here
+    assert.are.same({ true }, { modehint.trigger(T, true, "key") })
+  end)
+
+  it("key: the key toggles it, a new sub-state keeps it, the mode's exit hides it", function()
+    assert.are.same({ true }, { modehint.trigger(K, false, "key") })
+    assert.are.same({ false }, { modehint.trigger(K, true, "key") })
+    assert.are.same({ true }, { modehint.trigger(K, true, "state") })
+    assert.are.same({ false }, { modehint.trigger(K, false, "enter") })
+    assert.are.same({ false }, { modehint.trigger(K, true, "exit") })
+    assert.are.same({ false }, { modehint.trigger(K, false, "timeout") })
+  end)
+
+  it("always and off are not panels", function()
+    assert.is_false(modehint.panel({ show = "always" }))
+    assert.is_false(modehint.panel(false))
+    assert.is_true(modehint.panel(T))
+    assert.is_true(modehint.panel(K))
+  end)
+end)
+
+describe("modehint.columns", function()
+  local function items(n)
+    local out = {}
+    for i = 1, n do out[i] = { key = tostring(i), label = "x" } end
+    return out
+  end
+
+  it("fills a column top to bottom, then the next", function()
+    local cols = modehint.columns(items(5), 2)
+    assert.are.equal(3, #cols)
+    assert.are.same({ "1", "2" }, { cols[1][1].key, cols[1][2].key })
+    assert.are.same({ "5" }, { cols[3][1].key })
+  end)
+
+  it("rows_for spreads n keys over the columns the width allows", function()
+    assert.are.equal(4, modehint.rows_for(12, 3))
+    assert.are.equal(5, modehint.rows_for(13, 3))
+    assert.are.equal(1, modehint.rows_for(2, 5))
+    assert.are.equal(12, modehint.rows_for(12, 0))  -- no room: one column
+    assert.are.equal(1, modehint.rows_for(0, 3))
+  end)
+end)

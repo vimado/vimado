@@ -95,13 +95,27 @@ freeze_list() { call 31 list_windows; }
 session freeze_list "$tmp/flist.jsonl"
 # the new xterm has focus: freeze it, and close it by its id
 fid=$(text 31 | jq '[.windows[] | select(.focused)][0].id')
-xdotool key super+shift+z
+# client mode z freezes (ADR 0016: mod+z z); the grabber needs a gap between keys
+xdotool key --delay 100 super+z z
 sleep 0.5
 eq "freeze: the focused xterm is stopped" "$(awk '/^State:/ {print $2}' "/proc/$fpid/status")" T
 freeze_kill() { call 32 kill_window "{\"id\":$fid}"; }
 session freeze_kill "$tmp/fkill.jsonl"
 sleep 1
 check "kill_window: a frozen xterm thawed and closed" bash -c "! kill -0 $fpid 2>/dev/null"
+# review #241: ? in a once-run (mod+z) holds the mode's 1.5 s timeout while the
+# palette is up; a pick made after it still runs in the mode
+pal_float() { call 33 list_windows; }
+session pal_float "$tmp/pal0.jsonl"
+was=$(text 33 | jq '[.windows[] | select(.focused)][0].floating')
+xdotool key --delay 100 super+z question
+sleep 2.5
+xdotool type --delay 50 'toggle floating'
+xdotool key Return
+sleep 0.5
+session pal_float "$tmp/pal1.jsonl"
+eq "mode palette: a pick after the once-run's timeout runs" \
+  "$(text 33 | jq '[.windows[] | select(.focused)][0].floating')" "$([[ $was == true ]] && echo false || echo true)"
 check "awesome still alive" alive
 
 finish

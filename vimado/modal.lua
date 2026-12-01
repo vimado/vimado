@@ -8,11 +8,16 @@
 --   function                      an action, called as fn(ctx)
 --   { fn, label=, exit=, noexit= } an action with options; the global-key
 --                                 fields (global=, group=, client=,
---                                 description=) are vimado/bindings.lua's (ADR 0014)
+--                                 description=) are vimado/bindings.lua's (ADR 0014,
+--                                 0016); a sub-state may set global too
 --   { press=entry, release=entry } separate press and release entries
 --   any other table               a sub-state (a nested keytable)
 -- and may set: label (help text), timeout (seconds), single_shot,
 -- patterns = { { "%d", entry, label= }, ... } and ["*"] = entry (any other key).
+-- A mode's root may set after / after_timeout: what a once-run (opts.once,
+-- vivid's run_once: a global feeding its keys, ADR 0016) does after an
+-- action. Unset: exit to insert. "normal": stay, as an ordinary session.
+-- "insert": stay until the mode exits, or after_timeout idle seconds.
 -- Bind modal.undo to pop the undo stack.
 --
 -- Lookup in the current table: exact key, then patterns in order, then "*".
@@ -39,7 +44,8 @@ M.MAX_COUNT = 999
 -- the undo binding: a unique function so { modal.undo, label = "undo" } works
 function M.undo() end
 
-local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true }
+local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
+                   after = true, after_timeout = true, global = true }
 
 -- modifier keysyms arrive as presses of their own; they only build a chord
 local MODIFIER_KEYS = {}
@@ -95,7 +101,8 @@ local SPEC_FIELDS = { global = "string", group = "string", description = "string
 
 local function validate_spec(e, where)
   for k, want in pairs(SPEC_FIELDS) do
-    if e[k] ~= nil and type(e[k]) ~= want then
+    -- global = false opts an entry out of the derived globals (ADR 0016)
+    if e[k] ~= nil and type(e[k]) ~= want and not (k == "global" and e[k] == false) then
       error(("modal: %s: %s must be a %s"):format(where, k, want), 0)
     end
   end
@@ -126,6 +133,15 @@ function validate_table(kt, where, seen)
   seen[kt] = true
   if kt.timeout ~= nil and (type(kt.timeout) ~= "number" or kt.timeout <= 0) then
     error(("modal: %s: timeout must be a positive number"):format(where), 0)
+  end
+  if kt.global ~= nil and kt.global ~= false and type(kt.global) ~= "string" then
+    error(("modal: %s: global must be a string or false"):format(where), 0)
+  end
+  if kt.after ~= nil and kt.after ~= "normal" and kt.after ~= "insert" then
+    error(("modal: %s: after must be \"normal\" or \"insert\""):format(where), 0)
+  end
+  if kt.after_timeout ~= nil and (type(kt.after_timeout) ~= "number" or kt.after_timeout <= 0) then
+    error(("modal: %s: after_timeout must be a positive number"):format(where), 0)
   end
   if kt.patterns ~= nil then
     if type(kt.patterns) ~= "table" then
@@ -194,11 +210,18 @@ local function single_shot(st)
   return false
 end
 
--- st with its derived fields (table, label, timeout) refreshed
+local function pending(st) return st.count ~= nil or #st.path > 0 end
+
+-- st with its derived fields (table, label, timeout) refreshed. A once-run
+-- staying under after = "insert" idles out after after_timeout.
 local function settle(st)
   st.table = st.stack[#st.stack]
   st.label = st.table.label
-  st.timeout = st.active and timeout_of(st) or nil
+  local t = st.active and timeout_of(st) or nil
+  if st.active and st.once and not (pending(st) and t) then
+    t = st.stack[1].after_timeout or t
+  end
+  st.timeout = t
   return st
 end
 
@@ -209,21 +232,21 @@ local function to_root(st)
   return st
 end
 
-local function pending(st) return st.count ~= nil or #st.path > 0 end
-
+-- a once-run's exit goes to insert; any other names no target (the driver
+-- enters the mode's parent)
 local function exit(st, actions)
   st.active = false
-  actions[#actions + 1] = { kind = "exit" }
+  actions[#actions + 1] = { kind = "exit", to = st.once and "insert" or nil }
   return st
 end
 
 -- keytable [, opts] -> the mode's first state.
 -- opts: name (for signals), timeout (seconds), single_shot, undo (a stack to
--- carry over from the previous run).
+-- carry over from the previous run), once (a once-run: see after).
 -- state fields the driver and the chrome read: active, name, table (current
 -- keytable), label, path (pending keys), count (pending count or nil),
--- timeout (seconds or nil: arm it after every step, call cancel when it fires)
--- and undo.
+-- timeout (seconds or nil: arm it after every step, call cancel when it fires),
+-- once and undo.
 function M.start(keytable, opts)
   if type(keytable) ~= "table" then error("modal: keytable must be a table", 0) end
   opts = opts or {}
@@ -234,7 +257,7 @@ function M.start(keytable, opts)
   local undo = {}
   for i, u in ipairs(opts.undo or {}) do undo[i] = u end
   return settle({
-    active = true, name = opts.name, opts = opts,
+    active = true, name = opts.name, opts = opts, once = opts.once or nil,
     stack = { keytable }, path = {}, count = nil, undo = undo, held = {},
   })
 end
@@ -262,6 +285,11 @@ local function fire(st, e, ctx, actions)
     actions[#actions + 1] = { kind = "run", fn = e.run, ctx = ctx }
   end
   if e.exit or (single_shot(st) and not e.noexit) then return exit(st, actions) end
+  if st.once then
+    local after = st.stack[1].after
+    if after == nil then return exit(st, actions) end
+    if after == "normal" then st.once = nil end
+  end
   return to_root(st)
 end
 
@@ -374,6 +402,45 @@ function M.binds(st, name)
     if st.stack[i][name] ~= nil then return true end
   end
   return false
+end
+
+-- does keytable kt bind keyname `name` anywhere, root or sub-state? (a key
+-- reserved in every mode must not hide one: vimado/init.lua's keyhint key)
+function M.uses(kt, name)
+  for k, v in pairs(kt) do
+    if not RESERVED[k] then
+      if k == name then return true end
+      if type(v) == "table" and type(v[1]) ~= "function" and M.uses(v, name) then return true end
+    end
+  end
+  return false
+end
+
+-- a keyname -> the (mods, key) that feed() turns back into it: "Control+w" ->
+-- { "Control" }, "w"; "+" -> {}, "+"
+function M.split(name)
+  local mods, rest = {}, name
+  while true do
+    local m, tail = rest:match("^(%w+)%+(.+)$")
+    if not m then break end
+    mods[#mods + 1] = m
+    rest = tail
+  end
+  return mods, rest
+end
+
+-- feed a key path (keynames) as presses -> state, every action in order.
+-- An exited state stops the feed.
+function M.feed_keys(st, names)
+  local all = {}
+  for _, name in ipairs(names) do
+    if not st.active then break end
+    local mods, key = M.split(name)
+    local acts
+    st, acts = M.feed(st, mods, key, "press")
+    for _, a in ipairs(acts) do all[#all + 1] = a end
+  end
+  return st, all
 end
 
 -- a keyname as vim shows it: "Control+w" -> "^W", "Mod1+x" -> "M-x",

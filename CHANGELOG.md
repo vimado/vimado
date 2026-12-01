@@ -3,6 +3,37 @@
 ## Unreleased
 
 ### Breaking
+- One action, one key; a global is `mod` + its normal-mode key (ADR 0016, #220). `mod+<key>` runs
+  `<key>` once from insert and goes back: `mod+j` / `mod+k` move a line, `mod+w h` focuses left,
+  `mod+t` opens the tag leader, `mod+z` client mode. The `space` leader is gone and its actions
+  have one home each: client mode moves to `z` (and gains `m` mark, `n` minimize, `z` freeze;
+  maximize stays on `^W o`), `t r` / `t n` / `t{n}` restore, make a new line and view one
+  alongside, `>{n}` / `>o` move a client, `r`, `enter`, `space`, `tab` and `backspace` are root
+  keys, and `Z` holds `Zb` `Zi` `Zs` `Zn` `ZR` `Z^Q`. Dropped duplicates: `^W q` (`^W c` closes),
+  `^W f` (client `f`), `^W space`, `^W m`, client `m` maximize, and `` ` `` (`'` jumps to
+  marks and back). Old global → new key:
+
+  | old | new | old | new |
+  |---|---|---|---|
+  | `mod+p` palette | `mod+:` | `mod+j` / `mod+k` focus | `mod+w w` |
+  | `mod+shift+j/k` swap | `mod+w x` / `X` | `mod+h/l` master | `mod+w <` / `>` |
+  | `mod+left/right` | `mod+k` / `mod+j` | `mod+esc` last line | `mod+backspace` |
+  | `mod+u` urgent | `mod+g u` | `mod+ctrl+n` restore | `mod+t r` |
+  | `mod+ctrl+o` new line | `mod+t n` | `mod+shift+o` to a new line | `mod+> o` |
+  | `mod+f` fullscreen | `mod+z y` | `mod+m` mark | `mod+z m` |
+  | `mod+n` minimize | `mod+z n` | `mod+t` on top | `mod+z t` |
+  | `mod+shift+z` freeze | `mod+z z` | `mod+ctrl+space` float | `mod+z f` |
+  | `mod+shift+c` close | `mod+w c` | `mod+ctrl+m` maximize | `mod+w o` |
+  | `mod+o` next screen | `mod+w T` | `mod+ctrl+j/k` screens | `mod+g t` / `T` |
+  | `mod+shift+p` pointer | `mod+w p` | `mod+b` aux bar | `mod+shift+z b` |
+  | `mod+i` keyboard layout | `mod+shift+z i` | `mod+s` help | `mod+shift+z s` |
+  | `mod+shift+n` dismiss | `mod+shift+z n` | `mod+shift+r` / `mod+ctrl+q` | `mod+shift+z R` / `^Q` |
+
+  Unchanged: `mod+r`, `mod+enter`, `mod+space`, `mod+tab`, `mod+1..9` (and with `ctrl` / `shift`),
+  `mod+shift+m`, `mod+;`, the XF86 and Print keys. `modal = false` binds only the globals that
+  complete an action. `keys` ids whose global is gone warn "no action"; `keys` now also maps a combo
+  to a key path (`["mod+shift+c"] = { "Control+w", "c" }`) to bring one back
+  ([CUSTOMIZING.md](docs/CUSTOMIZING.md#migrating-adr-0016)).
 - Lines (tags) are dynamic and unnamed (ADR 0015, #222 #223 #224): a screen starts with one line;
   new line (`mod+ctrl+o`), send to a new line (`mod+shift+o`), `o` / `O`, a linewise put and
   `mod+shift+n` past the end add lines, and a line goes when its last client leaves (never the
@@ -22,6 +53,10 @@
   there is no alias. (#20)
 
 ### Added
+- Key hints (#220): `keyhint = { show = "timeout", timeout = 600 }` shows a panel of every key of
+  the mode or sub-state, in columns, when no key follows (which-key style); `{ show = "key",
+  key = "F1" }` toggles it. `?` in any mode opens the command palette on that mode's keys, as
+  runnable rows. MCP `vimado_state.modal` gains `once`.
 - vivid's tag, screen and client modes, part 1 (#218): a `t` tag leader in normal mode (layouts by
   letter, gap, master fill policy, tag / other tags to the next screen), `g>` / `g<` swap every tag
   with the next / previous screen, and client mode gains a `g1`-`g9` grid, maximized horizontal /

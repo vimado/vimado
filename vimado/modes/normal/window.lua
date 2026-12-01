@@ -1,6 +1,8 @@
 -- vimado/modes/normal/window.lua — <C-w>, vim's window commands (#190): the
--- spatial ones (focus and swap by direction, master and columns, layout,
--- float, maximize, close, next screen), pointer mode and client mode. Pure.
+-- spatial ones (focus and swap by direction, exchange, master and columns,
+-- maximize as vim's "only", close, next screen) and pointer mode. Its global
+-- is mod+w (ADR 0016): the window prefix wins over the w motion. Floating,
+-- layout cycling and client mode moved out (client z, root space). Pure.
 local M = {}
 
 local function times(ctx) return ctx.count or 1 end
@@ -9,14 +11,10 @@ function M.keys(cmd)
   local function step(name, sign, label)
     return { function(ctx) cmd[name](sign * times(ctx)) end, label = label }
   end
-  local function call(name, label, global)
+  local function call(name, label, extra)
     local e = { function() cmd[name]() end, label = label }
-    -- the same command as a former global key: carry it (ADR 0014)
-    for k, v in pairs(global or {}) do e[k] = v end
+    for k, v in pairs(extra or {}) do e[k] = v end
     return e
-  end
-  local function client_key(combo, description, group)
-    return { global = combo, description = description, group = group or "client", client = true }
   end
   local function focus(dir)
     return { function(ctx) cmd.focus(dir, times(ctx)) end, label = "focus " .. dir }
@@ -27,16 +25,18 @@ function M.keys(cmd)
   return {
     ["Control+w"] = {
       label = "window",
+      global = "mod+w",
       h = focus("left"), j = focus("down"), k = focus("up"), l = focus("right"),
       H = swap("left"), J = swap("down"), K = swap("up"), L = swap("right"),
+      -- vim: ^Wx exchanges with the next window (mod+j order)
+      x = step("swap_idx", 1, "swap next"),
+      X = step("swap_idx", -1, "swap prev"),
       -- vim: ^Ww the next window, {n}^Ww window n (mod+j order)
       w = { function(ctx)
         if ctx.count then cmd.window_n(ctx.count) else cmd.cycle(1) end
       end, label = "next client (n: client n)" },
-      q = call("close", "close client", client_key("mod+Shift+c", "close")),
-      c = call("close", "close client"),
-      o = call("maximize", "maximize", client_key("mod+Control+m", "maximize")),
-      f = call("float", "toggle floating", client_key("mod+Control+space", "toggle floating")),
+      c = call("close", "close client", { description = "close" }),
+      o = call("maximize", "maximize"),
       [">"] = step("mwfact", 1, "wider master"),
       ["<"] = step("mwfact", -1, "narrower master"),
       ["+"] = step("nmaster", 1, "more masters"),
@@ -44,15 +44,9 @@ function M.keys(cmd)
       ["]"] = step("ncol", 1, "more columns"),
       ["["] = step("ncol", -1, "fewer columns"),
       ["="] = call("reset", "reset master and columns"),
-      space = step("layout", 1, "next layout"),
-      ["Shift+space"] = step("layout", -1, "previous layout"),
-      T = call("client_to_screen", "move client to next screen",
-        client_key("mod+o", "move to next screen", "screen")),
+      T = call("client_to_screen", "move client to next screen"),
       -- pointer mode (vimado/pointer.lua); P is put-before (#191)
-      p = call("pointer", "pointer mode",
-        { global = "mod+Shift+p", description = "enter pointer mode", group = "modal" }),
-      -- client mode (vimado/clientmode.lua): move and resize floating clients
-      m = call("client_mode", "client mode"),
+      p = call("pointer", "pointer mode", { group = "modal" }),
     },
   }
 end

@@ -1,4 +1,4 @@
--- vimado/cmdpalette.lua — mod+p command palette (mockup launcher.jsx Palette,
+-- vimado/cmdpalette.lua — mod+: command palette (mockup launcher.jsx Palette,
 -- styles.css .awm-palette): the launcher's search box, centred, over the
 -- apps, the desk menu's commands and every keybinding. Rows: vimado.menus.
 local awful = require("awful")
@@ -46,6 +46,8 @@ function M.hide()
   disarm()
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
+  -- the mode palette held the mode's timeout: re-arm it
+  if state and state.mode then require("vimado.modes").unhold("palette") end
   state = nil
 end
 
@@ -57,6 +59,8 @@ local function strings() return skin.strings[palette.skin] end
 local function dynamic()
   local user = os.getenv("USER")
   if state.confirm then return rowsrc.confirm(state.confirm, strings(), user) end
+  -- the mode palette (#220): the mode's keys alone
+  if state.mode then return {} end
   local s = state.screen
   local data = { clients = {}, tags = {} }
   for _, c in ipairs(client.get()) do
@@ -122,6 +126,13 @@ end
 local function run(it)
   local c = client.focus
   if it.op then return run_op(it.op) end
+  -- a mode palette row (#220): its keys go to the mode, which still holds
+  if it.mode_keys then
+    local mode = state.mode.mode
+    M.hide()
+    gears.timer.delayed_call(function() require("vimado.modes").feed(it.mode_keys, mode) end)
+    return
+  end
   hide_for_run()
   if it.action == "spawn" then
     awful.spawn(it.arg)
@@ -137,7 +148,7 @@ local function run(it)
   end
 end
 
-local function runnable(it) return it.action or it.hotkey or it.op end
+local function runnable(it) return it.action or it.hotkey or it.op or it.mode_keys end
 
 local function flat(groups)
   local out = {}
@@ -167,10 +178,12 @@ local function head()
   }
 end
 
--- .launcher-search: accent ">" block, the query + caret, mod+p hint
+-- .launcher-search: accent ">" block, the query + caret, the palette's key
+-- (mod+: since ADR 0016: : in normal mode; ? scoped to a mode)
 local function search(query)
+  local scoped = state and state.mode
   local body = query == ""
-    and span(palette.role.fg_4, "run a program · a command · a keybinding")
+    and span(palette.role.fg_4, scoped and "a key of this mode" or "run a program · a command · a keybinding")
     or (span(palette.role.fg_1, query) .. span(ink.current().color, "▌"))
   return wibox.widget{
     {
@@ -181,7 +194,7 @@ local function search(query)
       },
       { text("<span size='larger'>" .. body .. "</span>"),
         left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
-      { text(span(palette.role.fg_3, "mod+p"), palette.fonts.mono_sm),
+      { text(span(palette.role.fg_3, scoped and "?" or "mod+:"), palette.fonts.mono_sm),
         left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
       layout = wibox.layout.align.horizontal,
     },
@@ -384,28 +397,34 @@ local function key(mods, k)
 end
 
 -- opts.pick(query, client) scopes it to the windows and returns the choice
--- to the caller (normal mode's `/`, #193); no static rows, no process list
+-- to the caller (normal mode's `/`, #193); no static rows, no process list.
+-- opts.mode (vimado.modes.info(), #220: ? in a mode) scopes it to that mode's
+-- keys, as runnable rows; Escape hands back to the mode.
 function M.open(opts)
   M.hide()
   opts = opts or {}
   local s = awful.screen.focused()
-  local sections = opts.pick and {} or menus.palette(config, awful.key.hotkeys, config.modkey)
+  local scoped = opts.pick or opts.mode
+  local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey)
+  if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
   -- the modal layer's keys, as reference rows (#162); none without config.modal
-  local modal_modes = opts.pick and {} or modes.modes()
+  local modal_modes = scoped and {} or modes.modes()
   if #modal_modes > 0 then
     sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key)
   end
   -- the desk menu's layout row shows the live layout, like the mockup
   local lay = awful.layout.get(s)
-  for _, it in ipairs(opts.pick and {} or sections[2].items) do
+  for _, it in ipairs(scoped and {} or sections[2].items) do
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
-  state = { sections = sections, query = "", sel = 1, top = 1, screen = s, pick = opts.pick }
+  state = { sections = sections, query = "", sel = 1, top = 1, screen = s, pick = opts.pick, mode = opts.mode }
+  -- a once-run's timeout must not end the mode while its palette is up
+  if opts.mode then modes.hold("palette") end
   -- argv, no shell. The list lands after the palette opens; a stale reply
   -- (palette closed or reopened) is dropped.
   -- ps lists this user's processes only, matching pkill -u: the counts are killable ones
   local mine, user = state, os.getenv("USER")
-  if user and user ~= "" and not opts.pick then
+  if user and user ~= "" and not scoped then
     awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
       if state ~= mine then return end
       state.procs = rowsrc.parse_ps(out)

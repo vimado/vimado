@@ -11,10 +11,10 @@ describe("menus.desk", function()
     assert.are.equal("awesome wm", items[1].section)
     assert.are.equal("launcher", items[2].action)
     assert.are.equal("palette", items[3].action)
-    assert.are.same({ "mod", "p" }, items[3].keys)
+    assert.are.same({ "mod", ":" }, items[3].keys)
     assert.are.equal("layout", items[4].action)
     assert.are.equal("restart", items[5].action)
-    assert.are.same({ "mod", "shift", "r" }, items[5].keys)
+    assert.are.same({ "mod", "shift", "z", "R" }, items[5].keys)
     assert.is_true(items[6].sep)
     assert.are.equal("lines", items[7].section)
   end)
@@ -209,5 +209,30 @@ describe("menus.modes", function()
     local s = menus.modes(modes)
     assert.are.equal(1, #menus.filter({ s }, "wider")[1].items)
     assert.are.equal(1, #menus.filter({ s }, "media")[1].items)
+  end)
+end)
+
+-- the mode palette (#220): ? in a mode lists its keys as runnable rows
+describe("menus.mode_rows", function()
+  local function fn() end
+  local kt = { label = "normal", h = { fn, label = "focus left" },
+    t = { label = "tag", s = { fn, label = "tag to next screen" } },
+    m = { label = "set mark", patterns = { { "%a", { fn, label = "set mark" } } } },
+    patterns = { { "%*", { fn, label = "next of this class" } } } }
+
+  it("lists the current table's leaves with the keys to feed, skipping the ones a pattern needs", function()
+    local s = menus.mode_rows({ mode = "normal", label = "normal", mode_label = "normal", table = kt, keys = {} })
+    assert.are.equal("normal", s.title)
+    local rows = {}
+    for _, it in ipairs(s.items) do rows[#rows + 1] = table.concat(it.mode_keys, " ") .. "=" .. it.label end
+    assert.are.same({ "h=focus left", "t s=tag to next screen", "*=next of this class" }, rows)
+    assert.are.same({ "t", "s" }, s.items[2].keys)
+  end)
+
+  it("scopes to an open sub-state and names it", function()
+    local s = menus.mode_rows({ mode = "normal", label = "tag", mode_label = "normal", table = kt.t,
+                                keys = { "t" }, pending = "t" })
+    assert.are.equal("normal · t tag", s.title)
+    assert.are.same({ { "s" } }, { s.items[1].mode_keys })
   end)
 end)

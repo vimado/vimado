@@ -1,84 +1,114 @@
 # Keybindings
 
 `mod` is `modkey` (default `Mod4`, Super; [CUSTOMIZING.md](CUSTOMIZING.md#core)). The keys below
-are the defaults; `mod+s` lists the live ones, and the command palette (`mod+p`) searches them.
+are the defaults; `mod+shift+z s` lists the live globals, the command palette (`mod+:`) searches
+them, and `?` in any mode lists that mode's keys.
 
-- [One source](#one-source): mode actions, with the global keys as a subset
-- [Global keys](#global-keys)
+- [One source](#one-source): one action, one key; a global is `mod` + its normal-mode key
+- [Global keys](#global-keys): the exceptions, and every old global's new key
 - [Mouse](#mouse)
 - [Popups](#popups): command palette, layout switcher, power dialog
-- [Modal layer](#modal-layer): [normal](#normal-mode), [visual](#visual-mode),
-  [client](#client-mode), [media](#media-mode), [pointer](#pointer-mode)
+- [Modal layer](#modal-layer): [normal](#normal-mode), [tag](#tag-leader), [visual](#visual-mode),
+  [client](#client-mode), [media](#media-mode), [pointer](#pointer-mode); [key hints](#key-hints)
 
 ## One source
 
-Every vimado key is an action in a mode keytable (`vimado/modes/normal/*.lua`). An action that also has
-a global key carries that combo, and vimado binds those combos as the global keys (`vimado/bindings.lua`,
-[ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keybinding-source-modal-by-default.md)).
-So each global key below has a mode key that runs the same action. Most of them sit under normal
-mode's `space` leader: `space r` is `mod+r`, `space 3` is `mod+3`.
+Every vimado key is an action in a mode keytable (`vimado/modes/normal/*.lua`, the mode modules), and
+every action lives in exactly one of them
+([ADR 0016](https://github.com/vimado/vimado/blob/docs/adr/0016-one-action-one-key.md),
+amending [ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keybinding-source-modal-by-default.md)).
 
-- The modal layer is on by default. With `modal = false` only the global keys are bound, as
-  before, and the mode-entry keys (`mod+;`, `mod+shift+m`, `mod+shift+p`) are not.
-- While a mode holds the keyboard, the global keys from the table below that have a mode key still
-  run; a key the current mode binds itself wins, and a global key drops the pending keys and count.
-  Three keys don't pass through: `modal.key` (`mod+;`, which only enters normal mode), vimado AI's
-  `mod+g`, and `mod+esc`, which leaves the mode like `esc`.
+**A global is `mod` + its normal-mode key.** `mod+<key>` does what `<key>` does in
+[normal mode](#normal-mode), from anywhere (`vimado/bindings.lua`):
+
+- An uppercase key adds `shift` (`G` is `mod+shift+g`), and a symbol is its key (`:` is
+  `mod+shift+;` on a US layout).
+- A key that completes an action runs it at once, with no mode: `mod+j` is the next line, `mod+p`
+  puts, `mod+r` opens the launcher.
+- A key that opens more keys runs one command in normal mode, as vivid's `run_once` did, then
+  returns to insert. `mod+t` opens the [tag leader](#tag-leader), `mod+w` opens `^W` (so `mod+w h`
+  focuses left), `mod+z` opens [client mode](#client-mode). `esc` goes back to insert at any point.
+- A mode reached this way may stay a while. Client and media mode stay until 1.5 s pass without a
+  key (`mod+z L L` widens twice), and visual and pointer mode stay until their operator or
+  click. Then they return to insert.
+
+Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters normal mode), `w`
+(`mod+w` is `^W`), and `$` / `#` (`mod+shift+4` / `mod+shift+3` move to a line).
+
+- With `modal = false` only the globals that complete an action are bound. The ones that open more
+  keys (`mod+w`, `mod+t`, `mod+z`, ...) need the modes.
+- While a mode holds the keyboard the globals still run, unless the mode binds that key itself. A
+  global first drops the pending keys. In normal mode it is just its key; any other mode is left for
+  normal mode and the key runs there. Three keys don't pass through: `modal.key` (`mod+;`), vimado
+  AI's `mod+g`, and `mod+esc`, which leaves the mode like `esc`.
   - A mode reads keys by symbol, not by position (awesome 4.3's keygrabber reports no keycode). The tag
     keys bind keycodes, so inside a mode `mod+1..9` passes through only where the digit row types
     digits (not on AZERTY), and `mod+shift+1..9` only on a `us` layout, where `!@#…` map back to the
-    digits. Elsewhere, use `space 1..9` and `space >1..9`. For the same reason, with NumLock on,
-    `mod` + a keypad digit views that tag inside a mode, though it does nothing outside one.
-- `keys` in your config moves a global key or drops it, by its description; its mode key stays
-  ([CUSTOMIZING.md](CUSTOMIZING.md#keys)).
+    digits. Elsewhere, use `{n}G` and `>{n}`. For the same reason, with NumLock on, `mod` + a keypad
+    digit views that line inside a mode, though it does nothing outside one.
+- `keys` in your config moves a global or drops it, by its id (the description `mod+shift+z s`
+  shows); its mode key stays ([CUSTOMIZING.md](CUSTOMIZING.md#keys)). A global that opens keys has
+  the id `<label> keys` (`window keys`, `tag keys`). It also maps a combo to a key path, a global
+  of its own: `["mod+F1"] = { "Z", "s" }` gives the keybinding help a combo again.
+- With `ai` on, vimado AI's chat key (`ai.keybinding`, `mod+g` by default) wins over the global on that
+  combo: with `mod+g`, reach the `g` keys with `mod+;` `g`.
 
 ## Global keys
 
-| keys | mode key | action |
-|------|----------|--------|
-| `mod+r` | `space r` | launcher |
-| `mod+p` | `:` | command palette |
-| `mod+enter` | `space enter` | terminal |
-| `mod+space` / `mod+shift+space` | `space space` / `space S-space` | next / prev layout; a switcher popup stays up while `mod` is held (`esc` closes it) |
-| `mod+1..9` | `space 1..9` | view line n (past the last line: the last one) |
-| `mod+ctrl+1..9` | `space ^1..^9` | view line n alongside |
-| `mod+b` | `space b` | toggle aux side bar |
-| `mod+shift+1..9` | `space >1..9` | move client to line n (past the last line: a new line at the end) |
-| `mod+shift+o` | `space >o` (`space >O` above, mode only) | move client to a new line below, and follow it |
-| `mod+ctrl+o` | `space ^o` | new line: stay on an empty line, else go to an empty next line, else insert one below |
-| `mod+j` / `mod+k` | `space j` / `space k` | focus next / prev |
-| `mod+shift+j` / `mod+shift+k` | `space J` / `space K` | swap with the next / prev client |
-| `mod+tab` | `space tab` | focus the previous client |
-| `mod+left/right`, `mod+esc` | `space left/right`, `space backspace` | previous / next line, last viewed line |
-| `mod+ctrl+j/k` | `gt` / `gT` | focus next/prev screen |
-| `mod+o` | `^W T` | move client to the next screen |
-| `mod+u` | `space u` | jump to urgent client |
-| `mod+h/l` | `space h` / `space l` | shrink/grow master |
-| `mod+shift+c` | `^W q` | close client (thaws a frozen one first) |
-| `mod+m` | `space m` | toggle mark |
-| `mod+ctrl+m` | `^W o` | maximize |
-| `mod+f` / `mod+n` / `mod+ctrl+n` | `space f` / `space n` / `space ^N` | fullscreen / minimize / restore a minimized client |
-| `mod+t` | `space t` | keep the client on top |
-| `mod+shift+z` | `space Z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
-| `mod+shift+n` | `space N` | dismiss all notifications |
-| `mod+ctrl+space` | `^W f` | toggle floating |
-| `mod+i` | `space i` | next keyboard layout (with more than one loaded) |
-| `mod+s` | `space s` | keybinding help |
-| `mod+shift+r` | `space R` | restart awesome |
-| `mod+ctrl+q` | `space ^Q` | quit awesome |
-| `mod+g` | | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)); bound by vimado AI itself, so it has no mode key and doesn't run inside a mode |
-| `mod+;` | | enter [normal mode](#normal-mode) (the key is `modal.key`) |
-| `mod+shift+m` | `M` | enter [media mode](#media-mode) |
-| `mod+shift+p` | `^W p` | enter [pointer mode](#pointer-mode) |
-| volume up / down / mute keys | `space` + the key | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
-| play / next / prev keys | `space` + the key | player (mpc, playerctl fallback) |
-| brightness up / down keys | `space` + the key | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` | `space print` | screenshot a region: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces it |
-| `shift+print` | `space S-print` | screenshot the focused window, same save, copy and toast |
-| `mod+print` | `space ^print` | screenshot the whole screen, same save, copy and toast |
+The exceptions: these globals aren't `mod` + a key, because normal mode's digits are counts and the
+hardware keys aren't vimado's.
 
-The mode-entry keys follow `modkey`. `mod+shift+m` and `mod+shift+p` can be moved with `keys`. A
-combo something else already holds is skipped with a warning in awesome's log, and so is
+| keys | runs | action |
+|------|------|--------|
+| `mod+1..9` | `{n}G` | view line n (past the last line: the last one) |
+| `mod+ctrl+1..9` | `t{n}` | view line n alongside |
+| `mod+shift+1..9` | `>{n}` | move the client to line n (past the last line: a new line at the end) |
+| `mod+;` | | enter [normal mode](#normal-mode) and stay (the key is `modal.key`) |
+| volume up / down / mute keys | [media mode](#media-mode) | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
+| play / next / prev keys | media mode `space` `n` `p` | player (mpd, playerctl fallback) |
+| brightness up / down keys | media mode | backlight ±5 % (brightnessctl), shown in an OSD |
+| `print` / `shift+print` / `mod+print` | media mode | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one |
+| `mod+g` | | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)); bound by vimado AI itself |
+
+The rest are `mod` + the [normal-mode key](#normal-mode). Every global from before ADR 0016 (vimado
+#220) and its new key:
+
+| old global | action | new key | new global |
+|------------|--------|---------|------------|
+| `mod+r` | launcher | `r` | `mod+r` |
+| `mod+p` | command palette | `:` | `mod+:` (`mod+p` puts) |
+| `mod+enter` | terminal | `enter` | `mod+enter` |
+| `mod+space` / `mod+shift+space` | next / prev layout (switcher while `mod` is held) | `space` / `S-space` | the same |
+| `mod+j` / `mod+k` | focus next / prev | `^W w` | `mod+w w` (`mod+j` / `mod+k`: next / previous line) |
+| `mod+shift+j` / `mod+shift+k` | swap with the next / prev client | `^W x` / `^W X` | `mod+w x` / `mod+w X` |
+| `mod+h` / `mod+l` | shrink / grow master | `^W <` / `^W >` | `mod+w <` / `mod+w >` (`mod+h` / `mod+l`: previous / next client) |
+| `mod+tab` | focus the previous client | `tab` | `mod+tab` |
+| `mod+left` / `mod+right` | previous / next line | `k` / `j` | `mod+k` / `mod+j` |
+| `mod+esc` | last viewed line | `backspace` | `mod+backspace` |
+| `mod+u` | jump to the urgent client | `gu` | `mod+g u` (`mod+u`: undo) |
+| `mod+ctrl+n` | restore a minimized client | `t r` | `mod+t r` |
+| `mod+ctrl+o` | new line | `t n` | `mod+t n` (`mod+ctrl+o`: jump back) |
+| `mod+shift+o` | move the client to a new line below | `>o` (`>O` above) | `mod+> o` (`mod+shift+o`: launch on the line above) |
+| `mod+f` | fullscreen | client `y` | `mod+z y` (`mod+f`: find by class) |
+| `mod+m` | toggle mark | client `m` | `mod+z m` (`mod+m`: set a letter mark) |
+| `mod+n` | minimize | client `n` | `mod+z n` (`mod+n`: next match) |
+| `mod+t` | keep on top | client `t` | `mod+z t` (`mod+t`: the tag leader) |
+| `mod+shift+z` | freeze / thaw the client's process | client `z` | `mod+z z` (`mod+shift+z`: the `Z` keys) |
+| `mod+ctrl+space` | toggle floating | client `f` | `mod+z f` |
+| `mod+shift+c` | close the client | `^W c` | `mod+w c` |
+| `mod+ctrl+m` | maximize | `^W o` | `mod+w o` |
+| `mod+o` | move the client to the next screen | `^W T` | `mod+w T` (`mod+o`: launch on the line below) |
+| `mod+ctrl+j` / `mod+ctrl+k` | focus next / prev screen | `gt` / `gT` | `mod+g t` / `mod+g T` |
+| `mod+shift+p` | pointer mode | `^W p` | `mod+w p` (`mod+shift+p`: put before) |
+| `mod+shift+m` | media mode | `M` | `mod+shift+m` |
+| `mod+b` | toggle the aux side bar | `Zb` | `mod+shift+z b` (`mod+b`: previous client, across lines) |
+| `mod+i` | next keyboard layout | `Zi` | `mod+shift+z i` |
+| `mod+s` | keybinding help | `Zs` | `mod+shift+z s` |
+| `mod+shift+n` | dismiss all notifications | `Zn` | `mod+shift+z n` (`mod+shift+n`: previous match) |
+| `mod+shift+r` | restart awesome | `ZR` | `mod+shift+z R` |
+| `mod+ctrl+q` | quit awesome | `Z^Q` | `mod+shift+z ^Q` |
+
+A combo something else already holds is skipped with a warning in awesome's log, and so is
 `modal.key`.
 
 ## Mouse
@@ -101,7 +131,8 @@ combo something else already holds is skipped with a warning in awesome's log, a
 
 ## Popups
 
-**Command palette** (`mod+p`, or `:` in normal mode): type to filter by name, category or keys
+**Command palette** (`mod+:`, or `:` in normal mode; `?` in a mode opens it on that mode's
+keys alone, as runnable rows, and a row runs as if typed, in the mode): type to filter by name, category or keys
 (`ctl` finds quit), `↑↓` to move, `enter` (or keypad enter) to run, `esc` / `ctrl+g` / `ctrl+c`
 to close. Rows like `mod+1..9` are reference only. Three more sources answer to the query:
 **windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
@@ -126,25 +157,24 @@ refused with a toast.
 |---|---|
 | ![Layout switcher, manga](screens/layout-switcher.png) | ![Layout switcher, nahui](screens/layout-switcher-nahui.png) |
 
-**Power · session dialog** (desk menu, `ZQ`): `esc` closes it; its commands come from
+**Power · session dialog** (desk menu, `ZQ`, `mod+shift+z Q`): `esc` closes it; its commands come from
 `config.power` ([CUSTOMIZING.md](CUSTOMIZING.md#core)).
 
 ## Modal layer
 
 On by default; `modal = false` turns it off (`{ key = "..." }` moves the entry key,
 [CUSTOMIZING.md](CUSTOMIZING.md#modal-layer)). While a mode holds, the bar shows its chip (mode word plus pending keys) and the focused
-client's border takes the mode colour; with `keyhint = true` the bottom strip shows the mode's
-keys.
+client's border takes the mode colour; the [key hints](#key-hints) can show the mode's keys.
 
 Rules every mode shares:
 
 - `esc` first clears pending keys and the count; with nothing pending it leaves the mode. That holds
-  with any modifiers held: `mod+esc` leaves the mode too, rather than viewing the last tag. Every
-  mode below normal returns to normal mode, however you entered it.
+  with any modifiers held: `mod+esc` leaves the mode too. Every mode below normal returns to normal
+  mode, unless a global brought you there: then `esc` goes back to insert ([one source](#one-source)).
+- `?` opens the command palette on the current mode's keys (or the open sub-state's), in every mode.
 - A count is top-row digits typed before the key (keypad digits aren't counts).
-- No mode times out.
-- The [global keys](#global-keys) with a mode key work in every mode, unless the mode binds that key
-  itself ([exceptions](#one-source)).
+- No mode times out, except a client or media mode a global opened (1.5 s without a key).
+- The [globals](#one-source) work in every mode, unless the mode binds that key itself.
 
 | | |
 |---|---|
@@ -172,17 +202,20 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `{` / `}` | previous / next empty line |
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any line |
-| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
-| `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (vim's `` ` `` is gone: `'` does the same here). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
+| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
+| `gu` | jump to the urgent client |
+| `>{n}` / `>o` / `>O` | move the client to line n (past the last line: a new line at the end) / to a new line below / above, and follow it |
+| `backspace` / `tab` | the last viewed line / the previously focused client |
 | `g>` / `g<` | swap every tag, with its view, with the next / previous screen, and follow (multi-head; vim's `:tabmove`) |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
-| `^W` `w` / `q` `c` / `o` / `f` | next client (`{n}^W w`: client n) / close it (a frozen client is thawed first; `mod+shift+c`) / maximize (`mod+ctrl+m`) / toggle floating (`mod+ctrl+space`) |
+| `^W` `w` / `c` / `o` | next client (`{n}^W w`: client n) / close it (a frozen client is thawed first) / maximize (vim's "only") |
+| `^W` `x` / `X` | swap with the next / previous client (vim's exchange) |
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
-| `^W` `space` / `S-space` | next / previous layout |
-| `^W` `T` / `p` / `m` | move the client to the next screen / [pointer mode](#pointer-mode) / [client mode](#client-mode) |
+| `^W` `T` / `p` | move the client to the next screen / [pointer mode](#pointer-mode) |
 | `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`); a line left empty goes, so `dd` takes the line (on an empty line, just the line) |
 | `y{motion}` / `yy` | copy clients: a put adds the line (tag) to them, so they show on both |
 | `c{motion}` / `cc` | change: cut, then launch an app into the gap (as `a`; leaves normal mode) |
@@ -196,10 +229,13 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `v` / `V` | [visual mode](#visual-mode) |
 | `u` | undo the last change (`3u`: the last three) |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
-| `M` | [media mode](#media-mode) |
-| `t` | the [tag leader](#tag-leader): the tag's layout, gap and fill policy, tags to the next screen |
+| `M` / `z` | [media mode](#media-mode) / [client mode](#client-mode) |
+| `t` | the [tag leader](#tag-leader): the tag's layout, gap and fill policy, tags to the next screen, new line, restore |
+| `r` / `enter` | launcher (leaves normal mode: rofi grabs the keyboard) / terminal |
+| `space` / `S-space` | next / previous layout (the switcher pops up) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
-| `space` | the desktop leader: the global keys without `mod` (`space r` launcher, `space 3` line 3, `space >3` move to line 3, `space >o` move to a new line; [table](#global-keys)). `space r` leaves normal mode, because rofi grabs the keyboard |
+| `Zb` / `Zi` / `Zs` / `Zn` | toggle the aux side bar / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
+| `ZR` / `Z^Q` | restart / quit awesome |
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line
 (tag), `ic` the clients of the focused client's class. A key that isn't bound after an operator
@@ -224,6 +260,9 @@ are under `^W`.
 | `t g i` / `t g d` | gap +1 / −1 px at 96 dpi, scaled by the DPI (`3tgi`: +3) |
 | `t s` | move the tag to the next screen and follow it (multi-head) |
 | `t o` | move every other tag of this screen to the next one (multi-head) |
+| `t n` | new line: stay on an empty line, else go to an empty next line, else insert one below |
+| `t r` | restore a minimized client (the only way back where there is no tasklist: nahui) |
+| `t 1` … `t 9` | view line n alongside this one |
 
 ### Visual mode
 
@@ -246,14 +285,17 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 
 ### Client mode
 
-`^W m` in normal mode (`vimado/clientmode.lua`). Steps are 20 px (scaled by DPI) times the count.
+`z` in normal mode, or `mod+z` (`vimado/clientmode.lua`): every action about one client. Steps are
+20 px (scaled by DPI) times the count. From `mod+z` it stays until 1.5 s pass without a key.
 
 | keys | action |
 |------|--------|
 | `h` `j` `k` `l` | move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing) |
 | `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 % |
 | `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 % |
-| `f` / `m` / `o` | toggle floating / toggle maximize / raise |
+| `f` / `o` | toggle floating / raise (maximize is `^W o`) |
+| `m` / `n` | toggle the mark (the visual-mode selection) / minimize |
+| `z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
 | `g1` … `g9` | place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client floats first) |
 | `\` / `\|` | toggle maximized horizontally / vertically |
 | `y` / `t` / `b` / `s` | toggle fullscreen / keep on top / keep below / sticky |
@@ -266,24 +308,26 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 
 ### Media mode
 
-`M` in normal mode or `mod+shift+m` (`vimado/mediamode.lua`). mpd first, playerctl for what MPRIS
+`M` in normal mode or `mod+shift+m` (`vimado/mediamode.lua`; from `mod+shift+m` it stays until 1.5 s
+pass without a key). mpd first, playerctl for what MPRIS
 can do (no library search or repeat there). Counts are not used.
 
 | keys | action |
 |------|--------|
 | `h` / `l` | seek −/+ 5 % of the track |
-| `j` / `k` | volume −/+ 5 |
+| `j` / `k` | player volume −/+ 5 |
 | `r` / `R` | toggle random / repeat |
 | `space` | play / pause |
 | `n` / `p` | next / previous track |
 | `/` | search the mpd library in rofi; the pick replaces the queue and plays. Leaves every mode |
+| the volume, brightness, player and print keys | as their [global](#global-keys) |
 | `esc` | back to normal mode (also when entered with `mod+shift+m`) |
 
 ![Media mode chip, manga-kami](screens/modal-manga-kami-media.png)
 
 ### Pointer mode
 
-`^W p` in normal mode or `mod+shift+p` (`vimado/pointer.lua`): a recursive 3x3 grid over the
+`^W p` in normal mode or `mod+w p` (`vimado/pointer.lua`): a recursive 3x3 grid over the
 screen holding the pointer. Each pick narrows the grid into that cell and moves the pointer to
 its centre; below a 24 px cell the grid stops shrinking and only the pick moves.
 
@@ -297,3 +341,17 @@ its centre; below a 24 px cell the grid stops shrinking and only the pick moves.
 | | |
 |---|---|
 | ![Pointer mode grid, manga-kami](screens/modal-manga-kami-pointer.png) | ![Pointer mode grid, nahui-midnight](screens/modal-nahui-midnight-pointer.png) |
+
+### Key hints
+
+`keyhint` ([CUSTOMIZING.md](CUSTOMIZING.md#core)) is off by default. `true` shows the strip: five
+globals while no client has focus, and a mode's keys while one holds (what doesn't fit is dropped).
+`{ show = "timeout", timeout = 600 }` shows the panel when no key follows within 600 ms of entering
+a mode or a sub-state (which-key style); `{ show = "key", key = "F1" }` toggles it with the key in
+any mode. The panel lists every labelled key of the mode, or of the open sub-state (`^W window`), in
+columns, and never drops one. The key and `?` are kept by every mode, as `esc` is.
+
+| | |
+|---|---|
+| ![Key hint panel: every key of normal mode, manga-kami](screens/keyhint-panel-manga-kami-normal.png) | ![Key hint panel on ^W, nahui-midnight](screens/keyhint-panel-nahui-midnight-window.png) |
+| the panel in normal mode (manga) | on `^W` (nahui) |

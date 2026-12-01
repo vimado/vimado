@@ -38,6 +38,8 @@ M.PARTS = {
   "vimado.modes.normal.repeat",
   "vimado.modes.normal.insert",
   "vimado.modes.normal.desktop",
+  "vimado.modes.normal.session",
+  "vimado.modes.normal.lines",
 }
 
 -- what the keyhint shows for each motion, and for the sub-states on the way
@@ -91,7 +93,7 @@ function M.merge(into, from, override, path)
       into[k] = v
     elseif k == "patterns" then
       for _, p in ipairs(v) do have[#have + 1] = p end
-    elseif k == "label" or k == "timeout" or k == "single_shot" then
+    elseif k == "label" or k == "timeout" or k == "single_shot" or k == "global" then
       if have ~= v and not override then
         error(("normal: %s set twice (%s, %s)"):format(where, tostring(have), tostring(v)), 2)
       end
@@ -170,6 +172,19 @@ function M.object_keys(handler)
     kt[prefix] = sub
   end
   return kt
+end
+
+-- the parts' key-path globals (a part's optional globals()): the globals
+-- vimado/bindings.lua can't derive from a key, { { id, global, keys, group } }
+function M.globals()
+  local out = {}
+  for _, part in ipairs(M.PARTS) do
+    local p = require(part)
+    if p.globals then
+      for _, g in ipairs(p.globals()) do out[#out + 1] = g end
+    end
+  end
+  return out
 end
 
 -- cmd -> the keytable vimado.modes registers as "normal"

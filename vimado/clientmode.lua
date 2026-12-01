@@ -1,18 +1,22 @@
 -- vimado/clientmode.lua — client mode (#161, ADR 0012, after vivid's
--- modes/client.moon): <C-w>m in normal mode; Escape returns there. A keytable
--- on vimado/modes.lua acting on the focused client:
+-- modes/client.moon): z in normal mode (ADR 0016), mod+z from insert;
+-- Escape returns there. A keytable on vimado/modes.lua acting on the focused
+-- client; every action about one client lives here:
 --
 --   h j k l   move a floating client (tiled: nothing; swaps are <C-w>HJKL)
 --   H J K L   resize it (H narrower, L wider, K shorter, J taller); a tiled
 --             client changes the master width (H / L) or its share of the
 --             column (K / J)
---   f m o     toggle floating / maximize, raise
+--   f o       toggle floating, raise (maximize is <C-w>o)
+--   m n z     toggle mark, minimize, freeze or thaw (#169)
 --   {n}       a count multiplies the step
 -- and the rest of vivid's (#218):
 --   g1-g9     place the client on a 3x3 grid of the workarea (top-left ...
 --             bottom-right); under g so digits stay counts
 --   \ |       toggle maximized horizontal / vertical
 --   y t b s   toggle fullscreen, ontop, below, sticky
+-- From mod+z (a once-run) it stays until 1.5 s pass without a key, so a
+-- move or resize can repeat; then back to insert.
 --   - =       opacity down / up (needs a compositor: picom)
 --   ,         toggle the titlebar (until the client floats or tiles again)
 --   r         re-apply the rules
@@ -43,11 +47,13 @@ function M.info_text(c)
   return table.concat(lines, "\n")
 end
 
--- fx: move(dir, n), resize(dir, n), float(), maximize(), raise(), place(n), toggle(prop),
--- fullscreen(), opacity(sign), titlebar(), rules(), info()
+M.AFTER_TIMEOUT = 1.5  -- s: a once-run's idle time before insert
+
+-- fx: move(dir, n), resize(dir, n), float(), raise(), place(n), toggle(prop),
+-- fullscreen(), mark(), minimize(), freeze(), opacity(sign), titlebar(), rules(), info()
 function M.keytable(fx)
   local function times(ctx) return ctx.count or 1 end
-  local kt = { label = "client" }
+  local kt = { label = "client", after = "insert", after_timeout = M.AFTER_TIMEOUT }
   for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
     kt[key] = { function(ctx) fx.move(dir, times(ctx)) end, label = "move " .. dir }
   end
@@ -55,7 +61,9 @@ function M.keytable(fx)
     kt[key] = { function(ctx) fx.resize(dir, times(ctx)) end, label = "resize " .. dir }
   end
   kt.f = { function() fx.float() end, label = "toggle floating" }
-  kt.m = { function() fx.maximize() end, label = "maximize" }
+  kt.m = { function() fx.mark() end, label = "toggle mark" }
+  kt.n = { function() fx.minimize() end, label = "minimize" }
+  kt.z = { function() fx.freeze() end, label = "freeze or thaw client" }
   kt.o = { function() fx.raise() end, label = "raise" }
   local function toggle(prop, label) return { function() fx.toggle(prop) end, label = label } end
   kt["\\"] = toggle("maximized_horizontal", "maximize horizontally")
@@ -82,7 +90,7 @@ local function free(awful, c)
   return c.floating or awful.layout.getname(awful.layout.get(c.screen)) == "floating"
 end
 
--- cmd: vimado/modes/cmd (float, maximize, mwfact)
+-- cmd: vimado/modes/cmd (float, fullscreen, mark, minimize, freeze, mwfact)
 function M.effects(cmd)
   local function with_client(fn)
     return function(...)
@@ -115,7 +123,9 @@ function M.effects(cmd)
       end
     end),
     float = function() cmd.float() end,
-    maximize = function() cmd.maximize() end,
+    mark = function() cmd.mark() end,
+    minimize = function() cmd.minimize() end,
+    freeze = function() cmd.freeze() end,
     raise = with_client(function(c) c:raise() end),
     -- a tiled client floats first (like MCP move_window): the layout would take it back
     place = with_client(function(c, n)

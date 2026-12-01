@@ -49,7 +49,7 @@ return {
     panel = "wallpapers/cat-warrior.svg",
     full  = "wallpapers/city.svg",
   },
-  aux_bar           = true,   -- left side wibar at startup; mod+b toggles
+  aux_bar           = true,   -- left side wibar at startup; Zb (mod+shift+z b) toggles
   keyhint           = false,  -- bottom-centre key hint strip while no client has focus, or a modal mode holds
   -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
   -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md
@@ -57,13 +57,14 @@ return {
   -- MCP control of this session by an agent (Claude): false, true (tiers read
   -- + act) or { allow = { "read", "act", "screen", "spawn" } } (tiers in vimado/mcp/policy.lua)
   mcp               = false,
-  -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014): true (mod+; enters
-  -- normal mode; mod+shift+m / mod+shift+p media / pointer mode), false (the
-  -- global keys only) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
+  -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014, 0016): true (mod+;
+  -- enters normal mode; mod+<key> runs <key> once), false (only the globals
+  -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
   modal             = true,
-  -- keys: unset. A global key by its id (the description mod+s shows) ->
-  -- a combo ("mod" is modkey) or false to unbind it; the mode key stays:
-  -- keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }
+  -- keys: unset. A global by its id (the description Zs shows) -> a combo
+  -- ("mod" is modkey) or false to unbind it; the mode key stays. A combo ->
+  -- a normal-mode key path binds a global of its own (ADR 0016):
+  -- keys = { ["next layout"] = "mod+F2", ["undo"] = false, ["mod+F1"] = { "Z", "s" } }
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

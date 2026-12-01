@@ -35,7 +35,7 @@ The checkout stays where you cloned it (move it => rerun). An `rc.lua` that inst
 is kept unless you pass `--replace-rc`: vimado sets up tags, bars, keys and rules, so it can't be
 mixed into another config. When it keeps yours, install.sh still installs the rest but exits 1,
 since vimado is not active. Nothing else in `~/.config/awesome` is touched; older
-copy/symlink installs are migrated. Log out and choose "awesome", or `mod+shift+r` to reload.
+copy/symlink installs are migrated. Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload.
 
 Overrides go in `~/.config/vimado/config.lua`, never in the checkout: [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 To use vimado from your own `rc.lua` instead, see [library use](docs/CUSTOMIZING.md#use-as-a-library).

@@ -270,7 +270,7 @@ local function build_tasklist(s, undo)
   return tl
 end
 
--- mod+b: show/hide the aux side bar on every screen; the top taglist flips
+-- Zb (mod+shift+z b): show/hide the aux side bar on every screen; the top taglist flips
 -- between viewed-only and all tags.
 function W.toggle_aux()
   W.show_all = not W.show_all
@@ -290,7 +290,7 @@ end
 
 -- keyboard layout chip, before the agent cell (#82): the active xkb group's
 -- name, only while more than one is loaded (setxkbmap -layout us,es). Click
--- or mod+i for the next one. manga: mono lowercase on the bar; nahui: the sys
+-- or Zi for the next one. manga: mono lowercase on the bar; nahui: the sys
 -- cells' caps label and value.
 function W.next_keyboard_layout()
   local _, n = xkb.groups(awesome.xkb_get_group_names())
@@ -500,7 +500,7 @@ end
 -- ── nahui bar (components/Bar, fllowm shell) ──────────────────────────────
 -- launch mark · tags · layout glyph · Mod+r hint | focused title |
 -- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
--- toggle cell (not in the design; Mod+b still flips the taglist).
+-- toggle cell (not in the design; Zb still flips the taglist).
 -- 1px section rule on the left / right of w (wm-bar-sep)
 local function rule_l(w, col)
   return wibox.widget{ w, left = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
