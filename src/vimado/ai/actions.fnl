@@ -97,22 +97,30 @@
                     (each [_ c (ipairs (require-clients params))]
                       (: c :move_to_tag t))))}
       {:name :create_tag
-       :description "Create a new tag"
+       :description "Create a new line (tag) at the end; name is optional"
        :params [:name :layout]
        :execute (fn [params]
-                  (awful.tag.add params.name
-                    {:screen (awful.screen.focused)
-                     :layout (if params.layout
-                                 (resolve-layout params.layout)
-                                 awful.layout.suit.tile)}))}
+                  ;; through vimado.liner (ADR 0015): it keeps the name (the
+                  ;; title would overwrite t.name), the cap and vimado::lines
+                  (let [s (awful.screen.focused)
+                        layout (when params.layout (resolve-layout params.layout))
+                        name (if (= params.name "") nil params.name)
+                        t ((. (require :vimado.liner) :insert) s (+ (length s.tags) 1)
+                           {:name name :layout layout})]
+                    (when (not t)
+                      (error "no line added: max_lines reached" 0))
+                    t))}
       {:name :delete_tag
-       :description "Delete a tag"
+       :description "Delete a line (tag) that holds no window"
        :params [:name :index]
        :execute (fn [params]
                   (let [t (require-tag (or params.name params.index))]
-                    ;; t:delete returns false when it refuses (e.g. last tag)
-                    (when (= (: t :delete) false)
-                      (error (.. "cannot delete tag " (tostring t.name)) 0))))}
+                    ;; liner.delete refuses a line with windows and the
+                    ;; screen's last line (awful's t:delete deletes that one
+                    ;; when it is empty), and signals vimado::lines
+                    (when (not ((. (require :vimado.liner) :delete) t))
+                      (error (.. "cannot delete line " (tostring t.index)
+                                 ": it holds windows or is the screen's last") 0))))}
       {:name :focus_tag
        :description "Switch to a tag"
        :params [:name :index]

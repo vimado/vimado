@@ -303,6 +303,18 @@ describe("settings.resolve", function()
     os.remove(p)
   end)
 
+  it("warns about retired keys in setup{} opts too", function()
+    local cfg, warn = settings.resolve({ tag_inks = true }, { root = root })
+    assert.is_nil(cfg.tag_inks)
+    assert.matches("vimado.setup: 'tag_inks' is ignored", warn, 1, true)
+  end)
+
+  it("refuses a retired key in the vimado_restart overlay, with a warning", function()
+    local cfg, warn = settings.resolve(nil, { root = root, overlay = { tags = {} } })
+    assert.is_nil(cfg.tags)
+    assert.matches("vimado_restart overlay: 'tags' can't be overlaid", warn, 1, true)
+  end)
+
   it("skips a broken user file with a warning", function()
     local p = tmpfile('return { temrinal = "foot" }')
     local cfg, warn = settings.resolve(nil, { root = root, path = p })

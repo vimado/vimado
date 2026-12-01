@@ -48,7 +48,8 @@ end
 local function retitle(t)
   if not (t and t.activated) then return end
   local title = M.title(t)
-  if t.name ~= title then t.name = title end
+  -- awesome keeps "" as nil: compare as strings, or every refresh rewrites it
+  if (t.name or "") ~= title then t.name = title end
 end
 
 -- every line of s (a title that changes repaints the taglists: property::name)
@@ -99,14 +100,15 @@ end
 function M.delete(t)
   if not (t and t.activated) then return false end
   local s, at = t.screen, t.index
-  if #s.tags <= 1 then return false end
+  local fallback = s.tags[lines.fallback(#s.tags, at) or 0]
+  if not fallback then return false end
   for _, c in ipairs(t:clients()) do
     if not c.vimado_cut then return false end
     local keep = {}
     for _, ct in ipairs(c:tags()) do if ct ~= t then keep[#keep + 1] = ct end end
-    c:tags(keep)
+    -- never no line: a client on none is lost once the register lets it go
+    c:tags(#keep > 0 and keep or { fallback })
   end
-  local fallback = s.tags[at == 1 and 2 or at - 1]
   if not t:delete(fallback, true) then return false end
   awesome.emit_signal("vimado::lines", s, at, -1)
   return true
@@ -144,6 +146,13 @@ local function sweep()
     for _, i in ipairs(lines.sweep(counts)) do M.delete(tags[i]) end
     refresh_later(s)
   end
+end
+
+-- the marked lines, checked now: an operator ends with this, so a key the
+-- same main-loop pass handles next (a batched dddd, send_keys) reads the
+-- lines as they are; signals alone wait for the deferred sweep
+function M.sweep_now()
+  if next(candidates) then sweep() end
 end
 
 -- line t lost a client (or an operator emptied it): check it soon
@@ -262,19 +271,24 @@ function M.wire()
     client.connect_signal(sig, function(c) refresh_later(c.screen) end)
   end
   tag.connect_signal("property::selected", function(t) refresh_later(t.screen) end)
-  -- a launch with no rule lands on the cursor line (not every viewed line)
   load()
   awesome.connect_signal("exit", function(restarting) if restarting then save() end end)
+  -- a launch with no rule lands on the cursor line, not on every viewed
+  -- line (awful's default); tags a rule set, and a transient's (it follows
+  -- its parent), stay
   client.connect_signal("manage", function(c)
     if awesome.startup then return restore(c) end
-    if c.sticky then return end
-    local ts = c:tags()
-    if #ts > 1 then
-      local primary = require("vimado.aux").primary_tag(c.screen)
-      for _, t in ipairs(ts) do
-        if t == primary then c:tags({ t }); return end
-      end
-    end
+    if c.sticky or c.transient_for then return end
+    local ts, viewed = c:tags(), c.screen.selected_tags
+    if #ts < 2 or #ts ~= #viewed then return end
+    local set = {}
+    for _, t in ipairs(viewed) do set[t] = true end
+    for _, t in ipairs(ts) do if not set[t] then return end end
+    local primary = require("vimado.aux").primary_tag(c.screen)
+    if not set[primary] then return end
+    c:tags({ primary })
+    -- the other viewed lines only lent it a place: an empty one stays
+    for _, t in ipairs(ts) do if t ~= primary then candidates[t] = nil end end
   end)
 end
 

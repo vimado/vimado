@@ -280,6 +280,14 @@ end
 -- Invalid opts raise: they come from code, so fail fast.
 function S.resolve(opts, ctx)
   local cfg, warn = S.merge(defaults), nil
+  -- a retired key is accepted and dropped: say so, wherever it was set
+  local function retired(where, t)
+    for _, k in ipairs(sorted_keys(S.DEPRECATED)) do
+      if t[k] ~= nil then
+        warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is ignored: %s (ADR 0015)"):format(where, k, DEPRECATED_WHY[k])
+      end
+    end
+  end
 
   if ctx.path then
     local user, err = S.load_user(ctx.path)
@@ -289,13 +297,7 @@ function S.resolve(opts, ctx)
       if err then err = ctx.path .. ": " .. err else cfg = merged end
     end
     if err then warn = err .. " (user config skipped)" end
-    if user and not err then
-      for _, k in ipairs(sorted_keys(S.DEPRECATED)) do
-        if user[k] ~= nil then
-          warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is ignored: %s (ADR 0015)"):format(ctx.path, k, DEPRECATED_WHY[k])
-        end
-      end
-    end
+    if user and not err then retired(ctx.path, user) end
   end
 
   if ctx.overlay then
@@ -312,6 +314,7 @@ function S.resolve(opts, ctx)
     local merged = S.merge(cfg, opts)
     local err = S.validate(opts, merged)
     if err then error("vimado.setup: " .. err, 2) end
+    retired("vimado.setup", opts)
     cfg = merged
     -- setup{} opts win over the overlay: list only the keys still in effect
     if cfg.overlaid then

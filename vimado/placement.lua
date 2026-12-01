@@ -39,6 +39,15 @@ function M.target(doc, cur, kind)
   return { line = cur.line, after = after }
 end
 
+-- where a launch makes its line once the client appears: `off` lines from
+-- the anchor (the cursor line at launch), which lines made or deleted since
+-- may have moved (`anchor` its index now, nil when it went); without it the
+-- index taken at launch, clamped to the `count` lines there are now
+function M.insert_at(line, off, anchor, count)
+  local at = anchor and anchor + off or line
+  return math.max(1, math.min(at, count + 1))
+end
+
 -- ids (the visible words of the line in order, the new client `id` among
 -- them), the place `after` names -> the ids `id` swaps with, one after the
 -- other, to get there. `after` no longer a word (closed since): no swaps.
