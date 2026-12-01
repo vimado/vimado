@@ -60,9 +60,17 @@ end
 -- 4.3's background:draw paints nothing without one
 -- every builder registers its teardown in `trash` (ink subscriptions, the
 -- mpd watcher, poll timers) so a rebuild leaves nothing running behind it
-local function build_taglist(s, mode, horiz, trash)
+local function build_taglist(s, mode, horiz, trash, bar)
+  -- a rebuild (rotate, resolution) trashes this taglist, but awful keeps its
+  -- instance (weak) until collected: a dead one draws and resizes nothing,
+  -- and never touches the bar that replaced its own
+  local dead = false
+  trash[#trash + 1] = function() dead = true end
   local cells = {}
-  local function repaint() for _, f in ipairs(cells) do f() end end
+  local function repaint()
+    if dead then return end
+    for _, f in ipairs(cells) do f() end
+  end
   local sub = ink.subscribe(repaint)
   trash[#trash + 1] = function() ink.unsubscribe(sub) end
   -- the taglist repaints on tag changes and focus; a cell also changes when
@@ -76,17 +84,17 @@ local function build_taglist(s, mode, horiz, trash)
   -- below metrics.sidebar_width; set once the rows of a repaint are drawn
   local widths, resizing = setmetatable({}, { __mode = "k" }), false
   local function resize()
-    if horiz or resizing then return end
+    if dead or horiz or resizing then return end
     resizing = true
     gears.timer.delayed_call(function()
       resizing = false
+      if dead then return end
       local k = 0
       for t, n in pairs(widths) do if t.activated and t.screen == s then k = math.max(k, n) end end
       local w = math.max(palette.metrics.sidebar_width, palette.px(minimap.width(k)))
-      local bar = s.myauxbar
       -- 4.3's attached placement puts a plain width change back: detach,
       -- resize, then re-attach (set_position), which also moves the struts
-      if bar and bar.width ~= w then
+      if bar.width ~= w then
         if bar.detach_callback then bar.detach_callback(); bar.detach_callback = nil end
         bar.width = w
         bar.position = "left"
@@ -154,19 +162,19 @@ local function build_taglist(s, mode, horiz, trash)
         local hover = false
 
         self.render = function()
-          if not t.activated then return end
+          if dead or not t.activated then return end
           local accent = ink.current()
           local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
           local urgent = not active and states.tag_urgent(t)
           local list = words_of(s, t)
-          local fg, fill, bar
+          local fg, fill, stripe
           if active then
-            fg, fill, bar = palette.role.aux_tag_fg_focus, palette.role.aux_tag_bg_focus, accent.color
+            fg, fill, stripe = palette.role.aux_tag_fg_focus, palette.role.aux_tag_bg_focus, accent.color
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             fg, fill = palette.ansi.red, palette.ansi_soft.red
           elseif sel then
-            fg, fill, bar = palette.ink, palette.role.aux_tag_bg_selected, palette.ink
+            fg, fill, stripe = palette.ink, palette.role.aux_tag_bg_selected, palette.ink
           else
             fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
           end
@@ -189,7 +197,7 @@ local function build_taglist(s, mode, horiz, trash)
           widths[t] = minimap.width_cells(row)
           resize()
           bg.bg = fill
-          one("bar").bg = bar
+          one("bar").bg = stripe
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
         self:connect_signal("mouse::leave", function() hover = false; self.render() end)
@@ -338,7 +346,7 @@ local function build(s, mode, visible)
   tail[#tail + 1] = build_player(mode, horiz, trash)
 
   bar:setup{
-    { build_taglist(s, mode, horiz, trash), nil, tail,
+    { build_taglist(s, mode, horiz, trash, bar), nil, tail,
       layout = horiz and wibox.layout.align.horizontal or wibox.layout.align.vertical },
     -- 1.5px ink edge against the desktop (border-right / border-top)
     right = horiz and 0 or 2, top = horiz and 2 or 0,
