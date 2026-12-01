@@ -24,9 +24,9 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
 - **Modal layer** (`mod+;`, on by default): the desktop as a vim document. Tags are lines, clients
   are words: motions, counts, marks, operators and registers, plus visual, client, media and
   pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer).
-- **One keybinding source**: every key is a mode action, and the `mod+` keys are the subset bound
-  globally. They keep working inside a mode, `keys` rebinds them, and `modal = false` keeps only
-  them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
+- **One keymap**: every action has one key, and a global is `mod` + its normal-mode key (`mod+j` is
+  `j`, `mod+w h` is `^W h`), run once and back to insert. The key hints show a mode's keys after a
+  pause, and `?` searches them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
 - **Dynamic lines** — a screen starts with one line (tag) and grows; a line goes when it empties
   and is labelled by its master client ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)).
 - **ANSI inks** — one of 8 manga-tuned ANSI inks reskins the desktop accent.
@@ -35,12 +35,12 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
 - **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed lines, or all of them with
   occupancy when the aux bar is hidden), glyph layoutbox, tasklist of viewed tags, systray,
   accent clock.
-- **Aux side bar** (`mod+b`) — paper column, the document's minimap (a row per line, a cell per
+- **Aux side bar** (`Zb`) — paper column, the document's minimap (a row per line, a cell per
   client; it widens by cells only), cpu/mem/gpu/net/vol, rotated
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
-- **Command palette** (`mod+p`): one centred search over the apps, the desk menu's commands,
+- **Command palette** (`mod+:`, `?` in a mode for its keys): one centred search over the apps, the desk menu's commands,
   every keybinding, open windows and lines, plus `kill <name>` and `rename <name>`.
 - **Themed apps**: kitty, GTK 3/4 and (opt-in) Qt 6 apps are generated from the same tokens and
   follow the ink live. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#kitty).
@@ -70,7 +70,7 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
 | | |
 |---|---|
 | ![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png) | ![Normal mode: the mode chip in the bar and the mode-coloured border](docs/screens/modal-manga-kami-normal.png) |
-| **`mod+p`**: one search over apps, desk commands, keybindings, windows and tags. | **Normal mode**: the chip in the bar, the focused client in the mode colour. |
+| **`mod+:`**: one search over apps, desk commands, keybindings, windows and tags. | **Normal mode**: the chip in the bar, the focused client in the mode colour. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Notifications: a normal and a critical toast, top right](docs/screens/notify-manga-kami.png) |
 | `wallpaper_mode = "panel"`: your image as one **koma** on the desk, inked. | **Notifications** in the accent ink; critical ones turn red. |
 
@@ -89,7 +89,7 @@ git clone <this-repo> vimado && cd vimado
 $EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", keyhint = true }
 ```
 
-Log out and choose "awesome", or `mod+shift+r` to reload. Flags, dependencies and the session
+Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload. Flags, dependencies and the session
 env: [INSTALL.md](INSTALL.md).
 
 ## Documentation

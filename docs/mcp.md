@@ -164,8 +164,8 @@ keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev
   `conflicts`: combos bound twice in one scope, and every `both` combo as `global+client` (X
   activates the grab nearest the root: the global binding wins, the client one never fires).
   A binding a mode keytable exports (every vimado key: [KEYBINDINGS.md](KEYBINDINGS.md#one-source))
-  carries `modal`, `{ mode, keys }`: the mode keys of the same action (`mod+j` has
-  `{ mode = "normal", keys = { "space", "j" } }`).
+  carries `modal`, `{ mode, keys }`: the mode keys it feeds (ADR 0016: `mod+j` has
+  `{ mode = "normal", keys = { "j" } }`, `mod+3` has `{ mode = "normal", keys = { "3", "G" } }`).
 - `list_rules`: the client rules in order: matchers, properties (functions and objects by type
   only) and whether a callback runs.
 
@@ -228,12 +228,13 @@ set awesome's environment.
 - `send_keys {keys}`: runs keybindings by combo, as `list_keys` prints them (`Mod4+#11` is mod+2).
   It emits the binding's own `press`/`release`, never X input (`root.fake_input`), so it can't type
   into an app, a prompt, rofi or a password field. It runs only what an allow-list
-  (`keymap.SEND`) names: view changes (tags, layouts, screens, the bars) anytime, and bindings that
-  act on or pick a window, global or per client (close, move to tag, swap, restore, jump to
-  urgent...), only while a `spawn_test_client` window has focus; focus is checked before each
-  combo. Refused: `launcher` bindings (they start programs: that is `spawn`, in `danger`), `media`
-  ones (they would change the host's volume or brightness), vimado AI's prompt, the `modal` group's
-  mode-entry keys (a keygrabber `send_keys` can't reach), restart and quit,
+  (`keymap.SEND`) names: view changes (lines, layouts) anytime, and bindings that move the cursor
+  over the clients or act on the focused one (`mod+l`, `mod+tab`, move to tag...) only while a
+  `spawn_test_client` window has focus; focus is checked before each combo. Refused: `launcher`
+  bindings (they start programs: that is `spawn`, in `danger`), `media` ones (they would change the
+  host's volume or brightness), vimado AI's prompt, the `modal` group (mode entries and the globals
+  that open keys, `mod+w`, `mod+t`: a keygrabber `send_keys` can't reach), the changes (cut, put,
+  join, undo, `.`), restart and quit,
   a combo bound twice, and any binding without a decision (a spec fails on those). What it doesn't test is the X keycode
   path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space leaves the layout switcher
   up (no Mod release comes): `vimado_ui layoutswitcher hide`.

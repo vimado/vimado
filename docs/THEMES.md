@@ -27,7 +27,7 @@ progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper s
 | | |
 |---|---|
 | ![Aux side bar hidden, every line in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
-| **`mod+b`** hides the aux bar; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). |
+| **`mod+shift+z b`** (`Zb`) hides the aux bar; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). |
 | ![Empty tag with the SHIIN bubble over the SFX wallpaper](screens/empty-tag.png) | ![Desk menu on right-click of the desktop](screens/desk-menu.png) |
 | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. |
 | ![Power · session confirm dialog](screens/power.png) | ![Key hint strip while no client has focus](screens/keyhint.png) |

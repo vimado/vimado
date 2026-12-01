@@ -52,11 +52,19 @@ Restart awesome (mod+shift+r) after changes.
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
   Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
-- `aux_bar` (default `true`) — show the aux side bar at startup; `mod+b` toggles it either way.
-- `keyhint` (default `false`) — a bottom-centre strip of five key hints (read from the keymap) while no
-  client has focus. While a modal mode holds, it shows that mode's labelled keys (or the open
-  sub-state's) instead, focus or not; keys that don't fit are dropped from the end. The command
-  palette's `modes` section lists every mode's keys.
+- `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way.
+- `keyhint` (default `false`) — the key hints (#220):
+  - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
+    while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
+    open sub-state's) instead, focus or not; keys that don't fit are dropped from the end.
+  - `{ show = "timeout", timeout = 600 }`: a panel of every labelled key of the mode or sub-state, in
+    columns, shown when no key follows within `timeout` ms of entering it (which-key style). The
+    default for a table.
+  - `{ show = "key", key = "F1" }`: the same panel, toggled by `key` in any mode. The key is a mode key
+    name, modifiers + a keysym as the keytables write them (`"F1"`, `"Control+h"`), not `Escape` or `?`.
+
+  Both table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
+  that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
 - `wibar` — `{ tasklist_min = 2 }`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
@@ -138,14 +146,15 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
 ## Keys
-Every vimado key is one action in a mode keytable; the global keys are the subset that carries a
-combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
-- `keys` — unset by default. Maps an action's id to its global combo, or `false` to unbind it:
-  `keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false }`. The id is the description `mod+s`
-  and the palette show (`"view tag 3"`, `"enter media mode"`); `mod` stands for `modkey`. A combo is
+Every vimado key is one action in a mode keytable, and a global is `mod` + its normal-mode key
+([KEYBINDINGS.md](KEYBINDINGS.md#one-source), ADR 0016).
+- `keys` — unset by default. Maps a global's id to another combo, or `false` to unbind it:
+  `keys = { ["next layout"] = "mod+F1", ["undo"] = false }`. The id is the description the keybinding
+  help (`Zs`) and the palette show (`"view tag 3"`, `"enter media mode"`, `"window keys"` for `mod+w`);
+  `mod` stands for `modkey`. A combo is
   modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`) + a keysym, like `modal.key`; only `keys`
   also takes `mod` for `modkey` (`modal.key` names the modifier: `"Mod4+semicolon"`).
-  This changes the global only: the mode key (`space j`) stays. A bad combo skips the user config,
+  This changes the global only: the mode key (`j`) stays. A bad combo skips the user config,
   like any other bad value; an unknown id, or a combo another key holds already, is skipped with a
   warning in awesome's log.
 
@@ -156,16 +165,26 @@ combo ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
   working. Modes, keys and signals: `vimado/modes.lua`.
-  `false` binds the global keys only, exactly the keymap from before the layer was on by default.
+  `false` binds only the globals that complete an action (`mod+j`, `mod+r`, `mod+1..9`); the ones that
+  open more keys (`mod+w`, `mod+t`, `mod+z`) need the modes.
   Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
   (no library search or repeat there); the mode's colour is the `mode-media` token.
-  Pointer mode (`^W p` in normal mode, or `modkey+Shift+p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
-  holding the pointer; the grid stops narrowing at a 24px cell. Both entry keys can be rebound
-  through `keys` (`"enter media mode"`, `"enter pointer mode"`).
+  Pointer mode (`^W p` in normal mode, or `mod+w p`; Escape returns to normal): a recursive 3x3 grid in `mode-pointer` over the screen
+  holding the pointer; the grid stops narrowing at a 24px cell. Client mode: `z`, or `mod+z`.
+  A global that opens a mode runs one command there, then returns to insert; client and media mode
+  wait 1.5 s for another key first ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
+
+### Migrating (ADR 0016)
+- Globals are `mod` + their normal-mode key now: about 25 old globals moved or changed meaning
+  (`mod+j` is the next line, fullscreen is `mod+z y`, the palette is `mod+:`). The full table:
+  [KEYBINDINGS.md](KEYBINDINGS.md#global-keys).
+- `keys` ids of actions that kept a global are unchanged. An id whose global is gone (`"fullscreen"`,
+  `"focus next"`, `"toggle mark"`) now warns "no action" in the log: the action has a mode key, not a
+  global; move its override to the global that reaches it (`"enter client mode"` for `mod+z`).
+- `modal = false` no longer restores the pre-0014 keymap: it binds the leaf globals only.
 
 ### Migrating (ADR 0014)
-- With `modal` unset you now get `mod+;`, `mod+shift+m` and `mod+shift+p` as well. To keep the old
-  keymap exactly, set `modal = false`.
+- With `modal` unset you now get `mod+;` and the mode keys as well.
 - Keys you added in `rc.lua` after `require("vimado").setup()` (`root.keys(gears.table.join(root.keys(), ...))`)
   still work. To move or drop one of vimado's own keys, use `keys` instead of patching `vimado/init.lua`.
 - The `awful.key` descriptions didn't change, so palette searches and MCP `send_keys` combos still

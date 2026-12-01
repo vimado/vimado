@@ -24,7 +24,7 @@ return {
 }
 ```
 
-Restart awesome (`mod+shift+r`), then press `mod+g` to toggle the chat panel. With `ai = false`
+Restart awesome (`mod+shift+z R`), then press `mod+g` to toggle the chat panel. With `ai = false`
 the module isn't even loaded. If Ollama can't be reached, vimado still starts and vimado AI
 says so in a notification.
 
