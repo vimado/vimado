@@ -229,7 +229,7 @@ if ((${#PROFILES[@]})); then
     shot "$p-hero"
     key super+r; sleep 2.5; shot "$p-launcher"
     key Escape;  sleep 1
-    key super+shift+colon; sleep 1.5; shot "$p-palette"
+    key super+shift+semicolon; sleep 1.5; shot "$p-palette"
     key Escape;  sleep 1
     DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
     key space; sleep 1; shot "$p-layout-switcher"
@@ -269,7 +269,7 @@ key --delay 100 super+shift+z b; sleep 1.5; shot aux-hidden
 key --delay 100 super+shift+z b; sleep 1.2
 key super+r; sleep 2.5; shot launcher
 key Escape;  sleep 1
-key super+shift+colon; sleep 1.5; shot palette
+key super+shift+semicolon; sleep 1.5; shot palette
 # #167 row sources: windows by class, then `kill <name>` stopped at its confirm row
 DISPLAY="$NDISP" xdotool type --delay 80 kitty; sleep 1; shot palette-windows
 key ctrl+u; DISPLAY="$NDISP" xdotool type --delay 80 "kill htop"; sleep 1.5
@@ -378,6 +378,19 @@ for theme in manga-kami nahui-midnight; do
   stop
 done
 
+# the full-mode key hint panel (#220): every key of normal mode, then of <C-w>,
+# on the keyhint key; keyhint-panel-<theme>-{normal,window}
+for theme in manga-kami nahui-midnight; do
+  printf 'return { theme = "%s", ai = {}, modal = true, keyhint = { show = "key" } }\n' "$theme" > "$USERCONF"
+  start 1440x900
+  apps
+  settle 1430 890
+  mkey Super_L+semicolon F1; sleep 1; shot "keyhint-panel-$theme-normal"
+  mkey ctrl+w; sleep 0.7; shot "keyhint-panel-$theme-window"
+  mkey Escape Escape
+  stop
+done
+
 check_log
 
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
@@ -385,8 +398,8 @@ mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
-  $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s ' "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
+  $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s keyhint-panel-%s-%s ' "$t" "$m" "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
