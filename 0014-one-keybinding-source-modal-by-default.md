@@ -9,6 +9,9 @@ overrides win clashes, Escape never passes through, and shifted digits fold on a
 layer opt-in, and 0008, which named `vimado/init.lua` as the source the `send_keys` decision scan
 reads.
 
+Amended by 0016 (#220): the `space` leader is removed, globals are derived as mod + the
+normal key, and the `modal = false` golden list is replaced.
+
 ## Context
 
 vimado has two keymaps that know nothing of each other. 72 `awful.key` records are written
