@@ -1,22 +1,32 @@
-# vimado — an AwesomeWM rice
+# 窓 vimado — a vim-like AwesomeWM manga shell
 
-vimado (vi + 窓, *mado*, a window) is one window manager with two skins: **manga** (ink on newsprint,
-halftone, hard shadows) and **nahui** (dense, calm, amber on near-black). Both share one shell
-model and one keymap. The design system is the
+vimado (vi + 窓, *mado*, a window) is a window manager that works like vim and looks like manga.
+
+Your desktop is a document: each tag is a line, and the windows on it are its words
+([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)).
+You start in `insert` mode, where keys go to your apps. `mod+;` switches to `normal` mode, where
+single keys, motions, counts, marks and operators move between windows and rearrange them, and
+`visual` mode selects several windows at once. `client` mode moves and resizes a window, `media`
+mode drives the player, and `pointer` mode clicks through a 3x3 grid. Every key is in
+[docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
+
+The look is ink on newsprint, with halftone, hard shadows and a new accent ink on every tag. vimado
+runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is the
 [vimado artifact](docs/vimado-design).
-
-Today the **manga** skin ships, for [AwesomeWM](https://awesomewm.org) v4.3: numbered taglist,
-glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper, a rofi launcher,
-manga-styled notifications and print-page decorations. **nahui** is in progress: its colours,
-bar, titlebars and wallpaper are in.
-
-vimado takes in an earlier project: **fllowm** (the AI layer).
 
 ![Tag 2 "ml" in the master layout: top wibar, aux side bar with sys widgets and now-playing](docs/screenshot.png)
 <sub>Tag 2 · ml, master layout. Top wibar, aux side bar with sys widgets and the rotated now-playing strip.</sub>
 
+vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
+
 ## Features
 
+- **Modal layer** (`mod+;`, on by default): the desktop as a vim document. Tags are lines, clients
+  are words: motions, counts, marks, operators and registers, plus visual, client, media and
+  pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer).
+- **One keybinding source**: every key is a mode action, and the `mod+` keys are the subset bound
+  globally. They keep working inside a mode, `keys` rebinds them, and `modal = false` keeps only
+  them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
 - **Per-tag ANSI inks** — switching tags reskins the desktop accent (8 manga-tuned ANSI inks).
 - **Cairo wallpaper** — paper noise + halftone + big rotated SFX word per tag. No PNG needed.
   Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match; per tag.
@@ -33,20 +43,24 @@ vimado takes in an earlier project: **fllowm** (the AI layer).
   follow the tag ink live. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#kitty).
 - **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
   and a **power · session** dialog (lock / suspend / logout / reboot / shutdown).
-- **Manga notifications** (the design's dunst toast: ink header, accent `✦`, hard shadow),
-  and ASCII `– □ ×` titlebars on every window (the tiled master wears an `M`) over a foot
-  with `● master · <layout>` and the window title.
-- **Modal layer** (`mod+;`, on by default): the desktop as a vim document. Tags are lines, clients
-  are words: motions, counts, marks, operators and registers, plus visual, client, media and
-  pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer).
-- **One keybinding source**: every key is a mode action, and the `mod+` keys are the subset bound
-  globally. They keep working inside a mode, `keys` rebinds them, and `modal = false` keeps only
-  them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
 - **MCP** (opt-in): an agent such as Claude Code inspects and drives the session over a local
   socket, in permission tiers, with no eval. See [docs/mcp.md](docs/mcp.md).
 - **vimado AI** (`mod+g`, opt-in): ask in plain English ("move firefox to tag 3"); a local
   Ollama model answers, and every change asks for confirmation. See [docs/ai.md](docs/ai.md).
 - Bundled **Inter Tight** + **Inter** + **JetBrains Mono** + **Iosevka Charon** (+ **Iosevka Charon Mono** for kitty) + **Darumadrop One** + **Yusei Magic** (JP kana) + **Permanent Marker** (SFX) + **Caveat Brush** (hand notes) fonts.
+
+## Skins
+
+Both skins share one shell and one keymap; the prefix of the theme id picks the skin
+([docs/THEMES.md](docs/THEMES.md#themes)).
+
+- **manga** (ships, six themes): ink on newsprint, halftone, hard shadows. Numbered taglist,
+  glyph layout indicator, a Cairo-drawn SFX wallpaper, a rofi launcher and print-page
+  decorations. Its notifications are the design's dunst toast (ink header, accent `✦`, hard
+  shadow), and every window wears ASCII `– □ ×` titlebars (the tiled master an `M`) over a foot
+  with `● master · <layout>` and the window title.
+- **nahui** (in progress, four themes): dense, calm, amber on near-black. Its colours, launcher
+  accent, top bar, titlebars and wallpaper are in.
 
 ## Screenshots
 
