@@ -229,6 +229,44 @@ describe("set_layout", function()
     end, "unknown layout: bsp")
     assert.equals("tile", t.layout.name)
   end)
+  describe("through vimado.liner (ADR 0015)", function()
+    local calls, saved
+    before_each(function()
+      calls, saved = {}, package.loaded["vimado.liner"]
+      package.loaded["vimado.liner"] = {
+        insert = function(s, at, opts) calls[#calls + 1] = { "insert", at, opts }
+          if not calls.refuse then return { index = at } end
+        end,
+        delete = function(t) calls[#calls + 1] = { "delete", t }; return not calls.refuse end,
+      }
+    end)
+    after_each(function() package.loaded["vimado.liner"] = saved end)
+
+    it("create_tag appends a named line", function()
+      setup_tags()
+      actions.find("create_tag").execute({ name = "web", layout = "max" })
+      assert.are.equal(3, calls[1][2])
+      assert.are.equal("web", calls[1][3].name)
+      assert.are.equal("max", calls[1][3].layout.name)
+    end)
+
+    it("create_tag errors at the line cap", function()
+      setup_tags()
+      calls.refuse = true
+      assert.has_error(function() actions.find("create_tag").execute({}) end,
+        "no line added: max_lines reached")
+    end)
+
+    it("delete_tag goes through liner.delete and reports a refusal", function()
+      setup_tags()
+      actions.find("delete_tag").execute({ index = "2" })
+      assert.are.equal("delete", calls[1][1])
+      assert.are.equal(2, calls[1][2].index)
+      calls.refuse = true
+      assert.has_error(function() actions.find("delete_tag").execute({ index = "1" }) end)
+    end)
+  end)
+
   it("create_tag propagates the unknown-layout error", function()
     setup_tags()
     assert.has_error(function()

@@ -117,26 +117,38 @@ local function _15_(params)
   return nil
 end
 local function _16_(params)
-  local _17_
+  local s = awful.screen.focused()
+  local layout
   if params.layout then
-    _17_ = resolve_layout(params.layout)
+    layout = resolve_layout(params.layout)
   else
-    _17_ = awful.layout.suit.tile
+    layout = nil
   end
-  return awful.tag.add(params.name, {screen = awful.screen.focused(), layout = _17_})
+  local name
+  if (params.name == "") then
+    name = nil
+  else
+    name = params.name
+  end
+  local t = require("vimado.liner").insert(s, (#s.tags + 1), {name = name, layout = layout})
+  if not t then
+    error("no line added: max_lines reached", 0)
+  else
+  end
+  return t
 end
-local function _19_(params)
+local function _20_(params)
   local t = require_tag((params.name or params.index))
-  if (t:delete() == false) then
-    return error(("cannot delete tag " .. tostring(t.name)), 0)
+  if not require("vimado.liner").delete(t) then
+    return error(("cannot delete line " .. tostring(t.index) .. ": it holds windows or is the screen's last"), 0)
   else
     return nil
   end
 end
-local function _21_(params)
+local function _22_(params)
   return require_tag((params.name or params.index)):view_only()
 end
-local function _22_(params)
+local function _23_(params)
   if params.cmd then
     local r = awful.spawn(params.cmd)
     if (type(r) == "string") then
@@ -148,17 +160,17 @@ local function _22_(params)
     return nil
   end
 end
-local function _25_(_)
+local function _26_(_)
   return awesome.restart()
 end
-local function _26_(params)
+local function _27_(params)
   if not params.layout then
     error("no layout specified", 0)
   else
   end
   return awful.layout.set(resolve_layout(params.layout), require_tag(params.tag))
 end
-local function _28_(params)
+local function _29_(params)
   if (params.key and (params.value ~= nil)) then
     local key = params.key
     local value
@@ -193,7 +205,7 @@ local function _28_(params)
     return nil
   end
 end
-M.registry = {{name = "close_client", description = "Close matching client(s)", params = {"window", "class", "name"}, execute = _11_}, {name = "focus_client", description = "Focus a client", params = {"window", "class", "name"}, execute = _12_}, {name = "minimize_client", description = "Minimize client(s)", params = {"window", "class", "name"}, execute = _13_}, {name = "unminimize_client", description = "Restore (unminimize) minimized client(s). Use window/class/name to match; omit all to restore every minimized client", params = {"window", "class", "name"}, execute = _14_}, {name = "move_client_to_tag", description = "Move a client to a tag. window/class/name match the client; tag is the destination tag name or index number", params = {"window", "class", "name", "tag"}, execute = _15_}, {name = "create_tag", description = "Create a new tag", params = {"name", "layout"}, execute = _16_}, {name = "delete_tag", description = "Delete a tag", params = {"name", "index"}, execute = _19_}, {name = "focus_tag", description = "Switch to a tag", params = {"name", "index"}, execute = _21_}, {name = "spawn", description = "Spawn a program", params = {"cmd"}, execute = _22_}, {name = "restart_awesome", description = "Restart AwesomeWM", params = {}, execute = _25_}, {name = "set_layout", description = "Set a tag's layout", params = {"tag", "layout"}, execute = _26_}, {name = "set_beautiful", description = "Change a theme property at runtime (does not persist across restarts). key is the beautiful property name (e.g. border_color, border_width, bg_normal, fg_focus); value is the new value (e.g. #ff0000)", params = {"key", "value"}, execute = _28_}}
+M.registry = {{name = "close_client", description = "Close matching client(s)", params = {"window", "class", "name"}, execute = _11_}, {name = "focus_client", description = "Focus a client", params = {"window", "class", "name"}, execute = _12_}, {name = "minimize_client", description = "Minimize client(s)", params = {"window", "class", "name"}, execute = _13_}, {name = "unminimize_client", description = "Restore (unminimize) minimized client(s). Use window/class/name to match; omit all to restore every minimized client", params = {"window", "class", "name"}, execute = _14_}, {name = "move_client_to_tag", description = "Move a client to a tag. window/class/name match the client; tag is the destination tag name or index number", params = {"window", "class", "name", "tag"}, execute = _15_}, {name = "create_tag", description = "Create a new line (tag) at the end; name is optional", params = {"name", "layout"}, execute = _16_}, {name = "delete_tag", description = "Delete a line (tag) that holds no window", params = {"name", "index"}, execute = _20_}, {name = "focus_tag", description = "Switch to a tag", params = {"name", "index"}, execute = _22_}, {name = "spawn", description = "Spawn a program", params = {"cmd"}, execute = _23_}, {name = "restart_awesome", description = "Restart AwesomeWM", params = {}, execute = _26_}, {name = "set_layout", description = "Set a tag's layout", params = {"tag", "layout"}, execute = _27_}, {name = "set_beautiful", description = "Change a theme property at runtime (does not persist across restarts). key is the beautiful property name (e.g. border_color, border_width, bg_normal, fg_focus); value is the new value (e.g. #ff0000)", params = {"key", "value"}, execute = _29_}}
 M.descriptions = function()
   local tbl_26_ = {}
   local i_27_ = 0
