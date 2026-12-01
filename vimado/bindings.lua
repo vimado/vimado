@@ -26,24 +26,27 @@ M.installed = nil
 local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
                    after = true, after_timeout = true, global = true }
 
--- a one-character key's keysym and whether it is shifted, on a US layout
--- (other layouts may put the symbol elsewhere; awesome binds the keysym's
--- keycode, so the global follows the symbol where Shift agrees)
+-- a one-character key's base keysym and whether it is shifted, on a US
+-- layout. A shifted symbol is Shift + its unshifted key (":" is
+-- Shift+semicolon), not its own keysym: awesome 4.3 matches a root key against
+-- the keycode's first keysym (event.c, column 0), so mod+Shift+colon never
+-- fires from insert. Other layouts may put the symbol elsewhere: the global
+-- follows the US key. The shifted digit row keeps its own keysyms (no global).
 M.PUNCT = {
-  [":"] = { "colon", true }, [";"] = { "semicolon" }, ["/"] = { "slash" }, ["?"] = { "question", true },
+  [":"] = { "semicolon", true }, [";"] = { "semicolon" }, ["/"] = { "slash" }, ["?"] = { "slash", true },
   ["."] = { "period" }, [","] = { "comma" }, ["'"] = { "apostrophe" }, ["`"] = { "grave" },
-  ['"'] = { "quotedbl", true }, ["$"] = { "dollar", true }, ["#"] = { "numbersign", true },
-  ["*"] = { "asterisk", true }, ["{"] = { "braceleft", true }, ["}"] = { "braceright", true },
-  [">"] = { "greater", true }, ["<"] = { "less", true }, ["["] = { "bracketleft" },
-  ["]"] = { "bracketright" }, ["="] = { "equal" }, ["+"] = { "plus", true }, ["-"] = { "minus" },
-  ["\\"] = { "backslash" }, ["|"] = { "bar", true }, ["!"] = { "exclam", true }, ["@"] = { "at", true },
+  ['"'] = { "apostrophe", true }, ["$"] = { "dollar", true }, ["#"] = { "numbersign", true },
+  ["*"] = { "asterisk", true }, ["{"] = { "bracketleft", true }, ["}"] = { "bracketright", true },
+  [">"] = { "period", true }, ["<"] = { "comma", true }, ["["] = { "bracketleft" },
+  ["]"] = { "bracketright" }, ["="] = { "equal" }, ["+"] = { "equal", true }, ["-"] = { "minus" },
+  ["\\"] = { "backslash" }, ["|"] = { "backslash", true }, ["!"] = { "exclam", true }, ["@"] = { "at", true },
   ["%"] = { "percent", true }, ["^"] = { "asciicircum", true }, ["&"] = { "ampersand", true },
-  ["("] = { "parenleft", true }, [")"] = { "parenright", true }, ["_"] = { "underscore", true },
-  ["~"] = { "asciitilde", true },
+  ["("] = { "parenleft", true }, [")"] = { "parenright", true }, ["_"] = { "minus", true },
+  ["~"] = { "grave", true },
 }
 
 -- a normal-mode keyname -> its derived global "mod+...", or nil when it has
--- none: "G" -> "mod+Shift+g", ":" -> "mod+Shift+colon", "Control+o" ->
+-- none: "G" -> "mod+Shift+g", ":" -> "mod+Shift+semicolon", "Control+o" ->
 -- "mod+Control+o", "Shift+space" -> "mod+Shift+space"
 -- The shifted digit row (US: ! @ # $ ...) gives none: mod+shift+digit is
 -- the tag-move keycode global (ADR 0016), the same physical keys.
@@ -238,6 +241,11 @@ end
 local US_SHIFTED = { ["!"] = "1", ["@"] = "2", ["#"] = "3", ["$"] = "4", ["%"] = "5",
                      ["^"] = "6", ["&"] = "7", ["*"] = "8", ["("] = "9", [")"] = "0" }
 
+-- a shifted symbol's keysym name -> its US base key, as PUNCT derives it
+local SHIFTED_NAMES = { colon = "semicolon", quotedbl = "apostrophe", question = "slash",
+  braceleft = "bracketleft", braceright = "bracketright", greater = "period", less = "comma",
+  plus = "equal", bar = "backslash", underscore = "minus", asciitilde = "grave" }
+
 -- a keygrabber press (mods, key) -> the combo derive() keys bindings by:
 -- Shift+J is Shift+j; with us (the active xkb layout is "us"), Shift+! is Shift+1
 function M.grabbed(mods, key, ignore, us)
@@ -246,6 +254,7 @@ function M.grabbed(mods, key, ignore, us)
   if key == " " then key = "space" end
   if shift and us and US_SHIFTED[key] then key = US_SHIFTED[key] end
   if M.PUNCT[key] then key = M.PUNCT[key][1] end
+  key = SHIFTED_NAMES[key] or key
   if utf8.len(key) == 1 then key = key:lower() end
   return keymap.combo(mods, key, ignore)
 end

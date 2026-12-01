@@ -110,7 +110,11 @@ describe("global_of", function()
   it("derives mod + the key, Shift for uppercase and shifted symbols", function()
     assert.are.equal("mod+j", bindings.global_of("j"))
     assert.are.equal("mod+Shift+g", bindings.global_of("G"))
-    assert.are.equal("mod+Shift+colon", bindings.global_of(":"))
+    -- awesome 4.3 matches column 0 of the keycode: Shift + the US base key
+    assert.are.equal("mod+Shift+semicolon", bindings.global_of(":"))
+    assert.are.equal("mod+Shift+bracketleft", bindings.global_of("{"))
+    assert.are.equal("mod+Shift+period", bindings.global_of(">"))
+    assert.are.equal("mod+Shift+apostrophe", bindings.global_of('"'))
     assert.are.equal("mod+slash", bindings.global_of("/"))
     assert.are.equal("mod+Control+o", bindings.global_of("Control+o"))
     assert.are.equal("mod+Shift+space", bindings.global_of("Shift+space"))
@@ -122,8 +126,8 @@ describe("global_of", function()
 
   it("folds a grabbed punctuation key to the keysym the global binds", function()
     local b = bindings.index(bindings.derive({
-      { id = "palette", global = "mod+Shift+colon", fn = f },
-      { id = "line", global = "mod+Shift+braceleft", fn = f },
+      { id = "palette", global = "mod+Shift+semicolon", fn = f },
+      { id = "line", global = "mod+Shift+bracketleft", fn = f },
     }, { ignore = IGNORE }))
     assert.are.equal("palette", b[bindings.grabbed({ "Mod4", "Shift" }, ":", IGNORE)].id)
     assert.are.equal("palette", b[bindings.grabbed({ "Mod4", "Shift" }, "colon", IGNORE)].id)
