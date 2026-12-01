@@ -37,6 +37,8 @@ fllowm is merged in (vimado AI, Fennel).
   text objects over a snapshot (`vimado/modes/cmd.lua` builds it) (#189, ADR 0012). Pure.
 - `vimado/lines.lua` — dynamic lines' rules (ADR 0015): new-line / open / send places, labels, index shifts,
   mod+n clamps, volatility sweep. Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
+  `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
+  `vimado/minimap.lua` the aux bar's minimap rows: cells per client, `+n` overflow, bar width (#226). Pure; `vimado/sidebar.lua` draws it.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).

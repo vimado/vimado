@@ -151,3 +151,73 @@ describe("line titles", function()
     assert.are.equal(0, W.name_writes)
   end)
 end)
+
+describe("a restart's lines (#235 review)", function()
+  local dir, getenv
+  local function own_pid()
+    local f = assert(io.open("/proc/self/stat"))
+    local pid = tonumber(f:read("l"):match("^(%d+)"))
+    f:close()
+    return pid
+  end
+
+  -- liner was wired by before_each with no state: load a fresh one over it
+  local function restart_with(screens, pid)
+    dir = os.tmpname()
+    os.remove(dir)
+    assert(os.execute("mkdir -p " .. dir .. "/vimado"))
+    getenv = os.getenv
+    os.getenv = function(k)
+      if k == "XDG_RUNTIME_DIR" then return dir end
+      if k == "DISPLAY" then return ":99" end
+      return getenv(k)
+    end
+    local docstate = require("vimado.docstate")
+    local f = assert(io.open(docstate.path(dir, ":99"), "w"))
+    f:write(docstate.encode(screens, pid or own_pid()))
+    f:close()
+    package.loaded["vimado.liner"] = nil
+    package.loaded["vimado.layouts"].list = { { name = "tile" }, { name = "fairv" }, { name = "floating" } }
+    liner = require("vimado.liner")
+    liner.wire()
+  end
+
+  after_each(function()
+    if getenv then os.getenv = getenv; getenv = nil end
+    if dir then os.execute("rm -rf " .. dir); dir = nil end
+  end)
+
+  local state = { [1] = { selected = 2, viewed = { 2 }, lines = {
+    { windows = {} }, { name = "web", layout = "fairv", windows = {} } } } }
+
+  local function empty_screen()
+    local s = W.screen(1)
+    table.remove(s.tags)
+    return s
+  end
+
+  it("comes back with layouts by awesome's name (fairv)", function()
+    restart_with(state)
+    local s = empty_screen()
+    liner.setup(s)
+    assert.are.equal(2, #s.tags)
+    assert.are.equal("fairv", s.tags[2].layout and s.tags[2].layout.name)
+    assert.are.equal("web", s.tags[2].vimado_name)
+    assert.is_true(s.tags[2].selected)
+  end)
+
+  it("is used once: a screen set up later starts on one line", function()
+    restart_with(state)
+    liner.setup(empty_screen())
+    local again = empty_screen() -- RandR replaced screen 1
+    liner.setup(again)
+    assert.are.equal(1, #again.tags)
+  end)
+
+  it("isn't replayed into another awesome on the display", function()
+    restart_with(state, own_pid() + 1)
+    local s = empty_screen()
+    liner.setup(s)
+    assert.are.equal(1, #s.tags)
+  end)
+end)
