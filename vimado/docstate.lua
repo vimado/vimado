@@ -4,14 +4,19 @@
 -- vimado/liner.lua writes this state on exit (restart) and reads it back once.
 -- Pure: no AwesomeWM requires.
 --
--- state = { version = 1, screens = { [screen index] = {
+-- state = { version = 2, pid = awesome's pid, screens = { [screen index] = {
 --   selected = line index,
 --   lines = { { name = string?, layout = awesome layout name?, windows = { X id, ... } }, ... } } } }
+--
+-- The pid ties the file to the awesome that wrote it: restart execs in
+-- place, so only that process reads it back. A file left behind (the new
+-- rc.lua erred before reading it, a test display killed mid-restart) is
+-- refused by the next awesome on that display, which reuses window ids.
 local json = require("vimado.vendor.dkjson")
 
 local M = {}
 
-M.VERSION = 1
+M.VERSION = 2
 
 -- where the state lives: the runtime dir (per user, 0700, gone at logout),
 -- one file per display; nil without a runtime dir
@@ -22,9 +27,9 @@ function M.path(runtime_dir, display)
 end
 
 -- screens: { [index] = { selected = i, lines = { { name?, layout?, windows } } } }
--- -> the JSON text
-function M.encode(screens)
-  local out = { version = M.VERSION, screens = {} }
+-- pid: the writing awesome's -> the JSON text
+function M.encode(screens, pid)
+  local out = { version = M.VERSION, pid = pid, screens = {} }
   for si, s in pairs(screens) do
     local lines = {}
     for i, l in ipairs(s.lines) do
@@ -48,13 +53,16 @@ local function valid_line(l)
   return true
 end
 
--- the JSON text -> screens (as encode takes them, by numeric index), or nil
--- and why. Anything off-shape is refused whole: a half-restored document is
--- worse than starting on one line.
-function M.decode(text)
+-- the JSON text, this awesome's pid -> screens (as encode takes them, by
+-- numeric index), or nil and why. Anything off-shape is refused whole: a
+-- half-restored document is worse than starting on one line.
+function M.decode(text, pid)
   local t, _, err = json.decode(text or "")
   if type(t) ~= "table" then return nil, "not JSON: " .. tostring(err) end
   if t.version ~= M.VERSION then return nil, "version " .. tostring(t.version) end
+  if pid ~= nil and t.pid ~= pid then
+    return nil, ("written by another awesome (pid %s, this is %s)"):format(tostring(t.pid), tostring(pid))
+  end
   if type(t.screens) ~= "table" then return nil, "no screens" end
   local out = {}
   for k, s in pairs(t.screens) do

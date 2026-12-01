@@ -184,6 +184,16 @@ local function state_path() return docstate.path(os.getenv("XDG_RUNTIME_DIR"), o
 -- the state read at startup (nil without one) and where its clients go back
 local saved, placed
 
+-- this awesome's pid: restart execs in place and keeps it, so the state is
+-- read back only by the process that wrote it
+local function own_pid()
+  local f = io.open("/proc/self/stat", "r")
+  if not f then return nil end
+  local stat = f:read("l") or ""
+  f:close()
+  return tonumber(stat:match("^(%d+)"))
+end
+
 local warned_no_dir = false
 
 -- write every screen's lines, names, layouts and windows; 0600 (Gio
@@ -212,7 +222,7 @@ local function save()
   gears.filesystem.make_directories(path:match("^(.*)/"))
   local Gio = require("lgi").Gio
   local ok, err = pcall(function()
-    assert(Gio.File.new_for_path(path):replace_contents(docstate.encode(screens), nil, false,
+    assert(Gio.File.new_for_path(path):replace_contents(docstate.encode(screens, own_pid()), nil, false,
       Gio.FileCreateFlags.PRIVATE, nil))
   end)
   if not ok then gears.debug.print_warning("vimado: lines: can't keep the document: " .. tostring(err)) end
@@ -226,7 +236,7 @@ local function load()
   local text = f:read("a")
   f:close()
   os.remove(path)
-  local screens, err = docstate.decode(text)
+  local screens, err = docstate.decode(text, own_pid())
   if not screens then
     return gears.debug.print_warning("vimado: lines: ignoring " .. path .. ": " .. tostring(err))
   end
