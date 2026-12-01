@@ -11,6 +11,7 @@
   One ink for every line (`global_ink`). `tags`, `app_tags` and `tag_inks` are retired: a config
   that sets them loads, they are ignored with a notification. New knob `max_lines` (20). MCP
   `add_tag` / `delete_tag` act on one screen's lines; `list_tags` / `vimado_state` carry labels.
+  `awesome.restart()` keeps the lines, their names, layouts and clients (#225).
 - The modal layer is on by default (ADR 0014): with `modal` unset, `mod+;` enters normal mode and
   `mod+shift+m` / `mod+shift+p` enter media / pointer mode. `modal = false` restores the previous
   keymap exactly.
