@@ -96,10 +96,13 @@ local function arrange(s, want)
   end
 end
 
--- `clients`' screen, tags and hiding, plus screen s's order, as one string:
--- a change that leaves it equal changed nothing
+-- `clients`' screen, tags and hiding, plus screen s's order and lines, as
+-- one string: a change that leaves it equal changed nothing (a deleted empty
+-- line changes only the lines)
 local function state_of(s, clients)
-  local parts = { table.concat(ids_of(client.get(s)), ",") }
+  local lines = {}
+  for i, t in ipairs(s.tags) do lines[i] = tostring(t) end
+  local parts = { table.concat(ids_of(client.get(s)), ","), table.concat(lines, ",") }
   for _, c in ipairs(clients) do
     local tags = {}
     for i, t in ipairs(c:tags()) do tags[i] = tostring(t) end
