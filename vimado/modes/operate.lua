@@ -364,6 +364,7 @@ M.last = nil
 -- (not a yank) becomes M.last.
 function M.operate(op, how, register)
   local undo = operate(op, how, register)
+  liner.sweep_now()
   if undo and op ~= "yank" then M.last = { op = op, how = how, register = register } end
   return undo
 end

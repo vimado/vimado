@@ -23,6 +23,19 @@ end)
 
 after_each(function() W.uninstall() end)
 
+describe("operators in one main-loop pass", function()
+  it("delete the emptied line before the next key reads the lines", function()
+    local s = W.screen(3)
+    W.client(s, { 1 })
+    local a = W.client(s, { 2 })
+    W.client(s, { 3 })
+    s.tags[2]:view_only()
+    cut_lines({ a.window }, { 2 })
+    -- no W.flush(): a batched dd reads the lines right away
+    assert.are.equal(2, #s.tags)
+  end)
+end)
+
 describe("line titles", function()
   it("aren't rewritten when nothing changed (awesome keeps \"\" as nil)", function()
     local s = W.screen(2)

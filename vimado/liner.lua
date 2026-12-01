@@ -147,6 +147,13 @@ local function sweep()
   end
 end
 
+-- the marked lines, checked now: an operator ends with this, so a key the
+-- same main-loop pass handles next (a batched dddd, send_keys) reads the
+-- lines as they are; signals alone wait for the deferred sweep
+function M.sweep_now()
+  if next(candidates) then sweep() end
+end
+
 -- line t lost a client (or an operator emptied it): check it soon
 function M.mark(t)
   if not (t and t.activated and t.vimado_line) then return end
