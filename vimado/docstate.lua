@@ -79,6 +79,24 @@ function M.find_layout(list, name)
   return nil
 end
 
+-- keep at most `max` lines a screen (max_lines may have shrunk, or the file
+-- holds more): the selected / viewed lines past it go to the first ->
+-- how many lines went
+function M.cap(screens, max)
+  local dropped = 0
+  for _, s in pairs(screens) do
+    while #s.lines > max do
+      table.remove(s.lines)
+      dropped = dropped + 1
+    end
+    if s.selected > #s.lines then s.selected = 1 end
+    local viewed = {}
+    for _, i in ipairs(s.viewed or {}) do if i <= #s.lines then viewed[#viewed + 1] = i end end
+    s.viewed = #viewed > 0 and viewed or { s.selected }
+  end
+  return dropped
+end
+
 -- screens -> { [window id] = { screen = index, lines = { line index, ... } } }:
 -- where each client goes back to (a yanked client is on several lines)
 function M.index(screens)

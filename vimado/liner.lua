@@ -230,6 +230,10 @@ local function load()
   if not screens then
     return gears.debug.print_warning("vimado: lines: ignoring " .. path .. ": " .. tostring(err))
   end
+  local dropped = docstate.cap(screens, config().max_lines)
+  if dropped > 0 then
+    gears.debug.print_warning(("vimado: lines: %d line(s) past max_lines not restored"):format(dropped))
+  end
   saved, placed = screens, docstate.index(screens)
   -- startup is over once rc.lua ran: a screen added later (hotplug, RandR
   -- replacing one) starts on one line, not on this restart's

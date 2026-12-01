@@ -61,3 +61,15 @@ describe("docstate.find_layout", function()
     assert.is_nil(docstate.find_layout(list, nil))
   end)
 end)
+
+describe("docstate.cap", function()
+  it("keeps at most max lines a screen, saying how many went", function()
+    local many = { [1] = { selected = 5, viewed = { 2, 5 }, lines = {} } }
+    for i = 1, 5 do many[1].lines[i] = { windows = { i } } end
+    assert.are.equal(2, docstate.cap(many, 3))
+    assert.are.equal(3, #many[1].lines)
+    assert.are.equal(1, many[1].selected)
+    assert.are.same({ 2 }, many[1].viewed)
+    assert.are.equal(0, docstate.cap(many, 3))
+  end)
+end)
