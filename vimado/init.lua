@@ -105,16 +105,16 @@ function M.setup(opts)
 
   -- ── ink data flow ────────────────────────────────────────────────────────
 
-  -- primary, not s.selected_tag: viewing a lower tag alongside keeps the ink
-  local function tag_ink(t)
-    local name = config.tag_inks and (t and t.manga_ink) or config.global_ink
-    return palette.ansi[name] and name or "red"
+  -- one ink for every line (ADR 0015); per-line inks come back with
+  -- paragraphs (#229)
+  local function tag_ink()
+    return palette.ansi[config.global_ink] and config.global_ink or "red"
   end
 
   -- s's wallpaper in its own tag's ink; leaves the global ink alone
   local function paint_wall(s)
     local t = aux.primary_tag(s)
-    local wall = settings.wallpaper(config, t and t.index, os.getenv("HOME"))
+    local wall = settings.wallpaper(config, os.getenv("HOME"))
     wall.tag, wall.aux = t and t.index, not wibar.show_all
     wallpaper.set(s, { color = palette.ansi[tag_ink(t)] }, t and t.manga_sfx,
       glyphs.desk(t and t.index, t and t.name), wall)
@@ -130,13 +130,10 @@ function M.setup(opts)
     for s in screen do paint_wall(s) end
   end)
   -- an MCP agent applied live keys (vimado_config_apply, settings.LIVE): refresh
-  -- what the tags copied at creation, repaint, re-ink from the focused screen
+  -- what the lines copied at creation, repaint, re-ink
   awesome.connect_signal("vimado::config_changed", function()
     for s in screen do
-      for i, t in ipairs(s.tags) do
-        if config.tags[i] then t.manga_ink = config.tags[i].ink end
-        t.manga_sfx = config.wallpaper_sfx
-      end
+      for _, t in ipairs(s.tags) do t.manga_sfx = config.wallpaper_sfx end
       paint_wall(s)
     end
     ink.set(tag_ink(aux.primary_tag(awful.screen.focused())))
@@ -193,17 +190,12 @@ function M.setup(opts)
   end)
 
   -- ── per-screen setup ─────────────────────────────────────────────────────
+  local liner = require("vimado.liner")
+  liner.wire()
   awful.screen.connect_for_each_screen(function(s)
-    -- build the 9 tags from config; orientation is read once, at creation
-    local portrait = aux.mode(s.geometry.width, s.geometry.height).orient == "horizontal"
-    for i, tdef in ipairs(config.tags) do
-      local t = awful.tag.add(tdef.name, {
-        screen = s, layout = layouts.resolve(settings.tag_layout(tdef, portrait)),
-        selected = (i == math.min(2, #config.tags)), -- start on tag 2 (ml), like the mockup
-      })
-      t.manga_ink = tdef.ink
-      t.manga_sfx = config.wallpaper_sfx
-    end
+    -- a document starts with one line (ADR 0015); vimado/liner grows it.
+    -- Orientation is read per new line, for its default layout
+    liner.setup(s)
 
     -- awesome already leaves `gap` at the edge; pad up to gap_outer
     s.padding = palette.metrics.gap_outer - palette.metrics.gap
@@ -340,21 +332,6 @@ function M.setup(opts)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)
-
-  -- app -> tag routing from config.app_tags (class capitalized by convention)
-  for app, tagidx in pairs(config.app_tags) do
-    local rule = {
-      rule = { class = app:gsub("^%l", string.upper) },
-      -- awful.rules ignores it: list_rules reads it, and delete_tag (MCP)
-      -- renumbers it in place, so the callback reads it at call time
-      vimado_app_tag = tagidx,
-    }
-    rule.callback = function(c)
-      local t = rule.vimado_app_tag and awful.screen.focused().tags[rule.vimado_app_tag]
-      if t then c:move_to_tag(t) end
-    end
-    table.insert(awful.rules.rules, rule)
-  end
 
   -- while a modal mode holds, the focused one takes its colour (#159)
   local mode_color

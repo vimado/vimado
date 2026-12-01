@@ -38,9 +38,9 @@ describe("settings.merge", function()
   end)
 
   it("still drops a key set to false in the value maps", function()
-    local out = settings.merge({ app_tags = { Kitty = 1, Gimp = 3 } },
-                               { app_tags = { Kitty = false, Weechat = false } })
-    assert.are.same({ Gimp = 3 }, out.app_tags)
+    local out = settings.merge({ wallpaper_images = { panel = "p", full = "f" } },
+                               { wallpaper_images = { panel = false, x = false } })
+    assert.are.same({ full = "f" }, out.wallpaper_images)
   end)
 
   it("keeps nested false through defaults < config.lua < setup opts", function()
@@ -172,53 +172,27 @@ describe("settings.validate", function()
   it("rejects unknown theme and inks", function()
     assert.matches("theme", check{ theme = "sepia" })
     assert.matches("global_ink", check{ global_ink = "pink" })
-    assert.matches("tags%[1%]%.ink", check{ tags = { { name = "a", layout = "max", ink = "pink" } } })
   end)
 
-  it("rejects malformed tags", function()
-    assert.matches("tags", check{ tags = {} })
-    assert.matches("tags%[1%]%.name", check{ tags = { { layout = "max", ink = "red" } } })
+  it("accepts the keys dynamic lines retired, type-checked only (ADR 0015)", function()
+    assert.is_nil(check{ tags = { { name = "a", layout = "grid", ink = "pink" } } })
+    assert.is_nil(check{ app_tags = { gimp = 42 } })
+    assert.is_nil(check{ tag_inks = false })
+    assert.matches("'tags' must be a table", check{ tags = "dev" }, 1, true)
+    assert.matches("'tag_inks' must be a boolean", check{ tag_inks = 1 }, 1, true)
   end)
 
-  it("takes awesome layout names, or none", function()
-    for _, name in ipairs{ "tile", "tileleft", "tilebottom", "fair", "fairh", "spiral", "dwindle", "max" } do
-      assert.is_nil(check{ tags = { { name = "a", layout = name, ink = "red" } } })
-    end
-    assert.is_nil(check{ tags = { { name = "a", ink = "red" } } })
-  end)
-
-  it("rejects the old mockup layout names with the awesome one", function()
-    local function err(name) return check{ tags = { { name = "a", layout = name, ink = "red" } } } end
-    assert.are.equal("'tags[1].layout' 'master' was renamed: use tile", err("master"))
-    assert.are.equal("'tags[1].layout' 'bsp' was renamed: use fairh", err("bsp"))
-    assert.are.equal("'tags[1].layout' 'cols-2' was renamed: use fair", err("cols-2"))
-    assert.are.equal("'tags[1].layout' 'mono' was renamed: use max", err("mono"))
-  end)
-
-  it("rejects unknown layouts with the vocabulary", function()
-    assert.matches("'tags[1].layout' must be one of: dwindle, fair, fairh, max, spiral, tile,",
-      check{ tags = { { name = "a", layout = "grid", ink = "red" } } }, 1, true)
-    assert.matches("'tags[1].layout' must be a string",
-      check{ tags = { { name = "a", layout = 1, ink = "red" } } }, 1, true)
-  end)
-
-  it("rejects app_tags pointing past the tag list", function()
-    assert.matches("'app_tags.gimp' must be a tag index 1..1", check{
-      tags = { { name = "a", layout = "max", ink = "red" } }, app_tags = { gimp = 2 } }, 1, true)
-    assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = "3" } }, 1, true)
-    assert.matches("'app_tags.gimp' must be a tag index", check{ app_tags = { gimp = 2.5 } }, 1, true)
+  it("takes max_lines 1..100", function()
+    assert.is_nil(check{ max_lines = 5 })
+    assert.matches("'max_lines' must be a whole number 1..100", check{ max_lines = 0 }, 1, true)
+    assert.matches("'max_lines' must be a whole number 1..100", check{ max_lines = 2.5 }, 1, true)
   end)
 
   it("rejects bad wallpaper modes and images", function()
-    local function tag(wall) return { tags = { { name = "a", layout = "max", ink = "red", wallpaper = wall } } } end
     assert.is_nil(check{ wallpaper_mode = "full", wallpaper_images = { panel = "~/p.png", full = false } })
-    assert.is_nil(check(tag{ mode = "panel", image = "/x.png" }))
     assert.matches("'wallpaper_mode' must be one of: full, panel, pattern", check{ wallpaper_mode = "tile" }, 1, true)
     assert.matches("'wallpaper_images.pattern'", check{ wallpaper_images = { pattern = "x.png" } }, 1, true)
     assert.matches("'wallpaper_images.full' must be a string", check{ wallpaper_images = { full = 3 } }, 1, true)
-    assert.matches("'tags[1].wallpaper.mode'", check(tag{ image = "x.png" }), 1, true)
-    assert.matches("'tags[1].wallpaper.mode'", check(tag("panel")), 1, true)
-    assert.matches("'tags[1].wallpaper.image' must be a string", check(tag{ mode = "full", image = 1 }), 1, true)
   end)
 end)
 
@@ -233,9 +207,9 @@ describe("settings.tag_layout", function()
     assert.are.equal("tilebottom", settings.tag_layout({}, true))
   end)
 
-  it("lets every default tag resolve to a layout", function()
-    for _, t in ipairs(defaults.tags) do
-      assert.is_true(settings.LAYOUTS[settings.tag_layout(t, false)])
+  it("resolves every layout name it knows", function()
+    for name in pairs(settings.LAYOUTS) do
+      assert.are.equal(name, settings.tag_layout({ layout = name }, false))
     end
   end)
 end)
@@ -317,20 +291,16 @@ describe("settings.resolve", function()
     os.remove(p)
   end)
 
-  it("merges app_tags", function()
-    local cfg = settings.resolve({ app_tags = { gimp = 3, kitty = false } }, { root = root })
-    assert.are.equal(3, cfg.app_tags.gimp)
-    assert.is_nil(cfg.app_tags.kitty)
-    assert.are.equal(7, cfg.app_tags.mpv)
-  end)
-
-  it("prunes inherited app_tags past a shorter tag list", function()
-    local cfg = settings.resolve({ tags = {
-      { name = "a", layout = "max", ink = "red" }, { name = "b", layout = "max", ink = "red" } } },
-      { root = root })
-    assert.are.equal(1, cfg.app_tags.kitty)
-    assert.are.equal(2, cfg.app_tags.jupyter)
-    assert.is_nil(cfg.app_tags.mpv)
+  it("ignores and warns about the keys dynamic lines retired (ADR 0015)", function()
+    local p = tmpfile('return { tags = { { name = "dev", ink = "blue" } }, app_tags = { kitty = 1 }, theme = "manga-yoru" }')
+    local cfg, warn = settings.resolve(nil, { root = root, path = p })
+    assert.are.equal("manga-yoru", cfg.theme)
+    assert.is_nil(cfg.tags)
+    assert.is_nil(cfg.app_tags)
+    assert.matches("'tags' is ignored", warn, 1, true)
+    assert.matches("'app_tags' is ignored", warn, 1, true)
+    assert.is_nil(warn:find("skipped", 1, true))
+    os.remove(p)
   end)
 
   it("skips a broken user file with a warning", function()
@@ -351,27 +321,18 @@ describe("settings.wallpaper", function()
   local cfg = settings.resolve({
     wallpaper_mode = "panel",
     wallpaper_images = { full = "~/walls/city.png" },
-    tags = {
-      { name = "a", layout = "max", ink = "red" },
-      { name = "b", layout = "max", ink = "red", wallpaper = { mode = "full" } },
-      { name = "c", layout = "max", ink = "red", wallpaper = { mode = "panel", image = "/srv/c.jpg" } },
-      { name = "d", layout = "max", ink = "red", wallpaper = { mode = "pattern" } },
-    },
   }, { root = "/opt/vimado/" })
 
   it("uses the screen default, resolving relative paths against root", function()
-    assert.are.same({ mode = "panel", image = "/opt/vimado/wallpapers/cat-warrior.svg", custom = false },
-      settings.wallpaper(cfg, 1, "/home/k"))
+    assert.are.same({ mode = "panel", image = "/opt/vimado/wallpapers/cat-warrior.svg" },
+      settings.wallpaper(cfg, "/home/k"))
   end)
 
-  it("lets a tag override the mode, the image, or neither", function()
-    assert.are.same({ mode = "full", image = "/home/k/walls/city.png", custom = true }, settings.wallpaper(cfg, 2, "/home/k"))
-    assert.are.same({ mode = "panel", image = "/srv/c.jpg", custom = true }, settings.wallpaper(cfg, 3, "/home/k"))
-    assert.are.same({ mode = "pattern", custom = true }, settings.wallpaper(cfg, 4, "/home/k"))
-  end)
-
-  it("falls back to the default for an unknown tag", function()
-    assert.are.equal("panel", settings.wallpaper(cfg, nil, "/home/k").mode)
+  it("expands ~ and drops the image for the pattern", function()
+    local full = settings.merge(cfg, { wallpaper_mode = "full" })
+    assert.are.same({ mode = "full", image = "/home/k/walls/city.png" }, settings.wallpaper(full, "/home/k"))
+    local pat = settings.merge(cfg, { wallpaper_mode = "pattern" })
+    assert.are.same({ mode = "pattern" }, settings.wallpaper(pat, "/home/k"))
   end)
 end)
 
@@ -528,12 +489,6 @@ end)
 
 describe("settings.overlay", function()
   local function live() return settings.resolve(nil, { root = "/opt/vimado/" }) end
-  local function retagged(f)
-    local cfg = live()
-    local tags = settings.merge({ t = cfg.tags }).t
-    f(tags)
-    return tags
-  end
 
   it("applies keys that can change without a restart", function()
     local cfg = live()
@@ -557,61 +512,8 @@ describe("settings.overlay", function()
     assert.matches("'global_ink' must be one of", err)
   end)
 
-  it("takes the whole tag list, changing only ink, layout and wallpaper", function()
-    local tags = retagged(function(t) t[2].ink = "cyan"; t[3].layout = "max" end)
-    local out = settings.overlay(live(), { tags = tags })
-    assert.are.equal("cyan", out.tags[2].ink)
-    assert.are.equal("max", out.tags[3].layout)
-  end)
-
-  it("refuses a tag list that adds, drops or renames tags", function()
-    local fewer = retagged(function(t) t[9] = nil end)
-    assert.are.equal("'tags' needs a restart to change the tag count (9)", select(2, settings.overlay(live(), { tags = fewer })))
-    local renamed = retagged(function(t) t[1].name = "code" end)
-    assert.are.equal("'tags[1].name' needs a restart", select(2, settings.overlay(live(), { tags = renamed })))
-  end)
-end)
-
-describe("settings.tags_add / tags_remove", function()
-  local function live() return settings.resolve(nil, { root = "/opt/vimado/" }) end
-  local function eight()
-    local cfg = live()
-    cfg.tags[9] = nil
-    return cfg
-  end
-
-  it("appends a tag with the global ink by default, leaving the live table alone", function()
-    local cfg = eight()
-    local tags = assert(settings.tags_add(cfg, { name = "scratch" }))
-    assert.are.equal(9, #tags)
-    assert.are.same({ name = "scratch", ink = cfg.global_ink }, tags[9])
-    assert.are.equal(8, #cfg.tags)
-  end)
-
-  it("validates the new tag and caps the list at 9", function()
-    assert.matches("'tags%[9%]%.ink' must be one of", select(2, settings.tags_add(eight(), { name = "x", ink = "pink" })))
-    assert.matches("'tags%[9%]%.layout' must be one of", select(2, settings.tags_add(eight(), { name = "x", layout = "grid" })))
-    assert.are.equal("vimado has 9 tags already (mod+1..9)", select(2, settings.tags_add(live(), { name = "x" })))
-    local cfg = eight()
-    assert.are.equal(("a tag named '%s' exists"):format(cfg.tags[1].name),
-      select(2, settings.tags_add(cfg, { name = cfg.tags[1].name })))
-  end)
-
-  it("removes a tag and shifts app_tags past it", function()
-    local cfg = live()
-    cfg.app_tags = { firefox = 3, gimp = 5, mpv = 2 }
-    local tags, app_tags = assert(settings.tags_remove(cfg, 3))
-    assert.are.equal(8, #tags)
-    assert.are.equal(cfg.tags[4].name, tags[3].name)
-    assert.are.same({ gimp = 4, mpv = 2 }, app_tags)
-    assert.are.equal(9, #cfg.tags)
-  end)
-
-  it("keeps the last tag and names a missing one", function()
-    local cfg = live()
-    cfg.tags = { cfg.tags[1] }
-    assert.are.equal("the last tag can't go", select(2, settings.tags_remove(cfg, 1)))
-    assert.are.equal("no tag 4", select(2, settings.tags_remove(cfg, 4)))
+  it("refuses the retired tags (ADR 0015)", function()
+    assert.matches("'tags' needs a restart", select(2, settings.overlay(live(), { tags = {} })))
   end)
 end)
 

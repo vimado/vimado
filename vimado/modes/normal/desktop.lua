@@ -3,7 +3,9 @@
 -- vimado/bindings.lua exports them; the description is the binding's id (what
 -- list_keys, the palette and send_keys name). The mode key is the global
 -- without mod, except: BackSpace for mod+Escape (a bound Escape wouldn't
--- cancel), >{n} for mod+shift+n, ^Print for mod+Print. Pure.
+-- cancel), >{n} for mod+shift+n (>o for mod+shift+o), ^Print for mod+Print.
+-- Lines are dynamic (ADR 0015): Control+o makes one, >o / >O send the client
+-- to a new one; the tag ids ("view tag 3") stay, send_keys keys on them. Pure.
 local M = {}
 
 function M.keys(cmd)
@@ -67,7 +69,12 @@ function M.keys(cmd)
     t = on_client("ontop", "toggle keep on top", "mod+t"),
     -- SIGSTOP/SIGCONT the client's process (#169)
     Z = on_client("freeze", "freeze or thaw client", "mod+Shift+z"),
-    [">"] = { label = "move to tag" },
+    ["Control+o"] = call("new_line", "new line", "mod+Control+o", "tag"),
+    [">"] = {
+      label = "move to line",
+      o = call("send_new_line", "move to new line", "mod+Shift+o", "tag", 1),
+      O = call("send_new_line", "move to new line above", nil, "tag", -1),
+    },
   }
   -- the tag keys bind keycodes (#10..#18), so they hold on any layout
   for i = 1, 9 do

@@ -26,6 +26,7 @@ end
 
 -- n-char cap for rotated tag names (.side-name max-height: 5ch)
 local function clip(s, n)
+  s = s or "" -- an empty line has no name (ADR 0015)
   if utf8.len(s) <= n then return s end
   return s:sub(1, utf8.offset(s, n) - 1) .. "…"
 end

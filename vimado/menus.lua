@@ -4,14 +4,14 @@
 -- Entries: { section = "..." } | { sep = true } |
 --          { prefix, label, keys = {...}, action, arg?, danger? }
 local modehint = require("vimado.modehint")
+local lines = require("vimado.lines")
 
 local M = {}
 
--- tags named "·" are placeholders (see glyphs.desk); the menu skips them
-local function named(name) return name and name ~= "" and name ~= "·" end
-
--- `cfg` (optional) adds the Files entry; the palette omits it (apps lists it).
-function M.desk(tags, cfg)
+-- `lines_` (optional): the screen's live lines, { { name = title }, ... }
+-- (vimado/lines.title), one entry each; `cfg` (optional) adds the Files entry;
+-- the palette passes neither (rowsrc lists the lines, apps lists Files).
+function M.desk(lines_, cfg)
   local items = {
     { section = "awesome wm" },
     { prefix = "▣", label = "open launcher",   keys = { "mod", "r" },        action = "launcher" },
@@ -20,13 +20,11 @@ function M.desk(tags, cfg)
     { prefix = nil, label = "cycle layout",    keys = { "mod", "spc" },      action = "layout" },
     { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "r" }, action = "restart" },
     { sep = true },
-    { section = "workspaces" },
+    { section = "lines" },
   }
-  for i, t in ipairs(tags or {}) do
-    if named(t.name) then
-      items[#items + 1] = { prefix = tostring(i), label = t.name,
-        keys = { "mod", tostring(i) }, action = "tag", arg = i }
-    end
+  for i, t in ipairs(lines_ or {}) do
+    items[#items + 1] = { prefix = tostring(i), label = lines.label(i, t.name),
+      keys = i <= 9 and { "mod", tostring(i) } or {}, action = "tag", arg = i }
   end
   items[#items + 1] = { sep = true }
   if cfg and cfg.file_manager then
@@ -109,13 +107,10 @@ function M.palette(cfg, hotkeys, modkey)
       action = "spawn", arg = a.cmd }
   end
   local wm = {}
-  for _, it in ipairs(M.desk(cfg.tags)) do
+  for _, it in ipairs(M.desk()) do
     if it.label and it.action ~= "palette" then
       local row = { glyph = it.prefix, label = it.label, keys = it.keys,
         action = it.action, arg = it.arg, danger = it.danger }
-      if it.action == "tag" then
-        row.label, row.hint = "workspace " .. it.label, "tag " .. it.arg
-      end
       wm[#wm + 1] = row
     end
   end

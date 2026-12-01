@@ -2,16 +2,18 @@
 -- client they launch, over a vimado/document snapshot. Pure: vimado/insert.lua
 -- holds the manage hook and moves the client.
 --
--- target(doc, cur, kind) -> { line, after } or nil
+-- target(doc, cur, kind) -> { line, after?, insert? }
 --   line  the tag index the new client goes on
 --   after the id of the word it follows, nil for the line's first place
 --   a after the cursor's word (first place off the words: an empty line,
 --     a sticky client focused)  A after the line's last word  I first place
---   o / O the first empty line below / above the cursor line; nil when there
---     is none (a line is never inserted, ADR 0012), so nothing launches
+--   o / O the line below / above the cursor line, reusing that neighbour
+--     when it is empty, else { line, insert = true }: a new line made there
+--     when the client appears (vimado/lines.open, ADR 0015)
 -- Words are the visible ones (vimado/document.words): hidden and sticky
 -- clients keep their own places.
 local document = require("vimado.document")
+local lines = require("vimado.lines")
 
 local M = {}
 
@@ -21,19 +23,10 @@ M.WINDOW = 5
 
 M.KINDS = { a = true, A = true, I = true, o = true, O = true }
 
-local function empty_line(doc, from, dir)
-  local i = from + dir
-  while doc.lines[i] do
-    if #document.words(doc, i) == 0 then return i end
-    i = i + dir
-  end
-  return nil
-end
-
 function M.target(doc, cur, kind)
   if kind == "o" or kind == "O" then
-    local i = empty_line(doc, cur.line, kind == "o" and 1 or -1)
-    return i and { line = i } or nil
+    local p = lines.open(doc, cur, kind == "o" and 1 or -1)
+    return p.insert and p or { line = p.line }
   end
   if not M.KINDS[kind] then error("placement: unknown kind " .. tostring(kind), 2) end
   local list = document.words(doc, cur.line)

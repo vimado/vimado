@@ -20,7 +20,8 @@ local GLib = require("lgi").GLib
 
 local W = {}
 
-local function esc(s) return gears.string.xml_escape(s) end
+-- nil-safe: an empty line's title is "", which awesome stores as no name
+local function esc(s) return gears.string.xml_escape(s or "") end
 local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
 
 -- builders push teardown for hooks that outlive the screen (global tag

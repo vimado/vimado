@@ -60,34 +60,28 @@ local UI_WHAT, UI_ACTIONS = {}, { "open", "hide", "toggle" }
 for k in pairs(UI) do UI_WHAT[#UI_WHAT + 1] = k end
 table.sort(UI_WHAT)
 
--- the live layout of tag i on the primary screen, if it exists
-local function live_layout(i)
-  local s = screen.primary
-  local t = s and s.tags[i]
-  return t and t.layout and t.layout.name
-end
-
 return {
   {
     name = "vimado_state",
-    description = "vimado's live state: theme, skin, density, current accent ink, per-tag "
-      .. "inks, layouts and wallpapers, keyhint, vimado AI on, which MCP tiers/tools this "
+    description = "vimado's live state: theme, skin, density, the accent ink, the focused "
+      .. "screen's lines (index, name, label, layout), wallpaper, max_lines, keyhint, vimado AI on, which MCP tiers/tools this "
       .. "agent is allowed, the bar's agent cell state, held: the vimado_ui chrome held up "
       .. "(layoutswitcher, osd), and overlay: the keys a vimado_restart overlay set (nested "
       .. "sessions), and modal: the running mode of the modal layer (mode, pending keys, "
       .. "count, the keys it offers), absent when none runs.",
     inputSchema = schema.object({}),
     handler = function()
-      local tags = {}
-      for i, tdef in ipairs(config.tags) do
-        local wall = settings.wallpaper(config, i, os.getenv("HOME"))
-        tags[i] = { index = i, name = tdef.name, ink = tdef.ink,
-          layout = live_layout(i) or settings.tag_layout(tdef, false),
-          wallpaper = { mode = wall.mode, image = wall.image, custom = wall.custom } }
+      local tags, lines = {}, require("vimado.lines")
+      local s = client.focus and client.focus.screen or screen.primary
+      for i, t in ipairs(s and s.tags or {}) do
+        tags[i] = { index = i, name = t.vimado_name, label = lines.label(i, t.name),
+          layout = t.layout and t.layout.name }
       end
+      local wall = settings.wallpaper(config, os.getenv("HOME"))
       return { ok = true, result = {
         theme = config.theme, skin = palette.skin, density = config.density,
-        ink = ink.current().name, tag_inks = config.tag_inks, global_ink = config.global_ink,
+        ink = ink.current().name, global_ink = config.global_ink, max_lines = config.max_lines,
+        wallpaper = { mode = wall.mode, image = wall.image },
         keyhint = config.keyhint, ai = config.ai ~= false,
         overlay = config.overlaid,  -- keys vimado_restart layered over config.lua
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
@@ -113,27 +107,14 @@ return {
     name = "vimado_config_apply",
     description = "Apply a partial vimado config to the running session, through the same "
       .. "validation as ~/.config/vimado/config.lua. Only keys that can change live: "
-      .. "global_ink, tag_inks, tags (the whole list, as in vimado_state: same count and "
-      .. "names; ink, layout, wallpaper may change), wallpaper_mode, wallpaper_images, "
-      .. "wallpaper_sfx, titlebars_on_tiled. In memory only: a restart reverts it.",
+      .. "global_ink, wallpaper_mode, wallpaper_images, wallpaper_sfx, titlebars_on_tiled. "
+      .. "In memory only: a restart reverts it.",
     inputSchema = schema.object({ overlay = { type = "object" } }, { "overlay" }),
     handler = function(args)
       local merged, keys = settings.overlay(config, args.overlay)
       if not merged then return { ok = false, error = keys } end
-      local old = {}
-      for i, t in ipairs(config.tags) do old[i] = t.layout end
       settings.replace(config, merged)
       awesome.emit_signal("vimado::config_changed", keys)
-      -- a tag layout the overlay changed applies to tag i on every screen
-      local awful, layouts = require("awful"), require("vimado.layouts")
-      for i, tdef in ipairs(config.tags) do
-        if tdef.layout and tdef.layout ~= old[i] then
-          for si = 1, screen.count() do
-            local t = screen[si].tags[i]
-            if t then awful.layout.set(layouts.by_name[tdef.layout], t) end
-          end
-        end
-      end
       return { ok = true, result = { applied = keys } }
     end,
   },

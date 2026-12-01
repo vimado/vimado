@@ -7,6 +7,7 @@ local gears = require("gears")
 local aux = require("vimado.aux")
 local document = require("vimado.document")
 local jumplist = require("vimado.jumplist")
+local lines = require("vimado.lines")
 local marks = require("vimado.marks")
 
 local M = {}
@@ -128,7 +129,7 @@ function M.snapshot(s)
     for _, c in ipairs(awful.client.focus.history.list) do
       if c.valid and not c.sticky and c.screen == s and on_tag(c, t) then last = c.window; break end
     end
-    lines[i] = { words = words, last = last, selected = t.selected }
+    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name }
   end
   local t, c = aux.primary_tag(s), client.focus
   local word
@@ -142,6 +143,8 @@ end
 
 local jumps = jumplist.new()
 client.connect_signal("unmanage", function(c) jumps:forget(c.window) end)
+-- lines came or went (vimado/liner, ADR 0015): jumps past them move along
+awesome.connect_signal("vimado::lines", function(s, at, delta) jumps:shift(s, at, delta) end)
 
 -- go to a document cursor on screen s: view its line (tag) unless it is
 -- already in view (a multi-tag view stays), then focus its word
@@ -320,19 +323,52 @@ function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end
 function M.player(op) require("vimado.widgets.mpd")[op]() end
 
+-- mod+n (ADR 0015): line n, the last one past the end
 function M.view_tag(i)
-  local t = awful.screen.focused().tags[i]
+  local s = awful.screen.focused()
+  local t = s.tags[lines.view(i, #s.tags)]
   if t then t:view_only() end
 end
+-- mod+ctrl+n: line n alongside; past the end there is nothing to add
 function M.toggle_tag(i)
   local t = awful.screen.focused().tags[i]
   if t then awful.tag.viewtoggle(t) end
 end
+
+-- a place (vimado/lines) on s -> its tag, made when `insert`; nil at the cap
+local function line_at(s, place)
+  if place.insert then return require("vimado.liner").insert(s, place.line) end
+  return s.tags[place.line]
+end
+
+-- mod+shift+n: the focused client to line n, or to a new last line past it
 function M.move_to_tag(i)
-  if client.focus then
-    local t = client.focus.screen.tags[i]
-    if t then client.focus:move_to_tag(t) end
-  end
+  local c = client.focus
+  if not c then return end
+  local t = line_at(c.screen, lines.move(i, #c.screen.tags))
+  if t then c:move_to_tag(t) end
+end
+
+-- new line (mod+ctrl+o): stay on an empty line, go to an empty next one, or
+-- insert one below; view it
+function M.new_line()
+  local s = screen_of()
+  local doc, cur = M.snapshot(s)
+  local t = line_at(s, lines.new_line(doc, cur))
+  if t then t:view_only() end
+end
+
+-- send to a new line (mod+shift+o / >o, >O above): the focused client goes to
+-- a fresh line below / above the cursor's, and the view follows it
+function M.send_new_line(dir)
+  local c = client.focus
+  if not c then return end
+  local _, cur = M.snapshot(c.screen)
+  local t = line_at(c.screen, lines.send(cur, dir or 1))
+  if not t then return end
+  c:move_to_tag(t)
+  t:view_only()
+  activate(c)
 end
 
 -- client keys: c is the client awful hands a client binding, else the focused one

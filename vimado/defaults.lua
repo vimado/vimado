@@ -38,11 +38,10 @@ return {
   -- warn (log + toast) when another daemon owns the notification D-Bus name;
   -- false for a deliberate dunst/mako setup. The check still runs (#78)
   warn_notify_owner = true,
-  tag_inks          = true,   -- per-tag accent inks; false => global_ink everywhere
-  global_ink        = "red",
+  global_ink        = "red",  -- the one accent ink of every line (ADR 0015)
   wallpaper_sfx     = "ZAWA ZAWA",
   -- "pattern" (Cairo halftone), "panel" (image in one koma on the desk) or
-  -- "full" (image full bleed). A tag can override it: tags[i].wallpaper.
+  -- "full" (image full bleed).
   wallpaper_mode    = "pattern",
   wallpaper_ink_print = true, -- grayscale + contrast on the image modes
   -- image per mode; relative paths resolve against this checkout, "~/" to $HOME
@@ -98,20 +97,9 @@ return {
   -- mockup draws one on every window)
   titlebars_on_tiled = true,
 
-  -- 9 tags: display name, layout (awesome name; unset: tile, tilebottom on
-  -- portrait screens), accent ink, and an optional wallpaper override:
-  -- wallpaper = { mode = "panel", image = "~/x.png" }
-  tags = {
-    { name = "dev",  ink = "blue"    },
-    { name = "ml",   ink = "red"     },
-    { name = "viz",  layout = "fairh", ink = "magenta" },
-    { name = "ops",  ink = "green"   },
-    { name = "web",  layout = "fair",  ink = "cyan"    },
-    { name = "chat", layout = "max",   ink = "yellow"  },
-    { name = "mpv",  layout = "max",   ink = "magenta" },
-    { name = "docs", ink = "yellow"  },
-    { name = "·",    layout = "max",   ink = "white"   },
-  },
+  -- lines (tags) are dynamic (ADR 0015): a screen starts with one and grows
+  -- up to max_lines, a guard against runaway growth only
+  max_lines = 20,
 
   -- big SFX word -> JP kana (wallpaper)
   wallpaper_sfx_jp = {
@@ -120,11 +108,5 @@ return {
     ["KIRA KIRA"] = "キラキラ",
     ["DOON"]      = "ドーン",
     ["SHIIN"]     = "シーン",
-  },
-
-  -- per-app target tag for launcher routing (mockup onLaunch map)
-  app_tags = {
-    jupyter = 2, kitty = 1, mpv = 7, firefox = 5, btop = 4,
-    neovim = 1, zathura = 5, ncmpcpp = 2, weechat = 6, less = 8,
   },
 }

@@ -1,4 +1,5 @@
--- the 72 awful.key records vimado/init.lua wrote out before ADR 0014:
+-- the 72 awful.key records vimado/init.lua wrote out before ADR 0014, plus
+-- ADR 0015's two line keys (new line, move to new line):
 -- { key, mods, description, group, scope }
 return {
   { "r", { "Mod4" }, "launcher", "launcher", "global" },
@@ -73,4 +74,6 @@ return {
   { "o", { "Mod4" }, "move to next screen", "screen", "client" },
   { "t", { "Mod4" }, "toggle keep on top", "client", "client" },
   { "z", { "Mod4", "Shift" }, "freeze or thaw client", "client", "client" },
+  { "o", { "Mod4", "Control" }, "new line", "tag", "global" },
+  { "o", { "Mod4", "Shift" }, "move to new line", "tag", "global" },
 }

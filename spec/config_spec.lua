@@ -7,18 +7,14 @@ describe("config", function()
   end)
 
   it("mirrors the mockup flavor toggles", function()
-    assert.is_boolean(config.tag_inks)
     assert.is_boolean(config.show_registration)
     assert.are.equal("ZAWA ZAWA", config.wallpaper_sfx)
   end)
 
-  it("defines 9 tags with name/layout/ink", function()
-    assert.are.equal(9, #config.tags)
-    assert.are.equal("dev", config.tags[1].name)
-    assert.are.equal("blue", config.tags[1].ink)
-    assert.are.equal("red",  config.tags[2].ink)
-    assert.is_nil(config.tags[2].layout) -- tile, tilebottom on portrait
-    assert.are.equal("fairh", config.tags[3].layout)
+  it("has dynamic lines: no fixed tags, a line cap (ADR 0015)", function()
+    assert.is_nil(config.tags)
+    assert.is_nil(config.app_tags)
+    assert.are.equal(20, config.max_lines)
   end)
 
   it("has power commands for the dialog", function()

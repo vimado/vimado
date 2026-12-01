@@ -23,10 +23,7 @@ local actions = {
   palette  = function() cmdpalette.open() end,
   layout   = function() awful.layout.inc(1) end,
   restart  = function() awesome.restart() end,
-  tag      = function(i)
-    local t = awful.screen.focused().tags[i]
-    if t then t:view_only() end
-  end,
+  tag      = function(i) require("vimado.modes.cmd").view_tag(i) end,
   power    = function() power.open() end,
   spawn    = function(cmd) awful.spawn(cmd) end,
 }
@@ -123,7 +120,9 @@ local function build(s)
   local accent = ink.current().color
   local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
   local parts = {}
-  for _, it in ipairs(menus.desk(config.tags, config)) do
+  local live = {}
+  for i, t in ipairs(s.tags) do live[i] = { name = t.name } end
+  for _, it in ipairs(menus.desk(live, config)) do
     if it.section then list:add(section(it.section))
     elseif it.sep then list:add(sep())
     else

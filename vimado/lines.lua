@@ -1,0 +1,99 @@
+-- vimado/lines.lua — the rules of dynamic, unnamed lines (#223, #224, ADR 0015):
+-- where a new line goes, what a line is called, how a line number moves when
+-- lines come and go, and what mod+n reaches. Pure: vimado/liner.lua applies
+-- them to tags.
+--
+-- A place is { line = index, insert = bool }: `insert` makes an empty line
+-- at `index` (the lines from there on move down one), else `index` is an
+-- existing line to use.
+local M = {}
+
+M.MAX = 20 -- max_lines' default (settings validates the knob)
+
+-- line i exists and has no visible word (hidden and sticky ones don't count,
+-- as in vimado/document.words; not required here: document requires rowsrc,
+-- which requires this)
+local function empty(doc, i)
+  local line = doc.lines[i]
+  if not line then return false end
+  for _, w in ipairs(line.words or {}) do
+    if not w.hidden and not w.sticky then return false end
+  end
+  return true
+end
+
+-- new line: stay on an empty cursor line, else go to the next line if it is
+-- empty, else insert an empty line below. Doesn't pile up empties.
+function M.new_line(doc, cur)
+  if empty(doc, cur.line) then return { line = cur.line, insert = false } end
+  if empty(doc, cur.line + 1) then return { line = cur.line + 1, insert = false } end
+  return { line = cur.line + 1, insert = true }
+end
+
+-- o (dir 1) / O (-1): the line below / above the cursor's, reusing that
+-- neighbour when it is already empty
+function M.open(doc, cur, dir)
+  local i = cur.line + (dir < 0 and -1 or 1)
+  if empty(doc, i) then return { line = i, insert = false } end
+  return { line = dir < 0 and cur.line or cur.line + 1, insert = true }
+end
+
+-- send to a new line: always a fresh one below (dir 1) / above (-1)
+function M.send(cur, dir)
+  return { line = dir < 0 and cur.line or cur.line + 1, insert = true }
+end
+
+-- whether a screen with `count` lines may get one more
+function M.can_create(count, max)
+  return count < (max or M.MAX)
+end
+
+-- mod+n / {n}G: the line a view of line n reaches (past the end: the last)
+function M.view(n, count)
+  return math.max(1, math.min(n, count))
+end
+
+-- mod+shift+n: line n, or a new line at the end past it
+function M.move(n, count)
+  if n <= count then return { line = math.max(1, n), insert = false } end
+  return { line = count + 1, insert = true }
+end
+
+-- a line's title, without its number: the user's name, else the master's
+-- class, else "" (an empty line is just its number)
+function M.title(name, master_class)
+  if name and name ~= "" then return name end
+  return master_class or ""
+end
+
+-- a line's label where one is printed alone (palette, MCP): "2 firefox", "3"
+function M.label(index, name, master_class)
+  local t = M.title(name, master_class)
+  return t == "" and tostring(index) or ("%d %s"):format(index, t)
+end
+
+-- line number `line` after `delta` lines are inserted (> 0) or deleted (< 0)
+-- at `at`: inserted lines push it down from `at` on; deleted ones (at ..
+-- at - delta - 1) pull it up, and a line among them -> nil (vim drops the
+-- marks of a deleted line)
+function M.shift(line, at, delta)
+  if delta >= 0 then return line >= at and line + delta or line end
+  local last = at - delta - 1
+  if line < at then return line end
+  if line <= last then return nil end
+  return line + delta
+end
+
+-- volatility: given the client count of each line, the empty lines to
+-- delete, highest first (so indices stay valid while deleting); a screen
+-- keeps its first line when every line is empty
+function M.sweep(counts)
+  local out, kept = {}, false
+  for i = 1, #counts do if counts[i] > 0 then kept = true end end
+  for i = #counts, 1, -1 do
+    if counts[i] == 0 and (kept or i > 1) then out[#out + 1] = i end
+  end
+  return out
+end
+
+return M
