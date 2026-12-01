@@ -126,14 +126,49 @@ local function build_taglist(s, mode, horiz, trash, bar)
     end)
   end
 
-  local function cell(text, fg, fill, border, underline)
-    local markup = span(fg, underline and ("<u>" .. esc(text) .. "</u>") or esc(text))
-    return wibox.widget{
-      { markup = markup, align = "center", valign = "center", font = palette.fonts.mono_xs,
-        widget = wibox.widget.textbox },
-      forced_width = cell_px, forced_height = cell_px, bg = fill,
+  -- --wm-on-fg: manga's ink, nahui's accent-fg
+  local function on_fg() return palette.skin == "nahui" and palette.role.accent_fg or palette.ink end
+  local function boxed(inner, fg, fill, border, width)
+    return wibox.widget{ inner,
+      forced_width = width or cell_px, forced_height = cell_px, bg = fill,
       shape = gears.shape.rectangle, shape_border_width = palette.dpx(1), shape_border_color = border,
       widget = wibox.container.background }
+  end
+  local function label(text, fg, font)
+    return wibox.widget{ markup = span(fg, esc(text)), align = "center", valign = "center",
+      font = font or palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  end
+  -- .wm-aux-cell: plain at .75, the master with an inset 2px bottom bar,
+  -- the cursor filled with the accent
+  local function cell(c, fg, accent)
+    if c.cursor then return boxed(label(c.text, on_fg()), nil, accent, accent) end
+    if c.master then
+      return boxed({ label(c.text, fg), bottom = palette.dpx(2), color = fg,
+        widget = wibox.container.margin }, fg, nil, fg)
+    end
+    local w = boxed(label(c.text, fg), fg, nil, fg)
+    w.opacity = 0.75
+    return w
+  end
+  -- .wm-aux-cell.is-more: dashed, 8px, as wide as its text (min 13px)
+  local function more_cell(n, fg, accent, lit)
+    local text, tfg = "+" .. n, lit and on_fg() or fg
+    local width = math.max(cell_px, text_w(span(tfg, text), palette.fonts.mono_2xs) + 2 * palette.px(1)
+      + 2 * palette.dpx(1))
+    local stroke = lit and accent or fg
+    local w = wibox.widget{ label(text, tfg, palette.fonts.mono_2xs),
+      forced_width = width, forced_height = cell_px, bg = lit and accent or nil,
+      bgimage = function(_, cr, bw, bh)
+        local lw = palette.dpx(1)
+        cr:set_source(gears.color(stroke))
+        cr:set_line_width(lw)
+        cr:set_dash({ 2 * lw, lw }, 0)
+        cr:rectangle(lw / 2, lw / 2, bw - lw, bh - lw)
+        cr:stroke()
+      end,
+      widget = wibox.container.background }
+    if not lit then w.opacity = 0.75 end
+    return w, width
   end
 
   return awful.widget.taglist{
@@ -212,17 +247,16 @@ local function build_taglist(s, mode, horiz, trash, bar)
           box:reset()
           local cws = {}
           for i, c in ipairs(row.cells) do
-            local w = c.cursor and cell(c.text, palette.paper, accent.color, accent.color)
-              or cell(c.text, fg, nil, fg, c.master)
+            local w = cell(c, fg, accent.color)
             local target = list[i].c
             w:buttons(gears.table.join(awful.button({}, 1, function() focus_cell(target) end)))
             box:add(w)
             cws[#cws + 1] = cell_px
           end
           if row.more then
-            box:add(row.more_cursor and cell("+" .. row.more, palette.paper, accent.color, accent.color)
-              or cell("+" .. row.more, fg, nil, fg))
-            cws[#cws + 1] = cell_px
+            local w, mw = more_cell(row.more, fg, accent.color, row.more_cursor)
+            box:add(w)
+            cws[#cws + 1] = mw
           end
           widths[t] = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = cws,
             cell_gap = gap_px, pad_r = pad_r, edge = edge }
