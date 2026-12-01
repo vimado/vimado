@@ -222,12 +222,16 @@ local function load()
     return gears.debug.print_warning("vimado: lines: ignoring " .. path .. ": " .. tostring(err))
   end
   saved, placed = screens, docstate.index(screens)
+  -- startup is over once rc.lua ran: a screen added later (hotplug, RandR
+  -- replacing one) starts on one line, not on this restart's
+  awesome.connect_signal("startup", function() saved, placed = nil, nil end)
 end
 
 -- a screen's lines: those it had before a restart, else one, selected
 function M.setup(s)
   if #s.tags > 0 then return end
   local mine = saved and saved[s.index]
+  if saved then saved[s.index] = nil end
   if not mine then
     local t = M.insert(s, 1)
     if t then t.selected = true end

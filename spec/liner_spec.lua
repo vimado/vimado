@@ -206,4 +206,12 @@ describe("a restart's lines (#235 review)", function()
     assert.is_true(s.tags[2].selected)
   end)
 
+  it("is used once: a screen set up later starts on one line", function()
+    restart_with(state)
+    liner.setup(empty_screen())
+    local again = empty_screen() -- RandR replaced screen 1
+    liner.setup(again)
+    assert.are.equal(1, #again.tags)
+  end)
+
 end)
