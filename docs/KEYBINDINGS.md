@@ -89,7 +89,8 @@ combo something else already holds is skipped with a warning in awesome's log, a
 | desktop | left-click | close the desk menu and the command palette |
 | client | `mod` + left-drag / right-drag | move / resize |
 | titlebar | left-drag / right-drag | move / resize |
-| taglist (top bar, aux bar) | left-click | view only that tag |
+| taglist (top bar), minimap line number (aux bar) | left-click | view only that line |
+| minimap cell (aux bar) | left-click | view its line and focus that client |
 | taglist | `shift` / `ctrl` + click, right-click | view the tag alongside |
 | layout cell | left / right-click | next / previous layout |
 | tasklist | left-click | focus the client; on the focused one, minimize it |

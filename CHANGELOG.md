@@ -11,7 +11,9 @@
   One ink for every line (`global_ink`). `tags`, `app_tags` and `tag_inks` are retired: a config
   that sets them loads, they are ignored with a notification. New knob `max_lines` (20). MCP
   `add_tag` / `delete_tag` act on one screen's lines; `list_tags` / `vimado_state` carry labels.
-  `awesome.restart()` keeps the lines, their names, layouts and clients (#225).
+  `awesome.restart()` keeps the lines, their names, layouts and clients (#225). The aux bar is the
+  document's minimap: a row per line, a cell per client (master marked, focus lit, `+n` past
+  three); click a cell to focus it. It widens by cells only (#226).
 - The modal layer is on by default (ADR 0014): with `modal` unset, `mod+;` enters normal mode and
   `mod+shift+m` / `mod+shift+p` enter media / pointer mode. `modal = false` restores the previous
   keymap exactly.

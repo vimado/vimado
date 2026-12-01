@@ -6,24 +6,27 @@ model and one keymap. The design system is the
 [vimado artifact](docs/vimado-design).
 
 Today the **manga** skin ships, for [AwesomeWM](https://awesomewm.org) v4.3: numbered taglist,
-glyph layout indicator, per-tag ANSI inks, a Cairo-drawn SFX wallpaper, a rofi launcher,
-manga-styled notifications and print-page decorations. **nahui** is in progress: its colours,
+glyph layout indicator, dynamic lines with a minimap, ANSI inks, a Cairo-drawn SFX wallpaper,
+a rofi launcher, manga-styled notifications and print-page decorations. **nahui** is in progress: its colours,
 bar, titlebars and wallpaper are in.
 
 vimado takes in an earlier project: **fllowm** (the AI layer).
 
-![Tag 2 "ml" in the master layout: top wibar, aux side bar with sys widgets and now-playing](docs/screenshot.png)
-<sub>Tag 2 · ml, master layout. Top wibar, aux side bar with sys widgets and the rotated now-playing strip.</sub>
+![Line 1 in the master layout: top wibar, the aux side bar as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
+<sub>Line 1 · kitty, master layout. Top wibar, aux side bar as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
 
 ## Features
 
-- **Per-tag ANSI inks** — switching tags reskins the desktop accent (8 manga-tuned ANSI inks).
-- **Cairo wallpaper** — paper noise + halftone + big rotated SFX word per tag. No PNG needed.
-  Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match; per tag.
-- **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed tags, or all 9 with
+- **Dynamic lines** — the desktop is a vim document: a screen starts with one line (tag) and
+  grows; a line goes when it empties and is labelled by its master client (ADR 0015).
+- **ANSI inks** — one of 8 manga-tuned ANSI inks reskins the desktop accent.
+- **Cairo wallpaper** — paper noise + halftone + big rotated SFX word. No PNG needed.
+  Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match.
+- **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed lines, or all of them with
   occupancy when the aux bar is hidden), glyph layoutbox, tasklist of viewed tags, systray,
   accent clock.
-- **Aux side bar** (`mod+b`) — 32px paper column: tag indexes, cpu/mem/gpu/net/vol, rotated
+- **Aux side bar** (`mod+b`) — paper column, the document's minimap (a row per line, a cell per
+  client; it widens by cells only), cpu/mem/gpu/net/vol, rotated
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
