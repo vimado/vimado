@@ -81,6 +81,47 @@ printf 'include vimado.conf\n' >"$XDG_CONFIG_HOME/kitty/kitty.conf"
 printf '#!/usr/bin/env bash\n' >"$TMP/bin/pkill"
 chmod +x "$TMP/bin/pkill"
 
+# ── keep host data out of the captures (#238) ───────────────────────────────
+# The nested awesome runs as the demo persona: hostname arch-tenshi (a UTS
+# namespace, see start), USER kaito, and these stand-ins for what would
+# otherwise list the host: ps (the palette's kill rows count processes),
+# rofi's apps (.desktop files: XDG_DATA_DIRS / XDG_DATA_HOME) and htop's
+# process list, user column and host meters (apps, htoprc).
+cat > "$TMP/bin/ps" <<'EOF'
+#!/usr/bin/env bash
+# demo ps: the processes of the demo desktop, whatever is asked
+printf '%s\n' awesome kitty kitty kitty sh htop nvim
+EOF
+chmod +x "$TMP/bin/ps"
+mkdir -p "$TMP/share/applications" "$TMP/home/.local/share" "$XDG_CONFIG_HOME/htop"
+# the user fonts (vimado's live there): fontconfig follows XDG_DATA_HOME
+if [[ -d "$HOME/.local/share/fonts" ]]; then
+  ln -s "$HOME/.local/share/fonts" "$TMP/home/.local/share/fonts"
+fi
+while IFS='|' read -r name comment; do
+  printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nExec=true\n' "$name" "$comment" \
+    >"$TMP/share/applications/${name// /-}.desktop"
+done <<'EOF'
+kitty|Terminal emulator
+Firefox|Web Browser
+Neovim|Text Editor
+htop|Process Viewer
+mpv|Media Player
+GIMP|Image Editor
+Files|File Manager
+Inkscape|Vector Graphics Editor
+EOF
+# no USER column, no host tasks / load / uptime meters (htop reads
+# $XDG_CONFIG_HOME, exported above)
+cat > "$XDG_CONFIG_HOME/htop/htoprc" <<'EOF'
+fields=0 17 18 38 39 40 2 46 47 49 1
+show_program_path=0
+column_meters_0=LeftCPUs Memory Swap
+column_meter_modes_0=1 1 1
+column_meters_1=RightCPUs
+column_meter_modes_1=1
+EOF
+
 cat > "$TMP/bin/mpc" <<'EOF'
 #!/usr/bin/env bash
 # demo mpc: a playing track from the design's playlist
@@ -127,8 +168,16 @@ start() { # start WxH [rc file in the scratch copy]
   XPID=$!
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
-  # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy
-  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" VIMADO_SESSION=0 exec awesome -c "$TMP/cfg/${2:-rc.lua}") \
+  # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy.
+  # Its own hostname needs a UTS namespace, owned by a user namespace where we
+  # are root; a nested one maps our uid back, so awesome runs as us. Each
+  # step execs in place: APID stays awesome's pid.
+  # shellcheck disable=SC2016 # $1..$3 expand in the inner sh
+  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" VIMADO_SESSION=0 \
+    USER=kaito XDG_DATA_DIRS="$TMP/share" XDG_DATA_HOME="$TMP/home/.local/share" \
+    exec unshare --user --map-root-user --uts sh -c 'hostname arch-tenshi &&
+      exec unshare --user --map-user="$1" --map-group="$2" awesome -c "$3"' \
+    sh "$(id -u)" "$(id -g)" "$TMP/cfg/${2:-rc.lua}") \
     >>"$TMP/awesome.log" 2>&1 &
   APID=$!
   sleep 3
@@ -137,13 +186,15 @@ start() { # start WxH [rc file in the scratch copy]
 key() { DISPLAY="$NDISP" xdotool key "$@"; }
 
 apps() { # demo clients on the current tag; the newest becomes master, so nvim goes last
-  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" ENV=/dev/null kitty -e sh -c \
+  local shell
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" ENV=/dev/null exec kitty -e sh -c \
     'clear; printf "%s\n\n" "vimado · awesome v4.3"; PS1="kaito@arch-tenshi ~ \$ "; export PS1; exec sh -i' \
-    >/dev/null 2>&1 &)
+    >/dev/null 2>&1) &
+  shell=$!
   sleep 1.2
-  # htop sees every host process, full command lines included (other agents'
-  # prompts, paths): show only the demo's own kitty windows
-  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e htop --filter="kitty -e" >/dev/null 2>&1 &)
+  # htop lists the host's processes, full command lines included (other
+  # sessions' prompts, paths): -p keeps it to the demo's awesome and shell
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" kitty -e htop -p "$APID,$shell" >/dev/null 2>&1 &)
   sleep 1.2
   (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e nvim --clean -n vimado/palette.lua >/dev/null 2>&1 &)
   sleep 2
