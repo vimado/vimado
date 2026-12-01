@@ -68,7 +68,7 @@ eq "vimado_widget_tree: the wibar, full height, a font" \
   '["wibar",true,true,false]'
 eq "vimado_widget_tree: a sidebar subtree by id" "$(text 42 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]'
 eq "list_keys: mod + the normal key (ADR 0016)" \
-  "$(text 43 | jq -c '[.keys[] | select(.description == "terminal" or .description == "window keys") | [.description, .scope, .combo]] | sort')" \
+  "$(text 43 | jq -c '[.keys[] | select(.description == "terminal" or .description == "window keys") | [.description, .scope, .combo]] | sort_by(.[0])')" \
   '[["terminal","global","Mod4+Return"],["window keys","global","Mod4+w"]]'
 eq "list_keys: no conflicts" "$(text 43 | jq -c .conflicts)" '[]'
 eq "list_rules: no app_tags routing (ADR 0015)" "$(text 44 | jq -c '[.rules[] | select(.app_tag)] | length')" 0
@@ -260,7 +260,7 @@ eq "vimado_state: modal state in normal mode" \
   "$(text 80 | jq -c '.modal | [.mode, .mode_label, .pending, .count, .keys, (.help | type)]')" '["normal","normal","",null,[],"array"]'
 eq "vimado_state: modal count" "$(text 82 | jq -c '.modal | [.pending, .count]')" '["3",3]'
 eq "vimado_state: modal sub-state label and its keys" \
-  "$(text 83 | jq -c '.modal | [.pending, .count, .label, .mode_label, .keys, ([.help[].key] | contains(["l", "s", "n"]))]')" \
+  "$(text 83 | jq -c '.modal | [.pending, .count, .label, .mode_label, .keys, ([.help[].key] | contains(["l", "g", "s", "n"]))]')" \
   '["3t",3,"tag","normal",["t"],true]'
 eq "vimado_state: Escape clears pending first" "$(text 84 | jq -c '.modal | [.mode, .pending, .count, .keys]')" '["normal","",null,[]]'
 eq "vimado_state: modal gone after the second Escape" "$(text 81 | jq -c '.modal')" null
