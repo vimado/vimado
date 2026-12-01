@@ -197,16 +197,21 @@ function M.wire()
     client.connect_signal(sig, function(c) refresh_later(c.screen) end)
   end
   tag.connect_signal("property::selected", function(t) refresh_later(t.screen) end)
-  -- a launch with no rule lands on the cursor line (not every viewed line)
+  -- a launch with no rule lands on the cursor line, not on every viewed
+  -- line (awful's default); tags a rule set, and a transient's (it follows
+  -- its parent), stay
   client.connect_signal("manage", function(c)
-    if awesome.startup or c.sticky then return end
-    local ts = c:tags()
-    if #ts > 1 then
-      local primary = require("vimado.aux").primary_tag(c.screen)
-      for _, t in ipairs(ts) do
-        if t == primary then c:tags({ t }); return end
-      end
-    end
+    if awesome.startup or c.sticky or c.transient_for then return end
+    local ts, viewed = c:tags(), c.screen.selected_tags
+    if #ts < 2 or #ts ~= #viewed then return end
+    local set = {}
+    for _, t in ipairs(viewed) do set[t] = true end
+    for _, t in ipairs(ts) do if not set[t] then return end end
+    local primary = require("vimado.aux").primary_tag(c.screen)
+    if not set[primary] then return end
+    c:tags({ primary })
+    -- the other viewed lines only lent it a place: an empty one stays
+    for _, t in ipairs(ts) do if t ~= primary then candidates[t] = nil end end
   end)
 end
 
