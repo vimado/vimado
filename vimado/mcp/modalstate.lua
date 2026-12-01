@@ -14,7 +14,7 @@ end
 
 -- info: vimado.modes.info() (nil when no mode runs); help: vimado.modal.help;
 -- installed: vimado.bindings.installed (what the `keys` knob left bound)
--- -> nil, or { mode, mode_label, label, pending, count, keys, help }.
+-- -> nil, or { mode, mode_label, label, pending, count, keys, once, help }.
 -- A help row's global is the combo actually bound for it (`keys` may have
 -- moved or dropped the keytable's), or absent.
 function M.project(info, help, installed)
@@ -33,6 +33,7 @@ function M.project(info, help, installed)
     pending = info.pending,        -- "3g": the count and keys typed so far
     count = info.count,
     keys = info.keys,
+    once = info.once or false,     -- a one-shot from a global (ADR 0016): back to insert after
     help = rows,
   }
 end

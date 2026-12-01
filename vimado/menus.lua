@@ -134,6 +134,22 @@ function M.modes(modes, note)
   return { title = "modes", note = note, items = items }
 end
 
+-- info: vimado.modes.info() -> the mode palette's one section (#220): the
+-- current table's labelled leaves as runnable rows. A row's mode_keys are fed
+-- to the mode (vimado/modes.lua feed) as if typed; rows a pattern needs (f{c},
+-- m{a}) are left out: the palette can't type the letter for you.
+function M.mode_rows(info)
+  local items = {}
+  for _, leaf in ipairs(modehint.leaves(info.table)) do
+    if leaf.path then
+      items[#items + 1] = { glyph = "›", label = leaf.label, keys = leaf.keys, mode_keys = leaf.path }
+    end
+  end
+  local title = info.mode_label or info.mode
+  if info.keys and #info.keys > 0 then title = ("%s · %s %s"):format(title, info.pending, info.label or "") end
+  return { title = title, items = items }
+end
+
 -- case-insensitive substring over label, hint and keycaps; empty sections drop
 function M.filter(sections, query)
   local q = (query or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")

@@ -493,9 +493,9 @@ describe("settings keyhint", function()
     assert.is_false(settings.resolve(nil, { root = root }).keyhint)
   end)
 
-  it("takes a boolean and nothing else", function()
-    assert.is_true(settings.resolve({ keyhint = true }, { root = root }).keyhint)
-    assert.matches("'keyhint' must be a boolean", settings.validate({ keyhint = "yes" }, defaults))
+  it("takes a boolean or a trigger table (#220)", function()
+    assert.are.same({ show = "always" }, settings.resolve({ keyhint = true }, { root = root }).keyhint)
+    assert.matches("'keyhint' must be a boolean or a table", settings.validate({ keyhint = "yes" }, defaults))
   end)
 end)
 
@@ -596,5 +596,35 @@ describe("settings keys (ADR 0014)", function()
       check{ keys = { [1] = false } })
     assert.are.equal("'keys' ids must be strings (an awful.key description), got number 1",
       check{ keys = { "mod+n" } })
+  end)
+end)
+
+describe("settings keyhint (#220)", function()
+  local root = "/opt/vimado/"
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local function resolved(v) return settings.resolve({ keyhint = v }, { root = root }).keyhint end
+
+  it("stays off by default; true is the strip, a table the panel's trigger", function()
+    assert.is_false(defaults.keyhint)
+    assert.is_false(resolved(false))
+    assert.are.same({ show = "always" }, resolved(true))
+    assert.are.same({ show = "timeout", timeout = 600, key = "F1" }, resolved({}))
+    assert.are.same({ show = "key", timeout = 600, key = "Control+h" }, resolved({ show = "key", key = "Control+h" }))
+    assert.are.same({ show = "timeout", timeout = 250, key = "F1" }, resolved({ timeout = 250 }))
+  end)
+
+  it("validates show, timeout and key", function()
+    assert.matches("'keyhint' must be a boolean or a table", check{ keyhint = "on" })
+    assert.matches("unknown key 'keyhint.delay' %(one of: key, show, timeout%)", check{ keyhint = { delay = 1 } })
+    assert.matches("'keyhint.show' must be one of: always, timeout, key", check{ keyhint = { show = "hover" } })
+    assert.matches("'keyhint.timeout' must be milliseconds > 0", check{ keyhint = { timeout = 0 } })
+    for _, bad in ipairs({ "", "Escape", "?", "Hyper+x", "x+Control", 3 }) do
+      assert.matches("'keyhint.key' must be a mode key", check{ keyhint = { key = bad } })
+    end
+    for _, ok in ipairs({ "F1", "Control+h", "Mod1+question", "Shift+F2" }) do
+      assert.is_nil(check{ keyhint = { show = "key", key = ok } }, ok)
+    end
   end)
 end)

@@ -4,6 +4,7 @@ local defaults = require("vimado.defaults")
 local palette = require("vimado.palette")
 local density = require("vimado.density")
 local mcp_policy = require("vimado.mcp.policy")
+local modal = require("vimado.modal")
 
 local S = {}
 
@@ -13,7 +14,7 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
-  modal = { boolean = true, table = true } }
+  modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; tag rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -192,6 +193,10 @@ function S.validate(over, cfg)
       if not ok then return "'modal.key' " .. why end
     end
   end
+  if type(cfg.keyhint) == "table" then
+    local err = S.check_keyhint(cfg.keyhint)
+    if err then return err end
+  end
   -- ids aren't checked here: they live in the keytables (vimado/bindings warns);
   -- a non-string one (a list entry, [1] = ...) can't be a description
   for id in pairs(cfg.keys or {}) do
@@ -330,6 +335,13 @@ function S.resolve(opts, ctx)
   if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
   if cfg.mcp == true then cfg.mcp = {} end
   if type(cfg.mcp) == "table" and cfg.mcp.allow == nil then cfg.mcp.allow = copy(mcp_policy.DEFAULT_ALLOW) end
+  if cfg.keyhint == true then cfg.keyhint = { show = "always" }
+  elseif type(cfg.keyhint) == "table" then
+    local kh = cfg.keyhint
+    cfg.keyhint = { show = kh.show or "timeout", timeout = kh.timeout or S.KEYHINT_TIMEOUT,
+                    key = kh.key or S.KEYHINT_KEY }
+    if cfg.keyhint.show == "always" then cfg.keyhint = { show = "always" } end
+  end
   if cfg.modal == true then cfg.modal = {} end
   -- the entry key follows modkey unless the user picked one
   if type(cfg.modal) == "table" and cfg.modal.key == nil then cfg.modal.key = cfg.modkey .. "+semicolon" end
@@ -340,6 +352,42 @@ end
 -- the X modifiers a combo may name: Lock and Mod2 (NumLock) are
 -- awful.key.ignore_modifiers, so "Mod2+x" would fire on a bare x
 local MODIFIERS = { Shift = true, Control = true, Mod1 = true, Mod3 = true, Mod4 = true, Mod5 = true }
+
+-- keyhint (#220): false (off), true (the strip, always) or the panel's
+-- trigger { show = "always" | "timeout" | "key", timeout = ms, key = a mode
+-- key name, as the keytables write it: "F1", "Control+h" }
+S.KEYHINT_TIMEOUT = 600
+S.KEYHINT_KEY = "F1"
+local KEYHINT_SHOW = { always = true, timeout = true, key = true }
+-- what every mode keeps for itself: Escape leaves, ? opens the mode palette
+local MODE_RESERVED = { Escape = true, ["?"] = true, question = true }
+
+-- a keyhint table -> nil, or the error naming the field
+function S.check_keyhint(kh)
+  for _, k in ipairs(sorted_keys(kh)) do
+    if k ~= "show" and k ~= "timeout" and k ~= "key" then
+      return ("unknown key 'keyhint.%s' (one of: key, show, timeout)"):format(k)
+    end
+  end
+  if kh.show ~= nil and not KEYHINT_SHOW[kh.show] then
+    return "'keyhint.show' must be one of: always, timeout, key"
+  end
+  if kh.timeout ~= nil and (type(kh.timeout) ~= "number" or kh.timeout <= 0) then
+    return "'keyhint.timeout' must be milliseconds > 0"
+  end
+  if kh.key ~= nil then
+    local k = kh.key
+    local ok = type(k) == "string" and k ~= "" and not MODE_RESERVED[k]
+    if ok then
+      local mods, key = modal.split(k)
+      for _, m in ipairs(mods) do ok = ok and MODIFIERS[m] end
+      ok = ok and key ~= "" and modal.keyname(mods, key) == k
+    end
+    if not ok then
+      return "'keyhint.key' must be a mode key: modifiers (Control, Mod1, Mod4, Shift) + a keysym, as \"F1\" or \"Control+h\", not Escape or ?"
+    end
+  end
+end
 -- keys that type no character, so they may go without Control/Mod*
 local BARE = { "^F%d+$", "^XF86%w+$", "^Print$", "^Pause$", "^Scroll_Lock$", "^Menu$", "^Insert$" }
 

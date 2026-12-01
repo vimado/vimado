@@ -1,5 +1,6 @@
 -- vimado/modehint.lua — the labelled keys of a modal keytable, for the keyhint
--- strip and the palette's `modes` section (#162, components/Keyhint, Modal).
+-- strip and panel and the palette's `modes` section (#162, #220,
+-- components/Keyhint, Modal).
 -- Labels come from the keytable (vimado/modal.help). An entry without a label
 -- is left out: the hint lists what it can name. Pure: no AwesomeWM requires.
 local modal = require("vimado.modal")
@@ -50,29 +51,89 @@ local function sub_of(e)
   return e
 end
 
+-- a help key -> the keyname that presses it, or nil for a pattern or "*"
+-- (a pattern wants a key of the user's: f{c}, m{a}). "%*" is the * motion.
+local function pressed(key)
+  if key == "*" then return nil end
+  local p = key:match("^%%(%p)$")
+  if p then return p end
+  if key:sub(1, 1) == "%" then return nil end
+  return key
+end
+
 -- every labelled leaf of a keytable, sub-states included, with the keys to
--- press: { { keys = { "t", "." }, label = "wider master" }, ... }.
+-- press: { { keys = { "t", "." }, label = "wider master", path = { "t", "." } }, ... }.
+-- keys are shown as the hint shows them; path is the keynames to feed
+-- (vimado/modes.lua feed), nil when a pattern is on the way.
 -- A sub-state may point back up: each table is walked once per path.
 function M.leaves(kt)
   local out = {}
-  local function walk(t, path, seen)
+  local function walk(t, path, seen, raw)
     for _, h in ipairs(labelled(t)) do
       local keys = { table.unpack(path) }
       keys[#keys + 1] = shown(h.key)
+      local name = raw and pressed(h.key)
+      local rawp = nil
+      if name then
+        rawp = { table.unpack(raw) }
+        rawp[#rawp + 1] = name
+      end
       local sub = h.sub and sub_of(t[h.key])
       if sub then
         if not seen[sub] then
           seen[sub] = true
-          walk(sub, keys, seen)
+          walk(sub, keys, seen, rawp)
           seen[sub] = nil
         end
       else
-        out[#out + 1] = { keys = keys, label = h.label }
+        out[#out + 1] = { keys = keys, label = h.label, path = rawp }
       end
     end
   end
-  walk(kt, {}, { [kt] = true })
+  walk(kt, {}, { [kt] = true }, {})
   return out
 end
 
+-- ── the keyhint knob's triggers and the full-mode panel (#220) ──────────
+
+-- does keyhint config kh (settings-normalized) draw the panel, not the strip?
+function M.panel(kh)
+  return type(kh) == "table" and (kh.show == "timeout" or kh.show == "key")
+end
+
+-- the panel's visibility: kh (config.keyhint), shown (now), event: "enter" /
+-- "state" (a mode entered, or its keys or sub-state changed), "exit",
+-- "timeout" (an armed wait ran out), "key" (the hint key, any mode)
+-- -> shown, arm (seconds to wait before a "timeout" event) or nil.
+-- timeout (which-key): every enter / state hides it and re-arms; key: the
+-- key toggles it and it follows the sub-states until the mode exits.
+function M.trigger(kh, shown, event)
+  if event == "exit" then return false end
+  if kh.show == "timeout" then
+    if event == "timeout" then return true end
+    if event == "enter" or event == "state" then return false, kh.timeout / 1000 end
+    return shown
+  end
+  if event == "key" then return not shown end
+  if event == "enter" or event == "timeout" then return false end
+  return shown
+end
+
+-- n keys over at most `cols` columns (0: one column) -> rows per column
+function M.rows_for(n, cols)
+  if n <= 0 then return 1 end
+  if cols < 1 then return n end
+  return math.ceil(n / cols)
+end
+
+-- items -> columns of `rows` items, filled top to bottom
+function M.columns(items, rows)
+  local cols = {}
+  for i, it in ipairs(items) do
+    local c = math.floor((i - 1) / rows) + 1
+    cols[c] = cols[c] or {}
+    table.insert(cols[c], it)
+  end
+  return cols
+end
 return M

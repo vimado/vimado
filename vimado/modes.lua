@@ -300,6 +300,12 @@ function M.run_once(keys, ctx)
   m.undo = st.undo
 end
 
+-- feed keynames to the running mode as if typed (the mode palette's rows,
+-- #220); nothing without a mode
+function M.feed(keys)
+  if cur then apply(modal.feed_keys(cur, keys)) end
+end
+
 -- name: a keyname ("?", "F1"); fn(info) runs on its press in every mode,
 -- before the mode's own tables; nil frees it
 function M.reserve(name, fn) reserved[name] = fn end

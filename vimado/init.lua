@@ -278,6 +278,12 @@ function M.setup(opts)
     require("vimado.pointer").register(modes)
     -- client mode (#161): z in normal mode, or mod+z (ADR 0016); Escape returns to normal
     require("vimado.clientmode").register(modes, cmd)
+    -- kept by every mode, as Escape is (ADR 0016): ? opens the palette on the
+    -- mode's own keys; the keyhint knob's key toggles its panel (#220)
+    modes.reserve("?", function(info) require("vimado.cmdpalette").open({ mode = info }) end)
+    if type(config.keyhint) == "table" and config.keyhint.show == "key" then
+      modes.reserve(config.keyhint.key, function() awesome.emit_signal("vimado::keyhint", "key") end)
+    end
     -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
