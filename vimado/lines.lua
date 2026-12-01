@@ -72,6 +72,13 @@ function M.label(index, name, master_class)
   return t == "" and tostring(index) or ("%d %s"):format(index, t)
 end
 
+-- the line that takes what line `at` of `count` leaves when it goes: the one
+-- above, the second for the first; nil for a screen's last line (it stays)
+function M.fallback(count, at)
+  if count <= 1 then return nil end
+  return at == 1 and 2 or at - 1
+end
+
 -- line number `line` after `delta` lines are inserted (> 0) or deleted (< 0)
 -- at `at`: inserted lines push it down from `at` on; deleted ones (at ..
 -- at - delta - 1) pull it up, and a line among them -> nil (vim drops the
