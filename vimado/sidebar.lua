@@ -89,8 +89,24 @@ local function build_taglist(s, mode, horiz, trash, bar)
     trash[#trash + 1] = function() client.disconnect_signal(sig, repaint) end
   end
 
-  -- the vertical bar grows to the widest row (vimado/minimap.width), never
-  -- below metrics.sidebar_width; set once the rows of a repaint are drawn
+  -- the row's px terms (.wm-aux-line: padding 5px 5px 5px 6px, gap 2px;
+  -- .wm-aux-cell 13px); the vertical bar's width is summed from the same
+  -- ones (vimado/minimap.width)
+  local cell_px, gap_px = palette.px(13), palette.px(2)
+  local pad_l, pad_r = horiz and palette.px(9) or palette.px(6), horiz and palette.px(9) or palette.px(3)
+  local pad_v = horiz and 0 or palette.px(mode.compact and 4 or 5)
+  local edge = horiz and 0 or 2 -- the bar's ink edge (build: margin right = 2)
+
+  -- text widths, measured in the font they are drawn with
+  local measure = wibox.widget.textbox()
+  local function text_w(markup, font)
+    measure.font = font
+    measure.markup = markup
+    return (measure:get_preferred_size(s))
+  end
+
+  -- the vertical bar grows to the widest row, never below
+  -- metrics.sidebar_width; set once the rows of a repaint are drawn
   local widths, resizing = setmetatable({}, { __mode = "k" }), false
   local function resize()
     if dead or horiz or resizing then return end
@@ -98,9 +114,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
     gears.timer.delayed_call(function()
       resizing = false
       if dead then return end
-      local k = 0
-      for t, n in pairs(widths) do if t.activated and t.screen == s then k = math.max(k, n) end end
-      local w = math.max(palette.metrics.sidebar_width, palette.px(minimap.width(k)))
+      local w = palette.metrics.sidebar_width
+      for t, n in pairs(widths) do if t.activated and t.screen == s then w = math.max(w, n) end end
       -- 4.3's attached placement puts a plain width change back: detach,
       -- resize, then re-attach (set_position), which also moves the struts
       if bar.width ~= w then
@@ -111,7 +126,6 @@ local function build_taglist(s, mode, horiz, trash, bar)
     end)
   end
 
-  local cell_px = palette.px(13)
   local function cell(text, fg, fill, border, underline)
     local markup = span(fg, underline and ("<u>" .. esc(text) .. "</u>") or esc(text))
     return wibox.widget{
@@ -136,14 +150,13 @@ local function build_taglist(s, mode, horiz, trash, bar)
         {
           { -- the line number, then its cells (.wm-aux-line > .num, .wm-aux-cell)
             { id = "num", align = "center", font = palette.fonts.mono,
-              forced_width = palette.px(10), forced_height = cell_px, widget = wibox.widget.textbox },
-            { id = "cells", spacing = palette.px(2), layout = wibox.layout.fixed.horizontal },
-            spacing = palette.px(2),
+              forced_height = cell_px, widget = wibox.widget.textbox },
+            { id = "cells", spacing = gap_px, layout = wibox.layout.fixed.horizontal },
+            spacing = gap_px,
             layout = wibox.layout.fixed.horizontal,
           },
           id = "pad",
-          top = horiz and 0 or (mode.compact and 4 or 5), bottom = horiz and 0 or (mode.compact and 4 or 5),
-          left = horiz and 9 or palette.px(6), right = horiz and 9 or palette.px(3),
+          top = pad_v, bottom = pad_v, left = pad_l, right = pad_r,
           widget = wibox.container.margin,
         },
         -- state bar: inset 3px left (vertical) / bottom (horizontal). align,
@@ -187,23 +200,32 @@ local function build_taglist(s, mode, horiz, trash, bar)
           else
             fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
           end
-          one("num").markup = span(fg, t.index)
+          -- .num min-width 1.4ch: every number as wide as the widest (10..20
+          -- take two digits), so the cells line up in a column
+          local num = one("num")
+          num.markup = span(fg, t.index)
+          local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono))
+          num.forced_width = num_w
           local focus = client.focus
           local row = minimap.row(list, focus and focus.window, minimap.CAP)
           local box = one("cells")
           box:reset()
+          local cws = {}
           for i, c in ipairs(row.cells) do
             local w = c.cursor and cell(c.text, palette.paper, accent.color, accent.color)
               or cell(c.text, fg, nil, fg, c.master)
             local target = list[i].c
             w:buttons(gears.table.join(awful.button({}, 1, function() focus_cell(target) end)))
             box:add(w)
+            cws[#cws + 1] = cell_px
           end
           if row.more then
             box:add(row.more_cursor and cell("+" .. row.more, palette.paper, accent.color, accent.color)
               or cell("+" .. row.more, fg, nil, fg))
+            cws[#cws + 1] = cell_px
           end
-          widths[t] = minimap.width_cells(row)
+          widths[t] = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = cws,
+            cell_gap = gap_px, pad_r = pad_r, edge = edge }
           resize()
           bg.bg = fill
           one("bar").bg = stripe

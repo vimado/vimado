@@ -34,16 +34,16 @@ function M.row(words, cursor, cap)
   return out
 end
 
--- how many cells a row takes on the bar (the +n cell counts)
-function M.width_cells(row)
-  return #row.cells + (row.more and 1 or 0)
-end
-
--- the vertical bar's width in 96-dpi px for rows of at most k cells: left
--- pad 6, number 10, gap 2, then 13px cells 2px apart, right pad 5 (the card's
--- .wm-aux-line). The caller keeps it at least metrics.sidebar_width.
-function M.width(k)
-  return 6 + 10 + 2 + math.max(0, k) * 15 + 3
+-- a row's width in device px, summed from the same rounded terms the row is
+-- drawn with (each px() rounds on its own: rounding the total once came out
+-- 1-3px short at non-integer scales). t = { pad_l, num (the number's width:
+-- 2 digits from line 10), gap (number to cells, always: 4.3's fixed layout
+-- spaces every pair), cells = { width, ... } (a +n cell is wider),
+-- cell_gap, pad_r, edge (the bar's ink edge) }
+function M.width(t)
+  local w = t.pad_l + t.num + t.gap + t.pad_r + (t.edge or 0)
+  for i, cw in ipairs(t.cells) do w = w + cw + (i > 1 and t.cell_gap or 0) end
+  return w
 end
 
 return M

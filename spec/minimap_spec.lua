@@ -21,13 +21,11 @@ describe("minimap.row", function()
     assert.are.same({ { id = 10, text = "k", master = true, cursor = false },
                       { id = 20, text = "f", master = false, cursor = true } }, r.cells)
     assert.is_nil(r.more)
-    assert.are.equal(2, minimap.width_cells(r))
   end)
 
   it("an empty line is just its number", function()
     local r = minimap.row({}, nil)
     assert.are.same({}, r.cells)
-    assert.are.equal(0, minimap.width_cells(r))
   end)
 
   it("shows CAP cells, or CAP - 1 and a +n cell", function()
@@ -35,7 +33,6 @@ describe("minimap.row", function()
     local r = minimap.row(words("a", "b", "c", "d", "e"), nil)
     assert.are.equal(2, #r.cells)
     assert.are.equal(3, r.more)
-    assert.are.equal(3, minimap.width_cells(r))
   end)
 
   it("lights the +n cell when the cursor is past the shown ones", function()
@@ -45,9 +42,28 @@ describe("minimap.row", function()
 end)
 
 describe("minimap.width", function()
-  it("grows by one 15px cell step", function()
-    assert.are.equal(21, minimap.width(0))
-    assert.are.equal(36, minimap.width(1))
-    assert.are.equal(66, minimap.width(3))
+  local base = { pad_l = 6, num = 10, gap = 2, cell_gap = 2, pad_r = 3, edge = 2 }
+  local function with(cells, num)
+    local t = {}
+    for k, v in pairs(base) do t[k] = v end
+    t.cells, t.num = cells, num or base.num
+    return t
+  end
+
+  it("sums the row's own terms: pads, number, gaps, cells, edge", function()
+    assert.are.equal(23, minimap.width(with({})))
+    assert.are.equal(36, minimap.width(with({ 13 })))
+    assert.are.equal(66, minimap.width(with({ 13, 13, 13 })))
+  end)
+
+  it("counts a two-digit number and a wide +n cell", function()
+    assert.are.equal(73, minimap.width(with({ 13, 13, 18 }, 12)))
+  end)
+
+  it("adds rounded terms, not a rounded total (1.25x: 7.5 -> 8 each)", function()
+    local r = function(n) return math.floor(n * 1.25 + 0.5) end
+    local t = { pad_l = r(6), num = r(10), gap = r(2), cell_gap = r(2), pad_r = r(3), edge = 2,
+      cells = { r(13), r(13), r(13) } }
+    assert.are.equal(8 + 13 + 3 + 4 + 2 + 16 * 3 + 3 * 2, minimap.width(t))
   end)
 end)
