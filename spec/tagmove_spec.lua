@@ -36,9 +36,14 @@ describe("tagmove", function()
       assert.are.same({ [2] = { "x" }, [1] = { "y" } }, plan.selected)
     end)
 
-    it("leaves the old screen empty when it held only that tag", function()
+    it("gives the old screen a new line when it held only that one (ADR 0015)", function()
       local plan = tagmove.to_next(state(1, "a", { { "a*" }, { "x*" } }))
       assert.are.same({ [1] = {}, [2] = { "a" } }, plan.selected)
+      assert.are.same({ 1 }, plan.fill)
+    end)
+
+    it("fills nothing when lines stay behind", function()
+      assert.are.same({}, tagmove.to_next(state(1, "a", { { "a*", "b" }, { "x*" } })).fill)
     end)
 
     it("wraps from the last screen to the first", function()
@@ -129,5 +134,28 @@ describe("tagmove.restore", function()
     local plan = tagmove.restore(before, now({ a = 1, b = 1 },
       { c = { screen = 1, tags = { "a" } }, d = { screen = 1, tags = { "a" } } }))
     assert.are.same({ { client = "c", tags = { "a", "b" } } }, plan)
+  end)
+end)
+
+describe("tagmove: no screen ever without a line (ADR 0015)", function()
+  it("others_away keeps the primary, swap trades whole screens", function()
+    assert.are.same({}, tagmove.others_away(state(1, "a", { { "a*", "b" }, { "x*" } })).fill)
+    assert.are.same({}, tagmove.swap(state(1, "a", { { "a*" }, { "x*" } }), 1).fill)
+  end)
+end)
+
+describe("tagmove.line_events", function()
+  -- moved (to: the index once every move is done): { { from = { screen, index }, to = { screen, index } }, ... }
+  it("removes from the old screen, then inserts on the new one", function()
+    local ev = tagmove.line_events({ { from = { 1, 2 }, to = { 2, 3 } } })
+    assert.are.same({ { 1, 2, -1 }, { 2, 3, 1 } }, ev)
+  end)
+
+  it("removes bottom-up and inserts top-down, so indexes stay right (swap)", function()
+    local ev = tagmove.line_events({
+      { from = { 1, 1 }, to = { 2, 1 } }, { from = { 1, 2 }, to = { 2, 2 } },
+      { from = { 2, 1 }, to = { 1, 1 } },
+    })
+    assert.are.same({ { 1, 2, -1 }, { 1, 1, -1 }, { 2, 1, -1 }, { 1, 1, 1 }, { 2, 1, 1 }, { 2, 2, 1 } }, ev)
   end)
 end)

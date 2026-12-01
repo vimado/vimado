@@ -26,14 +26,14 @@ progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper s
 
 | | |
 |---|---|
-| ![Aux side bar hidden, all nine tags in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
-| **`mod+b`** hides the aux bar; the top taglist then shows all 9 tags with occupancy dots. | **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). |
+| ![Aux side bar hidden, every line in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
+| **`mod+b`** hides the aux bar; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). |
 | ![Empty tag with the SHIIN bubble over the SFX wallpaper](screens/empty-tag.png) | ![Desk menu on right-click of the desktop](screens/desk-menu.png) |
 | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. |
 | ![Power · session confirm dialog](screens/power.png) | ![Key hint strip while no client has focus](screens/keyhint.png) |
 | **logout / shutdown** opens the power dialog; commands come from `config.power`. | `keyhint = true`: five key hints while no client has focus. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](screens/wall-panel.png) | ![Full-bleed wallpaper: an inked city skyline under the bars](screens/wall-full.png) |
-| `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**; set either per tag. |
+| `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**. |
 | ![Notifications: a normal and a critical toast, top right](screens/notify-manga-kami.png) | ![Notifications in the manga-yoru theme](screens/notify-manga-yoru.png) |
 | **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in **manga-yoru**. |
 
@@ -76,10 +76,10 @@ Per-profile captures (13" 1920x1200 / 2880x1800, 15" 1920x1080, 27" 4K at 120–
 
 <img src="screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
 
-On a **portrait** screen the aux bar turns into a bottom row: tags, sys widgets and the
+On a **portrait** screen the aux bar turns into a bottom row: the minimap's lines, sys widgets and the
 now-playing strip with a horizontal progress bar. It also compacts on short screens
-(names hidden below 720px, sys widgets below 540px) and rebuilds live when you rotate or
-change resolution. Tags without their own layout start in `tilebottom` there (chosen when
-the tags are created, not on rotate).
+(sys widgets hidden below 540px) and rebuilds live when you rotate or
+change resolution. New lines start in `tilebottom` there (chosen when the line is made, not
+on rotate).
 
 <br clear="right">

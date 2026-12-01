@@ -69,7 +69,7 @@ local function dynamic()
   -- the modal `/` search (#193): the window rows alone
   if state.pick then return rowsrc.clients(data, state.query, strings()) end
   local cur = aux.primary_tag(s)
-  return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and cur.name,
+  return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
     user = user }, state.query, strings())
 end
 
@@ -114,7 +114,7 @@ local function run_op(op)
     end)
   elseif op.kind == "rename" then
     local t = aux.primary_tag(s)
-    if t then t.name = op.name end
+    if t then require("vimado.liner").rename(t, op.name) end
   end
 end
 

@@ -116,7 +116,7 @@ input_session() {
   call 39 list_windows
 }
 session input_session "$tmp/input.jsonl"
-eq "spawn_test_client: routed by app_tags, urgent" "$(text 30 | jq -c '[.class, .tags, .urgent]')" '["Firefox",["web"],true]'
+eq "spawn_test_client: on the cursor line, urgent" "$(text 30 | jq -c '[.class, (.tags | length), .urgent]')" '["Firefox",1,true]'
 eq "spawn_test_client: class checked" "$(text 31)" "class starts with a letter or digit, then letters, digits, _ . -"
 eq "spawn_test_client: no leading dash (an xterm option)" "$(text 48)" "class starts with a letter or digit, then letters, digits, _ . -"
 eq "send_keys: launchers refused" "$(text 33)" \
@@ -125,7 +125,7 @@ check "send_keys: client bindings refused off a test window" grep -q "only on a 
 check "send_keys: a global binding on the focused window refused off a test window" \
   grep -q "^keys\[1\] Mod4+Shift+#10 (move to tag 1) acts on the focused window" <(text 47)
 eq "send_keys: mod+3 then mod+5" "$(text 35 | jq -c '[.sent[].description]')" '["view tag 3","view tag 5"]'
-eq "send_keys: tag 5 viewed" "$(text 36 | jq -c '[.tags[] | select(.selected) | .name]')" '["web"]'
+eq "send_keys: past the last line, the last viewed" "$(text 36 | jq -c '[.tags[] | select(.selected) | .index]')" '[1]'
 eq "send_keys: the test window has focus" "$(text 37 | jq -c '[.windows[] | select(.class == "Firefox") | .focused]')" '[true]'
 eq "send_keys: close runs on a test window" "$(text 38 | jq -c '[.sent[].description]')" '["close"]'
 eq "send_keys: the test window is gone" "$(text 39 | jq -c '[.windows[] | select(.class == "Firefox")]')" '[]'

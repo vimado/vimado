@@ -47,7 +47,7 @@ eq "tools/list: the read and act tiers" "$(r 2 | jq -c '[.result.tools[].name] |
 eq "list_windows: sees the xterm" "$(text 3 | jq '[.windows[] | select(.class == "XTerm")] | length')" 1
 eq "list_windows: titles withheld without the private tier" \
   "$(text 3 | jq -c '[([.windows[] | has("title")] | any), .withheld]')" '[false,["title"]]'
-eq "list_tags: 9 tags, dev first" "$(text 4 | jq -c '[(.tags | length), .tags[0].name, .tags[0].ink]')" '[9,"dev","blue"]'
+eq "list_tags: one line, labelled by its client (ADR 0015)" "$(text 4 | jq -c '[(.tags | length), .tags[0].label, .tags[0].ink]')" '[1,"1 XTerm","red"]'
 eq "vimado_state: theme and allowance" "$(text 5 | jq -c '[.theme, .skin, .mcp_allow]')" '["manga-kami","manga",["read","act"]]'
 eq "vimado_state: no modal mode running" "$(text 5 | jq -c '.modal')" null
 eq "vimado_config_validate: rejects a bad ink" "$(text 6 | jq .valid)" false
@@ -71,7 +71,7 @@ eq "list_keys: terminal is global, close is per client" \
   "$(text 43 | jq -c '[.keys[] | select(.description == "terminal" or .description == "close") | [.description, .scope, .combo]]')" \
   '[["terminal","global","Mod4+Return"],["close","client","Mod4+Shift+c"]]'
 eq "list_keys: no conflicts" "$(text 43 | jq -c .conflicts)" '[]'
-eq "list_rules: kitty routes to tag 1" "$(text 44 | jq -cS '[.rules[] | select(.rule.class == "Kitty") | .app_tag]')" '[{"name":"dev","tag":1}]'
+eq "list_rules: no app_tags routing (ADR 0015)" "$(text 44 | jq -c '[.rules[] | select(.app_tag)] | length')" 0
 # a private bus with no user manager: systemd reads as an error, the rest works
 eq "session_state: each section answers" \
   "$(text 45 | jq -c '[(.systemd | has("units") or has("error")), (.xrdb | type == "object"), .xrandr.width, (.xrandr.outputs | length > 0)]')" \
@@ -79,7 +79,7 @@ eq "session_state: each section answers" \
 eq "list_rules: the catch-all hands out the client keys" "$(text 44 | jq -c '.rules[0] | [.properties.keys, .callback]')" '["<table>",false]'
 xid=$(text 3 | jq '.windows[] | select(.class == "XTerm") | .id')
 act_session() {
-  call 10 view_tag '{"tag":4}'
+  call 10 view_tag '{"tag":1}'
   sleep 0.3
   call 11 vimado_state
   call 12 set_layout '{"layout":"max","tag":1}'
@@ -90,10 +90,10 @@ act_session() {
   call 37 vimado_config_apply '{"overlay":{"titlebars_on_tiled":true}}'
   call 14 move_window "{\"id\":$xid,\"x\":100,\"y\":120}"
   call 15 resize_window "{\"id\":$xid,\"width\":400,\"height\":300}"
-  call 16 move_to_tag "{\"id\":$xid,\"tag\":5}"
+  call 16 move_to_tag "{\"id\":$xid,\"tag\":1}"
   call 17 focus_window "{\"id\":$xid}"
   call 34 vimado_widget_tree '{"bar":"titlebar"}'
-  call 18 vimado_config_apply '{"overlay":{"global_ink":"cyan","tag_inks":false,"wallpaper_mode":"panel"}}'
+  call 18 vimado_config_apply '{"overlay":{"global_ink":"cyan","wallpaper_mode":"panel"}}'
   sleep 0.3
   call 19 vimado_state
   call 20 vimado_config_apply '{"overlay":{"theme":"manga-yoru"}}'
@@ -119,20 +119,20 @@ act_session() {
   call 33 list_tags
 }
 session act_session "$tmp/act.jsonl"
-eq "view_tag: vimado re-inks to tag 4's ink" "$(text 11 | jq -r .ink)" green
+eq "view_tag: one ink for every line" "$(text 11 | jq -r .ink)" red
 eq "set_layout: tag 1 is max" "$(text 13 | jq -r '.tags[0].layout')" max
 eq "move_window: floating at 100,120" "$(text 14 | jq -c '[.floating, .geometry.x, .geometry.y]')" '[true,100,120]'
 # xterm rounds to its character cell (size hints): at most 300, within a cell
 eq "resize_window: about 400x300" "$(text 15 | jq -c '[.geometry.width <= 400 and .geometry.width > 380, .geometry.height <= 300 and .geometry.height > 280]')" '[true,true]'
-eq "move_to_tag: on tag 5" "$(text 16 | jq -c .tags)" '["web"]'
+eq "move_to_tag: on line 1" "$(text 16 | jq -c .tags)" '["XTerm"]'
 eq "focus_window: focused" "$(text 17 | jq .focused)" true
 eq "vimado_widget_tree: a tiled window's titlebar is hidden (titlebars_on_tiled off)" "$(text 35 | jq .visible)" false
 # floating since move_window: its titlebar is shown
 eq "vimado_widget_tree: the focused window's titlebar" "$(text 34 | jq -c "[.bar, .position, .window == $xid, .nodes > 3, .visible]")" '["titlebar","top",true,true,true]'
 eq "vimado_widget_tree: the titlebar's title withheld without the private tier" \
   "$(text 34 | jq -c '[.. | objects | select(.withheld == true) | has("text")]')" '[false]'
-eq "vimado_config_apply: applied keys" "$(text 18 | jq -c .applied)" '["global_ink","tag_inks","wallpaper_mode"]'
-eq "vimado_config_apply: live ink and wallpaper" "$(text 19 | jq -c '[.ink, .tags[0].wallpaper.mode]')" '["cyan","panel"]'
+eq "vimado_config_apply: applied keys" "$(text 18 | jq -c .applied)" '["global_ink","wallpaper_mode"]'
+eq "vimado_config_apply: live ink and wallpaper" "$(text 19 | jq -c '[.ink, .wallpaper.mode]')" '["cyan","panel"]'
 eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a restart: set it in config.lua"
 eq "vimado_ui: aux bar hidden" "$(text 22 | jq .screens[0].aux_bar)" false
 eq "vimado_ui: launcher can't hide" "$(text 23)" "launcher can: open"
@@ -155,28 +155,24 @@ eq "vimado_contrast: another theme, worst first" "$(text 28 | jq -c '[.theme, (.
 
 tags_session() {
   call 50 add_tag '{"name":"x"}'
-  call 51 delete_tag '{"tag":5}'
-  call 52 view_tag '{"tag":6}'
-  call 53 delete_tag '{"tag":6}'
+  call 51 delete_tag '{"tag":1}'
+  call 52 view_tag '{"tag":2}'
+  call 53 delete_tag '{"tag":2}'
   call 54 list_tags
-  call 55 list_rules
-  call 56 add_tag '{"name":"scratch","ink":"cyan","layout":"max"}'
+  call 56 add_tag '{"name":"scratch","layout":"max"}'
   call 57 list_tags
   call 58 vimado_state
   # each view, delete and add repaints the (panel) wallpaper: let the replies drain
   sleep 3
 }
 session tags_session "$tmp/tags.jsonl"
-eq "add_tag: refused at 9" "$(text 50)" "vimado has 9 tags already (mod+1..9)"
-eq "delete_tag: refused with a window on it" "$(text 51)" "tag 5 on screen 1 holds 1 window"
-eq "delete_tag: the viewed, empty tag 6" "$(text 53 | jq -c '[.name, .count]')" '["chat",8]'
-eq "list_tags: 8 left, mpv moved down, a tag still viewed" \
-  "$(text 54 | jq -c '[(.tags | length), .tags[5].name, ([.tags[] | select(.selected)] | length > 0)]')" '[8,"mpv",true]'
-eq "list_rules: app_tags follow the shift" \
-  "$(text 55 | jq -cS '[.rules[] | select(.app_tag) | select(.rule.class == "Mpv" or .rule.class == "Less" or .rule.class == "Weechat") | [.rule.class, .app_tag.tag, .app_tag.name]] | sort')" \
-  '[["Less",7,"docs"],["Mpv",6,"mpv"]]'
-eq "add_tag: appended as 9" "$(text 57 | jq -c '.tags[8] | [.index, .name, .layout]')" '[9,"scratch","max"]'
-eq "vimado_state: config follows" "$(text 58 | jq -c '[(.tags | length), .tags[8].name, .tags[8].ink]')" '[9,"scratch","cyan"]'
+eq "add_tag: a named line appended" "$(text 50 | jq -c '[.index, .label, .count]')" '[2,"2 x",2]'
+eq "delete_tag: refused with a window on it" "$(text 51)" "line 1 on screen 1 holds 1 window"
+eq "delete_tag: the viewed, empty line 2" "$(text 53 | jq -c '[.label, .count]')" '["2 x",1]'
+eq "list_tags: 1 left, a line still viewed" \
+  "$(text 54 | jq -c '[(.tags | length), ([.tags[] | select(.selected)] | length > 0)]')" '[1,true]'
+eq "add_tag: appended as 2" "$(text 57 | jq -c '.tags[1] | [.index, .name, .layout]')" '[2,"scratch","max"]'
+eq "vimado_state: the lines follow" "$(text 58 | jq -c '[(.tags | length), .tags[1].label]')" '[2,"2 scratch"]'
 check "tags: awesome still alive" alive
 
 ui_session() {

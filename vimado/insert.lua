@@ -9,13 +9,12 @@
 -- and a window opened after it is not the launch. Runtime: requires awful.
 local awful = require("awful")
 local gears = require("gears")
-local naughty = require("naughty")
 local document = require("vimado.document")
 local placement = require("vimado.placement")
 
 local M = {}
 
-local pending  -- { target = { line, after? }, screen, timer }
+local pending  -- { target = { line, after?, insert? }, screen, timer }
 local on_manage, on_modal
 
 local function uptime()
@@ -59,8 +58,17 @@ end
 local function place(cmd, c, p)
   local s, target = p.screen, p.target
   if c.screen ~= s then c.screen = s end
-  local t = s.tags[target.line]
+  -- o / O open their line once the client is there: a cancelled launch
+  -- leaves no empty line behind (ADR 0015)
+  -- lines may have come or gone while the launcher was open: the target is
+  -- the tag kept at launch, else a line made where it was
+  local t = not target.insert and p.tag and p.tag.activated and p.tag or nil
+  if not t then
+    local anchor = p.anchor and p.anchor.activated and p.anchor.index or nil
+    t = require("vimado.liner").insert(s, placement.insert_at(target.line, p.off, anchor, #s.tags))
+  end
   if not t then return end
+  target.line = t.index
   c:tags({ t })
   -- an empty line (o / O) comes into view; a multi-tag view stays as it is
   if not t.selected then t:view_only() end
@@ -79,14 +87,11 @@ function M.launch(cmd, kind)
   local s = client.focus and client.focus.screen or awful.screen.focused()
   local doc, cur = cmd.snapshot(s)
   local target = placement.target(doc, cur, kind)
-  if not target then
-    naughty.notify { title = "insert", text = "no empty line " .. (kind == "o" and "below" or "above") }
-    return
-  end
   disarm()
   -- tracked (rofi: its exit is watched) until the launcher says otherwise;
   -- a custom launcher_cmd is known now
   local p = { target = target, screen = s, t0 = uptime(),
+              tag = s.tags[target.line], anchor = s.tags[cur.line], off = target.line - cur.line,
               tracked = not require("vimado.config").launcher_cmd }
   -- started when the launcher is done, not now
   p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = disarm }

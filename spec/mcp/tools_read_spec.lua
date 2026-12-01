@@ -4,8 +4,9 @@ local palette = require("vimado.palette")
 local schema = require("vimado.mcp.schema")
 local policy = require("vimado.mcp.policy")
 
-local function tag(i, name, ink, layout, selected, urgent)
-  return { index = i, name = name, manga_ink = ink, layout = { name = layout }, selected = selected,
+-- a line: t.name is its title (vimado/liner), vimado_name the user's name
+local function tag(i, name, layout, selected, urgent, vimado_name)
+  return { index = i, name = name, vimado_name = vimado_name, layout = { name = layout }, selected = selected,
            urgent = urgent or false }
 end
 
@@ -23,7 +24,7 @@ before_each(function()
   settings.replace(config, settings.resolve({ mcp = true }, { root = "/opt/vimado/" }))
   palette.apply(config.theme)
   saved.client, saved.screen = _G.client, _G.screen
-  local tags = { tag(1, "dev", "blue", "tile", true), tag(2, "ml", "red", "max", false, true) }
+  local tags = { tag(1, "dev", "tile", true, false, "dev"), tag(2, "Firefox", "max", false, true) }
   s1 = { index = 1, tags = tags, selected_tags = { tags[1] },
          geometry = { x = 0, y = 0, width = 1280, height = 800 },
          workarea = { x = 32, y = 28, width = 1248, height = 772 },
@@ -81,15 +82,16 @@ describe("mcp read tools", function()
 
   it("list_tags reports each screen's tags with layout and ink", function()
     local t = run("list_tags").result.tags
-    assert.are.same({ screen = 1, index = 1, name = "dev", layout = "tile", selected = true,
-      urgent = false, clients = 1, ink = "blue" }, t[1])
+    assert.are.same({ screen = 1, index = 1, name = "dev", label = "1 dev", layout = "tile", selected = true,
+      urgent = false, clients = 1, ink = config.global_ink }, t[1])
     assert.is_true(t[2].urgent)
-    assert.are.equal("red", t[2].ink)
+    assert.is_nil(t[2].name)
+    assert.are.equal("2 Firefox", t[2].label)
   end)
 
   it("list_screens reports geometry, workarea and selected tags", function()
     local s = run("list_screens").result.screens[1]
-    assert.are.same({ index = 1, primary = true, focused_client = true, selected_tags = { "dev" },
+    assert.are.same({ index = 1, primary = true, focused_client = true, selected_tags = { "1 dev" },
       geometry = s1.geometry, workarea = s1.workarea, aux_bar = true }, s)
   end)
 
@@ -106,10 +108,12 @@ describe("mcp read tools", function()
     assert.are.equal("manga", st.skin)
     assert.are.equal("normal", st.density)
     assert.is_string(st.ink)
-    assert.is_true(st.tag_inks)
+    assert.is_nil(st.tag_inks)
+    assert.are.equal(20, st.max_lines)
     assert.are.same({ "read", "act" }, st.mcp_allow)
-    assert.are.same({ index = 1, name = "dev", ink = "blue", layout = "tile",
-      wallpaper = { mode = "pattern", custom = false } }, st.tags[1])
+    assert.are.same({ index = 1, name = "dev", label = "1 dev", layout = "tile" }, st.tags[1])
+    assert.are.same({ index = 2, label = "2 Firefox", layout = "max" }, st.tags[2])
+    assert.are.equal("pattern", st.wallpaper.mode)
   end)
 
   it("vimado_state reports the running mode, its keys as help rows (#163)", function()

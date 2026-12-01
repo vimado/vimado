@@ -14,7 +14,7 @@ local TITLE_MAX = 200
 local function describe(c, reveal)
   local g = c:geometry()
   local tags = {}
-  for _, t in ipairs(c:tags()) do tags[#tags + 1] = clip(t.name, 40) end
+  for _, t in ipairs(c:tags()) do tags[#tags + 1] = clip(t.name or "", 40) end
   return {
     id = c.window, class = clip(c.class or "", 80),
     title = reveal and clip(c.name or "", TITLE_MAX) or nil,
@@ -28,7 +28,7 @@ local function describe(c, reveal)
 end
 
 local ID = { type = "integer", minimum = 1, description = "X window id from list_windows" }
-local TAG = { type = "integer", minimum = 1, maximum = 9, description = "tag index on the window's screen" }
+local TAG = { type = "integer", minimum = 1, maximum = 100, description = "line (tag) index on the window's screen" }
 local SIZE = { type = "integer", minimum = 50, maximum = 16384 }
 
 local find = require("vimado.aux").client_by_window

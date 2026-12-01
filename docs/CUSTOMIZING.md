@@ -8,10 +8,10 @@ later wins:
    Returns a table of just the keys you change (start from `config.example.lua`).
 3. `require("vimado").setup{ ... }` in `rc.lua`.
 
-Merging: maps merge (`app_tags`, `wallpaper_sfx_jp`, `wallpaper_images`; set a key to `false` to drop it),
-lists replace (`tags`). `keys` merges too, but there `false` is kept: it unbinds that key. Routes in `app_tags` that point past a shorter `tags` list are dropped.
+Merging: maps merge (`wallpaper_sfx_jp`, `wallpaper_images`; set a key to `false` to drop it),
+lists replace. `keys` merges too, but there `false` is kept: it unbinds that key.
 
-Validation: an unknown key, wrong type, unknown theme/ink or bad tag skips the *whole user
+Validation: an unknown key, wrong type or unknown theme/ink skips the *whole user
 file* with a critical notification (the rice still starts on defaults + `setup` opts).
 The same mistake in `setup{}` opts raises: awesome falls back to its default config.
 
@@ -71,28 +71,37 @@ Restart awesome (mod+shift+r) after changes.
   `~/.xprofile`) or the X config. With more than one loaded the bar shows the active one before
   the clock; click it or press `mod+i` for the next.
 
-## Tags
-`config.tags` is a list of 1 to 9 `{ name, layout?, ink, wallpaper? }`:
-- `layout` — an awesomewm name: `tile, tileleft, tilebottom, fair, fairh, spiral, dwindle, max`
-  (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is `spiral.dwindle`).
-  Unset: `tile`, or `tilebottom` on a portrait screen (read when the tags are created).
-  `mod+space` cycles them in that order (plus `fullscreen` and `floating`, which tags can't start on)
+## Lines
+Lines (tags) are dynamic and unnamed
+([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)):
+a screen starts with one and grows as you open lines; a line goes when its last client leaves.
+Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
+- `max_lines = 20` — lines per screen, 1..100; only a guard against runaway growth: past it a new
+  line is refused with a toast.
+- A new line takes `tile`, or `tilebottom` on a portrait screen (read when the line is made). The
+  layout names are awesome's: `tile, tileleft, tilebottom, fair, fairh, spiral, dwindle, max`
+  (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
+  `spiral.dwindle`). `mod+space` cycles them in that order (plus `fullscreen` and `floating`)
   and shows a switcher popup while `mod` is held. The bar's layout cell shows manga's labels:
-  `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`.
-- The old mockup names are rejected with the new one: `master` → `tile`, `bsp` → `fairh`,
-  `cols-2` → `fair`, `mono` → `max`.
-- `ink` — one of `red, green, yellow, blue, magenta, cyan, white, black`.
-- `wallpaper` — optional per-tag override, `{ mode = "panel", image = "~/art.png" }`
-  (`image` optional: the mode's `wallpaper_images` entry). See *Wallpaper modes*.
-
-## Per-tag inks
-- `tag_inks = true` — each tag uses its own `ink`. `false` — `global_ink` (default `"red"`) everywhere.
+  `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`. Layout and master width stay per line.
+- A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
+  palette names it, a bare `:rename` clears the name.
+- A restart (`mod+shift+r`) keeps the lines: their order, names, layouts, master width and count,
+  the viewed lines and which clients are on each, in `$XDG_RUNTIME_DIR/vimado/document-<display>.json`
+  (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
+  line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
+  one line, and so does a session without `XDG_RUNTIME_DIR` (it warns).
+- One ink for every line: `global_ink` (default `"red"`), one of `red, green, yellow, blue,
+  magenta, cyan, white, black`.
+- **Retired** (ADR 0015): `tags`, `app_tags` and `tag_inks`. A config that still sets them loads;
+  they are ignored and a notification names them. Tag rules (#228) will route apps to lines and
+  bring named lines back; per-line inks return with paragraphs (#229); per-tag wallpapers are gone.
 
 ## Wallpaper modes
 - `wallpaper_mode` — the screen default:
   - `"pattern"` (default) — Cairo paper noise + halftone, no image.
   - `"panel"` — the image framed as one manga koma on the desk, captioned `fig. NN · desk`
-    (`· tag` when the tag overrides it).
+    (NN: the viewed line).
   - `"full"` — the image full bleed under the bars; the SFX word turns paper-on-ink.
 - `wallpaper_images` — image per mode: `{ panel = ..., full = ... }`. Defaults are the bundled
   `wallpapers/cat-warrior.svg` and `wallpapers/city.svg`. Relative paths resolve against this

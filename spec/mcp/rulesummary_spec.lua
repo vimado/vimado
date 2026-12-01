@@ -6,10 +6,10 @@ describe("mcp.rulesummary", function()
     { rule = {}, properties = { border_width = 2, raise = true, focus = function() end,
                                 keys = { key }, placement = setmetatable({}, { __call = function() end }) } },
     { rule_any = { type = { "dialog" }, class = { "Pavucontrol" } }, properties = { floating = true } },
-    { rule = { class = "Kitty" }, callback = function() end, vimado_app_tag = 1 },
-    { rule = { class = "Gone" }, callback = function() end, vimado_app_tag = 12 },
+    { rule = { class = "Kitty" }, callback = function() end },
+    { rule = { class = "Gone" }, callback = function() end },
   }
-  local out = rulesummary.summary(rules, { { name = "dev" }, { name = "ml" } })
+  local out = rulesummary.summary(rules)
 
   it("keeps matchers and scalar properties, names the rest by type", function()
     assert.are.equal(4, #out)
@@ -26,9 +26,8 @@ describe("mcp.rulesummary", function()
     assert.are.equal("object", getmetatable(out[1].rule).__jsontype)
   end)
 
-  it("resolves app_tags routing to the tag", function()
-    assert.are.same({ "Kitty", true, { tag = 1, name = "dev" } }, { out[3].rule.class, out[3].callback, out[3].app_tag })
-    assert.are.same({ tag = 12 }, out[4].app_tag)
-    assert.is_nil(out[1].app_tag)
+  it("tells a callback rule (app_tags routing went with ADR 0015)", function()
+    assert.are.same({ "Kitty", true }, { out[3].rule.class, out[3].callback })
+    assert.is_nil(out[3].app_tag)
   end)
 end)

@@ -81,6 +81,47 @@ printf 'include vimado.conf\n' >"$XDG_CONFIG_HOME/kitty/kitty.conf"
 printf '#!/usr/bin/env bash\n' >"$TMP/bin/pkill"
 chmod +x "$TMP/bin/pkill"
 
+# ── keep host data out of the captures (#238) ───────────────────────────────
+# The nested awesome runs as the demo persona: hostname arch-tenshi (a UTS
+# namespace, see start), USER kaito, and these stand-ins for what would
+# otherwise list the host: ps (the palette's kill rows count processes),
+# rofi's apps (.desktop files: XDG_DATA_DIRS / XDG_DATA_HOME) and htop's
+# process list, user column and host meters (apps, htoprc).
+cat > "$TMP/bin/ps" <<'EOF'
+#!/usr/bin/env bash
+# demo ps: the processes of the demo desktop, whatever is asked
+printf '%s\n' awesome kitty kitty kitty sh htop nvim
+EOF
+chmod +x "$TMP/bin/ps"
+mkdir -p "$TMP/share/applications" "$TMP/home/.local/share" "$XDG_CONFIG_HOME/htop"
+# the user fonts (vimado's live there): fontconfig follows XDG_DATA_HOME
+if [[ -d "$HOME/.local/share/fonts" ]]; then
+  ln -s "$HOME/.local/share/fonts" "$TMP/home/.local/share/fonts"
+fi
+while IFS='|' read -r name comment; do
+  printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nExec=true\n' "$name" "$comment" \
+    >"$TMP/share/applications/${name// /-}.desktop"
+done <<'EOF'
+kitty|Terminal emulator
+Firefox|Web Browser
+Neovim|Text Editor
+htop|Process Viewer
+mpv|Media Player
+GIMP|Image Editor
+Files|File Manager
+Inkscape|Vector Graphics Editor
+EOF
+# no USER column, no host tasks / load / uptime meters (htop reads
+# $XDG_CONFIG_HOME, exported above)
+cat > "$XDG_CONFIG_HOME/htop/htoprc" <<'EOF'
+fields=0 17 18 38 39 40 2 46 47 49 1
+show_program_path=0
+column_meters_0=LeftCPUs Memory Swap
+column_meter_modes_0=1 1 1
+column_meters_1=RightCPUs
+column_meter_modes_1=1
+EOF
+
 cat > "$TMP/bin/mpc" <<'EOF'
 #!/usr/bin/env bash
 # demo mpc: a playing track from the design's playlist
@@ -127,8 +168,16 @@ start() { # start WxH [rc file in the scratch copy]
   XPID=$!
   for _ in $(seq 40); do DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.25; done
   DISPLAY="$NDISP" xdotool getdisplaygeometry >/dev/null 2>&1 || die "Xephyr did not come up on $NDISP"
-  # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy
-  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" VIMADO_SESSION=0 exec awesome -c "$TMP/cfg/${2:-rc.lua}") \
+  # cd first: package.path tries ./?.lua, so require("vimado.*") loads the copy.
+  # Its own hostname needs a UTS namespace, owned by a user namespace where we
+  # are root; a nested one maps our uid back, so awesome runs as us. Each
+  # step execs in place: APID stays awesome's pid.
+  # shellcheck disable=SC2016 # $1..$3 expand in the inner sh
+  (cd "$TMP/cfg" && PATH="$TMP/bin:$PATH" DISPLAY="$NDISP" VIMADO_CONFIG="$USERCONF" VIMADO_SESSION=0 \
+    USER=kaito XDG_DATA_DIRS="$TMP/share" XDG_DATA_HOME="$TMP/home/.local/share" \
+    exec unshare --user --map-root-user --uts sh -c 'hostname arch-tenshi &&
+      exec unshare --user --map-user="$1" --map-group="$2" awesome -c "$3"' \
+    sh "$(id -u)" "$(id -g)" "$TMP/cfg/${2:-rc.lua}") \
     >>"$TMP/awesome.log" 2>&1 &
   APID=$!
   sleep 3
@@ -137,11 +186,15 @@ start() { # start WxH [rc file in the scratch copy]
 key() { DISPLAY="$NDISP" xdotool key "$@"; }
 
 apps() { # demo clients on the current tag; the newest becomes master, so nvim goes last
-  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" ENV=/dev/null kitty -e sh -c \
+  local shell
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" ENV=/dev/null exec kitty -e sh -c \
     'clear; printf "%s\n\n" "vimado · awesome v4.3"; PS1="kaito@arch-tenshi ~ \$ "; export PS1; exec sh -i' \
-    >/dev/null 2>&1 &)
+    >/dev/null 2>&1) &
+  shell=$!
   sleep 1.2
-  (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e htop >/dev/null 2>&1 &)
+  # htop lists the host's processes, full command lines included (other
+  # sessions' prompts, paths): -p keeps it to the demo's awesome and shell
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" kitty -e htop -p "$APID,$shell" >/dev/null 2>&1 &)
   sleep 1.2
   (cd "$TMP/cfg" && DISPLAY="$NDISP" kitty -e nvim --clean -n vimado/palette.lua >/dev/null 2>&1 &)
   sleep 2
@@ -182,13 +235,13 @@ if ((${#PROFILES[@]})); then
     key space; sleep 1; shot "$p-layout-switcher"
     key shift+space; sleep 0.5
     DISPLAY="$NDISP" xdotool keyup super; sleep 1
-    key super+7; sleep 1.5
+    key super+ctrl+o; sleep 1.5   # a new, empty line (ADR 0015)
     DISPLAY="$NDISP" xdotool mousemove $((w / 4)) $((h / 5)) click 3; sleep 1; shot "$p-desk-menu"
     key Escape; sleep 1
-    # key hint on an empty tag, then the power dialog opens over it (power-rc.lua)
+    # key hint on the empty first line, then the power dialog opens over it (power-rc.lua)
     printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' >"$USERCONF"
     start "$res" power-rc.lua
-    key super+7; settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
+    settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
     sleep 7; shot "$p-power"   # power-rc.lua opens it 12s in
     set_theme manga-kami
     start "$res" notify-rc.lua
@@ -223,15 +276,15 @@ key ctrl+u; DISPLAY="$NDISP" xdotool type --delay 80 "kill htop"; sleep 1.5
 key Return; sleep 1; shot palette-kill
 key Escape;  sleep 0.5
 key Escape;  sleep 1
-key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
+key super+ctrl+o; sleep 2;   shot empty-tag   # a new, empty line (ADR 0015)
 # desk menu: right-click the desktop; its power row sits 425px below the
 # pointer (frame top-left lands on the pointer)
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
 DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
 key Escape; sleep 1
-# back to the tag with the demo clients: on an empty tag the centred "SHIIN."
+# back to the line with the demo clients: on an empty line the centred "SHIIN."
 # speech bubble would show through the popup's gaps as a second box
-key super+2; sleep 1
+key super+1; sleep 1
 # layout switcher: hold super, one step on, shot, step back (layout restored), release
 DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher
@@ -260,18 +313,18 @@ for theme in manga-kami manga-yoru; do
   shot "notify-$theme"
 done
 
-# image wallpapers on empty tags, so no client covers them
+# image wallpapers on the empty first line, so no client covers them
 printf 'return { wallpaper_mode = "panel" }\n' > "$USERCONF"
 start 1440x900
-key super+7; settle 1430 890; shot wall-panel   # magenta ink
+settle 1430 890; shot wall-panel
 printf 'return { wallpaper_mode = "full" }\n' > "$USERCONF"
 start 1440x900
-key super+1; settle 1430 890; shot wall-full    # blue ink
+settle 1430 890; shot wall-full
 
 # key hint strip: off by default, shown while no client has focus
 printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' > "$USERCONF"
 start 1440x900
-key super+7; settle 1430 890; shot keyhint
+settle 1430 890; shot keyhint
 
 # tv density: larger bar, type and gaps for a couch-distance screen
 printf 'return { theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF"
@@ -283,7 +336,7 @@ set_theme nahui-midnight
 start 1440x900
 apps
 settle 1430 890
-key super+2; sleep 1
+key super+1; sleep 1
 DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher-nahui
 key shift+space; sleep 0.5

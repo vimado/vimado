@@ -71,4 +71,16 @@ describe("jumplist", function()
     j:forget(7) -- nothing to merge: the walk stays where it is
     assert.are.same(p(3), j.list[j.idx])
   end)
+
+  it("shifts entries on an insert or delete of lines (#222)", function()
+    local j = jumplist.new()
+    j:push(p(1)); j:push(p(3)); j:push(p(5))
+    j:shift(1, 2, 1)
+    assert.are.same({ p(1), p(4), p(6) }, j.list)
+    j:shift(1, 4, -1)
+    assert.are.same({ p(1), p(5) }, j.list)
+    assert.are.equal(3, j.idx)
+    j:shift(2, 1, 1) -- another screen: nothing moves
+    assert.are.same({ p(1), p(5) }, j.list)
+  end)
 end)

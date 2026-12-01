@@ -1,7 +1,7 @@
 -- ~/.config/vimado/config.lua — your vimado overrides (survives updates).
 -- Return only the keys you change; the rest come from vimado/defaults.lua.
--- Maps merge (app_tags, wallpaper_sfx_jp, wallpaper_images; false drops a key),
--- lists replace (tags). Unknown keys or bad values skip this file with a
+-- Maps merge (wallpaper_sfx_jp, wallpaper_images; false drops a key), lists
+-- replace. Unknown keys or bad values skip this file with a
 -- notification. Restart awesome (mod+ctrl+r) to apply. See docs/CUSTOMIZING.md.
 return {
   -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
@@ -14,7 +14,7 @@ return {
   -- warn_notify_owner = false,
   -- power    = { lock = "slock" },  -- or { idle = 300 }: lock after 5 min idle (0 = never)
   -- power    = { blank = 600, suspend_after = 1800, critical_action = "hibernate" },  -- #141
-  -- app_tags = { gimp = 3, weechat = false },
+  -- max_lines = 20,                                  -- lines (tags) per screen; they come and go (ADR 0015)
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)

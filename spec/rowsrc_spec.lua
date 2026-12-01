@@ -158,8 +158,14 @@ describe("rowsrc.rename", function()
     assert.are.equal("dev", row.hint)
   end)
 
-  it("shows an inert hint for a bare 'rename'", function()
+  it("clears a named line's name on a bare 'rename' (ADR 0015)", function()
     local row = rowsrc.rename("rename", "dev", T)[1].items[1]
+    assert.are.same({ kind = "rename", name = "" }, row.op)
+    assert.are.equal(T.pal_rename_clear, row.label)
+  end)
+
+  it("shows an inert hint for a bare 'rename' on an unnamed line", function()
+    local row = rowsrc.rename("rename ", "", T)[1].items[1]
     assert.is_nil(row.op)
     assert.are.equal(T.pal_rename_hint, row.label)
   end)

@@ -137,7 +137,7 @@ return {
   },  {
     name = "spawn_test_client",
     description = "Open a dummy window with a chosen WM_CLASS (an xterm that runs nothing: "
-      .. "no shell to type into), to test rules, app_tags routing, urgent and floating "
+      .. "no shell to type into), to test rules, line labels, urgent and floating "
       .. "borders, titlebars. Answers once vimado manages it, with its window id; close it with "
       .. "send_keys (the close binding) while it has focus. send_keys runs client bindings "
       .. "only on these windows.",

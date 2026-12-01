@@ -3,6 +3,8 @@
 -- <C-o> / <C-i> walk back and forward, '' swaps with the last jump.
 -- A position is { screen, line, word } (word: a client id or nil).
 -- Pure: no AwesomeWM requires; one list per session (vimado/modes/cmd.lua).
+local lines = require("vimado.lines")
+
 local M = {}
 M.__index = M
 
@@ -75,6 +77,26 @@ function M:forget(word)
       if i < self.idx then dropped = dropped + 1 end
     else
       table.insert(out, 1, p)
+    end
+  end
+  self.list = out
+  self.idx = at_end and #out + 1 or math.max(1, self.idx - dropped)
+end
+
+-- lines came or went on `screen` (#222, ADR 0015): `delta` inserted (> 0) or
+-- deleted (< 0) at `at`. Later lines' entries move with them (vimado/lines
+-- shift); an entry on a deleted line is dropped, like vim's marks.
+function M:shift(screen, at, delta)
+  local at_end = self.idx > #self.list
+  local out, dropped = {}, 0
+  for i, p in ipairs(self.list) do
+    local line = p.line
+    if p.screen == screen then line = lines.shift(p.line, at, delta) end
+    if line then
+      p.line = line
+      out[#out + 1] = p
+    elseif i < self.idx then
+      dropped = dropped + 1
     end
   end
   self.list = out

@@ -87,6 +87,7 @@ M.SEND = {
   ["^fullscreen$"] = "focus", ["^close$"] = "focus", ["^toggle floating$"] = "focus",
   ["^toggle mark$"] = "focus", ["^maximize$"] = "focus", ["^minimize$"] = "focus",
   ["^toggle keep on top$"] = "focus",
+  ["^new line$"] = "view", ["^move to new line$"] = "focus", ["^move to new line above$"] = "focus",
 }
 -- refused on purpose, by group or description (anything else unlisted is
 -- refused too, as "no send_keys decision")

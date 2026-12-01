@@ -6,7 +6,10 @@
 --           screens = { [i] = { { id =, selected = }, ... } } }
 -- plan  = { moves = { { tag = id, screen = i }, ... } (in order),
 --           selected = { [i] = { id, ... } } (the whole view of each screen
---           the plan touches), focus = screen index }
+--           the plan touches), focus = screen index,
+--           fill = { i, ... } (screens the moves leave without a line: the
+--           runtime gives each a new one, viewed; a screen always has a line,
+--           ADR 0015) }
 -- nil: nothing to do (one screen, no primary tag, nothing to move).
 local M = {}
 
@@ -44,6 +47,7 @@ function M.to_next(state)
     moves = { { tag = state.primary, screen = n } },
     selected = { [state.focused] = view(left), [n] = { state.primary } },
     focus = n,
+    fill = #left == 0 and { state.focused } or {},
   }
 end
 
@@ -59,7 +63,8 @@ function M.others_away(state)
   if #moves == 0 then return nil end
   local there = view(state.screens[n])
   if #there == 0 then there = { moves[1].tag } end
-  return { moves = moves, selected = { [state.focused] = { state.primary }, [n] = there }, focus = state.focused }
+  return { moves = moves, selected = { [state.focused] = { state.primary }, [n] = there }, focus = state.focused,
+    fill = {} }
 end
 
 -- every tag of the focused screen and the one d away trade places with
@@ -72,7 +77,8 @@ function M.swap(state, d)
   for _, t in ipairs(a) do moves[#moves + 1] = { tag = t.id, screen = n } end
   for _, t in ipairs(b) do moves[#moves + 1] = { tag = t.id, screen = state.focused } end
   if #moves == 0 then return nil end
-  return { moves = moves, selected = { [state.focused] = view(b), [n] = view(a) }, focus = n }
+  -- a screen holds at least one line, so neither side ends up empty
+  return { moves = moves, selected = { [state.focused] = view(b), [n] = view(a) }, focus = n, fill = {} }
 end
 
 -- awesome 4.3's tag.screen setter runs c:tags({t}) on every client of the
@@ -100,6 +106,24 @@ function M.restore(before, now)
       if missing then out[#out + 1] = { client = rec.client, tags = want } end
     end
   end
+  return out
+end
+
+-- moved = { { from = { screen, index }, to = { screen, index } }, ... }
+-- (to: the index once every move is done) -> vimado::lines events
+-- { { screen, at, delta }, ... }: every removal first, bottom-up per screen,
+-- then every insertion top-down, so each event's index holds when it fires
+-- (the jumplist shifts its entries by them)
+function M.line_events(moved)
+  local out, rm, add = {}, {}, {}
+  for _, m in ipairs(moved) do
+    rm[#rm + 1] = m.from
+    add[#add + 1] = m.to
+  end
+  table.sort(rm, function(a, b) return a[1] < b[1] or (a[1] == b[1] and a[2] > b[2]) end)
+  table.sort(add, function(a, b) return a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]) end)
+  for _, r in ipairs(rm) do out[#out + 1] = { r[1], r[2], -1 } end
+  for _, a in ipairs(add) do out[#out + 1] = { a[1], a[2], 1 } end
   return out
 end
 

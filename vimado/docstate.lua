@@ -1,0 +1,137 @@
+-- vimado/docstate.lua — the document kept across awesome.restart() (#225, ADR
+-- 0015). awesome rebuilds tags from config and retags clients by
+-- _NET_WM_DESKTOP, which would fold every screen onto its one starting line;
+-- vimado/liner.lua writes this state on exit (restart) and reads it back once.
+-- Pure: no AwesomeWM requires.
+--
+-- state = { version = 2, pid = awesome's pid, screens = { [screen index] = {
+--   selected = line index, viewed = { line index, ... },
+--   lines = { { name = string?, layout = awesome layout name?, mwfact = number?,
+--               nmaster = integer?, windows = { X id, ... } }, ... } } } }
+--
+-- The pid ties the file to the awesome that wrote it: restart execs in
+-- place, so only that process reads it back. A file left behind (the new
+-- rc.lua erred before reading it, a test display killed mid-restart) is
+-- refused by the next awesome on that display, which reuses window ids.
+local json = require("vimado.vendor.dkjson")
+
+local M = {}
+
+M.VERSION = 2
+
+-- where the state lives: the runtime dir (per user, 0700, gone at logout),
+-- one file per display; nil without a runtime dir
+function M.path(runtime_dir, display)
+  if not runtime_dir or runtime_dir == "" then return nil end
+  local id = tostring(display or ""):gsub("^.*:", ""):gsub("[^%w._-]", "_")
+  return ("%s/vimado/document-%s.json"):format(runtime_dir, id)
+end
+
+local function array(t) return setmetatable(t, { __jsontype = "array" }) end
+
+-- screens: { [index] = { selected = i, viewed = { i, ... }?, lines = { { name?,
+-- layout?, mwfact?, nmaster?, windows } } } }, pid: the writing awesome's
+-- -> the JSON text
+function M.encode(screens, pid)
+  local out = { version = M.VERSION, pid = pid, screens = {} }
+  for si, s in pairs(screens) do
+    local lines = {}
+    for i, l in ipairs(s.lines) do
+      local ws = {}
+      for k, id in ipairs(l.windows or {}) do ws[k] = id end
+      lines[i] = { name = l.name, layout = l.layout, mwfact = l.mwfact, nmaster = l.nmaster, windows = array(ws) }
+    end
+    local viewed = {}
+    for k, i in ipairs(s.viewed or { s.selected }) do viewed[k] = i end
+    out.screens[tostring(si)] = { selected = s.selected, viewed = array(viewed), lines = lines }
+  end
+  return json.encode(out)
+end
+
+local function valid_line(l)
+  if type(l) ~= "table" then return false end
+  if l.name ~= nil and type(l.name) ~= "string" then return false end
+  if l.layout ~= nil and type(l.layout) ~= "string" then return false end
+  if l.mwfact ~= nil and (type(l.mwfact) ~= "number" or l.mwfact <= 0 or l.mwfact >= 1) then return false end
+  if l.nmaster ~= nil and (type(l.nmaster) ~= "number" or l.nmaster < 0 or l.nmaster % 1 ~= 0) then return false end
+  if type(l.windows) ~= "table" then return false end
+  for _, id in ipairs(l.windows) do
+    if math.type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
+  end
+  return true
+end
+
+-- the JSON text, this awesome's pid -> screens (as encode takes them, by
+-- numeric index), or nil and why. Anything off-shape is refused whole: a
+-- half-restored document is worse than starting on one line.
+function M.decode(text, pid)
+  local t, _, err = json.decode(text or "")
+  if type(t) ~= "table" then return nil, "not JSON: " .. tostring(err) end
+  if t.version ~= M.VERSION then return nil, "version " .. tostring(t.version) end
+  if pid ~= nil and t.pid ~= pid then
+    return nil, ("written by another awesome (pid %s, this is %s)"):format(tostring(t.pid), tostring(pid))
+  end
+  if type(t.screens) ~= "table" then return nil, "no screens" end
+  local out = {}
+  for k, s in pairs(t.screens) do
+    local si = tonumber(k)
+    if not si or type(s) ~= "table" or type(s.lines) ~= "table" or #s.lines == 0 then
+      return nil, "bad screen " .. tostring(k)
+    end
+    for _, l in ipairs(s.lines) do
+      if not valid_line(l) then return nil, "bad line on screen " .. tostring(k) end
+    end
+    local sel = tonumber(s.selected)
+    sel = (sel and sel >= 1 and sel <= #s.lines) and math.floor(sel) or 1
+    local viewed = {}
+    for _, i in ipairs(type(s.viewed) == "table" and s.viewed or {}) do
+      if type(i) == "number" and i % 1 == 0 and i >= 1 and i <= #s.lines then viewed[#viewed + 1] = i end
+    end
+    out[si] = { selected = sel, viewed = #viewed > 0 and viewed or { sel }, lines = s.lines }
+  end
+  return out
+end
+
+-- a layout of `list` (awesome layout objects) by its awesome name, as save
+-- stores it (t.layout.name: "fairv", not vimado's config name "fair"), or nil
+function M.find_layout(list, name)
+  if not name then return nil end
+  for _, l in ipairs(list) do if l.name == name then return l end end
+  return nil
+end
+
+-- keep at most `max` lines a screen (max_lines may have shrunk, or the file
+-- holds more): the selected / viewed lines past it go to the first ->
+-- how many lines went
+function M.cap(screens, max)
+  local dropped = 0
+  for _, s in pairs(screens) do
+    while #s.lines > max do
+      table.remove(s.lines)
+      dropped = dropped + 1
+    end
+    if s.selected > #s.lines then s.selected = 1 end
+    local viewed = {}
+    for _, i in ipairs(s.viewed or {}) do if i <= #s.lines then viewed[#viewed + 1] = i end end
+    s.viewed = #viewed > 0 and viewed or { s.selected }
+  end
+  return dropped
+end
+
+-- screens -> { [window id] = { screen = index, lines = { line index, ... } } }:
+-- where each client goes back to (a yanked client is on several lines)
+function M.index(screens)
+  local out = {}
+  for si, s in pairs(screens) do
+    for i, l in ipairs(s.lines) do
+      for _, id in ipairs(l.windows) do
+        local e = out[id]
+        if not e then e = { screen = si, lines = {} }; out[id] = e end
+        if e.screen == si then e.lines[#e.lines + 1] = i end
+      end
+    end
+  end
+  return out
+end
+
+return M

@@ -7,7 +7,7 @@ fllowm is merged in (vimado AI, Fennel).
 ## Layout
 - `vimado/palette.lua` — design tokens (themes, 8 ANSI inks, fonts). Pure.
 - `vimado/tokens.lua` — GENERATED from docs/vimado-design tokens.json (`make gen-tokens`); never edit. Pure.
-- `vimado/defaults.lua` — built-in knobs + 9 tags. Pure data.
+- `vimado/defaults.lua` — built-in knobs. Pure data.
 - `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Pure.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
@@ -35,6 +35,10 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/mcp/ack.lua` drives it from the server's `vimado::mcp_*` signals (runtime).
 - `vimado/document.lua` — the desktop as a vim document: tags are lines, clients words; motions, finds,
   text objects over a snapshot (`vimado/modes/cmd.lua` builds it) (#189, ADR 0012). Pure.
+- `vimado/lines.lua` — dynamic lines' rules (ADR 0015): new-line / open / send places, labels, index shifts,
+  mod+n clamps, volatility sweep. Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
+  `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
+  `vimado/minimap.lua` the aux bar's minimap rows: cells per client, `+n` overflow, bar width (#226). Pure; `vimado/sidebar.lua` draws it.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).

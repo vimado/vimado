@@ -10,12 +10,12 @@ single keys, motions, counts, marks and operators move between windows and rearr
 mode drives the player, and `pointer` mode clicks through a 3x3 grid. Every key is in
 [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
-The look is ink on newsprint, with halftone, hard shadows and a new accent ink on every tag. vimado
+The look is ink on newsprint, with halftone, hard shadows and one accent ink. vimado
 runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is the
 [vimado artifact](docs/vimado-design).
 
-![Tag 2 "ml" in the master layout: top wibar, aux side bar with sys widgets and now-playing](docs/screenshot.png)
-<sub>Tag 2 · ml, master layout. Top wibar, aux side bar with sys widgets and the rotated now-playing strip.</sub>
+![Line 1 in the master layout: top wibar, the aux side bar as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
+<sub>Line 1 · kitty, master layout. Top wibar, aux side bar as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
 
 vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
 
@@ -27,20 +27,23 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
 - **One keybinding source**: every key is a mode action, and the `mod+` keys are the subset bound
   globally. They keep working inside a mode, `keys` rebinds them, and `modal = false` keeps only
   them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
-- **Per-tag ANSI inks** — switching tags reskins the desktop accent (8 manga-tuned ANSI inks).
-- **Cairo wallpaper** — paper noise + halftone + big rotated SFX word per tag. No PNG needed.
-  Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match; per tag.
-- **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed tags, or all 9 with
+- **Dynamic lines** — a screen starts with one line (tag) and grows; a line goes when it empties
+  and is labelled by its master client ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)).
+- **ANSI inks** — one of 8 manga-tuned ANSI inks reskins the desktop accent.
+- **Cairo wallpaper** — paper noise + halftone + big rotated SFX word. No PNG needed.
+  Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match.
+- **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed lines, or all of them with
   occupancy when the aux bar is hidden), glyph layoutbox, tasklist of viewed tags, systray,
   accent clock.
-- **Aux side bar** (`mod+b`) — 32px paper column: tag indexes, cpu/mem/gpu/net/vol, rotated
+- **Aux side bar** (`mod+b`) — paper column, the document's minimap (a row per line, a cell per
+  client; it widens by cells only), cpu/mem/gpu/net/vol, rotated
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
 - **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
 - **Command palette** (`mod+p`): one centred search over the apps, the desk menu's commands,
-  every keybinding, open windows and tags, plus `kill <name>` and `rename <name>`.
+  every keybinding, open windows and lines, plus `kill <name>` and `rename <name>`.
 - **Themed apps**: kitty, GTK 3/4 and (opt-in) Qt 6 apps are generated from the same tokens and
-  follow the tag ink live. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#kitty).
+  follow the ink live. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#kitty).
 - **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
   and a **power · session** dialog (lock / suspend / logout / reboot / shutdown).
 - **MCP** (opt-in): an agent such as Claude Code inspects and drives the session over a local
@@ -69,7 +72,7 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
 | ![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png) | ![Normal mode: the mode chip in the bar and the mode-coloured border](docs/screens/modal-manga-kami-normal.png) |
 | **`mod+p`**: one search over apps, desk commands, keybindings, windows and tags. | **Normal mode**: the chip in the bar, the focused client in the mode colour. |
 | ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Notifications: a normal and a critical toast, top right](docs/screens/notify-manga-kami.png) |
-| `wallpaper_mode = "panel"`: your image as one **koma** on the desk, inked. | **Notifications** in the tag's ink; critical ones turn red. |
+| `wallpaper_mode = "panel"`: your image as one **koma** on the desk, inked. | **Notifications** in the accent ink; critical ones turn red. |
 
 | | | |
 |---|---|---|
@@ -94,7 +97,7 @@ env: [INSTALL.md](INSTALL.md).
 | doc | what |
 |-----|------|
 | [INSTALL.md](INSTALL.md) | install.sh, dependencies, autostart units, session env, DPI |
-| [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | every `config.lua` key, tags, wallpaper, themes, kitty/GTK/Qt, library use |
+| [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | every `config.lua` key, lines, wallpaper, themes, kitty/GTK/Qt, library use |
 | [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md) | global keys, mouse, popups, the modal layer (normal, visual, client, media, pointer) |
 | [docs/THEMES.md](docs/THEMES.md) | the ten themes, density, DPI, portrait and short screens, screenshot tour |
 | [docs/ai.md](docs/ai.md) | vimado AI: the Ollama chat, options, actions, security |

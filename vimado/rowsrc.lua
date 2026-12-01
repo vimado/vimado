@@ -1,5 +1,5 @@
 -- vimado/rowsrc.lua — the mod+p palette's query-driven row sources (#167, from
--- vivid's flunky): jump to a window or tag, kill a process, rename a tag.
+-- vivid's flunky): jump to a window or line, kill a process, name a line.
 -- Pure: no AwesomeWM requires. The runtime (vimado/cmdpalette.lua) gathers the
 -- data (clients, tags, `ps` output) and runs the `op` a row carries; nothing
 -- here spawns anything or evaluates typed text.
@@ -9,12 +9,14 @@
 -- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }.
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
+local lines = require("vimado.lines")
+
 local M = {}
 
 -- a candidate shows only once the query has this many characters
 M.MIN_WINDOWS = 1
 M.MIN_KILL = 2
--- longest tag name `rename` accepts; the bars clip, this only stops a paste
+-- longest line name `rename` accepts; the bars clip, this only stops a paste
 M.MAX_NAME = 32
 
 local function lower(s) return (s or ""):lower() end
@@ -32,7 +34,9 @@ end
 local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 
 -- Windows and tags. `data` = { clients = { { name, class, tag = index?, ref } },
--- tags = { { name, index, ref } } } in the order the runtime lists them.
+-- tags = { { name, index, ref } } } in the order the runtime lists them; a
+-- tag's name is its line title (vimado/lines.title: the user's name or the
+-- master's class, "" when empty), shown and matched as its label "2 firefox".
 -- Clients sort by score (desc), then name, then input order; tags keep their
 -- order. Sections drop when empty.
 function M.windows(data, query, T)
@@ -62,8 +66,9 @@ function M.windows(data, query, T)
   end
   local tags = {}
   for _, t in ipairs(data.tags or {}) do
-    if has(t.name, lower(q)) then
-      tags[#tags + 1] = { glyph = "#", label = t.name, hint = "tag " .. t.index,
+    local label = lines.label(t.index, t.name)
+    if has(label, lower(q)) then
+      tags[#tags + 1] = { glyph = "#", label = label, hint = "line " .. t.index,
         keys = t.index <= 9 and { "mod", tostring(t.index) } or {}, op = { kind = "view", tag = t.ref } }
     end
   end
@@ -144,8 +149,9 @@ function M.clean_name(s)
   return s
 end
 
--- "rename <name>" renames the focused tag. Bare "rename" shows an inert hint
--- row. `current` is the focused tag's name (nil without one: no row).
+-- "rename <name>" names the cursor line (ADR 0015). Bare "rename" clears a
+-- named line's name, else shows an inert hint row. `current` is the line's
+-- name ("" when unnamed; nil without a line: no row).
 function M.rename(query, current, T)
   if not current then return {} end
   local arg = (query or ""):match("^%s*rename(%s.*)$")
@@ -156,8 +162,11 @@ function M.rename(query, current, T)
   if name then
     row = { glyph = "✎", label = T.pal_rename:format(name), hint = current, keys = {},
       op = { kind = "rename", name = name } }
+  elseif current ~= "" and trim(arg) == "" then
+    row = { glyph = "✎", label = T.pal_rename_clear, hint = current, keys = {},
+      op = { kind = "rename", name = "" } }
   else
-    row = { glyph = "✎", label = T.pal_rename_hint, hint = current, keys = {} }
+    row = { glyph = "✎", label = T.pal_rename_hint, keys = {} }
   end
   return { { title = T.pal_tags, items = { row } } }
 end

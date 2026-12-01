@@ -133,7 +133,7 @@ describe("the default keytables' globals (ADR 0014)", function()
     return out
   end
 
-  it("is today's 72 records with modal off, without a clash", function()
+  it("is the 72 records plus ADR 0015's 2 with modal off, without a clash", function()
     local want = {}
     for _, r in ipairs(golden) do
       local mods = { table.unpack(r[2]) }

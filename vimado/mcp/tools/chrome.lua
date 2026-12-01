@@ -165,12 +165,11 @@ return {
   {
     name = "list_rules",
     description = "The client rules (awful.rules) in order: what each matches (rule, rule_any, "
-      .. "except, except_any), the properties it sets (functions and objects named by type), "
-      .. "whether it runs a callback, and app_tag for the app_tags routing (tag index and name).",
+      .. "except, except_any), the properties it sets (functions and objects named by type) "
+      .. "and whether it runs a callback.",
     inputSchema = schema.object({}),
     handler = function()
-      return { ok = true, result = { rules = rulesummary.summary(require("awful").rules.rules,
-        require("vimado.config").tags) } }
+      return { ok = true, result = { rules = rulesummary.summary(require("awful").rules.rules) } }
     end,
   },
 }

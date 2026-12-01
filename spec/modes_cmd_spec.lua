@@ -5,7 +5,7 @@ describe("modes.cmd close", function()
 
   before_each(function()
     closed = {}
-    saved = { client = _G.client }
+    saved = { client = _G.client, awesome = _G.awesome }
     for _, m in ipairs({ "awful", "gears", "vimado.freezer", "vimado.modes.cmd" }) do
       saved[m] = package.loaded[m]
     end
@@ -14,11 +14,12 @@ describe("modes.cmd close", function()
     package.loaded["vimado.freezer"] = { close = function(c) closed[#closed + 1] = c end }
     package.loaded["vimado.modes.cmd"] = nil
     _G.client = { connect_signal = function() end }  -- its load-time unmanage hooks
+    _G.awesome = { connect_signal = function() end }  -- its vimado::lines hook
     cmd = require("vimado.modes.cmd")
   end)
 
   after_each(function()
-    _G.client = saved.client
+    _G.client, _G.awesome = saved.client, saved.awesome
     for _, m in ipairs({ "awful", "gears", "vimado.freezer", "vimado.modes.cmd" }) do
       package.loaded[m] = saved[m]
     end
@@ -43,7 +44,7 @@ describe("modes.cmd tag_gap", function()
   local cmd, t, saved, scale
 
   before_each(function()
-    saved = { client = _G.client }
+    saved = { client = _G.client, awesome = _G.awesome }
     for _, m in ipairs({ "awful", "gears", "vimado.aux", "vimado.palette", "vimado.modes.cmd" }) do
       saved[m] = package.loaded[m]
     end
@@ -55,11 +56,13 @@ describe("modes.cmd tag_gap", function()
     package.loaded["vimado.palette"] = { dpx = function(n) return n * scale end }
     package.loaded["vimado.modes.cmd"] = nil
     _G.client = { connect_signal = function() end }
+    -- cmd follows vimado::lines for the jumplist (ADR 0015)
+    _G.awesome = { connect_signal = function() end }
     cmd = require("vimado.modes.cmd")
   end)
 
   after_each(function()
-    _G.client = saved.client
+    _G.client, _G.awesome = saved.client, saved.awesome
     for _, m in ipairs({ "awful", "gears", "vimado.aux", "vimado.palette", "vimado.modes.cmd" }) do
       package.loaded[m] = saved[m]
     end

@@ -1,8 +1,11 @@
 local menus = require("vimado.menus")
 local config = require("vimado.config")
 
+-- live lines as vimado/deskmenu passes them: titles ("" = an empty line)
+local live = { { name = "kitty" }, { name = "" }, { name = "web" } }
+
 describe("menus.desk", function()
-  local items = menus.desk(config.tags)
+  local items = menus.desk(live)
 
   it("opens with the awesome wm section and its four actions", function()
     assert.are.equal("awesome wm", items[1].section)
@@ -13,28 +16,28 @@ describe("menus.desk", function()
     assert.are.equal("restart", items[5].action)
     assert.are.same({ "mod", "shift", "r" }, items[5].keys)
     assert.is_true(items[6].sep)
-    assert.are.equal("workspaces", items[7].section)
+    assert.are.equal("lines", items[7].section)
   end)
 
-  it("lists the named tags with mod+n", function()
+  it("lists every live line by its label with mod+n (ADR 0015)", function()
     local tags = {}
     for _, it in ipairs(items) do
       if it.action == "tag" then tags[#tags + 1] = it end
     end
-    assert.are.equal(8, #tags)
-    assert.are.equal("dev", tags[1].label)
-    assert.are.equal(1, tags[1].arg)
-    assert.are.equal("docs", tags[8].label)
-    assert.are.same({ "mod", "8" }, tags[8].keys)
+    assert.are.equal(3, #tags)
+    assert.are.equal("1 kitty", tags[1].label)
+    assert.are.equal("2", tags[2].label)
+    assert.are.equal(3, tags[3].arg)
+    assert.are.same({ "mod", "3" }, tags[3].keys)
   end)
 
-  it("skips placeholder tags but keeps real indices", function()
-    local got = menus.desk({ { name = "·" }, { name = "web" } })
-    local tag
-    for _, it in ipairs(got) do if it.action == "tag" then tag = it end end
-    assert.are.equal("web", tag.label)
-    assert.are.equal(2, tag.arg)
-    assert.are.equal("2", tag.prefix)
+  it("gives line 10 and later no mod chip", function()
+    local many = {}
+    for i = 1, 10 do many[i] = { name = "" } end
+    local last
+    for _, it in ipairs(menus.desk(many)) do if it.action == "tag" then last = it end end
+    assert.are.equal(10, last.arg)
+    assert.are.same({}, last.keys)
   end)
 
   it("ends with a separator and the danger power row", function()
@@ -150,13 +153,12 @@ describe("menus.palette", function()
     assert.are.equal("spawn", sections[1].items[1].action)
   end)
 
-  it("carries the desk commands minus itself, workspaces spelled out", function()
+  it("carries the desk commands minus itself, no lines (rowsrc lists them)", function()
     local wm, by = sections[2].items, {}
     for _, it in ipairs(wm) do by[it.label] = it end
     assert.is_nil(by["command palette"])
     assert.are.equal("restart", by["restart awesome"].action)
-    assert.are.equal("tag 8", by["workspace docs"].hint)
-    assert.are.equal(8, by["workspace docs"].arg)
+    for _, it in ipairs(wm) do assert.is_not.equal("tag", it.action) end
     assert.is_true(wm[#wm].danger)
   end)
 end)

@@ -60,6 +60,26 @@ local function set_of(list)
   return s
 end
 
+-- a linewise range's line structure for its register entry (#222): one
+-- group per line that has words, { ids = { id, ... }, name = line name? }.
+-- An empty line in the range gives no group: a put never brings back an
+-- empty line (lines are volatile, ADR 0015).
+function M.groups(doc, r)
+  local out = {}
+  for _, i in ipairs(r.lines) do
+    local ids = {}
+    for _, w in ipairs(document.words(doc, i)) do ids[#ids + 1] = w.id end
+    if #ids > 0 then out[#out + 1] = { ids = ids, name = doc.lines[i] and doc.lines[i].name } end
+  end
+  return out
+end
+
+-- where a linewise put makes its new lines: p below the cursor line, P above
+-- (at the cursor's index) -> the index of the first new line
+function M.put_at(cur, where)
+  return where == "before" and cur.line or cur.line + 1
+end
+
 -- the word the cursor takes after `cut` leaves `line` (ids in order): the
 -- one that moved into its place, else the one before; nil when none is left
 function M.cursor_after(line, cut, cur)

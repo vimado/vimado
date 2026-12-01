@@ -14,6 +14,14 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true } }
+-- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
+-- they are ignored, and resolve() warns; tag rules (#228) replace them
+S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
+local DEPRECATED_WHY = {
+  tags = "lines are dynamic and unnamed now",
+  app_tags = "lines are dynamic; tag rules (#228) will route apps",
+  tag_inks = "every line takes global_ink",
+}
 -- pre-design-system theme ids: fail with the new name (no silent alias)
 local RENAMED_THEMES = { paper = "manga-kami", night = "manga-yoru" }
 
@@ -26,9 +34,9 @@ local function copy(v)
   return out
 end
 
--- value maps where `false` removes a key (`app_tags = { kitty = false }`
--- un-routes one app); everywhere else `false` is a plain value (a boolean knob).
-local DROPPABLE = { app_tags = true, wallpaper_sfx_jp = true, wallpaper_images = true }
+-- value maps where `false` removes a key (`wallpaper_images = { full = false }`
+-- drops one); everywhere else `false` is a plain value (a boolean knob).
+local DROPPABLE = { wallpaper_sfx_jp = true, wallpaper_images = true }
 
 -- new table: base with over applied. Maps merge recursively, lists are
 -- replaced whole. `drop`: false removes the key (set for DROPPABLE maps only).
@@ -62,13 +70,14 @@ S.CRITICAL_ACTIONS = { suspend = true, hibernate = true, poweroff = true }
 
 S.WALL_MODES = { pattern = true, panel = true, full = true }
 
--- tags[i].layout: awesome's names (vimado.layouts maps them to suits)
+-- a line's layout: awesome's names (vimado.layouts maps them to suits)
 S.LAYOUTS = { tile = true, tileleft = true, tilebottom = true, fair = true,
               fairh = true, spiral = true, dwindle = true, max = true }
 -- the mockup's names, rejected with the awesome one rather than aliased
 S.RENAMED = { master = "tile", bsp = "fairh", ["cols-2"] = "fair", mono = "max" }
 
--- a tag without a layout tiles, master on top of the stack on portrait screens
+-- a new line tiles, master on top of the stack on portrait screens (t: a
+-- table that may carry its own layout)
 function S.tag_layout(t, portrait)
   return t.layout or (portrait and "tilebottom" or "tile")
 end
@@ -78,7 +87,9 @@ end
 function S.validate(over, cfg)
   for _, k in ipairs(sorted_keys(over)) do
     local v = over[k]
-    if EITHER[k] then
+    if S.DEPRECATED[k] then
+      if type(v) ~= S.DEPRECATED[k] then return ("'%s' must be a %s"):format(k, S.DEPRECATED[k]) end
+    elseif EITHER[k] then
       if not EITHER[k][type(v)] then
         return ("'%s' must be a %s"):format(k, table.concat(sorted_keys(EITHER[k]), " or a "))
       end
@@ -105,31 +116,8 @@ function S.validate(over, cfg)
     return ("'global_ink' must be one of: %s"):format(inks)
   end
 
-  if not is_list(cfg.tags) or #cfg.tags > 9 then return "'tags' must list 1..9 tags" end
-  for i, t in ipairs(cfg.tags) do
-    if type(t) ~= "table" then return ("'tags[%d]' must be a table"):format(i) end
-    for _, f in ipairs{ "name", "ink" } do
-      if type(t[f]) ~= "string" then return ("'tags[%d].%s' must be a string"):format(i, f) end
-    end
-    if t.layout ~= nil then
-      if type(t.layout) ~= "string" then return ("'tags[%d].layout' must be a string"):format(i) end
-      if S.RENAMED[t.layout] then
-        return ("'tags[%d].layout' '%s' was renamed: use %s"):format(i, t.layout, S.RENAMED[t.layout])
-      end
-      if not S.LAYOUTS[t.layout] then
-        return ("'tags[%d].layout' must be one of: %s"):format(i, one_of(S.LAYOUTS))
-      end
-    end
-    if not palette.ansi[t.ink] then return ("'tags[%d].ink' must be one of: %s"):format(i, inks) end
-    local wall = t.wallpaper
-    if wall ~= nil then
-      if type(wall) ~= "table" or not S.WALL_MODES[wall.mode] then
-        return ("'tags[%d].wallpaper.mode' must be one of: %s"):format(i, one_of(S.WALL_MODES))
-      end
-      if wall.image ~= nil and type(wall.image) ~= "string" then
-        return ("'tags[%d].wallpaper.image' must be a string"):format(i)
-      end
-    end
+  if type(cfg.max_lines) ~= "number" or cfg.max_lines % 1 ~= 0 or cfg.max_lines < 1 or cfg.max_lines > 100 then
+    return "'max_lines' must be a whole number 1..100"
   end
 
   if not S.WALL_MODES[cfg.wallpaper_mode] then
@@ -144,14 +132,6 @@ function S.validate(over, cfg)
     end
   end
 
-  -- only the routes this layer sets: inherited ones past a shorter tag
-  -- list are pruned by resolve(), not blamed on the user
-  for _, app in ipairs(sorted_keys(over.app_tags or {})) do
-    local idx = over.app_tags[app]
-    if idx ~= false and (type(idx) ~= "number" or idx % 1 ~= 0 or idx < 1 or idx > #cfg.tags) then
-      return ("'app_tags.%s' must be a tag index 1..%d"):format(app, #cfg.tags)
-    end
-  end
   -- power is a map, so `false` could drop a command the dialog spawns
   for _, k in ipairs(sorted_keys(over.power or {})) do
     if not defaults.power[k] then
@@ -266,8 +246,8 @@ end
 -- session: what needs a restart to show, minus anything that runs a command
 -- (power, terminal, editor, file_manager, screenshot_cmd), grants the agent more (mcp, ai),
 -- rebinds keys (modkey) or writes outside the session (kitty)
-S.RESTART_KEYS = { theme = true, density = true, tags = true, app_tags = true, aux_bar = true,
-  keyhint = true, tag_inks = true, global_ink = true, wallpaper_mode = true,
+S.RESTART_KEYS = { theme = true, density = true, max_lines = true, aux_bar = true,
+  keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
   show_toast = true, battery = true, wibar = true }
@@ -295,10 +275,19 @@ end
 
 -- ctx.root: the checkout dir (with trailing /); ctx.path: user file or nil;
 -- ctx.overlay: vimado_restart's overlay (nested sessions only) or nil.
--- Returns the resolved config and a warning if the user file was skipped.
+-- Returns the resolved config and a warning if the user file was skipped or
+-- sets a deprecated key (S.DEPRECATED, dropped from the result).
 -- Invalid opts raise: they come from code, so fail fast.
 function S.resolve(opts, ctx)
   local cfg, warn = S.merge(defaults), nil
+  -- a retired key is accepted and dropped: say so, wherever it was set
+  local function retired(where, t)
+    for _, k in ipairs(sorted_keys(S.DEPRECATED)) do
+      if t[k] ~= nil then
+        warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is ignored: %s (ADR 0015)"):format(where, k, DEPRECATED_WHY[k])
+      end
+    end
+  end
 
   if ctx.path then
     local user, err = S.load_user(ctx.path)
@@ -308,6 +297,7 @@ function S.resolve(opts, ctx)
       if err then err = ctx.path .. ": " .. err else cfg = merged end
     end
     if err then warn = err .. " (user config skipped)" end
+    if user and not err then retired(ctx.path, user) end
   end
 
   if ctx.overlay then
@@ -324,6 +314,7 @@ function S.resolve(opts, ctx)
     local merged = S.merge(cfg, opts)
     local err = S.validate(opts, merged)
     if err then error("vimado.setup: " .. err, 2) end
+    retired("vimado.setup", opts)
     cfg = merged
     -- setup{} opts win over the overlay: list only the keys still in effect
     if cfg.overlaid then
@@ -333,9 +324,7 @@ function S.resolve(opts, ctx)
     end
   end
 
-  for app, idx in pairs(cfg.app_tags) do
-    if idx > #cfg.tags then cfg.app_tags[app] = nil end
-  end
+  for k in pairs(S.DEPRECATED) do cfg[k] = nil end
   if cfg.ai == true then cfg.ai = {} end
   -- the chat key follows modkey unless the user picked one
   if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
@@ -383,13 +372,11 @@ function S.key_combo(s, modkey)
   return parts, key
 end
 
--- the wallpaper for tag `index`: its own override, else the screen default.
--- Returns { mode, image (absolute path or nil), custom (tag override?) }.
-function S.wallpaper(cfg, index, home)
-  local tdef = cfg.tags[index]
-  local own = tdef and tdef.wallpaper
-  local mode = own and own.mode or cfg.wallpaper_mode
-  local image = own and own.image or cfg.wallpaper_images[mode]
+-- the wallpaper: { mode, image (absolute path or nil) }. Per-tag overrides
+-- went with the fixed tags (ADR 0015).
+function S.wallpaper(cfg, home)
+  local mode = cfg.wallpaper_mode
+  local image = cfg.wallpaper_images[mode]
   if mode == "pattern" then image = nil end
   if image then
     if image:sub(1, 2) == "~/" then
@@ -398,17 +385,16 @@ function S.wallpaper(cfg, index, home)
       image = cfg.root .. image
     end
   end
-  return { mode = mode, image = image, custom = own ~= nil }
+  return { mode = mode, image = image }
 end
 
 -- keys an MCP agent may change in a running session (vimado_config_apply): the
 -- vimado::config_changed handlers in vimado/init.lua re-apply exactly these
-S.LIVE = { global_ink = true, tag_inks = true, tags = true, wallpaper_mode = true,
+S.LIVE = { global_ink = true, wallpaper_mode = true,
            wallpaper_images = true, wallpaper_sfx = true, titlebars_on_tiled = true }
 
 -- the live config `cfg` with `over` applied, and the sorted keys it sets; nil
 -- and an error if a key needs a restart or the result doesn't validate.
--- `tags` is the whole list (lists replace whole): same count and names.
 function S.overlay(cfg, over)
   local keys = sorted_keys(over)
   for _, k in ipairs(keys) do
@@ -417,46 +403,7 @@ function S.overlay(cfg, over)
   local merged = S.merge(cfg, over)
   local err = S.validate(over, merged)
   if err then return nil, err end
-  if over.tags then
-    if #over.tags ~= #cfg.tags then
-      return nil, ("'tags' needs a restart to change the tag count (%d)"):format(#cfg.tags)
-    end
-    for i, t in ipairs(over.tags) do
-      if t.name ~= cfg.tags[i].name then return nil, ("'tags[%d].name' needs a restart"):format(i) end
-    end
-  end
   return merged, keys
-end
-
--- live add_tag/delete_tag (MCP): the new tags list and app_tags of `cfg`,
--- validated like the startup; nil and an error otherwise. The live table is
--- untouched: the caller swaps them in once the screens agree.
-function S.tags_add(cfg, def)
-  if #cfg.tags >= 9 then return nil, "vimado has 9 tags already (mod+1..9)" end
-  for _, t in ipairs(cfg.tags) do
-    if t.name == def.name then return nil, ("a tag named '%s' exists"):format(tostring(def.name)) end
-  end
-  local tags = copy(cfg.tags)
-  tags[#tags + 1] = { name = def.name, ink = def.ink or cfg.global_ink, layout = def.layout }
-  local err = S.validate({ tags = tags }, S.merge(cfg, { tags = tags }))
-  if err then return nil, err end
-  return tags, copy(cfg.app_tags)
-end
-
--- where tag `idx` lands once tag `removed` is gone: nil for the removed one
-function S.retag(idx, removed)
-  if idx == removed then return nil end
-  return idx > removed and idx - 1 or idx
-end
-
-function S.tags_remove(cfg, i)
-  if not cfg.tags[i] then return nil, "no tag " .. tostring(i) end
-  if #cfg.tags == 1 then return nil, "the last tag can't go" end
-  local tags = copy(cfg.tags)
-  table.remove(tags, i)
-  local app_tags = {}
-  for app, idx in pairs(cfg.app_tags) do app_tags[app] = S.retag(idx, i) end
-  return tags, app_tags
 end
 
 -- swap t's contents for src's, keeping the identity every module holds.
