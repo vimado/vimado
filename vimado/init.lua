@@ -238,13 +238,15 @@ function M.setup(opts)
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
   bindings.installed = bound
   local gkeys, ckeys = {}, {}
+  local direct_undo  -- modal = false: mod+u's stack across presses
   for _, b in ipairs(bound) do
     -- awful hands a client binding its client; the palette passes client.focus
     local k = awful.key(b.mods, b.key, function(c)
       local ctx = { client = c, keys = b.keys, captures = {}, global = true }
       if b.mode ~= "normal" then return b.fn(ctx) end
       if config.modal then return require("vimado.modes").run_once(b.keys, { client = c }) end
-      return bindings.direct(normal_kt, b.keys, ctx)
+      local _
+      _, direct_undo = bindings.direct(normal_kt, b.keys, ctx, direct_undo)
     end, { description = b.description, group = b.group })
     table.insert(b.client and ckeys or gkeys, k)
   end

@@ -159,19 +159,23 @@ end
 -- run a key path in keytable kt without a mode (no grab): feed it to a
 -- fresh state and run what it fires. For a path that ends on an action
 -- (modal = false, a direct global); ctx fields (client) join each action's.
--- -> the last action's return value (an undo closure, or nil)
-function M.direct(kt, keys, ctx)
-  local _, acts = modal.feed_keys(modal.start(kt), keys)
+-- undo: the stack the last call returned, so mod+u undoes across presses.
+-- -> the last action's return value, the undo stack to pass next time
+function M.direct(kt, keys, ctx, undo)
+  local st, acts = modal.feed_keys(modal.start(kt, { undo = undo }), keys)
   local ret
   for _, a in ipairs(acts) do
-    if a.kind == "run" then
+    if a.kind == "undo" then
+      a.fn()
+    elseif a.kind == "run" then
       local c = {}
       for k, v in pairs(a.ctx) do c[k] = v end
       for k, v in pairs(ctx or {}) do if c[k] == nil then c[k] = v end end
       ret = a.fn(c)
+      st = modal.record(st, ret)
     end
   end
-  return ret
+  return ret, st.undo
 end
 
 -- "mod+Shift+j", "Mod4" -> { "Mod4", "Shift" }, "j"; nil, why for a bad combo

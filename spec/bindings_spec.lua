@@ -135,6 +135,24 @@ describe("global_of", function()
   end)
 end)
 
+-- review #241: modal = false runs globals through direct; mod+u must undo
+describe("direct keeps the undo stack across calls", function()
+  it("undoes the last change of an earlier call", function()
+    local undone = {}
+    local kt = {
+      x = function() return function() undone[#undone + 1] = "x" end end,
+      u = require("vimado.modal").undo,
+    }
+    local _, stack = bindings.direct(kt, { "x" })
+    _, stack = bindings.direct(kt, { "x" }, nil, stack)
+    _, stack = bindings.direct(kt, { "u" }, nil, stack)
+    assert.are.same({ "x" }, undone)
+    assert.are.equal(1, #stack)
+    bindings.direct(kt, { "u" }, nil, stack)
+    assert.are.same({ "x", "x" }, undone)
+  end)
+end)
+
 describe("derive reserved (review #241: vimado AI's chat key)", function()
   local es = {
     { id = "go keys", global = "mod+g", group = "modal" },
