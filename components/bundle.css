@@ -207,6 +207,8 @@
   --wm-dialog-title-weight: 600;
   --wm-alert-head-bg: transparent;
   --wm-alert-title: var(--danger);
+  --wm-alert-head-fg: var(--danger);
+  --wm-alert-x: var(--accent);
   --wm-kao-alert: "";
   --wm-kao-confirm: "";
   --wm-kao-success: "";
@@ -232,6 +234,18 @@
   --wm-splash-strap-fs: 15px;
   --wm-splash-strip-bg: transparent;
   --wm-splash-strip-fg: var(--fg-3);
+  --wm-splash-minh: 0;
+  --wm-splash-vol-fs: 13px;
+  --wm-splash-title-lh: .9;
+  --wm-splash-hi-d: none;
+  --wm-splash-hi-fg: var(--fg-1);
+  --wm-splash-hi-stroke: 0;
+  --wm-splash-strap-mt: 18px;
+  --wm-splash-strap-mw: 640px;
+  --wm-splash-strap-lh: 1.2;
+  --wm-splash-strap-em-bg: none;
+  --wm-splash-strip-fs: 12px;
+  --wm-splash-strip-pad: 10px 40px;
   --wm-dot-r: 50%;
   --wm-ai-head-bg: var(--surface-3);
   --wm-ai-head-fg: var(--fg-1);
@@ -486,6 +500,8 @@
   --wm-dialog-title-weight: 400;
   --wm-alert-head-bg: var(--accent);
   --wm-alert-title: var(--fg-1);
+  --wm-alert-head-fg: var(--bg);
+  --wm-alert-x: var(--bg);
   --wm-kao-alert: "(╯°□°)╯";
   --wm-kao-confirm: "(￣ヘ￣)";
   --wm-kao-success: "(˶ᵔ ᵕ ᵔ˶)";
@@ -511,6 +527,19 @@
   --wm-splash-strap-fs: 32px;
   --wm-splash-strip-bg: var(--fg-1);
   --wm-splash-strip-fg: var(--bg);
+  /* MangaCover (manga (t)ui): type values from its bundle, box from its preview (380px, 40/40/64) */
+  --wm-splash-minh: 380px;
+  --wm-splash-vol-fs: 14px;
+  --wm-splash-title-lh: .85;
+  --wm-splash-hi-d: block;
+  --wm-splash-hi-fg: var(--bg);
+  --wm-splash-hi-stroke: 3px var(--fg-1);
+  --wm-splash-strap-mt: 22px;
+  --wm-splash-strap-mw: 720px;
+  --wm-splash-strap-lh: 1.05;
+  --wm-splash-strap-em-bg: linear-gradient(transparent 60%, var(--accent-soft) 60%);
+  --wm-splash-strip-fs: 14px;
+  --wm-splash-strip-pad: 10px 36px;
   --wm-dot-r: 0;
   --wm-ai-head-bg: var(--fg-1);
   --wm-ai-head-fg: var(--bg);
@@ -885,12 +914,11 @@
 .wm-launcher-count { align-self: center; margin-right: 12px; padding: 3px 8px; font-size: 11px; color: var(--fg-2); border: var(--bw) solid var(--border-default); }
 .wm-launcher-list { padding: 6px 0; }
 .wm-launcher-row { display: flex; align-items: center; gap: 12px; padding: 8px 16px; font-size: 13px; border-left: 3px solid transparent; }
-.wm-launcher-row .idx { min-width: 18px; color: var(--fg-3); font-size: 11px; text-align: center; }
 .wm-launcher-row .label { flex: 1; }
 .wm-launcher-row .sub { font-size: 11px; color: var(--fg-3); }
 .wm-launcher-row .wm-glyph { width: 14px; }
 .wm-launcher-row.is-active { background: var(--row-active-bg); color: var(--row-active-fg); border-left-color: var(--accent-press); }
-.wm-launcher-row.is-active .idx, .wm-launcher-row.is-active .sub, .wm-launcher-row.is-active .wm-glyph { color: inherit; }
+.wm-launcher-row.is-active .sub, .wm-launcher-row.is-active .wm-glyph { color: inherit; }
 .wm-launcher-foot {
   display: flex; align-items: center; gap: 16px; padding: 8px 16px;
   border-top: 1px var(--wm-rule-style) var(--wm-rule-color);
@@ -1539,7 +1567,9 @@
 .wm-toast-stack.pinned { position: absolute; right: 20px; bottom: 20px; z-index: 60; }
 .wm-toast { display: flex; flex-direction: column; background: var(--surface-4); border: var(--wm-bw) solid var(--border-strong); box-shadow: var(--wm-float-shadow); font-family: var(--wm-font-ui); }
 .wm-toast .wm-strip { font-size: 10px; padding: 3px 10px; }
-.wm-toast.alert .wm-strip { background: var(--wm-alert-head-bg); color: var(--wm-alert-title); }
+.wm-toast.alert .wm-strip { background: var(--wm-alert-head-bg); color: var(--wm-alert-head-fg); }
+/* manga's head is accent, so an accent .x would vanish: paper there (manga (t)ui Toast) */
+.wm-toast.alert .wm-strip .x { color: var(--wm-alert-x); }
 .wm-toast-body { display: flex; align-items: flex-start; gap: 9px; padding: 9px 12px; font-size: 12.5px; font-weight: var(--wm-weight); line-height: 1.4; color: var(--fg-2); }
 .wm-toast-body .wm-glyph { color: var(--accent); flex: 0 0 auto; }
 .wm-toast-body .wm-kaomoji { color: var(--fg-1); flex: 0 0 auto; }
@@ -1565,15 +1595,19 @@
 .wm-term .m { color: var(--fg-3); } .wm-term .ok { color: var(--success); } .wm-term .dim { color: var(--fg-2); }
 
 /* ── Splash (manga cover / nahui brand voice) ───────────────────── */
-.wm-splash { position: relative; overflow: hidden; padding: 40px 40px 64px; background: var(--surface-1); border: var(--wm-splash-border); }
-.wm-splash-vol { font-family: var(--wm-font-mono); font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-2); }
+.wm-splash { position: relative; overflow: hidden; padding: 40px 40px 64px; min-height: var(--wm-splash-minh); background: var(--surface-1); border: var(--wm-splash-border); }
+.wm-splash-vol { font-family: var(--wm-font-mono); font-weight: 700; font-size: var(--wm-splash-vol-fs); letter-spacing: .12em; text-transform: uppercase; color: var(--fg-2); }
 .wm-splash-vol em { font-style: normal; color: var(--accent); }
 .wm-splash-title { position: relative; z-index: 5; margin: 8px 0 0; font-family: var(--wm-splash-title-font); font-size: var(--wm-splash-title-fs); font-weight: var(--wm-splash-title-weight);
-  letter-spacing: var(--wm-splash-title-ls); line-height: .9; color: var(--fg-1); text-shadow: var(--wm-splash-shadow); white-space: nowrap; }
-.wm-splash-strap { position: relative; z-index: 5; margin-top: 18px; max-width: 640px; font-family: var(--wm-splash-strap-font); font-size: var(--wm-splash-strap-fs); line-height: 1.2; color: var(--fg-2); }
-.wm-splash-strip { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: space-between; padding: 10px 40px;
+  letter-spacing: var(--wm-splash-title-ls); line-height: var(--wm-splash-title-lh); color: var(--fg-1); text-shadow: var(--wm-splash-shadow); white-space: nowrap; }
+/* wordmark lines alternate solid (.lo) and outlined (.hi); nahui shows only the first */
+.wm-splash-title .lo { display: block; }
+.wm-splash-title .hi { display: var(--wm-splash-hi-d); color: var(--wm-splash-hi-fg); -webkit-text-stroke: var(--wm-splash-hi-stroke); }
+.wm-splash-strap { position: relative; z-index: 5; margin-top: var(--wm-splash-strap-mt); max-width: var(--wm-splash-strap-mw); font-family: var(--wm-splash-strap-font); font-size: var(--wm-splash-strap-fs); line-height: var(--wm-splash-strap-lh); color: var(--fg-2); }
+.wm-splash-strap em { font-style: normal; background: var(--wm-splash-strap-em-bg); padding: 0 4px; }
+.wm-splash-strip { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: space-between; padding: var(--wm-splash-strip-pad);
   background: var(--wm-splash-strip-bg); color: var(--wm-splash-strip-fg); border-top: var(--wm-strip-rule);
-  font-family: var(--wm-font-mono); font-weight: 700; font-size: 12px; letter-spacing: .05em; }
+  font-family: var(--wm-font-mono); font-weight: 700; font-size: var(--wm-splash-strip-fs); letter-spacing: .05em; }
 .wm-splash-strip .dot { color: var(--accent); }
 
 /* ── Decorations, full set (manga draws; nahui renders nothing) ─── */

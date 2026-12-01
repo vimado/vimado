@@ -69,7 +69,7 @@ Every family from both source systems is here as of manga (t)ui v5.2, drawn from
 | Form | Input [m, n] · Field + FieldRow + error [m] · Select / combo / multi [m] · Slider [m] · Segmented [n] · Settings rows + skin and ink pickers [n] · Toggle + Checkbox + Radio [m, n] |
 | Core | Button + group, sizes, disabled [m, n] · Badge + count badge [n, m] · Chip + tag chips + AI badge [m, n] · Avatar [m, n] · Kbd [m, n] · Tooltip [m] · Note [m] |
 | Overlay | Dialog + stage, alert/confirm/success/spike [m] · Toast + stack [m] · Bubble [m, n chat] · Caption [m] |
-| vimado AI | AIChat (chat widget, thinking state, stream cursor, auto-tag strip) [n] · PromptBar (launcher with AI rows) [n] |
+| vimado AI | AIChat (chat widget, thinking state, stream cursor, auto-tag strip) [n] · PromptBar (launcher with AI rows; a concept, not built) [n] |
 | Brand / skin | Splash [m MangaCover, n BrandVoice] · Logo [m, n] · Icons [n + ASCII map] · Decorations: screentone, speed lines, SFX, kaomoji [m] · Skins theme review sheet [vimado] |
 | Book | BookPage + spread, ribbon · BookProse (epigraph, quote, ruby, listing, break) · Footnote · Annotations (highlights, selection menu, reader notes) · Reader (bar, stage, scrubber) · Toc · ReaderSettings · Library [m, n] (vimado drew it first; manga (t)ui v5.2 adopted it and now owns the manga side) |
 

@@ -175,7 +175,7 @@
       "upstream": [
         "Launcher"
       ],
-      "note": "the Mod+R rofi prompt, not manga (t)ui's start menu; borrows only its accent > prompt"
+      "note": "the Mod+R rofi prompt, not manga (t)ui's start menu; borrows only its accent > prompt; draws what rofi/vimado.rasi draws (no idx column)"
     },
     "LayoutSwitcher": {
       "owner": "vimado",
@@ -259,7 +259,8 @@
     },
     "PromptBar": {
       "owner": "vimado",
-      "upstream": []
+      "upstream": [],
+      "note": "vimado's concept card: AI rows in the launcher; not built (vimado AI asks through awful.prompt), ADR 0017"
     },
     "Reader": {
       "owner": "manga",
@@ -276,7 +277,7 @@
     "Segmented": {
       "owner": "vimado",
       "upstream": [],
-      "note": "from nahui; its manga side is drawn here, so whether it belongs upstream is an open decision"
+      "note": "vimado's: from nahui, its manga side drawn here; upstream's nearest is ReaderSettings' .mt-book-seg strip, which is reader-only (ADR 0017)"
     },
     "Select": {
       "owner": "manga",
@@ -290,7 +291,8 @@
     },
     "Settings": {
       "owner": "vimado",
-      "upstream": []
+      "upstream": [],
+      "note": "vimado's: nahui's Settings rows and the skin/ink pickers, WM settings with no upstream counterpart (ADR 0017)"
     },
     "Sidebar": {
       "owner": "manga",

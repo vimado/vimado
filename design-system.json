@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-01T18:40:29Z",
+    "at": "2026-12-01T23:54:04Z",
     "via": "Claude Code",
-    "note": "Keyhint gains triggers (always / timeout / key) and the full-mode panel (wm-keyhint.is-panel: .head, .cols), vimado #220"
+    "note": "vimado #207: Splash ports MangaCover's manga side (.lo/.hi wordmark, strap em, type values); Launcher drops .idx; PromptBar marked a concept; Toast alert head legible in manga; manifest notes (ADR 0017)"
   }
 }
