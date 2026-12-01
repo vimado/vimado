@@ -1,5 +1,7 @@
 -- vimado/sidebar.lua — vimado aux wibar (mockup .awm-sidebar): a paper
--- column (metrics.sidebar_width, 32px normal) on the left with tag indexes, sys widgets and a rotated player.
+-- column (metrics.sidebar_width, 32px normal) on the left with the document's
+-- minimap (one row per line: its number and a cell per client, vimado/minimap,
+-- #226), sys widgets and a rotated player. The column grows by cells only.
 -- On portrait screens it becomes a bottom row (vimado.aux decides). mod+b
 -- toggles it; the top wibar then lists all tags instead of the viewed ones.
 local awful = require("awful")
@@ -11,6 +13,7 @@ local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local states = require("vimado.states")
+local minimap = require("vimado.minimap")
 local wibar_gradient = require("vimado.wibar_gradient")
 local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
@@ -24,11 +27,26 @@ local function span(col, s)
   return "<span foreground='"..col.."'>"..s.."</span>"
 end
 
--- n-char cap for rotated tag names (.side-name max-height: 5ch)
-local function clip(s, n)
-  s = s or "" -- an empty line has no name (ADR 0015)
-  if utf8.len(s) <= n then return s end
-  return s:sub(1, utf8.offset(s, n) - 1) .. "…"
+local function on_tag(c, t)
+  for _, ct in ipairs(c:tags()) do if ct == t then return true end end
+  return false
+end
+
+-- line t's words for the minimap: its visible clients in mod+j order (cut,
+-- minimized and sticky ones are absent, as vimado/document skips them)
+local function words_of(s, t)
+  local out = {}
+  for _, c in ipairs(client.get(s)) do
+    if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky) and on_tag(c, t) then
+      out[#out + 1] = { id = c.window, class = c.class, c = c }
+    end
+  end
+  return out
+end
+
+-- click a cell: view its line (the row's own button does) and focus it
+local function focus_cell(c)
+  if c and c.valid then c:emit_signal("request::activate", "vimado.minimap", { raise = true }) end
 end
 
 -- 1.5px ink rule between sections (border-top / border-left)
@@ -44,8 +62,48 @@ end
 -- mpd watcher, poll timers) so a rebuild leaves nothing running behind it
 local function build_taglist(s, mode, horiz, trash)
   local cells = {}
-  local sub = ink.subscribe(function() for _, f in ipairs(cells) do f() end end)
+  local function repaint() for _, f in ipairs(cells) do f() end end
+  local sub = ink.subscribe(repaint)
   trash[#trash + 1] = function() ink.unsubscribe(sub) end
+  -- the taglist repaints on tag changes and focus; a cell also changes when
+  -- clients swap, hide or change class
+  for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden", "property::class" }) do
+    client.connect_signal(sig, repaint)
+    trash[#trash + 1] = function() client.disconnect_signal(sig, repaint) end
+  end
+
+  -- the vertical bar grows to the widest row (vimado/minimap.width), never
+  -- below metrics.sidebar_width; set once the rows of a repaint are drawn
+  local widths, resizing = setmetatable({}, { __mode = "k" }), false
+  local function resize()
+    if horiz or resizing then return end
+    resizing = true
+    gears.timer.delayed_call(function()
+      resizing = false
+      local k = 0
+      for t, n in pairs(widths) do if t.activated and t.screen == s then k = math.max(k, n) end end
+      local w = math.max(palette.metrics.sidebar_width, palette.px(minimap.width(k)))
+      local bar = s.myauxbar
+      -- 4.3's attached placement puts a plain width change back: detach,
+      -- resize, then re-attach (set_position), which also moves the struts
+      if bar and bar.width ~= w then
+        if bar.detach_callback then bar.detach_callback(); bar.detach_callback = nil end
+        bar.width = w
+        bar.position = "left"
+      end
+    end)
+  end
+
+  local cell_px = palette.px(13)
+  local function cell(text, fg, fill, border, underline)
+    local markup = span(fg, underline and ("<u>" .. esc(text) .. "</u>") or esc(text))
+    return wibox.widget{
+      { markup = markup, align = "center", valign = "center", font = palette.fonts.mono_xs,
+        widget = wibox.widget.textbox },
+      forced_width = cell_px, forced_height = cell_px, bg = fill,
+      shape = gears.shape.rectangle, shape_border_width = palette.dpx(1), shape_border_color = border,
+      widget = wibox.container.background }
+  end
 
   return awful.widget.taglist{
     screen = s,
@@ -59,19 +117,16 @@ local function build_taglist(s, mode, horiz, trash)
     widget_template = {
       {
         {
-          { -- number (+ name)
-            -- 13px box: .awm-sidebar line-height 1, not Pango's ~16px line
+          { -- the line number, then its cells (.wm-aux-line > .num, .wm-aux-cell)
             { id = "num", align = "center", font = palette.fonts.mono,
-              forced_height = (not horiz) and palette.px(13) or nil, widget = wibox.widget.textbox },
-            { id = "name_rot", direction = horiz and "north" or "east",
-              { id = "name", align = "center", font = palette.fonts.mono_xs, widget = wibox.widget.textbox },
-              widget = wibox.container.rotate },
-            spacing = horiz and 5 or (mode.compact and 3 or 4),
-            layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical,
+              forced_width = palette.px(10), forced_height = cell_px, widget = wibox.widget.textbox },
+            { id = "cells", spacing = palette.px(2), layout = wibox.layout.fixed.horizontal },
+            spacing = palette.px(2),
+            layout = wibox.layout.fixed.horizontal,
           },
           id = "pad",
-          top = horiz and 0 or (mode.compact and 4 or 6), bottom = horiz and 0 or (mode.compact and 4 or 6),
-          left = horiz and 9 or 0, right = horiz and 9 or 0,
+          top = horiz and 0 or (mode.compact and 4 or 5), bottom = horiz and 0 or (mode.compact and 4 or 5),
+          left = horiz and 9 or palette.px(6), right = horiz and 9 or palette.px(3),
           widget = wibox.container.margin,
         },
         -- state bar: inset 3px left (vertical) / bottom (horizontal). align,
@@ -83,12 +138,6 @@ local function build_taglist(s, mode, horiz, trash)
         } or {
           { wibox.widget.textbox(), id = "bar", forced_width = palette.dpx(3), widget = wibox.container.background },
           layout = wibox.layout.align.horizontal,
-        },
-        { -- occupancy dot, top-right
-          { { wibox.widget.textbox(), id = "occ", forced_width = palette.dpx(4), forced_height = palette.dpx(4),
-              widget = wibox.container.background },
-            top = horiz and 4 or 5, right = horiz and 2 or 4, widget = wibox.container.margin },
-          halign = "right", valign = "top", widget = wibox.container.place,
         },
         layout = wibox.layout.stack,
       },
@@ -105,30 +154,42 @@ local function build_taglist(s, mode, horiz, trash)
         local hover = false
 
         self.render = function()
+          if not t.activated then return end
           local accent = ink.current()
           local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
-          local occ = states.tag_occupied(t)
           local urgent = not active and states.tag_urgent(t)
-          local fg, name_fg, fill, bar
+          local list = words_of(s, t)
+          local fg, fill, bar
           if active then
-            fg, name_fg, fill, bar = palette.role.aux_tag_fg_focus, palette.paper_edge, palette.role.aux_tag_bg_focus, accent.color
+            fg, fill, bar = palette.role.aux_tag_fg_focus, palette.role.aux_tag_bg_focus, accent.color
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
-            fg, name_fg, fill = palette.ansi.red, palette.ansi.red, palette.ansi_soft.red
+            fg, fill = palette.ansi.red, palette.ansi_soft.red
           elseif sel then
-            fg, name_fg, fill, bar = palette.ink, palette.ink_2, palette.role.aux_tag_bg_selected, palette.ink
+            fg, fill, bar = palette.ink, palette.role.aux_tag_bg_selected, palette.ink
           else
-            fg = occ and palette.ink or palette.ink_4
-            name_fg, fill = palette.role.aux_label, hover and accent.soft or nil
+            fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
           end
           one("num").markup = span(fg, t.index)
-          local show_name
-          if horiz then show_name = active or sel else show_name = mode.names end
-          one("name_rot").visible = show_name
-          one("name").markup = span(name_fg, esc(horiz and clip(t.name, 6) or clip(t.name, 5)))
+          local focus = client.focus
+          local row = minimap.row(list, focus and focus.window, minimap.CAP)
+          local box = one("cells")
+          box:reset()
+          for i, c in ipairs(row.cells) do
+            local w = c.cursor and cell(c.text, palette.paper, accent.color, accent.color)
+              or cell(c.text, fg, nil, fg, c.master)
+            local target = list[i].c
+            w:buttons(gears.table.join(awful.button({}, 1, function() focus_cell(target) end)))
+            box:add(w)
+          end
+          if row.more then
+            box:add(row.more_cursor and cell("+" .. row.more, palette.paper, accent.color, accent.color)
+              or cell("+" .. row.more, fg, nil, fg))
+          end
+          widths[t] = minimap.width_cells(row)
+          resize()
           bg.bg = fill
           one("bar").bg = bar
-          one("occ").bg = (occ and not active and not urgent) and accent.color or nil
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
         self:connect_signal("mouse::leave", function() hover = false; self.render() end)
