@@ -127,6 +127,10 @@ local function live_tags(tags)
   return out
 end
 
+-- the checkpoints of the change in flight: M.operate seals them once its
+-- sweep is done, so each knows the lines its own change deleted
+local unsealed = {}
+
 -- -> undo closure for what happens next to `clients` (screen, tags, hiding,
 -- screen s's lines and order, the focus), and changed() telling whether
 -- anything did
@@ -138,10 +142,23 @@ local function checkpoint(s, clients)
   local lines_was = {}
   for i, t in ipairs(s.tags) do lines_was[i] = { tag = t, name = t.vimado_name, layout = t.layout } end
   local before = state_of(s, clients)
+  -- the lines this change deleted, not ones volatility took later (a
+  -- client closed since): only those come back
+  local gone
+  local function seal()
+    if gone then return end
+    gone = {}
+    for i, l in ipairs(lines_was) do
+      if not l.tag.activated then gone[#gone + 1] = { i = i, l = l } end
+    end
+  end
+  unsealed[#unsealed + 1] = seal
   local function undo()
+    seal()
     -- the lines the change deleted come back where they were
     if s.valid then
-      for i, l in ipairs(lines_was) do
+      for _, g in ipairs(gone) do
+        local i, l = g.i, g.l
         local t = current(l.tag)
         if not (t and t.activated) then
           local nt = liner.insert(s, i, { name = l.name, layout = l.layout })
@@ -370,6 +387,8 @@ M.last = nil
 function M.operate(op, how, register)
   local undo = operate(op, how, register)
   liner.sweep_now()
+  for _, seal in ipairs(unsealed) do seal() end
+  unsealed = {}
   if undo and op ~= "yank" then M.last = { op = op, how = how, register = register } end
   return undo
 end
