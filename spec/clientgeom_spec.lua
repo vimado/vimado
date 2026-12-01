@@ -75,10 +75,10 @@ describe("client mode keytable", function()
     st = modal.start(kt, { name = "client" })
   end)
 
-  it("hjkl move, HJKL resize", function()
-    for _, k in ipairs({ "h", "j", "k", "l", "H", "J", "K", "L" }) do press(k) end
-    assert.same({ { "move", "left", 1 }, { "move", "down", 1 }, { "move", "up", 1 },
-                  { "move", "right", 1 }, { "resize", "left", 1 }, { "resize", "down", 1 },
+  it("hjkl move, HJKL resize, counts multiply", function()
+    for _, k in ipairs({ "h", "3", "j", "k", "l", "H", "2", "J", "K", "L" }) do press(k) end
+    assert.same({ { "move", "left", 1 }, { "move", "down", 3 }, { "move", "up", 1 },
+                  { "move", "right", 1 }, { "resize", "left", 1 }, { "resize", "down", 2 },
                   { "resize", "up", 1 }, { "resize", "right", 1 } }, calls)
   end)
 
@@ -99,15 +99,18 @@ describe("client mode keytable", function()
     assert.same({ { "opacity", -1 }, { "opacity", 1 }, { "titlebar" }, { "rules" }, { "info" } }, calls)
   end)
 
-  it("1-9 place the client on the grid (digits are keys here, not counts)", function()
-    for n = 1, 9 do press(tostring(n)) end
+  it("g1-g9 place the client on the grid; digits stay counts", function()
+    for n = 1, 9 do press("g"); press(tostring(n)) end
     local want = {}
     for n = 1, 9 do want[n] = { "place", n } end
     assert.same(want, calls)
+    calls = {}
+    press("1"); press("2"); press("l")
+    assert.same({ { "move", "right", 12 } }, calls)
   end)
 
   it("leaves the dropped and #217 keys unbound", function()
-    for _, k in ipairs({ "g", "p", "/", "`", "z", "d", "n", "u" }) do assert.is_nil(kt[k]) end
+    for _, k in ipairs({ "p", "/", "`", "z", "d", "n", "u" }) do assert.is_nil(kt[k]) end
   end)
 end)
 

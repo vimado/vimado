@@ -237,8 +237,7 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 
 ### Client mode
 
-`^W m` in normal mode (`vimado/clientmode.lua`). Steps are 20 px (scaled by DPI); digits place
-the client, so the mode takes no count.
+`^W m` in normal mode (`vimado/clientmode.lua`). Steps are 20 px (scaled by DPI) times the count.
 
 | keys | action |
 |------|--------|
@@ -246,7 +245,7 @@ the client, so the mode takes no count.
 | `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 % |
 | `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 % |
 | `f` / `m` / `o` | toggle floating / toggle maximize / raise |
-| `1` … `9` | place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client floats first) |
+| `g1` … `g9` | place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client floats first) |
 | `\` / `\|` | toggle maximized horizontally / vertically |
 | `y` / `t` / `b` / `s` | toggle fullscreen / keep on top / keep below / sticky |
 | `-` / `=` | opacity −/+ 10 % (needs a compositor, picom) |

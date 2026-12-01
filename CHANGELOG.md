@@ -13,7 +13,7 @@
 ### Added
 - vivid's tag, screen and client modes, part 1 (#218): a `t` tag leader in normal mode (layouts by
   letter, gap, master fill policy, tag / other tags to the next screen), `g>` / `g<` swap every tag
-  with the next / previous screen, and client mode gains a `1`-`9` grid, maximized horizontal /
+  with the next / previous screen, and client mode gains a `g1`-`g9` grid, maximized horizontal /
   vertical, fullscreen, ontop, below, sticky, opacity, titlebar, re-apply rules and an info toast.
 
 - One keybinding source (ADR 0014): the global keys are derived from the mode keytables
@@ -145,7 +145,6 @@
   another ground than `bg`. (#38)
 
 ### Changed
-- Client mode takes no count: its digits place the client on the grid (#218).
 - Keymap follows the vimado contract (muscle-memory change): (#22)
   - restart awesome: `mod+ctrl+r` → `mod+shift+r`
   - quit awesome: `mod+shift+q` → `mod+ctrl+q`

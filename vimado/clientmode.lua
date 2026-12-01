@@ -7,9 +7,10 @@
 --             client changes the master width (H / L) or its share of the
 --             column (K / J)
 --   f m o     toggle floating / maximize, raise
+--   {n}       a count multiplies the step
 -- and the rest of vivid's (#218):
---   1-9       place a floating client on a 3x3 grid of the workarea (top-left
---             ... bottom-right); digits are keys, so the mode takes no count
+--   g1-g9     place the client on a 3x3 grid of the workarea (top-left ...
+--             bottom-right); under g so digits stay counts
 --   \ |       toggle maximized horizontal / vertical
 --   y t b s   toggle fullscreen, ontop, below, sticky
 --   - =       opacity down / up (needs a compositor: picom)
@@ -69,8 +70,9 @@ function M.keytable(fx)
   kt.r = { function() fx.rules() end, label = "re-apply rules" }
   kt.i = { function() fx.info() end, label = "client info" }
   local CELLS = { "top left", "top", "top right", "left", "centre", "right", "bottom left", "bottom", "bottom right" }
+  kt.g = { label = "place" }
   for n = 1, 9 do
-    kt[tostring(n)] = { function() fx.place(n) end, label = "place " .. CELLS[n] }
+    kt.g[tostring(n)] = { function() fx.place(n) end, label = CELLS[n] }
   end
   return kt
 end
