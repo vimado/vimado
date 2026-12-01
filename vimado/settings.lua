@@ -335,12 +335,12 @@ function S.resolve(opts, ctx)
   if type(cfg.ai) == "table" and cfg.ai.keybinding == nil then cfg.ai.keybinding = { cfg.modkey, "g" } end
   if cfg.mcp == true then cfg.mcp = {} end
   if type(cfg.mcp) == "table" and cfg.mcp.allow == nil then cfg.mcp.allow = copy(mcp_policy.DEFAULT_ALLOW) end
-  if cfg.keyhint == true then cfg.keyhint = { show = "always" }
-  elseif type(cfg.keyhint) == "table" then
+  -- true stays true (the strip; vimado_state shows the knob as written), and so
+  -- does { show = "always" }; a panel table gets its defaults
+  if type(cfg.keyhint) == "table" then
     local kh = cfg.keyhint
-    cfg.keyhint = { show = kh.show or "timeout", timeout = kh.timeout or S.KEYHINT_TIMEOUT,
-                    key = kh.key or S.KEYHINT_KEY }
-    if cfg.keyhint.show == "always" then cfg.keyhint = { show = "always" } end
+    cfg.keyhint = kh.show == "always" or { show = kh.show or "timeout",
+      timeout = kh.timeout or S.KEYHINT_TIMEOUT, key = kh.key or S.KEYHINT_KEY }
   end
   if cfg.modal == true then cfg.modal = {} end
   -- the entry key follows modkey unless the user picked one
