@@ -1,19 +1,17 @@
 # 窓 vimado — a vim-like AwesomeWM manga shell
 
-vimado (vi + 窓, *mado*, a window) brings vim to your window manager. It takes inspiration from two
-seemingly unrelated places, manga and vim.
+vimado (vi + 窓, *mado*, a window) is a window manager that works like vim and looks like manga.
 
-In vimado's document metaphor the desktop is a vim document: tags are lines and the clients on a
-tag are its words
+Your desktop is a document: each tag is a line, and the windows on it are its words
 ([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)).
-You work in your windows in `insert` mode (the default: keys go to your apps), switch to `normal`
-mode (`mod+;`) to navigate and organize windows with single keys, motions, counts, marks and
-operators, and use `visual` mode to select several clients. `client` mode moves and resizes a
-window, `media` mode drives the player, and `pointer` mode clicks through a grid. Every key:
+You start in `insert` mode, where keys go to your apps. `mod+;` switches to `normal` mode, where
+single keys, motions, counts, marks and operators move between windows and rearrange them, and
+`visual` mode selects several windows at once. `client` mode moves and resizes a window, `media`
+mode drives the player, and `pointer` mode clicks through a 3x3 grid. Every key is in
 [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
-Its look is manga: ink on newsprint, halftone, hard shadows. vimado runs on
-[AwesomeWM](https://awesomewm.org) v4.3; the design system is the
+The look is ink on newsprint, with halftone, hard shadows and a new accent ink on every tag. vimado
+runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is the
 [vimado artifact](docs/vimado-design).
 
 ![Tag 2 "ml" in the master layout: top wibar, aux side bar with sys widgets and now-playing](docs/screenshot.png)
@@ -53,7 +51,7 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
 
 ## Skins
 
-One shell model and one keymap, two skins; the theme id prefix picks the skin
+Both skins share one shell and one keymap; the prefix of the theme id picks the skin
 ([docs/THEMES.md](docs/THEMES.md#themes)).
 
 - **manga** (ships, six themes): ink on newsprint, halftone, hard shadows. Numbered taglist,
