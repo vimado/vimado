@@ -182,13 +182,13 @@ if ((${#PROFILES[@]})); then
     key space; sleep 1; shot "$p-layout-switcher"
     key shift+space; sleep 0.5
     DISPLAY="$NDISP" xdotool keyup super; sleep 1
-    key super+7; sleep 1.5
+    key super+ctrl+o; sleep 1.5   # a new, empty line (ADR 0015)
     DISPLAY="$NDISP" xdotool mousemove $((w / 4)) $((h / 5)) click 3; sleep 1; shot "$p-desk-menu"
     key Escape; sleep 1
-    # key hint on an empty tag, then the power dialog opens over it (power-rc.lua)
+    # key hint on the empty first line, then the power dialog opens over it (power-rc.lua)
     printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' >"$USERCONF"
     start "$res" power-rc.lua
-    key super+7; settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
+    settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
     sleep 7; shot "$p-power"   # power-rc.lua opens it 12s in
     set_theme manga-kami
     start "$res" notify-rc.lua
@@ -223,15 +223,15 @@ key ctrl+u; DISPLAY="$NDISP" xdotool type --delay 80 "kill htop"; sleep 1.5
 key Return; sleep 1; shot palette-kill
 key Escape;  sleep 0.5
 key Escape;  sleep 1
-key super+7; sleep 2;   shot empty-tag   # tag 7: empty, magenta ink
+key super+ctrl+o; sleep 2;   shot empty-tag   # a new, empty line (ADR 0015)
 # desk menu: right-click the desktop; its power row sits 425px below the
 # pointer (frame top-left lands on the pointer)
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
 DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
 key Escape; sleep 1
-# back to the tag with the demo clients: on an empty tag the centred "SHIIN."
+# back to the line with the demo clients: on an empty line the centred "SHIIN."
 # speech bubble would show through the popup's gaps as a second box
-key super+2; sleep 1
+key super+1; sleep 1
 # layout switcher: hold super, one step on, shot, step back (layout restored), release
 DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher
@@ -260,18 +260,18 @@ for theme in manga-kami manga-yoru; do
   shot "notify-$theme"
 done
 
-# image wallpapers on empty tags, so no client covers them
+# image wallpapers on the empty first line, so no client covers them
 printf 'return { wallpaper_mode = "panel" }\n' > "$USERCONF"
 start 1440x900
-key super+7; settle 1430 890; shot wall-panel   # magenta ink
+settle 1430 890; shot wall-panel
 printf 'return { wallpaper_mode = "full" }\n' > "$USERCONF"
 start 1440x900
-key super+1; settle 1430 890; shot wall-full    # blue ink
+settle 1430 890; shot wall-full
 
 # key hint strip: off by default, shown while no client has focus
 printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' > "$USERCONF"
 start 1440x900
-key super+7; settle 1430 890; shot keyhint
+settle 1430 890; shot keyhint
 
 # tv density: larger bar, type and gaps for a couch-distance screen
 printf 'return { theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF"
@@ -283,7 +283,7 @@ set_theme nahui-midnight
 start 1440x900
 apps
 settle 1430 890
-key super+2; sleep 1
+key super+1; sleep 1
 DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher-nahui
 key shift+space; sleep 0.5
