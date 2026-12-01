@@ -40,14 +40,16 @@ mode's `space` leader: `space r` is `mod+r`, `space 3` is `mod+3`.
 | `mod+p` | `:` | command palette |
 | `mod+enter` | `space enter` | terminal |
 | `mod+space` / `mod+shift+space` | `space space` / `space S-space` | next / prev layout; a switcher popup stays up while `mod` is held (`esc` closes it) |
-| `mod+1..9` | `space 1..9` | view tag |
-| `mod+ctrl+1..9` | `space ^1..^9` | view tag alongside |
+| `mod+1..9` | `space 1..9` | view line n (past the last line: the last one) |
+| `mod+ctrl+1..9` | `space ^1..^9` | view line n alongside |
 | `mod+b` | `space b` | toggle aux side bar |
-| `mod+shift+1..9` | `space >1..9` | move client to tag |
+| `mod+shift+1..9` | `space >1..9` | move client to line n (past the last line: a new line at the end) |
+| `mod+shift+o` | `space >o` (`space >O` above, mode only) | move client to a new line below, and follow it |
+| `mod+ctrl+o` | `space ^o` | new line: stay on an empty line, else go to an empty next line, else insert one below |
 | `mod+j` / `mod+k` | `space j` / `space k` | focus next / prev |
 | `mod+shift+j` / `mod+shift+k` | `space J` / `space K` | swap with the next / prev client |
 | `mod+tab` | `space tab` | focus the previous client |
-| `mod+left/right`, `mod+esc` | `space left/right`, `space backspace` | previous / next tag, last viewed tag |
+| `mod+left/right`, `mod+esc` | `space left/right`, `space backspace` | previous / next line, last viewed line |
 | `mod+ctrl+j/k` | `gt` / `gT` | focus next/prev screen |
 | `mod+o` | `^W T` | move client to the next screen |
 | `mod+u` | `space u` | jump to urgent client |
@@ -101,10 +103,17 @@ combo something else already holds is skipped with a warning in awesome's log, a
 **Command palette** (`mod+p`, or `:` in normal mode): type to filter by name, category or keys
 (`ctl` finds quit), `↑↓` to move, `enter` (or keypad enter) to run, `esc` / `ctrl+g` / `ctrl+c`
 to close. Rows like `mod+1..9` are reference only. Three more sources answer to the query:
-**windows** and **tags** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
+**windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
 (your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and
-**`rename <name>`** (renames the focused tag for the session). The palette never evaluates typed
-text.
+**`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
+the master's class labels it again). The palette never evaluates typed text.
+
+**Lines are dynamic** ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)):
+a screen starts with one line (tag). New line, send, `o` / `O`, a linewise put and `mod+shift+n`
+past the end add lines; a line goes when its last client leaves (closes, moves, is cut), and the
+last line of a screen stays. A line is labelled by its number and its master's class (`2 firefox`)
+unless it was named; an empty line is just its number. Past `max_lines` (20) a new line is
+refused with a toast.
 
 | | |
 |---|---|
@@ -150,20 +159,20 @@ Rules every mode shares:
 `mod+;` enters it (`vimado/modes/normal.lua`). Normal mode reads the desktop as a vim document
 ([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)):
 each tag is a line, the clients on it (in `mod+j` order) are its words, and each screen is a
-document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`), a client
+document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)). A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`), a client
 (`3^W w`), scales a step (`3^W>`) or repeats a change (`3x`, `2dd`, `3u`).
 
 | keys | action |
 |------|--------|
-| `j` / `k` | next / previous tag; focus returns to the tag's last client |
-| `gg` / `G` / `{n}G` | first / last tag / tag n |
-| `h` / `l`, `0` / `$` | previous / next client on the tag, first / last client |
-| `w` / `b` / `e` | next / previous client, across tags; end of the tag, then the next tag's |
-| `{` / `}` | previous / next empty tag |
-| `f{c}` / `F{c}`, `;` / `,` | next / previous client on the tag whose class starts with `c`; repeat |
-| `*` / `#` | next / previous client of the focused client's class, on any tag |
-| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too) |
-| `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across tags; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `j` / `k` | next / previous line; focus returns to the line's last client |
+| `gg` / `G` / `{n}G` | first / last line / line n |
+| `h` / `l`, `0` / `$` | previous / next client on the line, first / last client |
+| `w` / `b` / `e` | next / previous client, across lines; end of the line, then the next line's |
+| `{` / `}` | previous / next empty line |
+| `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
+| `*` / `#` | next / previous client of the focused client's class, on any line |
+| `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (two backticks too). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
+| `m{a-z}`, `'{a-z}` / `` `{a-z} `` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
@@ -172,14 +181,14 @@ document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `space` / `S-space` | next / previous layout |
 | `^W` `T` / `p` / `m` | move the client to the next screen / [pointer mode](#pointer-mode) / [client mode](#client-mode) |
-| `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`) |
+| `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`); a line left empty goes, so `dd` takes the line (on an empty line, just the line) |
 | `y{motion}` / `yy` | copy clients: a put adds the line (tag) to them, so they show on both |
 | `c{motion}` / `cc` | change: cut, then launch an app into the gap (as `a`; leaves normal mode) |
-| `p` / `P` | put after / before the focused client; a whole-line cut goes to the line's end / start; `xp` swaps two |
-| `J` | join the next line's clients onto this one (`3J`: the next two) |
+| `p` / `P` | put after / before the focused client; a linewise cut or copy (`dd`, `yy`, `dj`, `dap`) comes back as new lines below / above the cursor line, with their names; `xp` swaps two |
+| `J` | join the next line's clients onto this one (`3J`: the next two); the joined lines go |
 | `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends; `"1`..`"9` hold the last cuts, `"0` the last copy. A cut client no register holds any more shows again |
-| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the tag / as master (leaves normal mode; the app rofi starts is placed on the cursor's tag if it maps within 5 s of rofi closing; after Escape nothing is) |
-| `o` / `O` | launch an app onto the next / previous empty tag (nothing launches when there is none) |
+| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the line / as master (leaves normal mode; the app rofi starts is placed on the cursor's line if it maps within 5 s of rofi closing; after Escape nothing is) |
+| `o` / `O` | launch an app onto a new line below / above (an empty neighbour line is reused; the line is made when the app maps, so a cancelled launch leaves none) |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
 | `v` / `V` | [visual mode](#visual-mode) |
@@ -187,7 +196,7 @@ document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | [media mode](#media-mode) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
-| `space` | the desktop leader: the global keys without `mod` (`space r` launcher, `space 3` tag 3, `space >3` move to tag 3; [table](#global-keys)). `space r` leaves normal mode, because rofi grabs the keyboard |
+| `space` | the desktop leader: the global keys without `mod` (`space r` launcher, `space 3` line 3, `space >3` move to line 3, `space >o` move to a new line; [table](#global-keys)). `space r` leaves normal mode, because rofi grabs the keyboard |
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line
 (tag), `ic` the clients of the focused client's class. A key that isn't bound after an operator

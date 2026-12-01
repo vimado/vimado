@@ -87,18 +87,17 @@ so:
 ## Live config
 
 `vimado_config_apply` takes the same keys as `config.lua` and runs them through the same validation,
-but only keys that can change without a restart (`settings.LIVE`): `global_ink`, `tag_inks`,
-`tags` (the whole list, same count and names; ink, layout and wallpaper may change),
+but only keys that can change without a restart (`settings.LIVE`): `global_ink`,
 `wallpaper_mode`, `wallpaper_images`, `wallpaper_sfx`, `titlebars_on_tiled`. Anything else
 (theme, density, keys, `mcp` itself) is refused with "needs a restart". Changes live in memory
 only: the agent can't write your `config.lua`, and a restart reverts them. `vimado_notify`
 notifications are labelled `agent`, so they can't pass as vimado's own.
 
-`add_tag {name, ink?, layout?}` appends a tag on every screen (at most 9, for mod+1..9; ink
-defaults to `global_ink`, layout to tile, tilebottom on a portrait screen);
-`delete_tag {tag}` removes one only if no window is on it on any screen. Later tags move down an
-index, and `app_tags` routing follows them (a rule for the deleted tag stops routing). Like
-`vimado_config_apply`, both are in memory only: a restart brings back the `tags` of `config.lua`.
+Tags are the document's dynamic lines (ADR 0015). `add_tag {name?, layout?, screen?}` appends
+an empty line on a screen (default: the focused one; up to `max_lines`; `name` as `:rename`,
+layout tile, tilebottom on a portrait screen); `delete_tag {tag, screen?}` removes one only if no
+window is on it, never a screen's last line. Later lines move up an index. `list_tags` and
+`vimado_state` give each line's `label` (`2 firefox`) and `name` (absent when unnamed).
 
 `vimado_ui` opens and hides chrome an agent can't reach with keys: the launcher, command palette,
 desk menu, power dialog, the aux bar, the layout switcher (the Mod+Space popup, without the
@@ -168,7 +167,7 @@ keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev
   carries `modal`, `{ mode, keys }`: the mode keys of the same action (`mod+j` has
   `{ mode = "normal", keys = { "space", "j" } }`).
 - `list_rules`: the client rules in order: matchers, properties (functions and objects by type
-  only), whether a callback runs, and `app_tag` (tag index and name) for the `app_tags` routing.
+  only) and whether a callback runs.
 
 While an agent is connected, log lines at `error` and above are also pushed as MCP logging
 notifications; the client can change the level with `logging/setLevel`. Same gate as `vimado_log`.
@@ -224,7 +223,7 @@ set awesome's environment.
   lists the overlay's keys in effect (minus any `setup{}` opts override). The handler validates it
   against defaults and `config.lua`, what the restart layers it on, not the live config.
 - `spawn_test_client {class, name?, floating?, urgent?}`: a dummy window with that WM_CLASS (an
-  xterm running `true` under `-hold`: no shell to type into), to test rules, `app_tags` routing,
+  xterm running `true` under `-hold`: no shell to type into), to test rules, line labels,
   urgent and floating borders and titlebars. Answers with the window id once vimado manages it.
 - `send_keys {keys}`: runs keybindings by combo, as `list_keys` prints them (`Mod4+#11` is mod+2).
   It emits the binding's own `press`/`release`, never X input (`root.fake_input`), so it can't type

@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Breaking
+- Lines (tags) are dynamic and unnamed (ADR 0015, #222 #223 #224): a screen starts with one line;
+  new line (`mod+ctrl+o`), send to a new line (`mod+shift+o`), `o` / `O`, a linewise put and
+  `mod+shift+n` past the end add lines, and a line goes when its last client leaves (never the
+  last one). A line is labelled by its master's class unless `:rename` named it. `dd` takes the
+  line, `p` / `P` put lines back as new lines, `J` removes the joined lines, undo restores them.
+  One ink for every line (`global_ink`). `tags`, `app_tags` and `tag_inks` are retired: a config
+  that sets them loads, they are ignored with a notification. New knob `max_lines` (20). MCP
+  `add_tag` / `delete_tag` act on one screen's lines; `list_tags` / `vimado_state` carry labels.
 - The modal layer is on by default (ADR 0014): with `modal` unset, `mod+;` enters normal mode and
   `mod+shift+m` / `mod+shift+p` enter media / pointer mode. `modal = false` restores the previous
   keymap exactly.
