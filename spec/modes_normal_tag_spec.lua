@@ -65,4 +65,9 @@ describe("normal mode tag leader", function()
   it("leaves the #217 rows unbound", function()
     for _, k in ipairs({ "r", "i", "d", "v", "x", "u", "e" }) do assert.is_nil(kt.t[k]) end
   end)
+
+  it("g> / g< swap every tag with the next / previous screen", function()
+    keys("g", ">", "g", "<")
+    assert.are.same({ { "screen_swap", 1 }, { "screen_swap", -1 } }, calls)
+  end)
 end)
