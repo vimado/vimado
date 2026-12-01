@@ -166,14 +166,88 @@ function M.rename(t, name)
   retitle(t)
 end
 
--- a screen's first line, selected
+-- ── restart (#225): the document survives awesome.restart() ─────────────
+
+local docstate = require("vimado.docstate")
+
+local function state_path() return docstate.path(os.getenv("XDG_RUNTIME_DIR"), os.getenv("DISPLAY")) end
+
+-- the state read at startup (nil without one) and where its clients go back
+local saved, placed
+
+-- write every screen's lines, names, layouts and windows; 0600 (Gio
+-- PRIVATE) in the runtime dir. A failure only loses the layout of lines.
+local function save()
+  local path = state_path()
+  if not path then return end
+  local screens = {}
+  for s in screen do
+    local lines = {}
+    for i, t in ipairs(s.tags) do
+      local ws = {}
+      for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
+      lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws }
+    end
+    local primary = require("vimado.aux").primary_tag(s)
+    screens[s.index] = { selected = primary and primary.index or 1, lines = lines }
+  end
+  gears.filesystem.make_directories(path:match("^(.*)/"))
+  local Gio = require("lgi").Gio
+  local ok, err = pcall(function()
+    assert(Gio.File.new_for_path(path):replace_contents(docstate.encode(screens), nil, false,
+      Gio.FileCreateFlags.PRIVATE, nil))
+  end)
+  if not ok then gears.debug.print_warning("vimado: lines: can't keep the document: " .. tostring(err)) end
+end
+
+-- read the state once and delete it: a crash later must not replay it
+local function load()
+  local path = state_path()
+  local f = path and io.open(path, "r")
+  if not f then return end
+  local text = f:read("a")
+  f:close()
+  os.remove(path)
+  local screens, err = docstate.decode(text)
+  if not screens then
+    return gears.debug.print_warning("vimado: lines: ignoring " .. path .. ": " .. tostring(err))
+  end
+  saved, placed = screens, docstate.index(screens)
+end
+
+-- a screen's lines: those it had before a restart, else one, selected
 function M.setup(s)
   if #s.tags > 0 then return end
-  local t = M.insert(s, 1)
+  local mine = saved and saved[s.index]
+  if not mine then
+    local t = M.insert(s, 1)
+    if t then t.selected = true end
+    return
+  end
+  local layouts = require("vimado.layouts")
+  for i, l in ipairs(mine.lines) do
+    M.insert(s, i, { name = l.name, layout = l.layout and layouts.by_name[l.layout] or nil })
+  end
+  local t = s.tags[mine.selected] or s.tags[1]
   if t then t.selected = true end
 end
 
--- signals, once per session
+-- a client managed at startup goes back to its lines (after awful.rules and
+-- ewmh, which put it by _NET_WM_DESKTOP)
+local function restore(c)
+  local e = placed and placed[c.window]
+  if not e then return end
+  placed[c.window] = nil
+  local s = screen[e.screen]
+  if not (s and s.valid) then return end
+  local ts = {}
+  for _, i in ipairs(e.lines) do ts[#ts + 1] = s.tags[i] end
+  if #ts == 0 then return end
+  if c.screen ~= s then c.screen = s end
+  c:tags(ts)
+end
+
+-- signals, once per session; reads a restart's state (call before setup)
 local wired = false
 function M.wire()
   if wired then return end
@@ -189,8 +263,11 @@ function M.wire()
   end
   tag.connect_signal("property::selected", function(t) refresh_later(t.screen) end)
   -- a launch with no rule lands on the cursor line (not every viewed line)
+  load()
+  awesome.connect_signal("exit", function(restarting) if restarting then save() end end)
   client.connect_signal("manage", function(c)
-    if awesome.startup or c.sticky then return end
+    if awesome.startup then return restore(c) end
+    if c.sticky then return end
     local ts = c:tags()
     if #ts > 1 then
       local primary = require("vimado.aux").primary_tag(c.screen)

@@ -1,0 +1,90 @@
+-- vimado/docstate.lua — the document kept across awesome.restart() (#225, ADR
+-- 0015). awesome rebuilds tags from config and retags clients by
+-- _NET_WM_DESKTOP, which would fold every screen onto its one starting line;
+-- vimado/liner.lua writes this state on exit (restart) and reads it back once.
+-- Pure: no AwesomeWM requires.
+--
+-- state = { version = 1, screens = { [screen index] = {
+--   selected = line index,
+--   lines = { { name = string?, layout = awesome layout name?, windows = { X id, ... } }, ... } } } }
+local json = require("vimado.vendor.dkjson")
+
+local M = {}
+
+M.VERSION = 1
+
+-- where the state lives: the runtime dir (per user, 0700, gone at logout),
+-- one file per display; nil without a runtime dir
+function M.path(runtime_dir, display)
+  if not runtime_dir or runtime_dir == "" then return nil end
+  local id = tostring(display or ""):gsub("^.*:", ""):gsub("[^%w._-]", "_")
+  return ("%s/vimado/document-%s.json"):format(runtime_dir, id)
+end
+
+-- screens: { [index] = { selected = i, lines = { { name?, layout?, windows } } } }
+-- -> the JSON text
+function M.encode(screens)
+  local out = { version = M.VERSION, screens = {} }
+  for si, s in pairs(screens) do
+    local lines = {}
+    for i, l in ipairs(s.lines) do
+      local ws = {}
+      for k, id in ipairs(l.windows or {}) do ws[k] = id end
+      lines[i] = { name = l.name, layout = l.layout, windows = setmetatable(ws, { __jsontype = "array" }) }
+    end
+    out.screens[tostring(si)] = { selected = s.selected, lines = lines }
+  end
+  return json.encode(out)
+end
+
+local function valid_line(l)
+  if type(l) ~= "table" then return false end
+  if l.name ~= nil and type(l.name) ~= "string" then return false end
+  if l.layout ~= nil and type(l.layout) ~= "string" then return false end
+  if type(l.windows) ~= "table" then return false end
+  for _, id in ipairs(l.windows) do
+    if math.type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
+  end
+  return true
+end
+
+-- the JSON text -> screens (as encode takes them, by numeric index), or nil
+-- and why. Anything off-shape is refused whole: a half-restored document is
+-- worse than starting on one line.
+function M.decode(text)
+  local t, _, err = json.decode(text or "")
+  if type(t) ~= "table" then return nil, "not JSON: " .. tostring(err) end
+  if t.version ~= M.VERSION then return nil, "version " .. tostring(t.version) end
+  if type(t.screens) ~= "table" then return nil, "no screens" end
+  local out = {}
+  for k, s in pairs(t.screens) do
+    local si = tonumber(k)
+    if not si or type(s) ~= "table" or type(s.lines) ~= "table" or #s.lines == 0 then
+      return nil, "bad screen " .. tostring(k)
+    end
+    for _, l in ipairs(s.lines) do
+      if not valid_line(l) then return nil, "bad line on screen " .. tostring(k) end
+    end
+    local sel = tonumber(s.selected)
+    out[si] = { selected = (sel and sel >= 1 and sel <= #s.lines) and math.floor(sel) or 1, lines = s.lines }
+  end
+  return out
+end
+
+-- screens -> { [window id] = { screen = index, lines = { line index, ... } } }:
+-- where each client goes back to (a yanked client is on several lines)
+function M.index(screens)
+  local out = {}
+  for si, s in pairs(screens) do
+    for i, l in ipairs(s.lines) do
+      for _, id in ipairs(l.windows) do
+        local e = out[id]
+        if not e then e = { screen = si, lines = {} }; out[id] = e end
+        if e.screen == si then e.lines[#e.lines + 1] = i end
+      end
+    end
+  end
+  return out
+end
+
+return M
