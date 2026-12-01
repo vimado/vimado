@@ -49,7 +49,8 @@ Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters n
 - `keys` in your config moves a global or drops it, by its id (the description `mod+shift+z s`
   shows); its mode key stays ([CUSTOMIZING.md](CUSTOMIZING.md#keys)). A global that opens keys has
   the id `<label> keys` (`window keys`, `tag keys`).
-- With `ai` on, vimado AI's chat key `mod+g` wins over the `g` keys' global; reach them with `mod+;` `g`.
+- With `ai` on, vimado AI's chat key (`ai.keybinding`, `mod+g` by default) wins over the global on that
+  combo: with `mod+g`, reach the `g` keys with `mod+;` `g`.
 
 ## Global keys
 
@@ -348,3 +349,8 @@ globals while no client has focus, and a mode's keys while one holds (what doesn
 a mode or a sub-state (which-key style); `{ show = "key", key = "F1" }` toggles it with the key in
 any mode. The panel lists every labelled key of the mode, or of the open sub-state (`^W window`), in
 columns, and never drops one. The key and `?` are kept by every mode, as `esc` is.
+
+| | |
+|---|---|
+| ![Key hint panel: every key of normal mode, manga-kami](screens/keyhint-panel-manga-kami-normal.png) | ![Key hint panel on ^W, nahui-midnight](screens/keyhint-panel-nahui-midnight-window.png) |
+| the panel in normal mode (manga) | on `^W` (nahui) |

@@ -187,7 +187,9 @@ end
 
 -- collected entries -> bindings, warnings. opts: modkey, keys (the user's
 -- `keys` knob: id -> combo | false), modal (false drops group "modal": the
--- mode entries), ignore (awful.key.ignore_modifiers).
+-- mode entries), ignore (awful.key.ignore_modifiers), reserved ({ [combo] =
+-- owner }: combos bound outside vimado's keymap, as vimado AI's chat key; the
+-- global on one is dropped, with a warning only when `keys` put it there).
 -- A binding: the entry plus description, mods, key, combo (keymap.combo,
 -- keysym-folded). A combo taken already (in its scope, or across global and
 -- client: X fires the global one) skips the later binding with a warning.
@@ -210,7 +212,12 @@ function M.derive(entries, opts)
         warnings[#warnings + 1] = ("keys: %s: '%s' %s"):format(e.id, tostring(global), key)
       else
         local combo = keymap.combo(mods, M.keysym(key), opts.ignore)
-        if taken[combo] then
+        local owner = (opts.reserved or {})[combo]
+        if owner then
+          if over[e.id] ~= nil then
+            warnings[#warnings + 1] = ("keys: %s: %s is %s's; not bound"):format(e.id, global, owner)
+          end
+        elseif taken[combo] then
           warnings[#warnings + 1] = ("keys: %s: %s is bound already (%s); not bound"):format(e.id, global, taken[combo])
         else
           taken[combo] = e.id

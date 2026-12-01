@@ -11,6 +11,7 @@ require("awful.hotkeys_popup.keys")
 local config    = require("vimado.config")
 local settings  = require("vimado.settings")
 local bindings  = require("vimado.bindings")
+local keymap    = require("vimado.mcp.keymap")
 local palette   = require("vimado.palette")
 local density   = require("vimado.density")
 local skin      = require("vimado.skin")
@@ -223,16 +224,17 @@ function M.setup(opts)
   local mediamode = require("vimado.mediamode")
   local media_kt = mediamode.keytable(mediamode.effects(cmd))
   local entries = bindings.entries(normal_kt, normal.globals(), { { media_kt, "media" } })
-  -- vimado AI's chat key (mod+g) wins over the g prefix's global (ADR 0016):
-  -- the g keys stay reachable through the modal entry key
-  local keys = config.keys
-  if config.ai and (keys or {})["go keys"] == nil then
-    keys = { ["go keys"] = false }
-    for k, v in pairs(config.keys or {}) do keys[k] = v end
+  -- vimado AI's chat key (ai.keybinding, default mod+g) wins over the global
+  -- on that combo, whichever it is (ADR 0016): mod+g drops the g prefix,
+  -- reachable through the modal entry key
+  local reserved = {}
+  if config.ai then
+    local kb = config.ai.keybinding
+    reserved[keymap.combo({ kb[1] }, bindings.keysym(kb[2]), awful.key.ignore_modifiers)] = "vimado AI"
   end
   local bound, key_warnings = bindings.derive(entries, {
-    modkey = modkey, keys = keys, modal = config.modal and true or false,
-    ignore = awful.key.ignore_modifiers })
+    modkey = modkey, keys = config.keys, modal = config.modal and true or false,
+    ignore = awful.key.ignore_modifiers, reserved = reserved })
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
   bindings.installed = bound
   local gkeys, ckeys = {}, {}

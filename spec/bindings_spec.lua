@@ -135,6 +135,27 @@ describe("global_of", function()
   end)
 end)
 
+describe("derive reserved (review #241: vimado AI's chat key)", function()
+  local es = {
+    { id = "go keys", global = "mod+g", group = "modal" },
+    { id = "launch after the cursor", global = "mod+a", fn = f },
+  }
+  it("drops only the global on the reserved combo, quietly", function()
+    local ws
+    local b = bindings.derive(es, { modal = true, ignore = IGNORE, reserved = { ["Mod4+a"] = "vimado AI" } })
+    assert.are.same({ "go keys" }, { b[1].description })
+    assert.are.equal(1, #b)
+    b, ws = bindings.derive(es, { modal = true, ignore = IGNORE, reserved = { ["Mod4+g"] = "vimado AI" } })
+    assert.are.same({ "launch after the cursor" }, { b[1].description })
+    assert.are.same({}, ws)
+  end)
+  it("warns when keys moved a global onto it", function()
+    local _, ws = bindings.derive(es, { modal = true, ignore = IGNORE, keys = { ["launch after the cursor"] = "mod+g" },
+                                        reserved = { ["Mod4+g"] = "vimado AI" } })
+    assert.matches("launch after the cursor: mod%+g is vimado AI's; not bound", ws[1])
+  end)
+end)
+
 describe("derived and direct", function()
   it("derives a root leaf, a prefix (no fn, group modal) and skips global = false", function()
     local kt = {
