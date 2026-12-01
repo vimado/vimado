@@ -186,6 +186,7 @@ document. A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (
 | `u` | undo the last change (`3u`: the last three) |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` | [media mode](#media-mode) |
+| `t` | the [tag leader](#tag-leader): the tag's layout, gap and fill policy, tags to the next screen |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
 | `space` | the desktop leader: the global keys without `mod` (`space r` launcher, `space 3` tag 3, `space >3` move to tag 3; [table](#global-keys)). `space r` leaves normal mode, because rofi grabs the keyboard |
 
@@ -197,6 +198,22 @@ or a `"x` cancels it, as in vim.
 |---|---|
 | ![Letter marks as bubbles on the tasks, manga-kami](screens/marks-manga-kami.png) | ![Letter marks in the titlebar, nahui-midnight](screens/marks-nahui-midnight.png) |
 | marks `a` and `b` on their tasks (manga) | in the titlebar (nahui) |
+
+### Tag leader
+
+`t` in normal mode (`vimado/modes/normal/tag.lua`, after vivid's tag mode): one key acts on the
+active tag, then normal mode again (vivid stayed in the mode). Masters, columns and master width
+are under `^W`.
+
+| keys | action |
+|------|--------|
+| `t l` + `f` `a` `h` `m` `u` `g` | layout: floating / fair / fair rows / max / fullscreen / magnifier |
+| `t l` + `l` `r` `b` `t` | tile, the letter names the master's side: left / right / bottom / top |
+| `t f` | fullscreen layout |
+| `t /` | toggle the master fill policy (expand / master width) |
+| `t g i` / `t g d` | gap +1 / −1 px (`3tgi`: +3) |
+| `t s` | move the tag to the next screen and follow it (multi-head) |
+| `t o` | move every other tag of this screen to the next one (multi-head) |
 
 ### Visual mode
 
@@ -227,6 +244,11 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 % |
 | `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 % |
 | `f` / `m` / `o` | toggle floating / toggle maximize / raise |
+| `\` / `\|` | toggle maximized horizontally / vertically |
+| `y` / `t` / `b` / `s` | toggle fullscreen / keep on top / keep below / sticky |
+| `-` / `=` | opacity −/+ 10 % (needs a compositor, picom) |
+| `,` | toggle the titlebar (shown or hidden again when the client floats or tiles) |
+| `r` / `i` | re-apply the rules / toast the client's class, title and state |
 | `esc` | back to normal mode |
 
 ![Client mode chip, manga-kami](screens/modal-manga-kami-client.png)
