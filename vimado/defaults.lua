@@ -61,9 +61,10 @@ return {
   -- enters normal mode; mod+<key> runs <key> once), false (only the globals
   -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
   modal             = true,
-  -- keys: unset. A global key by its id (the description mod+s shows) ->
-  -- a combo ("mod" is modkey) or false to unbind it; the mode key stays:
-  -- keys = { ["show keybinds"] = "mod+F1", ["undo"] = false }
+  -- keys: unset. A global by its id (the description Zs shows) -> a combo
+  -- ("mod" is modkey) or false to unbind it; the mode key stays. A combo ->
+  -- a normal-mode key path binds a global of its own (ADR 0016):
+  -- keys = { ["next layout"] = "mod+F2", ["undo"] = false, ["mod+F1"] = { "Z", "s" } }
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

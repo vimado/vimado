@@ -153,6 +153,35 @@ describe("direct keeps the undo stack across calls", function()
   end)
 end)
 
+-- review #241: an action inside a sub-state has no global; keys can give it one
+describe("user_paths", function()
+  local kt = {
+    Z = { label = "quit", s = { f, label = "show keybinds" } },
+    r = { f, label = "launcher", exit = true },
+    t = { label = "tag", l = { f = { f, label = "floating" } } },
+  }
+  it("splits key paths from id overrides; a leaf takes its label, a prefix needs the modes", function()
+    local paths, ids, ws = bindings.user_paths(kt, {
+      ["mod+F1"] = { "Z", "s" }, ["mod+F2"] = { "t", "l" }, ["mod+F3"] = { "r" },
+      ["mod+F4"] = { "Z", "x" }, undo = false, ["next layout"] = "mod+F5" })
+    assert.are.same({ undo = false, ["next layout"] = "mod+F5" }, ids)
+    assert.are.same({ "show keybinds", "mod+F1", "user" }, { paths[1].id, paths[1].global, paths[1].group })
+    assert.are.same({ "t l keys", "modal" }, { paths[2].id, paths[2].group })
+    assert.are.same({ "launcher", "user" }, { paths[3].id, paths[3].group })
+    assert.are.equal(3, #paths)
+    assert.matches("mod%+F4: no action at 'Z x'", ws[1])
+  end)
+  it("binds a path global that runs the action directly (modal = false)", function()
+    local ran
+    local kt2 = { Z = { label = "quit", s = { function() ran = true end, label = "show keybinds" } } }
+    local paths = bindings.user_paths(kt2, { ["mod+F1"] = { "Z", "s" } })
+    local b = bindings.derive(bindings.entries({}, paths), { modal = false, ignore = IGNORE })
+    assert.are.same({ "Mod4+F1", "show keybinds" }, { b[1].combo, b[1].description })
+    bindings.direct(kt2, b[1].keys)
+    assert.is_true(ran)
+  end)
+end)
+
 describe("derive reserved (review #241: vimado AI's chat key)", function()
   local es = {
     { id = "go keys", global = "mod+g", group = "modal" },

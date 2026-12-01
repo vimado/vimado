@@ -48,7 +48,8 @@ Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters n
     digit views that line inside a mode, though it does nothing outside one.
 - `keys` in your config moves a global or drops it, by its id (the description `mod+shift+z s`
   shows); its mode key stays ([CUSTOMIZING.md](CUSTOMIZING.md#keys)). A global that opens keys has
-  the id `<label> keys` (`window keys`, `tag keys`).
+  the id `<label> keys` (`window keys`, `tag keys`). It also maps a combo to a key path, a global
+  of its own: `["mod+F1"] = { "Z", "s" }` gives the keybinding help a combo again.
 - With `ai` on, vimado AI's chat key (`ai.keybinding`, `mod+g` by default) wins over the global on that
   combo: with `mod+g`, reach the `g` keys with `mod+;` `g`.
 

@@ -206,7 +206,17 @@ function S.validate(over, cfg)
   end
   for _, id in ipairs(sorted_keys(cfg.keys or {})) do
     local v = cfg.keys[id]
-    if v ~= false then
+    -- a combo -> a key path of normal mode (["mod+F1"] = { "Z", "s" }, ADR 0016)
+    if type(v) == "table" then
+      local ok, why = S.key_combo(id, cfg.modkey)
+      if not ok then return ("'keys[%q]': a key path needs a combo as its key: %s"):format(id, why) end
+      if #v == 0 then return ("'keys[%q]' must be a key path like { \"Z\", \"s\" }"):format(id) end
+      for i, k in pairs(v) do
+        if type(i) ~= "number" or type(k) ~= "string" or k == "" then
+          return ("'keys[%q]' must be a list of key names, like { \"Z\", \"s\" }"):format(id)
+        end
+      end
+    elseif v ~= false then
       local ok, why = S.key_combo(v, cfg.modkey)
       if not ok then return ("'keys[%q]' %s, or false"):format(id, why) end
     end

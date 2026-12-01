@@ -223,7 +223,11 @@ function M.setup(opts)
   local normal_kt = normal.keytable(cmd, shared)
   local mediamode = require("vimado.mediamode")
   local media_kt = mediamode.keytable(mediamode.effects(cmd))
-  local entries = bindings.entries(normal_kt, normal.globals(), { { media_kt, "media" } })
+  -- `keys` maps ids to combos, and combos to key paths (a global of its own)
+  local user_paths, id_keys, path_warnings = bindings.user_paths(normal_kt, config.keys)
+  local paths = normal.globals()
+  for _, p in ipairs(user_paths) do paths[#paths + 1] = p end
+  local entries = bindings.entries(normal_kt, paths, { { media_kt, "media" } })
   -- vimado AI's chat key (ai.keybinding, default mod+g) wins over the global
   -- on that combo, whichever it is (ADR 0016): mod+g drops the g prefix,
   -- reachable through the modal entry key
@@ -233,8 +237,9 @@ function M.setup(opts)
     reserved[keymap.combo({ kb[1] }, bindings.keysym(kb[2]), awful.key.ignore_modifiers)] = "vimado AI"
   end
   local bound, key_warnings = bindings.derive(entries, {
-    modkey = modkey, keys = config.keys, modal = config.modal and true or false,
+    modkey = modkey, keys = id_keys, modal = config.modal and true or false,
     ignore = awful.key.ignore_modifiers, reserved = reserved })
+  for _, w in ipairs(path_warnings) do gears.debug.print_warning("vimado: " .. w) end
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
   bindings.installed = bound
   local gkeys, ckeys = {}, {}

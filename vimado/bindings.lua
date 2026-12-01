@@ -145,6 +145,38 @@ function M.paths(list)
   return out
 end
 
+-- the `keys` knob split (review #241): a combo -> a key path of normal mode
+-- (["mod+F1"] = { "Z", "s" }) is a global of its own, so an action inside a
+-- sub-state gets a combo, with or without the modal layer. -> paths (for
+-- M.entries), the id overrides left (for derive), warnings. A path that ends
+-- on an action takes its label as id; one that stops on a prefix is group
+-- "modal" (it needs the modes); one that binds nothing is skipped, warned.
+function M.user_paths(normal_kt, keys)
+  local paths, ids, warnings = {}, {}, {}
+  local combos = {}
+  for k, v in pairs(keys or {}) do
+    if type(v) == "table" then combos[#combos + 1] = k else ids[k] = v end
+  end
+  table.sort(combos)
+  for _, combo in ipairs(combos) do
+    local path = keys[combo]
+    local st, acts = modal.feed_keys(modal.start(normal_kt), path)
+    local leaf, label = false, nil
+    for _, a in ipairs(acts) do
+      if a.kind ~= "exit" then leaf, label = true, a.ctx and a.ctx.label or label end
+    end
+    local shown = table.concat(path, " ")
+    if leaf then
+      paths[#paths + 1] = { id = label or shown, global = combo, keys = path, group = "user" }
+    elseif st.active and modal.pending(st) ~= "" then
+      paths[#paths + 1] = { id = shown .. " keys", global = combo, keys = path, group = "modal" }
+    else
+      warnings[#warnings + 1] = ("keys: %s: no action at '%s' in normal mode; not bound"):format(combo, shown)
+    end
+  end
+  return paths, ids, warnings
+end
+
 -- every global: the normal keytable's derived ones, the key paths, and each
 -- other mode's string-global entries. extras: { { keytable, mode }, ... }
 function M.entries(normal_kt, paths, extras)

@@ -591,6 +591,14 @@ describe("settings keys (ADR 0014)", function()
     assert.matches("'keys' must be a table", check{ keys = "mod+n" })
   end)
 
+  it("takes a combo -> a key path of normal mode (review #241)", function()
+    assert.is_nil(check{ keys = { ["mod+F1"] = { "Z", "s" } } })
+    assert.matches("'keys%[\"show keybinds\"%]': a key path needs a combo as its key",
+      check{ keys = { ["show keybinds"] = { "Z", "s" } } })
+    assert.matches("must be a key path", check{ keys = { ["mod+F1"] = {} } })
+    assert.matches("must be a list of key names", check{ keys = { ["mod+F1"] = { "Z", 3 } } })
+  end)
+
   it("rejects an id that isn't a string (review of #211)", function()
     assert.are.equal("'keys' ids must be strings (an awful.key description), got number 1",
       check{ keys = { [1] = false } })

@@ -31,7 +31,8 @@
 
   Unchanged: `mod+r`, `mod+enter`, `mod+space`, `mod+tab`, `mod+1..9` (and with `ctrl` / `shift`),
   `mod+shift+m`, `mod+;`, the XF86 and Print keys. `modal = false` binds only the globals that
-  complete an action. `keys` ids whose global is gone warn "no action"
+  complete an action. `keys` ids whose global is gone warn "no action"; `keys` now also maps a combo
+  to a key path (`["mod+shift+c"] = { "Control+w", "c" }`) to bring one back
   ([CUSTOMIZING.md](docs/CUSTOMIZING.md#migrating-adr-0016)).
 - Lines (tags) are dynamic and unnamed (ADR 0015, #222 #223 #224): a screen starts with one line;
   new line (`mod+ctrl+o`), send to a new line (`mod+shift+o`), `o` / `O`, a linewise put and
