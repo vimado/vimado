@@ -139,6 +139,8 @@ local function apply_tagmove(planner, ...)
       end
     end
   end
+  local from = {}
+  for _, m in ipairs(plan.moves) do from[m.tag] = { m.tag.screen.index, m.tag.index } end
   for _, m in ipairs(plan.moves) do m.tag.screen = screen[m.screen] end
   local now = { tag_screen = {}, clients = {} }
   for _, rec in ipairs(before) do
@@ -149,6 +151,20 @@ local function apply_tagmove(planner, ...)
     end
   end
   for _, fix in ipairs(require("vimado.tagmove").restore(before, now)) do fix.client:tags(fix.tags) end
+  -- the lines left one screen and joined another (ADR 0015): the jumplist
+  -- follows, and a screen left without a line gets a new one (vimado/liner
+  -- sweeps a line the moves emptied once the retags above are done)
+  local moved = {}
+  for _, m in ipairs(plan.moves) do
+    moved[#moved + 1] = { from = from[m.tag], to = { m.tag.screen.index, m.tag.index } }
+  end
+  for _, e in ipairs(require("vimado.tagmove").line_events(moved)) do
+    awesome.emit_signal("vimado::lines", screen[e[1]], e[2], e[3])
+  end
+  for _, i in ipairs(plan.fill or {}) do
+    local t = require("vimado.liner").insert(screen[i], 1)
+    if t then plan.selected[i] = { t } end
+  end
   -- it also keeps t.selected and restores the old screen's history: set
   -- every touched screen's whole view afterwards
   for i, view in pairs(plan.selected) do
