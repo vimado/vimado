@@ -71,6 +71,12 @@ The `keys` overrides (0014) keep working by id. An action that survives keeps it
 derived prefix global's id is "`<label>` keys" ("window keys"), in group `modal`: send_keys
 refuses it because it needs the keygrabber.
 
+`keys` also maps a combo to a normal-mode key path (`["mod+F1"] = { "Z", "s" }`), which binds a
+global of its own, run like a derived one. An action inside a sub-state (close, fullscreen,
+restart, show keybinds) has no derived global and no id `keys` could move; this is how an old
+override, or a `modal = false` user, gets it back. We rejected leaving it to an `awful.key` in
+rc.lua: that duplicates the action's code outside the keytables, which is what 0014 removed.
+
 **run_once.** A global feeds its key path to normal mode:
 
 - A path that ends on an action runs that action directly, with no grab, so it also works with
