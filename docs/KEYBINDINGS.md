@@ -211,7 +211,7 @@ are under `^W`.
 | `t l` + `f` `a` `h` `m` `u` `g` | layout: floating / fair / fair rows / max / fullscreen / magnifier |
 | `t l` + `l` `r` `b` `t` | tile, the letter names the master's side: left / right / bottom / top |
 | `t /` | toggle the master fill policy (expand / master width) |
-| `t g i` / `t g d` | gap +1 / −1 px (`3tgi`: +3) |
+| `t g i` / `t g d` | gap +1 / −1 px at 96 dpi, scaled by the DPI (`3tgi`: +3) |
 | `t s` | move the tag to the next screen and follow it (multi-head) |
 | `t o` | move every other tag of this screen to the next one (multi-head) |
 

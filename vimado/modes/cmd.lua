@@ -104,9 +104,10 @@ function M.tag_layout(name)
   for part in name:gmatch("[^.]+") do l = l and l[part] end
   if t and l then t.layout = l end
 end
+-- d steps of 1 px at 96 dpi, scaled by the DPI only (the gap isn't chrome text)
 function M.tag_gap(d)
   local t = tag()
-  if t then t.gap = math.max(0, t.gap + d) end
+  if t then t.gap = math.max(0, t.gap + d * require("vimado.palette").dpx(1)) end
 end
 function M.tag_fill_policy()
   local t = tag()
