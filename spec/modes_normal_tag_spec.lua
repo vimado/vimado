@@ -47,9 +47,10 @@ describe("normal mode tag leader", function()
     for letter in pairs(tag.LAYOUTS) do assert.is_string(kt.t.l[letter].label) end
   end)
 
-  it("t f is the fullscreen layout, t / the fill policy", function()
-    keys("t", "f", "t", "/")
-    assert.are.same({ { "tag_layout", "max.fullscreen" }, { "tag_fill_policy" } }, calls)
+  it("t / toggles the fill policy; t f is unbound (t l u is the fullscreen layout)", function()
+    keys("t", "/")
+    assert.are.same({ { "tag_fill_policy" } }, calls)
+    assert.is_nil(kt.t.f)
   end)
 
   it("t g i / t g d step the gap, a count multiplies it", function()

@@ -33,7 +33,6 @@ function M.keys(cmd)
     t = {
       label = "tag",
       l = layouts,
-      f = call("tag_layout", "fullscreen layout", "max.fullscreen"),
       ["/"] = call("tag_fill_policy", "toggle master fill policy"),
       g = { label = "gap", i = gap(1, "wider gap"), d = gap(-1, "narrower gap") },
       s = call("tag_to_screen", "tag to next screen"),
