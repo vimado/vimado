@@ -2,7 +2,7 @@
 -- column (metrics.sidebar_width, 32px normal) on the left with the document's
 -- minimap (one row per line: its number and a cell per client, vimado/minimap,
 -- #226), sys widgets and a rotated player. The column grows by cells only.
--- On portrait screens it becomes a bottom row (vimado.aux decides). mod+b
+-- On portrait screens it becomes a bottom row (vimado.aux decides). Zb
 -- toggles it; the top wibar then lists all tags instead of the viewed ones.
 local awful = require("awful")
 local wibox = require("wibox")
@@ -435,7 +435,7 @@ function S.setup(s)
   s:connect_signal("removed", function() dispose(s) end)
 
   -- the mockup's container queries are live: rebuild when a resolution change
-  -- or rotation (docking, xrandr) crosses a breakpoint, keeping mod+b state
+  -- or rotation (docking, xrandr) crosses a breakpoint, keeping Zb state
   s:connect_signal("property::geometry", function()
     local ng = s.geometry
     local mode = aux.mode(ng.width, ng.height)

@@ -1,4 +1,4 @@
--- vimado/rowsrc.lua — the mod+p palette's query-driven row sources (#167, from
+-- vimado/rowsrc.lua — the command palette's query-driven row sources (#167, from
 -- vivid's flunky): jump to a window or line, kill a process, name a line.
 -- Pure: no AwesomeWM requires. The runtime (vimado/cmdpalette.lua) gathers the
 -- data (clients, tags, `ps` output) and runs the `op` a row carries; nothing

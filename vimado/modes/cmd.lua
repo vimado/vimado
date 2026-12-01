@@ -53,7 +53,7 @@ function M.window_n(n)
   end
 end
 
--- through the freezer, like mod+shift+c: a frozen client is thawed first, or
+-- through the freezer, like ^W c: a frozen client is thawed first, or
 -- it could never answer WM_DELETE_WINDOW and would stay stopped (#169)
 function M.close()
   if client.focus then require("vimado.freezer").close(client.focus) end
@@ -427,7 +427,7 @@ function M.move_to_tag(i)
   if t then c:move_to_tag(t) end
 end
 
--- new line (mod+ctrl+o): stay on an empty line, go to an empty next one, or
+-- new line (t n): stay on an empty line, go to an empty next one, or
 -- insert one below; view it
 function M.new_line()
   local s = screen_of()

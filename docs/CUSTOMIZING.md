@@ -15,7 +15,7 @@ Validation: an unknown key, wrong type or unknown theme/ink skips the *whole use
 file* with a critical notification (the rice still starts on defaults + `setup` opts).
 The same mistake in `setup{}` opts raises: awesome falls back to its default config.
 
-Restart awesome (mod+shift+r) after changes.
+Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
@@ -47,7 +47,7 @@ Restart awesome (mod+shift+r) after changes.
   it otherwise). The system-wide alternative is a root `logind.conf.d` drop-in with `IdleAction=suspend`.
   `power.critical_action` (default `"suspend"`; `"hibernate"`, `"poweroff"` or `false`) runs one
   poll (60 s) after the battery crosses `battery.critical`, unless it is plugged in by then;
-  once per crossing, also across a `mod+shift+r` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
+  once per crossing, also across a restart, `ZR` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
@@ -79,7 +79,7 @@ Restart awesome (mod+shift+r) after changes.
   (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.
 - Keyboard layouts are X's, not vimado's: load them with `setxkbmap -layout us,es` (in
   `~/.xprofile`) or the X config. With more than one loaded the bar shows the active one before
-  the clock; click it or press `mod+i` for the next.
+  the clock; click it or press `Zi` (`mod+shift+z i`) for the next.
 
 ## Lines
 Lines (tags) are dynamic and unnamed
@@ -96,7 +96,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
-- A restart (`mod+shift+r`) keeps the lines: their order, names, layouts, master width and count,
+- A restart (`ZR`) keeps the lines: their order, names, layouts, master width and count,
   the viewed lines and which clients are on each, in `$XDG_RUNTIME_DIR/vimado/document-<display>.json`
   (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
   line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
@@ -216,7 +216,7 @@ reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimad
 borders (`vimado/density.lua`); restart to apply. Sizes per density: [THEMES.md](THEMES.md#density).
 
 ## Themes
-Set `theme` in your config and restart awesome (mod+shift+r): `manga-kami` (default), `manga-yoru`,
+Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
 `manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
 `nahui-paper`, `nahui-forest` and `nahui-forest-light` select the nahui skin, which so far changes the colours, the launcher accent, the
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and

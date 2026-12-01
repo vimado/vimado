@@ -5,7 +5,7 @@ local schema = require("vimado.mcp.schema")
 return {
   {
     name = "kill_window",
-    description = "Close a window, like mod+shift+c: the program may lose unsaved work. "
+    description = "Close a window, like ^W c (mod+w c): the program may lose unsaved work. "
       .. "Prefer this over xdotool windowclose or wmctrl -c.",
     inputSchema = schema.object({ id = { type = "integer", minimum = 1 } }, { "id" }),
     handler = function(args)

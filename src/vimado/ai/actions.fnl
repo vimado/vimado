@@ -66,7 +66,7 @@
        :description "Close matching client(s)"
        :params [:window :class :name]
        :execute (fn [params]
-                  ;; through the freezer, like mod+shift+c: a frozen client
+                  ;; through the freezer, like ^W c: a frozen client
                   ;; can't answer WM_DELETE_WINDOW, so thaw it first (#169)
                   (each [_ c (ipairs (require-clients params))]
                     ((. (require :vimado.freezer) :close) c)))}

@@ -93,12 +93,12 @@ Xephyr running. Manual smoke checklist:
   [ ] top wibar renders (launcher ▣, aux toggle, viewed tags, layout glyph, tasklist, clock)
   [ ] mod+2..mod+5 switches tags -> accent + wallpaper SFX color changes
   [ ] mod+r opens launcher (rofi if installed, else native menu)
-  [ ] mod+p opens the centred palette; typing filters, up/down + enter runs, esc closes
+  [ ] mod+: opens the centred palette; typing filters, up/down + enter runs, esc closes
   [ ] mod+enter opens the terminal; tiling places it
   [ ] mod+space cycles layout; glyph updates in wibar
   [ ] cpu/mem/vol widgets show values or '--'
   [ ] left aux bar: tags, cpu/mem/gpu/net/vol, rotated now-playing + progress
-  [ ] mod+b hides it; top taglist then shows all 9 tags; windows reflow
+  [ ] mod+shift+z b hides it; top taglist then shows all 9 tags; windows reflow
   [ ] mod+ctrl+3 / shift+click views a tag alongside (both listed, tasks merged)
   [ ] empty tag (mod+8) shows the SHIIN speech bubble
   [ ] right-click desktop opens the desk menu; Esc / left-click close it

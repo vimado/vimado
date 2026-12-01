@@ -148,7 +148,7 @@ return {
       .. "never installed). conflicts lists combos bound twice in one scope, and every both "
       .. "combo as global+client (the global binding wins; the client one never fires). "
       .. "A binding a mode keytable exports (vimado/bindings) has modal { mode, keys }: the "
-      .. "mode keys of the same action (normal: space j is mod+j).",
+      .. "mode keys of the same action (normal: j is mod+j, ADR 0016).",
     inputSchema = schema.object({}),
     handler = function()
       local awful = require("awful")

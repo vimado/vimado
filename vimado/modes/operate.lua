@@ -27,7 +27,7 @@ client.connect_signal("unmanage", function(c)
   M.registers:forget(c.window)
   held[c] = nil
 end)
--- a held client can't light its tag or be jumped to by mod+u
+-- a held client can't light its tag or be jumped to by gu
 client.connect_signal("property::urgent", function(c)
   if c.vimado_cut and c.urgent then c.urgent = false end
 end)

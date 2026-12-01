@@ -1,5 +1,5 @@
 -- vimado/menus.lua — pure specs for the desktop right-click menu (mockup
--- app.jsx context menu) and the mod+p palette. Rendering + actions live in
+-- app.jsx context menu) and the command palette. Rendering + actions live in
 -- vimado/deskmenu.lua and vimado/cmdpalette.lua.
 -- Entries: { section = "..." } | { sep = true } |
 --          { prefix, label, keys = {...}, action, arg?, danger? }
@@ -15,10 +15,10 @@ function M.desk(lines_, cfg)
   local items = {
     { section = "awesome wm" },
     { prefix = "▣", label = "open launcher",   keys = { "mod", "r" },        action = "launcher" },
-    { prefix = ">", label = "command palette", keys = { "mod", "p" },        action = "palette" },
+    { prefix = ">", label = "command palette", keys = { "mod", ":" },        action = "palette" },
     -- prefix filled in at open time with the live layout glyph
     { prefix = nil, label = "cycle layout",    keys = { "mod", "spc" },      action = "layout" },
-    { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "r" }, action = "restart" },
+    { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "z", "R" }, action = "restart" },
     { sep = true },
     { section = "lines" },
   }
@@ -37,7 +37,7 @@ function M.desk(lines_, cfg)
 end
 
 -- launcher apps (mockup LAUNCHER_APPS): the native menu fallback and the
--- mod+p palette both list these. keys only where a real binding exists.
+-- command palette both list these. keys only where a real binding exists.
 function M.apps(cfg)
   local term = cfg.terminal
   return {
@@ -96,7 +96,7 @@ function M.keys(hotkeys, modkey)
   return rows
 end
 
--- the mod+p palette (mockup launcher.jsx Palette): applications, the desk
+-- the command palette (mockup launcher.jsx Palette): applications, the desk
 -- menu's commands, every keybinding. Rows: { glyph, label, hint?, keys,
 -- action?, arg?, hotkey?, danger? }; a row with neither action nor hotkey
 -- is reference only.
@@ -117,7 +117,7 @@ function M.palette(cfg, hotkeys, modkey)
   return {
     { title = "applications", note = "mod+r", items = apps },
     { title = "awesome wm", note = "right-click root", items = wm },
-    { title = "keybindings", note = "mod+s", items = M.keys(hotkeys, modkey) },
+    { title = "keybindings", note = "Zs", items = M.keys(hotkeys, modkey) },
   }
 end
 

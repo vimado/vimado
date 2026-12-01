@@ -269,7 +269,7 @@ function M.derive(entries, opts)
   for id in pairs(over) do if not known[id] then unknown[#unknown + 1] = id end end
   table.sort(unknown)
   for _, id in ipairs(unknown) do
-    warnings[#warnings + 1] = ("keys: no action '%s' (an awful.key description, see mod+s)"):format(id)
+    warnings[#warnings + 1] = ("keys: no action '%s' (an awful.key description, see Zs)"):format(id)
   end
   return out, warnings
 end

@@ -195,7 +195,7 @@ local function on_key(mods, key, event)
     if fn then return protected(fn, M.info()) end
   end
   -- Escape always cancels, then leaves, whatever modifiers are held: it
-  -- never passes through (mod+Escape stays "view last tag" outside a mode)
+  -- never passes through (mod+Escape is no global: last line is mod+BackSpace)
   if event == "press" and globals and key ~= "Escape" then
     local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
     if b and not modal.binds(cur, modal.keyname(mods, key)) then return pass(b) end

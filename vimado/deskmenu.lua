@@ -177,7 +177,7 @@ function M.show()
   end)
 end
 
--- the mod+p palette runs the same commands
+-- the command palette (mod+:) runs the same commands
 M.actions = actions
 
 -- clicking into a window (focus moves) dismisses the menu too

@@ -75,7 +75,7 @@ describe("bindings", function()
         -- overrides go first (c), then the defaults in order (b after a)
         "keys: c: 'k' needs Control or a Mod modifier unless it is an F-key, XF86 key, Print, Pause, Scroll_Lock, Menu or Insert",
         "keys: b: mod+j is bound already (a); not bound",
-        "keys: no action 'nope' (an awful.key description, see mod+s)",
+        "keys: no action 'nope' (an awful.key description, see Zs)",
       }, warn)
     end)
 
