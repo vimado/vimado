@@ -50,6 +50,8 @@ the vim key wins (0012):
 - What has no mode joins vim's quit family `Z`, next to `ZZ` / `ZQ`: `Zb` aux bar, `Zi`
   keyboard layout, `Zs` keybinds, `Zn` dismiss notifications, `ZR` restart, `Z^Q` quit.
 - The `space` leader is removed.
+- `` ` `` is dropped: vimado's marks have no column, so `` `a `` and `` `` `` did what `'a` and `''`
+  do.
 
 **Globals are derived: `mod+<key>` does what `<key>` does in normal mode.** `vimado/bindings.lua`
 binds every root key of normal mode as `mod+<key>`:
