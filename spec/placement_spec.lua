@@ -154,3 +154,15 @@ describe("placement.claims", function()
     assert.is_false(placement.claims(st, nil))
   end)
 end)
+
+describe("placement.insert_at", function()
+  it("follows the anchor line when lines came or went", function()
+    assert.are.equal(3, placement.insert_at(3, 1, 2, 4))  -- nothing moved
+    assert.are.equal(2, placement.insert_at(3, 1, 1, 3))  -- a line above went
+    assert.are.equal(4, placement.insert_at(2, 0, 4, 5))  -- O: two lines came above
+  end)
+  it("falls back to the launch index, clamped, when the anchor went", function()
+    assert.are.equal(3, placement.insert_at(3, 1, nil, 4))
+    assert.are.equal(2, placement.insert_at(5, 1, nil, 1))
+  end)
+end)
