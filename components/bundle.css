@@ -777,6 +777,15 @@
 .wm-keyhint .k { color: var(--wibar-fg); }
 .wm-keyhint .sep { margin-left: 6px; color: var(--task-fg-minimized); }
 .wm-desktop > .wm-keyhint { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 3; }
+/* panel: every labelled key of the mode or sub-state, in columns (vimado #220) */
+.wm-keyhint.is-panel { display: inline-flex; flex-direction: column; gap: 6px; padding: 8px 14px; }
+.wm-keyhint.is-panel > .head { padding-bottom: 4px; border-bottom: var(--wm-bw) solid var(--border-default); }
+.wm-keyhint.is-panel > .head .k { color: var(--accent); }
+.wm-keyhint.is-panel > .cols {
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--wm-kh-rows, 6), auto);
+  gap: 3px 22px; justify-content: start;
+}
+.wm-keyhint.is-panel > .cols .k { display: inline-block; min-width: 3ch; }
 .wm-ai-dot { width: 6px; height: 6px; background: var(--wibar-ai-dot); box-shadow: 0 0 0 3px var(--wibar-ai-pulse); border-radius: var(--wm-r-pill); }
 
 /* ── Glyph slot: nahui draws a 1.5px line SVG, manga an ASCII glyph ── */

@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-01T06:04:59Z",
+    "at": "2026-12-01T18:40:29Z",
     "via": "Claude Code",
-    "note": "AuxBar becomes the document's minimap (ADR 0015, vimado #226): wm-aux-line rows with wm-aux-cell clients, is-master / is-cursor / is-more"
+    "note": "Keyhint gains triggers (always / timeout / key) and the full-mode panel (wm-keyhint.is-panel: .head, .cols), vimado #220"
   }
 }

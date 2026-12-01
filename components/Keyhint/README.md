@@ -1,11 +1,26 @@
 # Keyhint
 
-The fllowm shell's keybinding strip: bottom-centre over the desktop, shown when no client has focus.
+What the keys do, at the bottom centre of the screen: a one-line strip, or a panel listing every key of the current mode.
 
-**Provide** a `wm-keyhint` of spans: `.mod` (`Mod`, in `accent`), `+`, `.k` (the key) and `.sep` (what it does).
+**Provide** a `wm-keyhint` of spans: `.mod` (`Mod`, in `accent`), `+`, `.k` (the key) and `.sep` (what it does). For the panel, add `is-panel` and give it a `.head` (the open sub-state: `.k` keys typed, `.sep` its label) and a `.cols` grid of the same `.k` + `.sep` spans, `--wm-kh-rows` rows per column.
 
 - nahui: glass strip like the bar, 1px border, 4px corner. manga: the `ink` bar colours.
 - Inside `wm-desktop` it positions itself; elsewhere it's an inline strip.
-- Keep it to the five or six bindings someone needs on a fresh session.
+- The strip outside a mode keeps to the five or six globals someone needs on a fresh session. Since #220 every global is `Mod` + its normal-mode key, so they read as one keymap: `Mod+w` opens the window keys (`^W`), `Mod+space` the next layout.
 
-**In a mode** (proposed, #162): while a modal mode holds, the strip shows that mode's keys, or the open submap's, taken from the keytable labels. Those keys have no `Mod`, so drop the `.mod` span and the `+` and keep `.k` and `.sep`. It shows whether or not a client has focus, and goes away with the mode. See Modal.
+**Triggers** (#220). The `keyhint` knob is off by default.
+
+| `keyhint` | shows |
+|---|---|
+| `false` | nothing |
+| `true` / `{ show = "always" }` | the strip: the five globals while no client has focus, a mode's keys while one holds |
+| `{ show = "timeout", timeout = 600 }` | the panel, when no key follows within the timeout (ms) of entering a mode or a sub-state (which-key style) |
+| `{ show = "key", key = "F1" }` | the panel, toggled by the key in any mode |
+
+**Panel.** Every labelled key of the current mode, or of the open sub-state, in columns: a column fills top to bottom, then the next starts. The `.head` names the sub-state (`^W window`) and is absent at a mode's root. Keys that open a sub-state end in `…`. `esc` is last: `leave` at the root and `back` in a sub-state. The panel fits the work area: it takes as many columns as the width allows, then rows. It never drops a key, which the strip does.
+
+**In a mode** (#162): the strip shows that mode's keys, or the open sub-state's, taken from the keytable labels. Those keys have no `Mod`, so drop the `.mod` span and the `+` and keep `.k` and `.sep`. It shows whether or not a client has focus, and goes away with the mode. See Modal.
+
+**Mode palette.** `?` in any mode opens the Palette with only that mode's keys, as runnable rows: the same list as the panel, searchable.
+
+**Tokens:** `wibar-bg`, `wibar-fg`, `fg-3`, `task-fg-minimized`, `accent`, `border-default`.
