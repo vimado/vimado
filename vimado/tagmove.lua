@@ -1,0 +1,78 @@
+-- vimado/tagmove.lua — tags across screens (#218, after vivid's vivace/cmd.moon
+-- switch_tag_screen, tag_screen_only, switch_screen): plan the moves, the
+-- runtime (vimado/modes/cmd.lua) applies them. Pure: no AwesomeWM requires.
+--
+-- state = { focused = screen index, primary = tag id (aux.primary_tag),
+--           screens = { [i] = { { id =, selected = }, ... } } }
+-- plan  = { moves = { { tag = id, screen = i }, ... } (in order),
+--           selected = { [i] = { id, ... } } (the whole view of each screen
+--           the plan touches), focus = screen index }
+-- nil: nothing to do (one screen, no primary tag, nothing to move).
+local M = {}
+
+local function next_screen(state, d)
+  local n = #state.screens
+  if n < 2 then return nil end
+  return (state.focused - 1 + d) % n + 1
+end
+
+local function ids(tags, keep)
+  local out = {}
+  for _, t in ipairs(tags) do
+    if keep(t) then out[#out + 1] = t.id end
+  end
+  return out
+end
+
+-- the selected ids of tags, else the first tag's (a screen keeps a view)
+local function view(tags)
+  local sel = ids(tags, function(t) return t.selected end)
+  if #sel == 0 and tags[1] then sel = { tags[1].id } end
+  return sel
+end
+
+-- the primary tag to the next screen, viewed there; focus follows
+function M.to_next(state)
+  local n = next_screen(state, 1)
+  if not (n and state.primary) then return nil end
+  local here = state.screens[state.focused]
+  local left = {}
+  for _, t in ipairs(here) do
+    if t.id ~= state.primary then left[#left + 1] = t end
+  end
+  return {
+    moves = { { tag = state.primary, screen = n } },
+    selected = { [state.focused] = view(left), [n] = { state.primary } },
+    focus = n,
+  }
+end
+
+-- every other tag of the focused screen to the next one; the primary stays
+-- the only view here, the next screen keeps its own
+function M.others_away(state)
+  local n = next_screen(state, 1)
+  if not (n and state.primary) then return nil end
+  local moves = {}
+  for _, t in ipairs(state.screens[state.focused]) do
+    if t.id ~= state.primary then moves[#moves + 1] = { tag = t.id, screen = n } end
+  end
+  if #moves == 0 then return nil end
+  local there = view(state.screens[n])
+  if #there == 0 then there = { moves[1].tag } end
+  return { moves = moves, selected = { [state.focused] = { state.primary }, [n] = there }, focus = state.focused }
+end
+
+-- every tag of the focused screen and the one d away trade places with
+-- their selections; focus follows the focused screen's tags
+function M.swap(state, d)
+  local n = next_screen(state, d)
+  if not n then return nil end
+  local a, b = state.screens[state.focused], state.screens[n]
+  local moves = {}
+  for _, t in ipairs(a) do moves[#moves + 1] = { tag = t.id, screen = n } end
+  for _, t in ipairs(b) do moves[#moves + 1] = { tag = t.id, screen = state.focused } end
+  if #moves == 0 then return nil end
+  return { moves = moves, selected = { [state.focused] = view(b), [n] = view(a) }, focus = n }
+end
+
+return M
