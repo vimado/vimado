@@ -63,12 +63,30 @@ describe("normal mode tag leader", function()
     assert.are.same({ { "tag_to_screen" }, { "tags_away" } }, calls)
   end)
 
-  it("leaves the #217 rows unbound", function()
-    for _, k in ipairs({ "i", "d", "v", "x", "u", "e" }) do assert.is_nil(kt.t[k]) end
+  -- vivid's t d is dd, t x is dd + p, t u is visual V (ADR 0016: one key)
+  it("leaves vivid's d, x and u unbound", function()
+    for _, k in ipairs({ "d", "x", "u" }) do assert.is_nil(kt.t[k]) end
   end)
 
   it("g> / g< swap every tag with the next / previous screen", function()
     keys("g", ">", "g", "<")
     assert.are.same({ { "screen_swap", 1 }, { "screen_swap", -1 } }, calls)
   end)
+
+  it("t c renames, t v pins the line (#219)", function()
+    keys("t", "c", "t", "v")
+    assert.are.same({ { "rename_line" }, { "pin_line" } }, calls)
+  end)
+
+  it("t i{n} moves the line to n, t i j / k by a count (#219)", function()
+    keys("t", "i", "3", "t", "i", "j", "2", "t", "i", "k")
+    assert.are.same({ { "line_move", "to", 3 }, { "line_move", "down", 1 }, { "line_move", "up", 2 } }, calls)
+  end)
+
+  it("t e c / n / w explode by class, name, client; t e e and t d stay unbound (#219)", function()
+    keys("t", "e", "c", "t", "e", "n", "t", "e", "w")
+    assert.are.same({ { "explode", "class" }, { "explode", "name" }, { "explode", "client" } }, calls)
+    assert.is_nil(kt.t.e.e)
+  end)
 end)
+
