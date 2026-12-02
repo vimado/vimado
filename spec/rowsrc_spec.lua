@@ -225,3 +225,94 @@ describe("rowsrc.clients (#193)", function()
     assert.are.same({}, rowsrc.clients({ clients = {}, tags = data.tags }, "term", T))
   end)
 end)
+
+describe("rowsrc.fuzzy (#248)", function()
+  it("tiers prefix > word start > substring > scattered", function()
+    assert.are.equal(4, (rowsrc.fuzzy("fi", "Firefox")))
+    assert.are.equal(3, (rowsrc.fuzzy("ed", "Text Editor")))
+    assert.are.equal(2, (rowsrc.fuzzy("ref", "Firefox")))
+    assert.are.equal(1, (rowsrc.fuzzy("ffx", "Firefox")))
+    assert.is_nil(rowsrc.fuzzy("xf", "Firefox"))
+  end)
+
+  it("matches whole codepoints, case-insensitive in ASCII", function()
+    assert.are.equal(4, (rowsrc.fuzzy("マン", "マンガ reader")))
+    assert.are.equal(1, (rowsrc.fuzzy("まが", "まんが")))
+    assert.is_nil(rowsrc.fuzzy("\x81", "まんが"))  -- a lone continuation byte is no codepoint of it
+    assert.are.equal(4, (rowsrc.fuzzy("KI", "kitty")))
+  end)
+
+  it("ranks a tighter scatter higher within its tier", function()
+    local _, tight = rowsrc.fuzzy("ab", "xaxbxxxxxx")
+    local _, loose = rowsrc.fuzzy("ab", "xaxxxxxxbx")
+    assert.is_true(tight > loose)
+  end)
+
+  it("matches everything at tier 0 on an empty query", function()
+    assert.are.equal(0, (rowsrc.fuzzy("", "anything")))
+    assert.are.equal(0, (rowsrc.fuzzy("  ", "anything")))
+  end)
+end)
+
+describe("rowsrc.rank (#248)", function()
+  local function row(label, hint, app) return { label = label, hint = hint, app = app } end
+  local rows = {
+    row("Files", "files"),
+    row("Firefox", "web", { generic = "Web Browser", keywords = { "www" } }),
+    row("GIMP", "graphics", { generic = "Image Editor" }),
+    row("kitty", "shell"),
+    row("Nautilus fifo"),
+  }
+  local function labels(list)
+    local out = {}
+    for i, r in ipairs(list) do out[i] = r.label end
+    return out
+  end
+
+  it("orders by tier, then launch count, then input order", function()
+    assert.are.same({ "Files", "Firefox", "Nautilus fifo" }, labels(rowsrc.rank(rows, "fi")))
+    assert.are.same({ "Firefox", "Files", "Nautilus fifo" },
+      labels(rowsrc.rank(rows, "fi", { counts = { Firefox = 2 } })))
+  end)
+
+  it("counts never lift a weaker match over a stronger one", function()
+    assert.are.same({ "Nautilus fifo", "Firefox" }, labels(rowsrc.rank(rows, "fif", { counts = { Firefox = 9 } })))
+  end)
+
+  it("finds GenericName, keywords and hint by substring, below label matches", function()
+    assert.are.same({ "GIMP" }, labels(rowsrc.rank(rows, "image")))
+    assert.are.same({ "Firefox" }, labels(rowsrc.rank(rows, "www")))
+    assert.are.same({ "kitty" }, labels(rowsrc.rank(rows, "shell")))
+  end)
+
+  it("lists every row by launch count, then input order, on an empty query", function()
+    assert.are.same({ "kitty", "Files", "Firefox", "GIMP", "Nautilus fifo" },
+      labels(rowsrc.rank(rows, "", { counts = { kitty = 3 } })))
+  end)
+
+  it("keeps input order for equal matches", function()
+    local same = { { label = "a", hint = "1" }, { label = "a", hint = "2" }, { label = "a", hint = "3" } }
+    local out = rowsrc.rank(same, "a")
+    assert.are.same({ "1", "2", "3" }, { out[1].hint, out[2].hint, out[3].hint })
+  end)
+
+  it("ranks 30k rows (timing printed, not asserted)", function()
+    local big = {}
+    for i = 1, 30000 do big[i] = { label = ("Artist %d/Album %d/%02d track name.flac"):format(i % 300, i % 40, i % 20) } end
+    local t = os.clock()
+    local n1 = #rowsrc.rank(big, "a")
+    local n2 = #rowsrc.rank(big, "alb 3")
+    print(("\nrowsrc.rank 30k: %.0f ms for two queries (%d, %d matches)"):format((os.clock() - t) * 1000, n1, n2))
+  end)
+end)
+
+describe("rowsrc.extends (#248)", function()
+  it("is true when the new query only adds to the old one", function()
+    assert.is_true(rowsrc.extends("fi", "fir"))
+    assert.is_true(rowsrc.extends(" fi", "fir "))
+    assert.is_false(rowsrc.extends("fir", "fi"))
+    assert.is_false(rowsrc.extends("fi", "fx"))
+    assert.is_false(rowsrc.extends(nil, "f"))
+    assert.is_false(rowsrc.extends("", "f"))
+  end)
+end)
