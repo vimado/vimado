@@ -119,9 +119,11 @@ function L.cycle(dir)
   -- a popup vimado_ui opened (no grabber): replace it, don't strand it on screen
   L.hide()
   local s = awful.screen.focused()
+  -- grab first: the layout cycle takes 40-100 ms, and a Mod release that
+  -- lands before the grab exists is lost (#256)
+  start()
   awful.layout.inc(dir)
   show(s)
-  start()
 end
 
 -- the popup alone, for MCP's vimado_ui: the keygrabber would wait for a Mod
