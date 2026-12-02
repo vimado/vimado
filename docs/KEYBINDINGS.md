@@ -263,6 +263,15 @@ are under `^W`.
 | `t n` | new line: stay on an empty line, else go to an empty next line, else insert one below |
 | `t r` | restore a minimized client (the only way back where there is no tasklist: nahui) |
 | `t 1` … `t 9` | view line n alongside this one |
+| `t c` | rename the line: the palette opens on `rename `; type a name, or `enter` on the bare row to clear it (the master's class labels it again) |
+| `t i` + `1` … `9` | move the line to line n (vim's `:m`; past the end: last) |
+| `t i j` / `t i k` | move the line one down / up (`3tij`: three) |
+| `t v` | pin the line, or unpin it: a pinned line stays when its last client leaves (`dd` still takes it) |
+| `t e c` / `t e n` / `t e w` | explode the line: one line per class / per client title / per client, below it in order; the first group stays |
+
+`t i` and `t e` are changes: `u` undoes them. vivid's other line keys have one home each
+(ADR 0016): its `t d` is `dd`, `t e e` is `t e c`, and client mode's `z` / `o` (send to a new
+line) are `>o`.
 
 ### Visual mode
 
