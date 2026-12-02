@@ -200,7 +200,7 @@ end
 -- (mod+: since ADR 0016: : in normal mode; ? scoped to a mode)
 local function search(query)
   local scoped = state and state.mode
-  local hint = state and state.placeholder
+  local hint = state and (state.placeholder or (state.rows and "search " .. state.title))
     or (scoped and "a key of this mode" or "run a program · a command · a keybinding")
   local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
   local body = query == ""
