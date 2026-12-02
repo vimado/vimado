@@ -50,12 +50,23 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local dead = false
   trash[#trash + 1] = function() dead = true end
   -- each line's render and the lines due one, weak by tag: a deleted
-  -- (volatile) line's entries go with it
+  -- (volatile) line's entries go with it (dropped on deactivation below)
   local cells = setmetatable({}, { __mode = "k" })
   local dirty = setmetatable({}, { __mode = "k" })
   -- the vertical bar grows to the widest row, never below
   -- metrics.sidebar_width; set once the rows of a repaint are drawn
   local widths = setmetatable({}, { __mode = "k" })
+  -- a finalized tag can still come out of pairs() on a weak-keyed table
+  -- until the next collection, and indexing it raises (#246)
+  local function alive(t)
+    local ok, on = pcall(function() return t.activated end)
+    return ok and on
+  end
+  local function drop(t)
+    if not t.activated then cells[t], dirty[t], widths[t] = nil, nil, nil end
+  end
+  tag.connect_signal("property::activated", drop)
+  trash[#trash + 1] = function() tag.disconnect_signal("property::activated", drop) end
 
   local pending = false
   local function flush()
@@ -63,7 +74,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
     if dead then return end
     for t in pairs(dirty) do
       dirty[t] = nil
-      if t.activated and cells[t] then cells[t]() end
+      if alive(t) and cells[t] then cells[t]() end
     end
   end
   -- signals come in bursts (a retag, a swap): one repaint per pass, of the
@@ -146,7 +157,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       resizing = false
       if dead then return end
       local w = palette.metrics.sidebar_width
-      for t, n in pairs(widths) do if t.activated and t.screen == s then w = math.max(w, n) end end
+      for t, n in pairs(widths) do if alive(t) and t.screen == s then w = math.max(w, n) end end
       -- 4.3's attached placement puts a plain width change back: detach,
       -- resize, then re-attach (set_position), which also moves the struts
       if bar.width ~= w then
