@@ -183,8 +183,9 @@ end
 
 local function is_word(c) return c:find("^[%w\128-\255]") ~= nil end
 
--- query, text -> tier, sub or nil. Tiers: 4 prefix, 3 at a word start, 2
--- substring, 1 the query's characters in order (scattered), 0 empty query.
+-- query, text -> tier, sub or nil. Tiers: 5 prefix, 4 at a word start, 3
+-- substring, 1 the query's characters in order (scattered), 0 empty query
+-- (rank gives 2 to a substring of a row's other text).
 -- sub orders within a tier: earlier and tighter is higher.
 -- q and t lowered already (rank's caches)
 local function match(q, t)
@@ -192,15 +193,15 @@ local function match(q, t)
   local at = t:find(q, 1, true)
   -- a byte match must start on a character: "\x81" is not inside "ま"
   while at and at > 1 and t:byte(at) >= 0x80 and t:byte(at) < 0xC0 do at = t:find(q, at + 1, true) end
-  if at == 1 then return 4, 0 end
+  if at == 1 then return 5, 0 end
   if at then
     -- a later word-start occurrence beats the first plain one
     local from = at
     while from do
-      if not is_word(t:sub(from - 1, from - 1)) then return 3, -from end
+      if not is_word(t:sub(from - 1, from - 1)) then return 4, -from end
       from = t:find(q, from + 1, true)
     end
-    return 2, -at
+    return 3, -at
   end
   -- greedy, one plain find per query character (C speed on 30k rows); a whole
   -- UTF-8 sequence can't match mid-character in valid text
@@ -218,20 +219,16 @@ end
 
 function M.fuzzy(query, text) return match(lower(trim(query or "")), lower(text)) end
 
--- the other text a row is found by: hint, an app's GenericName and Keywords
+-- the other text a row is found by: its hint and `search` text (an app's
+-- category word, GenericName and Keywords, vimado/apps.lua)
 local function extra(r)
-  local parts = { r.hint or "" }
-  local app = r.app
-  if app then
-    parts[#parts + 1] = app.generic or ""
-    for _, k in ipairs(app.keywords or {}) do parts[#parts + 1] = k end
-  end
-  return lower(table.concat(parts, "\n"))
+  return lower((r.hint or "") .. "\n" .. (r.search or ""))
 end
 
--- rows ({ label, hint?, app? }), query -> the matching rows, best first:
--- tier (label matches; 1.5 a substring of the extra text, above a scattered
--- label), then launch count (opts.counts, by label), then sub, then input
+-- rows ({ label, hint?, search?, count? }), query -> the matching rows, best
+-- first, and their tiers (a parallel list): tier (label matches; 2 a
+-- substring of the other text, above a scattered label), then launch count
+-- (the row's `count`, else opts.counts by label), then sub, then input
 -- order (opts.pos: row -> its index in the full list, when `rows` is a
 -- narrowed subset); lists come sorted (apps by name, mpd by path), so no label
 -- compare. Empty query: every row, by count, then input order.
@@ -248,22 +245,46 @@ function M.rank(rows, query, opts)
     local tier, sub = match(q, l[1])
     if (not tier or tier < 2) and q ~= "" then
       l[2] = l[2] or extra(r)
-      if l[2]:find(q, 1, true) then tier, sub = 1.5, 0 end
+      if l[2]:find(q, 1, true) then tier, sub = 2, 0 end
     end
     if tier then
-      -- one number for tier > count > sub (sub in (-1e6, 0], count < 1e6): a
-      -- two-field compare keeps the sort fast on a 30k list
-      local k = tier * 1e12 + math.min(counts[r.label] or 0, 999999) * 1e6 + math.max(sub, -999999)
-      hits[#hits + 1] = { r = r, k = k, i = pos and pos[r] or i }
+      -- one number for tier > count > sub (integer tiers; sub in (-1e6, 0],
+      -- count < 1e6): a two-field compare keeps the sort fast on a 30k list
+      local c = r.count or counts[r.label] or 0
+      local k = tier * 1e12 + math.min(c, 999999) * 1e6 + math.max(sub, -999999)
+      hits[#hits + 1] = { r = r, k = k, t = tier, i = pos and pos[r] or i }
     end
   end
   table.sort(hits, function(a, b)
     if a.k ~= b.k then return a.k > b.k end
     return a.i < b.i
   end)
-  local out = {}
-  for k, h in ipairs(hits) do out[k] = h.r end
-  return out
+  local out, tiers = {}, {}
+  for k, h in ipairs(hits) do out[k], tiers[k] = h.r, h.t end
+  return out, tiers
+end
+
+-- the palette's applications for a query: items (shown above the commands)
+-- and loose (shown after them). Before a query: the pinned rows, then the
+-- `top` most launched. A query ranks them all; a scattered match (tier 1:
+-- "ctl" in "Control Center") is loose when a command matches too
+-- (`commands`), so Enter on the first row never launches one by accident.
+function M.split_apps(rows, query, commands, top)
+  local items, loose = {}, {}
+  if trim(query or "") == "" then
+    local scanned = {}
+    for _, it in ipairs(rows) do
+      if it.pinned then items[#items + 1] = it else scanned[#scanned + 1] = it end
+    end
+    local ranked = M.rank(scanned, "")
+    for k = 1, math.min(top, #ranked) do items[#items + 1] = ranked[k] end
+    return items, loose
+  end
+  local ranked, tiers = M.rank(rows, query)
+  for k, it in ipairs(ranked) do
+    if commands and tiers[k] <= 1 then loose[#loose + 1] = it else items[#items + 1] = it end
+  end
+  return items, loose
 end
 
 -- does `new` only add characters to `old`? Then its matches are a subset of

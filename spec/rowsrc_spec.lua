@@ -228,18 +228,18 @@ end)
 
 describe("rowsrc.fuzzy (#248)", function()
   it("tiers prefix > word start > substring > scattered", function()
-    assert.are.equal(4, (rowsrc.fuzzy("fi", "Firefox")))
-    assert.are.equal(3, (rowsrc.fuzzy("ed", "Text Editor")))
-    assert.are.equal(2, (rowsrc.fuzzy("ref", "Firefox")))
+    assert.are.equal(5, (rowsrc.fuzzy("fi", "Firefox")))
+    assert.are.equal(4, (rowsrc.fuzzy("ed", "Text Editor")))
+    assert.are.equal(3, (rowsrc.fuzzy("ref", "Firefox")))
     assert.are.equal(1, (rowsrc.fuzzy("ffx", "Firefox")))
     assert.is_nil(rowsrc.fuzzy("xf", "Firefox"))
   end)
 
   it("matches whole codepoints, case-insensitive in ASCII", function()
-    assert.are.equal(4, (rowsrc.fuzzy("マン", "マンガ reader")))
+    assert.are.equal(5, (rowsrc.fuzzy("マン", "マンガ reader")))
     assert.are.equal(1, (rowsrc.fuzzy("まが", "まんが")))
     assert.is_nil(rowsrc.fuzzy("\x81", "まんが"))  -- a lone continuation byte is no codepoint of it
-    assert.are.equal(4, (rowsrc.fuzzy("KI", "kitty")))
+    assert.are.equal(5, (rowsrc.fuzzy("KI", "kitty")))
   end)
 
   it("ranks a tighter scatter higher within its tier", function()
@@ -255,11 +255,11 @@ describe("rowsrc.fuzzy (#248)", function()
 end)
 
 describe("rowsrc.rank (#248)", function()
-  local function row(label, hint, app) return { label = label, hint = hint, app = app } end
+  local function row(label, hint, search) return { label = label, hint = hint, search = search } end
   local rows = {
     row("Files", "files"),
-    row("Firefox", "web", { generic = "Web Browser", keywords = { "www" } }),
-    row("GIMP", "graphics", { generic = "Image Editor" }),
+    row("Firefox", "web", "web Web Browser www"),
+    row("GIMP", "graphics", "graphics Image Editor"),
     row("kitty", "shell"),
     row("Nautilus fifo"),
   }
@@ -279,7 +279,19 @@ describe("rowsrc.rank (#248)", function()
     assert.are.same({ "Nautilus fifo", "Firefox" }, labels(rowsrc.rank(rows, "fif", { counts = { Firefox = 9 } })))
   end)
 
-  it("finds GenericName, keywords and hint by substring, below label matches", function()
+  it("returns each match's tier", function()
+    local out, tiers = rowsrc.rank(rows, "fi")
+    assert.are.same({ "Files", "Firefox", "Nautilus fifo" }, labels(out))
+    assert.are.same({ 5, 5, 4 }, tiers)
+    assert.are.same({ 2 }, select(2, rowsrc.rank(rows, "image")))
+  end)
+
+  it("takes a row's own count before opts.counts", function()
+    local r = { { label = "a1" }, { label = "a2", count = 3 } }
+    assert.are.same({ "a2", "a1" }, labels(rowsrc.rank(r, "a", { counts = { a1 = 1 } })))
+  end)
+
+  it("finds the search text and hint by substring, below label matches", function()
     assert.are.same({ "GIMP" }, labels(rowsrc.rank(rows, "image")))
     assert.are.same({ "Firefox" }, labels(rowsrc.rank(rows, "www")))
     assert.are.same({ "kitty" }, labels(rowsrc.rank(rows, "shell")))
@@ -303,6 +315,43 @@ describe("rowsrc.rank (#248)", function()
     local n1 = #rowsrc.rank(big, "a")
     local n2 = #rowsrc.rank(big, "alb 3")
     print(("\nrowsrc.rank 30k: %.0f ms for two queries (%d, %d matches)"):format((os.clock() - t) * 1000, n1, n2))
+  end)
+end)
+
+describe("rowsrc.split_apps (#248 review)", function()
+  local rows = {
+    { label = "Terminal", pinned = true },
+    { label = "Control Center", count = 9 },
+    { label = "Lockbox", count = 1 },
+    { label = "Files" },
+  }
+  local function labels(list)
+    local out = {}
+    for i, r in ipairs(list) do out[i] = r.label end
+    return out
+  end
+
+  it("shows the pinned rows, then the most launched, before a query", function()
+    local items, loose = rowsrc.split_apps(rows, " ", true, 2)
+    assert.are.same({ "Terminal", "Control Center", "Lockbox" }, labels(items))
+    assert.are.same({}, loose)
+  end)
+
+  it("keeps scattered app matches below matching commands", function()
+    local items, loose = rowsrc.split_apps(rows, "ctl", true, 7)
+    assert.are.same({}, items)
+    assert.are.same({ "Control Center" }, labels(loose))
+  end)
+
+  it("keeps them in place when no command matches", function()
+    local items, loose = rowsrc.split_apps(rows, "ctl", false, 7)
+    assert.are.same({ "Control Center" }, labels(items))
+    assert.are.same({}, loose)
+  end)
+
+  it("leaves real matches above the commands", function()
+    local items = rowsrc.split_apps(rows, "lock", true, 7)
+    assert.are.same({ "Lockbox" }, labels(items))
   end)
 end)
 
