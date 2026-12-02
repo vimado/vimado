@@ -39,8 +39,16 @@ describe("vimado.media library search (#248)", function()
   it("turns listall output into one pick row per path", function()
     local rows = media.library_rows("a/b.flac\n\n  \nc d/é.mp3\n")
     assert.are.equal(2, #rows)
-    assert.are.same({ glyph = "✦", label = "c d/é.mp3", keys = {} }, rows[2])
+    assert.are.same({ glyph = "✦", label = "c d/é.mp3", path = "c d/é.mp3", keys = {} }, rows[2])
     assert.are.same({}, media.library_rows(nil))
+  end)
+
+  it("shows a path that isn't UTF-8 with U+FFFD, and keeps it raw for mpc add", function()
+    local row = media.library_rows("caf\xe9/a\xff.flac\n")[1]
+    assert.are.equal("caf\u{FFFD}/a\u{FFFD}.flac", row.label)
+    assert.are.equal("caf\xe9/a\xff.flac", row.path)
+    assert.are.equal("まんが \u{FFFD}", media.utf8_clean("まんが \x81"))
+    assert.are.equal("ok", media.utf8_clean("ok"))
   end)
 
   it("replaces the queue with the pick and plays, as argvs", function()

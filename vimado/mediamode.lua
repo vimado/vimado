@@ -105,7 +105,7 @@ local function search()
     if #rows == 0 then toast("mpd has no library to search (is it running?)"); return end
     cmdpalette.open{ rows = rows, title = "library", placeholder = "search the library",
       note = "enter plays", on_pick = function(row)
-        local steps = media.play_argvs(row.label)
+        local steps = media.play_argvs(row.path)
         local function step(i)
           if i > #steps then return end
           spawn.easy_async(steps[i], function(_, _, _, c) if c == 0 then step(i + 1) end end)
