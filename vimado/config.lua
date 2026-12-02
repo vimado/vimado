@@ -4,7 +4,7 @@
 -- Pure: no AwesomeWM requires.
 local settings = require("vimado.settings")
 
--- the checkout this module lives in: theme.lua, rofi/ and bin/ are found
+-- the checkout this module lives in: theme.lua, fonts/ and bin/ are found
 -- relative to it, so the library works from any directory on package.path.
 local src = debug.getinfo(1, "S").source:gsub("^@", "")
 local root = src:match("^(.*/)vimado/config%.lua$") or "./"

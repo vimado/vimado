@@ -13,7 +13,7 @@ function M.keys(cmd)
     return { function() cmd[name](table.unpack(args, 1, args.n)) end, label = label, group = group }
   end
   return {
-    -- rofi grabs the keyboard: leave the mode first
+    -- a launch leaves the mode (a launcher_cmd may grab the keyboard)
     r = { function() cmd.launcher() end, label = "launcher", group = "launcher", exit = true },
     Return = call("terminal", "terminal", "launcher"),
     space = call("layout_cycle", "next layout", "layout", 1),

@@ -51,7 +51,6 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 |------|----------|-----------|
 | awesome 4.3 | the WM | yes |
 | Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Iosevka Charon Mono, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md#fonts): licences, packages) |
-| rofi | launcher | optional (native fallback) |
 | kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
 | qt6ct | Qt 6 apps themed from the tokens and ink, opt-in: `qt = true` ([Qt](docs/CUSTOMIZING.md#qt)) | optional |
 | xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | optional (`vimado-xsettingsd.service`) |
@@ -102,7 +101,7 @@ see what awesome sees even before the manager is reloaded. Log out and back in a
 
 vimado has no DPI knob: it reads the session's (`Xft.dpi`, else the X server's) and scales its px
 metrics by `dpi / 96` ([docs/THEMES.md](docs/THEMES.md#dpi)). Set it for the whole session,
-before awesome starts, so kitty, rofi and GTK follow too; prefer multiples of 24
+before awesome starts, so kitty and GTK follow too; prefer multiples of 24
 (96/120/144/168/192):
 
 ```bash

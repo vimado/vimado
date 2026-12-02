@@ -124,6 +124,21 @@ describe("apps.rows", function()
   end)
 end)
 
+describe("apps.command (Shift+Enter)", function()
+  it("wraps the pick in the terminal", function()
+    assert.are.equal("kitty -e gimp", apps.command({ arg = "gimp" }, true, "kitty"))
+    assert.are.equal("gimp", apps.command({ arg = "gimp" }, false, "kitty"))
+  end)
+  it("doesn't wrap one that runs in a terminal already", function()
+    local htop = apps.dedupe({ { show = true, Name = "htop", cmdline = "kitty -e htop", Terminal = true } })[1]
+    assert.is_true(htop.terminal)
+    assert.are.equal("kitty -e htop", apps.command({ arg = htop.cmdline, app = htop }, true, "kitty"))
+    assert.are.equal("kitty -e nvim", apps.command({ arg = "kitty -e nvim" }, true, "kitty"))
+    assert.are.equal("kitty", apps.command({ arg = "kitty" }, true, "kitty"))
+    assert.are.equal("kitty2 -e x", apps.command({ arg = "x" }, true, "kitty2"))
+  end)
+end)
+
 describe("apps counts (menubar's menu_count_file)", function()
   it("parses name;count lines and skips junk", function()
     assert.are.same({ Firefox = 3, ["a b"] = 1 },

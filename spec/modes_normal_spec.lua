@@ -166,7 +166,7 @@ describe("normal mode keytable", function()
       { "terminal" }, { "move_to_tag", 3 }, { "send_new_line", 1 }, { "toggle_tag", 3 }, { "restore" },
       { "new_line" }, { "urgent" }, { "aux_bar" }, { "xkb_next" }, { "help" }, { "dismiss_all" },
       { "restart" }, { "quit" }, { "client_mode" } }, calls)
-    -- the launcher leaves: rofi grabs the keyboard
+    -- the launcher leaves the mode
     assert.is_true(f.keys("r"))
   end)
 end)

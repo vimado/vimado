@@ -44,6 +44,7 @@ function M.dedupe(entries)
       if not seen[key] then
         seen[key] = true
         out[#out + 1] = { id = e.id, name = name, cmdline = cmd, path = e.Path ~= "" and e.Path or nil,
+          terminal = e.Terminal == true or nil,
           generic = e.GenericName, keywords = e.Keywords, categories = e.categories, file = e.file }
       end
     end
@@ -88,6 +89,18 @@ function M.kind(categories)
     if has[k[1]] then return k[2], k[3] end
   end
   return "›", "app"
+end
+
+-- the command a pick runs: row.arg, or with alt (Shift+Enter) wrapped in
+-- `terminal -e`, unless it runs in a terminal already: Terminal=true apps
+-- (menubar wrapped them in utils.terminal) or a command that starts with it
+function M.command(row, alt, terminal)
+  local cmd = row.arg
+  if not alt then return cmd end
+  if (row.app and row.app.terminal) or cmd == terminal or cmd:sub(1, #terminal + 1) == terminal .. " " then
+    return cmd
+  end
+  return terminal .. " -e " .. cmd
 end
 
 -- the key an app's launches count under: its desktop-file ID (two apps may

@@ -36,8 +36,10 @@ function M.desk(lines_, cfg)
   return items
 end
 
--- launcher apps (mockup LAUNCHER_APPS): the native menu fallback and the
--- command palette both list these. keys only where a real binding exists.
+-- launcher apps (mockup LAUNCHER_APPS): the palette's applications and the
+-- launcher's list (M.app_rows) until a scan of the installed ones lands, and
+-- whenever it found none (vimado/appscan.lua). keys only where a real binding
+-- exists.
 function M.apps(cfg)
   local term = cfg.terminal
   return {
@@ -63,6 +65,16 @@ function M.pinned(cfg)
     { glyph = "◐", label = "Files", hint = cfg.file_manager, keys = {}, action = "spawn",
       arg = cfg.file_manager, pinned = true },
   }
+end
+
+-- M.apps as palette rows (spawn rows without `app`: not counted)
+function M.app_rows(cfg)
+  local rows = {}
+  for _, a in ipairs(M.apps(cfg)) do
+    rows[#rows + 1] = { glyph = a.glyph, label = a.name, hint = a.cat, keys = a.keys or {},
+      action = "spawn", arg = a.cmd }
+  end
+  return rows
 end
 
 -- X modifier / keysym names -> the keycap text the menus print
@@ -116,15 +128,12 @@ end
 -- is reference only. app_rows: the installed apps (vimado/apps.lua rows, #248),
 -- after M.pinned; nil or empty (no scan yet) falls back to M.apps.
 function M.palette(cfg, hotkeys, modkey, app_rows)
-  local apps = {}
+  local apps
   if app_rows and #app_rows > 0 then
     apps = M.pinned(cfg)
     for _, r in ipairs(app_rows) do apps[#apps + 1] = r end
   else
-    for _, a in ipairs(M.apps(cfg)) do
-      apps[#apps + 1] = { glyph = a.glyph, label = a.name, hint = a.cat, keys = a.keys or {},
-        action = "spawn", arg = a.cmd }
-    end
+    apps = M.app_rows(cfg)
   end
   local wm = {}
   for _, it in ipairs(M.desk()) do

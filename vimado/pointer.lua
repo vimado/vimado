@@ -91,7 +91,7 @@ local function click(button)
   root.fake_input("button_press", button)
   root.fake_input("button_release", button)
   -- leave outright: the entry's exit = true would return to normal mode (the
-  -- parent), whose grab would keep a rofi-opening control from grabbing the keyboard
+  -- parent), whose grab would keep a launcher_cmd (rofi) from grabbing the keyboard
   require("vimado.modes").exit()
 end
 

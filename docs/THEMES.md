@@ -27,7 +27,7 @@ progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper s
 | | |
 |---|---|
 | ![Aux side bar hidden, every line in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
-| **`mod+shift+z b`** (`Zb`) hides the aux bar; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the rofi launcher (`rofi/vimado.rasi`, themed live). |
+| **`mod+shift+z b`** (`Zb`) hides the aux bar; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the launcher: the installed apps in the palette, themed live. |
 | ![Empty tag with the SHIIN bubble over the SFX wallpaper](screens/empty-tag.png) | ![Desk menu on right-click of the desktop](screens/desk-menu.png) |
 | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. |
 | ![Power · session confirm dialog](screens/power.png) | ![Key hint strip while no client has focus](screens/keyhint.png) |
@@ -65,8 +65,7 @@ fonts scale (`mono*`); the wordmark and wallpaper type do not.
 
 The px above are at 96 dpi. vimado reads the session DPI at startup (`Xft.dpi`, else the X
 server's) and scales every px metric by `dpi / 96`, the same factor Pango applies to the pt
-fonts, so bars, titlebars, popups and pictograms grow with the type; the rofi launcher gets
-`-dpi` (its theme sizes are mm). There is no vimado knob: set it for the whole session
+fonts, so bars, titlebars, popups, pictograms and the launcher grow with the type. There is no vimado knob: set it for the whole session
 ([INSTALL.md](../INSTALL.md#dpi)).
 
 Per-profile captures (13" 1920x1200 / 2880x1800, 15" 1920x1080, 27" 4K at 120–192 dpi) live in
