@@ -236,7 +236,7 @@ function F.install()
     local words = {}
     for _, c in ipairs(_G.client.get(s)) do
       if c:has(t) then
-        words[#words + 1] = { id = c.window, class = c.class, hidden = c.vimado_cut or c.hidden or false }
+        words[#words + 1] = { id = c.window, class = c.class, name = c.name, hidden = c.vimado_cut or c.hidden or false }
       end
     end
     return { words = words }

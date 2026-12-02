@@ -229,7 +229,8 @@ local function cut(s, doc, cur, by_id, r, register, change)
   -- a line the cut emptied goes, as vim's dd takes the line; c keeps it for
   -- the client it launches (vim's cc leaves an empty line)
   if not change then
-    for t in pairs(lines) do liner.mark(t) end
+    -- dd takes a pinned line too (vim's dd always takes the line)
+    for t in pairs(lines) do liner.mark(t, r.linewise) end
     if s.tags[cur.line] then liner.mark(s.tags[cur.line]) end
   end
   -- the cursor stays on its line, on the word that took the cut one's place
@@ -358,12 +359,35 @@ local function join(s, doc, cur, by_id, count)
   return undo
 end
 
+-- t e (#219): the cursor line's clients split by class, title or one each
+-- (vimado/lines explode); the first group stays, the others go to new lines
+-- below it in order. Past max_lines the rest stays (liner toasts).
+local function explode(s, doc, cur, by_id, by)
+  local t = s.tags[cur.line]
+  local groups = require("vimado.lines").explode(doc.lines[cur.line] and doc.lines[cur.line].words, by)
+  if not t or #groups < 2 then return nil end
+  local all = {}
+  for _, g in ipairs(groups) do
+    for _, c in ipairs(clients_of(g, by_id)) do all[#all + 1] = c end
+  end
+  local undo = checkpoint(s, all)
+  for k = 2, #groups do
+    local nt = liner.insert(s, cur.line + k - 1)
+    if not nt then break end
+    -- a client also on other lines (a yank) keeps them
+    for _, c in ipairs(clients_of(groups[k], by_id)) do c:tags(retag(c:tags(), { [t] = true }, nt)) end
+  end
+  settle(s)
+  return undo
+end
+
 local function operate(op, how, register)
   local c = cmd()
   local s = client.focus and client.focus.screen or awful.screen.focused()
   local doc, cur, by_id = c.snapshot(s)
   if op == "put" then return put(s, cur, how.where, register) end
   if op == "join" then return join(s, doc, cur, by_id, how.count) end
+  if op == "explode" then return explode(s, doc, cur, by_id, how.by) end
   local r = operators.range(doc, cur, how)
   if r and #r.words == 0 and r.linewise and op == "cut" then return cut_empty(s, r) end
   if not r or #r.words == 0 then return nil end
@@ -382,9 +406,9 @@ end
 -- (normal's, #160's visual), so one record serves them all
 M.last = nil
 
--- op: "cut" | "change" | "yank" | "put" | "join"; how: a vimado/operators
--- target (cut, change, yank), { where = "after" | "before" } (put) or
--- { count } (join); register: "a" .. "z", "A" .. "Z" (append) or nil.
+-- op: "cut" | "change" | "yank" | "put" | "join" | "explode"; how: a
+-- vimado/operators target (cut, change, yank), { where = "after" | "before" }
+-- (put), { count } (join) or { by = "class" | "name" | "client" } (explode); register: "a" .. "z", "A" .. "Z" (append) or nil.
 -- -> the undo closure, or nil when nothing changed. A change that happened
 -- (not a yank) becomes M.last.
 function M.operate(op, how, register)
