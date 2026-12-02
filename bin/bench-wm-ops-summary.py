@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""bin/bench-wm-ops-summary.py OUTDIR — markdown tables from bin/bench-wm-ops.sh.
+
+Reads OUTDIR/{vimado,vanilla}.tsv (layer phase op iter wall_us cpu_us tail_us)
+and prints per-operation median / p95 (ms) for vimado vs vanilla and the vimado /
+vanilla ratio of medians, plus the top sampler roots per op from *-prof-*.txt.
+"""
+
+import csv
+import statistics
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+TAIL_S = 0.35  # bench.run(..., tail) in bin/bench-wm-ops.sh
+
+
+def pct(xs, p):
+    xs = sorted(xs)
+    if not xs:
+        return float("nan")
+    k = (len(xs) - 1) * p / 100
+    lo, hi = int(k), min(int(k) + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (k - lo)
+
+
+def load(out, wm):
+    data = defaultdict(lambda: defaultdict(list))  # (layer, phase, op) -> col -> [ms]
+    misses = defaultdict(int)
+    path = out / f"{wm}.tsv"
+    if not path.exists():
+        return data, misses
+    with path.open() as f:
+        for row in csv.reader(f, delimiter="\t"):
+            layer, phase, op, _it, wall, cpu, tail = (row + [""] * 7)[:7]
+            if layer == "key":
+                # op is name#seqidx:keys; the keys differ per WM, the index doesn't
+                op = op.split(":", 1)[0]
+            key = (layer, phase, op)
+            if wall == "timeout":
+                misses[key] += 1
+                continue
+            data[key]["wall"].append(int(wall) / 1e3)
+            if cpu:
+                data[key]["cpu"].append(int(cpu) / 1e3)
+            if tail:
+                data[key]["tail"].append(int(tail) / 1e3)
+    return data, misses
+
+
+def cell(xs, fn):
+    return f"{fn(xs):.2f}" if xs else "–"
+
+
+def ratio(a, b):
+    return (
+        f"{statistics.median(a) / statistics.median(b):.1f}x"
+        if a and b and statistics.median(b)
+        else "–"
+    )
+
+
+def main():
+    out = Path(sys.argv[1])
+    d, miss = {}, {}
+    for wm in ("vimado", "vanilla"):
+        d[wm], miss[wm] = load(out, wm)
+    k, v = d["vimado"], d["vanilla"]
+    ops = sorted(
+        {key[2] for wm in d for key in d[wm] if key[0] != "idle"},
+        key=lambda o: [key[2] for wm in d for key in d[wm]].index(o),
+    )
+
+    def idle_rate(dd):  # CPU ms per s while idle
+        row = dd.get(("idle", "baseline", "idle"))
+        return row["cpu"][0] / (row["wall"][0] / 1e3) if row else 0.0
+
+    print("## warm: median / p95 (ms)\n")
+    print(
+        "| layer | op | vimado wall | vanilla wall | ratio | vimado cpu | vanilla cpu | cpu ratio |"
+    )
+    print("|---|---|---|---|---|---|---|---|")
+    for layer in ("api", "key"):
+        for op in ops:
+            kk, vv = k.get((layer, "warm", op)), v.get((layer, "warm", op))
+            if not kk and not vv:
+                continue
+            kk, vv = kk or {}, vv or {}
+            kw, vw, kc, vc = (
+                kk.get("wall", []),
+                vv.get("wall", []),
+                kk.get("cpu", []),
+                vv.get("cpu", []),
+            )
+            fmt = lambda xs: (
+                f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}"
+                if xs
+                else "–"
+            )
+            extra = ""
+            for wm in ("vimado", "vanilla"):
+                m = miss[wm].get((layer, "warm", op))
+                if m:
+                    extra += f" ({wm}: {m} timeouts)"
+            print(
+                f"| {layer} | {op}{extra} | {fmt(kw)} | {fmt(vw)} | {ratio(kw, vw)} "
+                f"| {fmt(kc)} | {fmt(vc)} | {ratio(kc, vc)} |"
+            )
+
+    print("\n## cold (first run in a fresh WM): median / max wall (ms), n = starts\n")
+    print("| layer | op | vimado | vanilla | ratio | n |")
+    print("|---|---|---|---|---|---|")
+    for layer in ("api", "key"):
+        for op in ops:
+            kw = k.get((layer, "cold", op), {}).get("wall", [])
+            vw = v.get((layer, "cold", op), {}).get("wall", [])
+            if not kw and not vw:
+                continue
+            fmt = lambda xs: (
+                f"{cell(xs, statistics.median)} / {cell(xs, max)}" if xs else "–"
+            )
+            print(
+                f"| {layer} | {op} | {fmt(kw)} | {fmt(vw)} | {ratio(kw, vw)} | {len(kw)}/{len(vw)} |"
+            )
+
+    print(
+        f"\n## tail: awesome CPU from op start to +{int(TAIL_S * 1e3)} ms, idle baseline removed (median ms)\n"
+    )
+    print(f"idle CPU: vimado {idle_rate(k):.2f} ms/s, vanilla {idle_rate(v):.2f} ms/s\n")
+    print(
+        "| op | vimado pass cpu | vimado tail cpu | vanilla pass cpu | vanilla tail cpu |"
+    )
+    print("|---|---|---|---|---|")
+    for op in ops:
+        kk, vv = k.get(("api", "tail", op)), v.get(("api", "tail", op))
+        if not kk and not vv:
+            continue
+        row = [op]
+        for dd, r in ((kk or {}, idle_rate(k)), (vv or {}, idle_rate(v))):
+            tail = [t - r * TAIL_S for t in dd.get("tail", [])]
+            row += [
+                cell(dd.get("cpu", []), statistics.median),
+                cell(tail, statistics.median),
+            ]
+        print("| " + " | ".join(row) + " |")
+
+    for wm in ("vimado", "vanilla"):
+        profs = sorted(out.glob(f"{wm}-prof-*.txt"))
+        if not profs:
+            continue
+        print(
+            f"\n## {wm} sampler: top roots (handler / delayed call owning the CPU)"
+            " and redrawn drawables (WxH+X+Y) per op\n"
+        )
+        for p in profs:
+            sections = prof_sections(p)
+            print(
+                f"- **{p.stem.removeprefix(f'{wm}-prof-')}**"
+                f" (sampled CPU {sections['total']} ms, 40 runs + tails)"
+            )
+            for sec, n in (("root", 4), ("draw", 3)):
+                for share, ms, where in sections.get(sec, [])[:n]:
+                    print(f"  - {sec} {share} {ms} `{where}`")
+
+
+def prof_sections(path):
+    """*-prof-*.txt -> {"total": ms, section: [(share, ms, where)]}"""
+    out, cur = {}, None
+    for ln in path.read_text().splitlines():
+        if ln.startswith("total_cpu_ms"):
+            out["total"] = ln.split("\t")[1]
+        elif ln.startswith("## "):
+            cur = out.setdefault(ln[3:], [])
+        elif cur is not None:
+            cur.append(tuple(f.strip() for f in ln.split("\t")))
+    return out
+
+
+if __name__ == "__main__":
+    main()
