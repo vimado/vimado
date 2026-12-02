@@ -67,3 +67,36 @@ describe("minimap.width", function()
     assert.are.equal(8 + 13 + 3 + 4 + 2 + 16 * 3 + 3 * 2, minimap.width(t))
   end)
 end)
+
+describe("minimap.key", function()
+  local function key(ws, cursor) return minimap.key(minimap.row(ws, cursor)) end
+
+  it("is equal for rows that draw the same", function()
+    assert.are.equal(key(words("kitty", "Firefox"), 20), key(words("kitty", "Firefox"), 20))
+    assert.are.equal(key({}, nil), key({}, 99))
+  end)
+
+  it("changes when the cursor, a class, a client or the +n cell changes", function()
+    local k = key(words("kitty", "Firefox"), 20)
+    assert.are_not.equal(k, key(words("kitty", "Firefox"), 10))
+    assert.are_not.equal(k, key(words("kitty", "Thunar"), 20))
+    local swapped = words("kitty", "Firefox")
+    swapped[2].id = 30 -- same look, another client: its click target differs
+    assert.are_not.equal(k, minimap.key(minimap.row(swapped, 20)))
+    local more = key(words("a", "b", "c", "d"), nil)
+    assert.are_not.equal(more, key(words("a", "b", "c", "d", "e"), nil))
+    assert.are_not.equal(more, key(words("a", "b", "c", "d"), 40))
+  end)
+end)
+
+describe("minimap.shape", function()
+  it("is the cell count and the +n cell, not the cursor or the text", function()
+    local s = minimap.shape(minimap.row(words("a", "b"), 10))
+    assert.are.equal(s, minimap.shape(minimap.row(words("x", "y"), 20)))
+    assert.are_not.equal(s, minimap.shape(minimap.row(words("a"), nil)))
+    assert.are.equal(minimap.shape(minimap.row(words("a", "b", "c", "d"), nil)),
+      minimap.shape(minimap.row(words("a", "b", "c", "d", "e"), 50)))
+    assert.are_not.equal(minimap.shape(minimap.row(words("a", "b", "c"), nil)),
+      minimap.shape(minimap.row(words("a", "b", "c", "d"), nil)))
+  end)
+end)
