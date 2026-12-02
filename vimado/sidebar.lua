@@ -62,8 +62,12 @@ local function build_taglist(s, mode, horiz, trash, bar)
     local ok, on = pcall(function() return t.activated end)
     return ok and on
   end
+  local resize -- below: the bar's width from `widths`
   local function drop(t)
-    if not t.activated then cells[t], dirty[t], widths[t] = nil, nil, nil end
+    if not t.activated then
+      cells[t], dirty[t], widths[t] = nil, nil, nil
+      resize() -- the widest line may be the one that went
+    end
   end
   tag.connect_signal("property::activated", drop)
   trash[#trash + 1] = function() tag.disconnect_signal("property::activated", drop) end
@@ -150,7 +154,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   end
 
   local resizing = false
-  local function resize()
+  function resize()
     if dead or horiz or resizing then return end
     resizing = true
     gears.timer.delayed_call(function()
@@ -167,6 +171,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
       end
     end)
   end
+  -- a line moved to another screen (the `t` leader) leaves this bar's widths
+  tag.connect_signal("property::screen", resize)
+  trash[#trash + 1] = function() tag.disconnect_signal("property::screen", resize) end
 
   -- --wm-on-fg: manga's ink, nahui's accent-fg
   local function on_fg() return palette.skin == "nahui" and palette.role.accent_fg or palette.ink end
