@@ -136,7 +136,9 @@ keys alone, as runnable rows, and a row runs as if typed, in the mode): type to 
 (`ctl` finds quit), `↑↓` to move, `enter` (or keypad enter) to run, `esc` / `ctrl+g` / `ctrl+c`
 to close. Rows like `mod+1..9` are reference only. **Applications** are the installed `.desktop`
 apps (awesome's menubar scan of the XDG dirs, refreshed on open): the 7 most launched show before a
-query, a query searches them all; launches count in awesome's `~/.cache/awesome/menu_count_file`.
+query, a query searches them all, fuzzily (prefix, then word start, substring, GenericName / keywords,
+then the letters in order), more launched first within a match; launches count in awesome's
+`~/.cache/awesome/menu_count_file`.
 Three more sources answer to the query:
 **windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
 (your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and

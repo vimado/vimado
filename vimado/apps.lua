@@ -79,20 +79,6 @@ function M.rows(list, hint)
   return out
 end
 
--- the n most launched rows (counts by label), ties in list order: the
--- palette's applications section before a query narrows it
-function M.top(rows, counts, n)
-  local idx = {}
-  for i, r in ipairs(rows) do idx[i] = { r = r, i = i, c = counts[r.label] or 0 } end
-  table.sort(idx, function(a, b)
-    if a.c ~= b.c then return a.c > b.c end
-    return a.i < b.i
-  end)
-  local out = {}
-  for i = 1, math.min(n, #idx) do out[i] = idx[i].r end
-  return out
-end
-
 -- awesome's menubar launch counts (~/.cache/awesome/menu_count_file), kept in
 -- its format so counts carry over: "name;count" per line, keyed by Name
 function M.parse_counts(text)
