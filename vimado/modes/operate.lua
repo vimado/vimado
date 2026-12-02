@@ -372,7 +372,7 @@ local function explode(s, doc, cur, by_id, by)
   for _, g in ipairs(groups) do
     for _, c in ipairs(clients_of(g, by_id)) do all[#all + 1] = c end
   end
-  local undo = checkpoint(s, all)
+  local undo, changed = checkpoint(s, all)
   for k = 2, #groups do
     local nt = liner.insert(s, cur.line + k - 1)
     if not nt then break end
@@ -380,7 +380,8 @@ local function explode(s, doc, cur, by_id, by)
     for _, c in ipairs(clients_of(groups[k], by_id)) do c:tags(retag(c:tags(), { [t] = true }, nt)) end
   end
   settle(s)
-  return undo
+  -- the cap refused every new line: nothing for u or `.`
+  return changed() and undo or nil
 end
 
 local function operate(op, how, register)

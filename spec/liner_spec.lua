@@ -360,6 +360,15 @@ describe("explode (t e, #219)", function()
     for _, x in ipairs({ a, b, c }) do assert.are.same({ s.tags[2] }, tagged(x)) end
   end)
 
+  it("at the line cap changes nothing: no undo, no `.` (review)", function()
+    local s = setup()
+    W.config.max_lines = #s.tags
+    operate.last = nil
+    assert.is_nil(explode("class"))
+    assert.is_nil(operate.last)
+    assert.are.equal(2, #s.tags)
+  end)
+
   it("changes nothing on a line of one group", function()
     local s = W.screen(1)
     W.client(s, { 1 }, { class = "kitty" })
