@@ -4,7 +4,8 @@
 -- vimado/modes runs them. Pure: no AwesomeWM requires (vimado/modes/cmd.lua
 -- builds the snapshot).
 --
--- doc    = { lines = { [tag index] = { words = { word, ... }, last = id?, selected = bool? } } }
+-- doc    = { lines = { [tag index] = { words = { word, ... }, last = id?, selected = bool?,
+--            name = string?, pinned = bool? } } }
 -- word   = { id, class, name, hidden?, sticky? } in mod+j order; `last` is the
 --          line's last focused client. A client on several tags (a yank)
 --          is a word on each of those lines, under the same id.

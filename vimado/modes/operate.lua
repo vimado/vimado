@@ -143,7 +143,9 @@ local function checkpoint(s, clients)
     was[c] = { screen = c.screen, tags = c:tags(), held = held[c] or false }
   end
   local lines_was = {}
-  for i, t in ipairs(s.tags) do lines_was[i] = { tag = t, name = t.vimado_name, layout = t.layout } end
+  for i, t in ipairs(s.tags) do
+    lines_was[i] = { tag = t, name = t.vimado_name, layout = t.layout, pinned = t.vimado_pinned }
+  end
   local before = state_of(s, clients)
   -- the lines this change deleted, not ones volatility took later (a
   -- client closed since): only those come back
@@ -164,7 +166,7 @@ local function checkpoint(s, clients)
         local i, l = g.i, g.l
         local t = current(l.tag)
         if not (t and t.activated) then
-          local nt = liner.insert(s, i, { name = l.name, layout = l.layout })
+          local nt = liner.insert(s, i, { name = l.name, layout = l.layout, pinned = l.pinned })
           if nt then reborn[l.tag] = nt end
         end
       end
@@ -271,7 +273,7 @@ local function put_lines(s, cur, where, e)
   for _, g in ipairs(e.lines) do
     local cs = clients_of(g.ids, {})
     if #cs > 0 then
-      local t = liner.insert(s, at + #made, { name = g.name })
+      local t = liner.insert(s, at + #made, { name = g.name, pinned = g.pinned })
       if not t then break end
       made[#made + 1] = { tag = t, clients = cs }
     end

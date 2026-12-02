@@ -77,7 +77,7 @@ local function refuse(s)
 end
 
 -- make an empty line at index `at` on s (1 .. #s.tags + 1) -> the tag, or nil
--- past max_lines (toasts). opts: { name?, layout? (a suit) }
+-- past max_lines (toasts). opts: { name?, layout? (a suit), pinned? }
 function M.insert(s, at, opts)
   opts = opts or {}
   local n = #s.tags
@@ -89,7 +89,7 @@ function M.insert(s, at, opts)
   local layout = opts.layout
     or require("vimado.layouts").resolve(require("vimado.settings").tag_layout({}, portrait(s)))
   local t = awful.tag.add("", { screen = s, layout = layout })
-  t.vimado_line, t.vimado_name = true, opts.name
+  t.vimado_line, t.vimado_name, t.vimado_pinned = true, opts.name, opts.pinned or nil
   t.manga_sfx = config().wallpaper_sfx
   if at <= n then t.index = at end
   retitle(t)

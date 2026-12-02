@@ -208,7 +208,7 @@ function M.snapshot(s)
     for _, c in ipairs(awful.client.focus.history.list) do
       if c.valid and not c.sticky and c.screen == s and on_tag(c, t) then last = c.window; break end
     end
-    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name }
+    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned }
   end
   local t, c = aux.primary_tag(s), client.focus
   local word
