@@ -1,0 +1,371 @@
+-- bin/bench-wm-ops.lua — in-process window-management timing, loaded into a
+-- nested awesome by bin/bench-wm-ops.sh (vimado or the stock rc.lua alike).
+-- Only reads the WM and drives awful's public API; it changes no vimado code.
+--
+-- Timing: an op starts in a timer callback and ends when awesome emits
+-- "refresh" with the op's signal seen. gears.timer connected its delayed-call
+-- runner to "refresh" before this file loads, so our handler runs after every
+-- deferred arrange / redraw / wallpaper the op queued: wall = the whole Lua
+-- pass, cpu = os.clock (process CPU, so idle waits don't count).
+-- Key probe: the same "refresh" end sets the root property _BENCH_MARK, which
+-- bin/bench-xprobe.c waits for after injecting keys with XTEST.
+-- Results: TSV lines in $BENCH_DIR/<wm>.tsv; <tag>.done files signal the shell.
+local awful = require("awful")
+local gears = require("gears")
+local GLib = require("lgi").GLib
+
+local B = {}
+local DIR = assert(os.getenv("BENCH_DIR"), "BENCH_DIR unset")
+local WM = os.getenv("BENCH_WM") or "wm"
+local function now() return GLib.get_monotonic_time() end -- us
+
+local function append(file, line)
+  local f = assert(io.open(DIR .. "/" .. file, "a"))
+  f:write(line, "\n")
+  f:close()
+end
+local function done(tag) append(tag .. ".done", "ok") end
+local function log(msg) append(WM .. ".log", os.date("%H:%M:%S ") .. msg) end
+
+-- ── end-of-pass detection ──────────────────────────────────────────────────
+-- signal kinds an op (or a key) waits for; set by the emitters below
+local seen = {}
+local function saw(kind) return function() seen[kind] = true end end
+tag.connect_signal("property::selected", saw("tag"))
+tag.connect_signal("property::layout", saw("layout"))
+client.connect_signal("focus", saw("focus"))
+client.connect_signal("swapped", saw("swap"))
+client.connect_signal("tagged", saw("move"))
+client.connect_signal("manage", saw("manage"))
+client.connect_signal("unmanage", saw("unmanage"))
+
+local waiting    -- { kinds = {..}, cb = fn } for an in-process op
+local armed      -- { kinds = {..} } for the key probe's marker
+local suppress   -- a restore ran this pass: its signals don't count
+local marks = 0
+local function any(kinds)
+  for _, k in ipairs(kinds) do if seen[k] then return true end end
+  return false
+end
+
+awesome.register_xproperty("_BENCH_MARK", "number")
+awesome.connect_signal("refresh", function()
+  if suppress then suppress = false; seen = {}; return end
+  if waiting and any(waiting.kinds) then
+    local w = waiting
+    waiting, seen = nil, {}
+    return w.cb()
+  end
+  if armed and any(armed.kinds) then
+    seen = {}
+    marks = marks + 1
+    awesome.set_xproperty("_BENCH_MARK", marks)
+    if armed.after then armed.after() end
+  end
+end)
+
+-- ── state the ops share ────────────────────────────────────────────────────
+local s
+local function tags() return s.tags end
+local function line1_client()
+  for _, c in ipairs(tags()[1]:clients()) do if c.valid then return c end end
+end
+
+-- view line 1, tile everywhere, focus its first client: every batch starts here
+function B.prep()
+  s = screen.primary
+  for i = 1, #tags() do awful.layout.set(awful.layout.suit.tile, tags()[i]) end
+  tags()[1]:view_only()
+  local c = line1_client()
+  if c then client.focus = c; c:raise() end
+  seen = {}
+end
+
+-- ── the ops: same awful calls in both WMs ──────────────────────────────────
+local moved
+local spawned = {}
+local OPS = {
+  tag_next      = { "tag", function() awful.tag.viewnext(s) end },
+  tag_prev      = { "tag", function() awful.tag.viewprev(s) end },
+  tag_index     = { "tag", function(i) tags()[i % 2 == 1 and 3 or 1]:view_only() end },
+  -- a pair: away then back, so every batch leaves the lines as it found them
+  move_client   = { "move", pair = { { "move", "move_client" }, { "move", "move_client" } }, function(i)
+    if i % 2 == 1 then
+      moved = client.focus
+      moved:move_to_tag(tags()[2])
+    else
+      moved:move_to_tag(tags()[1])
+    end
+  end },
+  swap          = { "swap", function() awful.client.swap.byidx(1, client.focus) end },
+  focus         = { "focus", function() awful.client.focus.byidx(1) end },
+  layout_toggle = { "layout", function(i)
+    awful.layout.set(i % 2 == 1 and awful.layout.suit.fair or awful.layout.suit.tile)
+  end },
+  layout_cycle  = { "layout", function() awful.layout.inc(1) end },
+  -- a pair: odd runs spawn, even runs close that client, so the line never
+  -- holds more than one extra xterm (a batch of spawns would pile up 200,
+  -- grow the tasklist under the timing and overflow tile's geometry).
+  -- wall includes xterm's own startup / exit; cpu is awesome's alone
+  spawn_close   = { "manage", pair = { { "manage", "spawn" }, { "unmanage", "close" } }, function(i)
+    if i % 2 == 1 then
+      local t = "bench-x-" .. i
+      spawned[#spawned + 1] = t
+      return awful.spawn({ "xterm", "-T", t, "-e", "sh" }, false)
+    end
+    local want = table.remove(spawned, 1)
+    for _, c in ipairs(client.get()) do
+      if c.name == want then return c:kill() end
+    end
+    error("close: no client " .. tostring(want))
+  end },
+}
+B.ORDER = { "tag_next", "tag_prev", "tag_index", "move_client", "swap", "focus",
+            "layout_toggle", "layout_cycle", "spawn_close" }
+
+-- ── sampler: time-weighted stacks (os.clock deltas between count hooks) ────
+-- C time between two hooks lands on the next sampled Lua line, so a cairo
+-- paint shows up in the Lua function that called it.
+local prof
+-- a redraw's drawable -> "WxH+X+Y", to tell the bars, titlebars and popups apart
+local dlabel = setmetatable({}, { __mode = "k" })
+local function drawable_label(lvl)
+  local _, d = debug.getlocal(lvl, 1)
+  if type(d) ~= "table" or not d.drawable then return "drawable ?" end
+  local l = dlabel[d]
+  if not l then
+    local ok, g = pcall(function() return d.drawable:geometry() end)
+    l = ok and ("drawable %dx%d+%d+%d"):format(g.width, g.height, g.x, g.y) or "drawable ?"
+    dlabel[d] = l
+  end
+  return l
+end
+local function hook()
+  local t = os.clock()
+  local d = t - prof.last
+  local top = debug.getinfo(2, "Sl")
+  if top then
+    local k = top.short_src .. ":" .. (top.currentline or 0)
+    prof.self[k] = (prof.self[k] or 0) + d
+  end
+  local fs, ms, root, draw = {}, {}, nil, nil
+  local lvl = 2
+  while true do
+    local info = debug.getinfo(lvl, "Sn")
+    if not info then break end
+    if info.what ~= "C" then
+      local src = info.short_src
+      local k = src .. ":" .. info.linedefined .. " " .. (info.name or "?")
+      if not fs[k] then fs[k] = true; prof.fn[k] = (prof.fn[k] or 0) + d end
+      if not ms[src] then ms[src] = true; prof.mod[src] = (prof.mod[src] or 0) + d end
+      -- outermost frame outside gears' plumbing (delayed-call runner,
+      -- protected_call, emit_signal) and us: the handler that owns the sample
+      if not src:find("/gears/", 1, true) and not src:find("bench-wm-ops", 1, true) then
+        root = k
+      end
+      if info.name == "do_redraw" and src:find("wibox/drawable.lua", 1, true) then
+        draw = drawable_label(lvl + 1) -- +1: drawable_label is a frame itself
+      end
+    end
+    lvl = lvl + 1
+  end
+  if root then prof.root[root] = (prof.root[root] or 0) + d end
+  if draw then prof.draw[draw] = (prof.draw[draw] or 0) + d end
+  prof.total = prof.total + d
+  prof.last = os.clock()
+end
+local function prof_start()
+  prof = { self = {}, fn = {}, mod = {}, root = {}, draw = {}, total = 0, last = os.clock() }
+  debug.sethook(hook, "", 200)
+end
+local function prof_dump(file)
+  debug.sethook()
+  local out = assert(io.open(DIR .. "/" .. file, "w"))
+  out:write(("total_cpu_ms\t%.1f\n"):format(prof.total * 1e3))
+  -- fn_vimado: fn rows from vimado's own files (a WM without them gets none)
+  prof.fn_vimado = {}
+  for k, v in pairs(prof.fn) do
+    if k:find("vimado/", 1, true) and not k:find("bench-wm-ops", 1, true) then prof.fn_vimado[k] = v end
+  end
+  for _, sec in ipairs({ "root", "draw", "fn", "fn_vimado", "mod", "self" }) do
+    local rows = {}
+    for k, v in pairs(prof[sec]) do rows[#rows + 1] = { k, v } end
+    table.sort(rows, function(a, b) return a[2] > b[2] end)
+    out:write("## ", sec, "\n")
+    for i = 1, math.min(25, #rows) do
+      out:write(("%6.1f%%\t%8.2fms\t%s\n"):format(100 * rows[i][2] / math.max(prof.total, 1e-9),
+        rows[i][2] * 1e3, rows[i][1]))
+    end
+  end
+  out:close()
+  prof = nil
+end
+
+-- ── runner ─────────────────────────────────────────────────────────────────
+-- run op `name` n times (after `warm` discarded runs), `gap` s apart; tail > 0
+-- also records process CPU from the op's start until `tail` s later
+local function run_op(name, n, warm, gap, phase, tail, k)
+  local op = OPS[name]
+  local i = 0
+  local per = op.pair and 2 or 1
+  log(("%s %s: %d runs"):format(phase, name, (n + warm) * per))
+  local function step()
+    i = i + 1
+    if i > (n + warm) * per then return k() end
+    -- j: the run number; kind / label: what this run waits for / records as
+    local j = math.ceil(i / per)
+    local kind, label = op[1], name
+    if op.pair then kind, label = table.unpack(op.pair[2 - i % 2]) end
+    local w0, c0 = now(), os.clock()
+    local ok, err = pcall(op[2], i)
+    if not ok then log(name .. ": " .. tostring(err)); return k() end
+    -- generous: the sampler slows an op several times over
+    local guard = gears.timer.start_new(prof and 30 or 5, function()
+      if waiting then
+        waiting, seen = nil, {}
+        log(("%s #%d: timed out waiting for %s"):format(label, j, kind))
+        step()
+      end
+      return false
+    end)
+    waiting = { kinds = { kind }, cb = function()
+      guard:stop()
+      local w1, c1 = now(), os.clock()
+      local function rec(cpu_tail)
+        if j > warm then
+          append(WM .. ".tsv", ("api\t%s\t%s\t%d\t%d\t%d\t%s"):format(phase, label, j - warm,
+            w1 - w0, math.floor((c1 - c0) * 1e6), cpu_tail and math.floor(cpu_tail * 1e6) or ""))
+        end
+        gears.timer.start_new(gap, function() step(); return false end)
+      end
+      if tail > 0 then
+        local left = tail - (w1 - w0) / 1e6
+        gears.timer.start_new(math.max(left, 0.001), function() rec(os.clock() - c0); return false end)
+      else
+        rec()
+      end
+    end }
+  end
+  step()
+end
+
+local function chain(list, each, final)
+  local j = 0
+  local function nxt()
+    j = j + 1
+    if j > #list then return final() end
+    each(list[j], nxt)
+  end
+  nxt()
+end
+
+-- ops: list of names (default ORDER). A batch preps once per op.
+function B.run(tag_, phase, n, warm, gap, ops, tail)
+  chain(ops or B.ORDER, function(name, nxt)
+    B.prep()
+    -- let the prep's own passes and X replies settle
+    gears.timer.start_new(0.3, function()
+      run_op(name, n, warm, gap, phase, tail or 0, nxt)
+      return false
+    end)
+  end, function() B.prep(); done(tag_) end)
+end
+
+-- idle CPU over `secs`, for the tail columns' baseline
+function B.idle(tag_, secs)
+  local c0 = os.clock()
+  gears.timer.start_new(secs, function()
+    append(WM .. ".tsv", ("idle\tbaseline\tidle\t1\t%d\t%d\t"):format(math.floor(secs * 1e6),
+      math.floor((os.clock() - c0) * 1e6)))
+    done(tag_)
+    return false
+  end)
+end
+
+-- sampled run of each op: hook on for the whole batch (op + tail)
+function B.profile(tag_, n, gap, ops)
+  chain(ops or B.ORDER, function(name, nxt)
+    B.prep()
+    gears.timer.start_new(0.3, function()
+      prof_start()
+      run_op(name, n, 0, gap, "profile", 0, function()
+        prof_dump(WM .. "-prof-" .. name .. ".txt")
+        nxt()
+      end)
+      return false
+    end)
+  end, function() B.prep(); done(tag_) end)
+end
+
+-- ── key probe support ──────────────────────────────────────────────────────
+-- arm the marker for `kinds`; "move" restores the moved client after each key
+local function counts()
+  local c = {}
+  for i = 1, #tags() do c[i] = #tags()[i]:clients() end
+  return table.concat(c, ",")
+end
+
+function B.arm(kinds)
+  B.prep()
+  -- a drifted desktop (a key that missed, a line vimado removed) shows here
+  log("arm " .. table.concat(kinds, ",") .. ": clients per tag " .. counts())
+  armed = { kinds = kinds }
+  if kinds[1] == "move" then
+    -- a client on line 2 that wasn't there at arm time is the one the key moved
+    local home = setmetatable({}, { __mode = "k" })
+    for _, c in ipairs(tags()[2]:clients()) do home[c] = true end
+    armed.after = function()
+      gears.timer.start_new(0.03, function()
+        for _, c in ipairs(tags()[2]:clients()) do
+          if not home[c] then
+            suppress = true
+            c:move_to_tag(tags()[1])
+            tags()[1]:view_only()
+            client.focus = c
+          end
+        end
+        return false
+      end)
+    end
+  end
+end
+function B.disarm() armed = nil; seen = {} end
+
+-- ── desktop setup: `lines` lines of `per` xterms each ──────────────────────
+function B.setup(tag_, lines, per)
+  s = screen.primary
+  local liner_ok, liner = pcall(require, "vimado.liner")
+  if liner_ok and tags()[1].vimado_line then
+    while #tags() < lines do liner.insert(s, #tags() + 1) end
+  end
+  assert(#tags() >= lines, "need " .. lines .. " tags, have " .. #tags())
+  local want, got = lines * per, {}
+  local function place()
+    for k = 1, want do
+      local line = math.ceil(k / per)
+      if line > 1 then got[k]:move_to_tag(tags()[line]) end
+    end
+    B.prep()
+    gears.timer.start_new(0.5, function()
+      log("setup: " .. #tags() .. " tags, clients per tag " .. counts())
+      done(tag_)
+      return false
+    end)
+  end
+  local n = 0
+  local function on_manage(c)
+    local k = tonumber((c.name or ""):match("^bench%-(%d+)$"))
+    if not k then return end
+    got[k], n = c, n + 1
+    if n == want then
+      client.disconnect_signal("manage", on_manage)
+      gears.timer.delayed_call(place)
+    end
+  end
+  client.connect_signal("manage", on_manage)
+  for k = 1, want do awful.spawn({ "xterm", "-T", "bench-" .. k, "-e", "sh" }, false) end
+end
+
+_G.bench = B
+log("bench loaded in " .. WM)
+return B
