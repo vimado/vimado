@@ -98,18 +98,19 @@ mkdir -p "$TMP/share/applications" "$TMP/home/.local/share" "$XDG_CONFIG_HOME/ht
 if [[ -d "$HOME/.local/share/fonts" ]]; then
   ln -s "$HOME/.local/share/fonts" "$TMP/home/.local/share/fonts"
 fi
-while IFS='|' read -r name comment; do
-  printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nExec=true\n' "$name" "$comment" \
-    >"$TMP/share/applications/${name// /-}.desktop"
+# Categories give the launcher rows their glyph and word (vimado/apps.lua)
+while IFS='|' read -r name comment categories; do
+  printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nCategories=%s\nExec=true\n' \
+    "$name" "$comment" "$categories" >"$TMP/share/applications/${name// /-}.desktop"
 done <<'EOF'
-kitty|Terminal emulator
-Firefox|Web Browser
-Neovim|Text Editor
-htop|Process Viewer
-mpv|Media Player
-GIMP|Image Editor
-Files|File Manager
-Inkscape|Vector Graphics Editor
+kitty|Terminal emulator|System;TerminalEmulator;
+Firefox|Web Browser|Network;WebBrowser;
+Neovim|Text Editor|Utility;TextEditor;
+htop|Process Viewer|System;Monitor;
+mpv|Media Player|AudioVideo;Video;
+GIMP|Image Editor|Graphics;
+Files|File Manager|System;FileManager;
+Inkscape|Vector Graphics Editor|Graphics;
 EOF
 # no USER column, no host tasks / load / uptime meters (htop reads
 # $XDG_CONFIG_HOME, exported above)
