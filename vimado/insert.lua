@@ -82,7 +82,7 @@ function M.launch(cmd, kind)
   on_manage = function(c)
     -- nothing is launched before the pick
     if pending ~= p or not p.launched then return end
-    if not placement.eligible({ type = c.type }) then return end
+    if not placement.eligible({ type = c.type, class = c.class }) then return end
     if not placement.claims(p, { pid = c.pid, startup_id = c.startup_id, ancestors = ancestors(c.pid) }) then
       return
     end
@@ -91,9 +91,9 @@ function M.launch(cmd, kind)
   end
   client.connect_signal("manage", on_manage)
   require("vimado.launcher").open{
-    on_spawn = function(pid, snid)
+    on_spawn = function(pid, snid, launcher)
       if pending ~= p then return end
-      p.launched, p.pid, p.snid = true, pid, snid
+      p.launched, p.pid, p.snid, p.launcher = true, pid, snid, launcher
       p.timer:again()
     end,
     on_cancel = function() if pending == p then disarm() end end,

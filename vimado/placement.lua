@@ -76,14 +76,16 @@ function M.parse_ppid(stat)
   return ppid and tonumber(ppid) or nil
 end
 
--- does a new client belong to the launch? st = { pid?, snid? }: what
--- vimado/launcher spawned (awful.spawn's pid and startup id); neither for a
--- launcher_cmd, whose app vimado doesn't start: it claims the first client.
+-- does a new client belong to the launch? st = { pid?, snid?, launcher? }:
+-- what vimado/launcher spawned (awful.spawn's pid and startup id); neither for
+-- a launcher_cmd, whose app vimado doesn't start: it claims the first client
+-- that isn't the launcher_cmd's own process (`launcher`, its pid: a rofi
+-- with -normal-window maps a managed window of its own).
 -- info = { pid?, startup_id?, ancestors? (pids, nearest first) }: the
 -- spawned process, a child of it (apps that fork), or the startup id it
 -- answered with. Anything else keeps normal routing.
 function M.claims(st, info)
-  if not st.pid and not st.snid then return true end
+  if not st.pid and not st.snid then return not (st.launcher and info.pid == st.launcher) end
   if st.snid and info.startup_id == st.snid then return true end
   if not (st.pid and info.pid) then return false end
   if info.pid == st.pid then return true end
@@ -94,9 +96,11 @@ function M.claims(st, info)
 end
 
 -- a client the launch should claim: a kind of window that tiles or floats
--- as an app. info = { type }
+-- as an app, and not rofi (a launcher_cmd's window, whatever its pid: sh -c
+-- may fork it). info = { type, class }
 local APP_TYPES = { normal = true, dialog = true, utility = true }
 function M.eligible(info)
+  if (info.class or ""):lower() == "rofi" then return false end
   return APP_TYPES[info.type or "normal"] == true
 end
 

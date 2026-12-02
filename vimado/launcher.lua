@@ -13,13 +13,14 @@ local menus = require("vimado.menus")
 local L = {}
 
 -- opts (optional, for the insert keys, #192): on_spawn(pid, snid) once the
--- pick is spawned, with no arguments for a launcher_cmd (vimado doesn't start
--- the app); on_cancel() when nothing was launched (Escape, a failed spawn).
+-- pick is spawned; for a launcher_cmd (vimado doesn't start the app)
+-- on_spawn(nil, nil, launcher_pid), so its own window isn't claimed;
+-- on_cancel() when nothing was launched (Escape, a failed spawn).
 function L.open(opts)
   opts = opts or {}
   if config.launcher_cmd then
-    awful.spawn.with_shell(config.launcher_cmd)
-    if opts.on_spawn then opts.on_spawn() end
+    local pid = awful.spawn.with_shell(config.launcher_cmd)
+    if opts.on_spawn then opts.on_spawn(nil, nil, type(pid) == "number" and pid or nil) end
     return
   end
   local cmdpalette = require("vimado.cmdpalette")
