@@ -5,6 +5,8 @@
 -- when lines come or go. vimado/lines holds the rules. Runtime.
 --
 -- t.vimado_name: the user's name for a line (:rename), nil when unnamed.
+-- t.vimado_pinned: the line stays when it empties (t v, #219); a linewise cut
+-- (dd) still takes it.
 -- t.vimado_line = true marks the tags this module made (all of them).
 local awful = require("awful")
 local gears = require("gears")
@@ -75,7 +77,7 @@ local function refuse(s)
 end
 
 -- make an empty line at index `at` on s (1 .. #s.tags + 1) -> the tag, or nil
--- past max_lines (toasts). opts: { name?, layout? (a suit) }
+-- past max_lines (toasts). opts: { name?, layout? (a suit), pinned? }
 function M.insert(s, at, opts)
   opts = opts or {}
   local n = #s.tags
@@ -87,7 +89,7 @@ function M.insert(s, at, opts)
   local layout = opts.layout
     or require("vimado.layouts").resolve(require("vimado.settings").tag_layout({}, portrait(s)))
   local t = awful.tag.add("", { screen = s, layout = layout })
-  t.vimado_line, t.vimado_name = true, opts.name
+  t.vimado_line, t.vimado_name, t.vimado_pinned = true, opts.name, opts.pinned or nil
   t.manga_sfx = config().wallpaper_sfx
   if at <= n then t.index = at end
   retitle(t)
@@ -129,10 +131,10 @@ local sweeping = false
 local function sweep()
   sweeping = false
   local by_screen = {}
-  for t in pairs(candidates) do
+  for t, how in pairs(candidates) do
     if t.activated and t.screen then
       by_screen[t.screen] = by_screen[t.screen] or {}
-      by_screen[t.screen][t] = true
+      by_screen[t.screen][t] = how
     end
   end
   candidates = setmetatable({}, { __mode = "k" })
@@ -140,7 +142,9 @@ local function sweep()
     local counts = {}
     for i, t in ipairs(s.tags) do
       -- a line nobody left (a new empty line) counts as full: it stays
-      counts[i] = (cand[t] and not holds(t)) and 0 or 1
+      -- a pinned line stays unless a linewise cut forced it
+      local gone = cand[t] and not holds(t) and (cand[t] == "force" or not t.vimado_pinned)
+      counts[i] = gone and 0 or 1
     end
     local tags = s.tags
     for _, i in ipairs(lines.sweep(counts)) do M.delete(tags[i]) end
@@ -155,10 +159,11 @@ function M.sweep_now()
   if next(candidates) then sweep() end
 end
 
--- line t lost a client (or an operator emptied it): check it soon
-function M.mark(t)
+-- line t lost a client (or an operator emptied it): check it soon. force:
+-- a linewise cut (dd), which takes a pinned line too
+function M.mark(t, force)
   if not (t and t.activated and t.vimado_line) then return end
-  candidates[t] = true
+  candidates[t] = (force or candidates[t] == "force") and "force" or true
   if not sweeping then
     sweeping = true
     gears.timer.delayed_call(sweep)
@@ -173,6 +178,43 @@ function M.rename(t, name)
   if not t then return end
   t.vimado_name = (name and name ~= "") and name or nil
   retitle(t)
+end
+
+-- pin line t (t v, #219): it stays when it empties; again unpins it -> pinned
+function M.pin(t)
+  if not (t and t.activated) then return nil end
+  t.vimado_pinned = not t.vimado_pinned or nil
+  require("naughty").notify { screen = t.screen, title = "lines",
+    text = ("line %d %s"):format(t.index, t.vimado_pinned and "pinned" or "unpinned") }
+  -- unpinned and already empty: volatility takes it now
+  if not t.vimado_pinned and not holds(t) then M.mark(t) end
+  return t.vimado_pinned == true
+end
+
+local function move_to(t, to)
+  local s, from = t.screen, t.index
+  to = math.max(1, math.min(to, #s.tags))
+  if to == from then return false end
+  t.index = to
+  awesome.emit_signal("vimado::line_moved", s, from, to)
+  return true
+end
+
+-- move line t to index `to` of its screen (t i, vim's :m, #219); signals
+-- vimado::line_moved (s, from, to) so line numbers held elsewhere follow.
+-- -> its undo, or nil when it didn't move. The undo puts t back next to the
+-- neighbours it had (vimado/lines move_back): lines made or deleted since
+-- (volatility, >o) don't send it to a stale index.
+function M.move(t, to)
+  if not (t and t.activated) then return nil end
+  local s, from = t.screen, t.index
+  local prev, nxt = s.tags[from - 1], s.tags[from + 1]
+  if not move_to(t, to) then return nil end
+  return function()
+    if not (t.activated and t.screen == s) then return end
+    local function idx(x) return x and x.activated and x.screen == s and x ~= t and x.index or nil end
+    move_to(t, lines.move_back(t.index, idx(prev), idx(nxt), from, #s.tags))
+  end
 end
 
 -- ── restart (#225): the document survives awesome.restart() ─────────────
@@ -215,6 +257,7 @@ local function save()
       local ws = {}
       for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
       lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
+                   pinned = t.vimado_pinned,
                    mwfact = t.master_width_factor, nmaster = t.master_count }
       if t.selected then viewed[#viewed + 1] = i end
     end
@@ -269,6 +312,7 @@ function M.setup(s)
     if t then
       if l.mwfact then t.master_width_factor = l.mwfact end
       if l.nmaster then t.master_count = l.nmaster end
+      t.vimado_pinned = l.pinned or nil
     end
   end
   for _, i in ipairs(mine.viewed) do

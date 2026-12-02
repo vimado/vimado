@@ -221,3 +221,158 @@ describe("a restart's lines (#235 review)", function()
     assert.are.equal(1, #s.tags)
   end)
 end)
+
+describe("a pinned line (t v, #219)", function()
+  it("stays when its last client leaves; unpinned, it goes", function()
+    local s = W.screen(2)
+    W.client(s, { 1 })
+    local a = W.client(s, { 2 })
+    assert.is_true(liner.pin(s.tags[2]))
+    W.close(a)
+    W.flush()
+    assert.are.equal(2, #s.tags)
+    assert.is_false(liner.pin(s.tags[2]))
+    W.flush()
+    assert.are.equal(1, #s.tags)
+  end)
+
+  it("goes with dd all the same", function()
+    local s = W.screen(2)
+    W.client(s, { 1 })
+    local a = W.client(s, { 2 })
+    liner.pin(s.tags[2])
+    s.tags[2]:view_only()
+    cut_lines({ a.window }, { 2 })
+    assert.are.equal(1, #s.tags)
+  end)
+end)
+
+describe("a pinned line cut with dd (#219 review)", function()
+  it("comes back pinned on u", function()
+    local s = W.screen(2)
+    W.client(s, { 1 })
+    local a = W.client(s, { 2 })
+    liner.pin(s.tags[2])
+    s.tags[2]:view_only()
+    local undo = cut_lines({ a.window }, { 2 })
+    assert.are.equal(1, #s.tags)
+    undo()
+    W.flush()
+    assert.are.equal(2, #s.tags)
+    assert.is_true(s.tags[2].vimado_pinned)
+  end)
+
+  it("comes back pinned on p", function()
+    local s = W.screen(2)
+    W.client(s, { 1 })
+    W.client(s, { 2 })
+    liner.pin(s.tags[2])
+    s.tags[2]:view_only()
+    operate.operate("cut", { line = true })
+    W.flush()
+    assert.are.equal(1, #s.tags)
+    operate.operate("put", { where = "after" })
+    W.flush()
+    assert.are.equal(2, #s.tags)
+    assert.is_true(s.tags[2].vimado_pinned)
+  end)
+end)
+
+describe("liner.move (t i, #219)", function()
+  it("reorders the line and signals where it went", function()
+    local s = W.screen(3)
+    local t1, t2, t3 = s.tags[1], s.tags[2], s.tags[3]
+    local got
+    awesome.connect_signal("vimado::line_moved", function(sc, from, to) got = { sc, from, to } end)
+    assert.is_function(liner.move(t1, 9)) -- clamped to the last line
+    assert.are.same({ t2, t3, t1 }, s.tags)
+    assert.are.same({ s, 1, 3 }, got)
+    assert.is_nil(liner.move(t1, 3))
+  end)
+
+  it("undoes back next to its old neighbours after a line above went (review)", function()
+    local s = W.screen(4)
+    W.client(s, { 1 })
+    local gone = W.client(s, { 2 })
+    for i = 3, 4 do W.client(s, { i }) end
+    local t1, t2, t3, t4 = s.tags[1], s.tags[2], s.tags[3], s.tags[4]
+    local undo = liner.move(t3, 1) -- t3 t1 t2 t4
+    W.close(gone) -- volatility deletes t2: t3 t1 t4
+    W.flush()
+    assert.are.same({ t3, t1, t4 }, s.tags)
+    undo() -- back after t1 (its old line above went: before t4)
+    assert.are.same({ t1, t3, t4 }, s.tags)
+  end)
+
+  it("undoes after a line was inserted above", function()
+    local s = W.screen(3)
+    local t1, t2, t3 = s.tags[1], s.tags[2], s.tags[3]
+    local undo = liner.move(t3, 1) -- t3 t1 t2
+    local n = liner.insert(s, 1) -- n t3 t1 t2
+    undo()
+    assert.are.same({ n, t1, t2, t3 }, s.tags)
+  end)
+end)
+
+describe("explode (t e, #219)", function()
+  local function explode(by) return operate.operate("explode", { by = by }) end
+
+  local function setup()
+    local s = W.screen(2)
+    W.client(s, { 1 })
+    local a = W.client(s, { 2 }, { class = "kitty", name = "vim" })
+    local b = W.client(s, { 2 }, { class = "firefox", name = "docs" })
+    local c = W.client(s, { 2 }, { class = "kitty", name = "vim" })
+    s.tags[2]:view_only()
+    return s, a, b, c
+  end
+
+  it("by class: one line per class below, in order", function()
+    local s, a, b, c = setup()
+    explode("class")
+    W.flush()
+    assert.are.equal(3, #s.tags)
+    assert.are.same({ s.tags[2] }, tagged(a))
+    assert.are.same({ s.tags[2] }, tagged(c))
+    assert.are.same({ s.tags[3] }, tagged(b))
+  end)
+
+  it("by name", function()
+    local s, a, b, c = setup()
+    c.name = "btop"
+    explode("name")
+    W.flush()
+    assert.are.equal(4, #s.tags)
+    assert.are.same({ s.tags[2] }, tagged(a))
+    assert.are.same({ s.tags[3] }, tagged(b))
+    assert.are.same({ s.tags[4] }, tagged(c))
+  end)
+
+  it("one line per client, undone with u", function()
+    local s, a, b, c = setup()
+    local undo = explode("client")
+    W.flush()
+    assert.are.equal(4, #s.tags)
+    assert.are.same({ s.tags[4] }, tagged(c))
+    undo()
+    W.flush()
+    assert.are.equal(2, #s.tags)
+    for _, x in ipairs({ a, b, c }) do assert.are.same({ s.tags[2] }, tagged(x)) end
+  end)
+
+  it("at the line cap changes nothing: no undo, no `.` (review)", function()
+    local s = setup()
+    W.config.max_lines = #s.tags
+    operate.last = nil
+    assert.is_nil(explode("class"))
+    assert.is_nil(operate.last)
+    assert.are.equal(2, #s.tags)
+  end)
+
+  it("changes nothing on a line of one group", function()
+    local s = W.screen(1)
+    W.client(s, { 1 }, { class = "kitty" })
+    assert.is_nil(explode("class"))
+    assert.are.equal(1, #s.tags)
+  end)
+end)

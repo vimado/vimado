@@ -83,4 +83,13 @@ describe("jumplist", function()
     j:shift(2, 1, 1) -- another screen: nothing moves
     assert.are.same({ p(1), p(5) }, j.list)
   end)
+
+  it("follows a moved line, the lines between close up (#219)", function()
+    local j = jumplist.new()
+    j:push(p(1)); j:push(p(2)); j:push(p(4))
+    j:reorder(1, 2, 4)
+    assert.are.same({ p(1), p(4), p(3) }, j.list)
+    j:reorder(2, 4, 1) -- another screen: nothing moves
+    assert.are.same({ p(1), p(4), p(3) }, j.list)
+  end)
 end)

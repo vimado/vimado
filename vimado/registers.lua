@@ -1,6 +1,6 @@
 -- vimado/registers.lua — vim's registers over clients (#191, ADR 0012). An entry
 -- is { ids = { client id, ... }, cut = { [id] = true }, linewise = bool,
--- lines = { { ids, name? }, ... }? } (`lines`: a linewise entry's line
+-- lines = { { ids, name?, pinned? }, ... }? } (`lines`: a linewise entry's line
 -- structure, so a put makes those lines again, ADR 0015):
 -- `cut` marks the ids a cut took (hidden until a put), the others were
 -- copied; an appended register mixes both. Pure: no AwesomeWM requires;
@@ -48,7 +48,7 @@ function M:store(entry, name)
   end
   for _, id in ipairs(entry.ids) do add(id, entry.op == "cut") end
   for _, g in ipairs(entry.lines or {}) do
-    groups[#groups + 1] = { ids = { table.unpack(g.ids) }, name = g.name }
+    groups[#groups + 1] = { ids = { table.unpack(g.ids) }, name = g.name, pinned = g.pinned }
   end
   if e.linewise and #groups > 0 then e.lines = groups end
   if name and name ~= '"' then

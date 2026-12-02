@@ -208,7 +208,7 @@ function M.snapshot(s)
     for _, c in ipairs(awful.client.focus.history.list) do
       if c.valid and not c.sticky and c.screen == s and on_tag(c, t) then last = c.window; break end
     end
-    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name }
+    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned }
   end
   local t, c = aux.primary_tag(s), client.focus
   local word
@@ -224,6 +224,8 @@ local jumps = jumplist.new()
 client.connect_signal("unmanage", function(c) jumps:forget(c.window) end)
 -- lines came or went (vimado/liner, ADR 0015): jumps past them move along
 awesome.connect_signal("vimado::lines", function(s, at, delta) jumps:shift(s, at, delta) end)
+-- a line moved (t i, #219): jumps on it go with it
+awesome.connect_signal("vimado::line_moved", function(s, from, to) jumps:reorder(s, from, to) end)
 
 -- go to a document cursor on screen s: view its line (tag) unless it is
 -- already in view (a multi-tag view stays), then focus its word
@@ -435,6 +437,29 @@ function M.new_line()
   local t = line_at(s, lines.new_line(doc, cur))
   if t then t:view_only() end
 end
+
+-- t c (#219): the palette's rename row (ADR 0015), the query typed for you
+function M.rename_line() require("vimado.cmdpalette").open({ query = "rename " }) end
+
+-- t v (#219): pin the cursor line (it stays when it empties), or unpin it
+function M.pin_line()
+  require("vimado.liner").pin(aux.primary_tag(screen_of()))
+end
+
+-- t i{n} / t i j / t i k (#219, vim's :m): the cursor line to line n, or n
+-- lines down / up -> undo closure (back by its old neighbours), nil when it stays
+function M.line_move(how, n)
+  local liner = require("vimado.liner")
+  local s = screen_of()
+  local t = aux.primary_tag(s)
+  local from = t and t.index
+  local to = t and lines.move_target(from, #s.tags, how, n)
+  return to and liner.move(t, to) or nil
+end
+
+-- t e c / t e n / t e w (#219): explode the cursor line by class / client
+-- name / one per client (vimado/modes/operate) -> undo closure or nil
+function M.explode(by) return M.operate("explode", { by = by }) end
 
 -- send to a new line (mod+shift+o / >o, >O above): the focused client goes to
 -- a fresh line below / above the cursor's, and the view follows it
