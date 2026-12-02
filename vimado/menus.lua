@@ -51,6 +51,20 @@ function M.apps(cfg)
   }
 end
 
+-- the configured terminal, editor and file manager (docs/CUSTOMIZING.md):
+-- pinned above the installed apps, which know nothing of these knobs. No
+-- `app`: they aren't counted or ranked out of the first rows.
+function M.pinned(cfg)
+  return {
+    { glyph = "▣", label = "Terminal", hint = cfg.terminal, keys = { "mod", "enter" }, action = "spawn",
+      arg = cfg.terminal, pinned = true },
+    { glyph = "▢", label = "Editor", hint = cfg.editor, keys = {}, action = "spawn",
+      arg = cfg.terminal .. " -e " .. cfg.editor, pinned = true },
+    { glyph = "◐", label = "Files", hint = cfg.file_manager, keys = {}, action = "spawn",
+      arg = cfg.file_manager, pinned = true },
+  }
+end
+
 -- X modifier / keysym names -> the keycap text the menus print
 local MODS = { Control = "ctl", Shift = "shift", Mod1 = "alt" }
 local KEYS = { Return = "enter", space = "spc", Escape = "esc", Tab = "tab", Print = "print",
@@ -99,11 +113,14 @@ end
 -- the command palette (mockup launcher.jsx Palette): applications, the desk
 -- menu's commands, every keybinding. Rows: { glyph, label, hint?, keys,
 -- action?, arg?, hotkey?, danger? }; a row with neither action nor hotkey
--- is reference only. app_rows: the installed apps (vimado/apps.lua rows, #248);
--- nil or empty (no scan yet) falls back to M.apps.
+-- is reference only. app_rows: the installed apps (vimado/apps.lua rows, #248),
+-- after M.pinned; nil or empty (no scan yet) falls back to M.apps.
 function M.palette(cfg, hotkeys, modkey, app_rows)
-  local apps = app_rows and #app_rows > 0 and app_rows or {}
-  if #apps == 0 then
+  local apps = {}
+  if app_rows and #app_rows > 0 then
+    apps = M.pinned(cfg)
+    for _, r in ipairs(app_rows) do apps[#apps + 1] = r end
+  else
     for _, a in ipairs(M.apps(cfg)) do
       apps[#apps + 1] = { glyph = a.glyph, label = a.name, hint = a.cat, keys = a.keys or {},
         action = "spawn", arg = a.cmd }
@@ -153,14 +170,16 @@ function M.mode_rows(info)
   return { title = title, items = items }
 end
 
--- case-insensitive substring over label, hint and keycaps; empty sections drop
+-- case-insensitive substring over label, hint, keycaps and a row's `search`
+-- text (an app's category word, GenericName, Keywords); empty sections drop
 function M.filter(sections, query)
   local q = (query or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   local out = {}
   for _, s in ipairs(sections) do
     local items = {}
     for _, it in ipairs(s.items) do
-      local hay = (it.label .. " " .. (it.hint or "") .. " " .. table.concat(it.keys or {}, " ")):lower()
+      local hay = (it.label .. " " .. (it.hint or "") .. " " .. table.concat(it.keys or {}, " ") .. " "
+        .. (it.search or "")):lower()
       if q == "" or hay:find(q, 1, true) then items[#items + 1] = it end
     end
     if #items > 0 then out[#out + 1] = { title = s.title, note = s.note, items = items } end

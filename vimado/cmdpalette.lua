@@ -449,7 +449,7 @@ function M.open(opts)
     appscan.refresh(function(changed)
       if state ~= mine or not changed then return end
       local rows = app_rows()
-      if #rows > 0 then state.sections[1].items = rows end
+      if #rows > 0 then state.sections[1] = menus.palette(config, {}, config.modkey, rows)[1] end
       M.render(flat(state.groups or {})[state.sel])
     end)
   end
