@@ -19,6 +19,9 @@ local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
 
 local M = {}
+-- how many times the palette opened: an async caller (media `/`) that took
+-- it before waiting drops its reply when another open came in between
+M.opened = 0
 local popup, grabber
 local state  -- { sections, query, sel, top, procs?, confirm? }
 
@@ -48,12 +51,15 @@ local function disarm()
 end
 
 function M.hide()
+  -- a pick list closed without a pick (Escape, a click away, another open)
+  local cancel = state and state.rows and not state.picked and state.on_cancel
   disarm()
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
   -- the mode palette held the mode's timeout: re-arm it
   if state and state.mode then require("vimado.modes").unhold("palette") end
   state = nil
+  if cancel then cancel() end
 end
 
 local function strings() return skin.strings[palette.skin] end
@@ -65,7 +71,7 @@ local function dynamic()
   local user = os.getenv("USER")
   if state.confirm then return rowsrc.confirm(state.confirm, strings(), user) end
   -- the mode palette (#220): the mode's keys alone
-  if state.mode then return {} end
+  if state.mode or state.rows then return {} end
   local s = state.screen
   local data = { clients = {}, tags = {} }
   for _, c in ipairs(client.get()) do
@@ -130,6 +136,13 @@ end
 -- deskmenu requires this module, so resolve its actions lazily
 local function run(it)
   local c = client.focus
+  -- a pick list (#248) hands the row back; the caller runs it
+  if state and state.rows then
+    local on_pick, query = state.on_pick, state.query
+    state.picked = true
+    hide_for_run()
+    return on_pick(it, query)
+  end
   if it.op then return run_op(it.op) end
   -- a mode palette row (#220): its keys go to the mode, which still holds
   if it.mode_keys then
@@ -153,7 +166,7 @@ local function run(it)
   end
 end
 
-local function runnable(it) return it.action or it.hotkey or it.op or it.mode_keys end
+local function runnable(it) return (state and state.rows) or it.action or it.hotkey or it.op or it.mode_keys end
 
 local function flat(groups)
   local out = {}
@@ -187,8 +200,11 @@ end
 -- (mod+: since ADR 0016: : in normal mode; ? scoped to a mode)
 local function search(query)
   local scoped = state and state.mode
+  local hint = state and (state.placeholder or (state.rows and "search " .. state.title))
+    or (scoped and "a key of this mode" or "run a program · a command · a keybinding")
+  local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
   local body = query == ""
-    and span(palette.role.fg_4, scoped and "a key of this mode" or "run a program · a command · a keybinding")
+    and span(palette.role.fg_4, hint)
     or (span(palette.role.fg_1, query) .. span(ink.current().color, "▌"))
   return wibox.widget{
     {
@@ -199,7 +215,7 @@ local function search(query)
       },
       { text("<span size='larger'>" .. body .. "</span>"),
         left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
-      { text(span(palette.role.fg_3, scoped and "?" or "mod+:"), palette.fonts.mono_sm),
+      { text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
         left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
       layout = wibox.layout.align.horizontal,
     },
@@ -304,15 +320,18 @@ local function body(groups)
   return wibox.widget{ list, top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin }
 end
 
--- .launcher-foot: match count, launcher hint
+-- .launcher-foot: match count (a pick list: "n / total", the card's
+-- wm-launcher-count), launcher hint
 local function foot(count)
+  local rows = state.rows
+  local n = rows and (count .. " / " .. #rows) or (count .. " MATCHES")
+  local right = rows and (state.note or "") or "MOD+R · LAUNCHER"
   return wibox.widget{
     {
       {
-        caps(span(ink.current().color, "●") .. " " .. span(palette.role.fg_1, count .. " MATCHES"),
-          palette.fonts.mono_xs),
+        caps(span(ink.current().color, "●") .. " " .. span(palette.role.fg_1, n), palette.fonts.mono_xs),
         nil,
-        caps(span(palette.role.fg_1, "MOD+R · LAUNCHER"), palette.fonts.mono_xs),
+        caps(span(palette.role.fg_1, right:upper()), palette.fonts.mono_xs),
         layout = wibox.layout.align.horizontal,
       },
       left = palette.px(10), right = palette.px(10), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
@@ -321,23 +340,48 @@ local function foot(count)
   }
 end
 
+-- the applications section for the query (#248, rowsrc.split_apps); loose
+-- matches go in a second group, placed after the commands by render()
+local function app_groups(sec, commands)
+  if not sec then return {} end
+  local items, loose = rowsrc.split_apps(sec.items, state.query, commands, TOP_APPS)
+  local out = {}
+  if #items > 0 then out[1] = { title = sec.title, note = sec.note, items = items } end
+  if #loose > 0 then out[#out + 1] = { title = "more " .. sec.title, items = loose, loose = true } end
+  return out
+end
+
+-- a pick list's matches for the query. Ranked once per query (hover and
+-- arrows re-render too), and from the last matches when the query only grew:
+-- they hold every match of the longer one, which keeps a 30k list typeable.
+local function picks()
+  local q, last = state.query, state.last
+  if last and last.q == q then return last.hits end
+  local pool = (last and rowsrc.extends(last.q, q)) and last.hits or state.rows
+  local hits = rowsrc.rank(pool, q, { counts = state.counts, pos = state.pos })
+  state.last = { q = q, hits = hits }
+  return hits
+end
+
 -- `keep`: an item to stay selected across the rebuild (matched by label and
 -- glyph), for a re-render the user didn't cause
 function M.render(keep)
   if not (state and popup) then return end
   -- the dynamic rows follow the static ones, so the first row stays harmless
-  local groups = state.confirm and {} or menus.filter(state.sections, state.query)
-  -- before a query: the pinned rows, then the most launched installed apps
-  local first = groups[1]
-  if first and first.title == "applications" and state.query:match("^%s*$") then
-    local pinned, scanned = {}, {}
-    for _, it in ipairs(first.items) do
-      if it.app then scanned[#scanned + 1] = it else pinned[#pinned + 1] = it end
-    end
-    if #scanned > 0 then
-      for _, it in ipairs(apps.top(scanned, TOP_APPS)) do pinned[#pinned + 1] = it end
-      first.items = pinned
-    end
+  local groups = {}
+  if state.rows then
+    local items = picks()
+    if #items > 0 then groups[1] = { title = state.title, items = items } end
+  elseif not state.confirm then
+    local secs = state.sections
+    local app_sec = secs[1] and secs[1].title == "applications" and secs[1] or nil
+    if app_sec then secs = { table.unpack(secs, 2) } end
+    local commands = menus.filter(secs, state.query)
+    for _, g in ipairs(app_groups(app_sec, #commands > 0)) do groups[#groups + 1] = g end
+    -- loose app matches come after the commands (app_groups marks them)
+    local loose = groups[#groups] and groups[#groups].loose and table.remove(groups)
+    for _, g in ipairs(commands) do groups[#groups + 1] = g end
+    if loose then groups[#groups + 1] = loose end
   end
   for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
   local all = flat(groups)
@@ -418,11 +462,17 @@ end
 -- opts.mode (vimado.modes.info(), #220: ? in a mode) scopes it to that mode's
 -- keys, as runnable rows; Escape hands back to the mode.
 -- opts.query: the query it opens with (t c: "rename ", #219)
+-- opts.rows: a pick list (#248; media `/`, the launcher, #249's dmenu): those
+-- rows alone ({ label, hint?, glyph?, app? }), ranked by rowsrc.rank (with
+-- opts.counts, by label). Enter calls opts.on_pick(row, query); closing
+-- without a pick calls opts.on_cancel(). opts.title (the section),
+-- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
 function M.open(opts)
+  M.opened = M.opened + 1
   M.hide()
   opts = opts or {}
   local s = awful.screen.focused()
-  local scoped = opts.pick or opts.mode
+  local scoped = opts.pick or opts.mode or opts.rows
   local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()) end
   local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows())
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
@@ -438,6 +488,13 @@ function M.open(opts)
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
   state = { sections = sections, query = opts.query or "", sel = 1, top = 1, screen = s, pick = opts.pick, mode = opts.mode }
+  if opts.rows then
+    local pos = {}
+    for i, r in ipairs(opts.rows) do pos[r] = i end
+    state.rows, state.pos, state.counts = opts.rows, pos, opts.counts
+    state.on_pick, state.on_cancel = assert(opts.on_pick, "cmdpalette: rows need on_pick"), opts.on_cancel
+    state.title, state.placeholder, state.key, state.note = opts.title or "matches", opts.placeholder, opts.key, opts.note
+  end
   -- a once-run's timeout must not end the mode while its palette is up
   if opts.mode then modes.hold("palette") end
   -- argv, no shell. The list lands after the palette opens; a stale reply

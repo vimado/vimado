@@ -2,7 +2,6 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 local media = require("vimado.media")
 local mediamode = require("vimado.mediamode")
 local modal = require("vimado.modal")
-local rofi = require("vimado.rofi")
 local tokens = require("vimado.tokens")
 
 describe("vimado.media argv (#165)", function()
@@ -36,15 +35,25 @@ describe("vimado.media argv (#165)", function()
   end)
 end)
 
-describe("vimado.rofi.dmenu_argv (#165)", function()
-  it("is an argv with the launcher theme and the input file", function()
-    local role = tokens.themes["nahui-midnight"]
-    local a = rofi.dmenu_argv("/k/", role, { color = "#ffffff" }, "/tmp/x", "play", "nahui", 96)
-    assert.are.same({ "rofi", "-dmenu", "-i", "-input", "/tmp/x", "-p", "play", "-theme", "/k/rofi/vimado.rasi" },
-      { table.unpack(a, 1, 9) })
-    assert.equal("-theme-str", a[10])
-    assert.matches("search the library", a[13], 1, true)
-    assert.are.same({ "-dpi", "96" }, { a[14], a[15] })
+describe("vimado.media library search (#248)", function()
+  it("turns listall output into one pick row per path", function()
+    local rows = media.library_rows("a/b.flac\n\n  \nc d/é.mp3\n")
+    assert.are.equal(2, #rows)
+    assert.are.same({ glyph = "✦", label = "c d/é.mp3", path = "c d/é.mp3", keys = {} }, rows[2])
+    assert.are.same({}, media.library_rows(nil))
+  end)
+
+  it("shows a path that isn't UTF-8 with U+FFFD, and keeps it raw for mpc add", function()
+    local row = media.library_rows("caf\xe9/a\xff.flac\n")[1]
+    assert.are.equal("caf\u{FFFD}/a\u{FFFD}.flac", row.label)
+    assert.are.equal("caf\xe9/a\xff.flac", row.path)
+    assert.are.equal("まんが \u{FFFD}", media.utf8_clean("まんが \x81"))
+    assert.are.equal("ok", media.utf8_clean("ok"))
+  end)
+
+  it("replaces the queue with the pick and plays, as argvs", function()
+    assert.are.same({ { "mpc", "-q", "clear" }, { "mpc", "-q", "add", "a b.flac" }, { "mpc", "-q", "play" } },
+      media.play_argvs("a b.flac"))
   end)
 end)
 
@@ -79,7 +88,7 @@ describe("media mode keytable (#165)", function()
     assert.are.same({ { "toggle" } }, calls)
   end)
 
-  it("search runs and exits the mode, so rofi can grab the keyboard", function()
+  it("search runs and exits the mode, so the palette gets the keys", function()
     local _, actions = press(modal.start(kt), "/")
     assert.are.same({ { "search" } }, calls)
     local exits = false

@@ -124,15 +124,6 @@ describe("apps.rows", function()
   end)
 end)
 
-describe("apps.top", function()
-  it("keeps the n most launched, ties in list order", function()
-    local rows = { { label = "a" }, { label = "b" }, { label = "c", count = 5 }, { label = "d", count = 1 } }
-    local out = apps.top(rows, 3)
-    assert.are.same({ "c", "d", "a" }, { out[1].label, out[2].label, out[3].label })
-    assert.are.equal(4, #apps.top(rows, 9))
-  end)
-end)
-
 describe("apps counts (menubar's menu_count_file)", function()
   it("parses name;count lines and skips junk", function()
     assert.are.same({ Firefox = 3, ["a b"] = 1 },

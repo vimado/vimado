@@ -90,6 +90,35 @@ function M.mpd_argv(action, arg)
   return f(arg)
 end
 
+-- s with each byte that starts no valid UTF-8 sequence as U+FFFD, so it can
+-- go into Pango markup (a filename may be in any encoding)
+function M.utf8_clean(s)
+  local out, i = {}, 1
+  while i <= #s do
+    local n, bad = utf8.len(s, i)
+    if n then out[#out + 1] = s:sub(i); break end
+    out[#out + 1] = s:sub(i, bad - 1) .. "\u{FFFD}"
+    i = bad + 1
+  end
+  return table.concat(out)
+end
+
+-- `mpc listall` output -> pick rows (#248): one per non-empty line, the
+-- path shown cleaned (utf8_clean) and kept raw in `path` (what `mpc add`
+-- takes back)
+function M.library_rows(out)
+  local rows = {}
+  for line in (out or ""):gmatch("[^\n]+") do
+    if line:find("%S") then rows[#rows + 1] = { glyph = "✦", label = M.utf8_clean(line), path = line, keys = {} } end
+  end
+  return rows
+end
+
+-- the picked path replaces the queue and plays: argvs to run in order
+function M.play_argvs(path)
+  return { M.mpd_argv("clear"), M.mpd_argv("add", path), M.mpd_argv("play") }
+end
+
 function M.playerctl_argv(action, arg)
   local f = PLAYERCTL_ARGV[action]
   return f and f(arg) or nil

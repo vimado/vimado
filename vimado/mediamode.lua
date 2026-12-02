@@ -5,7 +5,7 @@
 -- feeds it a recorder); awful is required inside functions only.
 --
 --   h / l seek -/+5%      j / k volume -/+5      r / R random / repeat
---   space toggle          n / p next / previous  / search the library (rofi)
+--   space toggle          n / p next / previous  / search the library (palette)
 -- and the system keys (ADR 0016), which keep their own combo as a global:
 -- XF86 volume / brightness (the host's, through vimado/osd), the XF86 player
 -- keys (aliases of space n p) and Print (#140). From mod+M (a once-run) the
@@ -36,7 +36,7 @@ function M.keytable(fx)
     space = { function() fx.toggle() end, label = "play / pause" },
     n = { function() fx.next() end, label = "next" },
     p = { function() fx.prev() end, label = "previous" },
-    -- rofi grabs the keyboard itself: the mode must be gone before it starts
+    -- the palette's keygrabber takes the keys: the mode must be gone first
     ["/"] = { function() fx.search() end, label = "search library", exit = true },
   }
   -- awesome 4.3 may name these by keysym or by character: bind both
@@ -72,31 +72,49 @@ local function toast(text)
   require("naughty").notify({ title = "media", text = text, timeout = 4 })
 end
 
--- listall -> rofi -> clear, add, play: three argv calls in order. The list goes
--- through a temp file for rofi -input, so no shell pipe is needed.
+-- argv's whole stdout in one read, then cb(out, exit code); code -1 when it
+-- couldn't start. awful.spawn.easy_async reads line by line through Gio and
+-- takes seconds over a 30k-line library; communicate_async is one buffer.
+local function read_all(argv, cb)
+  local Gio = require("lgi").Gio
+  local F = Gio.SubprocessFlags
+  local ok, proc = pcall(Gio.Subprocess.new, argv, F.STDOUT_PIPE + F.STDERR_SILENCE)
+  if not ok or not proc then return cb("", -1) end
+  proc:communicate_async(nil, nil, function(p, res)
+    -- lgi returns stdout, stderr (the boolean return is dropped); pcall
+    -- because a GError may still surface as a raise
+    local read, out = pcall(p.communicate_finish, p, res)
+    -- lgi hands the status back as a float (0.0)
+    local code = p:get_if_exited() and math.tointeger(p:get_exit_status()) or -1
+    cb(read and out and out:get_data() or "", code)
+  end)
+end
+
+-- listall -> the palette's pick list (#248) -> clear, add, play, as argvs
+local searches = 0
 local function search()
   -- leave outright: the entry's exit = true would return to normal mode
-  -- (the parent), whose grab would keep rofi from grabbing the keyboard
+  -- (the parent), whose keygrabber would take the palette's keys
   require("vimado.modes").exit()
   local spawn = require("awful").spawn
-  local palette, config, ink = require("vimado.palette"), require("vimado.config"), require("vimado.ink")
-  spawn.easy_async(media.mpd_argv("listall"), function(out, _, _, code)
-    if code ~= 0 or not out:match("%S") then toast("mpd has no library to search (is it running?)"); return end
-    local path = os.tmpname()
-    local f = assert(io.open(path, "w"))
-    f:write(out); f:close()
-    local argv = require("vimado.rofi").dmenu_argv(config.root, palette.role, ink.current(), path,
-      "play", palette.skin, palette.metrics.dpi)
-    spawn.easy_async(argv, function(pick)
-      os.remove(path)
-      pick = pick:gsub("\n$", "")
-      if pick == "" then return end  -- Escape
-      local function step(i, steps)
-        if i > #steps then return end
-        spawn.easy_async(steps[i], function(_, _, _, c) if c == 0 then step(i + 1, steps) end end)
-      end
-      step(1, { media.mpd_argv("clear"), media.mpd_argv("add", pick), media.mpd_argv("play") })
-    end)
+  local cmdpalette = require("vimado.cmdpalette")
+  -- a slow listall must not pop the library over whatever opened since
+  -- (another `/`, mod+r, mod+:)
+  searches = searches + 1
+  local mine, opened = searches, cmdpalette.opened
+  read_all(media.mpd_argv("listall"), function(out, code)
+    if searches ~= mine or cmdpalette.opened ~= opened then return end
+    local rows = code == 0 and media.library_rows(out) or {}
+    if #rows == 0 then toast("mpd has no library to search (is it running?)"); return end
+    cmdpalette.open{ rows = rows, title = "library", placeholder = "search the library",
+      note = "enter plays", on_pick = function(row)
+        local steps = media.play_argvs(row.path)
+        local function step(i)
+          if i > #steps then return end
+          spawn.easy_async(steps[i], function(_, _, _, c) if c == 0 then step(i + 1) end end)
+        end
+        step(1)
+      end }
   end)
 end
 

@@ -42,15 +42,4 @@ function M.command(root, role, ink, terminal, skin_name, dpi)
   return table.concat(parts, " ")
 end
 
--- dmenu picker over the lines of input_file (rofi -input), as an argv: no
--- shell, so nothing in prompt or the path needs quoting. Same theme as the
--- launcher; the selected line goes to stdout.
-function M.dmenu_argv(root, role, ink, input_file, prompt, skin_name, dpi)
-  local argv = { "rofi", "-dmenu", "-i", "-input", input_file, "-p", prompt,
-    "-theme", root .. "rofi/vimado.rasi", "-theme-str", M.vars(role, ink, skin_name),
-    "-theme-str", 'entry { placeholder: "search the library"; }' }
-  if dpi then argv[#argv + 1] = "-dpi"; argv[#argv + 1] = tostring(math.floor(dpi + 0.5)) end
-  return argv
-end
-
 return M
