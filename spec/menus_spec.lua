@@ -236,3 +236,29 @@ describe("menus.mode_rows", function()
     assert.are.same({ { "s" } }, { s.items[1].mode_keys })
   end)
 end)
+
+describe("menus.palette applications (#248)", function()
+  it("lists the installed apps when given, after the configured terminal, editor and file manager", function()
+    local rows = { { glyph = "◇", label = "Firefox", hint = "web", keys = {}, action = "spawn", arg = "firefox" } }
+    local apps = menus.palette(config, {}, "Mod4", rows)[1]
+    assert.are.equal("applications", apps.title)
+    assert.are.equal(4, #apps.items)
+    assert.are.same({ "Terminal", config.terminal, "mod", "enter" },
+      { apps.items[1].label, apps.items[1].arg, apps.items[1].keys[1], apps.items[1].keys[2] })
+    assert.are.equal(config.terminal .. " -e " .. config.editor, apps.items[2].arg)
+    assert.are.equal(config.file_manager, apps.items[3].arg)
+    assert.are.equal(rows[1], apps.items[4])
+  end)
+
+  it("filters by a row's search text", function()
+    local secs = { { title = "applications", items = {
+      { label = "kitty", hint = "Terminal emulator", keys = {}, search = "shell tty" } } } }
+    assert.are.equal(1, #menus.filter(secs, "shell"))
+    assert.are.equal(0, #menus.filter(secs, "browser"))
+  end)
+
+  it("falls back to the built-in rows before the first scan", function()
+    assert.are.equal(#menus.apps(config), #menus.palette(config, {}, "Mod4", {})[1].items)
+    assert.are.equal(#menus.apps(config), #menus.palette(config, {}, "Mod4")[1].items)
+  end)
+end)

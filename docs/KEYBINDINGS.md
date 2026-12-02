@@ -134,7 +134,10 @@ A combo something else already holds is skipped with a warning in awesome's log,
 **Command palette** (`mod+:`, or `:` in normal mode; `?` in a mode opens it on that mode's
 keys alone, as runnable rows, and a row runs as if typed, in the mode): type to filter by name, category or keys
 (`ctl` finds quit), `↑↓` to move, `enter` (or keypad enter) to run, `esc` / `ctrl+g` / `ctrl+c`
-to close. Rows like `mod+1..9` are reference only. Three more sources answer to the query:
+to close. Rows like `mod+1..9` are reference only. **Applications** are the installed `.desktop`
+apps (awesome's menubar scan of the XDG dirs, refreshed on open): the 7 most launched show before a
+query, a query searches them all; launches count in awesome's `~/.cache/awesome/menu_count_file`.
+Three more sources answer to the query:
 **windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
 (your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and
 **`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
