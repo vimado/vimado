@@ -34,7 +34,7 @@ function L.open(opts)
     title = "applications", placeholder = "run a program", key = "mod+r", note = "shift+enter in a terminal",
     on_pick = function(row, _, alt)
       -- Shift+Enter: the launcher card's "runs in a terminal"
-      local cmd = alt and (config.terminal .. " -e " .. row.arg) or row.arg
+      local cmd = apps.command(row, alt, config.terminal)
       local pid, snid
       if row.app then pid, snid = appscan.launch(row.app, cmd) else pid, snid = awful.spawn(cmd) end
       if type(pid) ~= "number" then
