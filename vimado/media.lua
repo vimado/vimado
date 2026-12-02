@@ -90,6 +90,21 @@ function M.mpd_argv(action, arg)
   return f(arg)
 end
 
+-- `mpc listall` output -> pick rows (#248): one per non-empty line, the
+-- path as the label (what `mpc add` takes back)
+function M.library_rows(out)
+  local rows = {}
+  for line in (out or ""):gmatch("[^\n]+") do
+    if line:find("%S") then rows[#rows + 1] = { glyph = "✦", label = line, keys = {} } end
+  end
+  return rows
+end
+
+-- the picked path replaces the queue and plays: argvs to run in order
+function M.play_argvs(path)
+  return { M.mpd_argv("clear"), M.mpd_argv("add", path), M.mpd_argv("play") }
+end
+
 function M.playerctl_argv(action, arg)
   local f = PLAYERCTL_ARGV[action]
   return f and f(arg) or nil

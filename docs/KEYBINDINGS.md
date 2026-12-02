@@ -333,7 +333,7 @@ can do (no library search or repeat there). Counts are not used.
 | `r` / `R` | toggle random / repeat |
 | `space` | play / pause |
 | `n` / `p` | next / previous track |
-| `/` | search the mpd library in rofi; the pick replaces the queue and plays. Leaves every mode |
+| `/` | search the mpd library in the palette (fuzzy, as the launcher); the pick replaces the queue and plays. Leaves every mode |
 | the volume, brightness, player and print keys | as their [global](#global-keys) |
 | `esc` | back to normal mode (also when entered with `mod+shift+m`) |
 
