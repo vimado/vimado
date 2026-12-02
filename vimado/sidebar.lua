@@ -322,6 +322,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local row = minimap.row(list, focus and focus.window, minimap.CAP)
           local key = table.concat({ minimap.key(row), t.index, num_w, fg, tostring(fill), tostring(stripe),
             accent.color }, "\1")
+          -- targets before the key check: the key knows a client by its XID,
+          -- which a new client can reuse at the same spot with the same look
+          for i = 1, #row.cells do slots[i].target = list[i].c end
           if key == last_key then return end
           last_key = key
 
@@ -330,7 +333,6 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local cws, kids = {}, {}
           for i, c in ipairs(row.cells) do
             local slot = slots[i]
-            slot.target = list[i].c
             slot.set(c, fg, accent.color)
             kids[i] = slot.w
             cws[i] = cell_px
