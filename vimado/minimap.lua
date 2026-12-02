@@ -34,6 +34,22 @@ function M.row(words, cursor, cap)
   return out
 end
 
+-- a row as a string: equal keys draw the same cells with the same click
+-- targets, so the sidebar leaves that row's widgets alone (#253)
+function M.key(row)
+  local parts = {}
+  for i, c in ipairs(row.cells) do
+    parts[i] = tostring(c.id) .. "\0" .. c.text .. (c.master and "\0m" or "\0") .. (c.cursor and "c" or "")
+  end
+  return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "")
+end
+
+-- a row's widget set: its cell count and whether it has a +n cell; the
+-- sidebar re-adds a row's widgets only when this changes
+function M.shape(row)
+  return #row.cells .. (row.more and "+" or "")
+end
+
 -- a row's width in device px, summed from the same rounded terms the row is
 -- drawn with (each px() rounds on its own: rounding the total once came out
 -- 1-3px short at non-integer scales). t = { pad_l, num (the number's width:
