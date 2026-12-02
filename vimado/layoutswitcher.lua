@@ -90,7 +90,7 @@ end
 local function start()
   local mod = config.modkey
   local function step(d) return function() awful.layout.inc(d) end end
-  grabber = awful.keygrabber{
+  local g = awful.keygrabber{
     stop_key = mod, stop_event = "release",
     stop_callback = L.hide,
     -- Mod may be up before the grab starts (a fast tap while awesome is busy,
@@ -110,7 +110,16 @@ local function start()
       { { mod },            "Escape", function(g) g:stop() end },
     },
   }
-  grabber:start()
+  -- the keyboard may be held already (rofi, i3lock): a failed start must not
+  -- leave an unstarted grabber in `grabber`, which would make every later
+  -- Mod+Space return early. The layout still cycles; no popup, as nothing
+  -- would ever close it.
+  if pcall(g.start, g) then
+    grabber = g
+    return true
+  end
+  pcall(g.stop, g)
+  return false
 end
 
 -- Mod(+Shift)+Space: cycle at once and keep the popup up until Mod is released
@@ -120,10 +129,12 @@ function L.cycle(dir)
   L.hide()
   local s = awful.screen.focused()
   -- grab first: the layout cycle takes 40-100 ms, and a Mod release that
-  -- lands before the grab exists is lost (#256)
-  start()
+  -- lands before the grab exists is lost (#256). This narrows the window, it
+  -- doesn't close it: a release that reaches X before awesome dispatches the
+  -- press still goes to the client; mask_modkeys catches that one.
+  local grabbed = start()
   awful.layout.inc(dir)
-  show(s)
+  if grabbed then show(s) end
 end
 
 -- the popup alone, for MCP's vimado_ui: the keygrabber would wait for a Mod
