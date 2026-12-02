@@ -113,9 +113,16 @@ local function build_taglist(s, mode, horiz, trash, bar)
 
   -- each line's words: its visible clients in mod+j order (cut, minimized
   -- and sticky ones are absent, as vimado/document skips them). One pass over
-  -- the clients serves every line until the next delayed calls: awful's
-  -- taglist renders all lines at once
+  -- the clients serves every line until the next delayed calls (awful's
+  -- taglist renders all lines at once), or until a client change: a render
+  -- between two changes (hover) must not leave the queued update a stale pass
   local words
+  local function stale() words = nil end
+  for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "swapped", "property::screen",
+      "property::minimized", "property::hidden", "property::sticky", "property::class" }) do
+    client.connect_signal(sig, stale)
+    trash[#trash + 1] = function() client.disconnect_signal(sig, stale) end
+  end
   local function words_of(t)
     if not words then
       words = {}
