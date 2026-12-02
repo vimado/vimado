@@ -85,8 +85,8 @@ local function dynamic()
     user = user }, state.query, strings())
 end
 
--- a row runs outside any modal mode: under the mode's grab a launcher row
--- couldn't start rofi (vimado/modes.lua). Escape alone hands back to the mode.
+-- a row runs outside any modal mode: under the mode's grab a launcher_cmd
+-- couldn't grab the keyboard (vimado/modes.lua). Escape alone hands back to the mode.
 local function hide_for_run()
   M.hide()
   if config.modal then require("vimado.modes").exit() end
@@ -131,14 +131,15 @@ local function run_op(op)
 end
 
 -- deskmenu requires this module, so resolve its actions lazily
-local function run(it)
+-- alt: Shift+Enter, passed to a pick list's on_pick (the launcher: in a terminal)
+local function run(it, alt)
   local c = client.focus
   -- a pick list (#248) hands the row back; the caller runs it
   if state and state.rows then
     local on_pick, query = state.on_pick, state.query
     state.picked = true
     hide_for_run()
-    return on_pick(it, query)
+    return on_pick(it, query, alt or false)
   end
   if it.op then return run_op(it.op) end
   -- a mode palette row (#220): its keys go to the mode, which still holds
@@ -158,8 +159,8 @@ local function run(it)
     local hk = awful.key.hotkeys[it.hotkey]
     if not (hk and hk.press) then return end
     if hk.group == "client" and not c then return end
-    -- after the grabber is gone, so a launcher that grabs the keyboard can
-    -- (rofi); global key callbacks ignore the client argument
+    -- after the grabber is gone, so a launcher_cmd that grabs the keyboard
+    -- can; global key callbacks ignore the client argument
     gears.timer.delayed_call(hk.press, c)
   end
 end
@@ -417,8 +418,10 @@ local MODIFIER = { Shift_L = true, Shift_R = true, Control_L = true, Control_R =
 
 local function key(mods, k)
   if MODIFIER[k] or k:find("^ISO_") then return end
-  local ctrl = false
-  for _, m in ipairs(mods) do if m == "Control" then ctrl = true end end
+  local ctrl, shift = false, false
+  for _, m in ipairs(mods) do
+    if m == "Control" then ctrl = true elseif m == "Shift" then shift = true end
+  end
   local count = #flat(state.groups or {})
   if k == "space" then k = " " end
   if state.confirm and k ~= "Return" and k ~= "KP_Enter" then
@@ -431,7 +434,7 @@ local function key(mods, k)
   if k == "Return" or k == "KP_Enter" then
     if state.confirm and not state.armed then return end
     local it = flat(state.groups or {})[state.sel]
-    if it and runnable(it) then run(it) end
+    if it and runnable(it) then run(it, shift) end
     return
   end
   if k == "Down" or (ctrl and k == "n") then state.sel = math.min(count, state.sel + 1)
@@ -452,7 +455,8 @@ end
 -- opts.query: the query it opens with (t c: "rename ", #219)
 -- opts.rows: a pick list (#248; media `/`, the launcher, #249's dmenu): those
 -- rows alone ({ label, hint?, glyph?, app? }), ranked by rowsrc.rank (with
--- opts.counts, by label). Enter calls opts.on_pick(row, query); closing
+-- opts.counts, by label). Enter calls opts.on_pick(row, query, alt), alt
+-- true for Shift+Enter; closing
 -- without a pick calls opts.on_cancel(). opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
 function M.open(opts)

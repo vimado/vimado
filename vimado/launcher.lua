@@ -1,66 +1,50 @@
--- vimado/launcher.lua — rofi launcher with a native awful.menu fallback.
+-- vimado/launcher.lua — mod+r, the bar button and the desk menu's launcher: the
+-- installed apps (vimado/appscan.lua) in the palette's pick list (#248), drawn
+-- by vimado itself in both skins. vimado spawns the pick, so it knows the pid for
+-- the insert keys' placement. config.launcher_cmd (e.g. rofi) replaces it.
 local awful = require("awful")
 local config = require("vimado.config")
-local menus = require("vimado.menus")
-local ink = require("vimado.ink")
 local palette = require("vimado.palette")
-local rofi = require("vimado.rofi")
+local skin = require("vimado.skin")
+local apps = require("vimado.apps")
+local appscan = require("vimado.appscan")
 
 local L = {}
-local has_rofi = nil
 
-local function detect(cb)
-  if has_rofi ~= nil then cb(has_rofi); return end
-  awful.spawn.easy_async_with_shell("command -v rofi", function(out)
-    has_rofi = (out ~= nil and out:match("%S") ~= nil)
-    cb(has_rofi)
-  end)
-end
-
-local function native_menu()
-  local items = {}
-  for _, a in ipairs(menus.apps(config)) do items[#items + 1] = { a.name, a.cmd } end
-  -- power commands are shell lines (docs/CUSTOMIZING.md); a string item would awful.spawn them
-  local function sh(cmd) return function() awful.spawn.with_shell(cmd) end end
-  local lock = require("vimado.lock").command(config.power.lock, os.getenv("XDG_SESSION_ID"), config.theme)
-  items[#items + 1] = { "power", {
-    { "lock",     sh(lock) },
-    { "suspend",  sh(config.power.suspend) },
-    { "reboot",   sh(config.power.reboot) },
-    { "shutdown", sh(config.power.shutdown) },
-  } }
-  return awful.menu({ theme = { width = palette.px(220) }, items = items })
-end
-
--- on_exit (optional), for the insert keys (#192): called once, with
--- ("exit", ok) when the built-in rofi command ends (ok: it ran something,
--- exit 0; Escape exits 1), or ("untracked") when there is no process to
--- watch: a custom launcher_cmd or the native menu.
-function L.open(on_exit)
-  detect(function(ok)
-    if ok then
-      -- built per open so the theme and the active tag's ink are current
-      local cmd = config.launcher_cmd
-        or rofi.command(config.root, palette.role, ink.current(), config.terminal, palette.skin,
-          palette.metrics.dpi)
-      if not on_exit or config.launcher_cmd then
-        awful.spawn.with_shell(cmd)
-        if on_exit then on_exit("untracked") end
+-- opts (optional, for the insert keys, #192): on_spawn(pid, snid) once the
+-- pick is spawned, with no arguments for a launcher_cmd (vimado doesn't start
+-- the app); on_cancel() when nothing was launched (Escape, a failed spawn).
+function L.open(opts)
+  opts = opts or {}
+  if config.launcher_cmd then
+    awful.spawn.with_shell(config.launcher_cmd)
+    if opts.on_spawn then opts.on_spawn() end
+    return
+  end
+  -- the first open can beat the startup scan: open once it lands
+  if #appscan.get() == 0 then
+    appscan.refresh(function() if #appscan.get() > 0 then L.open(opts) end end)
+    return
+  end
+  -- installs since the last scan show from the next open on
+  appscan.refresh()
+  require("vimado.cmdpalette").open{
+    rows = apps.rows(appscan.get(), skin.traits[palette.skin].app_hint),
+    counts = appscan.counts(),
+    title = "applications", placeholder = "run a program", key = "mod+r", note = "shift+enter in a terminal",
+    on_pick = function(row, _, alt)
+      -- Shift+Enter: the launcher card's "runs in a terminal"
+      local cmd = alt and (config.terminal .. " -e " .. row.arg) or row.arg
+      local pid, snid = awful.spawn(cmd)
+      if type(pid) ~= "number" then
+        if opts.on_cancel then opts.on_cancel() end
         return
       end
-      -- awesome reaps its children itself, so a GLib child watch sees -1; the
-      -- exit callback has the real code. easy_async would wait for the pipes
-      -- the launched app inherits (for the app to quit): drain them instead
-      local function drain() end
-      awful.spawn.with_line_callback({ "sh", "-c", cmd }, {
-        stdout = drain, stderr = drain,
-        exit = function(reason, code) on_exit("exit", reason == "exit" and code == 0) end,
-      })
-    else
-      native_menu():toggle()
-      if on_exit then on_exit("untracked") end
-    end
-  end)
+      appscan.launched(row.app.name)
+      if opts.on_spawn then opts.on_spawn(pid, snid) end
+    end,
+    on_cancel = opts.on_cancel,
+  }
 end
 
 return L
