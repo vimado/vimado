@@ -236,10 +236,10 @@ function F.install()
     local words = {}
     for _, c in ipairs(_G.client.get(s)) do
       if c:has(t) then
-        words[#words + 1] = { id = c.window, class = c.class, hidden = c.vimado_cut or c.hidden or false }
+        words[#words + 1] = { id = c.window, class = c.class, name = c.name, hidden = c.vimado_cut or c.hidden or false }
       end
     end
-    return { words = words }
+    return { words = words, name = t.vimado_name, pinned = t.vimado_pinned }
   end
   package.loaded["vimado.modes.cmd"] = {
     snapshot = function(s)

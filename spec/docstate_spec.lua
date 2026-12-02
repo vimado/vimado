@@ -3,7 +3,7 @@ local docstate = require("vimado.docstate")
 local screens = {
   [1] = { selected = 2, lines = {
     { windows = { 101, 102 } },
-    { name = "web", layout = "max", windows = { 103, 101 } },
+    { name = "web", layout = "max", pinned = true, windows = { 103, 101 } },
   } },
   [2] = { selected = 1, lines = { { windows = {} } } },
 }
@@ -26,6 +26,8 @@ describe("docstate encode / decode", function()
     assert.are.same({ 101, 102 }, back[1].lines[1].windows)
     assert.are.equal("web", back[1].lines[2].name)
     assert.are.equal("max", back[1].lines[2].layout)
+    assert.is_true(back[1].lines[2].pinned)
+    assert.is_nil(back[1].lines[1].pinned)
     assert.are.same({}, back[2].lines[1].windows)
   end)
 
@@ -33,6 +35,7 @@ describe("docstate encode / decode", function()
     assert.is_nil(docstate.decode("nope"))
     assert.is_nil(docstate.decode('{"version":3,"screens":{}}'))
     assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[]}}}'))
+    assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"pinned":1,"windows":[]}]}}}'))
     assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"windows":["x"]}]}}}'))
     assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"name":3,"windows":[]}]}}}'))
   end)

@@ -400,6 +400,7 @@ end
 -- to the caller (normal mode's `/`, #193); no static rows, no process list.
 -- opts.mode (vimado.modes.info(), #220: ? in a mode) scopes it to that mode's
 -- keys, as runnable rows; Escape hands back to the mode.
+-- opts.query: the query it opens with (t c: "rename ", #219)
 function M.open(opts)
   M.hide()
   opts = opts or {}
@@ -407,8 +408,9 @@ function M.open(opts)
   local scoped = opts.pick or opts.mode
   local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey)
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
-  -- the modal layer's keys, as reference rows (#162); none without config.modal
-  local modal_modes = scoped and {} or modes.modes()
+  -- the modal layer's keys, as reference rows (#162); none without config.modal.
+  -- A preset query (t c) leaves them out: its key's own row would match first
+  local modal_modes = (scoped or opts.query) and {} or modes.modes()
   if #modal_modes > 0 then
     sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key)
   end
@@ -417,7 +419,7 @@ function M.open(opts)
   for _, it in ipairs(scoped and {} or sections[2].items) do
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
-  state = { sections = sections, query = "", sel = 1, top = 1, screen = s, pick = opts.pick, mode = opts.mode }
+  state = { sections = sections, query = opts.query or "", sel = 1, top = 1, screen = s, pick = opts.pick, mode = opts.mode }
   -- a once-run's timeout must not end the mode while its palette is up
   if opts.mode then modes.hold("palette") end
   -- argv, no shell. The list lands after the palette opens; a stale reply

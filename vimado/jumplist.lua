@@ -103,4 +103,12 @@ function M:shift(screen, at, delta)
   self.idx = at_end and #out + 1 or math.max(1, self.idx - dropped)
 end
 
+-- line `from` on `screen` moved to `to` (t i, #219): entries go with their
+-- line, as vim's marks follow :m
+function M:reorder(screen, from, to)
+  for _, p in ipairs(self.list) do
+    if p.screen == screen then p.line = lines.reorder(p.line, from, to) end
+  end
+end
+
 return M

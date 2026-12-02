@@ -53,6 +53,10 @@
   there is no alias. (#20)
 
 ### Added
+- vivid's tag mode, part 2 (#219): the line's own edits under `t`: `t c` rename (the palette's
+  `rename` row), `t i{n}` / `t i j` / `t i k` move the line (vim's `:m`; the jumplist follows),
+  `t v` pin a line against volatility (kept across restart), `t e c` / `t e n` / `t e w` explode
+  it by class / title / client. Moves and explodes undo with `u`.
 - Key hints (#220): `keyhint = { show = "timeout", timeout = 600 }` shows a panel of every key of
   the mode or sub-state, in columns, when no key follows (which-key style); `{ show = "key",
   key = "F1" }` toggles it. `?` in any mode opens the command palette on that mode's keys, as

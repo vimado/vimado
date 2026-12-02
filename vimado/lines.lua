@@ -91,6 +91,60 @@ function M.shift(line, at, delta)
   return line + delta
 end
 
+-- t i (#219): where line `cur` of `count` goes. how: "to" (line n), "down" /
+-- "up" (n lines). Clamped to 1 .. count; nil when it stays put.
+function M.move_target(cur, count, how, n)
+  n = n or 1
+  local to = how == "to" and n or how == "down" and cur + n or cur - n
+  to = math.max(1, math.min(to, count))
+  if to == cur then return nil end
+  return to
+end
+
+-- line number `line` after line `from` moves to `to` (vim's :m): the moved
+-- line goes with it, the ones between close up behind it
+function M.reorder(line, from, to)
+  if line == from then return to end
+  if from < to and line > from and line <= to then return line - 1 end
+  if to < from and line >= to and line < from then return line + 1 end
+  return line
+end
+
+-- undo of a t i move: where line `at` goes back to, next to the neighbours
+-- it had before the move. prev / next: their indices now (nil: no such
+-- neighbour, or it went), from: its old index, count: lines now. Lines that
+-- came or went meanwhile shift the neighbours, not the answer.
+function M.move_back(at, prev, nxt, from, count)
+  local to
+  if prev then to = prev < at and prev + 1 or prev
+  elseif nxt then to = nxt < at and nxt or nxt - 1
+  else to = from end
+  return math.max(1, math.min(to, count))
+end
+
+-- t e (#219): a line's words (vimado/document's, mod+j order) -> the groups an
+-- explode makes, each a list of ids, in the order their first word comes.
+-- by: "class", "name" (the client's title), "client" (one each). Hidden and
+-- sticky words stay where they are. The first group stays on the line; the
+-- others go to new lines below it, in order.
+function M.explode(words, by)
+  local groups, at = {}, {}
+  for _, w in ipairs(words or {}) do
+    if not w.hidden and not w.sticky then
+      local key
+      if by == "client" then key = {} else key = tostring(w[by] or "") end
+      local g = at[key]
+      if not g then
+        g = {}
+        at[key] = g
+        groups[#groups + 1] = g
+      end
+      g[#g + 1] = w.id
+    end
+  end
+  return groups
+end
+
 -- volatility: given the client count of each line, the empty lines to
 -- delete, highest first (so indices stay valid while deleting); a screen
 -- keeps its first line when every line is empty

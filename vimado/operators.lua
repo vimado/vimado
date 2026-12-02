@@ -61,7 +61,8 @@ local function set_of(list)
 end
 
 -- a linewise range's line structure for its register entry (#222): one
--- group per line that has words, { ids = { id, ... }, name = line name? }.
+-- group per line that has words, { ids = { id, ... }, name = line name?,
+-- pinned = true? } (a put brings a pinned line back pinned, #219).
 -- An empty line in the range gives no group: a put never brings back an
 -- empty line (lines are volatile, ADR 0015).
 function M.groups(doc, r)
@@ -69,7 +70,8 @@ function M.groups(doc, r)
   for _, i in ipairs(r.lines) do
     local ids = {}
     for _, w in ipairs(document.words(doc, i)) do ids[#ids + 1] = w.id end
-    if #ids > 0 then out[#out + 1] = { ids = ids, name = doc.lines[i] and doc.lines[i].name } end
+    local line = doc.lines[i] or {}
+    if #ids > 0 then out[#out + 1] = { ids = ids, name = line.name, pinned = line.pinned or nil } end
   end
   return out
 end

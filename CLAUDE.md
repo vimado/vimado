@@ -36,7 +36,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/document.lua` — the desktop as a vim document: tags are lines, clients words; motions, finds,
   text objects over a snapshot (`vimado/modes/cmd.lua` builds it) (#189, ADR 0012). Pure.
 - `vimado/lines.lua` — dynamic lines' rules (ADR 0015): new-line / open / send places, labels, index shifts,
-  mod+n clamps, volatility sweep. Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
+  mod+n clamps, volatility sweep, `t i` reorder, `t e` explode groups (#219). Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
   `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
   `vimado/minimap.lua` the aux bar's minimap rows: cells per client, `+n` overflow, bar width (#226). Pure; `vimado/sidebar.lua` draws it.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
@@ -146,7 +146,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
 - `make check-assets` - fail if a tokens.json font is neither in fonts/ nor in docs/ASSETS.md (not in check)
-- `make check-design` - `check-manga-tokens` (sync_manga.py --check) + `check-components` (ownership manifest) on both snapshots (not in check)
+- `make check-design` - `check-manga-tokens` (sync_manga.py --check) + `check-components` (ownership manifest) + `check-canon` (text canons) on both snapshots (not in check)
 - `make gen-kitty` - regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make gen-gtk` / `make check-gtk` - regenerate / drift-check gtk/*.css from vimado/tokens.lua

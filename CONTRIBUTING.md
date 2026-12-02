@@ -81,9 +81,10 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 | `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
 | `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
 | `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
-| `make check-design` | `check-manga-tokens` + `check-components`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot) |
+| `make check-design` | `check-manga-tokens` + `check-components` + `check-canon`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot) |
 | `make check-manga-tokens` | fail if vimado's `manga-*` tokens drifted from manga (t)ui's tokens.json (runs the artifact's `tools/sync_manga.py`; needs python3) |
 | `make check-components` | fail if `tools/manga-components.json` disagrees with either snapshot's cards or the `[m]` tags in the vimado-design snapshot's README components table |
+| `make check-canon` | fail if the vimado-design snapshot's `assets/Canon/{sfx,kaomoji,ascii-art}.md` differ from manga (t)ui's `assets/` (they are copied unchanged) |
 | `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
 | `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
 | `make gen-gtk` | regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua |
