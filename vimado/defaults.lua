@@ -27,7 +27,7 @@ return {
   -- "Files" in the desk menu and the palette; any command (a GTK/Qt file manager).
   -- Never pcmanfm-qt --desktop: it paints over the wallpaper and desk menu.
   file_manager = "thunar",
-  -- launcher_cmd: unset => rofi with the theme's rasi from this checkout
+  -- launcher_cmd: unset => the palette's app list (vimado/launcher.lua); set => run instead (e.g. "rofi -show drun")
   -- screenshot_cmd: unset => Print saves a region, shift+Print the focused window,
   -- mod+Print the screen (vimado.screenshot); set => it replaces Print's action only
 

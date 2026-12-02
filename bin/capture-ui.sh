@@ -14,7 +14,7 @@
 #       docs set, take a legibility subset per profile into
 #       <outdir>/screens/dpi/<WxH>-<DPI>-<shot>.png. Default: 1440x900 at 96.
 # Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
-# ImageMagick 7 (magick), kitty, nvim, htop, rofi.
+# ImageMagick 7 (magick), kitty, nvim, htop.
 set -euo pipefail
 # a private session bus: on the host's, its awesome owns the notification name
 # and the nested vimado would toast a warning into every capture (#78)
@@ -38,7 +38,7 @@ done
 die() { printf 'capture-ui: %s\n' "$*" >&2; exit 1; }
 
 [[ -n "${DISPLAY:-}" ]] || die "DISPLAY is unset; Xephyr needs a host X session"
-for cmd in Xephyr awesome xdotool magick kitty nvim htop rofi git; do
+for cmd in Xephyr awesome xdotool magick kitty nvim htop git; do
   command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
 done
 for p in "${PROFILES[@]}"; do
@@ -85,7 +85,7 @@ chmod +x "$TMP/bin/pkill"
 # The nested awesome runs as the demo persona: hostname arch-tenshi (a UTS
 # namespace, see start), USER kaito, and these stand-ins for what would
 # otherwise list the host: ps (the palette's kill rows count processes),
-# rofi's apps (.desktop files: XDG_DATA_DIRS / XDG_DATA_HOME) and htop's
+# the launcher's apps (.desktop files: XDG_DATA_DIRS / XDG_DATA_HOME) and htop's
 # process list, user column and host meters (apps, htoprc).
 cat > "$TMP/bin/ps" <<'EOF'
 #!/usr/bin/env bash

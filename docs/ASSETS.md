@@ -63,7 +63,6 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 
 | Command | Role | Arch | Ubuntu (unverified) | Tier |
 |---------|------|------|---------------------|------|
-| rofi | launcher; native menu without it | `rofi` | `rofi` | core |
 | kitty | terminal | `kitty` | `kitty` | core |
 | pamixer | volume widget; amixer without it | `pamixer` | `pamixer` | core |
 | brightnessctl | brightness keys | `brightnessctl` | `brightnessctl` | core |

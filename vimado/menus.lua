@@ -36,8 +36,9 @@ function M.desk(lines_, cfg)
   return items
 end
 
--- launcher apps (mockup LAUNCHER_APPS): the native menu fallback and the
--- command palette both list these. keys only where a real binding exists.
+-- launcher apps (mockup LAUNCHER_APPS): the command palette's applications
+-- until the first scan of the installed ones lands (vimado/appscan.lua). keys
+-- only where a real binding exists.
 function M.apps(cfg)
   local term = cfg.terminal
   return {

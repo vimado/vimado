@@ -134,7 +134,6 @@ askpass_path() { # first existing x11-ssh-askpass; empty (not a failure) when no
   return 0
 }
 STACK=(
-  "rofi|launcher; native menu without it|rofi|rofi|core"
   "kitty|terminal|kitty|kitty|core"
   "pamixer|volume widget; amixer without it|pamixer|pamixer|core"
   "brightnessctl|brightness keys|brightnessctl|brightnessctl|core"

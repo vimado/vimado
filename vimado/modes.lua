@@ -7,8 +7,8 @@
 -- Actions: an action may enter() another mode or exit(), but then its
 -- returned undo is dropped: to leave after an undoable action use
 -- `exit = true`. on_exit must not enter() (it errors): use `parent`. An entry
--- that spawns something grabbing the keyboard itself (rofi: the launcher,
--- a media search) needs `exit = true`, or it can't grab while the mode holds
+-- that spawns something grabbing the keyboard itself (a launcher_cmd such as
+-- rofi, i3lock) needs `exit = true`, or it can't grab while the mode holds
 -- the keyboard; vimado's own grabbers (cmdpalette, power) stack over the mode
 -- and hand the keys back when they close.
 --
