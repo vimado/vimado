@@ -236,3 +236,17 @@ describe("menus.mode_rows", function()
     assert.are.same({ { "s" } }, { s.items[1].mode_keys })
   end)
 end)
+
+describe("menus.palette applications (#248)", function()
+  it("lists the installed apps when given", function()
+    local rows = { { glyph = "◇", label = "Firefox", hint = "web", keys = {}, action = "spawn", arg = "firefox" } }
+    local apps = menus.palette(config, {}, "Mod4", rows)[1]
+    assert.are.equal("applications", apps.title)
+    assert.are.same(rows, apps.items)
+  end)
+
+  it("falls back to the built-in rows before the first scan", function()
+    assert.are.equal(#menus.apps(config), #menus.palette(config, {}, "Mod4", {})[1].items)
+    assert.are.equal(#menus.apps(config), #menus.palette(config, {}, "Mod4")[1].items)
+  end)
+end)

@@ -99,12 +99,15 @@ end
 -- the command palette (mockup launcher.jsx Palette): applications, the desk
 -- menu's commands, every keybinding. Rows: { glyph, label, hint?, keys,
 -- action?, arg?, hotkey?, danger? }; a row with neither action nor hotkey
--- is reference only.
-function M.palette(cfg, hotkeys, modkey)
-  local apps = {}
-  for _, a in ipairs(M.apps(cfg)) do
-    apps[#apps + 1] = { glyph = a.glyph, label = a.name, hint = a.cat, keys = a.keys or {},
-      action = "spawn", arg = a.cmd }
+-- is reference only. app_rows: the installed apps (vimado/apps.lua rows, #248);
+-- nil or empty (no scan yet) falls back to M.apps.
+function M.palette(cfg, hotkeys, modkey, app_rows)
+  local apps = app_rows and #app_rows > 0 and app_rows or {}
+  if #apps == 0 then
+    for _, a in ipairs(M.apps(cfg)) do
+      apps[#apps + 1] = { glyph = a.glyph, label = a.name, hint = a.cat, keys = a.keys or {},
+        action = "spawn", arg = a.cmd }
+    end
   end
   local wm = {}
   for _, it in ipairs(M.desk()) do

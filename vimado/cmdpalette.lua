@@ -15,6 +15,8 @@ local aux = require("vimado.aux")
 local rowsrc = require("vimado.rowsrc")
 local modes = require("vimado.modes")
 local skin = require("vimado.skin")
+local apps = require("vimado.apps")
+local appscan = require("vimado.appscan")
 
 local M = {}
 local popup, grabber
@@ -23,6 +25,9 @@ local state  -- { sections, query, sel, top, procs?, confirm? }
 -- px scale with density and DPI: setup() applies both before requiring this
 local WIDTH = palette.px(560)
 local LINES = 16  -- body rows on screen (.launcher-body max-height 420px)
+-- applications shown before a query: the old built-in list's footprint, so
+-- the commands below stay on screen; a query searches every app (#248)
+local TOP_APPS = 7
 
 local function span(color, text)
   return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
@@ -136,6 +141,7 @@ local function run(it)
   hide_for_run()
   if it.action == "spawn" then
     awful.spawn(it.arg)
+    if it.app then appscan.launched(it.app.name) end
   elseif it.action then
     require("vimado.deskmenu").actions[it.action](it.arg)
   elseif it.hotkey then
@@ -322,6 +328,10 @@ function M.render(keep)
   if not (state and popup) then return end
   -- the dynamic rows follow the static ones, so the first row stays harmless
   local groups = state.confirm and {} or menus.filter(state.sections, state.query)
+  local first = groups[1]
+  if first and first.items[1] and first.items[1].app and state.query:match("^%s*$") then
+    first.items = apps.top(first.items, appscan.counts(), TOP_APPS)
+  end
   for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
   local all = flat(groups)
   local count = #all
@@ -406,7 +416,8 @@ function M.open(opts)
   opts = opts or {}
   local s = awful.screen.focused()
   local scoped = opts.pick or opts.mode
-  local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey)
+  local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint) end
+  local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows())
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
   -- the modal layer's keys, as reference rows (#162); none without config.modal.
   -- A preset query (t c) leaves them out: its key's own row would match first
@@ -426,6 +437,15 @@ function M.open(opts)
   -- (palette closed or reopened) is dropped.
   -- ps lists this user's processes only, matching pkill -u: the counts are killable ones
   local mine, user = state, os.getenv("USER")
+  -- the cached apps show at once; a rescan that changed them swaps them in
+  if not scoped then
+    appscan.refresh(function(changed)
+      if state ~= mine or not changed then return end
+      local rows = app_rows()
+      if #rows > 0 then state.sections[1].items = rows end
+      M.render(flat(state.groups or {})[state.sel])
+    end)
+  end
   if user and user ~= "" and not scoped then
     awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
       if state ~= mine then return end

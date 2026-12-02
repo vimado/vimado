@@ -185,6 +185,8 @@ function M.setup(opts)
     end
   end)
   require("vimado.autosuspend").start()
+  -- the installed apps for the palette: async (Gio), so the first open has them
+  require("vimado.appscan").refresh()
   local session = config.root .. "bin/vimado-session.sh"
   awful.spawn({ session, "start", require("vimado.lock").color(config.theme) }, false)
   awesome.connect_signal("exit", function(restarting)
