@@ -88,15 +88,22 @@ local function read_all(argv, cb)
 end
 
 -- listall -> the palette's pick list (#248) -> clear, add, play, as argvs
+local searches = 0
 local function search()
   -- leave outright: the entry's exit = true would return to normal mode
   -- (the parent), whose keygrabber would take the palette's keys
   require("vimado.modes").exit()
   local spawn = require("awful").spawn
+  local cmdpalette = require("vimado.cmdpalette")
+  -- a slow listall must not pop the library over whatever opened since
+  -- (another `/`, mod+r, mod+:)
+  searches = searches + 1
+  local mine, opened = searches, cmdpalette.opened
   read_all(media.mpd_argv("listall"), function(out, code)
+    if searches ~= mine or cmdpalette.opened ~= opened then return end
     local rows = code == 0 and media.library_rows(out) or {}
     if #rows == 0 then toast("mpd has no library to search (is it running?)"); return end
-    require("vimado.cmdpalette").open{ rows = rows, title = "library", placeholder = "search the library",
+    cmdpalette.open{ rows = rows, title = "library", placeholder = "search the library",
       note = "enter plays", on_pick = function(row)
         local steps = media.play_argvs(row.label)
         local function step(i)

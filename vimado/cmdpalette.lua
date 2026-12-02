@@ -19,6 +19,9 @@ local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
 
 local M = {}
+-- how many times the palette opened: an async caller (media `/`) that took
+-- it before waiting drops its reply when another open came in between
+M.opened = 0
 local popup, grabber
 local state  -- { sections, query, sel, top, procs?, confirm? }
 
@@ -465,6 +468,7 @@ end
 -- without a pick calls opts.on_cancel(). opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
 function M.open(opts)
+  M.opened = M.opened + 1
   M.hide()
   opts = opts or {}
   local s = awful.screen.focused()
