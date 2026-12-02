@@ -146,7 +146,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
 - `make check-assets` - fail if a tokens.json font is neither in fonts/ nor in docs/ASSETS.md (not in check)
-- `make check-design` - `check-manga-tokens` (sync_manga.py --check) + `check-components` (ownership manifest) on both snapshots (not in check)
+- `make check-design` - `check-manga-tokens` (sync_manga.py --check) + `check-components` (ownership manifest) + `check-canon` (text canons) on both snapshots (not in check)
 - `make gen-kitty` - regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make gen-gtk` / `make check-gtk` - regenerate / drift-check gtk/*.css from vimado/tokens.lua
