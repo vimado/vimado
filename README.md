@@ -39,7 +39,8 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
   client; it widens by cells only), cpu/mem/gpu/net/vol, rotated
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
-- **Rofi launcher** with a native `awful.menu` fallback when rofi is absent.
+- **Native launcher** (`mod+r`): the installed apps in the palette's search box, ranked fuzzily and by
+  launches, drawn by vimado in both skins; `launcher_cmd` swaps in rofi or anything else.
 - **Command palette** (`mod+:`, `?` in a mode for its keys): one centred search over the apps, the desk menu's commands,
   every keybinding, open windows and lines, plus `kill <name>` and `rename <name>`.
 - **Themed apps**: kitty, GTK 3/4 and (opt-in) Qt 6 apps are generated from the same tokens and
@@ -58,7 +59,7 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
 ([docs/THEMES.md](docs/THEMES.md#themes)).
 
 - **manga** (ships, six themes): ink on newsprint, halftone, hard shadows. Numbered taglist,
-  glyph layout indicator, a Cairo-drawn SFX wallpaper, a rofi launcher and print-page
+  glyph layout indicator, a Cairo-drawn SFX wallpaper, an ink launcher and print-page
   decorations. Its notifications are the design's dunst toast (ink header, accent `✦`, hard
   shadow), and every window wears ASCII `– □ ×` titlebars (the tiled master an `M`) over a foot
   with `● master · <layout>` and the window title.

@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Breaking
+- rofi is no longer a dependency (#248). `mod+r`, the bar button and the desk menu open the
+  installed apps in the command palette, ranked fuzzily and by launches (awesome's
+  `menu_count_file`), in both skins; `shift+enter` runs the pick in the terminal; media `/` searches
+  the mpd library there too. Keep rofi with `launcher_cmd = "rofi -show drun"`. The insert keys
+  place the window of the process vimado spawned, and Escape is a plain cancel.
 - One action, one key; a global is `mod` + its normal-mode key (ADR 0016, #220). `mod+<key>` runs
   `<key>` once from insert and goes back: `mod+j` / `mod+k` move a line, `mod+w h` focuses left,
   `mod+t` opens the tag leader, `mod+z` client mode. The `space` leader is gone and its actions

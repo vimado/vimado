@@ -131,6 +131,11 @@ A combo something else already holds is skipped with a warning in awesome's log,
 
 ## Popups
 
+**Launcher** (`mod+r`, `r` in normal mode, the bar's `▣`): the palette's search box over the installed
+apps alone, ranked as its applications section below; `enter` runs the pick, `shift+enter` runs it
+in the terminal (`terminal -e`), `esc` / `ctrl+g` / `ctrl+c` closes. Typed text never runs as a
+command. `launcher_cmd` replaces it ([CUSTOMIZING.md](CUSTOMIZING.md)).
+
 **Command palette** (`mod+:`, or `:` in normal mode; `?` in a mode opens it on that mode's
 keys alone, as runnable rows, and a row runs as if typed, in the mode): type to filter by name, category or keys
 (`ctl` finds quit), `↑↓` to move, `enter` (or keypad enter) to run, `esc` / `ctrl+g` / `ctrl+c`
@@ -227,7 +232,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `p` / `P` | put after / before the focused client; a linewise cut or copy (`dd`, `yy`, `dj`, `dap`) comes back as new lines below / above the cursor line, with their names; `xp` swaps two |
 | `J` | join the next line's clients onto this one (`3J`: the next two); the joined lines go |
 | `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends; `"1`..`"9` hold the last cuts, `"0` the last copy. A cut client no register holds any more shows again |
-| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the line / as master (leaves normal mode; the app rofi starts is placed on the cursor's line if it maps within 5 s of rofi closing; after Escape nothing is) |
+| `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the line / as master (leaves normal mode; vimado spawns the pick, so the window of that process, a child of it or its startup id is placed if it maps within 5 s; after Escape nothing is; a `launcher_cmd` places the first app window) |
 | `o` / `O` | launch an app onto a new line below / above (an empty neighbour line is reused; the line is made when the app maps, so a cancelled launch leaves none) |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
@@ -236,7 +241,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
 | `M` / `z` | [media mode](#media-mode) / [client mode](#client-mode) |
 | `t` | the [tag leader](#tag-leader): the tag's layout, gap and fill policy, tags to the next screen, new line, restore |
-| `r` / `enter` | launcher (leaves normal mode: rofi grabs the keyboard) / terminal |
+| `r` / `enter` | launcher (leaves normal mode) / terminal |
 | `space` / `S-space` | next / previous layout (the switcher pops up) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
 | `Zb` / `Zi` / `Zs` / `Zn` | toggle the aux side bar / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |

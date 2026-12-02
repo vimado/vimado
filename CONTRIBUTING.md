@@ -15,7 +15,7 @@ before changing `vimado/`.
 | python3 | `make check-manga-tokens` |
 | Xephyr (`xorg-server-xephyr`) | `bin/test-xephyr.sh`, `make xephyr`, `bin/capture-ui.sh` |
 | inotify-tools | `bin/test-xephyr.sh -w` |
-| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, rofi | `bin/capture-ui.sh` |
+| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop | `bin/capture-ui.sh` |
 | xvfb (`xvfb-run`) | `make test-integration*` |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
 
