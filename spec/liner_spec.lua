@@ -284,10 +284,33 @@ describe("liner.move (t i, #219)", function()
     local t1, t2, t3 = s.tags[1], s.tags[2], s.tags[3]
     local got
     awesome.connect_signal("vimado::line_moved", function(sc, from, to) got = { sc, from, to } end)
-    assert.is_true(liner.move(t1, 9)) -- clamped to the last line
+    assert.is_function(liner.move(t1, 9)) -- clamped to the last line
     assert.are.same({ t2, t3, t1 }, s.tags)
     assert.are.same({ s, 1, 3 }, got)
-    assert.is_false(liner.move(t1, 3))
+    assert.is_nil(liner.move(t1, 3))
+  end)
+
+  it("undoes back next to its old neighbours after a line above went (review)", function()
+    local s = W.screen(4)
+    W.client(s, { 1 })
+    local gone = W.client(s, { 2 })
+    for i = 3, 4 do W.client(s, { i }) end
+    local t1, t2, t3, t4 = s.tags[1], s.tags[2], s.tags[3], s.tags[4]
+    local undo = liner.move(t3, 1) -- t3 t1 t2 t4
+    W.close(gone) -- volatility deletes t2: t3 t1 t4
+    W.flush()
+    assert.are.same({ t3, t1, t4 }, s.tags)
+    undo() -- back after t1 (its old line above went: before t4)
+    assert.are.same({ t1, t3, t4 }, s.tags)
+  end)
+
+  it("undoes after a line was inserted above", function()
+    local s = W.screen(3)
+    local t1, t2, t3 = s.tags[1], s.tags[2], s.tags[3]
+    local undo = liner.move(t3, 1) -- t3 t1 t2
+    local n = liner.insert(s, 1) -- n t3 t1 t2
+    undo()
+    assert.are.same({ n, t1, t2, t3 }, s.tags)
   end)
 end)
 

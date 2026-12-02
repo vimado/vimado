@@ -447,15 +447,14 @@ function M.pin_line()
 end
 
 -- t i{n} / t i j / t i k (#219, vim's :m): the cursor line to line n, or n
--- lines down / up -> undo closure (it moves back), nil when it stays
+-- lines down / up -> undo closure (back by its old neighbours), nil when it stays
 function M.line_move(how, n)
   local liner = require("vimado.liner")
   local s = screen_of()
   local t = aux.primary_tag(s)
   local from = t and t.index
   local to = t and lines.move_target(from, #s.tags, how, n)
-  if not (to and liner.move(t, to)) then return nil end
-  return function() if t.activated and t.screen == s then liner.move(t, from) end end
+  return to and liner.move(t, to) or nil
 end
 
 -- t e c / t e n / t e w (#219): explode the cursor line by class / client

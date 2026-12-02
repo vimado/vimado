@@ -110,6 +110,18 @@ function M.reorder(line, from, to)
   return line
 end
 
+-- undo of a t i move: where line `at` goes back to, next to the neighbours
+-- it had before the move. prev / next: their indices now (nil: no such
+-- neighbour, or it went), from: its old index, count: lines now. Lines that
+-- came or went meanwhile shift the neighbours, not the answer.
+function M.move_back(at, prev, nxt, from, count)
+  local to
+  if prev then to = prev < at and prev + 1 or prev
+  elseif nxt then to = nxt < at and nxt or nxt - 1
+  else to = from end
+  return math.max(1, math.min(to, count))
+end
+
 -- t e (#219): a line's words (vimado/document's, mod+j order) -> the groups an
 -- explode makes, each a list of ids, in the order their first word comes.
 -- by: "class", "name" (the client's title), "client" (one each). Hidden and

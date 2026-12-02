@@ -191,16 +191,30 @@ function M.pin(t)
   return t.vimado_pinned == true
 end
 
--- move line t to index `to` of its screen (t i, vim's :m, #219); signals
--- vimado::line_moved (s, from, to) so line numbers held elsewhere follow
-function M.move(t, to)
-  if not (t and t.activated) then return false end
+local function move_to(t, to)
   local s, from = t.screen, t.index
   to = math.max(1, math.min(to, #s.tags))
   if to == from then return false end
   t.index = to
   awesome.emit_signal("vimado::line_moved", s, from, to)
   return true
+end
+
+-- move line t to index `to` of its screen (t i, vim's :m, #219); signals
+-- vimado::line_moved (s, from, to) so line numbers held elsewhere follow.
+-- -> its undo, or nil when it didn't move. The undo puts t back next to the
+-- neighbours it had (vimado/lines move_back): lines made or deleted since
+-- (volatility, >o) don't send it to a stale index.
+function M.move(t, to)
+  if not (t and t.activated) then return nil end
+  local s, from = t.screen, t.index
+  local prev, nxt = s.tags[from - 1], s.tags[from + 1]
+  if not move_to(t, to) then return nil end
+  return function()
+    if not (t.activated and t.screen == s) then return end
+    local function idx(x) return x and x.activated and x.screen == s and x ~= t and x.index or nil end
+    move_to(t, lines.move_back(t.index, idx(prev), idx(nxt), from, #s.tags))
+  end
 end
 
 -- ── restart (#225): the document survives awesome.restart() ─────────────
