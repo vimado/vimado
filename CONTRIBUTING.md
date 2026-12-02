@@ -17,6 +17,7 @@ before changing `vimado/`.
 | inotify-tools | `bin/test-xephyr.sh -w` |
 | xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, rofi | `bin/capture-ui.sh` |
 | xvfb (`xvfb-run`) | `make test-integration*` |
+| xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
 
 ## Verify
 
@@ -52,6 +53,19 @@ Xephyr at 96 dpi with demo terminals, a fake `mpc` and a scratch config, and wri
 `docs/screenshot.png` and `docs/screens/*.png` (the images the docs embed), or with `-p`
 a legibility subset per profile into `docs/screens/dpi/`.
 
+### Benchmarks
+
+`bin/bench-wm-ops.sh` (`make bench`) times window management in vimado and in the stock
+`/etc/xdg/awesome/rc.lua`, each in its own Xephyr with a private D-Bus and scratch XDG dirs, on the
+same desktop (`-l` lines of `-c` xterms). Two layers: `api` runs the same awful calls in both WMs
+and times them in-process up to the end of the Lua refresh pass (`bin/bench-wm-ops.lua`); `key`
+injects each WM's own binding with XTEST and waits for the X event that pass ends with
+(`bin/bench-xprobe.c`). Phases (`-p`): `cold` (first run in a fresh WM, `-R` starts), `warm`,
+`keys`, `tail` (CPU in the 350 ms after an op) and `profile` (a `debug.sethook` sampler per op).
+It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio) to `-o`.
+`AWESOME=/path/to/awesome` (and `VANILLA_RC=` for that build's stock rc) compares other builds.
+Don't edit `bin/` while it runs: bash reads the script as it goes.
+
 <!-- sync:commands:start -->
 ## Make targets
 
@@ -81,6 +95,7 @@ a legibility subset per profile into `docs/screens/dpi/`.
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
+| `make bench` | window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME) |
 <!-- sync:commands:end -->
 
 ## Make variables
@@ -97,6 +112,7 @@ Defaults live in the Makefile. To override per machine, copy
 | `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
 | `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
 | `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |
+| `BENCH_ARGS` | empty | flags for `bin/bench-wm-ops.sh` (`make bench`), e.g. `-w vimado -p warm,keys` |
 
 ## Design sources
 

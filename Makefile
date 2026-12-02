@@ -22,9 +22,11 @@ TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):
 CARDS = git ls-tree -r --name-only "$(1):components" | grep -E '^[^/]+/(README\.md|preview\.html)$$' | cut -d/ -f1 | sort -u
 # the manga skin's upstream, manga (t)ui, snapshotted on the orphan branch docs/manga-tui-design
 MANGA_REF   ?= origin/docs/manga-tui-design
+# flags for bin/bench-wm-ops.sh (make bench); AWESOME=path in the env picks the build
+BENCH_ARGS  ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets check-design check-manga-tokens check-components test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets check-design check-manga-tokens check-components test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty check-gtk check-qt test  ## syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
@@ -152,3 +154,6 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh
+
+bench:  ## window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
+	bin/bench-wm-ops.sh $(BENCH_ARGS)
