@@ -140,8 +140,7 @@ local function run(it)
   end
   hide_for_run()
   if it.action == "spawn" then
-    awful.spawn(it.arg)
-    if it.app then appscan.launched(it.app.name) end
+    if it.app then appscan.launch(it.app) else awful.spawn(it.arg) end
   elseif it.action then
     require("vimado.deskmenu").actions[it.action](it.arg)
   elseif it.hotkey then
@@ -328,9 +327,17 @@ function M.render(keep)
   if not (state and popup) then return end
   -- the dynamic rows follow the static ones, so the first row stays harmless
   local groups = state.confirm and {} or menus.filter(state.sections, state.query)
+  -- before a query: the pinned rows, then the most launched installed apps
   local first = groups[1]
-  if first and first.items[1] and first.items[1].app and state.query:match("^%s*$") then
-    first.items = apps.top(first.items, appscan.counts(), TOP_APPS)
+  if first and first.title == "applications" and state.query:match("^%s*$") then
+    local pinned, scanned = {}, {}
+    for _, it in ipairs(first.items) do
+      if it.app then scanned[#scanned + 1] = it else pinned[#pinned + 1] = it end
+    end
+    if #scanned > 0 then
+      for _, it in ipairs(apps.top(scanned, TOP_APPS)) do pinned[#pinned + 1] = it end
+      first.items = pinned
+    end
   end
   for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
   local all = flat(groups)
@@ -416,7 +423,7 @@ function M.open(opts)
   opts = opts or {}
   local s = awful.screen.focused()
   local scoped = opts.pick or opts.mode
-  local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint) end
+  local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()) end
   local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows())
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
   -- the modal layer's keys, as reference rows (#162); none without config.modal.
