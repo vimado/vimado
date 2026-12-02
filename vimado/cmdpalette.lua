@@ -19,6 +19,9 @@ local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
 
 local M = {}
+-- how many times the palette opened: an async caller (media `/`) that took
+-- it before waiting drops its reply when another open came in between
+M.opened = 0
 local popup, grabber
 local state  -- { sections, query, sel, top, procs?, confirm? }
 
@@ -151,8 +154,7 @@ local function run(it, alt)
   end
   hide_for_run()
   if it.action == "spawn" then
-    awful.spawn(it.arg)
-    if it.app then appscan.launched(it.app.name) end
+    if it.app then appscan.launch(it.app) else awful.spawn(it.arg) end
   elseif it.action then
     require("vimado.deskmenu").actions[it.action](it.arg)
   elseif it.hotkey then
@@ -199,7 +201,7 @@ end
 -- (mod+: since ADR 0016: : in normal mode; ? scoped to a mode)
 local function search(query)
   local scoped = state and state.mode
-  local hint = state and state.placeholder
+  local hint = state and (state.placeholder or (state.rows and "search " .. state.title))
     or (scoped and "a key of this mode" or "run a program · a command · a keybinding")
   local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
   local body = query == ""
@@ -339,6 +341,17 @@ local function foot(count)
   }
 end
 
+-- the applications section for the query (#248, rowsrc.split_apps); loose
+-- matches go in a second group, placed after the commands by render()
+local function app_groups(sec, commands)
+  if not sec then return {} end
+  local items, loose = rowsrc.split_apps(sec.items, state.query, commands, TOP_APPS)
+  local out = {}
+  if #items > 0 then out[1] = { title = sec.title, note = sec.note, items = items } end
+  if #loose > 0 then out[#out + 1] = { title = "more " .. sec.title, items = loose, loose = true } end
+  return out
+end
+
 -- a pick list's matches for the query. Ranked once per query (hover and
 -- arrows re-render too), and from the last matches when the query only grew:
 -- they hold every match of the longer one, which keeps a 30k list typeable.
@@ -361,16 +374,15 @@ function M.render(keep)
     local items = picks()
     if #items > 0 then groups[1] = { title = state.title, items = items } end
   elseif not state.confirm then
-    -- installed apps (#248) rank fuzzily, by launches; the rest filter by substring
     local secs = state.sections
-    if secs[1] and secs[1].items[1] and secs[1].items[1].app then
-      local app_sec = secs[1]
-      secs = { table.unpack(secs, 2) }
-      local items = rowsrc.rank(app_sec.items, state.query, { counts = appscan.counts() })
-      if state.query:match("^%s*$") then items = { table.unpack(items, 1, TOP_APPS) } end
-      if #items > 0 then groups[1] = { title = app_sec.title, note = app_sec.note, items = items } end
-    end
-    for _, g in ipairs(menus.filter(secs, state.query)) do groups[#groups + 1] = g end
+    local app_sec = secs[1] and secs[1].title == "applications" and secs[1] or nil
+    if app_sec then secs = { table.unpack(secs, 2) } end
+    local commands = menus.filter(secs, state.query)
+    for _, g in ipairs(app_groups(app_sec, #commands > 0)) do groups[#groups + 1] = g end
+    -- loose app matches come after the commands (app_groups marks them)
+    local loose = groups[#groups] and groups[#groups].loose and table.remove(groups)
+    for _, g in ipairs(commands) do groups[#groups + 1] = g end
+    if loose then groups[#groups + 1] = loose end
   end
   for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
   local all = flat(groups)
@@ -460,11 +472,12 @@ end
 -- without a pick calls opts.on_cancel(). opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
 function M.open(opts)
+  M.opened = M.opened + 1
   M.hide()
   opts = opts or {}
   local s = awful.screen.focused()
   local scoped = opts.pick or opts.mode or opts.rows
-  local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint) end
+  local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()) end
   local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows())
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
   -- the modal layer's keys, as reference rows (#162); none without config.modal.
@@ -497,7 +510,7 @@ function M.open(opts)
     appscan.refresh(function(changed)
       if state ~= mine or not changed then return end
       local rows = app_rows()
-      if #rows > 0 then state.sections[1].items = rows end
+      if #rows > 0 then state.sections[1] = menus.palette(config, {}, config.modkey, rows)[1] end
       M.render(flat(state.groups or {})[state.sel])
     end)
   end

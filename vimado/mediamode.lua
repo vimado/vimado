@@ -81,24 +81,34 @@ local function read_all(argv, cb)
   local ok, proc = pcall(Gio.Subprocess.new, argv, F.STDOUT_PIPE + F.STDERR_SILENCE)
   if not ok or not proc then return cb("", -1) end
   proc:communicate_async(nil, nil, function(p, res)
-    -- lgi returns stdout, stderr (the boolean becomes a raise)
+    -- lgi returns stdout, stderr (the boolean return is dropped); pcall
+    -- because a GError may still surface as a raise
     local read, out = pcall(p.communicate_finish, p, res)
-    cb(read and out and out:get_data() or "", p:get_if_exited() and p:get_exit_status() or -1)
+    -- lgi hands the status back as a float (0.0)
+    local code = p:get_if_exited() and math.tointeger(p:get_exit_status()) or -1
+    cb(read and out and out:get_data() or "", code)
   end)
 end
 
 -- listall -> the palette's pick list (#248) -> clear, add, play, as argvs
+local searches = 0
 local function search()
   -- leave outright: the entry's exit = true would return to normal mode
   -- (the parent), whose keygrabber would take the palette's keys
   require("vimado.modes").exit()
   local spawn = require("awful").spawn
+  local cmdpalette = require("vimado.cmdpalette")
+  -- a slow listall must not pop the library over whatever opened since
+  -- (another `/`, mod+r, mod+:)
+  searches = searches + 1
+  local mine, opened = searches, cmdpalette.opened
   read_all(media.mpd_argv("listall"), function(out, code)
+    if searches ~= mine or cmdpalette.opened ~= opened then return end
     local rows = code == 0 and media.library_rows(out) or {}
     if #rows == 0 then toast("mpd has no library to search (is it running?)"); return end
-    require("vimado.cmdpalette").open{ rows = rows, title = "library", placeholder = "search the library",
+    cmdpalette.open{ rows = rows, title = "library", placeholder = "search the library",
       note = "enter plays", on_pick = function(row)
-        local steps = media.play_argvs(row.label)
+        local steps = media.play_argvs(row.path)
         local function step(i)
           if i > #steps then return end
           spawn.easy_async(steps[i], function(_, _, _, c) if c == 0 then step(i + 1) end end)
