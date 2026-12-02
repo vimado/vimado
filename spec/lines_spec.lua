@@ -100,3 +100,58 @@ describe("lines.fallback", function()
     assert.is_nil(lines.fallback(1, 1))
   end)
 end)
+
+describe("lines.move_target", function()
+  it("moves to line n, clamped to the document", function()
+    assert.are.equal(1, lines.move_target(3, 5, "to", 1))
+    assert.are.equal(5, lines.move_target(3, 5, "to", 9))
+  end)
+  it("moves n lines down / up, clamped", function()
+    assert.are.equal(4, lines.move_target(3, 5, "down"))
+    assert.are.equal(5, lines.move_target(3, 5, "down", 7))
+    assert.are.equal(1, lines.move_target(3, 5, "up", 4))
+  end)
+  it("is nil when the line stays put", function()
+    assert.is_nil(lines.move_target(3, 5, "to", 3))
+    assert.is_nil(lines.move_target(1, 5, "up"))
+    assert.is_nil(lines.move_target(5, 5, "down"))
+  end)
+end)
+
+describe("lines.reorder", function()
+  it("the moved line goes to its target", function()
+    assert.are.equal(4, lines.reorder(2, 2, 4))
+    assert.are.equal(1, lines.reorder(4, 4, 1))
+  end)
+  it("a move down pulls the lines between up", function()
+    assert.are.same({ 1, 4, 2, 3, 5 }, { lines.reorder(1, 2, 4), lines.reorder(2, 2, 4),
+      lines.reorder(3, 2, 4), lines.reorder(4, 2, 4), lines.reorder(5, 2, 4) })
+  end)
+  it("a move up pushes the lines between down", function()
+    assert.are.same({ 2, 3, 4, 1, 5 }, { lines.reorder(1, 4, 1), lines.reorder(2, 4, 1),
+      lines.reorder(3, 4, 1), lines.reorder(4, 4, 1), lines.reorder(5, 4, 1) })
+  end)
+end)
+
+describe("lines.explode", function()
+  local words = {
+    { id = 1, class = "kitty", name = "vim" },
+    { id = 2, class = "firefox", name = "docs" },
+    { id = 3, class = "kitty", name = "btop" },
+    { id = 4, class = "kitty", name = "vim" },
+    { id = 5, class = "kitty", name = "min", hidden = true },
+    { id = 6, class = "conky", name = "c", sticky = true },
+  }
+  it("by class, in first-word order", function()
+    assert.are.same({ { 1, 3, 4 }, { 2 } }, lines.explode(words, "class"))
+  end)
+  it("by client name", function()
+    assert.are.same({ { 1, 4 }, { 2 }, { 3 } }, lines.explode(words, "name"))
+  end)
+  it("one group per client", function()
+    assert.are.same({ { 1 }, { 2 }, { 3 }, { 4 } }, lines.explode(words, "client"))
+  end)
+  it("an empty line makes no group", function()
+    assert.are.same({}, lines.explode({}, "class"))
+  end)
+end)
