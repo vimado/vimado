@@ -27,23 +27,6 @@ local function span(col, s)
   return "<span foreground='"..col.."'>"..s.."</span>"
 end
 
-local function on_tag(c, t)
-  for _, ct in ipairs(c:tags()) do if ct == t then return true end end
-  return false
-end
-
--- line t's words for the minimap: its visible clients in mod+j order (cut,
--- minimized and sticky ones are absent, as vimado/document skips them)
-local function words_of(s, t)
-  local out = {}
-  for _, c in ipairs(client.get(s)) do
-    if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky) and on_tag(c, t) then
-      out[#out + 1] = { id = c.window, class = c.class, c = c }
-    end
-  end
-  return out
-end
-
 -- click a cell: view its line (the row's own button does) and focus it
 local function focus_cell(c)
   if c and c.valid then c:emit_signal("request::activate", "vimado.minimap", { raise = true }) end
@@ -66,27 +49,73 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- and never touches the bar that replaced its own
   local dead = false
   trash[#trash + 1] = function() dead = true end
-  -- each line's render, weak by tag: a deleted (volatile) line's goes too
+  -- each line's render and the lines due one, weak by tag: a deleted
+  -- (volatile) line's entries go with it
   local cells = setmetatable({}, { __mode = "k" })
+  local dirty = setmetatable({}, { __mode = "k" })
+  -- the vertical bar grows to the widest row, never below
+  -- metrics.sidebar_width; set once the rows of a repaint are drawn
+  local widths = setmetatable({}, { __mode = "k" })
+
   local pending = false
-  local function repaint()
-    if dead or pending then return end
-    pending = true
-    -- signals come in bursts (a retag, a swap): one repaint per pass
-    gears.timer.delayed_call(function()
-      pending = false
-      if dead then return end
-      for t, f in pairs(cells) do if t.activated then f() end end
-    end)
+  local function flush()
+    pending = false
+    if dead then return end
+    for t in pairs(dirty) do
+      dirty[t] = nil
+      if t.activated and cells[t] then cells[t]() end
+    end
   end
-  local sub = ink.subscribe(repaint)
+  -- signals come in bursts (a retag, a swap): one repaint per pass, of the
+  -- lines they touch; render() itself skips a line that looks the same
+  local function mark(t) if not dead then dirty[t] = true end end
+  local function schedule()
+    if dead or pending or next(dirty) == nil then return end
+    pending = true
+    gears.timer.delayed_call(flush)
+  end
+  local function repaint_all()
+    for t in pairs(cells) do mark(t) end
+    schedule()
+  end
+  local function repaint_client(c, other)
+    for _, x in ipairs({ c, other }) do
+      if x and x.valid then
+        for _, t in ipairs(x:tags()) do mark(t) end
+      end
+    end
+    schedule()
+  end
+  local sub = ink.subscribe(repaint_all)
   trash[#trash + 1] = function() ink.unsubscribe(sub) end
   -- the taglist repaints on tag changes and focus; a cell also changes when
   -- clients swap, hide, stick or change class
   for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden", "property::class",
       "property::sticky" }) do
-    client.connect_signal(sig, repaint)
-    trash[#trash + 1] = function() client.disconnect_signal(sig, repaint) end
+    client.connect_signal(sig, repaint_client)
+    trash[#trash + 1] = function() client.disconnect_signal(sig, repaint_client) end
+  end
+
+  -- each line's words: its visible clients in mod+j order (cut, minimized
+  -- and sticky ones are absent, as vimado/document skips them). One pass over
+  -- the clients serves every line until the next delayed calls: awful's
+  -- taglist renders all lines at once
+  local words
+  local function words_of(t)
+    if not words then
+      words = {}
+      gears.timer.delayed_call(function() words = nil end)
+      for _, c in ipairs(client.get(s)) do
+        if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky) then
+          for _, ct in ipairs(c:tags()) do
+            local l = words[ct] or {}
+            l[#l + 1] = { id = c.window, class = c.class, c = c }
+            words[ct] = l
+          end
+        end
+      end
+    end
+    return words[t] or {}
   end
 
   -- the row's px terms (.wm-aux-line: padding 5px 5px 5px 6px, gap 2px;
@@ -97,17 +126,19 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local pad_v = horiz and 0 or palette.px(mode.compact and 4 or 5)
   local edge = horiz and 0 or 2 -- the bar's ink edge (build: margin right = 2)
 
-  -- text widths, measured in the font they are drawn with
-  local measure = wibox.widget.textbox()
-  local function text_w(markup, font)
-    measure.font = font
-    measure.markup = markup
-    return (measure:get_preferred_size(s))
+  -- text widths, measured in the font they are drawn with (colour aside)
+  local measure, measured = wibox.widget.textbox(), {}
+  local function text_w(text, font)
+    local k = font .. "\0" .. text
+    if not measured[k] then
+      measure.font = font
+      measure.markup = esc(text)
+      measured[k] = (measure:get_preferred_size(s))
+    end
+    return measured[k]
   end
 
-  -- the vertical bar grows to the widest row, never below
-  -- metrics.sidebar_width; set once the rows of a repaint are drawn
-  local widths, resizing = setmetatable({}, { __mode = "k" }), false
+  local resizing = false
   local function resize()
     if dead or horiz or resizing then return end
     resizing = true
@@ -128,47 +159,65 @@ local function build_taglist(s, mode, horiz, trash, bar)
 
   -- --wm-on-fg: manga's ink, nahui's accent-fg
   local function on_fg() return palette.skin == "nahui" and palette.role.accent_fg or palette.ink end
-  local function boxed(inner, fg, fill, border, width)
-    return wibox.widget{ inner,
-      forced_width = width or cell_px, forced_height = cell_px, bg = fill,
-      shape = gears.shape.rectangle, shape_border_width = palette.dpx(1), shape_border_color = border,
-      widget = wibox.container.background }
-  end
-  local function label(text, fg, font)
-    return wibox.widget{ markup = span(fg, esc(text)), align = "center", valign = "center",
+  local function label(font)
+    return wibox.widget{ align = "center", valign = "center",
       font = font or palette.fonts.mono_xs, widget = wibox.widget.textbox }
   end
-  -- .wm-aux-cell: plain at .75, the master with an inset 2px bottom bar,
-  -- the cursor filled with the accent
-  local function cell(c, fg, accent)
-    if c.cursor then return boxed(label(c.text, on_fg()), nil, accent, accent) end
-    if c.master then
-      return boxed({ label(c.text, fg), bottom = palette.dpx(2), color = fg,
-        widget = wibox.container.margin }, fg, nil, fg)
+  -- .wm-aux-cell, built once per slot and restyled in place (#253): plain at
+  -- .75, the master with an inset 2px bottom bar, the cursor filled with the
+  -- accent. slot.target is the client a click focuses
+  local function cell_slot()
+    local slot = { text = label() }
+    slot.bar = wibox.widget{ slot.text, bottom = 0, widget = wibox.container.margin }
+    slot.w = wibox.widget{ slot.bar,
+      forced_width = cell_px, forced_height = cell_px,
+      shape = gears.shape.rectangle, shape_border_width = palette.dpx(1),
+      widget = wibox.container.background }
+    slot.w:buttons(gears.table.join(awful.button({}, 1, function() focus_cell(slot.target) end)))
+    function slot.set(c, fg, accent)
+      local k = c.text .. (c.cursor and "c" or c.master and "m" or "") .. fg .. accent
+      if k == slot.key then return end
+      slot.key = k
+      local tfg = c.cursor and on_fg() or fg
+      slot.text.markup = span(tfg, esc(c.text))
+      slot.bar.bottom = (c.master and not c.cursor) and palette.dpx(2) or 0
+      slot.bar.color = (c.master and not c.cursor) and fg or nil
+      slot.w.bg = c.cursor and accent or nil
+      slot.w.shape_border_color = c.cursor and accent or fg
+      slot.w.opacity = (c.cursor or c.master) and 1 or 0.75
     end
-    local w = boxed(label(c.text, fg), fg, nil, fg)
-    w.opacity = 0.75
-    return w
+    return slot
   end
   -- .wm-aux-cell.is-more: dashed, 8px, as wide as its text (min 13px)
-  local function more_cell(n, fg, accent, lit)
-    local text, tfg = "+" .. n, lit and on_fg() or fg
-    local width = math.max(cell_px, text_w(span(tfg, text), palette.fonts.mono_2xs) + 2 * palette.px(1)
-      + 2 * palette.dpx(1))
-    local stroke = lit and accent or fg
-    local w = wibox.widget{ label(text, tfg, palette.fonts.mono_2xs),
-      forced_width = width, forced_height = cell_px, bg = lit and accent or nil,
+  local function more_slot()
+    local slot = { text = label(palette.fonts.mono_2xs) }
+    slot.w = wibox.widget{ slot.text, forced_height = cell_px,
       bgimage = function(_, cr, bw, bh)
         local lw = palette.dpx(1)
-        cr:set_source(gears.color(stroke))
+        cr:set_source(gears.color(slot.stroke))
         cr:set_line_width(lw)
         cr:set_dash({ 2 * lw, lw }, 0)
         cr:rectangle(lw / 2, lw / 2, bw - lw, bh - lw)
         cr:stroke()
       end,
       widget = wibox.container.background }
-    if not lit then w.opacity = 0.75 end
-    return w, width
+    function slot.set(n, fg, accent, lit)
+      local text = "+" .. n
+      local width = math.max(cell_px, text_w(text, palette.fonts.mono_2xs) + 2 * palette.px(1)
+        + 2 * palette.dpx(1))
+      local k = text .. (lit and "c" or "") .. fg .. accent
+      if k ~= slot.key then
+        slot.key = k
+        slot.text.markup = span(lit and on_fg() or fg, text)
+        slot.w.forced_width = width
+        slot.w.bg = lit and accent or nil
+        slot.stroke = lit and accent or fg
+        slot.w.opacity = lit and 1 or 0.75
+        slot.w:emit_signal("widget::redraw_needed")
+      end
+      return width
+    end
+    return slot
   end
 
   return awful.widget.taglist{
@@ -217,6 +266,12 @@ local function build_taglist(s, mode, horiz, trash, bar)
         bg.widget = stack
         self.widget = bg
         local hover = false
+        local num, box, stripe_w = one("num"), one("cells"), one("bar")
+        local slots, more = {}, more_slot()
+        for i = 1, minimap.CAP do slots[i] = cell_slot() end
+        -- the last render's look and widget set: a render that would draw
+        -- the same touches no widget, so nothing is redrawn (#253)
+        local last_key, last_shape
 
         self.render = function()
           if dead or not t.activated then return end
@@ -224,7 +279,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
           local urgent = not active and states.tag_urgent(t)
-          local list = words_of(s, t)
+          local list = words_of(t)
           local fg, fill, stripe
           if active then
             fg, fill, stripe = palette.role.aux_tag_fg_focus, palette.role.aux_tag_bg_focus, accent.color
@@ -237,32 +292,41 @@ local function build_taglist(s, mode, horiz, trash, bar)
           end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
-          local num = one("num")
-          num.markup = span(fg, t.index)
           local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono))
-          num.forced_width = num_w
           local focus = client.focus
           local row = minimap.row(list, focus and focus.window, minimap.CAP)
-          local box = one("cells")
-          box:reset()
-          local cws = {}
+          local key = table.concat({ minimap.key(row), t.index, num_w, fg, tostring(fill), tostring(stripe),
+            accent.color }, "\1")
+          if key == last_key then return end
+          last_key = key
+
+          num.markup = span(fg, t.index)
+          num.forced_width = num_w
+          local cws, kids = {}, {}
           for i, c in ipairs(row.cells) do
-            local w = cell(c, fg, accent.color)
-            local target = list[i].c
-            w:buttons(gears.table.join(awful.button({}, 1, function() focus_cell(target) end)))
-            box:add(w)
-            cws[#cws + 1] = cell_px
+            local slot = slots[i]
+            slot.target = list[i].c
+            slot.set(c, fg, accent.color)
+            kids[i] = slot.w
+            cws[i] = cell_px
           end
           if row.more then
-            local w, mw = more_cell(row.more, fg, accent.color, row.more_cursor)
-            box:add(w)
-            cws[#cws + 1] = mw
+            kids[#kids + 1] = more.w
+            cws[#cws + 1] = more.set(row.more, fg, accent.color, row.more_cursor)
           end
-          widths[t] = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = cws,
+          local shape = minimap.shape(row)
+          if shape ~= last_shape then
+            last_shape = shape
+            box:set_children(kids)
+          end
+          local w = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = cws,
             cell_gap = gap_px, pad_r = pad_r, edge = edge }
-          resize()
+          if widths[t] ~= w then
+            widths[t] = w
+            resize()
+          end
           bg.bg = fill
-          one("bar").bg = stripe
+          stripe_w.bg = stripe
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
         self:connect_signal("mouse::leave", function() hover = false; self.render() end)
