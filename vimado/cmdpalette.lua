@@ -364,6 +364,18 @@ local function picks()
   return hits
 end
 
+-- swap a pick list's rows while it is open (the launcher's scan landing);
+-- false when no pick list is up. The selection stays on the same label.
+function M.set_rows(rows)
+  if not (state and state.rows) then return false end
+  local keep = flat(state.groups or {})[state.sel]
+  local pos = {}
+  for i, r in ipairs(rows) do pos[r] = i end
+  state.rows, state.pos, state.last = rows, pos, nil
+  M.render(keep)
+  return true
+end
+
 -- `keep`: an item to stay selected across the rebuild (matched by label and
 -- glyph), for a re-render the user didn't cause
 function M.render(keep)

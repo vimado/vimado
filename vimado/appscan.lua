@@ -94,7 +94,8 @@ function M.refresh(cb)
     local new = apps.dedupe(entries)
     local changed = signature(new) ~= signature(list)
     list = new
-    last = { at = os.time(), mtimes = mtimes }
+    -- a scan cut short by the timeout isn't trusted: the next open rescans
+    last = left == 0 and { at = os.time(), mtimes = mtimes } or nil
     local cbs = waiting
     waiting = nil
     for _, f in ipairs(cbs) do f(changed) end

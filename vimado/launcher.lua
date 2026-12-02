@@ -8,6 +8,7 @@ local palette = require("vimado.palette")
 local skin = require("vimado.skin")
 local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
+local menus = require("vimado.menus")
 
 local L = {}
 
@@ -21,20 +22,21 @@ function L.open(opts)
     if opts.on_spawn then opts.on_spawn() end
     return
   end
-  -- the first open can beat the startup scan: open once it lands
-  if #appscan.get() == 0 then
-    appscan.refresh(function() if #appscan.get() > 0 then L.open(opts) end end)
-    return
+  local cmdpalette = require("vimado.cmdpalette")
+  -- the scanned apps, else the built-in list: before the startup scan lands,
+  -- or when it found nothing (no readable XDG dirs), mod+r still opens at once
+  local function rows()
+    local scanned = apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts())
+    return #scanned > 0 and scanned or menus.app_rows(config)
   end
-  -- installs since the last scan show from the next open on
-  appscan.refresh()
-  require("vimado.cmdpalette").open{
-    rows = apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()),
+  cmdpalette.open{
+    rows = rows(),
     title = "applications", placeholder = "run a program", key = "mod+r", note = "shift+enter in a terminal",
     on_pick = function(row, _, alt)
       -- Shift+Enter: the launcher card's "runs in a terminal"
       local cmd = alt and (config.terminal .. " -e " .. row.arg) or row.arg
-      local pid, snid = appscan.launch(row.app, cmd)
+      local pid, snid
+      if row.app then pid, snid = appscan.launch(row.app, cmd) else pid, snid = awful.spawn(cmd) end
       if type(pid) ~= "number" then
         if opts.on_cancel then opts.on_cancel() end
         return
@@ -43,6 +45,11 @@ function L.open(opts)
     end,
     on_cancel = opts.on_cancel,
   }
+  -- a scan that changed the list swaps in while this list is still up
+  local mine = cmdpalette.opened
+  appscan.refresh(function(changed)
+    if changed and cmdpalette.opened == mine then cmdpalette.set_rows(rows()) end
+  end)
 end
 
 return L

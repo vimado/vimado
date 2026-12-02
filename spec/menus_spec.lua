@@ -250,6 +250,13 @@ describe("menus.palette applications (#248)", function()
     assert.are.equal(rows[1], apps.items[4])
   end)
 
+  it("turns the built-in apps into spawn rows for the launcher's fallback", function()
+    local rows = menus.app_rows(config)
+    assert.are.equal(#menus.apps(config), #rows)
+    assert.are.same({ "spawn", config.terminal }, { rows[2].action, rows[2].arg })
+    assert.is_nil(rows[1].app)
+  end)
+
   it("filters by a row's search text", function()
     local secs = { { title = "applications", items = {
       { label = "kitty", hint = "Terminal emulator", keys = {}, search = "shell tty" } } } }
