@@ -29,18 +29,16 @@ function L.open(opts)
   -- installs since the last scan show from the next open on
   appscan.refresh()
   require("vimado.cmdpalette").open{
-    rows = apps.rows(appscan.get(), skin.traits[palette.skin].app_hint),
-    counts = appscan.counts(),
+    rows = apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()),
     title = "applications", placeholder = "run a program", key = "mod+r", note = "shift+enter in a terminal",
     on_pick = function(row, _, alt)
       -- Shift+Enter: the launcher card's "runs in a terminal"
       local cmd = alt and (config.terminal .. " -e " .. row.arg) or row.arg
-      local pid, snid = awful.spawn(cmd)
+      local pid, snid = appscan.launch(row.app, cmd)
       if type(pid) ~= "number" then
         if opts.on_cancel then opts.on_cancel() end
         return
       end
-      appscan.launched(row.app.name)
       if opts.on_spawn then opts.on_spawn(pid, snid) end
     end,
     on_cancel = opts.on_cancel,
