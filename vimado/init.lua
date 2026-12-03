@@ -226,8 +226,11 @@ function M.setup(opts)
   local normal_kt = normal.keytable(cmd, shared)
   local mediamode = require("vimado.mediamode")
   local media_kt = mediamode.keytable(mediamode.effects(cmd))
-  -- `keys` maps ids to combos, and combos to key paths (a global of its own)
-  local user_paths, id_keys, path_warnings = bindings.user_paths(normal_kt, config.keys)
+  -- `keys` maps ids to combos, and combos to key paths (a global of its own);
+  -- a path follows into client and media mode (z y: fullscreen, #269)
+  local clientmode = require("vimado.clientmode")
+  local follow = { client = clientmode.keytable(clientmode.effects(cmd)), media = media_kt }
+  local user_paths, id_keys, path_warnings = bindings.user_paths(normal_kt, config.keys, follow)
   local paths = normal.globals()
   for _, p in ipairs(user_paths) do paths[#paths + 1] = p end
   local entries = bindings.entries(normal_kt, paths, { { media_kt, "media" } })

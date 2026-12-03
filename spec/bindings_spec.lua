@@ -182,6 +182,55 @@ describe("user_paths", function()
   end)
 end)
 
+-- #269: a path follows into the mode its action enters (enters=), so a
+-- client mode key gets a combo too, with or without the modal layer
+describe("user_paths into another mode", function()
+  local entered, ran
+  local function kt()
+    return {
+      z = { function() entered = "client" end, label = "client mode", enters = "client" },
+      v = { function() entered = "visual" end, label = "visual", enters = "visual" },
+    }
+  end
+  local client_kt = {
+    y = { function(ctx) ran[#ran + 1] = { "fullscreen", ctx.client } end, label = "fullscreen" },
+    g = { label = "grid", ["1"] = { function() ran[#ran + 1] = { "grid 1" } end, label = "top left" } },
+  }
+  before_each(function() entered, ran = nil, {} end)
+
+  it("binds the target mode's action, run there without entering the mode", function()
+    local paths, _, ws = bindings.user_paths(kt(), { ["mod+f"] = { "z", "y" }, ["mod+F1"] = { "z", "g", "1" } },
+                                             { client = client_kt })
+    assert.are.same({}, ws)
+    local b = bindings.derive(bindings.entries({}, paths), { modal = false, ignore = IGNORE })
+    local by = {}
+    for _, x in ipairs(b) do by[x.combo] = x end
+    assert.are.same({ "fullscreen", "client", { "y" }, "user" },
+                    { by["Mod4+f"].description, by["Mod4+f"].mode, by["Mod4+f"].keys, by["Mod4+f"].group })
+    assert.are.same({ "top left", { "g", "1" } }, { by["Mod4+F1"].description, by["Mod4+F1"].keys })
+    by["Mod4+f"].fn({ client = "c" })
+    by["Mod4+F1"].fn({})
+    assert.are.same({ { "fullscreen", "c" }, { "grid 1" } }, ran)
+    assert.is_nil(entered)
+  end)
+
+  it("still binds the bare mode entry, which enters the mode", function()
+    local paths, _, ws = bindings.user_paths(kt(), { ["mod+F2"] = { "z" } }, { client = client_kt })
+    assert.are.same({}, ws)
+    assert.are.same({ "client mode", "normal", { "z" } }, { paths[1].id, paths[1].mode or "normal", paths[1].keys })
+  end)
+
+  it("warns, never drops keys silently, on a mode it can't follow or no action there", function()
+    local paths, _, ws = bindings.user_paths(kt(),
+      { ["mod+F3"] = { "v", "d" }, ["mod+F4"] = { "z", "q" }, ["mod+F5"] = { "z", "g" } }, { client = client_kt })
+    assert.are.same({}, paths)
+    assert.are.equal(3, #ws)
+    assert.matches("mod+F3: 'v' enters visual mode, which a key path can't follow; not bound", ws[1], 1, true)
+    assert.matches("mod%+F4: no action at 'q' in client mode", ws[2])
+    assert.matches("mod%+F5: no action at 'g' in client mode", ws[3])
+  end)
+end)
+
 describe("derive reserved (review #241: vimado AI's chat key)", function()
   local es = {
     { id = "go keys", global = "mod+g", group = "modal" },
@@ -342,6 +391,21 @@ describe("the default keytables' globals (ADR 0016)", function()
     by["screenshot screen"].fn({})
     assert.are.same({ { "layout_cycle", -1 }, { "motion", "G", 3 }, { "move_to_tag", 4 },
                       { "toggle_tag", 2 }, { "fx.screenshot", "full" } }, calls)
+  end)
+
+  -- #269: a key path follows into client and media mode; visual and pointer
+  -- are named so a path into them is warned, not cut short
+  it("names the mode each mode entry enters, and follows paths into client and media mode", function()
+    local nop = setmetatable({}, { __index = function() return function() end end })
+    local kt = normal.keytable(nop)
+    assert.are.same({ "client", "media", "visual", "visual", "pointer" },
+                    { kt.z.enters, kt.M.enters, kt.v.enters, kt.V.enters, kt["Control+w"].p.enters })
+    local modes = { client = require("vimado.clientmode").keytable(nop), media = media.keytable(nop) }
+    local paths, _, ws = bindings.user_paths(kt, { ["mod+F11"] = { "z", "y" }, ["mod+F12"] = { "M", "space" },
+                                                   ["mod+F10"] = { "Control+w", "p", "u" } }, modes)
+    assert.are.equal(1, #ws)
+    assert.matches("enters pointer mode", ws[1])
+    assert.are.same({ "client", "media" }, { paths[1].mode, paths[2].mode })
   end)
 
   -- #269: root scroll runs normal mode's j / k, the same action as mod+j / mod+k

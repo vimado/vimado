@@ -145,9 +145,38 @@ function M.paths(list)
   local out = {}
   for _, g in ipairs(list) do
     out[#out + 1] = { id = g.id, global = g.global, group = g.group or "normal", client = false,
-                      exit = false, mode = "normal", keys = g.keys, prefix = false, path = true }
+                      exit = false, mode = g.mode or "normal", fn = g.fn, keys = g.keys, prefix = false,
+                      path = true }
   end
   return out
+end
+
+-- feed key path keys to state st key by key, stopping after the key whose
+-- action enters another mode (enters=, #269). -> state, actions, the mode it
+-- enters (or nil), the keys left
+function M.feed_path(st, keys)
+  local all = {}
+  for i, name in ipairs(keys) do
+    if not st.active then break end
+    local acts
+    st, acts = modal.feed_keys(st, { name })
+    local enters
+    for _, a in ipairs(acts) do
+      all[#all + 1] = a
+      if a.ctx and a.ctx.enters then enters = a.ctx.enters end
+    end
+    if enters then return st, all, enters, { table.unpack(keys, i + 1) } end
+  end
+  return st, all, nil, {}
+end
+
+-- the actions' label, when one runs: whether a path ends on an action
+local function leaf_label(acts)
+  local leaf, label = false, nil
+  for _, a in ipairs(acts) do
+    if a.kind ~= "exit" then leaf, label = true, a.ctx and a.ctx.label or label end
+  end
+  return leaf, label
 end
 
 -- the `keys` knob split (review #241): a combo -> a key path of normal mode
@@ -156,7 +185,11 @@ end
 -- M.entries), the id overrides left (for derive), warnings. A path that ends
 -- on an action takes its label as id; one that stops on a prefix is group
 -- "modal" (it needs the modes); one that binds nothing is skipped, warned.
-function M.user_paths(normal_kt, keys)
+-- A path that goes on past a key entering a mode (z y: client mode's
+-- fullscreen) follows into that mode's keytable in modes ({ client = kt }):
+-- its global runs the action there, without entering the mode (#269). A mode
+-- not in modes (visual, pointer: their keys need the mode's state) is warned.
+function M.user_paths(normal_kt, keys, modes)
   local paths, ids, warnings = {}, {}, {}
   local combos = {}
   for k, v in pairs(keys or {}) do
@@ -165,18 +198,34 @@ function M.user_paths(normal_kt, keys)
   table.sort(combos)
   for _, combo in ipairs(combos) do
     local path = keys[combo]
-    local st, acts = modal.feed_keys(modal.start(normal_kt), path)
-    local leaf, label = false, nil
-    for _, a in ipairs(acts) do
-      if a.kind ~= "exit" then leaf, label = true, a.ctx and a.ctx.label or label end
-    end
     local shown = table.concat(path, " ")
-    if leaf then
-      paths[#paths + 1] = { id = label or shown, global = combo, keys = path, group = "user" }
-    elseif st.active and modal.pending(st) ~= "" then
-      paths[#paths + 1] = { id = shown .. " keys", global = combo, keys = path, group = "modal" }
+    local st, acts, enters, rest = M.feed_path(modal.start(normal_kt), path)
+    if enters and #rest > 0 then
+      local mkt = (modes or {})[enters]
+      local into = table.concat(path, " ", 1, #path - #rest)
+      if not mkt then
+        warnings[#warnings + 1] = ("keys: %s: '%s' enters %s mode, which a key path can't follow; not bound")
+          :format(combo, into, enters)
+      else
+        local _, macts = modal.feed_keys(modal.start(mkt), rest)
+        local leaf, label = leaf_label(macts)
+        local left = table.concat(rest, " ")
+        if leaf then
+          paths[#paths + 1] = { id = label or shown, global = combo, keys = rest, group = "user", mode = enters,
+                                fn = function(ctx) M.direct(mkt, rest, ctx) end }
+        else
+          warnings[#warnings + 1] = ("keys: %s: no action at '%s' in %s mode; not bound"):format(combo, left, enters)
+        end
+      end
     else
-      warnings[#warnings + 1] = ("keys: %s: no action at '%s' in normal mode; not bound"):format(combo, shown)
+      local leaf, label = leaf_label(acts)
+      if leaf then
+        paths[#paths + 1] = { id = label or shown, global = combo, keys = path, group = "user" }
+      elseif st.active and modal.pending(st) ~= "" then
+        paths[#paths + 1] = { id = shown .. " keys", global = combo, keys = path, group = "modal" }
+      else
+        warnings[#warnings + 1] = ("keys: %s: no action at '%s' in normal mode; not bound"):format(combo, shown)
+      end
     end
   end
   return paths, ids, warnings

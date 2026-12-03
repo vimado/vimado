@@ -49,7 +49,7 @@ function M.keys(cmd)
       ["="] = call("reset", "reset master and columns"),
       T = call("client_to_screen", "move client to next screen"),
       -- pointer mode (vimado/pointer.lua); P is put-before (#191)
-      p = call("pointer", "pointer mode", { group = "modal" }),
+      p = call("pointer", "pointer mode", { group = "modal", enters = "pointer" }),
     },
   }
 end

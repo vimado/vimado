@@ -164,7 +164,9 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   `keys = { ["mod+F1"] = { "Z", "s" }, ["mod+shift+c"] = { "Control+w", "c" } }`. Key names are the
   keytables' (`"Control+w"` for `^W`, `"Return"`, `"G"`). A path to an action runs it at once; one
   that stops on a prefix (`{ "t", "l" }`) enters normal mode there, and needs the modal layer. A path
-  that binds nothing is skipped with a warning.
+  goes on into client and media mode: `{ "z", "y" }` toggles fullscreen and `{ "M", "space" }` plays
+  or pauses, at once, without entering the mode. Visual and pointer mode need the mode itself, so
+  a path into them (`{ "v", "d" }`) is skipped with a warning, and so is a path that binds nothing.
 
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
