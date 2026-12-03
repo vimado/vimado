@@ -56,6 +56,9 @@ fllowm is merged in (vimado AI, Fennel).
   `global = false` / a string opts out / overrides), part `globals()` key paths, other modes' string globals;
   derive (`keys` overrides, clashes), `direct`, the passthrough index. Pure; `vimado/modes.lua` `run_once` feeds them.
   A new global key is a keytable entry, never an `awful.key` in `vimado/init.lua`.
+- `vimado/mimeapps.lua` — XDG default apps (mimeapps.list, mimeinfo.cache) per MIME type (#265). Pure;
+  `vimado/launchroles.lua` the launch substate's roles (`s`, `vimado/modes/normal/launch.lua`) and their resolve (pure);
+  `vimado/launchapps.lua` relabels and starts them (runtime).
 - `vimado/keys/vanilla.lua` — opt-in `keys` preset: awesome's stock combos as key paths (#269). Pure data.
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
