@@ -58,6 +58,10 @@
   there is no alias. (#20)
 
 ### Added
+- Vim command-line editing in the palette's search box (#250): a caret (the design's blinking ink
+  `▌`) moves by char and by word (kana, kanji and punctuation are words of their own), and
+  `ctrl+w` / `ctrl+u` / `ctrl+k` / `alt+d` delete mid-query; `ctrl+r {reg}` inserts a register's
+  window titles, `shift+insert` the primary selection. Also in the launcher, `/` and `t c`.
 - Closer to vanilla awesome (#269): `^W enter` (`mod+w enter`) swaps the focused client with the
   master; desktop scroll steps through lines (down: next); `keys = require("vimado.keys.vanilla")`
   brings back awesome's stock client and layout keys; KEYBINDINGS lists the combos that differ.

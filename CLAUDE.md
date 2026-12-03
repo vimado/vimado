@@ -18,6 +18,8 @@ fllowm is merged in (vimado AI, Fennel).
   (`make gen-qt`). Pure. `vimado/qtsync.lua` writes them with the live ink (runtime, #137).
 - `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167);
   fuzzy `rank` with launch counts for pick lists and apps (#248). Pure.
+- `vimado/lineedit.lua` — vim command-line editing for one-line fields (the palette's query): `feed` -> state, action;
+  UTF-8 word classes after vim's utf_class (#250). Pure.
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/apps.lua` — installed apps (menubar's parsed .desktop entries) -> palette rows, launch counts (#248). Pure;
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).

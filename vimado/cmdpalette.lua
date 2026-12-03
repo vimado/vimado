@@ -17,13 +17,14 @@ local modes = require("vimado.modes")
 local skin = require("vimado.skin")
 local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
+local lineedit = require("vimado.lineedit")
 
 local M = {}
 -- how many times the palette opened: an async caller (media `/`) that took
 -- it before waiting drops its reply when another open came in between
 M.opened = 0
 local popup, grabber
-local state  -- { sections, query, sel, top, procs?, confirm? }
+local state  -- { sections, query, line (vimado.lineedit), sel, top, procs?, confirm? }
 
 -- px scale with density and DPI: setup() applies both before requiring this
 local WIDTH = palette.px(560)
@@ -54,6 +55,11 @@ function M.hide()
   -- a pick list closed without a pick (Escape, a click away, another open)
   local cancel = state and state.rows and not state.picked and state.on_cancel
   disarm()
+  -- every close comes through here: no blink timer outlives the palette
+  if state and state.blink then
+    if state.blink.started then state.blink:stop() end
+    state.blink = nil
+  end
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
   -- the mode palette held the mode's timeout: re-arm it
@@ -197,6 +203,28 @@ local function head()
   }
 end
 
+-- the query with the caret (.wm-cursor: an ink ▌) at the cursor. Off, the
+-- glyph stays and takes the box's colour, so the query never shifts.
+local function query_markup(line, on)
+  local caret = on and ink.current().color or palette.role.surface_1
+  return span(palette.role.fg_1, line.text:sub(1, line.cursor)) .. span(caret, "▌")
+    .. span(palette.role.fg_1, line.text:sub(line.cursor + 1))
+end
+
+-- wm-blink: 1s step-end, half on, half off; a key shows it again (render)
+local function blink()
+  if not state.blink then
+    local mine = state
+    state.blink = gears.timer{ timeout = 0.5, autostart = false, callback = function()
+      if state ~= mine or not state.query_box then return end
+      state.caret_on = not state.caret_on
+      state.query_box.markup = "<span size='larger'>" .. query_markup(state.line, state.caret_on) .. "</span>"
+    end }
+  end
+  state.caret_on = true
+  state.blink:again()
+end
+
 -- .launcher-search: accent ">" block, the query + caret, the palette's key
 -- (mod+: since ADR 0016: : in normal mode; ? scoped to a mode)
 local function search(query)
@@ -206,7 +234,12 @@ local function search(query)
   local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
   local body = query == ""
     and span(palette.role.fg_4, hint)
-    or (span(palette.role.fg_1, query) .. span(ink.current().color, "▌"))
+    or query_markup(state.line, true)
+  local box = text("<span size='larger'>" .. body .. "</span>")
+  if state then
+    state.query_box = query ~= "" and box or nil
+    if query ~= "" then blink() elseif state.blink and state.blink.started then state.blink:stop() end
+  end
   return wibox.widget{
     {
       {
@@ -214,7 +247,7 @@ local function search(query)
           left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
         bg = ink.current().color, widget = wibox.container.background,
       },
-      { text("<span size='larger'>" .. body .. "</span>"),
+      { box,
         left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
       { text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
         left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
@@ -440,6 +473,18 @@ local MODIFIER = { Shift_L = true, Shift_R = true, Control_L = true, Control_R =
   Alt_R = true, Meta_L = true, Meta_R = true, Super_L = true, Super_R = true, Hyper_L = true,
   Hyper_R = true, Caps_Lock = true, Num_Lock = true, Scroll_Lock = true, Mode_switch = true }
 
+-- C-r {reg}: the titles of the clients that register holds (registers hold
+-- clients, vimado.registers), joined by spaces as vim joins a register's lines
+local function register_text(name)
+  local e = require("vimado.modes.operate").registers:get(name)
+  local by, names = {}, {}
+  for _, c in ipairs(client.get()) do by[c.window] = c end
+  for _, id in ipairs(e and e.ids or {}) do
+    if by[id] and by[id].name then names[#names + 1] = by[id].name end
+  end
+  return table.concat(names, " ")
+end
+
 local function key(mods, k)
   if MODIFIER[k] or k:find("^ISO_") then return end
   local ctrl, shift = false, false
@@ -447,28 +492,32 @@ local function key(mods, k)
     if m == "Control" then ctrl = true elseif m == "Shift" then shift = true end
   end
   local count = #flat(state.groups or {})
-  if k == "space" then k = " " end
-  if state.confirm and k ~= "Return" and k ~= "KP_Enter" then
+  local accept = lineedit.accepts(mods, k)
+  if state.confirm and not accept then
     -- anything but Enter backs out of the kill confirmation first
     disarm()
     state.confirm, state.sel, state.top = nil, 1, 1
     if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.render(); return end
   end
-  if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.hide(); return end
-  if k == "Return" or k == "KP_Enter" then
+  if k == "Down" or (ctrl and k == "n") then state.sel = math.min(count, state.sel + 1); M.render(); return end
+  if k == "Up" or (ctrl and k == "p") then state.sel = math.max(1, state.sel - 1); M.render(); return end
+  local line, act = lineedit.feed(state.line, mods, k)
+  if act == "cancel" then M.hide(); return end
+  if act == "accept" then
     if state.confirm and not state.armed then return end
     local it = flat(state.groups or {})[state.sel]
     if it and runnable(it) then run(it, shift) end
     return
   end
-  if k == "Down" or (ctrl and k == "n") then state.sel = math.min(count, state.sel + 1)
-  elseif k == "Up" or (ctrl and k == "p") then state.sel = math.max(1, state.sel - 1)
-  elseif k == "BackSpace" then
-    state.query = state.query:gsub("[\0-\x7F\xC2-\xF4][\x80-\xBF]*$", ""); state.sel, state.top = 1, 1
-  elseif ctrl and k == "u" then state.query = ""; state.sel, state.top = 1, 1
-  elseif not ctrl and #k > 0 and (k == " " or utf8.len(k) == 1) then
-    state.query = state.query .. k; state.sel, state.top = 1, 1
-  else return end
+  if act == "pass" then return end
+  if act == "primary" then
+    local sel = rawget(_G, "selection")
+    line = lineedit.insert(line, sel and sel() or "")
+  elseif type(act) == "table" then
+    line = lineedit.insert(line, register_text(act.register))
+  end
+  if line.text ~= state.query then state.sel, state.top = 1, 1 end
+  state.line, state.query = line, line.text
   M.render()
 end
 
@@ -503,7 +552,8 @@ function M.open(opts)
   for _, it in ipairs(scoped and {} or sections[2].items) do
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
-  state = { sections = sections, query = opts.query or "", sel = 1, top = 1, screen = s, pick = opts.pick, mode = opts.mode }
+  state = { sections = sections, query = opts.query or "", line = lineedit.new(opts.query), sel = 1, top = 1,
+    screen = s, pick = opts.pick, mode = opts.mode }
   if opts.rows then
     local pos = {}
     for i, r in ipairs(opts.rows) do pos[r] = i end
@@ -546,7 +596,7 @@ function M.open(opts)
       -- a press cancels a pending arm; key() then sees an unarmed confirm
       if state.arm_timer then state.arm_timer:stop(); state.arm_timer = nil end
       key(mods, k)
-    elseif event == "release" and state.confirm and (k == "Return" or k == "KP_Enter") then
+    elseif event == "release" and state.confirm and lineedit.accepts(mods, k) then
       if state.arm_timer then state.arm_timer:stop() end
       local mine = state
       state.arm_timer = gears.timer.start_new(0.15, function()

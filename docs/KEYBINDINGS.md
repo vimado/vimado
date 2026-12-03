@@ -186,6 +186,25 @@ Three more sources answer to the query:
 **`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
 the master's class labels it again). The palette never evaluates typed text.
 
+The search box edits like vim's command line (`:help cmdline-editing`), readline where vim's key
+means nothing in a picker; the same keys work in the launcher, `/` and `t c`. Words split as
+vim's `w` does, so kana, kanji and punctuation are words of their own.
+
+| Key | Action |
+|---|---|
+| `ctrl+b` / `ctrl+a` / `home`, `ctrl+e` / `end` | start, end of the query |
+| `←` / `→` | by char |
+| `shift+←` / `shift+→`, `ctrl+←` / `ctrl+→`, `alt+b` / `alt+f` | back to a word's start, on to the next word |
+| `backspace` / `ctrl+h`, `delete` / `ctrl+d` | delete the char before, under the caret |
+| `ctrl+w`, `ctrl+backspace`, `alt+backspace` | delete the word before |
+| `alt+d` | delete to the end of the word |
+| `ctrl+u`, `ctrl+k` | delete to the start, to the end |
+| `ctrl+r {reg}` | insert the titles of the windows in register `{reg}` (`"` the unnamed one), space-joined |
+| `shift+insert` | paste the primary selection |
+| `↓` / `↑`, `ctrl+n` / `ctrl+p` | move the selection |
+| `enter`, `ctrl+j`, `ctrl+m` | run the row |
+| `esc`, `ctrl+c`, `ctrl+g` | close |
+
 **Lines are dynamic** ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)):
 a screen starts with one line (tag). New line, send, `o` / `O`, a linewise put and `mod+shift+n`
 past the end add lines; a line goes when its last client leaves (closes, moves, is cut), and the
