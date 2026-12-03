@@ -42,13 +42,13 @@ end)
 -- ^W Return, vanilla's mod+Ctrl+Return (#269): the focused client and the
 -- master trade places
 describe("modes.cmd swap_master", function()
-  local cmd, saved, master, swaps
+  local cmd, saved, master, swaps, asked
 
   before_each(function()
     swaps = {}
     saved = { client = _G.client, awesome = _G.awesome }
     for _, m in ipairs({ "awful", "gears", "vimado.modes.cmd" }) do saved[m] = package.loaded[m] end
-    package.loaded["awful"] = { client = { getmaster = function() return master end } }
+    package.loaded["awful"] = { client = { getmaster = function(s) asked = s; return master end } }
     package.loaded["gears"] = {}
     package.loaded["vimado.modes.cmd"] = nil
     _G.client = { connect_signal = function() end }
@@ -62,13 +62,14 @@ describe("modes.cmd swap_master", function()
   end)
 
   local function cl(name)
-    return { name = name, swap = function(self, o) swaps[#swaps + 1] = { self.name, o.name } end }
+    return { name = name, screen = "s-" .. name, swap = function(self, o) swaps[#swaps + 1] = { self.name, o.name } end }
   end
 
-  it("swaps the focused client with the master", function()
+  it("swaps the focused client with its own screen's master", function()
     master, _G.client.focus = cl("m"), cl("c")
     cmd.swap_master()
     assert.are.same({ { "c", "m" } }, swaps)
+    assert.are.equal("s-c", asked)
   end)
 
   it("does nothing on the master itself, with no focus or no master", function()

@@ -40,10 +40,14 @@ function M.focus(dir, n)
 end
 
 function M.swap(dir) awful.client.swap.bydirection(dir) end
--- vanilla's mod+Ctrl+Return: the master swaps places with the focused client
+-- vanilla's mod+Ctrl+Return: the master swaps places with the focused client;
+-- the client's own screen (getmaster's default is the focused screen, the
+-- pointer's, which ^W T can leave behind)
 function M.swap_master()
-  local c, m = client.focus, awful.client.getmaster()
-  if c and m and c ~= m then c:swap(m) end
+  local c = client.focus
+  if not c then return end
+  local m = awful.client.getmaster(c.screen)
+  if m and c ~= m then c:swap(m) end
 end
 function M.cycle(n) awful.client.focus.byidx(n); activate(client.focus) end
 
