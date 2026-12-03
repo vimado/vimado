@@ -4,8 +4,8 @@ local M = {}
 
 function M.keys(cmd)
   return {
-    v = { function() cmd.visual("v") end, label = "visual: clients", group = "modal" },
-    V = { function() cmd.visual("V") end, label = "visual: lines", group = "modal" },
+    v = { function() cmd.visual("v") end, label = "visual: clients", group = "modal", enters = "visual" },
+    V = { function() cmd.visual("V") end, label = "visual: lines", group = "modal", enters = "visual" },
   }
 end
 

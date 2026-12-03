@@ -6,6 +6,7 @@ them, and `?` in any mode lists that mode's keys.
 
 - [One source](#one-source): one action, one key; a global is `mod` + its normal-mode key
 - [Global keys](#global-keys): the exceptions, and every old global's new key
+- [Coming from vanilla awesome](#coming-from-vanilla-awesome): the traps, and the `vimado.keys.vanilla` preset
 - [Mouse](#mouse)
 - [Popups](#popups): command palette, layout switcher, power dialog
 - [Modal layer](#modal-layer): [normal](#normal-mode), [tag](#tag-leader), [visual](#visual-mode),
@@ -33,7 +34,8 @@ amending [ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keyb
   click. Then they return to insert.
 
 Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters normal mode), `w`
-(`mod+w` is `^W`), and `$` / `#` (`mod+shift+4` / `mod+shift+3` move to a line).
+(`mod+w` is `^W`), and `$` / `#` / `*` (`mod+shift+4` / `mod+shift+3` / `mod+shift+8` move to a
+line).
 
 - With `modal = false` only the globals that complete an action are bound. The ones that open more
   keys (`mod+w`, `mod+t`, `mod+z`, ...) need the modes.
@@ -111,12 +113,46 @@ The rest are `mod` + the [normal-mode key](#normal-mode). Every global from befo
 A combo something else already holds is skipped with a warning in awesome's log, and so is
 `modal.key`.
 
+## Coming from vanilla awesome
+
+awesome 4.3's stock `rc.lua` and vimado share the tag digits, `mod+enter`, `mod+r`, `mod+space`,
+`mod+tab` and the `mod` mouse drags. The rest of vanilla's keys reach vimado's actions under vim's
+keys, and some vanilla combos do something else here.
+
+| combo | vanilla | vimado |
+|-------|---------|------|
+| `mod+j` / `mod+k` | focus next / previous client | next / previous line (focus is `mod+h` / `mod+l`, or `mod+w w`) |
+| `mod+h` / `mod+l` | master width −/+ | previous / next client (master width is `mod+w <` / `mod+w >`) |
+| `mod+shift+j` | swap with the next client | `J`: join the next line onto this one (swap is `mod+w x`) |
+| `mod+ctrl+enter` | swap with the master | unbound (`mod+w enter`) |
+| `mod+x` | Lua prompt | `x`: cut the focused client (it hides in a register; `mod+p` puts it back) |
+| `mod+f` | fullscreen | `f{c}`: find a client by class (fullscreen is `mod+z y`) |
+| `mod+m` | maximize | `m{a}`: set a letter mark (maximize is `mod+w o`) |
+| `mod+n` | minimize | `n`: next search match (minimize is `mod+z n`) |
+| `mod+t` | keep on top | the [tag leader](#tag-leader) (on top is `mod+z t`) |
+| `mod+o` | move the client to the next screen | `o`: launch onto a new line below (next screen is `mod+w T`) |
+| `mod+u` | jump to the urgent client | `u`: undo (urgent is `mod+g u`) |
+| `mod+p` | menubar | `p`: put (the launcher is `mod+r`, the palette `mod+:`) |
+| `mod+w` | main menu | the `^W` prefix (the desk menu is a right-click on the desktop) |
+| `mod+left` / `mod+right` | previous / next tag | unbound (`mod+k` / `mod+j`) |
+| desktop scroll up / down | next / previous tag | previous / next line: down goes down the document |
+
+**The preset.** `keys = require("vimado.keys.vanilla")` in your `config.lua` brings back vanilla's
+client and layout keys: `mod+j` / `mod+k` focus, `mod+shift+j` / `mod+shift+k` swap, `mod+h` /
+`mod+l` master width, `mod+shift+h` / `l` masters, `mod+ctrl+h` / `l` columns, `mod+ctrl+enter`,
+`mod+f` / `m` / `n` / `t`, `mod+ctrl+space`, `mod+ctrl+n`, `mod+shift+c`, `mod+o`, `mod+u` and
+`mod+ctrl+j` / `k`. Lines move to `mod+left` / `mod+right`. The vimado globals the preset takes over
+(join, find, mark, next match, the tag leader, `o`, undo) keep their normal-mode keys: with
+`modal = true`, `mod+;` then the key. Each one runs a key path ([CUSTOMIZING.md](CUSTOMIZING.md#keys)), so the preset also
+works with `modal = false`. To extend it, merge your own table over it.
+
 ## Mouse
 
 | where | button | action |
 |-------|--------|--------|
 | desktop | right-click | desk menu (`esc` / left-click closes it) |
 | desktop | left-click | close the desk menu and the command palette |
+| desktop | scroll down / up | next / previous line (`j` / `k`) |
 | client | `mod` + left-drag / right-drag | move / resize |
 | titlebar | left-drag / right-drag | move / resize |
 | taglist (top bar), minimap line number (aux bar) | left-click | view only that line |
@@ -224,6 +260,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
 | `^W` `w` / `c` / `o` | next client (`{n}^W w`: client n) / close it (a frozen client is thawed first) / maximize (vim's "only") |
 | `^W` `x` / `X` | swap with the next / previous client (vim's exchange) |
+| `^W` `enter` | swap with the master (the master takes the focused client's place) |
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `T` / `p` | move the client to the next screen / [pointer mode](#pointer-mode) |
 | `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`); a line left empty goes, so `dd` takes the line (on an empty line, just the line) |

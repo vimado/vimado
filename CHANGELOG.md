@@ -58,6 +58,9 @@
   there is no alias. (#20)
 
 ### Added
+- Closer to vanilla awesome (#269): `^W enter` (`mod+w enter`) swaps the focused client with the
+  master; desktop scroll steps through lines (down: next); `keys = require("vimado.keys.vanilla")`
+  brings back awesome's stock client and layout keys; KEYBINDINGS lists the combos that differ.
 - vivid's tag mode, part 2 (#219): the line's own edits under `t`: `t c` rename (the palette's
   `rename` row), `t i{n}` / `t i j` / `t i k` move the line (vim's `:m`; the jumplist follows),
   `t v` pin a line against volatility (kept across restart), `t e c` / `t e n` / `t e w` explode
@@ -213,6 +216,10 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- A `keys` key path goes on into client and media mode: `{ "z", "y" }` toggles fullscreen, where
+  it used to only enter client mode and drop the rest. A path into visual or pointer mode is
+  warned, and so is a path with a key that does nothing or keys after its action, instead of
+  running part of it. An id override no longer also moves a key path that runs the same action. (#269)
 - The lock button and idle lock work without a logind session (i3lock runs directly). (#88)
 - A nested boolean knob set to `false` in `config.lua` or `setup{}` stays `false` instead of
   being dropped. (#101)

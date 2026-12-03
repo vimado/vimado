@@ -9,7 +9,9 @@
 --   { fn, label=, exit=, noexit= } an action with options; the global-key
 --                                 fields (global=, group=, client=,
 --                                 description=) are vimado/bindings.lua's (ADR 0014,
---                                 0016); a sub-state may set global too
+--                                 0016); a sub-state may set global too;
+--                                 enters= names the mode the action enters
+--                                 (a key path follows into it: bindings, #269)
 --   { press=entry, release=entry } separate press and release entries
 --   any other table               a sub-state (a nested keytable)
 -- and may set: label (help text), timeout (seconds), single_shot,
@@ -86,7 +88,7 @@ local function is_spec(t) return type(t[1]) == "function" end
 local function normalize(e)
   if type(e) == "function" then return { run = e } end
   if is_spec(e) then
-    return { run = e[1], label = e.label, exit = e.exit, noexit = e.noexit }
+    return { run = e[1], label = e.label, exit = e.exit, noexit = e.noexit, enters = e.enters }
   end
   if is_pair(e) then
     return { press = e.press and normalize(e.press), release = e.release and normalize(e.release) }
@@ -97,7 +99,8 @@ end
 local validate_table
 
 -- an action's global-key fields (ADR 0014) and the type each must have
-local SPEC_FIELDS = { global = "string", group = "string", description = "string", client = "boolean" }
+local SPEC_FIELDS = { global = "string", group = "string", description = "string", client = "boolean",
+                      enters = "string" }
 
 local function validate_spec(e, where)
   for k, want in pairs(SPEC_FIELDS) do
@@ -349,13 +352,14 @@ local function press(st, name, key, actions)
       end
       local keys = copy(st.path)
       keys[#keys + 1] = name
-      return fire(st, n, { key = name, keys = keys, count = st.count, captures = caps, label = n.label }, actions)
+      return fire(st, n, { key = name, keys = keys, count = st.count, captures = caps, label = n.label,
+                           enters = n.enters }, actions)
     end
   end
 end
 
 -- (state, mods, key, event) -> state, actions. event is "press" or "release".
--- Each action is { kind = "run", fn, ctx = { key, keys, count, captures, label } },
+-- Each action is { kind = "run", fn, ctx = { key, keys, count, captures, label, enters } },
 -- { kind = "undo", fn } or { kind = "exit" }. Run them in order; a run's
 -- return value goes back through modal.record. The input state is not changed.
 -- A release still held when the mode exits is dropped: the driver stops

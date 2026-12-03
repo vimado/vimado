@@ -164,7 +164,13 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   `keys = { ["mod+F1"] = { "Z", "s" }, ["mod+shift+c"] = { "Control+w", "c" } }`. Key names are the
   keytables' (`"Control+w"` for `^W`, `"Return"`, `"G"`). A path to an action runs it at once; one
   that stops on a prefix (`{ "t", "l" }`) enters normal mode there, and needs the modal layer. A path
-  that binds nothing is skipped with a warning.
+  goes on into client and media mode: `{ "z", "y" }` toggles fullscreen and `{ "M", "space" }` plays
+  or pauses, at once, without entering the mode. Visual and pointer mode need the mode itself, so
+  a path into them (`{ "v", "d" }`) is skipped with a warning. A path is one action: one that binds
+  nothing, has a key that does nothing, or has keys after its action is skipped with a warning too.
+  A count goes on into the mode (`{ "3", "z", "l" }` moves 3 steps).
+  `keys = require("vimado.keys.vanilla")` is a ready-made table that brings back awesome's stock client
+  and layout keys ([KEYBINDINGS.md](KEYBINDINGS.md#coming-from-vanilla-awesome)).
 
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,

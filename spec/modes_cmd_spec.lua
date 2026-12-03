@@ -39,6 +39,50 @@ describe("modes.cmd close", function()
   end)
 end)
 
+-- ^W Return, vanilla's mod+Ctrl+Return (#269): the focused client and the
+-- master trade places
+describe("modes.cmd swap_master", function()
+  local cmd, saved, master, swaps, asked
+
+  before_each(function()
+    swaps = {}
+    saved = { client = _G.client, awesome = _G.awesome }
+    for _, m in ipairs({ "awful", "gears", "vimado.modes.cmd" }) do saved[m] = package.loaded[m] end
+    package.loaded["awful"] = { client = { getmaster = function(s) asked = s; return master end } }
+    package.loaded["gears"] = {}
+    package.loaded["vimado.modes.cmd"] = nil
+    _G.client = { connect_signal = function() end }
+    _G.awesome = { connect_signal = function() end }
+    cmd = require("vimado.modes.cmd")
+  end)
+
+  after_each(function()
+    _G.client, _G.awesome = saved.client, saved.awesome
+    for _, m in ipairs({ "awful", "gears", "vimado.modes.cmd" }) do package.loaded[m] = saved[m] end
+  end)
+
+  local function cl(name)
+    return { name = name, screen = "s-" .. name, swap = function(self, o) swaps[#swaps + 1] = { self.name, o.name } end }
+  end
+
+  it("swaps the focused client with its own screen's master", function()
+    master, _G.client.focus = cl("m"), cl("c")
+    cmd.swap_master()
+    assert.are.same({ { "c", "m" } }, swaps)
+    assert.are.equal("s-c", asked)
+  end)
+
+  it("does nothing on the master itself, with no focus or no master", function()
+    master = cl("m"); _G.client.focus = master
+    cmd.swap_master()
+    _G.client.focus = nil
+    cmd.swap_master()
+    master, _G.client.focus = nil, cl("c")
+    cmd.swap_master()
+    assert.are.same({}, swaps)
+  end)
+end)
+
 -- the tag leader's gap step is a 96-dpi px literal: scaled by the DPI (#233)
 describe("modes.cmd tag_gap", function()
   local cmd, t, saved, scale

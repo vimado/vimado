@@ -182,6 +182,105 @@ describe("user_paths", function()
   end)
 end)
 
+-- #269: an id override names the keytable global, never a user path that
+-- runs the same action (so the label, the id, is the same)
+describe("user paths and id overrides", function()
+  it("warns on an id override no keytable global has, even when a path runs it (review #273)", function()
+    local kt = {}
+    local paths, ids = bindings.user_paths({ z = { label = "client mode", enters = "client", f } },
+      { ["mod+f"] = { "z", "y" }, fullscreen = "mod+F11" }, { client = { y = { f, label = "fullscreen" } } })
+    local b, ws = bindings.derive(bindings.entries(kt, paths), { modal = true, ignore = IGNORE, keys = ids })
+    assert.are.same({ "Mod4+f" }, { b[1].combo })
+    assert.are.equal(1, #b)
+    assert.matches("fullscreen", ws[1])
+  end)
+
+  it("drops the derived global by id and keeps the path on its own combo", function()
+    local kt = { h = { f, label = "previous client" } }
+    local paths, ids = bindings.user_paths(kt, { ["previous client"] = false, ["mod+k"] = { "h" } })
+    local b, ws = bindings.derive(bindings.entries(kt, paths), { modal = true, ignore = IGNORE, keys = ids })
+    assert.are.same({}, ws)
+    assert.are.same({ "Mod4+k" }, { b[1].combo })
+    assert.are.equal(1, #b)
+  end)
+end)
+
+-- #269: a path follows into the mode its action enters (enters=), so a
+-- client mode key gets a combo too, with or without the modal layer
+describe("user_paths into another mode", function()
+  local entered, ran
+  local function kt()
+    return {
+      z = { function() entered = "client" end, label = "client mode", enters = "client" },
+      v = { function() entered = "visual" end, label = "visual", enters = "visual" },
+      j = { function() entered = "j" end, label = "line down" },
+    }
+  end
+  local client_kt = {
+    y = { function(ctx) ran[#ran + 1] = { "fullscreen", ctx.client } end, label = "fullscreen" },
+    g = { label = "grid", ["1"] = { function() ran[#ran + 1] = { "grid 1" } end, label = "top left" } },
+  }
+  before_each(function() entered, ran = nil, {} end)
+
+  it("binds the target mode's action, run there without entering the mode", function()
+    local paths, _, ws = bindings.user_paths(kt(), { ["mod+f"] = { "z", "y" }, ["mod+F1"] = { "z", "g", "1" } },
+                                             { client = client_kt })
+    assert.are.same({}, ws)
+    local b = bindings.derive(bindings.entries({}, paths), { modal = false, ignore = IGNORE })
+    local by = {}
+    for _, x in ipairs(b) do by[x.combo] = x end
+    assert.are.same({ "fullscreen", "client", { "y" }, "user" },
+                    { by["Mod4+f"].description, by["Mod4+f"].mode, by["Mod4+f"].keys, by["Mod4+f"].group })
+    assert.are.same({ "top left", { "g", "1" } }, { by["Mod4+F1"].description, by["Mod4+F1"].keys })
+    by["Mod4+f"].fn({ client = "c" })
+    by["Mod4+F1"].fn({})
+    assert.are.same({ { "fullscreen", "c" }, { "grid 1" } }, ran)
+    assert.is_nil(entered)
+  end)
+
+  it("still binds the bare mode entry, which enters the mode", function()
+    local paths, _, ws = bindings.user_paths(kt(), { ["mod+F2"] = { "z" } }, { client = client_kt })
+    assert.are.same({}, ws)
+    assert.are.same({ "client mode", "normal", { "z" } }, { paths[1].id, paths[1].mode or "normal", paths[1].keys })
+  end)
+
+  it("forwards a count to the mode and refuses an action before the mode key (review #273)", function()
+    local counted = {
+      l = { function(ctx) ran[#ran + 1] = { "right", ctx.count } end, label = "move right" },
+    }
+    local paths, _, ws = bindings.user_paths(kt(), { ["mod+F6"] = { "1", "2", "z", "l" }, ["mod+F7"] = { "j", "z", "l" } },
+                                             { client = counted })
+    assert.are.same({ "1", "2", "l" }, paths[1].keys)
+    paths[1].fn({})
+    assert.are.same({ { "right", 12 } }, ran)
+    assert.are.equal(1, #paths)
+    assert.matches("mod%+F7: keys after the action at 'j' in normal mode", ws[1])
+    assert.is_nil(entered)
+  end)
+
+  it("warns on a key that does nothing or keys after the action, in either mode (review #273)", function()
+    local paths, _, ws = bindings.user_paths(kt(), {
+      ["mod+F1"] = { "z", "bogus", "y" }, ["mod+F2"] = { "z", "y", "y" }, ["mod+F3"] = { "q", "z", "y" },
+    }, { client = client_kt })
+    assert.are.same({}, paths)
+    assert.are.same({
+      "keys: mod+F1: no action at 'bogus' in client mode; not bound",
+      "keys: mod+F2: keys after the action at 'y' in client mode; not bound",
+      "keys: mod+F3: no action at 'q' in normal mode; not bound",
+    }, ws)
+  end)
+
+  it("warns, never drops keys silently, on a mode it can't follow or no action there", function()
+    local paths, _, ws = bindings.user_paths(kt(),
+      { ["mod+F3"] = { "v", "d" }, ["mod+F4"] = { "z", "q" }, ["mod+F5"] = { "z", "g" } }, { client = client_kt })
+    assert.are.same({}, paths)
+    assert.are.equal(3, #ws)
+    assert.matches("mod+F3: 'v' enters visual mode, which a key path can't follow; not bound", ws[1], 1, true)
+    assert.matches("mod%+F4: no action at 'q' in client mode", ws[2])
+    assert.matches("mod%+F5: no action at 'g' in client mode", ws[3])
+  end)
+end)
+
 describe("derive reserved (review #241: vimado AI's chat key)", function()
   local es = {
     { id = "go keys", global = "mod+g", group = "modal" },
@@ -343,6 +442,63 @@ describe("the default keytables' globals (ADR 0016)", function()
     assert.are.same({ { "layout_cycle", -1 }, { "motion", "G", 3 }, { "move_to_tag", 4 },
                       { "toggle_tag", 2 }, { "fx.screenshot", "full" } }, calls)
   end)
+
+  -- #269: a key path follows into client and media mode; visual and pointer
+  -- are named so a path into them is warned, not cut short
+  it("names the mode each mode entry enters, and follows paths into client and media mode", function()
+    local nop = setmetatable({}, { __index = function() return function() end end })
+    local kt = normal.keytable(nop)
+    assert.are.same({ "client", "media", "visual", "visual", "pointer" },
+                    { kt.z.enters, kt.M.enters, kt.v.enters, kt.V.enters, kt["Control+w"].p.enters })
+    local modes = { client = require("vimado.clientmode").keytable(nop), media = media.keytable(nop) }
+    local paths, _, ws = bindings.user_paths(kt, { ["mod+F11"] = { "z", "y" }, ["mod+F12"] = { "M", "space" },
+                                                   ["mod+F10"] = { "Control+w", "p", "u" } }, modes)
+    assert.are.equal(1, #ws)
+    assert.matches("enters pointer mode", ws[1])
+    assert.are.same({ "client", "media" }, { paths[1].mode, paths[2].mode })
+  end)
+
+  -- #269: root scroll runs normal mode's j / k, the same action as mod+j / mod+k
+  it("scrolls the desktop through lines: down is j, up is k", function()
+    local cmd, calls = recorder()
+    local kt = normal.keytable(cmd)
+    assert.are.same({ [4] = { "k" }, [5] = { "j" } }, bindings.ROOT_SCROLL)
+    bindings.direct(kt, bindings.ROOT_SCROLL[5])
+    bindings.direct(kt, bindings.ROOT_SCROLL[4])
+    assert.are.same({ { "motion", "j" }, { "motion", "k" } }, calls)
+  end)
+
+  -- #269: the vanilla preset binds every combo to its path, with or without
+  -- the modal layer, and displaces only ids that exist
+  for _, modal_on in ipairs({ true, false }) do
+    it("binds the vanilla preset cleanly (modal = " .. tostring(modal_on) .. ")", function()
+      local preset = require("vimado.keys.vanilla")
+      local nop = setmetatable({}, { __index = function() return function() end end })
+      local kt = normal.keytable(nop)
+      local fx = media.keytable(nop)
+      local follow = { client = require("vimado.clientmode").keytable(nop), media = fx }
+      local paths, ids, pw = bindings.user_paths(kt, preset, follow)
+      local all = normal.globals()
+      for _, p in ipairs(paths) do all[#all + 1] = p end
+      local list, warn = bindings.derive(bindings.entries(kt, all, { { fx, "media" } }),
+        { modkey = "Mod4", ignore = IGNORE, modal = modal_on, keys = ids })
+      assert.are.same({}, pw)
+      assert.are.same({}, warn)
+      local by = {}
+      for _, b in ipairs(list) do by[b.combo] = b end
+      for combo, path in pairs(preset) do
+        if type(path) == "table" then
+          local mods, key = bindings.resolve(combo, "Mod4")
+          local b = by[require("vimado.mcp.keymap").combo(mods, key, IGNORE)]
+          assert.is_truthy(b, combo)
+          assert.are.equal("user", b.group, combo)
+          local tail = { table.unpack(path, #path - #b.keys + 1) }
+          assert.are.same(tail, b.keys, combo)
+        end
+      end
+      assert.are.equal("line down", by["Mod4+Right"].description)
+    end)
+  end
 
   -- one action, one home: an action's id is reachable from one keytable only
   it("reaches no action from two keytables", function()

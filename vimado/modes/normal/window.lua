@@ -1,7 +1,8 @@
 -- vimado/modes/normal/window.lua — <C-w>, vim's window commands (#190): the
--- spatial ones (focus and swap by direction, exchange, master and columns,
--- maximize as vim's "only", close, next screen) and pointer mode. Its global
--- is mod+w (ADR 0016): the window prefix wins over the w motion. Floating,
+-- spatial ones (focus and swap by direction, exchange, swap with master,
+-- master and columns, maximize as vim's "only", close, next screen) and
+-- pointer mode. Its global is mod+w (ADR 0016): the window prefix wins over
+-- the w motion. Floating,
 -- layout cycling and client mode moved out (client z, root space). Pure.
 local M = {}
 
@@ -31,6 +32,8 @@ function M.keys(cmd)
       -- vim: ^Wx exchanges with the next window (mod+j order)
       x = step("swap_idx", 1, "swap next"),
       X = step("swap_idx", -1, "swap prev"),
+      -- vanilla's mod+Ctrl+Return, dwm's zoom: vim has no master (#269)
+      Return = call("swap_master", "swap with master"),
       -- vim: ^Ww the next window, {n}^Ww window n (mod+j order)
       w = { function(ctx)
         if ctx.count then cmd.window_n(ctx.count) else cmd.cycle(1) end
@@ -46,7 +49,7 @@ function M.keys(cmd)
       ["="] = call("reset", "reset master and columns"),
       T = call("client_to_screen", "move client to next screen"),
       -- pointer mode (vimado/pointer.lua); P is put-before (#191)
-      p = call("pointer", "pointer mode", { group = "modal" }),
+      p = call("pointer", "pointer mode", { group = "modal", enters = "pointer" }),
     },
   }
 end
