@@ -2,13 +2,17 @@
 -- Return only the keys you change; the rest come from vimado/defaults.lua.
 -- Maps merge (wallpaper_sfx_jp, wallpaper_images; false drops a key), lists
 -- replace. Unknown keys or bad values skip this file with a
--- notification. Restart awesome (mod+ctrl+r) to apply. See docs/CUSTOMIZING.md.
+-- notification. Restart awesome (ZR, or mod+shift+z R) to apply. See docs/CUSTOMIZING.md.
 return {
   -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
   -- density  = "normal",  -- "normal" | "touch" | "tv": resizes the chrome (restart to apply)
   -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
-  -- terminal = "alacritty",
-  -- editor   = "hx",
+  -- global_ink = "blue",   -- the accent ink: red (default), green, yellow, blue, magenta, cyan, white, black
+  -- aux_bar  = false,      -- start without the left side bar (Zb toggles it)
+  -- qt       = true,       -- theme Qt 6 apps via qt6ct (docs/CUSTOMIZING.md#qt)
+  -- terminal = "alacritty",  -- also what `s t` launches
+  -- editor   = "hx",         -- also what `s e` launches, in the terminal
+  -- file_manager = "nautilus",  -- "Files" in the menus; `s f` without a default for folders
   -- modkey   = "Mod1",
   -- show_toast = false,
   -- warn_notify_owner = false,
@@ -20,5 +24,7 @@ return {
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
   -- mcp = true,                                       -- agent control over bin/vimado-mcp (docs/mcp.md)
   -- modal = false,                                    -- global keys only, no mod+; normal mode
-  -- keys = { ["show keybinds"] = "mod+F1", ["toggle mark"] = false },  -- rebind / drop a global key
+  -- keys = { ["next layout"] = "mod+F2", ["undo"] = false },  -- rebind / drop a global key (id: see Zs)
+  -- keys = { ["mod+F1"] = { "Z", "s" } },             -- a global for a normal-mode key path
+  -- keys = require("vimado.keys.vanilla"),              -- preset: awesome's stock client and layout keys
 }
