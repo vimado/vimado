@@ -276,8 +276,11 @@ function TB.setup()
     end
     repaint(ink.current())
     local sub = ink.subscribe(repaint)
-    -- the app glyph follows the class, which can be set after manage
-    c:connect_signal("property::class", function() painted = nil; repaint(ink.current()) end)
+    -- the app glyph and name follow the class, which can be set after manage
+    c:connect_signal("property::class", function()
+      ui.set_caps(name, span(palette.paper, (c.class or "app"):upper()), 850)
+      painted = nil; repaint(ink.current())
+    end)
     c:connect_signal("unmanage", function() ink.unsubscribe(sub); arranged[c] = nil end)
 
     -- bg_focus/bg_normal: .mt-window.blur .window-title fades to ink_3
