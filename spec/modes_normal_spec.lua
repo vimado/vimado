@@ -157,6 +157,29 @@ describe("normal mode keytable", function()
     assert.are.equal("first line (n: line n)", got["g g"])
   end)
 
+  -- #265: s{role}, s{a A I o O}{role}; each launch leaves the mode
+  it("launches a role from s, placed when an insert key comes first", function()
+    assert.is_true(f.keys("s", "w"))
+    assert.is_true(f.keys("s", "o", "t"))
+    assert.is_true(f.keys("s", "I", "p"))
+    assert.are.same({ { "launch_role", "w", nil }, { "launch_role", "t", "o" }, { "launch_role", "p", "I" } }, calls)
+  end)
+
+  it("keeps s's role leaves in shared.launch for the relabel", function()
+    local shared = {}
+    local kt = normal.keytable(cmd, shared)
+    local want = { [kt.s.w] = true, [kt.s.a.w] = true, [kt.s.A.w] = true, [kt.s.I.w] = true,
+                   [kt.s.o.w] = true, [kt.s.O.w] = true }
+    assert.are.equal(6, #shared.launch.w)
+    for _, e in ipairs(shared.launch.w) do assert.is_true(want[e]) end
+    for _, e in ipairs(shared.launch.w) do e.label = "web: Firefox" end
+    local got = {}
+    for _, l in ipairs(modehint.leaves(kt)) do got[table.concat(l.keys, " ")] = l.label end
+    assert.are.equal("web: Firefox", got["s w"])
+    assert.are.equal("web: Firefox", got["s o w"])
+    assert.are.equal("terminal", got["s t"])
+  end)
+
   it("holds 0014's space leader in its homes (ADR 0016)", function()
     local exited = f.keys("space", { "Shift", "space" }, "Tab", "BackSpace", "Return",
       ">", "3", ">", "o", "t", "3", "t", "r", "t", "n", "g", "u",

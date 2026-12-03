@@ -305,6 +305,14 @@ function M.jump_previous() restore(jumps:previous(M.here())) end
 -- a A I o O: launch, then place the new client (vimado/insert.lua, #192)
 function M.insert(kind) require("vimado.insert").launch(M, kind) end
 
+-- s{role}, s{a A I o O}{role}: the role's default app (vimado/launchapps.lua,
+-- #265), placed as the insert key does when there is one
+function M.launch_role(key, kind)
+  local apps = require("vimado.launchapps")
+  if not kind then return apps.start(key) end
+  require("vimado.insert").launch(M, kind, function(opts) apps.start(key, opts) end)
+end
+
 -- ── letter marks (#164) ─────────────────────────────────────────────────
 
 local marked = marks.new()

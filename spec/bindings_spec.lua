@@ -422,6 +422,16 @@ describe("the default keytables' globals (ADR 0016)", function()
     end
   end)
 
+  -- #265: s is the launch substate; q stays free for macros
+  it("binds mod+s to the launch substate, nothing else on it", function()
+    local list = exported({ modal = true })
+    local on = {}
+    for _, b in ipairs(list) do
+      if b.combo == "Mod4+s" or b.combo == "Mod4+q" then on[#on + 1] = { b.combo, b.description } end
+    end
+    assert.are.same({ { "Mod4+s", "launch keys" } }, on)
+  end)
+
   it("lets an override win a clash with a default", function()
     local list, warn = exported({ modal = true, keys = { ["next layout"] = "mod+j" } })
     local by = {}

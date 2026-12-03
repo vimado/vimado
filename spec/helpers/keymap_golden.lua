@@ -83,6 +83,7 @@ return {
   { "slash", { "Mod4" }, "search clients", "normal", "global" },
   { "space", { "Mod4" }, "next layout", "layout", "global" },
   { "space", { "Mod4", "Shift" }, "prev layout", "layout", "global" },
+  { "s", { "Mod4" }, "launch keys", "modal", "global" },
   { "t", { "Mod4" }, "tag keys", "modal", "global" },
   { "u", { "Mod4" }, "undo", "normal", "global" },
   { "v", { "Mod4" }, "visual: clients", "modal", "global" },
