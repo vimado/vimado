@@ -81,13 +81,13 @@ describe("normal mode keytable", function()
   it("<C-w> holds the window commands", function()
     f.keys(CW, "h", CW, "L", CW, "w", CW, "c", CW, "o", CW, "x", CW, "X")
     f.keys(CW, ">", "3", CW, "<", CW, "+", CW, "-", CW, "]", CW, "[", CW, "=")
-    f.keys(CW, "T", CW, "p")
+    f.keys(CW, "T", CW, "p", CW, "Return")
     assert.are.same({
       { "focus", "left", 1 }, { "swap", "right" }, { "cycle", 1 }, { "close" },
       { "maximize" }, { "swap_idx", 1 }, { "swap_idx", -1 },
       { "mwfact", 1 }, { "mwfact", -3 }, { "nmaster", 1 }, { "nmaster", -1 },
       { "ncol", 1 }, { "ncol", -1 }, { "reset" },
-      { "client_to_screen" }, { "pointer" },
+      { "client_to_screen" }, { "pointer" }, { "swap_master" },
     }, calls)
     -- one home each (ADR 0016): q (close), f (client mode), space (root), m (z)
     for _, k in ipairs({ "q", "f", "space", "Shift+space", "m" }) do
