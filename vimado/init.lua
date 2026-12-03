@@ -247,14 +247,19 @@ function M.setup(opts)
   bindings.installed = bound
   local gkeys, ckeys = {}, {}
   local direct_undo  -- modal = false: mod+u's stack across presses
+  -- a normal-mode key path, as a global runs it: through the modes, or
+  -- directly with modal off (globals, desktop scroll)
+  local function run_path(keys, c)
+    if config.modal then return require("vimado.modes").run_once(keys, { client = c }) end
+    local _
+    _, direct_undo = bindings.direct(normal_kt, keys,
+      { client = c, keys = keys, captures = {}, global = true }, direct_undo)
+  end
   for _, b in ipairs(bound) do
     -- awful hands a client binding its client; the palette passes client.focus
     local k = awful.key(b.mods, b.key, function(c)
-      local ctx = { client = c, keys = b.keys, captures = {}, global = true }
-      if b.mode ~= "normal" then return b.fn(ctx) end
-      if config.modal then return require("vimado.modes").run_once(b.keys, { client = c }) end
-      local _
-      _, direct_undo = bindings.direct(normal_kt, b.keys, ctx, direct_undo)
+      if b.mode ~= "normal" then return b.fn({ client = c, keys = b.keys, captures = {}, global = true }) end
+      run_path(b.keys, c)
     end, { description = b.description, group = b.group })
     table.insert(b.client and ckeys or gkeys, k)
   end
@@ -329,10 +334,12 @@ function M.setup(opts)
   if config.mcp then require("vimado.mcp").setup(config.mcp) end
 
   -- desktop (root window) clicks: right (re)opens the desk menu at the
-  -- pointer, left dismisses it
+  -- pointer, left dismisses it; scroll steps through lines (#269)
   root.buttons(gears.table.join(
     awful.button({}, 3, function() deskmenu.show() end),
-    awful.button({}, 1, function() deskmenu.hide(); cmdpalette.hide() end)
+    awful.button({}, 1, function() deskmenu.hide(); cmdpalette.hide() end),
+    awful.button({}, 4, function() run_path(bindings.ROOT_SCROLL[4]) end),
+    awful.button({}, 5, function() run_path(bindings.ROOT_SCROLL[5]) end)
   ))
 
   -- ── rules ────────────────────────────────────────────────────────────────

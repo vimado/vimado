@@ -344,6 +344,16 @@ describe("the default keytables' globals (ADR 0016)", function()
                       { "toggle_tag", 2 }, { "fx.screenshot", "full" } }, calls)
   end)
 
+  -- #269: root scroll runs normal mode's j / k, the same action as mod+j / mod+k
+  it("scrolls the desktop through lines: down is j, up is k", function()
+    local cmd, calls = recorder()
+    local kt = normal.keytable(cmd)
+    assert.are.same({ [4] = { "k" }, [5] = { "j" } }, bindings.ROOT_SCROLL)
+    bindings.direct(kt, bindings.ROOT_SCROLL[5])
+    bindings.direct(kt, bindings.ROOT_SCROLL[4])
+    assert.are.same({ { "motion", "j" }, { "motion", "k" } }, calls)
+  end)
+
   -- one action, one home: an action's id is reachable from one keytable only
   it("reaches no action from two keytables", function()
     local modehint = require("vimado.modehint")

@@ -23,6 +23,11 @@ local M = {}
 -- the bindings vimado/init.lua installed (derive's list), for list_keys; nil before
 M.installed = nil
 
+-- desktop scroll (root buttons 4 / 5) -> the normal-mode key path it runs, as
+-- a global would (#269). Down is the next line, as down the document (ADR
+-- 0012); vanilla awesome views the next tag on scroll up.
+M.ROOT_SCROLL = { [4] = { "k" }, [5] = { "j" } }
+
 local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
                    after = true, after_timeout = true, global = true }
 
