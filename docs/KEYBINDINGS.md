@@ -142,8 +142,8 @@ client and layout keys: `mod+j` / `mod+k` focus, `mod+shift+j` / `mod+shift+k` s
 `mod+l` master width, `mod+shift+h` / `l` masters, `mod+ctrl+h` / `l` columns, `mod+ctrl+enter`,
 `mod+f` / `m` / `n` / `t`, `mod+ctrl+space`, `mod+ctrl+n`, `mod+shift+c`, `mod+o`, `mod+u` and
 `mod+ctrl+j` / `k`. Lines move to `mod+left` / `mod+right`. The vimado globals the preset takes over
-(join, find, mark, next match, the tag leader, `o`, undo) keep their normal-mode keys: `mod+;`
-then the key. Each one runs a key path ([CUSTOMIZING.md](CUSTOMIZING.md#keys)), so the preset also
+(join, find, mark, next match, the tag leader, `o`, undo) keep their normal-mode keys: with
+`modal = true`, `mod+;` then the key. Each one runs a key path ([CUSTOMIZING.md](CUSTOMIZING.md#keys)), so the preset also
 works with `modal = false`. To extend it, merge your own table over it.
 
 ## Mouse

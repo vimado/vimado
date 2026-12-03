@@ -6,7 +6,7 @@
 -- works with modal = false too. Pure data.
 return {
   -- displaced vimado globals: the lines move to vanilla's view keys, the rest
-  -- stay reachable through normal mode (mod+; then the key)
+  -- stay reachable through normal mode (modal = true: mod+; then the key)
   ["line down"] = "mod+Right",
   ["line up"] = "mod+Left",
   ["previous client"] = false,
