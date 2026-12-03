@@ -431,6 +431,38 @@ describe("the default keytables' globals (ADR 0016)", function()
     assert.are.same({ { "motion", "j" }, { "motion", "k" } }, calls)
   end)
 
+  -- #269: the vanilla preset binds every combo to its path, with or without
+  -- the modal layer, and displaces only ids that exist
+  for _, modal_on in ipairs({ true, false }) do
+    it("binds the vanilla preset cleanly (modal = " .. tostring(modal_on) .. ")", function()
+      local preset = require("vimado.keys.vanilla")
+      local nop = setmetatable({}, { __index = function() return function() end end })
+      local kt = normal.keytable(nop)
+      local fx = media.keytable(nop)
+      local follow = { client = require("vimado.clientmode").keytable(nop), media = fx }
+      local paths, ids, pw = bindings.user_paths(kt, preset, follow)
+      local all = normal.globals()
+      for _, p in ipairs(paths) do all[#all + 1] = p end
+      local list, warn = bindings.derive(bindings.entries(kt, all, { { fx, "media" } }),
+        { modkey = "Mod4", ignore = IGNORE, modal = modal_on, keys = ids })
+      assert.are.same({}, pw)
+      assert.are.same({}, warn)
+      local by = {}
+      for _, b in ipairs(list) do by[b.combo] = b end
+      for combo, path in pairs(preset) do
+        if type(path) == "table" then
+          local mods, key = bindings.resolve(combo, "Mod4")
+          local b = by[require("vimado.mcp.keymap").combo(mods, key, IGNORE)]
+          assert.is_truthy(b, combo)
+          assert.are.equal("user", b.group, combo)
+          local tail = { table.unpack(path, #path - #b.keys + 1) }
+          assert.are.same(tail, b.keys, combo)
+        end
+      end
+      assert.are.equal("line down", by["Mod4+Right"].description)
+    end)
+  end
+
   -- one action, one home: an action's id is reachable from one keytable only
   it("reaches no action from two keytables", function()
     local modehint = require("vimado.modehint")
