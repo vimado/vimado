@@ -23,7 +23,7 @@
 --   i         info toast: class, title, state
 -- Not ported: p pinned, / hide on hover (vivid's own properties), ` shapes
 -- (the skin owns them), g focusable (a client that can't take focus can't be
--- toggled back from here and leaves the document), d kill (<C-w>q: no
+-- toggled back from here and leaves the document), d kill (<C-w>c: no
 -- destructive single key, ADR 0012).
 --
 -- The keytable builder is pure and takes the effects (the spec feeds it a
