@@ -146,7 +146,7 @@ function M.paths(list)
   for _, g in ipairs(list) do
     out[#out + 1] = { id = g.id, global = g.global, group = g.group or "normal", client = false,
                       exit = false, mode = g.mode or "normal", fn = g.fn, keys = g.keys, prefix = false,
-                      path = true }
+                      path = true, user = g.user }
   end
   return out
 end
@@ -212,7 +212,7 @@ function M.user_paths(normal_kt, keys, modes)
         local left = table.concat(rest, " ")
         if leaf then
           paths[#paths + 1] = { id = label or shown, global = combo, keys = rest, group = "user", mode = enters,
-                                fn = function(ctx) M.direct(mkt, rest, ctx) end }
+                                fn = function(ctx) M.direct(mkt, rest, ctx) end, user = true }
         else
           warnings[#warnings + 1] = ("keys: %s: no action at '%s' in %s mode; not bound"):format(combo, left, enters)
         end
@@ -220,9 +220,9 @@ function M.user_paths(normal_kt, keys, modes)
     else
       local leaf, label = leaf_label(acts)
       if leaf then
-        paths[#paths + 1] = { id = label or shown, global = combo, keys = path, group = "user" }
+        paths[#paths + 1] = { id = label or shown, global = combo, keys = path, group = "user", user = true }
       elseif st.active and modal.pending(st) ~= "" then
-        paths[#paths + 1] = { id = shown .. " keys", global = combo, keys = path, group = "modal" }
+        paths[#paths + 1] = { id = shown .. " keys", global = combo, keys = path, group = "modal", user = true }
       else
         warnings[#warnings + 1] = ("keys: %s: no action at '%s' in normal mode; not bound"):format(combo, shown)
       end
@@ -290,12 +290,15 @@ function M.derive(entries, opts)
   local over = opts.keys or {}
   local out, warnings, taken, known = {}, {}, {}, {}
   local ordered = {}
-  for _, e in ipairs(entries) do if over[e.id] ~= nil then ordered[#ordered + 1] = e end end
-  for _, e in ipairs(entries) do if over[e.id] == nil then ordered[#ordered + 1] = e end end
+  -- a user path is its combo: an id override names a keytable global, even
+  -- when the path runs the same action under the same label (#269)
+  local function ov(e) if not e.user then return over[e.id] end end
+  for _, e in ipairs(entries) do if ov(e) ~= nil then ordered[#ordered + 1] = e end end
+  for _, e in ipairs(entries) do if ov(e) == nil then ordered[#ordered + 1] = e end end
   for _, e in ipairs(ordered) do
     known[e.id] = true
     local global = e.global
-    if over[e.id] ~= nil then global = over[e.id] end
+    if ov(e) ~= nil then global = ov(e) end
     if global and (opts.modal or e.group ~= "modal") then
       local mods, key = M.resolve(global, opts.modkey or "Mod4")
       if not mods then
@@ -304,7 +307,7 @@ function M.derive(entries, opts)
         local combo = keymap.combo(mods, M.keysym(key), opts.ignore)
         local owner = (opts.reserved or {})[combo]
         if owner then
-          if over[e.id] ~= nil then
+          if ov(e) ~= nil then
             warnings[#warnings + 1] = ("keys: %s: %s is %s's; not bound"):format(e.id, global, owner)
           end
         elseif taken[combo] then

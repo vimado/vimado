@@ -182,6 +182,19 @@ describe("user_paths", function()
   end)
 end)
 
+-- #269: an id override names the keytable global, never a user path that
+-- runs the same action (so the label, the id, is the same)
+describe("user paths and id overrides", function()
+  it("drops the derived global by id and keeps the path on its own combo", function()
+    local kt = { h = { f, label = "previous client" } }
+    local paths, ids = bindings.user_paths(kt, { ["previous client"] = false, ["mod+k"] = { "h" } })
+    local b, ws = bindings.derive(bindings.entries(kt, paths), { modal = true, ignore = IGNORE, keys = ids })
+    assert.are.same({}, ws)
+    assert.are.same({ "Mod4+k" }, { b[1].combo })
+    assert.are.equal(1, #b)
+  end)
+end)
+
 -- #269: a path follows into the mode its action enters (enters=), so a
 -- client mode key gets a combo too, with or without the modal layer
 describe("user_paths into another mode", function()
