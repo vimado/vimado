@@ -247,7 +247,13 @@ function TB.setup()
     local badge = wibox.widget{ badge_bg, valign = "center", visible = false,
       widget = wibox.container.place }
     local arrange_foot, paint_foot = foot(c, drag)
+    -- arrange fires on every layout pass; what the badge and foot draw only
+    -- changes with these three, so an unchanged pass repaints nothing (#254)
+    local last_master, last_floating, last_label
     arranged[c] = function(master, layout)
+      local label = layouts.label(layout)
+      if master == last_master and c.floating == last_floating and label == last_label then return end
+      last_master, last_floating, last_label = master, c.floating, label
       badge.visible = master
       arrange_foot(master, layout)
     end
@@ -257,7 +263,11 @@ function TB.setup()
     local close, rclose = ctl("×", true, function() require("vimado.freezer").close(c) end)
 
     -- accents follow the tag's ink; drop the subscriber with the client
+    -- ink.set calls every subscriber on every tag switch, changed or not
+    local painted
     local function repaint(state)
+      if state.color == painted then return end
+      painted = state.color
       icon.markup = span(state.color, glyph_for(c))
       badge_bg.bg = state.color
       badge_text.markup = span(palette.paper, "M")
@@ -266,6 +276,11 @@ function TB.setup()
     end
     repaint(ink.current())
     local sub = ink.subscribe(repaint)
+    -- the app glyph and name follow the class, which can be set after manage
+    c:connect_signal("property::class", function()
+      ui.set_caps(name, span(palette.paper, (c.class or "app"):upper()), 850)
+      painted = nil; repaint(ink.current())
+    end)
     c:connect_signal("unmanage", function() ink.unsubscribe(sub); arranged[c] = nil end)
 
     -- bg_focus/bg_normal: .mt-window.blur .window-title fades to ink_3
