@@ -224,6 +224,7 @@ function M.setup(opts)
   local shared = {}  -- normal mode's find / search / change, which visual mode reads too
   local normal = require("vimado.modes.normal")
   local normal_kt = normal.keytable(cmd, shared)
+  require("vimado.launchapps").bind(shared.launch)
   local mediamode = require("vimado.mediamode")
   local media_kt = mediamode.keytable(mediamode.effects(cmd))
   -- `keys` maps ids to combos, and combos to key paths (a global of its own);

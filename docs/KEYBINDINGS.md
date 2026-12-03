@@ -133,6 +133,7 @@ keys, and some vanilla combos do something else here.
 | `mod+o` | move the client to the next screen | `o`: launch onto a new line below (next screen is `mod+w T`) |
 | `mod+u` | jump to the urgent client | `u`: undo (urgent is `mod+g u`) |
 | `mod+p` | menubar | `p`: put (the launcher is `mod+r`, the palette `mod+:`) |
+| `mod+s` | keybinding help | the [launch substate](#launch-substate) (help is `mod+shift+z s`) |
 | `mod+w` | main menu | the `^W` prefix (the desk menu is a right-click on the desktop) |
 | `mod+left` / `mod+right` | previous / next tag | unbound (`mod+k` / `mod+j`) |
 | desktop scroll up / down | next / previous tag | previous / next line: down goes down the document |
@@ -298,6 +299,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `M` / `z` | [media mode](#media-mode) / [client mode](#client-mode) |
 | `t` | the [tag leader](#tag-leader): the tag's layout, gap and fill policy, tags to the next screen, new line, restore |
 | `r` / `enter` | launcher (leaves normal mode) / terminal |
+| `s` | the [launch substate](#launch-substate): one letter per default app (`s w` the browser, `s o w` it on a new line below) |
 | `space` / `S-space` | next / previous layout (the switcher pops up) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
 | `Zb` / `Zi` / `Zs` / `Zn` | toggle the aux side bar / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
@@ -338,6 +340,26 @@ are under `^W`.
 `t i` and `t e` are changes: `u` undoes them. vivid's other line keys have one home each
 (ADR 0016): its `t d` is `dd`, `t e e` is `t e c`, and client mode's `z` / `o` (send to a new
 line) are `>o`.
+
+### Launch substate
+
+`s` in normal mode, or `mod+s` (`vimado/modes/normal/launch.lua`, #265): one letter starts the
+default app for a role and leaves normal mode. An insert key first places it as that key does
+(`s o w`: the browser on a new line below; `s A t`: a terminal at the end of the line). The key
+hint names the app each letter resolves to; a role with none reads `none`, and its letter toasts
+why. Where the apps come from: [CUSTOMIZING.md](CUSTOMIZING.md#launch-substate).
+
+| keys | role |
+|------|------|
+| `s t` | terminal |
+| `s f` | files |
+| `s w` | web browser |
+| `s m` | mail |
+| `s e` | editor |
+| `s p` | music player |
+| `s` + `a` `A` `I` `o` `O` + a role | the role's app, placed as `a` `A` `I` `o` `O` place a launch |
+
+`a` `A` `I` `o` `O` stay placement keys in the substate: user letters (#266) can't take them.
 
 ### Visual mode
 

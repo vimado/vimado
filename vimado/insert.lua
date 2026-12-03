@@ -66,8 +66,10 @@ local function place(cmd, c, p)
 end
 
 -- kind: a A I o O. Arms the placement, then opens the launcher; the caller's
--- mode has left (exit = true) so the palette gets the keys.
-function M.launch(cmd, kind)
+-- mode has left (exit = true) so the palette gets the keys. start(opts)
+-- replaces the launcher (the launch substate's role, #265): it takes
+-- vimado/launcher.open's on_spawn / on_cancel.
+function M.launch(cmd, kind, start)
   local s = client.focus and client.focus.screen or awful.screen.focused()
   local doc, cur = cmd.snapshot(s)
   local target = placement.target(doc, cur, kind)
@@ -90,7 +92,8 @@ function M.launch(cmd, kind)
     if s.valid then place(cmd, c, p) end
   end
   client.connect_signal("manage", on_manage)
-  require("vimado.launcher").open{
+  start = start or require("vimado.launcher").open
+  start{
     on_spawn = function(pid, snid, launcher)
       if pending ~= p then return end
       p.launched, p.pid, p.snid, p.launcher = true, pid, snid, launcher

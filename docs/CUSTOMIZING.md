@@ -172,6 +172,28 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   `keys = require("vimado.keys.vanilla")` is a ready-made table that brings back awesome's stock client
   and layout keys ([KEYBINDINGS.md](KEYBINDINGS.md#coming-from-vanilla-awesome)).
 
+## Launch substate
+
+`s` then a letter (`vimado/launchroles.lua`) starts the default app for a role. A role takes the
+first source that gives an app:
+
+| letter | role | from | then |
+|--------|------|------|------|
+| `t` | terminal | `terminal` | none |
+| `f` | files | the default for `inode/directory` | `file_manager` |
+| `w` | web | the default for `x-scheme-handler/https` | `$BROWSER` (its first `:` entry) |
+| `m` | mail | the default for `x-scheme-handler/mailto` | none |
+| `e` | editor | `editor`, in `terminal` | the default for `text/plain` |
+| `p` | music | the default for `audio/mpeg` | none |
+
+A default is read from the XDG `mimeapps.list` files (`$XDG_CONFIG_HOME`, `$XDG_CONFIG_DIRS`,
+then `applications/` under `$XDG_DATA_HOME` and `$XDG_DATA_DIRS`, each with its
+`$XDG_CURRENT_DESKTOP-mimeapps.list` first): Default Applications, then Added Associations minus
+Removed Associations, then the installed apps that list the type (`mimeinfo.cache`). Set one with
+`xdg-mime default firefox.desktop x-scheme-handler/https`. The desktop ID must be an app the launcher
+lists (installed, not `NoDisplay`). vimado reads the files each time normal mode opens, so a change
+shows up on the next `s`, without a restart.
+
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
