@@ -152,20 +152,38 @@ function M.paths(list)
 end
 
 -- feed key path keys to state st key by key, stopping after the key whose
--- action enters another mode (enters=, #269). -> state, actions, the mode it
--- enters (or nil), the keys left
+-- action enters another mode (enters=, #269). A path is one action: a key
+-- that does nothing, keys after the action or after the mode exits are an
+-- error, never dropped (review #273). A count before the mode key goes on
+-- to the mode. -> state, actions, the mode it enters (or nil), the keys left
+-- for that mode, the error ("no action at 'x'") or nil, the mode key's index
 function M.feed_path(st, keys)
   local all = {}
+  local function at(i) return "'" .. table.concat(keys, " ", 1, i) .. "'" end
   for i, name in ipairs(keys) do
-    if not st.active then break end
+    if not st.active then return st, all, nil, {}, "keys after the action at " .. at(i - 1) end
     local acts
     st, acts = modal.feed_keys(st, { name })
-    local enters
+    local fired, enters, count = false, nil, nil
     for _, a in ipairs(acts) do
       all[#all + 1] = a
-      if a.ctx and a.ctx.enters then enters = a.ctx.enters end
+      if a.kind ~= "exit" then fired = true end
+      if a.ctx and a.ctx.enters then enters, count = a.ctx.enters, a.ctx.count end
     end
-    if enters then return st, all, enters, { table.unpack(keys, i + 1) } end
+    if enters then
+      local rest = { table.unpack(keys, i + 1) }
+      if count and #rest > 0 then
+        local digits = {}
+        for d in tostring(count):gmatch("%d") do digits[#digits + 1] = d end
+        table.move(rest, 1, #rest, #digits + 1)
+        table.move(digits, 1, #digits, 1, rest)
+      end
+      return st, all, enters, rest, nil, i
+    end
+    if fired and i < #keys then return st, all, nil, {}, "keys after the action at " .. at(i) end
+    if not fired and st.active and modal.pending(st) == "" then
+      return st, all, nil, {}, "no action at " .. at(i)
+    end
   end
   return st, all, nil, {}
 end
@@ -189,6 +207,7 @@ end
 -- fullscreen) follows into that mode's keytable in modes ({ client = kt }):
 -- its global runs the action there, without entering the mode (#269). A mode
 -- not in modes (visual, pointer: their keys need the mode's state) is warned.
+-- A path is one action, so anything else it holds is warned (M.feed_path).
 function M.user_paths(normal_kt, keys, modes)
   local paths, ids, warnings = {}, {}, {}
   local combos = {}
@@ -199,22 +218,30 @@ function M.user_paths(normal_kt, keys, modes)
   for _, combo in ipairs(combos) do
     local path = keys[combo]
     local shown = table.concat(path, " ")
-    local st, acts, enters, rest = M.feed_path(modal.start(normal_kt), path)
-    if enters and #rest > 0 then
+    local st, acts, enters, rest, err, into_i = M.feed_path(modal.start(normal_kt), path)
+    local function warn(why, mode)
+      warnings[#warnings + 1] = ("keys: %s: %s in %s mode; not bound"):format(combo, why, mode)
+    end
+    if err then
+      warn(err, "normal")
+    elseif enters and #rest > 0 then
       local mkt = (modes or {})[enters]
-      local into = table.concat(path, " ", 1, #path - #rest)
+      local into = table.concat(path, " ", 1, into_i)
       if not mkt then
         warnings[#warnings + 1] = ("keys: %s: '%s' enters %s mode, which a key path can't follow; not bound")
           :format(combo, into, enters)
       else
-        local _, macts = modal.feed_keys(modal.start(mkt), rest)
+        local _, macts, menters, _, merr = M.feed_path(modal.start(mkt), rest)
         local leaf, label = leaf_label(macts)
-        local left = table.concat(rest, " ")
-        if leaf then
+        if merr then
+          warn(merr, enters)
+        elseif menters then
+          warn("a path follows one mode only, not on into " .. menters, enters)
+        elseif not leaf then
+          warn("no action at '" .. table.concat(rest, " ") .. "'", enters)
+        else
           paths[#paths + 1] = { id = label or shown, global = combo, keys = rest, group = "user", mode = enters,
                                 fn = function(ctx) M.direct(mkt, rest, ctx) end, user = true }
-        else
-          warnings[#warnings + 1] = ("keys: %s: no action at '%s' in %s mode; not bound"):format(combo, left, enters)
         end
       end
     else
@@ -224,7 +251,7 @@ function M.user_paths(normal_kt, keys, modes)
       elseif st.active and modal.pending(st) ~= "" then
         paths[#paths + 1] = { id = shown .. " keys", global = combo, keys = path, group = "modal", user = true }
       else
-        warnings[#warnings + 1] = ("keys: %s: no action at '%s' in normal mode; not bound"):format(combo, shown)
+        warn("no action at '" .. shown .. "'", "normal")
       end
     end
   end
@@ -296,7 +323,8 @@ function M.derive(entries, opts)
   for _, e in ipairs(entries) do if ov(e) ~= nil then ordered[#ordered + 1] = e end end
   for _, e in ipairs(entries) do if ov(e) == nil then ordered[#ordered + 1] = e end end
   for _, e in ipairs(ordered) do
-    known[e.id] = true
+    -- a user path is no keytable global: an override of its id is unknown
+    if not e.user then known[e.id] = true end
     local global = e.global
     if ov(e) ~= nil then global = ov(e) end
     if global and (opts.modal or e.group ~= "modal") then

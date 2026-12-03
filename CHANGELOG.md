@@ -218,7 +218,8 @@
 ### Fixed
 - A `keys` key path goes on into client and media mode: `{ "z", "y" }` toggles fullscreen, where
   it used to only enter client mode and drop the rest. A path into visual or pointer mode is
-  warned. An id override no longer also moves a key path that runs the same action. (#269)
+  warned, and so is a path with a key that does nothing or keys after its action, instead of
+  running part of it. An id override no longer also moves a key path that runs the same action. (#269)
 - The lock button and idle lock work without a logind session (i3lock runs directly). (#88)
 - A nested boolean knob set to `false` in `config.lua` or `setup{}` stays `false` instead of
   being dropped. (#101)

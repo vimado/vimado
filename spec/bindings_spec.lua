@@ -185,6 +185,16 @@ end)
 -- #269: an id override names the keytable global, never a user path that
 -- runs the same action (so the label, the id, is the same)
 describe("user paths and id overrides", function()
+  it("warns on an id override no keytable global has, even when a path runs it (review #273)", function()
+    local kt = {}
+    local paths, ids = bindings.user_paths({ z = { label = "client mode", enters = "client", f } },
+      { ["mod+f"] = { "z", "y" }, fullscreen = "mod+F11" }, { client = { y = { f, label = "fullscreen" } } })
+    local b, ws = bindings.derive(bindings.entries(kt, paths), { modal = true, ignore = IGNORE, keys = ids })
+    assert.are.same({ "Mod4+f" }, { b[1].combo })
+    assert.are.equal(1, #b)
+    assert.matches("fullscreen", ws[1])
+  end)
+
   it("drops the derived global by id and keeps the path on its own combo", function()
     local kt = { h = { f, label = "previous client" } }
     local paths, ids = bindings.user_paths(kt, { ["previous client"] = false, ["mod+k"] = { "h" } })
@@ -203,6 +213,7 @@ describe("user_paths into another mode", function()
     return {
       z = { function() entered = "client" end, label = "client mode", enters = "client" },
       v = { function() entered = "visual" end, label = "visual", enters = "visual" },
+      j = { function() entered = "j" end, label = "line down" },
     }
   end
   local client_kt = {
@@ -231,6 +242,32 @@ describe("user_paths into another mode", function()
     local paths, _, ws = bindings.user_paths(kt(), { ["mod+F2"] = { "z" } }, { client = client_kt })
     assert.are.same({}, ws)
     assert.are.same({ "client mode", "normal", { "z" } }, { paths[1].id, paths[1].mode or "normal", paths[1].keys })
+  end)
+
+  it("forwards a count to the mode and refuses an action before the mode key (review #273)", function()
+    local counted = {
+      l = { function(ctx) ran[#ran + 1] = { "right", ctx.count } end, label = "move right" },
+    }
+    local paths, _, ws = bindings.user_paths(kt(), { ["mod+F6"] = { "1", "2", "z", "l" }, ["mod+F7"] = { "j", "z", "l" } },
+                                             { client = counted })
+    assert.are.same({ "1", "2", "l" }, paths[1].keys)
+    paths[1].fn({})
+    assert.are.same({ { "right", 12 } }, ran)
+    assert.are.equal(1, #paths)
+    assert.matches("mod%+F7: keys after the action at 'j' in normal mode", ws[1])
+    assert.is_nil(entered)
+  end)
+
+  it("warns on a key that does nothing or keys after the action, in either mode (review #273)", function()
+    local paths, _, ws = bindings.user_paths(kt(), {
+      ["mod+F1"] = { "z", "bogus", "y" }, ["mod+F2"] = { "z", "y", "y" }, ["mod+F3"] = { "q", "z", "y" },
+    }, { client = client_kt })
+    assert.are.same({}, paths)
+    assert.are.same({
+      "keys: mod+F1: no action at 'bogus' in client mode; not bound",
+      "keys: mod+F2: keys after the action at 'y' in client mode; not bound",
+      "keys: mod+F3: no action at 'q' in normal mode; not bound",
+    }, ws)
   end)
 
   it("warns, never drops keys silently, on a mode it can't follow or no action there", function()
