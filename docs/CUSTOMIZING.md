@@ -161,7 +161,7 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   warning in awesome's log.
   A combo can also map to a **key path** of normal mode, which binds a global of its own: an action
   inside a sub-state has no global, so this is how it gets one, with or without the modal layer:
-  `keys = { ["mod+F1"] = { "Z", "s" }, ["mod+shift+c"] = { "Control+w", "c" } }`. Key names are the
+  `keys = { ["mod+F1"] = { "Z", "s" }, ["mod+Shift+c"] = { "Control+w", "c" } }`. Key names are the
   keytables' (`"Control+w"` for `^W`, `"Return"`, `"G"`). A path to an action runs it at once; one
   that stops on a prefix (`{ "t", "l" }`) enters normal mode there, and needs the modal layer. A path
   goes on into client and media mode: `{ "z", "y" }` toggles fullscreen and `{ "M", "space" }` plays
@@ -217,8 +217,8 @@ shows up on the next `s`, without a restart.
 - `keys` ids of actions that kept a global are unchanged. An id whose global is gone (`"fullscreen"`,
   `"focus next"`, `"toggle mark"`) now warns "no action" in the log: the action has a mode key, not a
   global. To keep the old combo, map it to the action's key path:
-  `["mod+shift+c"] = { "Control+w", "c" }` (close), `["mod+f"] = { "z", "y" }` (fullscreen; `mod+f`
-  is then no longer find by class), `["mod+shift+r"] = { "Z", "R" }` (restart).
+  `["mod+Shift+c"] = { "Control+w", "c" }` (close), `["mod+f"] = { "z", "y" }` (fullscreen; `mod+f`
+  is then no longer find by class), `["mod+Shift+r"] = { "Z", "R" }` (restart).
 - `modal = false` no longer restores the pre-0014 keymap: it binds the leaf globals only, plus the key
   paths `keys` maps.
 
