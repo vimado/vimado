@@ -1,0 +1,44 @@
+# make check-design: vimado's design snapshot against manga (t)ui's (tokens, components, canons).
+# Woodpecker reads this file from the commit it builds, and the snapshot branches are orphans
+# without .ci/, so a push to them can't trigger anything: the `design-drift` cron (set up on the
+# server) runs main's copy against the branches' current heads instead.
+variables:
+  - &check_image alpine:3.25.0
+  - &git_image woodpeckerci/plugin-git:2.12.1
+  # No partial clone: the Makefile's `git show`s would fetch blobs lazily, without credentials.
+  - &clone_settings
+    partial: false
+
+when:
+  - event: cron
+    cron: design-drift
+  - event: pull_request
+    path:
+      include: [Makefile, bin/check-components.lua, .ci/pipelines/design.yml, .ci/scripts/check-design.sh]
+  - event: manual
+
+# The snapshot branches come in through extra clone steps: the repo is private and only
+# trusted clone plugins get its netrc.
+clone:
+  - name: clone
+    image: *git_image
+    settings: *clone_settings
+  - name: clone-vimado-design
+    image: *git_image
+    settings:
+      <<: *clone_settings
+      ref: refs/heads/docs/vimado-design
+      path: .ci-refs/vimado-design
+  - name: clone-manga-tui-design
+    image: *git_image
+    settings:
+      <<: *clone_settings
+      ref: refs/heads/docs/manga-tui-design
+      path: .ci-refs/manga-tui-design
+
+steps:
+  - name: check-design
+    image: *check_image
+    commands:
+      - ./.ci/scripts/install-deps.sh
+      - ./.ci/scripts/check-design.sh
