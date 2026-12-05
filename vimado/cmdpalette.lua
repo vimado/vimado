@@ -661,8 +661,8 @@ local function key(mods, k)
     if m == "Control" then ctrl = true elseif m == "Shift" then shift = true end
   end
   local count = #flat(state.groups or {})
-  local accept = lineedit.accepts(mods, k)
-  if state.confirm and not accept then
+  local enter = lineedit.accepts(mods, k)
+  if state.confirm and not enter then
     -- anything but Enter backs out of the kill confirmation first
     disarm()
     state.confirm, state.sel, state.top = nil, 1, 1
