@@ -37,6 +37,37 @@ describe("ink", function()
     assert.are.equal(0, calls)
   end)
 
+  describe("skipping an unchanged ink (#268)", function()
+    local calls, fn
+    before_each(function()
+      calls = 0
+      fn = ink.subscribe(function() calls = calls + 1 end)
+    end)
+    after_each(function() ink.unsubscribe(fn); palette.apply("manga-kami"); ink.set("red") end)
+
+    it("calls no subscriber when the ink is the same", function()
+      ink.set("red")
+      assert.are.equal(0, calls)
+      assert.are.equal("red", ink.set("red").name)
+    end)
+
+    it("still notifies when the name stays but the colour changed", function()
+      palette.apply("manga-yoru")
+      assert.are_not.equal(palette.ansi.red, ink.current().color)
+      ink.set("red")
+      assert.are.equal(1, calls)
+      assert.are.equal(palette.ansi.red, ink.current().color)
+    end)
+
+    it("calls no subscriber for a second nahui name (one accent)", function()
+      palette.apply("nahui-midnight")
+      ink.set("red")
+      assert.are.equal(1, calls)
+      ink.set("blue")
+      assert.are.equal(1, calls)
+    end)
+  end)
+
   describe("under nahui", function()
     before_each(function() palette.apply("nahui-midnight"); ink.set("red") end)
     after_each(function() palette.apply("manga-kami"); ink.set("red") end)
@@ -52,7 +83,9 @@ describe("ink", function()
 
     it("still notifies subscribers", function()
       local seen
+      palette.apply("manga-kami"); ink.set("red")
       local fn = ink.subscribe(function(s) seen = s end)
+      palette.apply("nahui-midnight")
       ink.set("green")
       ink.unsubscribe(fn)
       assert.are.equal(palette.role.accent, seen.color)

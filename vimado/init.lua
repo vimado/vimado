@@ -151,7 +151,7 @@ function M.setup(opts)
     local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/kitty"
     local written
     local function sync_kitty(state)
-      if state.color == written then return end  -- ink.set fires on every tag view
+      if state.color == written then return end  -- the startup call above already wrote it
       gears.filesystem.make_directories(dir)
       local ok, err = kitty.write_atomic(dir .. "/vimado.conf", kitty.conf(config.theme, { accent = state.color }))
       if not ok then return gears.debug.print_warning("vimado: kitty: " .. tostring(err)) end

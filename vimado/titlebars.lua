@@ -263,11 +263,7 @@ function TB.setup()
     local close, rclose = ctl("×", true, function() require("vimado.freezer").close(c) end)
 
     -- accents follow the tag's ink; drop the subscriber with the client
-    -- ink.set calls every subscriber on every tag switch, changed or not
-    local painted
     local function repaint(state)
-      if state.color == painted then return end
-      painted = state.color
       icon.markup = span(state.color, glyph_for(c))
       badge_bg.bg = state.color
       badge_text.markup = span(palette.paper, "M")
@@ -279,7 +275,7 @@ function TB.setup()
     -- the app glyph and name follow the class, which can be set after manage
     c:connect_signal("property::class", function()
       ui.set_caps(name, span(palette.paper, (c.class or "app"):upper()), 850)
-      painted = nil; repaint(ink.current())
+      repaint(ink.current())
     end)
     c:connect_signal("unmanage", function() ink.unsubscribe(sub); arranged[c] = nil end)
 
