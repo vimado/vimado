@@ -116,6 +116,64 @@ end
 -- vimado/linenormal.lua walks the same codepoints
 M.chars, M.index, M.offset = chars, index, offset
 
+-- display columns of a codepoint, after wcwidth(): 0 for combining marks
+-- and zero-width spaces, 2 for East Asian wide / fullwidth and emoji
+local WIDE = {
+  { 0x0300, 0x036f, 0 }, { 0x200b, 0x200f, 0 },
+  { 0x1100, 0x115f, 2 }, { 0x2e80, 0x303e, 2 }, { 0x3041, 0xa4cf, 2 }, { 0xac00, 0xd7a3, 2 },
+  { 0xf900, 0xfaff, 2 }, { 0xfe30, 0xfe4f, 2 }, { 0xff00, 0xff60, 2 }, { 0xffe0, 0xffe6, 2 },
+  { 0x1f300, 0x1f64f, 2 }, { 0x1f900, 0x1f9ff, 2 }, { 0x20000, 0x3fffd, 2 },
+}
+
+function M.width(cp)
+  for _, r in ipairs(WIDE) do
+    if cp >= r[1] and cp <= r[2] then return r[3] end
+  end
+  return 1
+end
+
+-- the slice of a line that fits `cols` display columns with its caret in
+-- view, as vim's command line scrolls (#279). `caret` is how the caret is
+-- drawn: "bar" a glyph of its own between chars (insert), "block" over the
+-- char under it (normal mode; one column past the end). `left` is the last
+-- call's first column: the view keeps it until the caret leaves, so it
+-- does not jump on every key. Returns { from, to, left }: bytes from..to
+-- of the text are shown (from - 1 <= cursor <= to), left feeds the next call.
+function M.view(st, cols, caret, left)
+  local cs = chars(st.text)
+  local k = index(cs, st.cursor)
+  local block = caret == "block"
+  -- cells in display order: { col, w, c (the char, nil for a bar caret) };
+  -- the caret's cell is cells[ci]
+  local cells, col, ci = {}, 0, nil
+  local function cell(w, c) cells[#cells + 1] = { col = col, w = w, c = c }; col = col + w end
+  for i = 1, #cs + 1 do
+    if i == k + 1 then
+      ci = #cells + 1
+      if not block then cell(1) elseif not cs[i] then cell(1) end
+    end
+    if cs[i] then cell(M.width(cs[i].cp), cs[i]) end
+  end
+  local cc, cw = cells[ci].col, cells[ci].w
+  left = math.max(0, math.min(left or 0, col - cols))
+  if cc < left then left = cc end
+  if cc + cw > left + cols then left = cc + cw - cols end
+  -- snap to a cell start: never half a wide char on the left
+  for i = 1, ci do
+    if cells[i].col >= left then left = cells[i].col; break end
+  end
+  local from, to = st.cursor + 1, st.cursor
+  for i = 1, ci - 1 do
+    if cells[i].col >= left then from = cells[i].c.at; break end
+  end
+  for i = ci, #cells do
+    local c = cells[i]
+    if i > ci and c.col + c.w > left + cols then break end
+    if c.c then to = c.c.at + #c.c.s - 1 end
+  end
+  return { from = from, to = to, left = left }
+end
+
 local function flags(mods)
   local f = {}
   for _, m in ipairs(mods or {}) do f[m] = true end
