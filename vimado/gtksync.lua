@@ -99,7 +99,7 @@ function M.start(theme_id, ink)
     timeout = M.DEBOUNCE, single_shot = true,
     callback = function() sync(pending) end,
   })
-  ink.subscribe(function(state)  -- ink.set fires on every tag view
+  ink.subscribe(function(state)  -- debounced: a burst of ink changes writes once
     pending = state.color
     settle:again()
   end)

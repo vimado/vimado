@@ -1,6 +1,7 @@
 -- vimado/ink.lua — the active accent ink + a subscriber bus.
 -- On set(), every subscriber is called with the new state, and (when running
--- inside AwesomeWM) a "manga::ink_changed" signal is emitted for good measure.
+-- inside AwesomeWM) a "manga::ink_changed" signal is emitted for good measure;
+-- both are skipped when the new state equals the current one (#268).
 local palette = require("vimado.palette")
 local skin = require("vimado.skin")
 
@@ -33,8 +34,15 @@ function ink.unsubscribe(fn)
   end
 end
 
+-- unchanged = same name, colour and soft: a theme flip can keep the name and
+-- change the colour, and nahui maps every name to `accent`. Theme and skin
+-- change only on restart (palette.apply in setup), so no caller needs a force.
 function ink.set(name)
-  state = make(name)
+  local new = make(name)
+  if new.name == state.name and new.color == state.color and new.soft == state.soft then
+    return state
+  end
+  state = new
   for _, fn in ipairs(subscribers) do fn(state) end
   if _G.awesome and awesome.emit_signal then
     awesome.emit_signal("manga::ink_changed", state)
