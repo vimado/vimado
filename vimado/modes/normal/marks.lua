@@ -6,7 +6,7 @@ local M = {}
 
 function M.keys(cmd)
   local function set(ctx) cmd.mark_set(ctx.key) end
-  local function jump(ctx) cmd.mark_jump(ctx.key) end
+  local function jump(ctx) return cmd.mark_jump(ctx.key) end
   return {
     m = { label = "set mark", patterns = { { "%a", { set, label = "set mark" } } } },
     ["'"] = { label = "mark", patterns = { { "%a", { jump, label = "jump to mark" } } } },

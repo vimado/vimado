@@ -9,7 +9,11 @@
 -- while it runs and for placement.WINDOW seconds after it exits 0; any other
 -- exit disarms. The launcher also
 -- lists the windows (#282): a picked one is placed at once
--- (vimado/modes/operate's place). Runtime: requires awful.
+-- (vimado/modes/operate's place). A role launched without an insert key
+-- (s{role}, #265) arms the claim with no place: routing is normal's, but a
+-- macro replay (#281) still waits for it. Each armed launch ends with
+-- awesome "vimado::launch" ("placed" | "cancel"), and M.busy() is true until
+-- then. Runtime: requires awful.
 local awful = require("awful")
 local gears = require("gears")
 local document = require("vimado.document")
@@ -22,14 +26,19 @@ local on_manage, on_modal
 
 local ancestors = require("vimado.spawn").ancestors
 
-local function disarm()
+-- outcome: "placed" (its client came) or "cancel" (the default)
+local function disarm(outcome)
   if not pending then return end
   client.disconnect_signal("manage", on_manage)
   awesome.disconnect_signal("vimado::modal", on_modal)
   -- stop() raises on a timer that never started (cancelled before a pick)
   if pending.timer.started then pending.timer:stop() end
   pending = nil
+  awesome.emit_signal("vimado::launch", outcome or "cancel")
 end
+
+-- is a launch armed, its client not yet come? (a macro replay waits, #281)
+function M.busy() return pending ~= nil end
 
 -- cmd: vimado/modes/cmd (its snapshot)
 local function place(cmd, c, p)
@@ -58,19 +67,21 @@ local function place(cmd, c, p)
   c:emit_signal("request::activate", "vimado.insert", { raise = true })
 end
 
--- kind: a A I o O. Arms the placement, then opens the launcher; the caller's
+-- kind: a A I o O, or nil (a role's launch: claim only, no place). Arms the placement, then opens the launcher; the caller's
 -- mode has left (exit = true) so the palette gets the keys. start(opts)
 -- replaces the launcher (the launch substate's role, #265): it takes
 -- vimado/launcher.open's on_spawn / on_cancel (on_window it may ignore).
 function M.launch(cmd, kind, start)
   local s = client.focus and client.focus.screen or awful.screen.focused()
-  local doc, cur = cmd.snapshot(s)
-  local target = placement.target(doc, cur, kind)
   disarm()
-  local p = { target = target, screen = s,
-              tag = s.tags[target.line], anchor = s.tags[cur.line], off = target.line - cur.line }
+  local p = { screen = s }
+  if kind then
+    local doc, cur = cmd.snapshot(s)
+    local target = placement.target(doc, cur, kind)
+    p.target, p.tag, p.anchor, p.off = target, s.tags[target.line], s.tags[cur.line], target.line - cur.line
+  end
   -- started at the pick, not now
-  p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = disarm }
+  p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = function() disarm() end }
   pending = p
   -- the launcher's own query normal mode (C-f, #251) is still this launch
   on_modal = function(event, info)
@@ -84,8 +95,8 @@ function M.launch(cmd, kind, start)
     if not placement.claims(p, { pid = c.pid, startup_id = c.startup_id, ancestors = ancestors(c.pid) }) then
       return
     end
-    disarm()
-    if s.valid then place(cmd, c, p) end
+    disarm("placed")
+    if p.target and s.valid then place(cmd, c, p) end
   end
   client.connect_signal("manage", on_manage)
   start = start or require("vimado.launcher").open
@@ -109,7 +120,7 @@ function M.launch(cmd, kind, start)
     -- an undo on normal's stack; a no-op records nothing
     on_window = function(c, copy)
       if pending ~= p then return end
-      disarm()
+      disarm("placed")
       if not s.valid then return end
       local undo = cmd.operate("place", { kind = kind, id = c.window, copy = copy or nil })
       if undo then require("vimado.modes").record_undo(undo) end

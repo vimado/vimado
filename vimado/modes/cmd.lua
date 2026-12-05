@@ -9,6 +9,7 @@ local document = require("vimado.document")
 local jumplist = require("vimado.jumplist")
 local lines = require("vimado.lines")
 local marks = require("vimado.marks")
+local modal = require("vimado.modal")
 
 local M = {}
 
@@ -258,15 +259,17 @@ function M.here()
 end
 
 -- run document motion `name` from the cursor; a jump motion records where it
--- left. A motion that can't move does nothing.
+-- left. A motion that can't move does nothing and returns modal.FAIL (a
+-- macro replay stops there, #281).
 function M.motion(name, count, arg)
   local s = screen_of()
   local doc, cur, by_id = M.snapshot(s)
   local mo = document.motions[name]
   local to = mo(doc, cur, count, arg)
-  if not to or to == cur then return end
+  if not to or to == cur then return modal.FAIL end
   if mo.jump then jumps:push(position(s, cur)) end
   go(s, to, by_id)
+  if to.line == cur.line and to.word == cur.word then return modal.FAIL end
 end
 
 -- go to a position: its screen if still there, its line, and its word when
@@ -306,12 +309,23 @@ function M.jump_previous() restore(jumps:previous(M.here())) end
 -- a A I o O: launch, then place the new client (vimado/insert.lua, #192)
 function M.insert(kind) require("vimado.insert").launch(M, kind) end
 
+-- q{a-z} / @{a-z}: vim macros (#281), kept and replayed by vimado/modes.lua
+function M.macro_record(letter) return require("vimado.modes").macro_record(letter) end
+function M.macro_play(letter, count) return require("vimado.modes").macro_play(letter, count) end
+
 -- s{role}, s{a A I o O}{role}: the role's default app (vimado/launchapps.lua,
 -- #265), placed as the insert key does when there is one
+-- A launch that started nothing returns modal.FAIL (#281); one that did
+-- arms vimado/insert's claim, so a macro replay waits for its client.
 function M.launch_role(key, kind)
   local apps = require("vimado.launchapps")
-  if not kind then return apps.start(key) end
-  require("vimado.insert").launch(M, kind, function(opts) apps.start(key, opts) end)
+  local started = false
+  require("vimado.insert").launch(M, kind, function(opts)
+    local on_spawn = opts.on_spawn
+    opts.on_spawn = function(...) started = true; if on_spawn then on_spawn(...) end end
+    apps.start(key, opts)
+  end)
+  if not started then return modal.FAIL end
 end
 
 -- ── letter marks (#164) ─────────────────────────────────────────────────
@@ -358,10 +372,11 @@ end
 -- '{a}: jump to the marked client
 function M.mark_jump(letter)
   local id = marks.valid(letter) and marked:get(letter)
-  if not id then return end
+  if not id then return modal.FAIL end
   for _, c in ipairs(client.get()) do
     if c.window == id then return jump_to_client(c) end
   end
+  return modal.FAIL
 end
 
 -- `/`: pick a window in the palette (scoped to clients) and jump to it.
@@ -384,7 +399,12 @@ function M.visual(kind) require("vimado.visualmode").start(kind) end
 function M.media() require("vimado.modes").enter("media") end
 function M.pointer() require("vimado.modes").enter("pointer") end
 -- the operators (#191): vimado/modes/operate.lua; -> an undo closure or nil
-function M.operate(op, how, register) return require("vimado.modes.operate").operate(op, how, register) end
+-- a put from an empty register returns modal.FAIL (#281)
+function M.operate(op, how, register)
+  local operate = require("vimado.modes.operate")
+  if op == "put" and not operate.registers:get(register) then return modal.FAIL end
+  return operate.operate(op, how, register)
+end
 -- `.` (#194): the last change again; count replaces its own
 function M.repeat_change(count) return require("vimado.modes.operate").repeat_last(count) end
 function M.client_mode() require("vimado.modes").enter("client") end
@@ -418,6 +438,7 @@ function M.quit() awesome.quit() end
 function M.aux_bar() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
+function M.theme_toggle() require("vimado.daynightsync").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
 function M.help() require("awful.hotkeys_popup").show_help() end

@@ -37,6 +37,7 @@ local function key_warnings(keys, modal_on)
   local user_paths, ids, warnings = bindings.user_paths(kt, keys, follow)
   local paths = normal.globals()
   for _, p in ipairs(user_paths) do paths[#paths + 1] = p end
+  for _, p in ipairs(bindings.user_actions(keys, function() end)) do paths[#paths + 1] = p end
   local _, more = bindings.derive(bindings.entries(kt, paths, { { media, "media" } }),
     { modkey = defaults.modkey, ignore = IGNORE, modal = modal_on, keys = ids })
   for _, w in ipairs(more) do warnings[#warnings + 1] = w end
@@ -64,6 +65,21 @@ describe("config.example.lua", function()
         for _, modal_on in ipairs({ true, false }) do
           assert.are.same({}, key_warnings(e.over.keys, modal_on), PATH .. ":" .. e.line)
         end
+      end
+    end
+    assert.is_true(seen > 0)
+  end)
+
+  it("has mode_keys examples that merge without a clash (#288)", function()
+    local nop = setmetatable({}, { __index = function() return function() end end })
+    local kts = { normal = normal.keytable(nop), media = require("vimado.mediamode").keytable(nop),
+                  client = require("vimado.clientmode").keytable(nop) }
+    local seen = 0
+    for _, e in ipairs(examples()) do
+      for mode, frag in pairs(e.over.mode_keys or {}) do
+        seen = seen + 1
+        assert.are.same({}, bindings.user_merge(kts[mode], frag, mode, function() end,
+          { Escape = true, ["?"] = true }), PATH .. ":" .. e.line)
       end
     end
     assert.is_true(seen > 0)

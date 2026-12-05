@@ -12,15 +12,26 @@ function C.color(mode, role)
   return role["mode_" .. (KNOWN[mode] and mode or "normal")]
 end
 
--- info: M.info() of vimado/modes.lua, or nil / { mode } (no mode holds).
+-- info: M.info() of vimado/modes.lua, or nil / { mode } (no mode holds), or
+-- { recording = "a" } (a macro records in insert, #281: the chip says so).
 -- -> nil (no chip), or { word, pending, color, name_fg, pending_fg, bg, rule }
--- (bg/rule: manga's chip, nil on nahui, whose rule is `color` under the word)
+-- (bg/rule: manga's chip, nil on nahui, whose rule is `color` under the word).
+-- A recording shows as vim's: "rec @a" after the pending keys.
 function C.style(info, skin, role)
-  if not info or not info.mode then return nil end
-  local word = tostring(info.mode_label or info.mode)
-  if skin ~= "manga" then word = word:sub(1, 1):upper() .. word:sub(2) end
-  local pending = info.pending
-  if pending == "" then pending = nil end
+  if not info then return nil end
+  local rec = info.recording and ("rec @" .. info.recording) or nil
+  local word, pending
+  if info.mode then
+    word = tostring(info.mode_label or info.mode)
+    if skin ~= "manga" then word = word:sub(1, 1):upper() .. word:sub(2) end
+    pending = info.pending
+    if pending == "" then pending = nil end
+    if rec then pending = pending and (pending .. " " .. rec) or rec end
+  elseif rec then
+    word = rec
+  else
+    return nil
+  end
   local color = C.color(info.mode, role)
   if skin == "manga" then
     return { word = word, pending = pending, color = color, name_fg = role.wibar_bg, pending_fg = role.wibar_bg,
@@ -30,8 +41,9 @@ function C.style(info, skin, role)
 end
 
 -- the "vimado::modal" event -> the info the chip shows (nil = no chip)
-function C.from_event(event, info)
-  if event == "exit" then return nil end
+-- recording: the macro register recording (vimado::macro, #281), or nil
+function C.from_event(event, info, recording)
+  if event == "exit" then return recording and { recording = recording } or nil end
   return info
 end
 

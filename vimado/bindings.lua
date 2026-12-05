@@ -79,6 +79,9 @@ function M.global_of(name)
   return table.concat(parts, "+")
 end
 
+-- the sub-states user_merge made (a field on them would read as a key)
+local user_subs = setmetatable({}, { __mode = "k" })
+
 local function is_spec(e) return type(e) == "table" and type(e[1]) == "function" end
 local function is_sub(e)
   return type(e) == "table" and not is_spec(e) and e.press == nil and e.release == nil
@@ -104,7 +107,8 @@ function M.collect(kt, mode)
       keys[#keys + 1] = k
       if is_spec(e) and type(e.global) == "string" then
         out[#out + 1] = { id = e.description or e.label, global = e.global, fn = e[1], group = e.group,
-                          client = e.client or false, exit = e.exit or false, mode = mode, keys = keys }
+                          client = e.client or false, exit = e.exit or false, mode = mode, keys = keys,
+                          user_action = e.user_action }
       elseif is_sub(e) and not seen[e] then
         seen[e] = true
         walk(e, keys, seen)
@@ -130,10 +134,12 @@ function M.derived(kt)
       if global and is_spec(e) then
         out[#out + 1] = { id = e.description or e.label or k, global = global, fn = e[1],
                           group = e.group or "normal", client = e.client or false,
-                          exit = e.exit or false, mode = "normal", keys = { k }, prefix = false }
+                          exit = e.exit or false, mode = "normal", keys = { k }, prefix = false,
+                          user_action = e.user_action }
       elseif global and is_sub(e) then
         out[#out + 1] = { id = (e.label or k) .. " keys", global = global, group = "modal",
-                          client = false, exit = false, mode = "normal", keys = { k }, prefix = true }
+                          client = false, exit = false, mode = "normal", keys = { k }, prefix = true,
+                          user_action = user_subs[e] }
       end
     end
   end
@@ -146,7 +152,7 @@ function M.paths(list)
   for _, g in ipairs(list) do
     out[#out + 1] = { id = g.id, global = g.global, group = g.group or "normal", client = false,
                       exit = false, mode = g.mode or "normal", fn = g.fn, keys = g.keys, prefix = false,
-                      path = true, user = g.user }
+                      path = true, user = g.user, user_action = g.user_action }
   end
   return out
 end
@@ -212,7 +218,12 @@ function M.user_paths(normal_kt, keys, modes)
   local paths, ids, warnings = {}, {}, {}
   local combos = {}
   for k, v in pairs(keys or {}) do
-    if type(v) == "table" then combos[#combos + 1] = k else ids[k] = v end
+    -- an action (v.run, #288) is M.user_actions'
+    if type(v) == "table" then
+      if v.run == nil then combos[#combos + 1] = k end
+    else
+      ids[k] = v
+    end
   end
   table.sort(combos)
   for _, combo in ipairs(combos) do
@@ -256,6 +267,89 @@ function M.user_paths(normal_kt, keys, modes)
     end
   end
   return paths, ids, warnings
+end
+
+-- ── user actions (#288) ──────────────────────────────────────────────────
+-- An action { label, run } (vimado/settings.lua check_action) runs through
+-- runner(action, ctx) (vimado/userkeys.lua: client, screen, spawn, toasts).
+
+-- action -> a keytable spec. Its return is dropped: user code never lands on
+-- the undo stack (vimado/modal record).
+local function user_spec(v, runner)
+  return { function(ctx) runner(v, ctx) end, label = v.label, global = v.global, group = "user action",
+           user_action = true }
+end
+
+-- the `keys` actions (["mod+F12"] = { label, run }) -> key-path entries
+-- (M.paths) of their own mode "user": the global runs fn directly
+function M.user_actions(keys, runner)
+  local combos = {}
+  for k, v in pairs(keys or {}) do
+    if type(v) == "table" and v.run ~= nil then combos[#combos + 1] = k end
+  end
+  table.sort(combos)
+  local out = {}
+  for _, combo in ipairs(combos) do
+    local v = keys[combo]
+    out[#out + 1] = { id = v.label, global = combo, keys = {}, group = "user action", mode = "user", user = true,
+                      user_action = true, fn = function(ctx) runner(v, ctx) end }
+  end
+  return out
+end
+
+-- the key a pattern or `*` of table t takes over, or nil
+local function pattern_owner(t, k)
+  for _, item in ipairs(t.patterns or {}) do
+    if k:match("^" .. item[1] .. "$") then return item.label or (type(item[2]) == "table" and item[2].label) or k end
+  end
+  if t["*"] ~= nil then return type(t["*"]) == "table" and t["*"].label or "*" end
+end
+
+-- strict merge of a user mode_keys fragment into keytable kt (ADR 0016: one
+-- action, one key). A key vimado binds (or a pattern / `*` would take, or one
+-- in `reserved`, or a normal-root digit: a count) is skipped, never
+-- overridden. Into a sub-state of vimado's the user's keys merge; its label
+-- and global stay vimado's. -> the skipped keys' messages, in key order
+function M.user_merge(kt, frag, mode, runner, reserved)
+  reserved = reserved or {}
+  local errors = {}
+  local function walk(into, from, path)
+    local keys = {}
+    for k in pairs(from) do if k ~= "label" and k ~= "global" then keys[#keys + 1] = k end end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+      local v, p = from[k], { table.unpack(path) }
+      p[#p + 1] = k
+      local shown, have = table.concat(p, " "), into[k]
+      local function skip(why)
+        errors[#errors + 1] = ("mode_keys.%s: %s %s; not bound"):format(mode, shown, why)
+      end
+      if reserved[k] then
+        skip("is kept by every mode")
+      elseif mode == "normal" and #path == 0 and k:match("^[1-9]$") then
+        skip("is a count in normal mode")
+      elseif have == nil and pattern_owner(into, k) then
+        skip(("is vimado's (%s)"):format(pattern_owner(into, k)))
+      elseif have == nil then
+        if v.run ~= nil then
+          into[k] = user_spec(v, runner)
+        else
+          local sub = { label = v.label, global = v.global }
+          user_subs[sub] = true
+          walk(sub, v, p)
+          -- every key of it skipped: leave no empty prefix behind
+          for kk in pairs(sub) do if kk ~= "label" and kk ~= "global" then into[k] = sub; break end end
+        end
+      elseif v.run == nil and is_sub(have) then
+        walk(have, v, p)
+      else
+        local label = type(have) == "table" and have.label
+        skip(label and ("is vimado's (%s)"):format(label) or "is vimado's")
+      end
+    end
+  end
+  walk(kt, frag, {})
+  return errors
 end
 
 -- every global: the normal keytable's derived ones, the key paths, and each
@@ -311,17 +405,24 @@ end
 -- keysym-folded). A combo taken already (in its scope, or across global and
 -- client: X fires the global one) skips the later binding with a warning.
 -- The ids the user overrode go first, so an override beats a default and the
--- warning names the default that lost.
+-- warning names the default that lost; user actions (#288) go last.
 function M.derive(entries, opts)
   opts = opts or {}
   local over = opts.keys or {}
-  local out, warnings, taken, known = {}, {}, {}, {}
+  local out, warnings, taken, known, mine = {}, {}, {}, {}, {}
+  -- a user action's warning also goes to `mine` (vimado/init.lua toasts them, #288)
+  local function warn(e, w)
+    warnings[#warnings + 1] = w
+    if e.user_action then mine[#mine + 1] = w end
+  end
   local ordered = {}
   -- a user path is its combo: an id override names a keytable global, even
   -- when the path runs the same action under the same label (#269)
   local function ov(e) if not e.user then return over[e.id] end end
+  -- a user action goes last: it never takes a combo from vimado's (#288)
   for _, e in ipairs(entries) do if ov(e) ~= nil then ordered[#ordered + 1] = e end end
-  for _, e in ipairs(entries) do if ov(e) == nil then ordered[#ordered + 1] = e end end
+  for _, e in ipairs(entries) do if ov(e) == nil and not e.user_action then ordered[#ordered + 1] = e end end
+  for _, e in ipairs(entries) do if ov(e) == nil and e.user_action then ordered[#ordered + 1] = e end end
   for _, e in ipairs(ordered) do
     -- a user path is no keytable global: an override of its id is unknown
     if not e.user then known[e.id] = true end
@@ -330,16 +431,16 @@ function M.derive(entries, opts)
     if global and (opts.modal or e.group ~= "modal") then
       local mods, key = M.resolve(global, opts.modkey or "Mod4")
       if not mods then
-        warnings[#warnings + 1] = ("keys: %s: '%s' %s"):format(e.id, tostring(global), key)
+        warn(e, ("keys: %s: '%s' %s"):format(e.id, tostring(global), key))
       else
         local combo = keymap.combo(mods, M.keysym(key), opts.ignore)
         local owner = (opts.reserved or {})[combo]
         if owner then
-          if ov(e) ~= nil then
-            warnings[#warnings + 1] = ("keys: %s: %s is %s's; not bound"):format(e.id, global, owner)
+          if ov(e) ~= nil or e.user_action then
+            warn(e, ("keys: %s: %s is %s's; not bound"):format(e.id, global, owner))
           end
         elseif taken[combo] then
-          warnings[#warnings + 1] = ("keys: %s: %s is bound already (%s); not bound"):format(e.id, global, taken[combo])
+          warn(e, ("keys: %s: %s is bound already (%s); not bound"):format(e.id, global, taken[combo]))
         else
           taken[combo] = e.id
           local b = {}
@@ -356,7 +457,7 @@ function M.derive(entries, opts)
   for _, id in ipairs(unknown) do
     warnings[#warnings + 1] = ("keys: no action '%s' (an awful.key description, see Zs)"):format(id)
   end
-  return out, warnings
+  return out, warnings, mine
 end
 
 -- the US digit row's shifted symbols. awful.keygrabber (4.3) reports

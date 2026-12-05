@@ -95,6 +95,7 @@ M.SEND_REFUSED = {
   media = "changes the host's volume or brightness, or runs screenshot_cmd",
   ["vimado ai"] = "opens vimado AI's chat prompt",
   modal = "enters a modal mode, whose keygrabber send_keys can't reach",
+  ["user action"] = "runs the user's own code (keys / mode_keys actions, #288)",
 }
 M.SEND_REFUSED_DESC = {
   -- the changes (#191): they move clients between lines and registers, and

@@ -5,6 +5,7 @@
 -- notification. Restart awesome (ZR, or mod+shift+z R) to apply. See docs/CUSTOMIZING.md.
 return {
   -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
+  -- theme    = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night = "19:30" } }, -- Zt toggles
   -- density  = "normal",  -- "normal" | "touch" | "tv": resizes the chrome (restart to apply)
   -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
   -- global_ink = "blue",   -- the accent ink: red (default), green, yellow, blue, magenta, cyan, white, black
@@ -32,4 +33,7 @@ return {
   -- keys = { ["next layout"] = "mod+F2", ["undo"] = false },  -- rebind / drop a global key (id: see Zs)
   -- keys = { ["mod+F1"] = { "Z", "s" } },             -- a global for a normal-mode key path
   -- keys = require("vimado.keys.vanilla"),              -- preset: awesome's stock client and layout keys
+  -- keys = { ["mod+F12"] = { label = "top", run = "kitty -e btop" } },  -- a global running your command (or function(ctx))
+  -- mode_keys = { normal = { ["\\"] = { label = "mine", w = { label = "work vm", run = { "ssh", "vm" } } } } },  -- your own mode keys
+  -- mode_keys = { media = { o = { label = "open player", run = function(ctx) require("awful").spawn("mpv") end } } },
 }

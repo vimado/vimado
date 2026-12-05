@@ -596,3 +596,43 @@ describe("modal.uses", function()
     assert.is_false(modal.uses(kt, "a"))
   end)
 end)
+
+-- #281: a macro replay stops at a key nothing takes or an action that did nothing
+describe("modal.miss and modal.FAIL", function()
+  local f = function() end
+  local kt = { j = f, g = { g = f } }
+
+  it("marks a press nothing binds at the root, for that press only", function()
+    local st = modal.start(kt)
+    st = modal.feed(st, {}, "x", "press")
+    assert.is_true(st.miss)
+    st = modal.feed(st, {}, "j", "press")
+    assert.is_nil(st.miss)
+  end)
+
+  it("marks an unbound key that drops out of a sub-state", function()
+    local st = modal.feed(modal.start(kt), {}, "g", "press")
+    assert.is_nil(st.miss)
+    assert.is_true(modal.feed(st, {}, "x", "press").miss)
+  end)
+
+  it("doesn't mark counts, bare modifiers, Escape or a release", function()
+    local st = modal.start(kt)
+    for _, k in ipairs({ "3", "Shift_L", "Escape" }) do
+      assert.is_nil(modal.feed(st, {}, k, "press").miss, k)
+    end
+    assert.is_nil(modal.feed(st, {}, "x", "release").miss)
+  end)
+
+  it("keeps FAIL off the undo stack", function()
+    local st = modal.record(modal.start(kt), modal.FAIL)
+    assert.are.same({}, st.undo)
+    assert.are.equal("modal.FAIL", tostring(modal.FAIL))
+  end)
+
+  it("knows the bare modifier keysyms", function()
+    assert.is_true(modal.modifier("Shift_L"))
+    assert.is_true(modal.modifier("ISO_Level3_Shift"))
+    assert.is_false(modal.modifier("q"))
+  end)
+end)

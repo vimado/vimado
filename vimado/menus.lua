@@ -11,6 +11,10 @@ local M = {}
 -- `lines_` (optional): the screen's live lines, { { name = title }, ... }
 -- (vimado/lines.title), one entry each; `cfg` (optional) adds the Files entry;
 -- the palette passes neither (rowsrc lists the lines, apps lists Files).
+-- a day/night theme pair's toggle (#286): only with a pair, so the stock
+-- menu stays as designed
+local DAYNIGHT = { prefix = "◐", label = "day/night theme", keys = { "mod", "shift", "z", "t" }, action = "daynight" }
+
 function M.desk(lines_, cfg)
   local items = {
     { section = "awesome wm" },
@@ -19,9 +23,10 @@ function M.desk(lines_, cfg)
     -- prefix filled in at open time with the live layout glyph
     { prefix = nil, label = "cycle layout",    keys = { "mod", "spc" },      action = "layout" },
     { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "z", "R" }, action = "restart" },
-    { sep = true },
-    { section = "lines" },
   }
+  if cfg and cfg.theme_pair then items[#items + 1] = DAYNIGHT end
+  items[#items + 1] = { sep = true }
+  items[#items + 1] = { section = "lines" }
   for i, t in ipairs(lines_ or {}) do
     items[#items + 1] = { prefix = tostring(i), label = lines.label(i, t.name),
       keys = i <= 9 and { "mod", tostring(i) } or {}, action = "tag", arg = i }
@@ -136,7 +141,7 @@ function M.palette(cfg, hotkeys, modkey, app_rows)
     apps = M.app_rows(cfg)
   end
   local wm = {}
-  for _, it in ipairs(M.desk()) do
+  for _, it in ipairs(M.desk(nil, { theme_pair = cfg.theme_pair })) do
     if it.label and it.action ~= "palette" then
       local row = { glyph = it.prefix, label = it.label, keys = it.keys,
         action = it.action, arg = it.arg, danger = it.danger }

@@ -62,10 +62,14 @@ fllowm is merged in (vimado AI, Fennel).
   A new global key is a keytable entry, never an `awful.key` in `vimado/init.lua`.
 - `vimado/dmenu.lua` — `bin/vimado-dmenu`'s wire format over `dmenu-<display>.sock`: header, rows, reply (#249). Pure;
   `vimado/dmenusrv.lua` serves it (Gio, async reads) into the palette's pick list (`free`, `lines`) (runtime).
+- `vimado/macros.lua` — vim macros (#281): store, append, replay player with depth/key caps, restart file. Pure;
+  `vimado/modes.lua` records and replays them (`vimado/modes/normal/macros.lua`: `q` / `@`), stops at `modal.FAIL` / `miss`.
 - `vimado/mimeapps.lua` — XDG default apps (mimeapps.list, mimeinfo.cache) per MIME type (#265). Pure;
   `vimado/launchroles.lua` the launch substate's roles (`s`, `vimado/modes/normal/launch.lua`) and their resolve (pure);
   `vimado/launchapps.lua` relabels and starts them (runtime).
 - `vimado/keys/vanilla.lua` — opt-in `keys` preset: awesome's stock combos as key paths (#269). Pure data.
+- User actions (#288): `keys` combo -> `{ label, run }` and `mode_keys` (settings.lua `check_mode_keys`);
+  `bindings.user_merge` / `user_actions` (pure, strict: clashes skipped + toasted); `vimado/userkeys.lua` runs them (runtime).
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
@@ -77,6 +81,8 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/wallcycle.lua` lists dirs async (find) on a timer per screen (runtime).
 - `vimado/scratch.lua` — scratchpads (#287): entry validation, %line, per_line keys, claims, geometry. Pure;
   `vimado/scratchpad.lua` toggles them (runtime); `c.vimado_scratch` keeps them off the words.
+- `vimado/daynight.lua` — day/night theme pairs (#286): knob check, schedule, override file, color-scheme. Pure;
+  `vimado/daynightsync.lua` resolves the id before palette.apply, polls, restarts, sets gsettings (runtime); `bin/vimado-theme`.
 - `vimado/reload.lua` — reload_on_save (#290): watched paths, event filter, debounce, restart/refuse. Pure;
   `vimado/reloader.lua` Gio directory monitors, validates via `settings.check_user`, restarts or toasts (runtime).
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,

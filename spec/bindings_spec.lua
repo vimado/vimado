@@ -422,14 +422,15 @@ describe("the default keytables' globals (ADR 0016)", function()
     end
   end)
 
-  -- #265: s is the launch substate; q stays free for macros
-  it("binds mod+s to the launch substate, nothing else on it", function()
+  -- #265: s is the launch substate; q is the macro recorder (#281)
+  it("binds mod+s to the launch substate and mod+q to macro recording", function()
     local list = exported({ modal = true })
     local on = {}
     for _, b in ipairs(list) do
       if b.combo == "Mod4+s" or b.combo == "Mod4+q" then on[#on + 1] = { b.combo, b.description } end
     end
-    assert.are.same({ { "Mod4+s", "launch keys" } }, on)
+    table.sort(on, function(x, y) return x[1] < y[1] end)
+    assert.are.same({ { "Mod4+q", "record macro keys" }, { "Mod4+s", "launch keys" } }, on)
   end)
 
   it("lets an override win a clash with a default", function()
@@ -562,5 +563,172 @@ describe("the default keytables' globals (ADR 0016)", function()
       end
       walk(kt, {})
     end
+  end)
+end)
+
+-- #288: user actions on a `keys` combo and in a mode's keytable
+describe("user actions (#288)", function()
+  local modal = require("vimado.modal")
+  local function runner(log)
+    return function(action, ctx) log[#log + 1] = { action.label, ctx.count, ctx.key } end
+  end
+  local function base()
+    return {
+      label = "normal",
+      j = { f, label = "line down" },
+      ["0"] = { f, label = "first client" },
+      Z = { label = "session", s = { f, label = "show keybinds" } },
+      m = { label = "mark", patterns = { { "%l", f, label = "set mark" } } },
+      f = { label = "find", ["*"] = { f, label = "class initial" } },
+    }
+  end
+
+  it("merges new keys and sub-states; they run through the runner, returning nothing", function()
+    local log, kt = {}, base()
+    local errs = bindings.user_merge(kt, {
+      ["\\"] = { label = "leader", w = { label = "work vm", run = "x" } },
+      Z = { x = { label = "my quit", run = "y" } },
+      F12 = { label = "f12", run = "z" },
+    }, "normal", runner(log))
+    assert.are.same({}, errs)
+    local st, acts = modal.feed_keys(modal.start(kt), { "3", "\\", "w" })
+    assert.are.equal(1, #acts)
+    assert.is_nil(acts[1].fn(acts[1].ctx))
+    assert.are.same({ { "work vm", 3, "w" } }, log)
+    assert.is_true(st.active)
+    assert.are.equal("session", kt.Z.label)
+    assert.are.equal("my quit", kt.Z.x.label)
+    assert.are.equal("show keybinds", kt.Z.s.label)
+  end)
+
+  it("skips a clash with vimado's keys, never overriding, and says why", function()
+    local kt = base()
+    local errs = bindings.user_merge(kt, {
+      j = { label = "mine", run = "x" },
+      Z = { label = "mine", s = { label = "mine", run = "x" }, q = { label = "ok", run = "x" } },
+      m = { a = { label = "mine", run = "x" } },
+      f = { x = { label = "mine", run = "x" } },
+      ["5"] = { label = "five", run = "x" },
+      ["0"] = { label = "zero", run = "x" },
+      Escape = { label = "esc", run = "x" },
+      ["?"] = { label = "q", run = "x" },
+    }, "normal", runner({}), { Escape = true, ["?"] = true })
+    assert.are.same({
+      "mode_keys.normal: 0 is vimado's (first client); not bound",
+      "mode_keys.normal: 5 is a count in normal mode; not bound",
+      "mode_keys.normal: ? is kept by every mode; not bound",
+      "mode_keys.normal: Escape is kept by every mode; not bound",
+      "mode_keys.normal: Z s is vimado's (show keybinds); not bound",
+      "mode_keys.normal: f x is vimado's (class initial); not bound",
+      "mode_keys.normal: j is vimado's (line down); not bound",
+      "mode_keys.normal: m a is vimado's (set mark); not bound",
+    }, errs)
+    assert.are.equal("line down", kt.j.label)
+    assert.are.equal("show keybinds", kt.Z.s.label)
+    assert.are.equal("ok", kt.Z.q.label)
+    assert.is_nil(kt["5"])
+  end)
+
+  it("a sub-state over a vimado action, or an action over a vimado sub-state, is a clash", function()
+    local kt = base()
+    local errs = bindings.user_merge(kt, {
+      j = { x = { label = "a", run = "x" } }, Z = { label = "b", run = "x" },
+    }, "normal", runner({}))
+    assert.are.same({ "mode_keys.normal: Z is vimado's (session); not bound",
+                      "mode_keys.normal: j is vimado's (line down); not bound" }, errs)
+  end)
+
+  it("digits are keys outside normal's root; a fully skipped new sub-state leaves no prefix", function()
+    local kt = { label = "media" }
+    local errs = bindings.user_merge(kt, {
+      ["5"] = { label = "five", run = "x" }, q = { label = "q", Escape = { label = "e", run = "x" } },
+    }, "media", runner({}), { Escape = true })
+    assert.are.same({ "mode_keys.media: q Escape is kept by every mode; not bound" }, errs)
+    assert.are.equal("five", kt["5"].label)
+    assert.is_nil(kt.q)
+  end)
+
+  it("a user root key derives its global, group user; its clash is the user's warning", function()
+    local kt = { label = "normal", j = { f, label = "line down" } }
+    bindings.user_merge(kt, {
+      J = { label = "mine J", run = "x" },
+      ["\\"] = { label = "leader", w = { label = "w", run = "x" } },
+      F12 = { label = "dup", run = "x", global = "mod+j" },
+    }, "normal", runner({}))
+    local b, ws, mine = bindings.derive(bindings.entries(kt, {}), { modal = true, ignore = IGNORE })
+    local by = {}
+    for _, x in ipairs(b) do by[x.description] = x end
+    assert.are.same({ "Mod4+Shift+j", "user action" }, { by["mine J"].combo, by["mine J"].group })
+    assert.are.same({ "Mod4+backslash", "modal" }, { by["leader keys"].combo, by["leader keys"].group })
+    assert.is_nil(by.dup)
+    assert.are.same({ "keys: dup: mod+j is bound already (line down); not bound" }, mine)
+    assert.are.same(mine, ws)
+  end)
+
+  it("a media user key with a string global runs directly (collect)", function()
+    local log, kt = {}, { label = "media" }
+    bindings.user_merge(kt, { o = { label = "open with", run = "x", global = "XF86Tools" } }, "media", runner(log))
+    local e = bindings.collect(kt, "media")
+    assert.are.same({ "open with", "XF86Tools", "user action", true }, { e[1].id, e[1].global, e[1].group, e[1].user_action })
+    e[1].fn({ key = "o" })
+    assert.are.same({ { "open with", nil, "o" } }, log)
+  end)
+
+  it("`keys` actions: entries of mode user, id = label; user_paths leaves them alone", function()
+    local log = {}
+    local keys = { ["mod+F12"] = { label = "term", run = "kitty" }, ["mod+F1"] = { "j" }, undo = false }
+    local acts = bindings.user_actions(keys, runner(log))
+    assert.are.equal(1, #acts)
+    local paths, ids = bindings.user_paths({ j = { f, label = "line down" } }, keys)
+    assert.are.same({ undo = false }, ids)
+    assert.are.equal(1, #paths)
+    local b, _, mine = bindings.derive(bindings.entries({}, acts), { modal = false, ignore = IGNORE })
+    assert.are.same({ "Mod4+F12", "term", "user action", "user" }, { b[1].combo, b[1].description, b[1].group, b[1].mode })
+    assert.are.same({}, mine)
+    b[1].fn({ client = "c" })
+    assert.are.same({ { "term" } }, log)
+  end)
+
+  it("a `keys` action on a combo vimado AI holds is the user's warning", function()
+    local acts = bindings.user_actions({ ["mod+g"] = { label = "mine", run = "x" } }, runner({}))
+    local b, _, mine = bindings.derive(bindings.entries({}, acts),
+      { ignore = IGNORE, reserved = { ["Mod4+g"] = "vimado AI" } })
+    assert.are.same({}, b)
+    assert.are.same({ "keys: mine: mod+g is vimado AI's; not bound" }, mine)
+  end)
+
+  it("merges into every default keytable without error for fresh keys", function()
+    local normal = require("vimado.modes.normal")
+    local kt = normal.keytable(setmetatable({}, { __index = function() return f end }))
+    assert.are.same({}, bindings.user_merge(kt, { F12 = { label = "x", run = "x" } }, "normal", runner({})))
+    modal.start(kt)
+  end)
+end)
+
+-- #288 x #287: the scratch leader is vimado's once `scratch` is set
+describe("user keys and the scratch leader", function()
+  local part = require("vimado.modes.normal.scratch")
+  local config = require("vimado.config")
+  local saved
+  before_each(function() saved = config.scratch end)
+  after_each(function() config.scratch = saved end)
+  local nop = setmetatable({}, { __index = function() return f end })
+
+  it("a user ` action clash-skips with scratch set; a new key under it merges", function()
+    config.scratch = { term = { key = "t", cmd = "kitty" } }
+    local kt = part.keys(nop)
+    assert.are.same({ "mode_keys.normal: ` is vimado's (scratchpads); not bound" },
+      bindings.user_merge(kt, { ["`"] = { label = "mine", run = "x" } }, "normal", f))
+    assert.are.same({ "mode_keys.normal: ` t is vimado's (term); not bound" },
+      bindings.user_merge(kt, { ["`"] = { t = { label = "mine", run = "x" }, x = { label = "x", run = "x" } } },
+        "normal", f))
+    assert.are.equal("x", kt["`"].x.label)
+  end)
+
+  it("without scratch the ` key is the user's", function()
+    config.scratch = nil
+    local kt = part.keys(nop)
+    assert.are.same({}, bindings.user_merge(kt, { ["`"] = { label = "mine", run = "x" } }, "normal", f))
+    assert.are.equal("mine", kt["`"].label)
   end)
 end)
