@@ -371,6 +371,11 @@ function M.setup(opts)
   if config.ai then require("vimado.ai").setup(config.ai) end
   -- likewise MCP: no socket unless config.mcp is set
   if config.mcp then require("vimado.mcp").setup(config.mcp) end
+  -- bin/vimado-dmenu's socket (#249); without it the script falls back to dmenu
+  if config.dmenu then
+    local ok, err = require("vimado.dmenusrv").start()
+    if not ok then io.stderr:write("vimado: dmenu: no socket: " .. tostring(err) .. "\n") end
+  end
 
   -- desktop (root window) clicks: right (re)opens the desk menu at the
   -- pointer, left dismisses it; scroll steps through lines (#269)

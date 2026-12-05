@@ -28,6 +28,7 @@ return {
   -- wallpaper_images = { full = { dir = "~/walls", portrait = "~/walls-portrait", interval = 60 } },
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
   -- mcp = true,                                       -- agent control over bin/vimado-mcp (docs/mcp.md)
+  -- dmenu = false,                                    -- no socket: bin/vimado-dmenu falls back to dmenu / rofi
   -- modal = false,                                    -- global keys only, no mod+; normal mode
   -- keys = { ["next layout"] = "mod+F2", ["undo"] = false },  -- rebind / drop a global key (id: see Zs)
   -- keys = { ["mod+F1"] = { "Z", "s" } },             -- a global for a normal-mode key path
