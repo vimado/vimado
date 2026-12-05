@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# bin/vimado-theme — switch a running vimado's day/night theme pair (#286) from
+# outside: darkman, Blueblack, a timer, a shell. See docs/THEMES.md.
+# Usage: vimado-theme [-d :N] day|night|light|dark|toggle   (default: $DISPLAY)
+set -euo pipefail
+
+display=${DISPLAY:-}
+while getopts 'd:h' opt; do
+  case $opt in
+    d) display=$OPTARG ;;
+    h)
+      sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *) exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+die() {
+  echo "vimado-theme: $*" >&2
+  exit 1
+}
+[[ $# -eq 1 ]] || die "usage: vimado-theme [-d :N] day|night|light|dark|toggle"
+case $1 in
+  day | night | light | dark | toggle) word=$1 ;;
+  *) die "unknown mode '$1' (day, night, light, dark, toggle)" ;;
+esac
+[[ -n ${XDG_RUNTIME_DIR:-} ]] || die "XDG_RUNTIME_DIR is not set"
+[[ -n $display ]] || die "no display: set DISPLAY or pass -d :N"
+
+# ":0.0", "host:0" -> "0": what names one X server
+server() {
+  local d=${1##*:}
+  echo "${d%%.*}"
+}
+
+# that display's awesome, found by its environment. Not awesome-client: the
+# session bus is shared, so a nested vimado's request would reach the real one.
+pid='' adisp=''
+# pgrep exits 1 when no awesome runs: the empty list falls through to die
+for p in $(pgrep -u "$(id -u)" -x awesome || true); do
+  d=$(tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | sed -n 's/^DISPLAY=//p') || continue
+  if [[ -n $d && $(server "$d") == "$(server "$display")" ]]; then
+    pid=$p adisp=$d
+    break
+  fi
+done
+[[ -n $pid ]] || die "no awesome of yours on display $display"
+
+# the same name as vimado/daynight.lua path(): keep the two in step
+id=${adisp##*:}
+id=${id//[^[:alnum:]._-]/_}
+dir=$XDG_RUNTIME_DIR/vimado
+mkdir -p "$dir"
+printf '%s\n' "$word" >"$dir/daynight-request-$id"
+# SIGHUP is awesome.restart(); vimado reads the request at start
+kill -HUP "$pid"

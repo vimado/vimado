@@ -8,6 +8,7 @@ local mcp_policy = require("vimado.mcp.policy")
 local modal = require("vimado.modal")
 local launchroles = require("vimado.launchroles")
 local scratch = require("vimado.scratch")
+local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
 
 local S = {}
@@ -22,7 +23,8 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
-  modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true } }
+  modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
+  theme = { string = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; tag rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -236,13 +238,21 @@ function S.validate(over, cfg)
 
   if cfg.file_manager:match("^%s*$") then return "'file_manager' must not be empty" end
 
-  if RENAMED_THEMES[cfg.theme] then
-    return ("'theme' %q was renamed to %q"):format(cfg.theme, RENAMED_THEMES[cfg.theme])
+  local function renamed(key, id)
+    if RENAMED_THEMES[id] then return ("'%s' %q was renamed to %q"):format(key, id, RENAMED_THEMES[id]) end
+  end
+  -- a day/night pair (#286); a string theme is checked as before
+  local pair = type(cfg.theme) == "table" and cfg.theme or nil
+  if pair then
+    local err = daynight.check(pair, palette.themes, renamed)
+    if err then return err end
+  elseif renamed("theme", cfg.theme) then
+    return renamed("theme", cfg.theme)
   end
   if not density.valid(cfg.density) then
     return ("'density' must be one of: %s"):format(table.concat(density.NAMES, ", "))
   end
-  if not palette.themes[cfg.theme] then
+  if not pair and not palette.themes[cfg.theme] then
     return ("'theme' must be one of: %s"):format(one_of(palette.themes))
   end
   local inks = one_of(palette.ansi)
@@ -523,6 +533,9 @@ function S.resolve(opts, ctx)
   if cfg.modal == true then cfg.modal = {} end
   -- the entry key follows modkey unless the user picked one
   if type(cfg.modal) == "table" and cfg.modal.key == nil then cfg.modal.key = cfg.modkey .. "+semicolon" end
+  -- a pair: theme_pair keeps it, theme is an id as everywhere else (day
+  -- here; vimado/daynightsync.lua resolve() picks the mode in effect at start)
+  if type(cfg.theme) == "table" then cfg.theme_pair, cfg.theme = cfg.theme, cfg.theme.day end
   cfg.root = ctx.root
   return cfg, warn
 end

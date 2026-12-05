@@ -329,6 +329,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
 | `Zb` / `Zi` / `Zs` / `Zn` | toggle the aux side bar / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
 | `Zw` | next wallpaper, when the screen's `wallpaper_images` entry rotates a directory (`mod+shift+z w`) |
+| `Zt` | toggle a day/night theme pair: restarts awesome in the other theme until the next scheduled switch (`mod+shift+z t`; [THEMES.md](THEMES.md#day-and-night)) |
 | `ZR` / `Z^Q` | restart / quit awesome |
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line

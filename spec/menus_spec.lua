@@ -19,6 +19,14 @@ describe("menus.desk", function()
     assert.are.equal("lines", items[7].section)
   end)
 
+  it("adds the day/night toggle only with a theme pair (#286)", function()
+    for _, it in ipairs(items) do assert.is_not.equal("daynight", it.action) end
+    local paired = menus.desk(live, { theme_pair = { day = "manga-kami", night = "manga-yoru" } })
+    assert.are.equal("daynight", paired[6].action)
+    assert.are.same({ "mod", "shift", "z", "t" }, paired[6].keys)
+    assert.is_true(paired[7].sep)
+  end)
+
   it("lists every live line by its label with mod+n (ADR 0015)", function()
     local tags = {}
     for _, it in ipairs(items) do
