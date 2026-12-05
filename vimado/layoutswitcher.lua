@@ -13,6 +13,8 @@ local ui = require("vimado.ui")
 
 local L = {}
 local popup, grabber
+-- the shown popup's cells: { widget, layout, screen }, repainted on a cycle
+local cells = {}
 -- every popup shown and not yet collected: hide() and visible() cover them
 -- all, so one a later show() replaced can't stay on screen unseen
 local shown = setmetatable({}, { __mode = "k" })
@@ -27,10 +29,14 @@ function L.hide()
 end
 
 -- selected = the layout the screen is on; nahui's sel roles (accent-soft /
--- accent) arrive with #32, manga's are the ink inversion
+-- accent) arrive with #32, manga's are the ink inversion. A cell keeps its
+-- border width either way (transparent when not selected) so it doesn't jump.
 local function paint(w, item)
   local selected = awful.layout.get(item.screen) == item.layout
   local fg = selected and palette.paper or palette.ink_2
+  local cell = w:get_children_by_id("cell_role")[1]
+  cell.bg = selected and palette.ink or nil
+  cell.shape_border_color = selected and ink.current().color or "#00000000"
   local pict = w:get_children_by_id("pict_role")[1]
   pict.shapes, pict.color = pictograms.shapes[item.layout.name] or {}, fg
   pict:emit_signal("widget::redraw_needed")
@@ -53,34 +59,41 @@ local function option_template()
       left = palette.px(4), right = palette.px(4), top = palette.px(8), bottom = palette.px(8),
       widget = wibox.container.margin,
     },
-    id = "background_role", forced_width = palette.px(64), widget = wibox.container.background,
-    create_callback = paint, update_callback = paint,
+    id = "cell_role", forced_width = palette.px(64), widget = wibox.container.background,
+    shape = gears.shape.rectangle, shape_border_width = palette.metrics.border_width,
   }
 end
 
+local function repaint()
+  for _, c in ipairs(cells) do paint(c.widget, c) end
+end
+
+-- the grid is built here rather than with awful.widget.layoutlist: awesome
+-- 4.3's layoutlist connects its tag-signal handler again for every instance
+-- (is_connected is never set) and C signals keep each copy for good, so one
+-- list per press piled up handlers that reload every theme layout icon and
+-- rebuild every live list on any tag or layout change (#305)
 local function show(s)
   local bw = palette.metrics.border_width
-  local none = "#00000000"       -- keeps the cell size when not selected
   local grid = wibox.layout.grid.vertical(3)
   grid.spacing, grid.homogeneous = palette.px(6), true
-  local list = awful.widget.layoutlist{
-    screen = s,
-    base_layout = grid,
-    style = {
-      bg_selected = palette.ink, fg_selected = palette.paper, fg_normal = palette.ink_2,
-      shape = gears.shape.rectangle, shape_border_width = bw, shape_border_color = none,
-      shape_selected = gears.shape.rectangle, shape_border_width_selected = bw,
-      shape_border_color_selected = ink.current().color,
-    },
-    widget_template = option_template(),
-  }
+  -- the layoutlist's own source: the selected tag's layouts
+  local t = s.selected_tag or s.tags[1]
+  cells = {}
+  for _, l in ipairs(t and t.layouts or {}) do
+    local w = wibox.widget(option_template())
+    w:buttons(awful.button({}, 1, function() awful.layout.set(l, t); repaint() end))
+    cells[#cells + 1] = { widget = w, layout = l, screen = s }
+    grid:add(w)
+  end
+  repaint()
   popup = awful.popup{
     screen = s, ontop = true, visible = true, type = "dialog",
     placement = awful.placement.centered,
     bg = palette.paper_2, fg = palette.ink_2,
     border_width = bw, border_color = palette.role.border_strong,
     shape = gears.shape.rectangle,
-    widget = { list, margins = palette.px(8), widget = wibox.container.margin },
+    widget = { grid, margins = palette.px(8), widget = wibox.container.margin },
   }
   shown[popup] = true
 end
@@ -89,7 +102,7 @@ end
 -- Super_L/Super_R keysyms too, which a raw key compare would not
 local function start()
   local mod = config.modkey
-  local function step(d) return function() awful.layout.inc(d) end end
+  local function step(d) return function() awful.layout.inc(d); repaint() end end
   local g = awful.keygrabber{
     stop_key = mod, stop_event = "release",
     stop_callback = L.hide,
