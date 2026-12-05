@@ -109,6 +109,10 @@ describe("lineedit", function()
     end
   end)
 
+  it("C-f hands the line to normal mode, unchanged (#251)", function()
+    assert.are.same({ "ab|c", "normal" }, { key("ab|c", C, "f") })
+  end)
+
   it("C-r {reg} asks for that register; insert() puts its text at the caret", function()
     local st, act = lineedit.feed(at("a|b"), C, "r")
     assert.is_nil(act)

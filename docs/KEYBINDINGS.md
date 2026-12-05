@@ -203,11 +203,29 @@ vim's `w` does, so kana, kanji and punctuation are words of their own.
 | `ctrl+w`, `ctrl+backspace`, `alt+backspace` | delete the word before |
 | `alt+d` | delete to the end of the word |
 | `ctrl+u`, `ctrl+k` | delete to the start, to the end |
-| `ctrl+r {reg}` | insert the titles of the windows in register `{reg}` (`"` the unnamed one), space-joined |
+| `ctrl+r {reg}` | insert register `{reg}` (`"` the unnamed one): the query's own yank or cut, else the titles of its windows, space-joined |
 | `shift+insert` | paste the primary selection |
 | `↓` / `↑`, `ctrl+n` / `ctrl+p` | move the selection |
 | `enter`, `ctrl+j`, `ctrl+m` | run the row |
 | `esc`, `ctrl+c`, `ctrl+g` | close |
+| `ctrl+f` | edit the query in normal mode (below) |
+
+**Normal mode on the query** (`ctrl+f`, vim's command-line window): the caret becomes a block and
+the bar's chip reads `cmdline`. Counts go before the operator (`3dw`; `d3w` is not one). Yanks go to
+`"0`, cuts to `"-`, both also `""`: `p` and `ctrl+r "` put them; client registers are left alone.
+
+| Key | Action |
+|---|---|
+| `h` `l`, `w` `b` `e`, `W` `B` `E` | by char, word, WORD (kana, kanji and punctuation are words of their own) |
+| `0` `^` `$` | line start, first non-blank, line end |
+| `f` `F` `t` `T {char}`, `;` `,` | find a char, again, back |
+| `d` `c` `y {motion}`, `dd` `cc` `yy`, `iw` `aw` | delete, change, yank; the whole query; a word, with its blanks |
+| `x` `X`, `D` `C`, `s` `S` | delete the char, the one before; delete, change to the end; substitute char, query |
+| `r {char}`, `~` | replace, toggle case |
+| `p` `P` | put after, before |
+| `u`, `.` | undo, repeat the last change (with the text typed after a `c`) |
+| `i` `a` `I` `A` | back to editing: before, after the block; at the start, the end |
+| `enter`, `esc` | run the row, close |
 
 **Lines are dynamic** ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)):
 a screen starts with one line (tag). New line, send, `o` / `O`, a linewise put and `mod+shift+n`

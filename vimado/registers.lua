@@ -13,6 +13,11 @@
 -- unnamed yank goes to "0. A cut client nothing holds any more (pushed off
 -- "9, overwritten) is an orphan: the caller shows it where it is (holds(),
 -- store()'s result). Nothing is lost.
+--
+-- Text (#251): the palette's query in normal mode yanks into "0 and cuts
+-- into "- (vim's small delete register), both also "", as entries with a
+-- `text` and no ids; C-r and p put that text. They leave "1 .. "9 alone, so
+-- a text cut never orphans a client.
 local M = {}
 M.__index = M
 
@@ -28,10 +33,10 @@ local function held(regs)
 end
 
 -- { op = "cut" | "yank", ids, linewise, lines? } into register `name` (nil or '"':
--- the unnamed one) -> the orphan ids, sorted
+-- the unnamed one) -> the orphan ids, sorted. A text entry is { op, text }.
 function M:store(entry, name)
   local before = held(self.regs)
-  local e = { ids = {}, cut = {}, linewise = entry.linewise and true or false }
+  local e = { ids = {}, cut = {}, linewise = entry.linewise and true or false, text = entry.text }
   local groups = {}
   local function add(id, cut)
     e.ids[#e.ids + 1] = id
@@ -46,7 +51,7 @@ function M:store(entry, name)
       for _, g in ipairs(old.lines or {}) do groups[#groups + 1] = g end
     end
   end
-  for _, id in ipairs(entry.ids) do add(id, entry.op == "cut") end
+  for _, id in ipairs(entry.ids or {}) do add(id, entry.op == "cut") end
   for _, g in ipairs(entry.lines or {}) do
     groups[#groups + 1] = { ids = { table.unpack(g.ids) }, name = g.name, pinned = g.pinned }
   end
