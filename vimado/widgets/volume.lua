@@ -1,5 +1,5 @@
 -- vimado/widgets/volume.lua — pamixer/amixer volume cell with scroll + mute.
--- cell(horizontal) -> widget, timer, watcher. change(action) ("up" | "down" | "mute")
+-- cell(horizontal) -> widget, control (sysmon.control), watcher. change(action) ("up" | "down" | "mute")
 -- is the one path for the media keys, the cell's buttons and the OSD (#83):
 -- it re-reads every live cell once the change has landed, then calls done().
 local awful = require("awful")
@@ -10,15 +10,17 @@ local sysmon = require("vimado.widgets.sysmon")
 local watchers = require("vimado.widgets.watchers")
 
 local M = {}
-local INTERVAL = 3  -- s: the timer and what vimado_widgets_state reports
+-- s: the timer and what vimado_widgets_state reports. vimado's own changes
+-- (keys, buttons, OSD) re-read at once; this only catches other mixers
+local INTERVAL = 5
 
--- timer -> update for each cell; the aux bar rebuilds its cells, and the
--- sidebar stops the old timers, so a stopped timer marks a dead cell
+-- control -> update for each cell; the aux bar rebuilds its cells and stops
+-- the old ones (dead), and pauses them while it is hidden
 local cells = setmetatable({}, { __mode = "k" })
 
 local function refresh()
-  for timer, update in pairs(cells) do
-    if timer.started then update() else cells[timer] = nil end
+  for c, update in pairs(cells) do
+    if c.dead then cells[c] = nil elseif not c.paused then update() end
   end
 end
 
@@ -50,8 +52,12 @@ function M.cell(horizontal)
 
   update()
   local timer = gears.timer{ timeout = INTERVAL, autostart = true, callback = update }
-  cells[timer] = update
-  return w, timer, h
+  local c = sysmon.control(timer, function()
+    update()
+    if not timer.started then timer:start() end
+  end)
+  cells[c] = update
+  return w, c, h
 end
 
 return M

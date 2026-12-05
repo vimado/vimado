@@ -88,6 +88,22 @@ describe("nahui bar parsers", function()
     assert.is_nil(parse.meminfo_used("nope"))
   end)
 
+  it("reads the used memory percent from /proc/meminfo, like free -m", function()
+    local mi = "MemTotal:       10165696 kB\nMemFree:  2124584 kB\nMemAvailable:    5019512 kB\n"
+    assert.are.equal(51, parse.meminfo_pct(mi))
+    assert.is_nil(parse.meminfo_pct("MemTotal: 0 kB\nMemAvailable: 0 kB\n"))
+    assert.is_nil(parse.meminfo_pct("nope"))
+  end)
+
+  it("formats the sidebar's integer byte rate (net-rate.sh's old output)", function()
+    assert.are.equal("2M", parse.rate_int(2.9 * 1048576))
+    assert.are.equal("1024K", parse.rate_int(1048576))
+    assert.are.equal("312K", parse.rate_int(312 * 1024 + 100))
+    assert.are.equal("1024B", parse.rate_int(1024))
+    assert.are.equal("40B", parse.rate_int(40.7))
+    assert.are.equal("0B", parse.rate_int(-5))
+  end)
+
   it("keeps the last n samples and maps them to bar heights", function()
     local ring = {}
     for i = 1, 20 do parse.spark_push(ring, i * 5, 15) end

@@ -10,13 +10,14 @@
 #        pass ends with (bin/bench-xprobe.c): what the user waits for
 # Phases (-p, comma list): cold (first run of each op in a fresh WM, -R
 # starts), warm (-n api runs after 10 discarded), keys (-k key runs), tail (CPU
-# 350 ms after the op: debounced work), profile (debug.sethook sampler per op).
+# 350 ms after the op: debounced work), profile (debug.sethook sampler per op),
+# idle (-i s of idle CPU, then -i s of the sampler: the polling cells; opt-in).
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
-#          [-w vimado|vanilla|both] [-o outdir] [-p phases] [-x hold_ms]
+#          [-w vimado|vanilla|both] [-o outdir] [-p phases] [-x hold_ms] [-i idle_s]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
-#             -w both -p cold,warm,keys,tail,profile -x 40 (key hold, bench-xprobe -H)
+#             -w both -p cold,warm,keys,tail,profile -x 40 (key hold, bench-xprobe -H) -i 30
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
 #   AWESOME (env): the awesome binary for both WMs (default: awesome on PATH),
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
@@ -26,15 +27,15 @@ set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${DISPLAY:-}" DISP=":31" RES="1280x800" DPI=96
-LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile" HOLD=40
+LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile" HOLD=40 IDLE=30
 AWESOME="${AWESOME:-awesome}"
 VANILLA_RC="${VANILLA_RC:-/etc/xdg/awesome/rc.lua}"
 
 usage() {
-  sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
-while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:h" opt; do
+while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:h" opt; do
   case "$opt" in
     H) HOST="$OPTARG" ;;
     d) DISP="$OPTARG" ;;
@@ -49,6 +50,7 @@ while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:h" opt; do
     o) OUT="$OPTARG" ;;
     p) PHASES="$OPTARG" ;;
     x) HOLD="$OPTARG" ;;
+    i) IDLE="$OPTARG" ;;
     *) usage ;;
   esac
 done
@@ -246,6 +248,14 @@ bench_wm() {
     if has profile; then
       echo "[$wm] profile"
       lua "bench.profile('prof', 40, 0.35)" prof 1800
+    fi
+    if has idle; then
+      echo "[$wm] idle cpu + sampler, ${IDLE}s each (after 60s to settle)"
+      # startup's async work (app scan, first polls, font caches) would land
+      # in the window
+      sleep 60
+      lua "bench.idle('idle', $IDLE)" idle "$((IDLE + 30))"
+      lua "bench.idle_profile('iprof', $IDLE)" iprof "$((IDLE + 30))"
     fi
     stop_wm
   done

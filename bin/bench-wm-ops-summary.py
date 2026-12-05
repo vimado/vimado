@@ -71,9 +71,9 @@ def main():
         key=lambda o: [key[2] for wm in d for key in d[wm]].index(o),
     )
 
-    def idle_rate(dd):  # CPU ms per s while idle
+    def idle_rate(dd):  # CPU ms per s while idle, over every baseline (tail, idle)
         row = dd.get(("idle", "baseline", "idle"))
-        return row["cpu"][0] / (row["wall"][0] / 1e3) if row else 0.0
+        return sum(row["cpu"]) / (sum(row["wall"]) / 1e3) if row else 0.0
 
     print("## warm: median / p95 (ms)\n")
     print(
@@ -154,10 +154,9 @@ def main():
         )
         for p in profs:
             sections = prof_sections(p)
-            print(
-                f"- **{p.stem.removeprefix(f'{wm}-prof-')}**"
-                f" (sampled CPU {sections['total']} ms, 40 runs + tails)"
-            )
+            op = p.stem.removeprefix(f"{wm}-prof-")
+            what = "idle" if op == "idle" else "40 runs + tails"
+            print(f"- **{op}** (sampled CPU {sections['total']} ms, {what})")
             for sec, n in (("root", 4), ("draw", 3)):
                 for share, ms, where in sections.get(sec, [])[:n]:
                     print(f"  - {sec} {share} {ms} `{where}`")

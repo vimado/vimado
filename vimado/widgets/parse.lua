@@ -85,6 +85,25 @@ function parse.meminfo_used(mi)
   return ("%.1fG"):format((total - avail) / 1048576)
 end
 
+-- /proc/meminfo -> used (total - available) percent, int | nil: `free -m`'s
+-- used column over its total (procps 4), so the sidebar's mem cell reads
+-- the same without spawning free
+function parse.meminfo_pct(mi)
+  local total = tonumber(mi:match("MemTotal:%s+(%d+)"))
+  local avail = tonumber(mi:match("MemAvailable:%s+(%d+)"))
+  if not (total and avail) or total == 0 then return nil end
+  return math.floor((total - avail) / total * 100 + 0.5)
+end
+
+-- bytes per second -> "12M" | "312K" | "40B": the sidebar's compact
+-- integer rate (it fits the 32px column; parse.rate is the nahui bar's)
+function parse.rate_int(bps)
+  bps = math.max(0, math.floor(bps))
+  if bps > 1048576 then return ("%dM"):format(bps // 1048576) end
+  if bps > 1024 then return ("%dK"):format(bps // 1024) end
+  return ("%dB"):format(bps)
+end
+
 -- /sys/class/power_supply/BAT*/{capacity,status} contents ->
 -- { pct, charging, level = "ok"|"low"|"critical" } | nil (no reading).
 -- Only a discharging battery is low: "Unknown" and "Not charging" (plugged

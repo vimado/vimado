@@ -365,24 +365,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
   }
 end
 
--- awful.widget.watch re-arms its timer with :again() when an in-flight
--- command returns, so a plain stop() can be undone (and logs "timer not
--- started" mid-flight); veto any restart instead
-local function kill(timer)
-  timer:connect_signal("start", function() timer:stop() end)
-  if timer.started then timer:stop() end
-end
-
-local function build_sys(s, horiz, trash)
+-- pause: functions(hidden) the bar calls when it hides or shows (#255)
+local function build_sys(s, horiz, trash, pause)
   local box = wibox.widget{
     layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  local w, timer, watcher
+  local w, control, watcher
   for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume.cell } do
-    w, timer, watcher = make(horiz)
+    w, control, watcher = make(horiz)
     box:add(w)
     watcher:set("screen", s)  -- the object: RandR can renumber screens
-    local t, h = timer, watcher  -- per cell: the closure must not see the loop's last
-    trash[#trash + 1] = function() kill(t); h:remove() end
+    local c, h = control, watcher  -- per cell: the closure must not see the loop's last
+    trash[#trash + 1] = function() c.stop(); h:remove() end
+    pause[#pause + 1] = function(hidden) if hidden then c.pause() else c.resume() end end
   end
   if require("vimado.widgets.battery").start() then
     local unwatch
@@ -394,7 +388,7 @@ local function build_sys(s, horiz, trash)
   return section(box, horiz)
 end
 
-local function build_player(mode, horiz, trash)
+local function build_player(mode, horiz, trash, pause)
   local size = palette.px(horiz and 20 or 22)
   local playtxt = wibox.widget{ align = "center", valign = "center", font = palette.fonts.mono_sm,
     widget = wibox.widget.textbox }
@@ -437,7 +431,12 @@ local function build_player(mode, horiz, trash)
   ink.subscribe(paint)
   trash[#trash + 1] = function() ink.unsubscribe(paint) end
 
+  local last
   local function on_track(m)
+    -- every poll calls back: an unchanged track must not redraw the bar
+    local key = ("%s\0%s\0%s"):format(m.track, m.playing, m.pct)
+    if key == last then return end
+    last = key
     playing = m.playing
     local art, title = m.track:match("^(.-) %- (.+)$")
     track_text.markup = art
@@ -449,6 +448,11 @@ local function build_player(mode, horiz, trash)
   end
   mpd.watch(on_track)
   trash[#trash + 1] = function() mpd.unwatch(on_track) end
+  -- hidden: stop polling the player (the last watcher stops mpd's timer)
+  pause[#pause + 1] = function(hidden)
+    mpd.unwatch(on_track)
+    if not hidden then mpd.watch(on_track) end
+  end
   paint()
 
   if horiz then
@@ -480,7 +484,7 @@ end
 
 local function build(s, mode, visible)
   local horiz = mode.orient == "horizontal"
-  local trash = {}
+  local trash, pause = {}, {}
 
   local bar = awful.wibar{
     position = horiz and "bottom" or "left", screen = s,
@@ -498,8 +502,8 @@ local function build(s, mode, visible)
   end
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  if mode.sys then tail[#tail + 1] = build_sys(s, horiz, trash) end
-  tail[#tail + 1] = build_player(mode, horiz, trash)
+  if mode.sys then tail[#tail + 1] = build_sys(s, horiz, trash, pause) end
+  tail[#tail + 1] = build_player(mode, horiz, trash, pause)
 
   bar:setup{
     { build_taglist(s, mode, horiz, trash, bar), nil, tail,
@@ -508,6 +512,17 @@ local function build(s, mode, visible)
     right = horiz and 0 or 2, top = horiz and 2 or 0,
     color = palette.role.aux_border, widget = wibox.container.margin,
   }
+  -- a hidden bar polls nothing (Zb, aux_bar = false); showing it reads now
+  local hidden = false
+  local function apply()
+    if hidden == not bar.visible then return end
+    hidden = not bar.visible
+    for _, f in ipairs(pause) do f(hidden) end
+  end
+  bar:connect_signal("property::visible", apply)
+  apply()
+  -- a rebuild or a removed screen: no late signal may restart the old cells
+  trash[#trash + 1] = function() bar:disconnect_signal("property::visible", apply) end
   return bar, trash
 end
 

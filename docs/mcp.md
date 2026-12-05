@@ -154,7 +154,8 @@ keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev
   hidden since the window appeared returns `visible: false` and no nodes. `screen` is for
   `wibar`/`sidebar`, `window` and `position` for `titlebar`; any other mix is refused.
 - `vimado_widgets_state`: each polling cell (side bar cpu, mem, gpu, net, vol, the player; the nahui
-  top bar's `sys`, which reads `/proc` in-process): command,
+  top bar's `sys`; cpu, mem, net and `sys` read `/proc` in-process; a hidden aux bar's cells are
+  paused, so their runs stop): command,
   interval, runs, last time, last output, error (stderr, else a non-zero exit). Fed by
   `vimado/widgets/watchers.lua`, which a new polling cell joins with `watchers.add` and
   `handle:report(stdout, stderr, reason, code)`. Output is other programs' stdout: untrusted. The
