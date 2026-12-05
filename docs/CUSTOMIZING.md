@@ -53,6 +53,12 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `suspend_after`.
   Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
 - `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling.
+- `reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
+  else `~/.config/vimado/config.lua`) is saved, about 0.3 s after the last write. vimado first loads and
+  validates it as a restart would: a file that doesn't load or validate shows a toast with the error and
+  the session keeps running on the old config. Saving the same bytes, or deleting the file, restarts
+  nothing. It watches the file's directory (and a symlink target's), so editors that save by renaming a
+  temp file over it work. The document (lines, marks, jumplist) survives the restart (#225).
 - `keyhint` (default `false`) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the

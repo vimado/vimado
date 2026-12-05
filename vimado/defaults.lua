@@ -38,6 +38,9 @@ return {
   -- warn (log + toast) when another daemon owns the notification D-Bus name;
   -- false for a deliberate dunst/mako setup. The check still runs (#78)
   warn_notify_owner = true,
+  -- restart awesome when the user config file is saved, if it validates; a bad
+  -- save toasts the error and keeps the session (vimado/reloader.lua, #290)
+  reload_on_save    = false,
   global_ink        = "red",  -- the one accent ink of every line (ADR 0015)
   wallpaper_sfx     = "ZAWA ZAWA",
   -- "pattern" (Cairo halftone), "panel" (image in one koma on the desk) or
