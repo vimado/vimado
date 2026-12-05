@@ -291,6 +291,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends; `"1`..`"9` hold the last cuts, `"0` the last copy. A cut client no register holds any more shows again |
 | `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the line / as master (leaves normal mode; vimado spawns the pick, so the window of that process, a child of it or its startup id is placed if it maps within 5 s; after Escape nothing is; a `launcher_cmd` places the first app window) |
 | `o` / `O` | launch an app onto a new line below / above (an empty neighbour line is reused; the line is made when the app maps, so a cancelled launch leaves none) |
+| `a` `A` `I` `o` `O`, then a window | the launcher also lists the windows once a query is typed (below the apps, glyph `▢`; the focused one last; cut ones are left to `p`): `enter` moves the picked window to that key's place (it leaves its other lines, and a line it empties goes), `shift+enter` copies it there (it stays on its lines too). `u` undoes it, `.` places the same window again from the new cursor; no register changes, and a pick that changes nothing records nothing |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
 | `v` / `V` | [visual mode](#visual-mode) |
