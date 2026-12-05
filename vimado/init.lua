@@ -403,7 +403,8 @@ function M.setup(opts)
   local function paint_border(c)
     c.border_color = states.border(c, c == client.focus, beautiful, mode_color)
   end
-  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "marked", "unmarked", "property::vimado_agent", "property::vimado_frozen" }) do
+  -- property::marked, not marked/unmarked: awful 4.3 emits those before it stores c.marked (#212)
+  for _, sig in ipairs({ "focus", "unfocus", "property::urgent", "property::marked", "property::vimado_agent", "property::vimado_frozen" }) do
     client.connect_signal(sig, paint_border)
   end
   if config.modal then
