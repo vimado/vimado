@@ -381,7 +381,8 @@ why. Where the apps come from: [CUSTOMIZING.md](CUSTOMIZING.md#launch-substate).
 | `s p` | music player |
 | `s` + `a` `A` `I` `o` `O` + a role | the role's app, placed as `a` `A` `I` `o` `O` place a launch |
 
-`a` `A` `I` `o` `O` stay placement keys in the substate: user letters (#266) can't take them.
+`a` `A` `I` `o` `O` stay placement keys in the substate, so your own letters can't take them. The
+`launch` knob adds, overrides or drops letters ([CUSTOMIZING.md](CUSTOMIZING.md#your-own-letters)).
 
 ### Visual mode
 

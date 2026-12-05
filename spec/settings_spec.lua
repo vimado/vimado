@@ -690,3 +690,45 @@ describe("settings keyhint (#220)", function()
     end
   end)
 end)
+
+describe("settings launch (#266)", function()
+  local root = "/opt/vimado/"
+  local function tmpfile(body)
+    local path = os.tmpname()
+    local f = assert(io.open(path, "w")); f:write(body); f:close()
+    return path
+  end
+
+  it("is unset by default and validated through launchroles", function()
+    assert.is_nil(settings.resolve(nil, { root = root }).launch)
+    local function check(over) return settings.validate(over, settings.merge(defaults, over)) end
+    assert.is_nil(check{ launch = { s = "steam.desktop", mail = false, b = { "blender" } } })
+    assert.are.equal("'launch' must be a table", check{ launch = "steam.desktop" })
+    assert.matches("'launch.o': o is the next empty placement", check{ launch = { o = "x" } })
+  end)
+
+  it("merges setup{} over the user file per letter, keeping false", function()
+    local p = tmpfile('return { launch = { s = "steam.desktop", b = { "blender", "--x" }, mail = false } }')
+    local cfg, warn = settings.resolve({ launch = { b = { "blender" }, web = "chromium.desktop" } }, { root = root, path = p })
+    assert.is_nil(warn)
+    assert.are.same({ s = "steam.desktop", b = { "blender" }, mail = false, web = "chromium.desktop" }, cfg.launch)
+    os.remove(p)
+  end)
+
+  it("skips a user file with a bad entry, naming it; setup{} raises", function()
+    local p = tmpfile('return { theme = "manga-yoru", launch = { w = "a.desktop", web = "b.desktop" } }')
+    local cfg, warn = settings.resolve(nil, { root = root, path = p })
+    assert.are.equal(p .. ": 'launch.w' and 'launch.web' both set the letter w (user config skipped)", warn)
+    assert.are.equal(defaults.theme, cfg.theme)
+    os.remove(p)
+    assert.has_error(function() settings.resolve({ launch = { A = "x" } }, { root = root }) end)
+  end)
+
+  it("rejects a setup{} letter that clashes with the user file's role name", function()
+    local p = tmpfile('return { launch = { web = "a.desktop" } }')
+    assert.has_error(function() settings.resolve({ launch = { w = "b.desktop" } }, { root = root, path = p }) end,
+      "vimado.setup: 'launch.w' and 'launch.web' both set the letter w")
+    os.remove(p)
+  end)
+end)
+

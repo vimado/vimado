@@ -202,6 +202,31 @@ Removed Associations, then the installed apps that list the type (`mimeinfo.cach
 lists (installed, not `NoDisplay`). vimado reads the files each time normal mode opens, so a change
 shows up on the next `s`, without a restart.
 
+### Your own letters
+
+`launch` (unset by default) maps a letter or a role name to an app:
+
+```lua
+launch = {
+  s = "steam.desktop",              -- a desktop ID: the app the launcher lists
+  b = { "blender", "--factory" },   -- an argv list, run as is
+  n = "kitty -e nvim ~/notes.md",   -- a string: a shell line, like launcher_cmd
+  web = "chromium.desktop",         -- a role name (or its letter, w) replaces its sources
+  mail = false,                     -- false drops a letter
+}
+```
+
+- A key is one character or a role name from the table above. `a A I o O` (the placements) and `?`
+  (the mode palette) are taken; a role name and its letter can't both be set.
+- A value ending in `.desktop` with no space is a desktop ID. Any other string runs through the shell,
+  and a list runs without one.
+- Overridden roles keep their place and name (`web: Chromium`). Added letters follow the roles in
+  key order and show the app's name in the keyhint and the palette `modes` section.
+- `setup{ launch = ... }` merges over `config.lua` one letter at a time. A bad key or value skips
+  `config.lua` (or makes `setup{}` raise), as any bad knob does. A desktop ID that isn't installed or
+  is `NoDisplay` doesn't stop vimado: it gets a warning toast once the app scan finishes, and its letter
+  shows `none`.
+
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.

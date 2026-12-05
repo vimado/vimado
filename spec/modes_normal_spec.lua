@@ -165,6 +165,21 @@ describe("normal mode keytable", function()
     assert.are.same({ { "launch_role", "w", nil }, { "launch_role", "t", "o" }, { "launch_role", "p", "I" } }, calls)
   end)
 
+  it("binds the user's launch letters under s and every insert key (#266)", function()
+    local config = require("vimado.config")
+    local saved = config.launch
+    config.launch = { s = "steam.desktop", mail = false, web = "chromium.desktop" }
+    local shared = {}
+    local ok, kt = pcall(normal.keytable, cmd, shared)
+    config.launch = saved
+    assert(ok, kt)
+    assert.is_nil(kt.s.m)
+    assert.is_nil(kt.s.o.m)
+    assert.are.equal("steam", kt.s.s.label)
+    assert.are.equal("web", kt.s.w.label)
+    assert.are.equal(6, #shared.launch.s)
+  end)
+
   it("keeps s's role leaves in shared.launch for the relabel", function()
     local shared = {}
     local kt = normal.keytable(cmd, shared)

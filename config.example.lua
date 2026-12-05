@@ -13,6 +13,7 @@ return {
   -- terminal = "alacritty",  -- also what `s t` launches
   -- editor   = "hx",         -- also what `s e` launches, in the terminal
   -- file_manager = "nautilus",  -- "Files" in the menus; `s f` without a default for folders
+  -- launch   = { s = "steam.desktop", b = { "blender" }, web = "chromium.desktop", mail = false },  -- `s` letters: add, override, drop
   -- modkey   = "Mod1",
   -- show_toast = false,
   -- warn_notify_owner = false,
