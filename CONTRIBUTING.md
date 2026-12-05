@@ -65,6 +65,11 @@ injects each WM's own binding with XTEST and waits for the X event that pass end
 opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampler: the polling cells).
 It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio) to `-o`.
 `AWESOME=/path/to/awesome` (and `VANILLA_RC=` for that build's stock rc) compares other builds.
+RSS guard: a watcher polls the nested awesome's resident memory every 0.5 s and, past `-M` MiB
+(default 1024), SIGKILLs it and fails the run with the reason, before the host's OOM killer picks a
+victim (agent VMs share their RAM). `summary.md` ends with each WM's peak RSS; a full run stays
+under 200 MiB, so a peak far above that is a leak worth chasing (#305 was a signal handler per
+layout switcher press, which the keys and profile phases repeat hundreds of times).
 Don't edit `bin/` while it runs: bash reads the script as it goes.
 
 <!-- sync:commands:start -->

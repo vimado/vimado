@@ -12,12 +12,16 @@
 # starts), warm (-n api runs after 10 discarded), keys (-k key runs), tail (CPU
 # 350 ms after the op: debounced work), profile (debug.sethook sampler per op),
 # idle (-i s of idle CPU, then -i s of the sampler: the polling cells; opt-in).
+# RSS guard: a watcher kills the nested awesome past -M MiB resident and fails
+# the run, before the host's OOM killer picks a victim; summary.md notes the peak.
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
 #          [-w vimado|vanilla|both] [-o outdir] [-p phases] [-x hold_ms] [-i idle_s]
+#          [-M rss_mib]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
 #             -w both -p cold,warm,keys,tail,profile -x 40 (key hold, bench-xprobe -H) -i 30
+#             -M 1024
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
 #   AWESOME (env): the awesome binary for both WMs (default: awesome on PATH),
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
@@ -27,15 +31,15 @@ set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${DISPLAY:-}" DISP=":31" RES="1280x800" DPI=96
-LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile" HOLD=40 IDLE=30
+LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile" HOLD=40 IDLE=30 RSS_MAX=1024
 AWESOME="${AWESOME:-awesome}"
 VANILLA_RC="${VANILLA_RC:-/etc/xdg/awesome/rc.lua}"
 
 usage() {
-  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
-while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:h" opt; do
+while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:h" opt; do
   case "$opt" in
     H) HOST="$OPTARG" ;;
     d) DISP="$OPTARG" ;;
@@ -51,6 +55,7 @@ while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:h" opt; do
     p) PHASES="$OPTARG" ;;
     x) HOLD="$OPTARG" ;;
     i) IDLE="$OPTARG" ;;
+    M) RSS_MAX="$OPTARG" ;;
     *) usage ;;
   esac
 done
@@ -67,11 +72,13 @@ done
 [[ "$PER" -ge 2 ]] || die "-c must be 2 or more (focus and swap need a neighbour)"
 case "$WMS" in both) WMS="vanilla vimado" ;; vimado | vanilla) ;; *) die "bad -w '$WMS'" ;; esac
 [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && die "display $DISP is in use; pick another with -d"
+[[ "$RSS_MAX" =~ ^[0-9]+$ && "$RSS_MAX" -gt 0 ]] || die "-M must be a positive MiB count"
 [[ -r "$VANILLA_RC" ]] || die "no stock rc.lua at $VANILLA_RC"
 
 [[ -n "$OUT" ]] || OUT="$(mktemp -d -t vimado-bench.XXXX)"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
+rm -f "$OUT/rss-killed"
 echo "output: $OUT ($("$AWESOME" --version | head -n 1))"
 
 # ── one-time scratch: probe binary, env dirs, configs ───────────────────────
@@ -100,9 +107,13 @@ EOF
 done
 
 # ── per-WM lifecycle (our PIDs only: other sessions run the same rc.lua) ─────
-XPID="" BPID="" APID=""
+XPID="" BPID="" APID="" WPID=""
 BUS=""
 stop_wm() {
+  if [[ -n "$WPID" ]]; then
+    kill "$WPID" 2>/dev/null || true
+    wait "$WPID" 2>/dev/null || true
+  fi
   if [[ -n "$APID" ]]; then
     kill "$APID" 2>/dev/null || true
     wait "$APID" 2>/dev/null || true
@@ -115,7 +126,7 @@ stop_wm() {
     kill "$BPID" 2>/dev/null || true
     wait "$BPID" 2>/dev/null || true
   fi
-  APID="" XPID="" BPID=""
+  APID="" XPID="" BPID="" WPID=""
   local _
   for _ in $(seq 40); do
     [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] || return 0
@@ -126,10 +137,40 @@ stop_wm() {
 trap 'stop_wm; rm -rf "$RUND"' EXIT
 trap 'exit 130' INT TERM
 
+# RSS guard: poll the nested awesome's VmRSS, keep the WM's peak in
+# rss-<wm>.kib, SIGKILL it past RSS_MAX MiB and leave the reason in rss-killed
+watch_rss() { # pid wm
+  local pid="$1" wm="$2" max=$((RSS_MAX * 1024)) peak=0 rss
+  [[ -e "$OUT/rss-$wm.kib" ]] && peak=$(<"$OUT/rss-$wm.kib")
+  while rss=$(awk '/^VmRSS:/ { print $2 }' "/proc/$pid/status" 2>/dev/null) && [[ -n "$rss" ]]; do
+    if ((rss > peak)); then
+      peak=$rss
+      printf '%s\n' "$peak" >"$OUT/rss-$wm.kib"
+    fi
+    if ((rss > max)); then
+      kill -KILL "$pid" 2>/dev/null || true
+      printf 'awesome (%s) passed the RSS guard: %d MiB > -M %d MiB; killed it\n' \
+        "$wm" $((rss / 1024)) "$RSS_MAX" >"$OUT/rss-killed"
+      return 0
+    fi
+    sleep 0.5
+  done
+}
+check_rss() { [[ ! -e "$OUT/rss-killed" ]] || die "$(<"$OUT/rss-killed")"; }
+
+# awesome-client into the nested WM; a failure after the guard fired names it
+ac() {
+  DBUS_SESSION_BUS_ADDRESS="$BUS" awesome-client "$1" >/dev/null || {
+    check_rss
+    die "awesome-client failed: $1"
+  }
+}
+
 wait_for() { # file timeout_s
   local i
   for ((i = 0; i < $2 * 10; i++)); do
     [[ -e "$1" ]] && return 0
+    check_rss
     sleep 0.1
   done
   die "timed out waiting for $1 (see $OUT/*.log)"
@@ -158,9 +199,12 @@ start_wm() { # wm run
     XDG_CACHE_HOME="$ENVD/cache" XDG_RUNTIME_DIR="$RUND" \
     "$AWESOME" -c "$OUT/rc-$wm.lua") >>"$OUT/awesome-$wm.log" 2>&1 &
   APID=$!
+  watch_rss "$APID" "$wm" &
+  WPID=$!
   local i
   for ((i = 0; i < 150; i++)); do
     [[ -e "$OUT/$wm.log" ]] && (($(wc -l <"$OUT/$wm.log") > before)) && break
+    kill -0 "$APID" 2>/dev/null || check_rss
     kill -0 "$APID" 2>/dev/null || die "awesome ($wm) exited; see $OUT/awesome-$wm.log"
     sleep 0.1
   done
@@ -170,7 +214,7 @@ start_wm() { # wm run
 
 lua() { # code; tag to wait for; timeout
   rm -f "$OUT/$2.done"
-  DBUS_SESSION_BUS_ADDRESS="$BUS" awesome-client "$1" >/dev/null
+  ac "$1"
   wait_for "$OUT/$2.done" "$3"
 }
 
@@ -205,13 +249,13 @@ run_keys() { # wm phase rounds (one round presses each of an op's sequences once
     # shellcheck disable=SC2206 # word-split the key sequences on purpose
     local seq=($seqs)
     kl="{\"${kinds//,/\",\"}\"}"
-    DBUS_SESSION_BUS_ADDRESS="$BUS" awesome-client "bench.arm($kl)" >/dev/null
+    ac "bench.arm($kl)"
     sleep 0.3
     DISPLAY="$DISP" "$OUT/bench-xprobe" -n "$((n * ${#seq[@]}))" -g 120 -t 3000 -H "$HOLD" "${seq[@]}" |
       while IFS=$'\t' read -r i s us; do
         printf 'key\t%s\t%s#%s:%s\t%s\t%s\t\t\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us"
       done >>"$OUT/$wm.tsv" || true
-    DBUS_SESSION_BUS_ADDRESS="$BUS" awesome-client 'bench.disarm()' >/dev/null
+    ac 'bench.disarm()'
   done < <(key_ops "$wm")
 }
 
@@ -219,7 +263,7 @@ has() { [[ ",$PHASES," == *",$1,"* ]]; }
 
 bench_wm() {
   local wm="$1" run
-  rm -f "$OUT/$wm.tsv" "$OUT/$wm.log" "$OUT/$wm"-prof-*.txt
+  rm -f "$OUT/$wm.tsv" "$OUT/$wm.log" "$OUT/$wm"-prof-*.txt "$OUT/rss-$wm.kib"
   for ((run = 1; run <= RUNS; run++)); do
     start_wm "$wm" "$run"
     lua "bench.setup('setup', $LINES_, $PER)" setup 60
@@ -262,5 +306,13 @@ bench_wm() {
 }
 
 for wm in $WMS; do bench_wm "$wm"; done
-python3 "$SRC/bin/bench-wm-ops-summary.py" "$OUT" | tee "$OUT/summary.md"
+{
+  python3 "$SRC/bin/bench-wm-ops-summary.py" "$OUT"
+  printf '\n## Peak RSS (guard -M %d MiB)\n\n' "$RSS_MAX"
+  for wm in $WMS; do
+    if [[ -e "$OUT/rss-$wm.kib" ]]; then
+      printf -- '- %s: %d MiB\n' "$wm" $(($(<"$OUT/rss-$wm.kib") / 1024))
+    fi
+  done
+} | tee "$OUT/summary.md"
 echo "summary: $OUT/summary.md"
