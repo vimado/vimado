@@ -225,6 +225,9 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- GTK 3 tree views (check and radio cells, e.g. file lists) take a new tag ink live too (#150).
+  They kept the old ink until hovered: GTK 3 restyles a tree view's cells only when the tree
+  view's own style changes, so the two theme slots now differ there by a rule that draws nothing.
 - Each `mod+space` no longer leaves a signal handler behind: the layout switcher built an
   `awful.widget.layoutlist` per press, and awesome 4.3 connects one handler per list for good, each
   reloading every theme layout icon on any tag or layout change. A long session slowed down and
