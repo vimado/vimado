@@ -110,8 +110,14 @@ end
 -- automaton's exit returns to), share_undo (the undo stack is the parent's:
 -- visual mode's operators undo from normal), on_enter(info), on_exit().
 -- Registering again replaces the mode (the next enter() uses it).
+-- fn(name, keytable): merges the user's mode_keys into a keytable as it
+-- registers (vimado/init.lua, #288)
+local user_keys
+function M.set_user_keys(fn) user_keys = fn end
+
 function M.register(name, keytable, opts)
   opts = opts or {}
+  if user_keys then user_keys(name, keytable) end
   for _, k in ipairs({ "on_enter", "on_exit" }) do
     if opts[k] ~= nil and type(opts[k]) ~= "function" then
       error(("modes: %s: %s must be a function"):format(tostring(name), k), 2)

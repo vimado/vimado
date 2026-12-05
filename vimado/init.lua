@@ -231,9 +231,33 @@ function M.setup(opts)
   -- a path follows into client and media mode (z y: fullscreen, #269)
   local clientmode = require("vimado.clientmode")
   local follow = { client = clientmode.keytable(clientmode.effects(cmd)), media = media_kt }
+  -- user actions (#288): mode_keys merge strictly into each keytable (normal's
+  -- before the derive, so a new root key gets its mod+<key>); a clash skips
+  -- the key, and every skip lands in one startup toast (userkeys.report)
+  local userkeys = require("vimado.userkeys")
+  local user_msgs, user_seen, user_merged = {}, {}, setmetatable({}, { __mode = "k" })
+  local hint_key = type(config.keyhint) == "table" and config.keyhint.show == "key" and config.keyhint.key
+  local kept = { Escape = true, ["?"] = true, question = true }  -- every mode's (vimado/modes.lua reserve)
+  if hint_key then kept[hint_key] = true end
+  local function user_note(m)
+    if not user_seen[m] then user_seen[m] = true; user_msgs[#user_msgs + 1] = m end
+  end
+  local function user_keys(mode, kt)
+    local frag = (config.mode_keys or {})[mode]
+    if not frag or user_merged[kt] then return end
+    user_merged[kt] = true
+    for _, m in ipairs(bindings.user_merge(kt, frag, mode, userkeys.run, kept)) do
+      if not user_seen[m] then gears.debug.print_warning("vimado: " .. m) end
+      user_note(m)
+    end
+  end
+  user_keys("normal", normal_kt)
+  user_keys("media", media_kt)
+  user_keys("client", follow.client)
   local user_paths, id_keys, path_warnings = bindings.user_paths(normal_kt, config.keys, follow)
   local paths = normal.globals()
   for _, p in ipairs(user_paths) do paths[#paths + 1] = p end
+  for _, p in ipairs(bindings.user_actions(config.keys, userkeys.run)) do paths[#paths + 1] = p end
   local entries = bindings.entries(normal_kt, paths, { { media_kt, "media" } })
   -- vimado AI's chat key (ai.keybinding, default mod+g) wins over the global
   -- on that combo, whichever it is (ADR 0016): mod+g drops the g prefix,
@@ -243,11 +267,12 @@ function M.setup(opts)
     local kb = config.ai.keybinding
     reserved[keymap.combo({ kb[1] }, bindings.keysym(kb[2]), awful.key.ignore_modifiers)] = "vimado AI"
   end
-  local bound, key_warnings = bindings.derive(entries, {
+  local bound, key_warnings, user_warnings = bindings.derive(entries, {
     modkey = modkey, keys = id_keys, modal = config.modal and true or false,
     ignore = awful.key.ignore_modifiers, reserved = reserved })
   for _, w in ipairs(path_warnings) do gears.debug.print_warning("vimado: " .. w) end
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
+  for _, w in ipairs(user_warnings) do user_note(w) end
   bindings.installed = bound
   local gkeys, ckeys = {}, {}
   local direct_undo  -- modal = false: mod+u's stack across presses
@@ -288,6 +313,7 @@ function M.setup(opts)
   if config.modal then
     local modes = require("vimado.modes")
     modes.setup()
+    modes.set_user_keys(user_keys)
     modes.register("normal", normal_kt)
     -- the globals keep working while a mode holds the keyboard
     modes.set_globals(bindings.index(bound))
@@ -302,7 +328,6 @@ function M.setup(opts)
     -- kept by every mode, as Escape is (ADR 0016): ? opens the palette on the
     -- mode's own keys; the keyhint knob's key toggles its panel (#220)
     modes.reserve("?", function(info) require("vimado.cmdpalette").open({ mode = info }) end)
-    local hint_key = type(config.keyhint) == "table" and config.keyhint.show == "key" and config.keyhint.key
     for _, m in ipairs(hint_key and modes.modes() or {}) do
       if hint_key and modal.uses(m.keytable, hint_key) then
         gears.debug.print_warning(("vimado: keyhint.key %s is a key of %s mode; the panel has no key"):format(
@@ -330,6 +355,16 @@ function M.setup(opts)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
   end
 
+  if not config.modal then
+    for _, mode in ipairs({ "visual", "pointer" }) do
+      if (config.mode_keys or {})[mode] then
+        local m = ("mode_keys.%s: the modal layer is off (modal = false); not bound"):format(mode)
+        gears.debug.print_warning("vimado: " .. m)
+        user_note(m)
+      end
+    end
+  end
+  userkeys.report(user_msgs)
   root.keys(globalkeys)
 
   -- required only when enabled: vimado AI pings Ollama at startup

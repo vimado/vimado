@@ -64,6 +64,8 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/launchroles.lua` the launch substate's roles (`s`, `vimado/modes/normal/launch.lua`) and their resolve (pure);
   `vimado/launchapps.lua` relabels and starts them (runtime).
 - `vimado/keys/vanilla.lua` — opt-in `keys` preset: awesome's stock combos as key paths (#269). Pure data.
+- User actions (#288): `keys` combo -> `{ label, run }` and `mode_keys` (settings.lua `check_mode_keys`);
+  `bindings.user_merge` / `user_actions` (pure, strict: clashes skipped + toasted); `vimado/userkeys.lua` runs them (runtime).
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
