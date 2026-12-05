@@ -21,7 +21,8 @@ return {
   -- power    = { blank = 600, suspend_after = 1800, critical_action = "hibernate" },  -- #141
   -- max_lines = 20,                                  -- lines (tags) per screen; they come and go (ADR 0015)
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
-  -- wallpaper_images = { full = "~/Pictures/city.png" },
+  -- wallpaper_images = { full = "~/Pictures/city.png" },  -- or rotate a directory (#289):
+  -- wallpaper_images = { full = { dir = "~/walls", portrait = "~/walls-portrait", interval = 60 } },
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
   -- mcp = true,                                       -- agent control over bin/vimado-mcp (docs/mcp.md)
   -- modal = false,                                    -- global keys only, no mod+; normal mode
