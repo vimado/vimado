@@ -5,6 +5,7 @@
 -- notification. Restart awesome (ZR, or mod+shift+z R) to apply. See docs/CUSTOMIZING.md.
 return {
   -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
+  -- theme    = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night = "19:30" } }, -- Zt toggles
   -- density  = "normal",  -- "normal" | "touch" | "tv": resizes the chrome (restart to apply)
   -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
   -- global_ink = "blue",   -- the accent ink: red (default), green, yellow, blue, magenta, cyan, white, black

@@ -36,6 +36,8 @@ function M.setup(opts)
     { root = config.root, path = settings.user_path(os.getenv), overlay = overlay })
   if overlay_err then warning = (warning and warning .. "\n" or "") .. overlay_err end
   settings.replace(config, resolved)
+  -- a day/night pair (#286): config.theme becomes the id in effect now
+  require("vimado.daynightsync").resolve(config)
 
   -- before any module reads colors: theme.lua, ink state, bars, wallpaper
   palette.apply(config.theme)
@@ -171,6 +173,7 @@ function M.setup(opts)
 
   -- ── Qt6: qt6ct scheme + config follow the theme + ink, opt-in (#137) ─────
   if config.qt then require("vimado.qtsync").start(config.theme, ink) end
+  require("vimado.daynightsync").start(config)
 
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);

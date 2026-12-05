@@ -345,6 +345,13 @@ Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and
 `manga-yoru`; using them skips your config with a notification naming the new id.
 
+`theme` also takes a day/night pair (#286):
+`{ day = "<id>", night = "<id>", at = { day = "HH:MM", night = "HH:MM" }, defer = "idle" }`.
+`at` (local time) is optional: without it the pair switches only by `Zt` or `bin/vimado-theme`.
+`defer = "idle"` (needs `at`; default `false`, switch on time) holds a scheduled switch until the idle
+lock engages. Each switch restarts awesome; GTK, libadwaita (gsettings `color-scheme`), kitty and Qt
+follow. Details, the sunrise/sunset tools and the portal: [THEMES.md](THEMES.md#day-and-night).
+
 ## Kitty
 With `terminal = "kitty"` and `kitty = true` (default), vimado writes `~/.config/kitty/vimado.conf` (the theme's
 colours, the tag ink on the cursor) at startup and on every ink change, then sends `SIGUSR1`
