@@ -51,7 +51,15 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
-  Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
+  A playing video pauses all three: vimado owns `org.freedesktop.ScreenSaver` (#146), and while an
+  app holds an `Inhibit` cookie the X screensaver and DPMS are off (`xset s off`, `xset -dpms`)
+  and `suspend_after` holds; the last `UnInhibit`, or the last holder quitting or crashing,
+  restores `idle` and `blank`. Cookies survive `mod+ctrl+r`. Chromium and Electron apps only ask
+  over D-Bus; Firefox, mpv and VLC also suspend the X screensaver themselves. If another program
+  (a desktop's power manager) already owns the name, vimado leaves it alone and says so in awesome's
+  log. A cookie lives as long as its caller's bus connection, so a one-shot
+  `busctl --user call ... Inhibit` is dropped as soon as busctl exits. A nested vimado serves it
+  only on its own bus (`dbus-run-session bin/test-xephyr.sh`), never on the host's.
 - `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling.
 - `reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
   else `~/.config/vimado/config.lua`) is saved, about 0.3 s after the last write. vimado first loads and
