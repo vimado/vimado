@@ -43,6 +43,8 @@ local function describe(w)
   local d = { name = rawget(w, "widget_name"), by_id = p.by_id or rawget(w, "_by_id"),
               private = rawget(w, "vimado_private") }
   if p.layout and w.get_text then d.text, d.font = w:get_text(), font_of(p.layout) end
+  -- a self-drawn widget's words (the minimap's cells: labels and initials, #275)
+  if d.text == nil and rawget(w, "vimado_text") then d.text = rawget(w, "vimado_text") end
   if p.background ~= nil or p.foreground ~= nil then d.bg, d.fg = hex(p.background), hex(p.foreground) end
   return d
 end

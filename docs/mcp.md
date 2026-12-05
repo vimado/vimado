@@ -81,7 +81,9 @@ so:
   terminal, the command you typed. Ids, classes and geometry stay: they are what the act tools need.
 - `vimado_widget_tree`: a node that paints a window title (the manga tasklist's focused title, the
   nahui bar title, both skins' titlebars) or the player's track has `withheld: true` and no `text`;
-  its geometry, font and colours stay.
+  its geometry, font and colours stay. A side bar line's `cells` node is self-drawn: its `text` reads
+  the cells as `HA/f` (label/class initial), `k` (an initial), `*` after the focused one and `+n`;
+  labels come from `minimap.labels` rules, never from the titles they match.
 - `vimado_widgets_state`: the player cell's `output` (the track) is replaced by `withheld: true`.
 
 ## Live config

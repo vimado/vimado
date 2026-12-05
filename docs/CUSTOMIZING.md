@@ -61,6 +61,21 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `busctl --user call ... Inhibit` is dropped as soon as busctl exits. A nested vimado serves it
   only on its own bus (`dbus-run-session bin/test-xephyr.sh`), never on the host's.
 - `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling.
+- `minimap` — `{ labels = {} }`: label rules for the aux bar's minimap cells, so windows of one app
+  read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
+  `class` matches the window class exactly, case-insensitive; `name` (optional) is a Lua pattern on
+  the window title; `label` is 1-2 display columns (`HA`, or one wide character such as `将`; `将棋`
+  is rejected). A labelled cell shows the label with the class initial small under it; any other
+  cell shows the class initial alone. Windows that already differ by class (`firefox --class HA`,
+  Chromium `--app`) need no rule.
+  ```lua
+  minimap = { labels = {
+    { class = "firefox", name = "Home Assistant", label = "HA" },
+    { class = "firefox", name = "GitHub",         label = "GH" },
+  } }
+  ```
+  A retitle repaints a cell only when its label changes. MCP's widget tree reads the labels and
+  initials, never the titles.
 - `reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
   else `~/.config/vimado/config.lua`) is saved, about 0.3 s after the last write. vimado first loads and
   validates it as a restart would: a file that doesn't load or validate shows a toast with the error and
