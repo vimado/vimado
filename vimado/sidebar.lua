@@ -188,61 +188,120 @@ local function build_taglist(s, mode, horiz, trash, bar)
     return wibox.widget{ align = "center", valign = "center",
       font = font or palette.fonts.mono_xs, widget = wibox.widget.textbox }
   end
-  -- .wm-aux-cell, built once per slot and restyled in place (#253): plain at
-  -- .75, the master with an inset 2px bottom bar, the cursor filled with the
-  -- accent. slot.target is the client a click focuses
-  local function cell_slot()
-    local slot = { text = label() }
-    slot.bar = wibox.widget{ slot.text, bottom = 0, widget = wibox.container.margin }
-    slot.w = wibox.widget{ slot.bar,
-      forced_width = cell_px, forced_height = cell_px,
-      shape = gears.shape.rectangle, shape_border_width = palette.dpx(1),
-      widget = wibox.container.background }
-    slot.w:buttons(gears.table.join(awful.button({}, 1, function() focus_cell(slot.target) end)))
-    function slot.set(c, fg, accent)
-      local k = c.text .. (c.cursor and "c" or c.master and "m" or "") .. fg .. accent
-      if k == slot.key then return end
-      slot.key = k
-      local tfg = c.cursor and on_fg() or fg
-      slot.text.markup = span(tfg, esc(c.text))
-      slot.bar.bottom = (c.master and not c.cursor) and palette.dpx(2) or 0
-      slot.bar.color = (c.master and not c.cursor) and fg or nil
-      slot.w.bg = c.cursor and accent or nil
-      slot.w.shape_border_color = c.cursor and accent or fg
-      slot.w.opacity = (c.cursor or c.master) and 1 or 0.75
+  -- a line's cells as one self-drawn widget (#262): awesome 4.3's widget
+  -- caches are weak, so every GC cycle dropped the fit of the ~5 widgets a
+  -- cell took and the next change re-fitted them all. This one fits from the
+  -- row's numbers, and a change that keeps its width only repaints it.
+  -- Self-drawn widgets are what somewm refuses (#216): the trade-off is
+  -- recorded on #262. .wm-aux-cell: plain at .75, the master with an inset
+  -- 2px bottom bar, the cursor filled with the accent; .is-more: dashed,
+  -- 8px, as wide as its text (min 13px)
+  local function cells_widget()
+    local text, small = label(), label(palette.fonts.mono_2xs)
+    local self = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+    local row, rects, fg, accent = { cells = {} }, { width = 0 }, nil, nil
+    self.targets = {} -- the client each cell's click focuses
+    -- the side bar's rows are as wide as the bar, so the widget keeps room
+    -- for CAP cells: a cell more or less (a move) repaints, not re-lays out
+    -- the bar. The portrait row is as wide as its cells
+    local reserve = horiz and 0 or minimap.CAP * cell_px + (minimap.CAP - 1) * gap_px
+    local function extent() return math.max(rects.width, reserve) end
+    function self:fit(_, width, height) return math.min(extent(), width), math.min(cell_px, height) end
+    local function label_at(tb, cr, context, str, x, w, h, col)
+      if tb.text ~= str then tb.text = str end
+      cr:save()
+      cr:translate(x, 0)
+      cr:set_source(gears.color(col))
+      tb:draw(context, cr, w, h)
+      cr:restore()
     end
-    return slot
-  end
-  -- .wm-aux-cell.is-more: dashed, 8px, as wide as its text (min 13px)
-  local function more_slot()
-    local slot = { text = label(palette.fonts.mono_2xs) }
-    slot.w = wibox.widget{ slot.text, forced_height = cell_px,
-      bgimage = function(_, cr, bw, bh)
-        local lw = palette.dpx(1)
-        cr:set_source(gears.color(slot.stroke))
+    function self:draw(context, cr, _, h)
+      local lw = palette.dpx(1)
+      for i, r in ipairs(rects) do
+        local c = row.cells[i]
+        local lit = c and c.cursor or (not c and row.more_cursor)
+        cr:push_group()
+        if lit then
+          cr:set_source(gears.color(accent))
+          cr:rectangle(r.x, 0, r.w, h)
+          cr:fill()
+        end
+        local th = h
+        if c and c.master and not c.cursor then -- the master's inset bottom bar
+          th = h - palette.dpx(2)
+          cr:set_source(gears.color(fg))
+          cr:rectangle(r.x + lw / 2, th, r.w - lw, h - th - lw / 2)
+          cr:fill()
+        end
+        if c then
+          label_at(text, cr, context, c.text, r.x, r.w, th, lit and on_fg() or fg)
+        else
+          label_at(small, cr, context, "+" .. row.more, r.x, r.w, h, lit and on_fg() or fg)
+        end
+        cr:set_source(gears.color(lit and accent or fg))
         cr:set_line_width(lw)
-        cr:set_dash({ 2 * lw, lw }, 0)
-        cr:rectangle(lw / 2, lw / 2, bw - lw, bh - lw)
+        if not c then cr:set_dash({ 2 * lw, lw }, 0) end
+        cr:rectangle(r.x + lw / 2, lw / 2, r.w - lw, h - lw)
         cr:stroke()
-      end,
-      widget = wibox.container.background }
-    function slot.set(n, fg, accent, lit)
-      local text = "+" .. n
-      local width = math.max(cell_px, text_w(text, palette.fonts.mono_2xs) + 2 * palette.px(1)
-        + 2 * palette.dpx(1))
-      local k = text .. (lit and "c" or "") .. fg .. accent
-      if k ~= slot.key then
-        slot.key = k
-        slot.text.markup = span(lit and on_fg() or fg, text)
-        slot.w.forced_width = width
-        slot.w.bg = lit and accent or nil
-        slot.stroke = lit and accent or fg
-        slot.w.opacity = lit and 1 or 0.75
-        slot.w:emit_signal("widget::redraw_needed")
+        cr:set_dash({}, 0)
+        cr:pop_group_to_source()
+        cr:paint_with_alpha((lit or (c and c.master)) and 1 or 0.75)
       end
-      return width
     end
-    return slot
+    -- the row to draw (vimado/minimap.row) in the line's fg and the accent
+    function self:show(r, f, a)
+      local more = 0
+      if r.more then
+        more = math.max(cell_px, text_w("+" .. r.more, palette.fonts.mono_2xs) + 2 * palette.px(1)
+          + 2 * palette.dpx(1))
+      end
+      local old = extent()
+      row, fg, accent = r, f, a
+      rects = minimap.rects(r, { cell = cell_px, gap = gap_px, more = more })
+      self:emit_signal(extent() ~= old and "widget::layout_changed" or "widget::redraw_needed")
+      return rects.width
+    end
+    self:connect_signal("button::press", function(_, x, _, button)
+      if button ~= 1 then return end
+      local i = minimap.hit(rects, x)
+      if i and i <= #row.cells then focus_cell(self.targets[i]) end
+    end)
+    return self
+  end
+
+  -- 4.3's list_update resets the layout and re-adds every line on each
+  -- update: a relayout of the whole bar, which re-fits every textbox in it
+  -- once a GC cycle dropped the caches. Keep the lines when the same ones
+  -- come back in the same order (#262)
+  local function lines_layout()
+    local l = horiz and wibox.layout.fixed.horizontal() or wibox.layout.fixed.vertical()
+    local reset, add = l.reset, l.add
+    local old, n, diverged
+    function l:reset()
+      old, n, diverged = self._private.widgets, 0, false
+      gears.timer.delayed_call(function() -- trailing lines gone (a deleted last line)
+        if not diverged and n < #old then
+          diverged = true
+          local keep = {}
+          for i = 1, n do keep[i] = old[i] end
+          reset(self)
+          if n > 0 then add(self, table.unpack(keep)) end
+        end
+      end)
+    end
+    function l:add(w)
+      n = n + 1
+      if not diverged and old[n] == w then return end
+      if not diverged then
+        diverged = true
+        local keep = {}
+        for i = 1, n - 1 do keep[i] = old[i] end
+        reset(self)
+        if #keep > 0 then add(self, table.unpack(keep)) end
+      end
+      add(self, w)
+    end
+    return l
   end
 
   return awful.widget.taglist{
@@ -253,14 +312,16 @@ local function build_taglist(s, mode, horiz, trash, bar)
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
-    layout = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical },
+    layout = lines_layout,
     widget_template = {
       {
         {
           { -- the line number, then its cells (.wm-aux-line > .num, .wm-aux-cell)
-            { id = "num", align = "center", font = palette.fonts.mono,
-              forced_height = cell_px, widget = wibox.widget.textbox },
-            { id = "cells", spacing = gap_px, layout = wibox.layout.fixed.horizontal },
+            -- the number's colour on a background: a recolour only repaints
+            { { id = "num", align = "center", font = palette.fonts.mono,
+                forced_height = cell_px, widget = wibox.widget.textbox },
+              id = "num_fg", widget = wibox.container.background },
+            { id = "cells", widget = cells_widget },
             spacing = gap_px,
             layout = wibox.layout.fixed.horizontal,
           },
@@ -291,12 +352,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
         bg.widget = stack
         self.widget = bg
         local hover = false
-        local num, box, stripe_w = one("num"), one("cells"), one("bar")
-        local slots, more = {}, more_slot()
-        for i = 1, minimap.CAP do slots[i] = cell_slot() end
-        -- the last render's look and widget set: a render that would draw
-        -- the same touches no widget, so nothing is redrawn (#253)
-        local last_key, last_shape
+        local num, num_fg, box, stripe_w = one("num"), one("num_fg"), one("cells"), one("bar")
+        -- the last render's look: a render that would draw the same touches
+        -- no widget, so nothing is redrawn (#253)
+        local last_key
 
         self.render = function()
           if dead or not t.activated then return end
@@ -324,29 +383,15 @@ local function build_taglist(s, mode, horiz, trash, bar)
             accent.color }, "\1")
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
-          for i = 1, #row.cells do slots[i].target = list[i].c end
+          for i = 1, #row.cells do box.targets[i] = list[i].c end
           if key == last_key then return end
           last_key = key
 
-          num.markup = span(fg, t.index)
-          num.forced_width = num_w
-          local cws, kids = {}, {}
-          for i, c in ipairs(row.cells) do
-            local slot = slots[i]
-            slot.set(c, fg, accent.color)
-            kids[i] = slot.w
-            cws[i] = cell_px
-          end
-          if row.more then
-            kids[#kids + 1] = more.w
-            cws[#cws + 1] = more.set(row.more, fg, accent.color, row.more_cursor)
-          end
-          local shape = minimap.shape(row)
-          if shape ~= last_shape then
-            last_shape = shape
-            box:set_children(kids)
-          end
-          local w = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = cws,
+          num.text = tostring(t.index)
+          if num.forced_width ~= num_w then num.forced_width = num_w end
+          num_fg.fg = fg
+          local cells_w = box:show(row, fg, accent.color)
+          local w = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = { cells_w },
             cell_gap = gap_px, pad_r = pad_r, edge = edge }
           if widths[t] ~= w then
             widths[t] = w
