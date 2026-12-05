@@ -46,6 +46,10 @@ M.MAX_COUNT = 999
 -- the undo binding: a unique function so { modal.undo, label = "undo" } works
 function M.undo() end
 
+-- an action returns this when it did nothing (a motion that can't move, an
+-- empty register): a macro replay stops there (#281). record ignores it.
+M.FAIL = setmetatable({}, { __tostring = function() return "modal.FAIL" end })
+
 local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
                    after = true, after_timeout = true, global = true }
 
@@ -56,6 +60,9 @@ for _, k in ipairs({ "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "A
   "ISO_Level5_Shift", "Caps_Lock", "Num_Lock", "Mode_switch" }) do
   MODIFIER_KEYS[k] = true
 end
+
+-- is keysym `key` a bare modifier? (a macro doesn't record them, #281)
+function M.modifier(key) return MODIFIER_KEYS[key] == true end
 
 -- the chord prefixes, in a fixed order; Lock and Mod2 (NumLock) never count
 local MOD_ORDER = { "Control", "Mod1", "Mod4", "Mod5", "Shift" }
@@ -249,7 +256,7 @@ end
 -- state fields the driver and the chrome read: active, name, table (current
 -- keytable), label, path (pending keys), count (pending count or nil),
 -- timeout (seconds or nil: arm it after every step, call cancel when it fires),
--- once and undo.
+-- once, undo and miss (true after a press nothing bound, at the root).
 function M.start(keytable, opts)
   if type(keytable) ~= "table" then error("modal: keytable must be a table", 0) end
   opts = opts or {}
@@ -327,6 +334,7 @@ local function press(st, name, key, actions)
     end
     if e == nil then
       if root then
+        st.miss = true -- nothing took the key: a replay stops (#281)
         if single_shot(st) then return exit(st, actions) end
         st.count = nil -- an unbound key ends the command, like vim's beep
         return st
@@ -367,6 +375,7 @@ end
 function M.feed(st, mods, key, event)
   if not st.active then error("modal: the mode has exited", 0) end
   st = copy(st)
+  st.miss = nil
   local actions = {}
   local name = M.keyname(mods, key)
   if event == "release" then

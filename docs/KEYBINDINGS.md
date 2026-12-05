@@ -317,6 +317,8 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `a` `A` `I` `o` `O`, then a window | the launcher also lists the windows once a query is typed (below the apps, glyph `▢`; the focused one last; cut ones are left to `p`): `enter` moves the picked window to that key's place (it leaves its other lines, and a line it empties goes), `shift+enter` copies it there (it stays on its lines too). `u` undoes it, `.` places the same window again from the new cursor; no register changes, and a pick that changes nothing records nothing |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
+| `q{a-z}`, `q{A-Z}`, `q` | record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows `rec @a`) |
+| `@{a-z}`, `@@` | replay that macro (`3@a`: three times) / the last one replayed |
 | `v` / `V` | [visual mode](#visual-mode) |
 | `u` | undo the last change (`3u`: the last three) |
 | `:` | command palette (`esc` returns to normal mode; running a row leaves it) |
@@ -398,6 +400,24 @@ focused. No default entries: without a `scratch` knob there is no leader; with o
 `` ` `` (a `mode_keys` binding of it is a startup clash). Entries:
 [CUSTOMIZING.md](CUSTOMIZING.md#scratchpads). One entry on its own combo: a `keys` key path,
 ``["mod+F12"] = { "`", "t" }``.
+
+### Macros
+
+`q{a-z}` in normal mode, or `mod+q` then the letter from insert (`vimado/modes/normal/macros.lua`,
+#281), records every key the modes get until a `q` at a mode's root (or `mod+q`) stops: normal,
+visual and client mode keys, the substates, counts and `esc`, and the `mod+` keys pressed from
+insert as their normal keys. Keys typed into apps aren't recorded, and neither is palette input.
+`q{A-Z}` appends; an empty recording clears the letter. The bar's mode chip shows `rec @a` while
+recording, alone when no mode holds. Macros have their own letters: `"ap` and `@a` don't interact.
+
+`@{a-z}` replays one (`@` has no `mod+` key: `mod+shift+2` moves to tag 2), `3@a` three times,
+`@@` the last one. A step that leaves normal mode (a launch, `esc`) comes back to it for the next
+key. A launch waits for its window: `s{role}` or `s o{role}` and then keys that move it work, and
+a launch that is cancelled or whose window doesn't map within 5 s stops the replay. A replay stops
+with a toast (`@a stopped at step 2 (j): ...`) at the first key that does nothing (a motion that
+can't move, a put from an empty register, an unset mark, a launch that started nothing, an
+unbound key), at the palette (`a` `A` `I` `o` `O` without a role, `:`, `/`: carry on by hand),
+past 10 nested `@` or past 2000 keys. Macros survive `awesome.restart()` and go at logout.
 
 ### Visual mode
 

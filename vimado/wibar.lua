@@ -490,10 +490,20 @@ local function mode_slot(undo)
       body.color = st.color
     end
   end
-  local function on_modal(event, info) paint(modechip.from_event(event, info)) end
-  paint(modes.info())
+  -- the macro recording (#281): shown in a mode's chip, alone in insert
+  local recording = modes.macro_recording()
+  local function on_modal(event, info) paint(modechip.from_event(event, info, recording)) end
+  local function on_macro()
+    recording = modes.macro_recording()
+    paint(modes.info() or modechip.from_event("exit", nil, recording))
+  end
+  on_macro()
   awesome.connect_signal("vimado::modal", on_modal)
-  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::modal", on_modal) end
+  awesome.connect_signal("vimado::macro", on_macro)
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::modal", on_modal)
+    awesome.disconnect_signal("vimado::macro", on_macro)
+  end
   return cell
 end
 

@@ -60,6 +60,8 @@ fllowm is merged in (vimado AI, Fennel).
   `global = false` / a string opts out / overrides), part `globals()` key paths, other modes' string globals;
   derive (`keys` overrides, clashes), `direct`, the passthrough index. Pure; `vimado/modes.lua` `run_once` feeds them.
   A new global key is a keytable entry, never an `awful.key` in `vimado/init.lua`.
+- `vimado/macros.lua` — vim macros (#281): store, append, replay player with depth/key caps, restart file. Pure;
+  `vimado/modes.lua` records and replays them (`vimado/modes/normal/macros.lua`: `q` / `@`), stops at `modal.FAIL` / `miss`.
 - `vimado/mimeapps.lua` — XDG default apps (mimeapps.list, mimeinfo.cache) per MIME type (#265). Pure;
   `vimado/launchroles.lua` the launch substate's roles (`s`, `vimado/modes/normal/launch.lua`) and their resolve (pure);
   `vimado/launchapps.lua` relabels and starts them (runtime).

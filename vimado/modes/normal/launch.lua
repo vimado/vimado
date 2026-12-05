@@ -17,7 +17,7 @@ function M.keys(cmd, shared)
     local t = {}
     for _, r in ipairs(list) do
       local key = r.key
-      local e = { function() cmd.launch_role(key, kind) end, exit = true, label = roles.placeholder(r) }
+      local e = { function() return cmd.launch_role(key, kind) end, exit = true, label = roles.placeholder(r) }
       t[key] = e
       leaves[key] = leaves[key] or {}
       table.insert(leaves[key], e)
