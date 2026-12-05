@@ -703,3 +703,31 @@ describe("user actions (#288)", function()
     modal.start(kt)
   end)
 end)
+
+-- #288 x #287: the scratch leader is vimado's once `scratch` is set
+describe("user keys and the scratch leader", function()
+  local part = require("vimado.modes.normal.scratch")
+  local config = require("vimado.config")
+  local saved
+  before_each(function() saved = config.scratch end)
+  after_each(function() config.scratch = saved end)
+  local nop = setmetatable({}, { __index = function() return f end })
+
+  it("a user ` action clash-skips with scratch set; a new key under it merges", function()
+    config.scratch = { term = { key = "t", cmd = "kitty" } }
+    local kt = part.keys(nop)
+    assert.are.same({ "mode_keys.normal: ` is vimado's (scratchpads); not bound" },
+      bindings.user_merge(kt, { ["`"] = { label = "mine", run = "x" } }, "normal", f))
+    assert.are.same({ "mode_keys.normal: ` t is vimado's (term); not bound" },
+      bindings.user_merge(kt, { ["`"] = { t = { label = "mine", run = "x" }, x = { label = "x", run = "x" } } },
+        "normal", f))
+    assert.are.equal("x", kt["`"].x.label)
+  end)
+
+  it("without scratch the ` key is the user's", function()
+    config.scratch = nil
+    local kt = part.keys(nop)
+    assert.are.same({}, bindings.user_merge(kt, { ["`"] = { label = "mine", run = "x" } }, "normal", f))
+    assert.are.equal("mine", kt["`"].label)
+  end)
+end)
