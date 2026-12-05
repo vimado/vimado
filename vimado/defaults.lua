@@ -60,6 +60,9 @@ return {
   -- MCP control of this session by an agent (Claude): false, true (tiers read
   -- + act) or { allow = { "read", "act", "screen", "spawn" } } (tiers in vimado/mcp/policy.lua)
   mcp               = false,
+  -- bin/vimado-dmenu's per-display socket: the palette as dmenu (#249); false
+  -- serves none, and the script falls back to dmenu / rofi -dmenu
+  dmenu             = true,
   -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014, 0016): true (mod+;
   -- enters normal mode; mod+<key> runs <key> once), false (only the globals
   -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)

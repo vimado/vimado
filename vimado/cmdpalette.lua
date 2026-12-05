@@ -417,10 +417,11 @@ local function body(groups)
       if n == state.sel then sel_line = #lines end
     end
   end
+  local shown = state.lines or LINES
   if sel_line < state.top then state.top = math.max(1, sel_line - 1) end
-  if sel_line >= state.top + LINES then state.top = sel_line - LINES + 1 end
+  if sel_line >= state.top + shown then state.top = sel_line - shown + 1 end
   local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
-  for i = state.top, math.min(#lines, state.top + LINES - 1) do
+  for i = state.top, math.min(#lines, state.top + shown - 1) do
     local l = lines[i]
     if l.sep then list:add(rule(palette.role.border_subtle, true))
     elseif l.group then list:add(title(l.group))
@@ -587,6 +588,8 @@ end
 local function accept(shift)
   if state.confirm and not state.armed then return end
   local it = flat(state.groups or {})[state.sel]
+  -- a free pick list (#249's dmenu): the typed query, on no match or Shift
+  if state.free and (shift or not it) then return run(nil, shift) end
   if it and runnable(it) then run(it, shift) end
 end
 
@@ -695,7 +698,9 @@ end
 -- rows alone ({ label, hint?, glyph?, app? }), ranked by rowsrc.rank (with
 -- opts.counts, by label). Enter calls opts.on_pick(row, query, alt), alt
 -- true for Shift+Enter; closing
--- without a pick calls opts.on_cancel(). opts.title (the section),
+-- without a pick calls opts.on_cancel(). opts.free: Enter with no match, or
+-- Shift+Enter, calls on_pick(nil, query, alt) (dmenu, #249). opts.lines: body
+-- rows shown, at most the palette's own. opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
 -- opts.windows: the window rows follow the matches once a query is typed
 -- (rowsrc.insert_windows, #282); on_pick gets them too (row.op.kind "place").
@@ -727,7 +732,8 @@ function M.open(opts)
     state.rows, state.pos, state.counts = opts.rows, pos, opts.counts
     state.on_pick, state.on_cancel = assert(opts.on_pick, "cmdpalette: rows need on_pick"), opts.on_cancel
     state.title, state.placeholder, state.key, state.note = opts.title or "matches", opts.placeholder, opts.key, opts.note
-    state.windows = opts.windows
+    state.windows, state.free = opts.windows, opts.free
+    state.lines = opts.lines and math.max(1, math.min(opts.lines, LINES))
   end
   -- a once-run's timeout must not end the mode while its palette is up
   if opts.mode then modes.hold("palette") end

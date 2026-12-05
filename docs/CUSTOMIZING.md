@@ -187,6 +187,16 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   (`read`, `act`, `private`, `screen`, `danger`, and `dev`, served only in a nested session) and/or tool names. Lets an agent drive the session over
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
+## dmenu
+- `dmenu` — `true` (default) or `false`. Serves `$XDG_RUNTIME_DIR/vimado/dmenu-<display>.sock`, through which
+  `bin/vimado-dmenu` (needs socat) shows its stdin in the palette's pick list and prints the pick:
+  `printf 'a\nb\n' | bin/vimado-dmenu -p pick`. Enter prints the row (the typed text when nothing matches,
+  Shift+Enter always the text) and exits 0; Escape, or another palette opening, exits 1.
+  `-p` prompt, `-l` rows shown (at most 16), `-i` accepted (matching is always case-insensitive); dmenu's
+  look flags (`-b -f -fn -m -nb -nf -sb -sf -w`) and unknown ones are ignored with a warning.
+  Symlink it as `dmenu` early in `PATH` for passmenu, clipmenu and co. With no vimado on `$DISPLAY`
+  (or `dmenu = false`, or no socat) it runs the real `dmenu` with the same flags, else `rofi -dmenu`, else exits 1.
+
 ## Keys
 Every vimado key is one action in a mode keytable, and a global is `mod` + its normal-mode key
 ([KEYBINDINGS.md](KEYBINDINGS.md#one-source), ADR 0016).

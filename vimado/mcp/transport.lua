@@ -15,13 +15,14 @@ end
 
 -- one socket per display, so nested Xephyr sessions don't collide.
 -- bin/vimado-mcp computes the same name: keep the two in step.
-function M.socket_path(getenv)
+-- name: the socket's kind, "mcp" (default) or "dmenu" (vimado/dmenu.lua, #249)
+function M.socket_path(getenv, name)
   local dir, err = M.socket_dir(getenv)
   if not dir then return nil, err end
   local display = getenv("DISPLAY")
   if not display or display == "" then return nil, "DISPLAY is not set" end
   local id = display:match("[^:]*$"):gsub("[^%w._-]", "_")
-  return dir .. "/mcp-" .. id .. ".sock"
+  return dir .. "/" .. (name or "mcp") .. "-" .. id .. ".sock"
 end
 
 -- vimado_restart's overlay, per display beside the socket (tmpfs: gone at logout)

@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# bin/vimado-dmenu — dmenu on vimado's command palette (#249): rows on stdin,
+# the pick on stdout. Symlink it as `dmenu` for passmenu, clipmenu and co.
+# Usage: vimado-dmenu [-p prompt] [-l lines] [-i] [-v]
+# Enter prints the row (the typed text when nothing matches, Shift+Enter
+# always the text) and exits 0; Escape exits 1. dmenu's look flags (-b -f
+# -fn -m -nb -nf -sb -sf -w) are ignored: vimado's theme wins. Without a vimado
+# on $DISPLAY (or config dmenu = false) it runs dmenu, else rofi -dmenu.
+set -euo pipefail
+
+me=vimado-dmenu
+warn() { echo "$me: $*" >&2; }
+die() {
+  warn "$*"
+  exit 1
+}
+usage() { sed -n '4,8p' "$0" | sed 's/^# \{0,1\}//'; }
+
+orig=("$@")
+prompt='' lines='' icase=0
+while (($#)); do
+  case $1 in
+    -p | -l)
+      (($# >= 2)) || die "$1 needs a value"
+      if [[ $1 == -p ]]; then prompt=$2; else lines=$2; fi
+      shift 2
+      ;;
+    -i) icase=1 && shift ;; # vimado's palette always matches case-insensitively
+    -v)
+      echo "$me (vimado)"
+      exit 0
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -b | -f)
+      warn "ignoring $1"
+      shift
+      ;;
+    -fn | -m | -nb | -nf | -sb | -sf | -w | -nhb | -nhf | -shb | -shf)
+      warn "ignoring $1"
+      shift $(($# >= 2 ? 2 : 1))
+      ;;
+    *)
+      warn "ignoring unknown option $1"
+      shift
+      ;;
+  esac
+done
+[[ -z $lines || $lines =~ ^[0-9]+$ ]] || die "-l needs a count, got '$lines'"
+
+# no vimado: dmenu, else rofi. VIMADO_DMENU_ACTIVE marks a re-entry, when the
+# `dmenu` we exec is this script under another name: don't loop back.
+fallback() {
+  warn "$1"
+  if [[ -z ${VIMADO_DMENU_ACTIVE:-} ]] && command -v dmenu >/dev/null; then
+    VIMADO_DMENU_ACTIVE=1 exec dmenu "${orig[@]}"
+  fi
+  if command -v rofi >/dev/null; then
+    local args=(-dmenu)
+    [[ -n $prompt ]] && args+=(-p "$prompt")
+    [[ -n $lines ]] && args+=(-l "$lines")
+    ((icase)) && args+=(-i)
+    exec rofi "${args[@]}"
+  fi
+  die "neither dmenu nor rofi is installed"
+}
+
+[[ -z ${VIMADO_DMENU_ACTIVE:-} ]] || fallback "no vimado on this display"
+[[ -n ${XDG_RUNTIME_DIR:-} ]] || fallback "XDG_RUNTIME_DIR is not set"
+[[ -n ${DISPLAY:-} ]] || fallback "DISPLAY is not set"
+command -v socat >/dev/null || fallback "socat not found"
+
+# same name as vimado/dmenu.lua socket_path: keep the two in step
+id=${DISPLAY##*:}
+id=${id//[^[:alnum:]._-]/_}
+sock=$XDG_RUNTIME_DIR/vimado/dmenu-$id.sock
+# probe before reading stdin, so a fallback still gets all of it; an empty
+# connection is ignored by vimado
+if ! [[ -S $sock ]] || ! socat -u OPEN:/dev/null UNIX-CONNECT:"$sock" 2>/dev/null; then
+  fallback "no vimado dmenu socket on $DISPLAY"
+fi
+
+# the header, a blank line, the rows; socat half-closes at stdin's EOF and
+# waits for the reply (-t: as long as the palette stays open)
+reply=$(
+  {
+    printf 'vimado-dmenu 1\nprompt=%s\nlines=%s\n\n' "${prompt//$'\n'/ }" "$lines"
+    cat
+  } | socat -t 2147483647 - UNIX-CONNECT:"$sock"
+) || die "lost the vimado socket"
+
+case $reply in
+  ok$'\t'*) printf '%s\n' "${reply#ok$'\t'}" ;;
+  cancel) exit 1 ;;
+  error$'\t'*) die "vimado refused the input: ${reply#error$'\t'}" ;;
+  *) exit 1 ;; # awesome went away (restart, quit) before an answer
+esac

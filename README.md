@@ -41,6 +41,7 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
   bottom row on portrait screens.
 - **Native launcher** (`mod+r`): the installed apps in the palette's search box, ranked fuzzily and by
   launches, drawn by vimado in both skins; `launcher_cmd` swaps in rofi or anything else.
+  `bin/vimado-dmenu` puts the same palette behind dmenu scripts (passmenu, clipmenu).
 - **Command palette** (`mod+:`, `?` in a mode for its keys): one centred search over the apps, the desk menu's commands,
   every keybinding, open windows and lines, plus `kill <name>` and `rename <name>`.
 - **Themed apps**: kitty, GTK 3/4 and (opt-in) Qt 6 apps are generated from the same tokens and
