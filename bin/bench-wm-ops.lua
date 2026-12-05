@@ -297,6 +297,16 @@ function B.profile(tag_, n, gap, ops)
   end, function() B.prep(); done(tag_) end)
 end
 
+-- the sampler over `secs` of idle: what the polling cells cost
+function B.idle_profile(tag_, secs)
+  prof_start()
+  gears.timer.start_new(secs, function()
+    prof_dump(WM .. "-prof-idle.txt")
+    done(tag_)
+    return false
+  end)
+end
+
 -- ── key probe support ──────────────────────────────────────────────────────
 -- arm the marker for `kinds`; "move" restores the moved client after each key
 local function counts()

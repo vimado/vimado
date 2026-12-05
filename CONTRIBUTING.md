@@ -61,7 +61,8 @@ same desktop (`-l` lines of `-c` xterms). Two layers: `api` runs the same awful 
 and times them in-process up to the end of the Lua refresh pass (`bin/bench-wm-ops.lua`); `key`
 injects each WM's own binding with XTEST and waits for the X event that pass ends with
 (`bin/bench-xprobe.c`). Phases (`-p`): `cold` (first run in a fresh WM, `-R` starts), `warm`,
-`keys`, `tail` (CPU in the 350 ms after an op) and `profile` (a `debug.sethook` sampler per op).
+`keys`, `tail` (CPU in the 350 ms after an op), `profile` (a `debug.sethook` sampler per op) and,
+opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampler: the polling cells).
 It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio) to `-o`.
 `AWESOME=/path/to/awesome` (and `VANILLA_RC=` for that build's stock rc) compares other builds.
 Don't edit `bin/` while it runs: bash reads the script as it goes.
