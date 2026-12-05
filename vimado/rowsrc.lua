@@ -6,6 +6,7 @@
 --
 -- Rows are vimado.menus palette rows ({ glyph, label, hint?, keys, danger? })
 -- plus `op`: { kind = "jump", client = ref } | { kind = "view", tag = ref }
+-- | { kind = "place", client = ref } (the insert keys' picker, #282)
 -- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }.
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
@@ -80,6 +81,24 @@ end
 function M.clients(data, query, T)
   local first = M.windows(data, query, T)[1]
   return (first and first.title == T.pal_windows) and { first } or {}
+end
+
+-- the insert keys' picker (#282): the windows section with Enter moving the
+-- picked one to the insert place. Cut clients (`cut`) are left out (p puts
+-- them); `focus` (a ref) ranks last: it is where the cursor is.
+function M.insert_windows(data, query, T, focus)
+  local kept = {}
+  for _, c in ipairs(data.clients or {}) do if not c.cut then kept[#kept + 1] = c end end
+  local sec = M.clients({ clients = kept }, query, T)[1]
+  if not sec then return {} end
+  local items, last = {}, nil
+  for _, it in ipairs(sec.items) do
+    local row = { glyph = it.glyph, label = it.label, hint = it.hint, keys = it.keys,
+      op = { kind = "place", client = it.op.client } }
+    if it.op.client == focus then last = row else items[#items + 1] = row end
+  end
+  items[#items + 1] = last
+  return { { title = sec.title, note = "enter moves · shift+enter copies", items = items } }
 end
 
 -- `ps -eo comm=` output -> { { name, count } } sorted by name. Lines with

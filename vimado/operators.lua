@@ -105,7 +105,7 @@ function M.change_anchor(line, cut)
 end
 
 -- `.` (#194): the change to run again, as cmd.operate's (op, how,
--- register). A count replaces the change's own (vim's 3.); a put takes none.
+-- register). A count replaces the change's own (vim's 3.); a put or a place takes none.
 -- A selection (#160) can't be found again: it becomes as many clients
 -- (iw) or whole lines from the cursor, as vim repeats a visual change.
 function M.replay(change, count)
@@ -119,7 +119,7 @@ function M.replay(change, count)
     end
   end
   if count then how.count = count end
-  if change.op == "put" then how.count = nil end
+  if change.op == "put" or change.op == "place" then how.count = nil end
   return change.op, how, change.register
 end
 

@@ -15,6 +15,7 @@ local awful = require("awful")
 local gears = require("gears")
 local liner = require("vimado.liner")
 local operators = require("vimado.operators")
+local placement = require("vimado.placement")
 local registers = require("vimado.registers")
 
 local M = {}
@@ -384,6 +385,38 @@ local function explode(s, doc, cur, by_id, by)
   return changed() and undo or nil
 end
 
+-- the insert keys' picker (#282): client how.id goes to how.kind's place
+-- (a A I o O, vimado/placement.put), as a launch would. A move leaves its
+-- other lines (a cut plus a put); a copy (how.copy) gains the line and keeps
+-- its place in the mod+j order, as a yank plus a put does. No register is
+-- touched: `.` places the same client again from the new cursor.
+local function place(s, doc, cur, by_id, how)
+  local c = by_id[how.id] or by_window(how.id)
+  if not (c and c.valid) then return nil end
+  local plan = placement.put(doc, cur, how.kind, c.window)
+  local undo, changed = checkpoint(s, { c })
+  local t = plan.insert and liner.insert(s, plan.line) or s.tags[plan.line]
+  if not t then return nil end
+  if c.screen ~= s then
+    c:move_to_screen(s)
+    c:tags({ t })
+  elseif how.copy then
+    if not on_tag(c, t) then c:toggle_tag(t) end
+  else
+    local left = c:tags()
+    c:tags({ t })
+    -- a line the move emptied goes, as after a dd
+    for _, x in ipairs(left) do if x ~= t then liner.mark(x) end end
+  end
+  if held[c] then unhide(c) end
+  if plan.order and not how.copy then arrange(s, clients_of(plan.order, by_id)) end
+  settle(s)
+  if not changed() then return nil end
+  if not t.selected then t:view_only() end
+  activate(c)
+  return undo
+end
+
 local function operate(op, how, register)
   local c = cmd()
   local s = client.focus and client.focus.screen or awful.screen.focused()
@@ -391,6 +424,7 @@ local function operate(op, how, register)
   if op == "put" then return put(s, cur, how.where, register) end
   if op == "join" then return join(s, doc, cur, by_id, how.count) end
   if op == "explode" then return explode(s, doc, cur, by_id, how.by) end
+  if op == "place" then return place(s, doc, cur, by_id, how) end
   local r = operators.range(doc, cur, how)
   if r and #r.words == 0 and r.linewise and op == "cut" then return cut_empty(s, r) end
   if not r or #r.words == 0 then return nil end
@@ -409,9 +443,10 @@ end
 -- (normal's, #160's visual), so one record serves them all
 M.last = nil
 
--- op: "cut" | "change" | "yank" | "put" | "join" | "explode"; how: a
+-- op: "cut" | "change" | "yank" | "put" | "join" | "explode" | "place"; how: a
 -- vimado/operators target (cut, change, yank), { where = "after" | "before" }
--- (put), { count } (join) or { by = "class" | "name" | "client" } (explode); register: "a" .. "z", "A" .. "Z" (append) or nil.
+-- (put), { count } (join), { by = "class" | "name" | "client" } (explode) or
+-- { kind, id, copy? } (place, #282); register: "a" .. "z", "A" .. "Z" (append) or nil.
 -- -> the undo closure, or nil when nothing changed. A change that happened
 -- (not a yank) becomes M.last.
 function M.operate(op, how, register)

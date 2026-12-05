@@ -12,8 +12,12 @@
 --     when the client appears (vimado/lines.open, ADR 0015)
 -- Words are the visible ones (vimado/document.words): hidden and sticky
 -- clients keep their own places.
+--
+-- put(doc, cur, kind, id) -> { line, insert?, order? }: the same place for an
+-- existing client `id` the insert keys' picker moves or copies (#282)
 local document = require("vimado.document")
 local lines = require("vimado.lines")
+local operators = require("vimado.operators")
 
 local M = {}
 
@@ -37,6 +41,17 @@ function M.target(doc, cur, kind)
     after = cur.word
   end
   return { line = cur.line, after = after }
+end
+
+-- an existing client `id` put at kind's place: target()'s line and insert,
+-- plus `order`, the line's visible ids once it is there (nil on a new line,
+-- or when it would follow itself: it stays where it is)
+function M.put(doc, cur, kind, id)
+  local t = M.target(doc, cur, kind)
+  if t.insert then return { line = t.line, insert = true } end
+  local ids = {}
+  for _, w in ipairs(document.words(doc, t.line)) do ids[#ids + 1] = w.id end
+  return { line = t.line, order = operators.order(ids, { id }, t.after, t.after ~= nil and "after" or "start") }
 end
 
 -- where a launch makes its line once the client appears: `off` lines from

@@ -164,6 +164,17 @@ describe("modes (#156)", function()
     assert.are.equal(1, undone)
   end)
 
+  it("record_undo (#282): an undo from outside the modes goes on normal's stack", function()
+    local undone = {}
+    modes.register("normal", { u = require("vimado.modal").undo })
+    modes.record_undo(function() undone[#undone + 1] = "out" end)
+    modes.enter("normal")
+    modes.record_undo(function() undone[#undone + 1] = "in" end)
+    press("u")
+    press("u")
+    assert.are.same({ "in", "out" }, undone)
+  end)
+
   it("warns on a failing action and keeps the mode", function()
     modes.register("normal", { e = function() error("boom") end })
     modes.enter("normal")
