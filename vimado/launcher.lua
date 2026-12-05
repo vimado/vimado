@@ -2,7 +2,6 @@
 -- installed apps (vimado/appscan.lua) in the palette's pick list (#248), drawn
 -- by vimado itself in both skins. vimado spawns the pick, so it knows the pid for
 -- the insert keys' placement. config.launcher_cmd (e.g. rofi) replaces it.
-local awful = require("awful")
 local config = require("vimado.config")
 local palette = require("vimado.palette")
 local skin = require("vimado.skin")
@@ -21,7 +20,7 @@ local L = {}
 function L.open(opts)
   opts = opts or {}
   if config.launcher_cmd then
-    local pid = awful.spawn.with_shell(config.launcher_cmd)
+    local pid = require("vimado.spawn").spawn(config.launcher_cmd, true)
     if opts.on_spawn then opts.on_spawn(nil, nil, type(pid) == "number" and pid or nil) end
     return
   end
@@ -45,7 +44,7 @@ function L.open(opts)
       -- Shift+Enter: the launcher card's "runs in a terminal"
       local cmd = apps.command(row, alt, config.terminal)
       local pid, snid
-      if row.app then pid, snid = appscan.launch(row.app, cmd) else pid, snid = awful.spawn(cmd) end
+      if row.app then pid, snid = appscan.launch(row.app, cmd) else pid, snid = require("vimado.spawn").spawn(cmd) end
       if type(pid) ~= "number" then
         if opts.on_cancel then opts.on_cancel() end
         return

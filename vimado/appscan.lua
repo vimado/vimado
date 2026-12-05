@@ -145,18 +145,18 @@ end
 
 -- spawn app `a` (an apps.dedupe entry), `cmd` its command line (default
 -- a.cmdline), in its Path when it has one, and count the launch. Returns
--- awful.spawn's pid, snid (a string error instead of a pid on failure).
+-- vimado/spawn's pid, snid (a string error instead of a pid on failure).
 function M.launch(a, cmd)
-  local awful = require("awful")
+  local spawn = require("vimado.spawn").spawn
   cmd = cmd or a.cmdline
   local pid, snid
   if a.path then
     -- awful.spawn has no cwd: env -C (coreutils >= 8.28) execs in place, so the pid stays the app's
     local ok, argv = pcall(require("lgi").GLib.shell_parse_argv, cmd)
     if not ok or not argv then return "vimado.appscan: can't parse " .. cmd end
-    pid, snid = awful.spawn({ "env", "-C", a.path, table.unpack(argv) })
+    pid, snid = spawn({ "env", "-C", a.path, table.unpack(argv) })
   else
-    pid, snid = awful.spawn(cmd)
+    pid, snid = spawn(cmd)
   end
   if type(pid) == "number" then launched(a) end
   return pid, snid
