@@ -175,17 +175,10 @@ function M.setup(opts)
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
   -- stop only on a real quit. The script no-ops without a user manager.
-  -- idle lock (#85): the X screensaver timeout; per display, so idempotent on restart
-  awful.spawn(require("vimado.lock").idle_argv(config.power.idle), false)
-  -- screen blank (#141): DPMS, only where the server has it (xset exits 0 either way)
-  awful.spawn.easy_async({ "xset", "q" }, function(out)
-    local idle = require("vimado.idle")
-    if idle.has_dpms(out) then
-      awful.spawn(idle.dpms_argv(config.power.blank), false)
-    else
-      gears.debug.print_warning("vimado: no DPMS on this X server; power.blank not applied")
-    end
-  end)
+  -- idle lock (#85) and screen blank (#141): the X screensaver and DPMS
+  -- timeouts, per display (idempotent on restart), paused while an app holds
+  -- an org.freedesktop.ScreenSaver inhibit (#146)
+  require("vimado.screensaver").start()
   require("vimado.autosuspend").start()
   require("vimado.reloader").start()
   -- the installed apps for the palette: async (Gio), so the first open has them

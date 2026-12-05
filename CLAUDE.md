@@ -34,6 +34,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
 - `vimado/idle.lua` — DPMS blank argv + `xset q` guard, logind idle hints -> suspend_after, critical-battery command (#141). Pure;
   `vimado/autosuspend.lua` polls loginctl (runtime).
+- `vimado/inhibit.lua` — org.freedesktop.ScreenSaver cookies, caller-vanished drop, restart file, nested-bus gate (#146, ADR 0019). Pure;
+  `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS, pauses them while inhibited (runtime).
 - `vimado/screenshot.lua` — Print keys: maim + xclip command, file path, toast (#140). Pure.
 - `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; lock button command (#88). Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, agent, urgent, marked). Pure.

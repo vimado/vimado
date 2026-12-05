@@ -39,6 +39,8 @@ function A.start()
         warn(("loginctl show-session %s failed (%s): %s"):format(id, tostring(code), err))
         return
       end
+      -- a video playing behind the lock (#146)
+      if require("vimado.screensaver").active() then return end
       local p = idle.session_props(out)
       -- %.17g round-trips the double; in memory too, in case the dir is missing
       local fired = tonumber(idle.read_state(marker) or "") or fired_mem
