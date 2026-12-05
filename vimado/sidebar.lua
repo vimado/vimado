@@ -201,9 +201,14 @@ local function build_taglist(s, mode, horiz, trash, bar)
     local self = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
     local row, rects, fg, accent = { cells = {} }, { width = 0 }, nil, nil
     self.targets = {} -- the client each cell's click focuses
-    function self:fit(_, _, height) return rects.width, math.min(cell_px, height) end
-    local function label_at(tb, cr, context, s, x, w, h, col)
-      if tb.text ~= s then tb.text = s end
+    -- the side bar's rows are as wide as the bar, so the widget keeps room
+    -- for CAP cells: a cell more or less (a move) repaints, not re-lays out
+    -- the bar. The portrait row is as wide as its cells
+    local reserve = horiz and 0 or minimap.CAP * cell_px + (minimap.CAP - 1) * gap_px
+    local function extent() return math.max(rects.width, reserve) end
+    function self:fit(_, width, height) return math.min(extent(), width), math.min(cell_px, height) end
+    local function label_at(tb, cr, context, str, x, w, h, col)
+      if tb.text ~= str then tb.text = str end
       cr:save()
       cr:translate(x, 0)
       cr:set_source(gears.color(col))
@@ -250,10 +255,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
         more = math.max(cell_px, text_w("+" .. r.more, palette.fonts.mono_2xs) + 2 * palette.px(1)
           + 2 * palette.dpx(1))
       end
-      local old = rects.width
+      local old = extent()
       row, fg, accent = r, f, a
       rects = minimap.rects(r, { cell = cell_px, gap = gap_px, more = more })
-      self:emit_signal(rects.width ~= old and "widget::layout_changed" or "widget::redraw_needed")
+      self:emit_signal(extent() ~= old and "widget::layout_changed" or "widget::redraw_needed")
       return rects.width
     end
     self:connect_signal("button::press", function(_, x, _, button)
@@ -264,6 +269,41 @@ local function build_taglist(s, mode, horiz, trash, bar)
     return self
   end
 
+  -- 4.3's list_update resets the layout and re-adds every line on each
+  -- update: a relayout of the whole bar, which re-fits every textbox in it
+  -- once a GC cycle dropped the caches. Keep the lines when the same ones
+  -- come back in the same order (#262)
+  local function lines_layout()
+    local l = horiz and wibox.layout.fixed.horizontal() or wibox.layout.fixed.vertical()
+    local reset, add = l.reset, l.add
+    local old, n, diverged
+    function l:reset()
+      old, n, diverged = self._private.widgets, 0, false
+      gears.timer.delayed_call(function() -- trailing lines gone (a deleted last line)
+        if not diverged and n < #old then
+          diverged = true
+          local keep = {}
+          for i = 1, n do keep[i] = old[i] end
+          reset(self)
+          if n > 0 then add(self, table.unpack(keep)) end
+        end
+      end)
+    end
+    function l:add(w)
+      n = n + 1
+      if not diverged and old[n] == w then return end
+      if not diverged then
+        diverged = true
+        local keep = {}
+        for i = 1, n - 1 do keep[i] = old[i] end
+        reset(self)
+        if #keep > 0 then add(self, table.unpack(keep)) end
+      end
+      add(self, w)
+    end
+    return l
+  end
+
   return awful.widget.taglist{
     screen = s,
     filter = awful.widget.taglist.filter.all,
@@ -272,7 +312,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
-    layout = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical },
+    layout = lines_layout,
     widget_template = {
       {
         {
