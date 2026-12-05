@@ -738,3 +738,19 @@ describe("settings launch (#266)", function()
   end)
 end)
 
+
+describe("settings scratch (#287)", function()
+  local root = "/opt/vimado/"
+  it("is unset by default and validated through vimado.scratch", function()
+    assert.is_nil(settings.resolve(nil, { root = root }).scratch)
+    local function check(over) return settings.validate(over, settings.merge(defaults, over)) end
+    assert.is_nil(check{ scratch = { term = { key = "t", cmd = "kitty" } } })
+    assert.are.equal("'scratch' must be a table", check{ scratch = "kitty" })
+    assert.are.equal("'scratch.term.cmd' must be a command", check{ scratch = { term = { key = "t" } } })
+  end)
+
+  it("reports a launch error before scratch", function()
+    local function check(over) return settings.validate(over, settings.merge(defaults, over)) end
+    assert.matches("'launch.o'", check{ launch = { o = "x" }, scratch = { t = { key = "t" } } })
+  end)
+end)

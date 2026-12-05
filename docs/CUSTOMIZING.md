@@ -240,6 +240,47 @@ launch = {
   is `NoDisplay` doesn't stop vimado: it gets a warning toast once the app scan finishes, and its letter
   shows `none`.
 
+## Scratchpads
+
+`scratch` (unset by default) names toggled single-instance windows: a dropdown terminal, a monitor,
+notes (#287). `` ` `` then an entry's `key` toggles it
+([KEYBINDINGS.md](KEYBINDINGS.md#scratchpads)): spawn when absent, show and focus on the focused
+screen when hidden or elsewhere, hide when shown and focused.
+
+```lua
+scratch = {
+  term  = { key = "t", cmd = "kitty --class vimado-term", class = "vimado-term" },  -- top, full width, 40%
+  top   = { key = "h", cmd = "kitty --class vimado-top -e htop", class = "vimado-top",
+            placement = "center", width = 0.7, height = 0.7 },
+  notes = { key = "n", cmd = "kitty --class vimado-notes -e nvim ~/notes.md", class = "vimado-notes",
+            placement = "center", width = 900, height = 600, opacity = 0.95 },
+  line  = { key = "l", cmd = "kitty --class vimado-line -e tmux new -A -s vimado-%line", class = "vimado-line",
+            per_line = true },
+}
+```
+
+| field | default | |
+|-------|---------|-|
+| `key` | required | one character after `` ` `` |
+| `cmd` | required | run without a shell (quotes group words); `%line` is the line's label |
+| `class`, `instance` | unset | also claim a window by WM_CLASS (both must match when both are set) |
+| `placement` | `"top"` | `"top"`, `"center"` or `"bottom"`, centred horizontally |
+| `width`, `height` | `1`, `0.4` | up to `1`: a fraction of the screen's workarea; above: px (scaled with density and DPI) |
+| `sticky` | `true` (`false` with `per_line`) | on every line; `false` moves it to the current line when shown |
+| `ontop` | `true` | above tiled windows |
+| `opacity` | unset | 0..1 |
+| `per_line` | `false` | one instance per line, keyed by its label |
+
+- A scratchpad floats, stays off the taskbar and is never a word: motions, operators, the minimap
+  and line titles skip it. It keeps being one across a restart.
+- vimado claims the window the spawn maps (its pid, a child of it or its startup id) within 10 s. Apps
+  that hand off to a running process (kitty `--single-instance`, Firefox, Electron) or detach map
+  under another pid: give them a `class` (kitty `--class`) so the window is claimed by WM_CLASS.
+- `%line` and `per_line` use the line's title when renamed (`:rename`), else its number, with
+  anything but letters, digits, `_` and `-` turned into `-`: one argv word and a valid tmux session
+  name. `tmux new -A -s vimado-%line` attaches the line's session or makes it.
+- `setup{ scratch = ... }` merges over `config.lua` one entry, and one field, at a time.
+
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.

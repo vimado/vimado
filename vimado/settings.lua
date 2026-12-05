@@ -7,13 +7,16 @@ local density = require("vimado.density")
 local mcp_policy = require("vimado.mcp.policy")
 local modal = require("vimado.modal")
 local launchroles = require("vimado.launchroles")
+local scratch = require("vimado.scratch")
 
 local S = {}
 
 -- keys a user may set that have no default value
 -- keys: action id (an awful.key description) -> global combo | false (ADR 0014)
 -- launch: letter | role -> desktop ID | command | false (vimado/launchroles.lua, #266)
-local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table" }
+-- scratch: name -> scratchpad entry (vimado/scratch.lua, #287)
+local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table",
+  scratch = "table" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
@@ -234,7 +237,11 @@ function S.validate(over, cfg)
       return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))
     end
   end
-  if cfg.launch then return launchroles.check(cfg.launch) end
+  if cfg.launch then
+    local err = launchroles.check(cfg.launch)
+    if err then return err end
+  end
+  if cfg.scratch then return scratch.check(cfg.scratch) end
   return nil
 end
 

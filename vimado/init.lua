@@ -188,6 +188,7 @@ function M.setup(opts)
   end)
   require("vimado.autosuspend").start()
   require("vimado.reloader").start()
+  require("vimado.scratchpad").init()
   -- the installed apps for the palette: async (Gio), so the first open has them
   require("vimado.appscan").refresh()
   local session = config.root .. "bin/vimado-session.sh"
@@ -386,7 +387,8 @@ function M.setup(opts)
   local titlebar_positions = skin.traits[palette.skin].titlebar_foot
     and { "top", "bottom" } or { "top" }
   local function update_titlebar(c)
-    local show = not c.requests_no_titlebar
+    -- a scratchpad (#287) is a bare dropdown, floating or not
+    local show = not c.requests_no_titlebar and not c.vimado_scratch
       and (c.floating or config.titlebars_on_tiled)
     for _, pos in ipairs(titlebar_positions) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
@@ -395,6 +397,7 @@ function M.setup(opts)
   client.connect_signal("manage", update_titlebar)
   client.connect_signal("property::floating", update_titlebar)
   client.connect_signal("property::requests_no_titlebar", update_titlebar)
+  client.connect_signal("property::vimado_scratch", update_titlebar)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)
