@@ -54,6 +54,12 @@ S.strings = {
     pal_rename       = "name line %s",
     pal_rename_hint  = "rename <name>",
     pal_rename_clear = "clear the line's name",
+    pal_lua          = "lua",  -- :lua / := (#270)
+    pal_lua_run      = "run %s",
+    pal_lua_eval     = "= %s",
+    pal_lua_hint     = "lua <chunk> · = <expr>",
+    pal_lua_error    = "lua error. (×_×)",
+    pal_lua_result   = "lua",
   },
   nahui = {
     launcher_prompt = "run »",
@@ -91,6 +97,12 @@ S.strings = {
     pal_rename       = "Name line %s",
     pal_rename_hint  = "Rename <name>",
     pal_rename_clear = "Clear the line's name",
+    pal_lua          = "Lua",
+    pal_lua_run      = "Run %s",
+    pal_lua_eval     = "= %s",
+    pal_lua_hint     = "Lua <chunk> · = <expr>",
+    pal_lua_error    = "Lua error",
+    pal_lua_result   = "Lua",
   },
 }
 

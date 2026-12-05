@@ -104,6 +104,28 @@ local function hide_for_run()
   if config.modal then require("vimado.modes").exit() end
 end
 
+-- :lua / := (#270; the chunk from rowsrc.lua): the only place vimado runs
+-- typed text, here and never through MCP (spec/mcp/palette_lua_spec.lua).
+-- Results and errors toast, so they show without the log. A toast holds
+-- LUA_LINES lines: `= _G` must not cover the screen.
+local LUA_LINES = 30
+local function run_lua(op)
+  local T = strings()
+  local fn, err = load(op.chunk, "=vimado:lua", "t")
+  local res = fn and table.pack(pcall(fn))
+  if not (res and res[1]) then
+    naughty.notify{ preset = naughty.config.presets.critical, title = T.pal_lua_error,
+      text = gears.string.xml_escape(tostring(err or res[2])) }
+    return
+  end
+  if res.n < 2 and not op.show then return end
+  local out = {}
+  for i = 2, math.max(res.n, 2) do out[#out + 1] = gears.debug.dump_return(res[i], nil, 1) end
+  local lines = gears.string.split(table.concat(out, "\n"), "\n")
+  if #lines > LUA_LINES then lines = { table.unpack(lines, 1, LUA_LINES) }; lines[#lines + 1] = "…" end
+  naughty.notify{ title = T.pal_lua_result, text = gears.string.xml_escape(table.concat(lines, "\n")) }
+end
+
 -- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
 -- only that row's "kill" signals anything, as an argv (no shell).
 local function run_op(op)
@@ -139,6 +161,9 @@ local function run_op(op)
   elseif op.kind == "rename" then
     local t = aux.primary_tag(s)
     if t then require("vimado.liner").rename(t, op.name) end
+  elseif op.kind == "lua" then
+    -- after the grabber is gone, so a chunk may grab the keyboard itself
+    gears.timer.delayed_call(run_lua, op)
   end
 end
 
@@ -418,7 +443,13 @@ function M.render(keep)
   if not (state and popup) then return end
   -- the dynamic rows follow the static ones, so the first row stays harmless
   local groups = {}
-  if state.rows then
+  -- :lua / := (#270): one Lua row instead of every other row, in the plain
+  -- palette only (a pick list or a mode's palette keeps its query as text)
+  local lua = not (state.rows or state.confirm or state.mode or state.pick) and config.palette.lua
+    and rowsrc.lua(state.query, strings())
+  if lua then
+    groups = lua
+  elseif state.rows then
     local items = picks()
     if #items > 0 then groups[1] = { title = state.title, items = items } end
   elseif not state.confirm then
@@ -432,7 +463,9 @@ function M.render(keep)
     for _, g in ipairs(commands) do groups[#groups + 1] = g end
     if loose then groups[#groups + 1] = loose end
   end
-  for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
+  if not lua then
+    for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
+  end
   local all = flat(groups)
   local count = #all
   if keep then

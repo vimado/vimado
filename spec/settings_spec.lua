@@ -121,6 +121,18 @@ describe("settings.validate", function()
       settings.restart_overlay(defaults, { power = { critical_action = "poweroff" } }))
   end)
 
+  it("takes palette.lua as a bool, default on like vanilla's mod+x (#270)", function()
+    assert.are.same({ lua = true }, defaults.palette)
+    assert.is_nil(check{ palette = { lua = false } })
+    assert.matches("'palette.lua' must be a boolean", check{ palette = { lua = "yes" } })
+    assert.matches("unknown key 'palette.x'", check{ palette = { x = true } })
+  end)
+
+  it("keeps palette.lua out of the agent's restart overlay (#270)", function()
+    assert.is_nil(settings.RESTART_KEYS.palette)
+    assert.matches("'palette' can't be overlaid", settings.restart_overlay(defaults, { palette = { lua = true } }))
+  end)
+
   it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
     assert.are.same({ tasklist_min = 2 }, defaults.wibar)
     assert.is_nil(check{ wibar = { tasklist_min = 0 } })

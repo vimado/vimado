@@ -125,7 +125,7 @@ keys, and some vanilla combos do something else here.
 | `mod+h` / `mod+l` | master width −/+ | previous / next client (master width is `mod+w <` / `mod+w >`) |
 | `mod+shift+j` | swap with the next client | `J`: join the next line onto this one (swap is `mod+w x`) |
 | `mod+ctrl+enter` | swap with the master | unbound (`mod+w enter`) |
-| `mod+x` | Lua prompt | `x`: cut the focused client (it hides in a register; `mod+p` puts it back) |
+| `mod+x` | Lua prompt | `x`: cut the focused client (it hides in a register; `mod+p` puts it back); Lua is `mod+:` then `lua ` or `= ` |
 | `mod+f` | fullscreen | `f{c}`: find a client by class (fullscreen is `mod+z y`) |
 | `mod+m` | maximize | `m{a}`: set a letter mark (maximize is `mod+w o`) |
 | `mod+n` | minimize | `n`: next search match (minimize is `mod+z n`) |
@@ -185,7 +185,10 @@ Three more sources answer to the query:
 **windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
 (your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and
 **`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
-the master's class labels it again). The palette never evaluates typed text.
+the master's class labels it again). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
+turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
+`lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
+turns them off; nothing else in the palette evaluates typed text.
 
 The search box edits like vim's command line (`:help cmdline-editing`), readline where vim's key
 means nothing in a picker; the same keys work in the launcher, `/` and `t c`. Words split as

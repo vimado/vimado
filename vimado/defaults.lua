@@ -94,6 +94,10 @@ return {
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it
   wibar = { tasklist_min = 2 },
 
+  -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
+  -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text
+  palette = { lua = true },
+
   -- titlebars on tiled clients? (floating clients always get one; the
   -- mockup draws one on every window)
   titlebars_on_tiled = true,

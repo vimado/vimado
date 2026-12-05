@@ -180,6 +180,12 @@ function S.validate(over, cfg)
   if type(tmin) ~= "number" or tmin % 1 ~= 0 or tmin < 0 then
     return "'wibar.tasklist_min' must be a whole number of clients >= 0 (0 = always show)"
   end
+  for _, k in ipairs(sorted_keys(over.palette or {})) do
+    if defaults.palette[k] == nil then
+      return ("unknown key 'palette.%s' (one of: %s)"):format(k, one_of(defaults.palette))
+    end
+  end
+  if type(cfg.palette.lua) ~= "boolean" then return "'palette.lua' must be a boolean" end
   if type(cfg.mcp) == "table" then
     local err = mcp_policy.validate(cfg.mcp)
     if err then return err end

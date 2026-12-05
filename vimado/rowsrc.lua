@@ -2,12 +2,14 @@
 -- vivid's flunky): jump to a window or line, kill a process, name a line.
 -- Pure: no AwesomeWM requires. The runtime (vimado/cmdpalette.lua) gathers the
 -- data (clients, tags, `ps` output) and runs the `op` a row carries; nothing
--- here spawns anything or evaluates typed text.
+-- here spawns anything or evaluates typed text: `lua` only parses the
+-- :lua / := query into a chunk, which the runtime load()s and pcall()s (#270).
 --
 -- Rows are vimado.menus palette rows ({ glyph, label, hint?, keys, danger? })
 -- plus `op`: { kind = "jump", client = ref } | { kind = "view", tag = ref }
 -- | { kind = "place", client = ref } (the insert keys' picker, #282)
--- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }.
+-- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }
+-- | { kind = "lua", chunk, show }.
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
 local lines = require("vimado.lines")
@@ -166,6 +168,29 @@ function M.clean_name(s)
   if utf8.len(s) == nil then return nil end
   if utf8.len(s) > M.MAX_NAME then s = s:sub(1, utf8.offset(s, M.MAX_NAME + 1) - 1) end
   return s
+end
+
+-- Neovim's Lua command lines (#270), typed after the palette's `:`:
+-- "lua <chunk>" runs a chunk, "= <expr>" (or "lua =<expr>") is "return <expr>"
+-- and shows what it returns. nil for any other query (the fuzzy rows keep
+-- it); a prefix without a chunk gets an inert hint row. The chunk is the
+-- typed text, ends trimmed: nothing here compiles or runs it.
+function M.lua(query, T)
+  -- the tail stays until the prefix matched: "lua " is a prefix, "lua" a query
+  local q = (query or ""):gsub("^%s+", "")
+  local rest = q:match("^lua%s(.*)$") or q:match("^=.*$")
+  if not rest then return nil end
+  rest = trim(rest)
+  local show = rest:sub(1, 1) == "="
+  local chunk = trim(show and rest:sub(2) or rest)
+  local row
+  if chunk == "" then
+    row = { glyph = "λ", label = T.pal_lua_hint, keys = {} }
+  else
+    row = { glyph = "λ", label = (show and T.pal_lua_eval or T.pal_lua_run):format(chunk), keys = {},
+      op = { kind = "lua", chunk = show and "return " .. chunk or chunk, show = show } }
+  end
+  return { { title = T.pal_lua, items = { row } } }
 end
 
 -- "rename <name>" names the cursor line (ADR 0015). Bare "rename" clears a

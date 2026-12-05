@@ -151,6 +151,40 @@ describe("rowsrc.confirm", function()
   end)
 end)
 
+describe("rowsrc.lua (#270)", function()
+  local function row(q) return rowsrc.lua(q, T)[1].items[1] end
+
+  it("runs 'lua <chunk>' as a statement, results not shown unless returned", function()
+    assert.are.same({ kind = "lua", chunk = "client.focus:kill()", show = false }, row("lua client.focus:kill()").op)
+    assert.are.equal(T.pal_lua, rowsrc.lua("lua x()", T)[1].title)
+  end)
+
+  it("wraps '= <expr>' and 'lua =<expr>' in return and shows the result", function()
+    assert.are.same({ kind = "lua", chunk = "return client.focus.class", show = true },
+      row("= client.focus.class").op)
+    assert.are.same({ kind = "lua", chunk = "return 1 + 1", show = true }, row("=1 + 1").op)
+    assert.are.same({ kind = "lua", chunk = "return 1, 2", show = true }, row("lua =1, 2").op)
+  end)
+
+  it("keeps the chunk's own text, trimming only the ends", function()
+    assert.are.equal("a  =  'b '", row("  lua   a  =  'b '  ").op.chunk)
+  end)
+
+  it("shows an inert hint for a prefix without a chunk", function()
+    for _, q in ipairs{ "lua ", "=", "=  ", "lua =" } do
+      local r = row(q)
+      assert.is_nil(r.op, q)
+      assert.are.equal(T.pal_lua_hint, r.label, q)
+    end
+  end)
+
+  it("leaves every other query to the fuzzy rows", function()
+    for _, q in ipairs{ "", "lua", "luakit", "lu a", "x = 1", "rename lua x" } do
+      assert.is_nil(rowsrc.lua(q, T), q)
+    end
+  end)
+end)
+
 describe("rowsrc.rename", function()
   it("offers a runnable row for 'rename <name>'", function()
     local row = rowsrc.rename("rename  web  ", "dev", T)[1].items[1]
