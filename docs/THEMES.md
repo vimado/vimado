@@ -22,6 +22,58 @@ progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper s
 | ![nahui-forest](screens/theme-nahui-forest.png) | ![nahui-forest-light](screens/theme-nahui-forest-light.png) | |
 | `nahui-forest` Atelier Forest, blue accent | `nahui-forest-light` the same palette on light | |
 
+## Day and night
+
+A light and a dark theme can share the day (#286), the way KDE switches by time of day:
+
+```lua
+theme = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night = "19:30" } },
+```
+
+Pairs that fit: `manga-kami` with `manga-yoru` / `manga-yami` / `manga-kuro`, `nahui-paper` with
+`nahui-midnight`, `nahui-forest-light` with `nahui-forest`. A switch restarts awesome (the document
+survives it, #225) and everything follows:
+
+| what | how |
+|---|---|
+| vimado's chrome | re-read on the restart |
+| GTK 3 | `settings.ini` and the xsettingsd slot, rewritten at start (`gtk`) |
+| GTK 4 / libadwaita, Firefox, Chromium | `gsettings set org.gnome.desktop.interface color-scheme prefer-dark\|prefer-light`, served by `xdg-desktop-portal-gtk` as the portal's `org.freedesktop.appearance color-scheme` |
+| kitty | `vimado.conf` rewritten and reloaded (`kitty`); kitty's own auto themes aren't used, they would fight the include |
+| Qt | qt6ct's scheme rewritten (`qt`, opt-in) |
+| the lock screen | i3lock's colour |
+
+Switching by hand: **`Zt`** (`mod+shift+z t`), the **day/night theme** row in the desk menu and the
+palette, or `bin/vimado-theme day|night|light|dark|toggle` from a shell (`-d :N` for another display).
+A manual switch holds until the next scheduled one. It is kept per display in
+`$XDG_RUNTIME_DIR/vimado/daynight-<display>`, so it survives restarts but not a logout.
+
+Without `at` nothing switches on its own: the pair starts in `day` and follows `Zt` and
+`bin/vimado-theme`. With `defer = "idle"` a scheduled switch waits until the session is idle: the
+moment logind's idle hint goes up, which happens when the idle lock engages (`power.idle`, through
+`vimado-xss-lock.service`). The restart then happens behind the lock. Without a logind session or
+`loginctl`, it switches on time. Manual switches never wait.
+
+### Sunrise and sunset
+
+vimado keeps fixed times. For the sun, leave `at` out and let a tool call `bin/vimado-theme`:
+
+- **darkman** (extra; geoclue or a fixed location): executable scripts in
+  `~/.local/share/dark-mode.d/` and `~/.local/share/light-mode.d/`, e.g.
+  `exec /path/to/vimado/bin/vimado-theme dark`. darkman also ships its own portal `Settings` backend,
+  which would report darkman's mode beside `xdg-desktop-portal-gtk`'s. Keep the gtk one, so the
+  gsettings vimado writes is what apps see: in `~/.config/xdg-desktop-portal/portals.conf`
+
+  ```ini
+  [preferred]
+  default=gtk
+  org.freedesktop.impl.portal.Settings=gtk
+  ```
+
+  then `systemctl --user restart xdg-desktop-portal` (Arch wiki: XDG Desktop Portal).
+- **Blueblack** (AUR; no geoclue, you give the location, sun times come from a web API): runs the
+  scripts in its config directory at sunrise and sunset; give it the same two one-liners.
+
 ## Tour
 
 | | |

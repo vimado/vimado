@@ -418,6 +418,7 @@ function M.quit() awesome.quit() end
 function M.aux_bar() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
+function M.theme_toggle() require("vimado.daynightsync").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
 function M.help() require("awful.hotkeys_popup").show_help() end

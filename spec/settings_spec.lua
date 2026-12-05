@@ -181,6 +181,18 @@ describe("settings.validate", function()
     assert.matches("'qt' must be a boolean", check{ qt = "yes" })
   end)
 
+  it("accepts a day/night pair and checks its ids and times (#286)", function()
+    assert.is_nil(check{ theme = { day = "manga-kami", night = "manga-yoru" } })
+    assert.is_nil(check{ theme = { day = "nahui-paper", night = "nahui-midnight",
+      at = { day = "07:00", night = "19:30" }, defer = "idle" } })
+    assert.matches("'theme.night' \"sepia\" is not a theme", check{ theme = { day = "manga-kami", night = "sepia" } })
+    assert.matches("'theme.day' \"paper\" was renamed to \"manga%-kami\"",
+      check{ theme = { day = "paper", night = "manga-yoru" } })
+    assert.matches("'theme.at.night' must be", check{ theme = { day = "manga-kami", night = "manga-yoru",
+      at = { day = "07:00", night = "7pm" } } })
+    assert.matches("'theme' must be a string or a table", check{ theme = 3 })
+  end)
+
   it("rejects unknown theme and inks", function()
     assert.matches("theme", check{ theme = "sepia" })
     assert.matches("global_ink", check{ global_ink = "pink" })
@@ -340,6 +352,14 @@ describe("settings.resolve", function()
 
   it("errors on invalid opts", function()
     assert.has_error(function() settings.resolve({ theme = "sepia" }, { root = root }) end)
+  end)
+
+  it("keeps a day/night pair as theme_pair, theme its day id", function()
+    local pair = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night = "19:30" } }
+    local cfg = settings.resolve({ theme = pair }, { root = root })
+    assert.are.equal("manga-kami", cfg.theme)
+    assert.are.same(pair, cfg.theme_pair)
+    assert.is_nil(settings.resolve(nil, { root = root }).theme_pair)
   end)
 end)
 

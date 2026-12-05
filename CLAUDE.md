@@ -75,6 +75,8 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/wallcycle.lua` lists dirs async (find) on a timer per screen (runtime).
 - `vimado/scratch.lua` — scratchpads (#287): entry validation, %line, per_line keys, claims, geometry. Pure;
   `vimado/scratchpad.lua` toggles them (runtime); `c.vimado_scratch` keeps them off the words.
+- `vimado/daynight.lua` — day/night theme pairs (#286): knob check, schedule, override file, color-scheme. Pure;
+  `vimado/daynightsync.lua` resolves the id before palette.apply, polls, restarts, sets gsettings (runtime); `bin/vimado-theme`.
 - `vimado/reload.lua` — reload_on_save (#290): watched paths, event filter, debounce, restart/refuse. Pure;
   `vimado/reloader.lua` Gio directory monitors, validates via `settings.check_user`, restarts or toasts (runtime).
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,
