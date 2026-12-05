@@ -265,6 +265,24 @@ function S.load_user(path)
   return t
 end
 
+-- the user file layered over `cfg`: merged, user; nil, user, err if it
+-- doesn't validate; nil, nil, err if it doesn't load; all nil if absent
+local function user_layer(cfg, path)
+  local user, err = S.load_user(path)
+  if not user then return nil, nil, err end
+  local merged = S.merge(cfg, user)
+  err = S.validate(user, merged)
+  if err then return nil, user, path .. ": " .. err end
+  return merged, user
+end
+
+-- nil if the user file would load as resolve() loads it (or is absent),
+-- else the error resolve() would skip it for (reload_on_save, #290)
+function S.check_user(path)
+  local _, _, err = user_layer(S.merge(defaults), path)
+  return err
+end
+
 
 -- keys vimado_restart (MCP, dev tier) may layer over config.lua in a nested
 -- session: what needs a restart to show, minus anything that runs a command
@@ -314,14 +332,9 @@ function S.resolve(opts, ctx)
   end
 
   if ctx.path then
-    local user, err = S.load_user(ctx.path)
-    if user then
-      local merged = S.merge(cfg, user)
-      err = S.validate(user, merged)
-      if err then err = ctx.path .. ": " .. err else cfg = merged end
-    end
+    local merged, user, err = user_layer(cfg, ctx.path)
     if err then warn = err .. " (user config skipped)" end
-    if user and not err then retired(ctx.path, user) end
+    if merged then cfg = merged; retired(ctx.path, user) end
   end
 
   if ctx.overlay then

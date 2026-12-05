@@ -187,6 +187,7 @@ function M.setup(opts)
     end
   end)
   require("vimado.autosuspend").start()
+  require("vimado.reloader").start()
   -- the installed apps for the palette: async (Gio), so the first open has them
   require("vimado.appscan").refresh()
   local session = config.root .. "bin/vimado-session.sh"
