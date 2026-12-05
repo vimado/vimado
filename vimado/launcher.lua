@@ -15,7 +15,9 @@ local L = {}
 -- opts (optional, for the insert keys, #192): on_spawn(pid, snid) once the
 -- pick is spawned; for a launcher_cmd (vimado doesn't start the app)
 -- on_spawn(nil, nil, launcher_pid), so its own window isn't claimed;
--- on_cancel() when nothing was launched (Escape, a failed spawn).
+-- on_cancel() when nothing was launched (Escape, a failed spawn);
+-- on_window(c, copy): the windows show below the apps (#282) and a picked
+-- one comes here instead, copy true for Shift+Enter.
 function L.open(opts)
   opts = opts or {}
   if config.launcher_cmd then
@@ -33,7 +35,13 @@ function L.open(opts)
   cmdpalette.open{
     rows = rows(),
     title = "applications", placeholder = "run a program", key = "mod+r", note = "shift+enter in a terminal",
+    windows = opts.on_window ~= nil,
     on_pick = function(row, _, alt)
+      if row.op and row.op.kind == "place" then
+        if row.op.client.valid then opts.on_window(row.op.client, alt)
+        elseif opts.on_cancel then opts.on_cancel() end
+        return
+      end
       -- Shift+Enter: the launcher card's "runs in a terminal"
       local cmd = apps.command(row, alt, config.terminal)
       local pid, snid

@@ -76,16 +76,19 @@ local function strings() return skin.strings[palette.skin] end
 local function dynamic()
   local user = os.getenv("USER")
   if state.confirm then return rowsrc.confirm(state.confirm, strings(), user) end
-  -- the mode palette (#220): the mode's keys alone
-  if state.mode or state.rows then return {} end
+  -- the mode palette (#220): the mode's keys alone; a pick list its rows,
+  -- plus the windows when it asked for them (the insert keys, #282)
+  if state.mode or (state.rows and not state.windows) then return {} end
   local s = state.screen
   local data = { clients = {}, tags = {} }
   for _, c in ipairs(client.get()) do
     if c.valid and not c.skip_taskbar then
       local t = c.first_tag
-      data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, tag = t and t.index, ref = c }
+      data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, tag = t and t.index, ref = c,
+        cut = c.vimado_cut }
     end
   end
+  if state.rows then return rowsrc.insert_windows(data, state.query, strings(), client.focus) end
   for _, t in ipairs(s.tags) do data.tags[#data.tags + 1] = { name = t.name, index = t.index, ref = t } end
   -- the modal `/` search (#193): the window rows alone
   if state.pick then return rowsrc.clients(data, state.query, strings()) end
@@ -532,6 +535,8 @@ end
 -- true for Shift+Enter; closing
 -- without a pick calls opts.on_cancel(). opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
+-- opts.windows: the window rows follow the matches once a query is typed
+-- (rowsrc.insert_windows, #282); on_pick gets them too (row.op.kind "place").
 function M.open(opts)
   M.opened = M.opened + 1
   M.hide()
@@ -560,6 +565,7 @@ function M.open(opts)
     state.rows, state.pos, state.counts = opts.rows, pos, opts.counts
     state.on_pick, state.on_cancel = assert(opts.on_pick, "cmdpalette: rows need on_pick"), opts.on_cancel
     state.title, state.placeholder, state.key, state.note = opts.title or "matches", opts.placeholder, opts.key, opts.note
+    state.windows = opts.windows
   end
   -- a once-run's timeout must not end the mode while its palette is up
   if opts.mode then modes.hold("palette") end

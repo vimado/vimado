@@ -130,6 +130,11 @@ describe("operators.replay", function()
     assert.are.same({ "put", { where = "after" }, "a" }, { operators.replay(change, 5) })
   end)
 
+  it("places the same client again (#282), ignoring a count", function()
+    local change = { op = "place", how = { kind = "o", id = 42, copy = true } }
+    assert.are.same({ "place", { kind = "o", id = 42, copy = true } }, { operators.replay(change, 3) })
+  end)
+
   it("keeps f's letter and J's count", function()
     assert.are.same({ "change", { motion = "f", arg = "k", count = 2 } },
       { operators.replay({ op = "change", how = { motion = "f", arg = "k" } }, 2) })

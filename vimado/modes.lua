@@ -303,6 +303,21 @@ function M.run_once(keys, ctx)
   m.undo = st.undo
 end
 
+-- put an undo on normal's stack from outside the modes: a change made after
+-- its key left the mode (the insert keys' picker, #282). Into the running
+-- state when that is normal's stack, so the mode's exit doesn't drop it.
+function M.record_undo(fn)
+  local m = registry.normal
+  if not m then error("modes: record_undo needs the normal mode registered", 2) end
+  local owner = cur and registry[cur.name]
+  if owner and owner.opts.share_undo then owner = registry[owner.opts.parent] end
+  if owner == m then
+    cur = modal.record(cur, fn)
+  else
+    m.undo = modal.record({ undo = m.undo or {} }, fn).undo
+  end
+end
+
 -- feed keynames to the running mode as if typed (the mode palette's rows,
 -- #220). mode: the mode they were picked in; when it is gone (left by a
 -- timeout or a signal while the palette was up) they are dropped, warned

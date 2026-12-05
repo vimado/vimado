@@ -226,6 +226,37 @@ describe("rowsrc.clients (#193)", function()
   end)
 end)
 
+describe("rowsrc.insert_windows (#282)", function()
+  local a, b, c = {}, {}, {}
+  local data = { clients = {
+    { name = "term one", class = "XTerm", ref = a },
+    { name = "term two", class = "XTerm", ref = b },
+    { name = "term cut", class = "XTerm", ref = c, cut = true },
+  } }
+
+  it("places instead of jumping, and leaves cut clients out", function()
+    local out = rowsrc.insert_windows(data, "term", T)
+    assert.are.equal(1, #out)
+    assert.are.equal(T.pal_windows, out[1].title)
+    assert.are.equal("enter moves · shift+enter copies", out[1].note)
+    assert.are.equal(2, #out[1].items)
+    assert.are.same({ kind = "place", client = a }, out[1].items[1].op)
+    assert.are.equal(b, out[1].items[2].op.client)
+  end)
+
+  it("ranks the focused client last", function()
+    local items = rowsrc.insert_windows(data, "term", T, a)[1].items
+    assert.are.equal(b, items[1].op.client)
+    assert.are.equal(a, items[2].op.client)
+  end)
+
+  it("shows nothing without a query or a match", function()
+    assert.are.same({}, rowsrc.insert_windows(data, "", T))
+    assert.are.same({}, rowsrc.insert_windows(data, "nomatch", T))
+    assert.are.same({}, rowsrc.insert_windows({ clients = { data.clients[3] } }, "term", T))
+  end)
+end)
+
 describe("rowsrc.fuzzy (#248)", function()
   it("tiers prefix > word start > substring > scattered", function()
     assert.are.equal(5, (rowsrc.fuzzy("fi", "Firefox")))

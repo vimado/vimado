@@ -4,7 +4,9 @@
 -- the app itself (#248), so the hook claims only that pid, a child of it or
 -- its startup id (placement.claims), for placement.WINDOW seconds after the
 -- pick. Escape (or the next mode entry) disarms it. A launcher_cmd has no
--- pid to give: its window claims the first app client. Runtime: requires awful.
+-- pid to give: its window claims the first app client. The launcher also
+-- lists the windows (#282): a picked one is placed at once
+-- (vimado/modes/operate's place). Runtime: requires awful.
 local awful = require("awful")
 local gears = require("gears")
 local document = require("vimado.document")
@@ -68,7 +70,7 @@ end
 -- kind: a A I o O. Arms the placement, then opens the launcher; the caller's
 -- mode has left (exit = true) so the palette gets the keys. start(opts)
 -- replaces the launcher (the launch substate's role, #265): it takes
--- vimado/launcher.open's on_spawn / on_cancel.
+-- vimado/launcher.open's on_spawn / on_cancel (on_window it may ignore).
 function M.launch(cmd, kind, start)
   local s = client.focus and client.focus.screen or awful.screen.focused()
   local doc, cur = cmd.snapshot(s)
@@ -100,6 +102,15 @@ function M.launch(cmd, kind, start)
       p.timer:again()
     end,
     on_cancel = function() if pending == p then disarm() end end,
+    -- a window picked instead (#282): it goes to the same place now, with
+    -- an undo on normal's stack; a no-op records nothing
+    on_window = function(c, copy)
+      if pending ~= p then return end
+      disarm()
+      if not s.valid then return end
+      local undo = cmd.operate("place", { kind = kind, id = c.window, copy = copy or nil })
+      if undo then require("vimado.modes").record_undo(undo) end
+    end,
   }
 end
 
