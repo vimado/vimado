@@ -19,7 +19,7 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
-- `terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps).
+- `terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps while it runs or within 5 s of it exiting 0; a non-zero exit, such as rofi's Escape, places nothing).
 - `file_manager` — default `"thunar"`; the "Files" entry in the desk menu and the palette. The palette pins `terminal`, `editor` (in the terminal) and `file_manager`
   above the installed apps. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.

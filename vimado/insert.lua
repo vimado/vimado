@@ -3,8 +3,11 @@
 -- launch is armed at a time: a one-shot `manage` hook. The launcher spawns
 -- the app itself (#248), so the hook claims only that pid, a child of it or
 -- its startup id (placement.claims), for placement.WINDOW seconds after the
--- pick. Escape (or the next mode entry) disarms it. A launcher_cmd has no
--- pid to give: its window claims the first app client. The launcher also
+-- pick; once the app exits 0 (a hand-off to its running instance, #264), the
+-- first app client. Escape (or the next mode entry) disarms it. A
+-- launcher_cmd has no pid to give: its window claims the first app client
+-- while it runs and for placement.WINDOW seconds after it exits 0; any other
+-- exit disarms. The launcher also
 -- lists the windows (#282): a picked one is placed at once
 -- (vimado/modes/operate's place). Runtime: requires awful.
 local awful = require("awful")
@@ -99,7 +102,16 @@ function M.launch(cmd, kind, start)
     on_spawn = function(pid, snid, launcher)
       if pending ~= p then return end
       p.launched, p.pid, p.snid, p.launcher = true, pid, snid, launcher
-      p.timer:again()
+      -- a launcher_cmd's window starts at its exit (a pick takes its time)
+      if not launcher then p.timer:again() end
+      -- a hand-off, or a launcher_cmd's pick or quit (#264)
+      require("vimado.spawn").on_exit(pid or launcher, function(reason, code)
+        if pending ~= p then return end
+        local what = placement.exited(p, reason, code)
+        if what == "handoff" then p.handoff = true
+        elseif what == "start" then p.timer:again()
+        elseif what == "cancel" then disarm() end
+      end)
     end,
     on_cancel = function() if pending == p then disarm() end end,
     -- a window picked instead (#282): it goes to the same place now, with

@@ -98,8 +98,11 @@ end
 -- with -normal-window maps a managed window of its own).
 -- info = { pid?, startup_id?, ancestors? (pids, nearest first) }: the
 -- spawned process, a child of it (apps that fork), or the startup id it
--- answered with. Anything else keeps normal routing.
+-- answered with. Anything else keeps normal routing. After a hand-off
+-- (st.handoff, see exited) the window belongs to another process: the
+-- first app client claims.
 function M.claims(st, info)
+  if st.handoff then return true end
   if not st.pid and not st.snid then return not (st.launcher and info.pid == st.launcher) end
   if st.snid and info.startup_id == st.snid then return true end
   if not (st.pid and info.pid) then return false end
@@ -108,6 +111,23 @@ function M.claims(st, info)
     if p == st.pid then return true end
   end
   return false
+end
+
+-- the launch's process exited (reason "exit" | "signal", code): what the
+-- armed launch does now. st as claims'.
+--   "handoff" the app exited 0 before its window mapped: a single-instance
+--             app (Firefox, kitty --single-instance, Electron) passed the
+--             request to its running process, or a daemonizing one forked
+--             (its child's parent is gone): claim the first app client
+--   "start"   a launcher_cmd exited 0 (a pick): the window starts now, so a
+--             slow pick is still placed
+--   "cancel"  a launcher_cmd quit otherwise (rofi's Escape): nothing to place
+--   nil       nothing changes (a crash: no window will come)
+function M.exited(st, reason, code)
+  local ok = reason == "exit" and code == 0
+  if st.pid then return ok and "handoff" or nil end
+  if st.launcher then return ok and "start" or "cancel" end
+  return nil
 end
 
 -- a client the launch should claim: a kind of window that tiles or floats

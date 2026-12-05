@@ -80,7 +80,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/freeze.lua` — freeze/thaw rules: protected comms, pid groups, kill argv (#169). Pure; `vimado/freezer.lua` signals (runtime).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
-- `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `fonts/`, `bin/`, `install.sh`.
+- `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
   `vimado-session.target` (no-op with `VIMADO_SESSION=0`; Xephyr/capture set it, `test-xephyr.sh -s` opts in).
 

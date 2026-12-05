@@ -71,7 +71,7 @@ function M.start(key, opts)
   elseif r.app then
     pid, snid = require("vimado.appscan").launch(r.app)
   else
-    pid, snid = require("awful").spawn(r.cmd)
+    pid, snid = require("vimado.spawn").spawn(r.cmd)
   end
   if type(pid) ~= "number" then
     if not r.missing then toast(("%s: %s failed: %s"):format(role.name, r.name, tostring(pid))) end
