@@ -67,6 +67,10 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
   Both table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
+- `palette` — `{ lua = true }`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
+  `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
+  shows what the expression returns; `lua` shows only returned values. Results and errors toast.
+  `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
 - `wibar` — `{ tasklist_min = 2 }`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
