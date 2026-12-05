@@ -55,7 +55,7 @@ eq "spawn: not offered" "$(r 7 | jq .error.code)" -32602
 eq "schema: stray argument refused" "$(r 8 | jq -r .error.message)" "invalid arguments: unknown key 'x'"
 eq "list_screens: one screen with the aux bar" "$(text 9 | jq -c '[(.screens | length), .screens[0].aux_bar]')" '[1,true]'
 eq "vimado_widgets_state: the cpu cell ran" "$(text 40 | jq -c '[.watchers[] | select(.name == "cpu") | [.command, .runs > 0, (.output | length > 0), .error]]')" \
-  '[["cat /proc/stat",true,true,null]]'
+  '[["read /proc/stat",true,true,null]]'
 # a command that can't spawn is an error, not a cell that never ran
 if ! command -v nvidia-smi >/dev/null; then
   eq "vimado_widgets_state: a missing command is reported" \
