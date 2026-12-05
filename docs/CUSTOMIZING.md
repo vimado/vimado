@@ -156,6 +156,10 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   `mod` stands for `modkey`. A combo is
   modifiers (`Shift`, `Control`, `Mod1`, `Mod3`-`Mod5`) + a keysym, like `modal.key`; only `keys`
   also takes `mod` for `modkey` (`modal.key` names the modifier: `"Mod4+semicolon"`).
+  Modifiers match in any case (`mod+shift+c` is `mod+Shift+c`) and take the aliases `ctrl`
+  (`Control`), `alt` (`Mod1`) and `super` / `win` (`Mod4`); `alt` and `super` mean `Mod1` / `Mod4`
+  whatever `modkey` is. The keysym keeps its case: `mod+J` is not `mod+j`. Key path entries
+  (`"Control+w"`) are the keytables' names and take neither.
   This changes the global only: the mode key (`j`) stays. A bad combo skips the user config,
   like any other bad value; an unknown id, or a combo another key holds already, is skipped with a
   warning in awesome's log.
@@ -196,7 +200,7 @@ shows up on the next `s`, without a restart.
 
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
-  `Mod1`, `Mod3`-`Mod5` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
+  `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep

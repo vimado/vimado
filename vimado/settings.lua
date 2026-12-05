@@ -362,6 +362,10 @@ end
 -- the X modifiers a combo may name: Lock and Mod2 (NumLock) are
 -- awful.key.ignore_modifiers, so "Mod2+x" would fire on a bare x
 local MODIFIERS = { Shift = true, Control = true, Mod1 = true, Mod3 = true, Mod4 = true, Mod5 = true }
+-- a combo's modifier, lower-cased -> X's spelling (#285): users write
+-- "mod+shift+c" or "ctrl+x"; alt / super are Mod1 / Mod4 on stock layouts
+local MODIFIER_NAMES = { ctrl = "Control", alt = "Mod1", super = "Mod4", win = "Mod4" }
+for m in pairs(MODIFIERS) do MODIFIER_NAMES[m:lower()] = m end
 
 -- keyhint (#220): false (off), true (the strip, always) or the panel's
 -- trigger { show = "always" | "timeout" | "key", timeout = ms, key = a mode
@@ -414,6 +418,8 @@ end
 
 -- "Mod4+Shift+semicolon" -> { "Mod4", "Shift" }, "semicolon"; nil, why for a bad combo.
 -- With modkey, a "mod" modifier stands for it ("mod+Shift+j", ADR 0014).
+-- Modifiers match in any case, plus ctrl / alt / super / win, and come back
+-- in X's spelling; the keysym keeps its case (J is not j).
 function S.key_combo(s, modkey)
   local usage = ("must be modifiers (%s) + a keysym, e.g. \"Mod4+semicolon\""):format(one_of(MODIFIERS))
   if type(s) ~= "string" then return nil, usage end
@@ -421,12 +427,12 @@ function S.key_combo(s, modkey)
   for p in (s .. "+"):gmatch("([^+]*)%+") do parts[#parts + 1] = p end
   local key = table.remove(parts)
   if not key or key == "" or key:match("%s") then return nil, usage end
-  if modkey then
-    for i, m in ipairs(parts) do if m == "mod" then parts[i] = modkey end end
-  end
   local chord = false
-  for _, m in ipairs(parts) do
+  for i, m in ipairs(parts) do
+    local low = m:lower()
+    m = (modkey and low == "mod") and modkey or MODIFIER_NAMES[low]
     if not MODIFIERS[m] then return nil, usage end
+    parts[i] = m
     chord = chord or m ~= "Shift"
   end
   -- a bare or Shift-only printable key would steal that character from every app

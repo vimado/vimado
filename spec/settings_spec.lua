@@ -454,7 +454,7 @@ describe("settings modal (#156)", function()
   it("rejects other types, unknown keys and bad combos", function()
     assert.matches("'modal' must be a boolean or a table", check{ modal = "on" })
     assert.matches("unknown key 'modal.timeout' %(one of: key%)", check{ modal = { timeout = 1 } })
-    for _, bad in ipairs({ 1, "", "Mod4+", "Super+semicolon", "Mod4 + a", "+a", "Mod2+semicolon", "Lock+a" }) do
+    for _, bad in ipairs({ 1, "", "Mod4+", "Hyper+semicolon", "Mod4 + a", "+a", "Mod2+semicolon", "Lock+a" }) do
       assert.matches("'modal.key' must be modifiers %(Control, Mod1, Mod3, Mod4, Mod5, Shift%) %+ a keysym",
         check{ modal = { key = bad } })
     end
@@ -482,6 +482,46 @@ describe("settings.key_combo", function()
     mods, key = settings.key_combo("F12")
     assert.are.same({}, mods)
     assert.are.equal("F12", key)
+  end)
+
+  it("takes modifiers in any case, returning X's spelling (#285)", function()
+    assert.are.same({ "Mod4", "Shift" }, (settings.key_combo("mod4+shift+c")))
+    assert.are.same({ "Control", "Mod1" }, (settings.key_combo("CONTROL+MOD1+t")))
+    assert.are.same({ "Mod4", "Shift" }, (settings.key_combo("mod+SHIFT+c", "Mod4")))
+    assert.are.same({ "Mod4", "Shift" }, (settings.key_combo("MOD+Shift+c", "Mod4")))
+  end)
+
+  it("takes the aliases ctrl, alt, super and win (#285)", function()
+    assert.are.same({ "Control" }, (settings.key_combo("ctrl+x")))
+    assert.are.same({ "Control" }, (settings.key_combo("Ctrl+x")))
+    assert.are.same({ "Mod1" }, (settings.key_combo("alt+x")))
+    assert.are.same({ "Mod1" }, (settings.key_combo("ALT+x")))
+    assert.are.same({ "Mod4" }, (settings.key_combo("super+x")))
+    assert.are.same({ "Mod4" }, (settings.key_combo("win+x")))
+    -- alt / super are Mod1 / Mod4 whatever modkey is
+    assert.are.same({ "Mod1", "Mod4" }, (settings.key_combo("mod+super+x", "Mod1")))
+  end)
+
+  it("still rejects an unknown modifier with the usage", function()
+    local ok, why = settings.key_combo("hyper+x")
+    assert.is_nil(ok)
+    assert.matches("must be modifiers %(", why)
+    assert.is_nil((settings.key_combo("mod+x")))   -- no modkey: mod is unknown
+  end)
+
+  it("keeps the key part's case", function()
+    local _, key = settings.key_combo("mod+J", "Mod4")
+    assert.are.equal("J", key)
+    _, key = settings.key_combo("ctrl+j")
+    assert.are.equal("j", key)
+  end)
+
+  it("validates a keys table written in lower case (#285)", function()
+    local over = { keys = {
+      ["mod+shift+c"] = { "Control+w", "c" },
+      ["ctrl+alt+t"] = { "s", "t" },
+    } }
+    assert.is_nil(settings.validate(over, settings.merge(defaults, over)))
   end)
 end)
 
