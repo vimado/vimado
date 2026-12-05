@@ -2,6 +2,7 @@
 -- Pure: no AwesomeWM requires.
 local defaults = require("vimado.defaults")
 local palette = require("vimado.palette")
+local wallrotate = require("vimado.wallrotate")
 local density = require("vimado.density")
 local mcp_policy = require("vimado.mcp.policy")
 local modal = require("vimado.modal")
@@ -130,9 +131,8 @@ function S.validate(over, cfg)
     if mode ~= "panel" and mode ~= "full" then
       return ("'wallpaper_images.%s': only panel and full take an image"):format(mode)
     end
-    if type(cfg.wallpaper_images[mode]) ~= "string" then
-      return ("'wallpaper_images.%s' must be a string"):format(mode)
-    end
+    local err = wallrotate.validate(mode, cfg.wallpaper_images[mode])
+    if err then return err end
   end
 
   -- power is a map, so `false` could drop a command the dialog spawns
@@ -451,19 +451,17 @@ function S.key_combo(s, modkey)
   return parts, key
 end
 
--- the wallpaper: { mode, image (absolute path or nil) }. Per-tag overrides
--- went with the fixed tags (ADR 0015).
+-- the wallpaper: { mode, image (absolute path or nil), rotate (a table value's
+-- wallrotate.spec, #289) }. A plain path may still be a directory: the runtime
+-- stats it. Per-tag overrides went with the fixed tags (ADR 0015).
 function S.wallpaper(cfg, home)
   local mode = cfg.wallpaper_mode
   local image = cfg.wallpaper_images[mode]
   if mode == "pattern" then image = nil end
-  if image then
-    if image:sub(1, 2) == "~/" then
-      image = (home or "~") .. image:sub(2)
-    elseif image:sub(1, 1) ~= "/" then
-      image = cfg.root .. image
-    end
+  if type(image) == "table" then
+    return { mode = mode, rotate = wallrotate.spec(image, home, cfg.root) }
   end
+  if image then image = wallrotate.resolve(image, home, cfg.root) end
   return { mode = mode, image = image }
 end
 

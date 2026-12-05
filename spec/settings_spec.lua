@@ -204,7 +204,9 @@ describe("settings.validate", function()
     assert.is_nil(check{ wallpaper_mode = "full", wallpaper_images = { panel = "~/p.png", full = false } })
     assert.matches("'wallpaper_mode' must be one of: full, panel, pattern", check{ wallpaper_mode = "tile" }, 1, true)
     assert.matches("'wallpaper_images.pattern'", check{ wallpaper_images = { pattern = "x.png" } }, 1, true)
-    assert.matches("'wallpaper_images.full' must be a string", check{ wallpaper_images = { full = 3 } }, 1, true)
+    assert.matches("'wallpaper_images.full' must be a path or a table", check{ wallpaper_images = { full = 3 } }, 1, true)
+    assert.is_nil(check{ wallpaper_images = { full = { dir = "~/w", portrait = "~/p", interval = 5 } } })
+    assert.matches("'wallpaper_images.full.interval' must be", check{ wallpaper_images = { full = { dir = "w", interval = 1 } } }, 1, true)
   end)
 end)
 
@@ -357,6 +359,10 @@ describe("settings.wallpaper", function()
     assert.are.same({ mode = "full", image = "/home/k/walls/city.png" }, settings.wallpaper(full, "/home/k"))
     local pat = settings.merge(cfg, { wallpaper_mode = "pattern" })
     assert.are.same({ mode = "pattern" }, settings.wallpaper(pat, "/home/k"))
+    local rot = settings.merge(cfg, { wallpaper_mode = "full",
+      wallpaper_images = { full = { dir = "~/w", portrait = "walls" } } })
+    assert.are.same({ mode = "full", rotate = { dir = "/home/k/w", portrait = "/opt/vimado/walls",
+      interval = 60, order = "random" } }, settings.wallpaper(rot, "/home/k"))
   end)
 end)
 

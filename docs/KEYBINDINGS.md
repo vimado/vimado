@@ -325,6 +325,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `space` / `S-space` | next / previous layout (the switcher pops up) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
 | `Zb` / `Zi` / `Zs` / `Zn` | toggle the aux side bar / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
+| `Zw` | next wallpaper, when the screen's `wallpaper_images` entry rotates a directory (`mod+shift+z w`) |
 | `ZR` / `Z^Q` | restart / quit awesome |
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line

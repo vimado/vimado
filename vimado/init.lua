@@ -52,6 +52,7 @@ function M.setup(opts)
   ink.set(config.global_ink)
   local layouts   = require("vimado.layouts")
   local wallpaper = require("vimado.wallpaper")
+  local wallcycle = require("vimado.wallcycle")
   local wibar     = require("vimado.wibar")
   local sidebar   = require("vimado.sidebar")
   local decor     = require("vimado.decor")
@@ -118,6 +119,7 @@ function M.setup(opts)
     local t = aux.primary_tag(s)
     local wall = settings.wallpaper(config, os.getenv("HOME"))
     wall.tag, wall.aux = t and t.index, not wibar.show_all
+    wallcycle.apply(s, wall, paint_wall)
     wallpaper.set(s, { color = palette.ansi[tag_ink(t)] }, t and t.manga_sfx,
       glyphs.desk(t and t.index, t and t.name), wall)
   end

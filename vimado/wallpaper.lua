@@ -60,10 +60,22 @@ end
 -- per (mode, path), at most one size per screen, so differently sized heads
 -- don't evict each other and resizes don't pile up screen-sized surfaces.
 -- Failures are cached too (a config change needs a restart anyway).
-local cache, failed, warned = {}, {}, {}
+-- A rotation slot ("rot:...", vimado/wallcycle.lua) keeps only its current
+-- path: a directory of images would otherwise pile up one surface each.
+local cache, failed, warned, shown = {}, {}, {}, {}
+local function drop(key)
+  for k, old in pairs(cache[key] or {}) do
+    if k ~= "n" then old:finish() end
+  end
+  cache[key] = nil
+end
 local function cover(slot, path, w, h, print_ink)
   if failed[path] then return nil, failed[path] end
   local key, size = slot .. "|" .. path, w .. "x" .. h
+  if slot:sub(1, 4) == "rot:" and shown[slot] ~= path then
+    if shown[slot] then drop(slot .. "|" .. shown[slot]) end
+    shown[slot] = path
+  end
   local sizes = cache[key] or { n = 0 }
   cache[key] = sizes
   if sizes[size] then return sizes[size] end
@@ -294,13 +306,14 @@ end
 local function wall_image(wall, box_w, box_h)
   if wall.mode == "pattern" then return nil end
   if not wall.image then
-    if not warned[wall.mode] then
+    -- a rotation shows the pattern until its first listing lands
+    if not wall.rotate and not warned[wall.mode] then
       warned[wall.mode] = true
       gears.debug.print_warning(("manga: no wallpaper image for mode %q; using pattern"):format(wall.mode))
     end
     return nil
   end
-  local img, err = cover(wall.mode, wall.image, box_w, box_h, config.wallpaper_ink_print)
+  local img, err = cover(wall.slot or wall.mode, wall.image, box_w, box_h, config.wallpaper_ink_print)
   if not img and not warned[wall.image] then
     warned[wall.image] = true
     gears.debug.print_warning(("manga: wallpaper %s: %s; using pattern"):format(wall.image, err))
@@ -344,7 +357,7 @@ local function draw_nahui(cr, w, h, wall)
   cr:set_source_rgb(rgb(palette.role.bg)); cr:paint()
   local img
   -- not wall_image(): that prints the image in ink (wallpaper_ink_print)
-  if wall.mode ~= "pattern" and wall.image then img = cover(wall.mode, wall.image, w, h, false) end
+  if wall.mode ~= "pattern" and wall.image then img = cover(wall.slot or wall.mode, wall.image, w, h, false) end
   if not img then
     local path = ("%swallpapers/%s.svg"):format(config.root, palette.theme)
     local err
@@ -415,8 +428,8 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
 end
 
 -- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper.
--- wall: { mode, image, custom, tag, aux } (settings.wallpaper + tag index and
--- whether the aux bar is shown); nil paints the pattern.
+-- wall: { mode, image, custom, tag, aux, slot } (settings.wallpaper + tag index,
+-- whether the aux bar is shown, wallcycle's cache slot); nil paints the pattern.
 function W.set(s, ink_state, sfx_text, stamp, wall)
   s = s or (screen and screen.primary) or (screen and screen[1])
   if not s then return end
