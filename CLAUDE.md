@@ -20,6 +20,8 @@ fllowm is merged in (vimado AI, Fennel).
   fuzzy `rank` with launch counts for pick lists and apps (#248). Pure.
 - `vimado/lineedit.lua` — vim command-line editing for one-line fields (the palette's query): `feed` -> state, action;
   UTF-8 word classes after vim's utf_class (#250). Pure.
+- `vimado/linenormal.lua` — the query's normal mode (C-f, #251): a modal keytable over lineedit state, text into `vimado/registers.lua`. Pure;
+  `vimado/cmdpalette.lua` runs it on its own grabber and signals `vimado::modal` as mode `cmdline`.
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/apps.lua` — installed apps (menubar's parsed .desktop entries) -> palette rows, launch counts (#248). Pure;
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).

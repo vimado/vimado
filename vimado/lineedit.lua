@@ -10,6 +10,7 @@
 --   "accept" / "cancel"    Enter / Escape and their ctrl keys
 --   "primary"              Shift+Insert: insert() the primary selection
 --   { register = name }    C-r {name}: insert() that register's text
+--   "normal"               C-f: edit the line in normal mode (vimado/linenormal.lua, #251)
 --   "pass"                 not an editing key (the caller's: C-n, Up, ...)
 local M = {}
 
@@ -112,6 +113,9 @@ function M.insert(st, s)
   return M.new(st.text:sub(1, st.cursor) .. s .. st.text:sub(st.cursor + 1), st.cursor + #s)
 end
 
+-- vimado/linenormal.lua walks the same codepoints
+M.chars, M.index, M.offset = chars, index, offset
+
 local function flags(mods)
   local f = {}
   for _, m in ipairs(mods or {}) do f[m] = true end
@@ -139,6 +143,7 @@ function M.feed(st, mods, key)
   end
   if M.accepts(mods, key) then return st, "accept" end
   if cancels(ctrl, key) then return st, "cancel" end
+  if ctrl and key == "f" then return st, "normal" end
   if ctrl and key == "r" then return { text = st.text, cursor = st.cursor, pending = "register" }, nil end
   if shift and not ctrl and not alt and key == "Insert" then return st, "primary" end
   if key == "space" then key = " " end

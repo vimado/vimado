@@ -81,7 +81,10 @@ function M.launch(cmd, kind, start)
   -- started at the pick, not now
   p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = disarm }
   pending = p
-  on_modal = function(event) if event == "enter" then disarm() end end
+  -- the launcher's own query normal mode (C-f, #251) is still this launch
+  on_modal = function(event, info)
+    if event == "enter" and not (info and info.mode == require("vimado.linenormal").MODE) then disarm() end
+  end
   awesome.connect_signal("vimado::modal", on_modal)
   on_manage = function(c)
     -- nothing is launched before the pick

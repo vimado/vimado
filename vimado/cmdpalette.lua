@@ -18,13 +18,17 @@ local skin = require("vimado.skin")
 local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
 local lineedit = require("vimado.lineedit")
+local linenormal = require("vimado.linenormal")
+local modal = require("vimado.modal")
 
 local M = {}
 -- how many times the palette opened: an async caller (media `/`) that took
 -- it before waiting drops its reply when another open came in between
 M.opened = 0
 local popup, grabber
-local state  -- { sections, query, line (vimado.lineedit), sel, top, procs?, confirm? }
+local leave_normal  -- C-f's normal mode back to editing (below)
+local state  -- { sections, query, line (vimado.lineedit), sel, top, procs?, confirm?,
+             --   ed? (vimado.linenormal), normal? (its modal state while C-f holds), normal_undo? }
 
 -- px scale with density and DPI: setup() applies both before requiring this
 local WIDTH = palette.px(560)
@@ -60,6 +64,7 @@ function M.hide()
     if state.blink.started then state.blink:stop() end
     state.blink = nil
   end
+  if state and state.normal then leave_normal() end
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
   -- the mode palette held the mode's timeout: re-arm it
@@ -233,7 +238,16 @@ end
 
 -- the query with the caret (.wm-cursor: an ink ▌) at the cursor. Off, the
 -- glyph stays and takes the box's colour, so the query never shifts.
+-- In normal mode (C-f) the caret is a block on the char: ink under it.
 local function query_markup(line, on)
+  if state and state.normal then
+    local first = lineedit.chars(line.text:sub(line.cursor + 1))[1]
+    local ch = first and first.s or " "
+    local block = on and ("<span background='%s' foreground='%s'>%s</span>"):format(ink.current().color,
+      palette.role.accent_fg, ui.esc(ch)) or span(palette.role.fg_1, ch)
+    return span(palette.role.fg_1, line.text:sub(1, line.cursor)) .. block
+      .. span(palette.role.fg_1, first and line.text:sub(line.cursor + #ch + 1) or "")
+  end
   local caret = on and ink.current().color or palette.role.surface_1
   return span(palette.role.fg_1, line.text:sub(1, line.cursor)) .. span(caret, "▌")
     .. span(palette.role.fg_1, line.text:sub(line.cursor + 1))
@@ -260,13 +274,13 @@ local function search(query)
   local hint = state and (state.placeholder or (state.rows and "search " .. state.title))
     or (scoped and "a key of this mode" or "run a program · a command · a keybinding")
   local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
-  local body = query == ""
-    and span(palette.role.fg_4, hint)
-    or query_markup(state.line, true)
+  -- an empty query in normal mode still shows its block
+  local shown = query ~= "" or (state and state.normal ~= nil)
+  local body = shown and query_markup(state.line, true) or span(palette.role.fg_4, hint)
   local box = text("<span size='larger'>" .. body .. "</span>")
   if state then
-    state.query_box = query ~= "" and box or nil
-    if query ~= "" then blink() elseif state.blink and state.blink.started then state.blink:stop() end
+    state.query_box = shown and box or nil
+    if shown then blink() elseif state.blink and state.blink.started then state.blink:stop() end
   end
   return wibox.widget{
     {
@@ -510,15 +524,94 @@ local MODIFIER = { Shift_L = true, Shift_R = true, Control_L = true, Control_R =
   Hyper_R = true, Caps_Lock = true, Num_Lock = true, Scroll_Lock = true, Mode_switch = true }
 
 -- C-r {reg}: the titles of the clients that register holds (registers hold
--- clients, vimado.registers), joined by spaces as vim joins a register's lines
+-- clients, vimado.registers), joined by spaces as vim joins a register's lines;
+-- a text register (the query's own yank, #251) its text
+local function registers() return require("vimado.modes.operate").registers end
 local function register_text(name)
-  local e = require("vimado.modes.operate").registers:get(name)
+  local e = registers():get(name)
+  if e and e.text then return e.text end
   local by, names = {}, {}
   for _, c in ipairs(client.get()) do by[c.window] = c end
   for _, id in ipairs(e and e.ids or {}) do
     if by[id] and by[id].name then names[#names + 1] = by[id].name end
   end
   return table.concat(names, " ")
+end
+
+local function set_line(line)
+  if line.text ~= state.query then state.sel, state.top = 1, 1 end
+  state.line, state.query = line, line.text
+end
+
+-- Enter on the selection (from the search box or normal mode's Return)
+local function accept(shift)
+  if state.confirm and not state.armed then return end
+  local it = flat(state.groups or {})[state.sel]
+  if it and runnable(it) then run(it, shift) end
+end
+
+-- the query's normal mode (C-f, #251) on vimado::modal as a mode of its own, so
+-- the chip and the keyhint show it. It runs on the palette's grabber, not
+-- vimado.modes: a mode under the palette (`:` from normal mode) keeps running.
+local function normal_info()
+  local st = state.normal
+  return { mode = linenormal.MODE, mode_label = st.stack[1].label, label = st.label, pending = modal.pending(st),
+           count = st.count, keys = { table.unpack(st.path) }, table = st.table, once = false }
+end
+
+-- back to editing; the chip shows the mode under the palette again, if any
+function leave_normal()
+  if not (state and state.normal) then return end
+  state.normal_undo, state.normal = state.normal.undo, nil
+  awesome.emit_signal("vimado::modal", "exit", { mode = linenormal.MODE })
+  local under = modes.info()
+  if under then awesome.emit_signal("vimado::modal", "state", under) end
+end
+
+local function enter_normal(line)
+  state.ed = state.ed or linenormal.new({
+    get = function() return state.line end,
+    set = set_line,
+    insert = function(l) leave_normal(); set_line(l) end,
+    accept = function() accept(false) end,
+    cancel = function() M.hide() end,
+    yank = function(text, op) registers():store({ op = op, text = text }, op == "cut" and "-" or nil) end,
+    put = function() return register_text('"') end,
+  })
+  local undo
+  line, undo = state.ed.enter(line)
+  set_line(line)
+  state.normal = modal.record(modal.start(state.ed.keytable, { name = linenormal.MODE, undo = state.normal_undo }),
+    undo)
+  awesome.emit_signal("vimado::modal", "enter", normal_info())
+end
+
+-- an action's undo; it may have left normal mode (c, i): then the stack kept
+-- for the next C-f takes it
+local function record(undo)
+  if state.normal then state.normal = modal.record(state.normal, undo); return end
+  state.normal_undo = modal.record({ undo = state.normal_undo or {} }, undo).undo
+end
+
+local function normal_key(mods, k)
+  local mine = state
+  local acts
+  state.normal, acts = modal.feed(state.normal, mods, k, "press")
+  for _, a in ipairs(acts) do
+    if state ~= mine or not state.normal then break end
+    if a.kind == "run" then
+      local ok, ret = xpcall(a.fn, debug.traceback, a.ctx)
+      if not ok then gears.debug.print_warning("vimado: cmdpalette: " .. tostring(ret)) end
+      if ok and state == mine then record(ret) end
+    elseif a.kind == "undo" then
+      a.fn()
+    else
+      leave_normal()
+    end
+  end
+  if state ~= mine then return end
+  if state.normal then awesome.emit_signal("vimado::modal", "state", normal_info()) end
+  M.render()
 end
 
 local function key(mods, k)
@@ -537,23 +630,19 @@ local function key(mods, k)
   end
   if k == "Down" or (ctrl and k == "n") then state.sel = math.min(count, state.sel + 1); M.render(); return end
   if k == "Up" or (ctrl and k == "p") then state.sel = math.max(1, state.sel - 1); M.render(); return end
+  if state.normal then return normal_key(mods, k) end
   local line, act = lineedit.feed(state.line, mods, k)
   if act == "cancel" then M.hide(); return end
-  if act == "accept" then
-    if state.confirm and not state.armed then return end
-    local it = flat(state.groups or {})[state.sel]
-    if it and runnable(it) then run(it, shift) end
-    return
-  end
+  if act == "accept" then return accept(shift) end
   if act == "pass" then return end
+  if act == "normal" then enter_normal(line); M.render(); return end
   if act == "primary" then
     local sel = rawget(_G, "selection")
     line = lineedit.insert(line, sel and sel() or "")
   elseif type(act) == "table" then
     line = lineedit.insert(line, register_text(act.register))
   end
-  if line.text ~= state.query then state.sel, state.top = 1, 1 end
-  state.line, state.query = line, line.text
+  set_line(line)
   M.render()
 end
 
