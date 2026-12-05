@@ -157,8 +157,11 @@ dofile("rc.lua")
 require("gears").timer.start_new(12, function() require("vimado.power").open(); return false end)
 EOF
 
-# ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it
-set_theme() { printf 'return { theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
+# ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it.
+# minimap labels (#275): the demo kittys' htop and nvim read "ht" and "vi"
+DEMO_LABELS='minimap = { labels = { { class = "kitty", name = "^htop", label = "ht" },
+  { class = "kitty", name = "^nvim", label = "vi" } } }'
+set_theme() { printf 'return { theme = "%s", ai = {}, %s }\n' "$1" "$DEMO_LABELS" > "$USERCONF"; }
 
 # ── session control ─────────────────────────────────────────────────────────
 start() { # start WxH [rc file in the scratch copy]

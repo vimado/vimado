@@ -9,6 +9,7 @@ local modal = require("vimado.modal")
 local launchroles = require("vimado.launchroles")
 local scratch = require("vimado.scratch")
 local daynight = require("vimado.daynight")
+local minimap = require("vimado.minimap")
 
 local S = {}
 
@@ -89,6 +90,37 @@ S.RENAMED = { master = "tile", bsp = "fairh", ["cols-2"] = "fair", mono = "max" 
 -- table that may carry its own layout)
 function S.tag_layout(t, portrait)
   return t.layout or (portrait and "tilebottom" or "tile")
+end
+
+-- minimap knobs (#275): over is the user's part (unknown keys), cfg the
+-- merged one -> nil or an error naming the rule
+local LABEL_KEYS = { class = true, name = true, label = true }
+function S.minimap(over, cfg)
+  for _, k in ipairs(sorted_keys(over or {})) do
+    if defaults.minimap[k] == nil then
+      return ("unknown key 'minimap.%s' (one of: %s)"):format(k, one_of(defaults.minimap))
+    end
+  end
+  local labels = cfg.labels
+  if type(labels) ~= "table" then return "'minimap.labels' must be a list of rules" end
+  local n = 0
+  for _ in pairs(labels) do n = n + 1 end
+  if n ~= #labels then return "'minimap.labels' must be a list of rules, like { { class = \"firefox\", label = \"ff\" } }" end
+  for i, r in ipairs(labels) do
+    local at = ("'minimap.labels[%d]'"):format(i)
+    if type(r) ~= "table" then return at .. " must be a table { class, name?, label }" end
+    for _, k in ipairs(sorted_keys(r)) do
+      if not LABEL_KEYS[k] then return ("%s: unknown key '%s' (one of: %s)"):format(at, tostring(k), one_of(LABEL_KEYS)) end
+    end
+    if type(r.class) ~= "string" or r.class == "" then return at .. ": class must be a non-empty string" end
+    if r.name ~= nil and (type(r.name) ~= "string" or not pcall(string.find, "", r.name)) then
+      return at .. ": name is not a valid Lua pattern"
+    end
+    if type(r.label) ~= "string" or r.label == "" then return at .. ": label must be a non-empty string" end
+    local cols = minimap.columns(r.label)
+    if not cols then return ("%s: label %q is not valid UTF-8"):format(at, r.label) end
+    if cols > 2 then return ("%s: label \"%s\" is %d columns wide (at most 2)"):format(at, r.label, cols) end
+  end
 end
 
 -- nil if `over` (a partial config) is valid and `cfg` (it merged over the
@@ -195,6 +227,8 @@ function S.validate(over, cfg)
   if type(tmin) ~= "number" or tmin % 1 ~= 0 or tmin < 0 then
     return "'wibar.tasklist_min' must be a whole number of clients >= 0 (0 = always show)"
   end
+  local bad = S.minimap(over.minimap, cfg.minimap)
+  if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
     if defaults.palette[k] == nil then
       return ("unknown key 'palette.%s' (one of: %s)"):format(k, one_of(defaults.palette))

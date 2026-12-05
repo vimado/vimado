@@ -36,6 +36,7 @@ test:  ## busted unit specs (shell + vimado AI)
 
 # awesome runs Lua 5.3 while busted may run a newer Lua: parse with 5.3 too
 syntax:  ## parse every Lua file with Lua 5.3 (awesome's runtime)
+	@[ -n "$(LUA_FILES)" ] || { echo "syntax: no Lua files listed (git ls-files failed?)" >&2; exit 1; }
 	@for f in $(LUA_FILES); do luac5.3 -p "$$f" || exit 1; done; echo "syntax: $(words $(LUA_FILES)) files ok (lua 5.3)"
 
 # exit 1 = warnings only (3 pre-existing in vimado/decor.lua): reported, not

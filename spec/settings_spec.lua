@@ -774,3 +774,36 @@ describe("settings scratch (#287)", function()
     assert.matches("'launch.o'", check{ launch = { o = "x" }, scratch = { t = { key = "t" } } })
   end)
 end)
+
+describe("settings minimap.labels (#275)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local function labels(...) return { minimap = { labels = { ... } } } end
+
+  it("defaults to no rules and takes class, name and a label", function()
+    assert.are.same({}, defaults.minimap.labels)
+    assert.is_nil(check(labels({ class = "firefox", name = "Home Assistant", label = "HA" },
+      { class = "mpv", label = "将" }, { class = "kitty", label = "k" })))
+    local cfg = settings.merge(defaults, labels({ class = "mpv", label = "m" }))
+    assert.are.equal("m", cfg.minimap.labels[1].label)
+  end)
+
+  it("rejects a label wider than 2 columns, naming the rule and the label", function()
+    assert.matches("'minimap.labels%[2%]': label \"将棋\" is 4 columns wide %(at most 2%)",
+      check(labels({ class = "a", label = "a" }, { class = "b", label = "将棋" })))
+    assert.matches("is 3 columns wide", check(labels({ class = "a", label = "abc" })))
+    assert.matches("label must be a non%-empty string", check(labels({ class = "a", label = "" })))
+    assert.matches("not valid UTF%-8", check(labels({ class = "a", label = "\255" })))
+  end)
+
+  it("needs a class, a valid name pattern and no other keys", function()
+    assert.matches("'minimap.labels%[1%]': class must be a non%-empty string", check(labels({ label = "a" })))
+    assert.matches("'minimap.labels%[1%]': name is not a valid Lua pattern",
+      check(labels({ class = "a", name = "[", label = "a" })))
+    assert.matches("'minimap.labels%[1%]': unknown key 'title'", check(labels({ class = "a", title = "x", label = "a" })))
+    assert.matches("'minimap.labels%[1%]' must be a table", check(labels("HA")))
+    assert.matches("unknown key 'minimap.size'", check{ minimap = { size = 3 } })
+    assert.matches("'minimap.labels' must be a list", check{ minimap = { labels = { x = {} } } })
+  end)
+end)

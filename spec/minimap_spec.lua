@@ -121,3 +121,91 @@ describe("minimap.hit", function()
     assert.is_nil(minimap.hit(r, -1))
   end)
 end)
+
+describe("minimap.label (#275)", function()
+  local rules = {
+    { class = "firefox", name = "Home Assistant", label = "HA" },
+    { class = "firefox", name = "GitHub", label = "GH" },
+    { class = "Firefox", label = "ff" },
+    { class = "mpv", label = "将" },
+  }
+
+  it("is the first matching rule's label, the class case-insensitive", function()
+    assert.are.equal("HA", minimap.label(rules, "Firefox", "Overview - Home Assistant"))
+    assert.are.equal("GH", minimap.label(rules, "firefox", "GitHub - vimado"))
+    assert.are.equal("ff", minimap.label(rules, "firefox", "Home"))
+    assert.are.equal("将", minimap.label(rules, "mpv", nil))
+  end)
+
+  it("matches name as a Lua pattern", function()
+    local r = { { class = "kitty", name = "^vim ", label = "v" } }
+    assert.are.equal("v", minimap.label(r, "kitty", "vim notes.md"))
+    assert.is_nil(minimap.label(r, "kitty", "zsh: vim"))
+  end)
+
+  it("is nil without a match, a class, or a name the rule needs", function()
+    assert.is_nil(minimap.label(rules, "kitty", "zsh"))
+    assert.is_nil(minimap.label(rules, nil, "Home Assistant"))
+    assert.is_nil(minimap.label({ { class = "x", name = "a", label = "A" } }, "x", nil))
+    assert.is_nil(minimap.label({}, "firefox", "Home Assistant"))
+    assert.is_nil(minimap.label(nil, "firefox", "Home Assistant"))
+  end)
+end)
+
+describe("minimap.columns", function()
+  it("counts display columns: wide CJK 2, combining marks 0", function()
+    assert.are.equal(2, minimap.columns("HA"))
+    assert.are.equal(2, minimap.columns("将"))
+    assert.are.equal(4, minimap.columns("将棋"))
+    assert.are.equal(1, minimap.columns("e\204\129")) -- e + combining acute
+    assert.are.equal(0, minimap.columns(""))
+  end)
+
+  it("is nil for invalid UTF-8", function()
+    assert.is_nil(minimap.columns("\255"))
+  end)
+end)
+
+describe("minimap.row labels and states (#275)", function()
+  it("a labelled cell shows its label with the class initial as its mark", function()
+    local r = minimap.row({ { id = 1, class = "firefox", label = "HA" }, { id = 2, class = "kitty" } }, nil)
+    assert.are.equal("HA", r.cells[1].text)
+    assert.are.equal("HA", r.cells[1].label)
+    assert.are.equal("f", r.cells[1].mark)
+    assert.are.equal("k", r.cells[2].text)
+    assert.is_nil(r.cells[2].mark)
+  end)
+
+  it("promotes agent over urgent over marked; frozen is apart", function()
+    local function state(w) w.id, w.class = 1, "a"; return minimap.row({ w }, nil).cells[1] end
+    assert.are.equal("agent", state({ agent = true, urgent = true, marked = true }).state)
+    assert.are.equal("urgent", state({ urgent = true, marked = true }).state)
+    assert.are.equal("marked", state({ marked = true }).state)
+    assert.is_nil(state({}).state)
+    local f = state({ frozen = true, marked = true })
+    assert.is_true(f.frozen)
+    assert.are.equal("marked", f.state)
+  end)
+
+  it("keys change with a label, a state or a freeze", function()
+    local function key(w) w.id, w.class = 1, "firefox"; return minimap.key(minimap.row({ w }, nil)) end
+    local k = key({})
+    assert.are_not.equal(k, key({ label = "HA" }))
+    assert.are_not.equal(key({ label = "HA" }), key({ label = "GH" }))
+    assert.are_not.equal(k, key({ urgent = true }))
+    assert.are_not.equal(k, key({ frozen = true }))
+    assert.are.equal(k, key({}))
+  end)
+end)
+
+describe("minimap.text", function()
+  it("reads labels, marks and +n, never titles", function()
+    local ws = {
+      { id = 1, class = "firefox", name = "secret", label = "HA" },
+      { id = 2, class = "kitty", name = "secret" },
+      { id = 3, class = "a" }, { id = 4, class = "b" },
+    }
+    assert.are.equal("HA/f k* +2", minimap.text(minimap.row(ws, 2)))
+    assert.are.equal("", minimap.text(minimap.row({}, nil)))
+  end)
+end)

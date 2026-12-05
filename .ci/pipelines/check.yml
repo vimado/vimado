@@ -1,0 +1,15 @@
+# make check on every PR (drafts included): syntax, lint, compiled/kitty/gtk/qt drift, busted.
+# No X server; the Xephyr and xvfb targets stay manual (#244).
+variables:
+  # the Alpine release pins the toolchain: lua5.3 5.3.6, busted 2.3.0, luacheck 1.2.0, fennel 1.6.1
+  - &check_image alpine:3.25.0
+
+when:
+  - event: [pull_request, manual]
+
+steps:
+  - name: check
+    image: *check_image
+    commands:
+      - ./.ci/scripts/install-deps.sh
+      - make check FENNEL=fennel5.3

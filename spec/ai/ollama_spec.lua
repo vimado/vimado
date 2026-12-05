@@ -1,7 +1,7 @@
 -- spec/ai/ollama_spec.lua
 require("spec.helpers.awesome_mock")
 
-local json   = require("dkjson")
+local json   = require("vimado.vendor.dkjson")
 local ollama = require("vimado.ai.ollama")
 
 describe("ollama", function()
@@ -168,8 +168,8 @@ describe("ollama", function()
 
   describe("parse_response() openai mode", function()
     it("extracts content from choices[1].message.content", function()
-      local inner = require("dkjson").encode({type="answer", text="hello"})
-      local raw = require("dkjson").encode({choices={{message={role="assistant", content=inner}}}})
+      local inner = require("vimado.vendor.dkjson").encode({type="answer", text="hello"})
+      local raw = require("vimado.vendor.dkjson").encode({choices={{message={role="assistant", content=inner}}}})
       local envelope, err = ollama.parse_response(raw, "h", 1, "m", "openai")
       assert.is_nil(err)
       assert.equals("answer", envelope.type)
@@ -197,7 +197,7 @@ describe("ollama", function()
     it("strips markdown fences in openai mode", function()
       local content = '```json\n{"type":"answer","text":"hi"}\n```'
       local raw = string.format('{"choices":[{"message":{"role":"assistant","content":%s}}]}',
-        require("dkjson").encode(content))
+        require("vimado.vendor.dkjson").encode(content))
       local env, err = ollama.parse_response(raw, "h", 1, "m", "openai")
       assert.is_nil(err)
       assert.equals("answer", env.type)
