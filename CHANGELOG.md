@@ -225,6 +225,12 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- Each `mod+space` no longer leaves a signal handler behind: the layout switcher built an
+  `awful.widget.layoutlist` per press, and awesome 4.3 connects one handler per list for good, each
+  reloading every theme layout icon on any tag or layout change. A long session slowed down and
+  grew; `make bench` grew awesome past 5 GB. The switcher draws its own grid now, and the bench
+  kills a nested awesome past `-M` MiB RSS (default 1024) instead of leaving it to the OOM killer.
+  (#305)
 - A query wider than the palette's search box scrolls sideways around its caret, as vim's command
   line does, instead of wrapping the box onto a second line; both carets (insert and C-f normal
   mode) stay in view on mixed ASCII/kana text. (#279)

@@ -79,6 +79,11 @@ function B.prep()
   local c = line1_client()
   if c then client.focus = c; c:raise() end
   seen = {}
+  -- back-to-back ops outrun Lua 5.3's incremental GC (a 125 MB heap over
+  -- ~20 MB live, #305): collect before every batch and key op, outside the
+  -- timed windows and the same in both WMs, so one batch's garbage isn't the
+  -- next one's GC debt and the nested awesome stays under 200 MB
+  collectgarbage("collect")
 end
 
 -- ── the ops: same awful calls in both WMs ──────────────────────────────────
