@@ -315,8 +315,8 @@ tag switches flips once):
 - **GTK 3**: two theme dirs, `$XDG_DATA_HOME/themes/vimado-a` and `vimado-b` (Adwaita plus a colour
   layer of selector rules). GTK 3 never re-reads a stylesheet it loaded, so vimado writes the new CSS
   and flips `Net/ThemeName` between the two in `$XDG_RUNTIME_DIR/vimado/xsettingsd.conf`, then reloads
-  `vimado-xsettingsd.service` (enabled by install.sh): open windows repaint in under a second. Rows
-  of a tree view keep the old ink until they are redrawn (hover, scroll).
+  `vimado-xsettingsd.service` (enabled by install.sh): open windows repaint in under a second,
+  tree view cells included.
 - **libadwaita** (GTK 4): `~/.config/gtk-4.0/gtk.css`, as libadwaita's named colours. libadwaita
   reads it at start only: a running app keeps its ink, a newly started one gets the current one.
   Plain GTK 4 apps without libadwaita keep GTK's default theme.

@@ -177,7 +177,8 @@ local DEFINES3 = {
   { "success_color", "success" },
 }
 
--- the theme's GTK3 slot; opts.accent (#rrggbb) is the live ink
+-- the theme's GTK3 slot; opts.accent (#rrggbb) is the live ink,
+-- opts.slot (one of G.SLOTS) the slot file it is written to
 function G.gtk3(id, opts)
   local r = roles(id, opts)
   local base = G.dark(id) and "gtk-contained-dark.css" or "gtk-contained.css"
@@ -194,6 +195,17 @@ function G.gtk3(id, opts)
     if rule[3] then decl[#decl + 1] = (rule[3]:gsub("%%(%a+)", r)) end
     out[#out + 1] = ""
     out[#out + 1] = rule[1] .. " { " .. table.concat(decl, " ") .. " }"
+  end
+  if opts and opts.slot then
+    -- GTK 3 redraws a tree view's cells (transient CSS nodes, made per draw)
+    -- only when the tree view's own style changes, and an Expose repaints them
+    -- in the old ink too (#150). So the slots differ there by a no-op: nothing
+    -- draws border-image-slice without a border-image-source (none in Adwaita's
+    -- tree view), and GTK counts it as a change that needs a redraw.
+    local i = opts.slot == G.SLOTS[1] and 1 or opts.slot == G.SLOTS[2] and 2
+      or error(("gtk: unknown slot '%s'"):format(tostring(opts.slot)), 0)
+    out[#out + 1] = ""
+    out[#out + 1] = ("treeview.view { border-image-slice: %d%%; }"):format(101 - i)
   end
   return table.concat(out, "\n") .. "\n"
 end

@@ -85,6 +85,15 @@ describe("gtk", function()
       .. tokens.themes["manga-kami"].accent .. ";", 1, true))
   end)
 
+  it("makes the two slots' tree views differ, so a flip repaints their cells (#150)", function()
+    local a = gtk.gtk3("manga-kami", { slot = "vimado-a" })
+    local b = gtk.gtk3("manga-kami", { slot = "vimado-b" })
+    assert.is_truthy(a:find("treeview.view { border-image-slice: 100%; }", 1, true))
+    assert.is_truthy(b:find("treeview.view { border-image-slice: 99%; }", 1, true))
+    assert.is_falsy(gtk.gtk3("manga-kami"):find("border-image-slice", 1, true))
+    assert.has_error(function() gtk.gtk3("manga-kami", { slot = "vimado-c" }) end, "gtk: unknown slot 'vimado-c'")
+  end)
+
   it("keeps text on every tag ink readable (>= 3:1)", function()
     for _, id in ipairs(gtk.themes()) do
       for _, name in ipairs({ "red", "green", "yellow", "blue", "magenta", "cyan", "white" }) do

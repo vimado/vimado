@@ -78,9 +78,8 @@ function M.start(theme_id, ink)
   local function sync(color)
     if color == written then return end
     if ours(ini3, gtk.MARKER_INI) then
-      local css3 = gtk.gtk3(theme_id, { accent = color })
       for _, slot in ipairs(gtk.SLOTS) do
-        put(("%s/themes/%s/gtk-3.0/gtk.css"):format(data, slot), css3)
+        put(("%s/themes/%s/gtk-3.0/gtk.css"):format(data, slot), gtk.gtk3(theme_id, { accent = color, slot = slot }))
       end
       local next_slot = gtk.flip(served)
       if xsconf and put(xsconf, gtk.xsettings(next_slot)) then served = next_slot; push() end
