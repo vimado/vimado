@@ -210,7 +210,8 @@
 - The aux bar's cells cost less idle CPU (#255): cpu, mem and net read `/proc` in-process on one
   shared tick instead of spawning `cat`, `free` and `bin/net-rate.sh` (removed); a hidden aux bar
   (`Zb`, `aux_bar = false`) stops its cells and the player polling; an unchanged track no longer
-  redraws the bar; vol re-reads every 5 s (was 3; vimado's own volume keys still re-read at once).
+  redraws the bar; a new side bar value repaints its cell instead of laying out the whole bar; vol
+  re-reads every 5 s (was 3; vimado's own volume keys still re-read at once).
 - Keymap follows the vimado contract (muscle-memory change): (#22)
   - restart awesome: `mod+ctrl+r` → `mod+shift+r`
   - quit awesome: `mod+shift+q` → `mod+ctrl+q`

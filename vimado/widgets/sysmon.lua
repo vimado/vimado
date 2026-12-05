@@ -11,6 +11,22 @@ local watchers = require("vimado.widgets.watchers")
 
 local M = {}
 
+-- A vertical cell's value has a fixed box (the column's width, its forced
+-- height), so a new value only needs a repaint of that box. A textbox in
+-- the bar emits layout_changed on every change, and awesome then lays the
+-- whole aux bar out again (most of its idle CPU, #255): the bar holds this
+-- proxy, which draws the textbox, instead. get_text and _private.layout
+-- keep vimado_widget_tree's text and font.
+local function fixed_value(tb, height)
+  local w = wibox.widget.base.make_widget(nil, "vimado.sysmon.value")
+  function w:fit(_, width) return width, height end
+  function w:draw(ctx, cr, width, h) tb:draw(ctx, cr, width, h) end
+  function w:get_text() return tb:get_text() end
+  w._private.layout = tb._private.layout
+  tb:connect_signal("widget::redraw_needed", function() w:emit_signal("widget::redraw_needed") end)
+  return w
+end
+
 -- side bar cell (.side-widget): label over value, ink on paper; inline when
 -- the aux bar runs horizontally (portrait). Returns widget, value textbox.
 function M.cell(label, horizontal)
@@ -20,12 +36,10 @@ function M.cell(label, horizontal)
   local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, align = "center",
     widget = wibox.widget.textbox }
   -- line-height 1 (8px label, 10px value) instead of Pango's taller lines
-  if not horizontal then
-    lbl.forced_height, val.forced_height = palette.px(9), palette.px(11)
-  end
+  if not horizontal then lbl.forced_height = palette.px(9) end
   local inner = horizontal
     and { lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
-    or  { lbl, val, spacing = 1, layout = wibox.layout.fixed.vertical }
+    or  { lbl, fixed_value(val, palette.px(11)), spacing = 1, layout = wibox.layout.fixed.vertical }
   local w = wibox.widget{
     { inner,
       top = horizontal and 0 or 5, bottom = horizontal and 0 or 5,
