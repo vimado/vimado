@@ -175,19 +175,13 @@ function M.setup(opts)
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
   -- stop only on a real quit. The script no-ops without a user manager.
-  -- idle lock (#85): the X screensaver timeout; per display, so idempotent on restart
-  awful.spawn(require("vimado.lock").idle_argv(config.power.idle), false)
-  -- screen blank (#141): DPMS, only where the server has it (xset exits 0 either way)
-  awful.spawn.easy_async({ "xset", "q" }, function(out)
-    local idle = require("vimado.idle")
-    if idle.has_dpms(out) then
-      awful.spawn(idle.dpms_argv(config.power.blank), false)
-    else
-      gears.debug.print_warning("vimado: no DPMS on this X server; power.blank not applied")
-    end
-  end)
+  -- idle lock (#85) and screen blank (#141): the X screensaver and DPMS
+  -- timeouts, per display (idempotent on restart), paused while an app holds
+  -- an org.freedesktop.ScreenSaver inhibit (#146)
+  require("vimado.screensaver").start()
   require("vimado.autosuspend").start()
   require("vimado.reloader").start()
+  require("vimado.scratchpad").init()
   -- the installed apps for the palette: async (Gio), so the first open has them
   require("vimado.appscan").refresh()
   local session = config.root .. "bin/vimado-session.sh"
@@ -421,7 +415,8 @@ function M.setup(opts)
   local titlebar_positions = skin.traits[palette.skin].titlebar_foot
     and { "top", "bottom" } or { "top" }
   local function update_titlebar(c)
-    local show = not c.requests_no_titlebar
+    -- a scratchpad (#287) is a bare dropdown, floating or not
+    local show = not c.requests_no_titlebar and not c.vimado_scratch
       and (c.floating or config.titlebars_on_tiled)
     for _, pos in ipairs(titlebar_positions) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
@@ -430,6 +425,7 @@ function M.setup(opts)
   client.connect_signal("manage", update_titlebar)
   client.connect_signal("property::floating", update_titlebar)
   client.connect_signal("property::requests_no_titlebar", update_titlebar)
+  client.connect_signal("property::vimado_scratch", update_titlebar)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)

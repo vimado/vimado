@@ -34,6 +34,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
 - `vimado/idle.lua` — DPMS blank argv + `xset q` guard, logind idle hints -> suspend_after, critical-battery command (#141). Pure;
   `vimado/autosuspend.lua` polls loginctl (runtime).
+- `vimado/inhibit.lua` — org.freedesktop.ScreenSaver cookies, caller-vanished drop, restart file, nested-bus gate (#146, ADR 0019). Pure;
+  `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS, pauses them while inhibited (runtime).
 - `vimado/screenshot.lua` — Print keys: maim + xclip command, file path, toast (#140). Pure.
 - `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; lock button command (#88). Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, agent, urgent, marked). Pure.
@@ -44,7 +46,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/lines.lua` — dynamic lines' rules (ADR 0015): new-line / open / send places, labels, index shifts,
   mod+n clamps, volatility sweep, `t i` reorder, `t e` explode groups (#219). Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
   `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
-  `vimado/minimap.lua` the aux bar's minimap rows: cells per client, `+n` overflow, bar width, cell rects + hit test (#226, #262). Pure; `vimado/sidebar.lua` draws a line's cells as one self-drawn widget.
+  `vimado/minimap.lua` the aux bar's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test (#226, #262, #275). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one self-drawn widget.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
@@ -73,6 +75,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/wallrotate.lua` — wallpaper rotation (#289): knob validation, portrait dir, listing filter, pick order. Pure;
   `vimado/wallcycle.lua` lists dirs async (find) on a timer per screen (runtime).
+- `vimado/scratch.lua` — scratchpads (#287): entry validation, %line, per_line keys, claims, geometry. Pure;
+  `vimado/scratchpad.lua` toggles them (runtime); `c.vimado_scratch` keeps them off the words.
 - `vimado/reload.lua` — reload_on_save (#290): watched paths, event filter, debounce, restart/refuse. Pure;
   `vimado/reloader.lua` Gio directory monitors, validates via `settings.check_user`, restarts or toasts (runtime).
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,

@@ -2,7 +2,10 @@
 -- one row per line, the line number then one cell per word (client) in mod+j
 -- order, master first and marked, the cursor's cell lit. A row shows at most
 -- CAP cells; a longer one shows CAP - 1 and a "+n" cell. Pure: vimado/sidebar.lua
--- draws it (design: the vimado artifact's AuxBar card, .wm-aux-line / .wm-aux-cell).
+-- draws it (design: the vimado artifact's AuxBar card, .wm-aux-line / .wm-aux-cell;
+-- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
+local lineedit = require("vimado.lineedit")
+
 local M = {}
 
 M.CAP = 3
@@ -14,16 +17,47 @@ function M.initial(class)
   return c:lower()
 end
 
--- words: { { id, class }, ... } (the line's visible clients, mod+j order);
--- cursor: the focused client's id or nil -> { cells = { { id, text, master,
--- cursor } }, more = n? (clients past the shown ones), more_cursor = bool }
+-- a label as display columns (wide CJK 2, combining marks 0), nil if
+-- it is not valid UTF-8 (settings caps a label at 2 columns, #275)
+function M.columns(s)
+  if not utf8.len(s) then return nil end
+  local n = 0
+  for _, cp in utf8.codes(s) do n = n + lineedit.width(cp) end
+  return n
+end
+
+-- the label of the first rule matching a client, or nil (#275). rules:
+-- { { class, name?, label }, ... } (minimap.labels): class matches exactly,
+-- case-insensitive; name is a Lua pattern on the title (settings checks it)
+function M.label(rules, class, name)
+  if type(class) ~= "string" then return nil end
+  local lc = class:lower()
+  for _, r in ipairs(rules or {}) do
+    if r.class:lower() == lc and (r.name == nil or (name and name:find(r.name))) then
+      return r.label
+    end
+  end
+end
+
+-- the promotion a cell draws in (vimado/states.lua's order: agent > urgent > marked)
+local function promotion(w)
+  return w.agent and "agent" or w.urgent and "urgent" or w.marked and "marked" or nil
+end
+
+-- words: { { id, class, label?, agent?, urgent?, marked?, frozen? }, ... }
+-- (the line's visible clients, mod+j order); cursor: the focused client's id
+-- or nil -> { cells = { { id, text, label?, mark?, master, cursor, state?,
+-- frozen? } }, more = n? (clients past the shown ones), more_cursor = bool }.
+-- text is the label, else the class initial; mark the initial under a label
 function M.row(words, cursor, cap)
   cap = cap or M.CAP
   local shown = #words <= cap and #words or cap - 1
   local out = { cells = {} }
   for i = 1, shown do
     local w = words[i]
-    out.cells[i] = { id = w.id, text = M.initial(w.class), master = i == 1, cursor = w.id == cursor }
+    local initial = M.initial(w.class)
+    out.cells[i] = { id = w.id, text = w.label or initial, label = w.label, mark = w.label and initial or nil,
+      master = i == 1, cursor = w.id == cursor, state = promotion(w), frozen = w.frozen or nil }
   end
   if shown < #words then
     out.more = #words - shown
@@ -39,9 +73,22 @@ end
 function M.key(row)
   local parts = {}
   for i, c in ipairs(row.cells) do
-    parts[i] = tostring(c.id) .. "\0" .. c.text .. (c.master and "\0m" or "\0") .. (c.cursor and "c" or "")
+    parts[i] = table.concat({ tostring(c.id), c.text, c.mark or "", c.state or "",
+      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") }, "\0")
   end
   return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "")
+end
+
+-- a row as words for the MCP widget tree: "HA/f" (label/mark), "k" (an
+-- initial), "*" after the cursor's, "+n" last. Labels and initials only:
+-- titles are private (#275)
+function M.text(row)
+  local out = {}
+  for i, c in ipairs(row.cells) do
+    out[i] = (c.mark and c.text .. "/" .. c.mark or c.text) .. (c.cursor and "*" or "")
+  end
+  if row.more then out[#out + 1] = "+" .. row.more .. (row.more_cursor and "*" or "") end
+  return table.concat(out, " ")
 end
 
 -- a row's cell boxes along x in device px, as the sidebar's one cells widget

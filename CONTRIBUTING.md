@@ -30,6 +30,22 @@ before changing `vimado/`.
 busted may run a newer Lua than awesome's 5.3, so a green spec doesn't prove 5.3 compatibility;
 `make syntax` does.
 
+### CI
+
+Woodpecker on github.com runs the pipelines in `.ci/pipelines/` (Alpine image, busted on Lua 5.3;
+the image tag pins the toolchain, installed by `.ci/scripts/install-deps.sh`):
+
+| Pipeline | Runs | When |
+|---|---|---|
+| `check.yml` | `make check` | every PR (drafts included), manual |
+| `design.yml` | `make check-design` | daily `design-drift` cron, PRs touching `Makefile`, `bin/check-components.lua` or the pipeline, manual |
+
+The design snapshots are orphan branches without `.ci/`, and Woodpecker reads the pipeline from the
+commit it builds, so pushing a re-snapshot triggers nothing: run `make check-design` by hand (step 4),
+or start `design.yml` manually on main. The Xephyr and xvfb targets aren't in CI.
+Locally: `woodpecker lint .ci/pipelines`; `woodpecker exec --local` needs a plain clone (not a
+worktree) and skips the clone steps, so seed `.ci-refs/` yourself for `design.yml`.
+
 ### Nested sessions
 
 `bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-s] [-w]` runs this checkout in a nested Xephyr:

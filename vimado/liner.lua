@@ -27,10 +27,10 @@ local function master_class(t)
   local s = t.screen
   if t.selected and #s.selected_tags == 1 then
     local m = awful.client.getmaster(s)
-    if m and m.valid and not m.vimado_cut then return m.class end
+    if m and m.valid and not (m.vimado_cut or m.vimado_scratch) then return m.class end
   end
   for _, c in ipairs(client.get(s)) do
-    if not c.vimado_cut and not c.sticky and awful.client.focus.filter(c) then
+    if not (c.vimado_cut or c.sticky or c.vimado_scratch) and awful.client.focus.filter(c) then
       for _, ct in ipairs(c:tags()) do if ct == t then return c.class end end
     end
   end
@@ -347,7 +347,8 @@ function M.wire()
     for _, t in ipairs(c:tags()) do M.mark(t) end
     refresh_later(c.screen)
   end)
-  for _, sig in ipairs({ "swapped", "property::class", "property::minimized", "property::hidden" }) do
+  for _, sig in ipairs({ "swapped", "property::class", "property::minimized", "property::hidden",
+      "property::vimado_scratch" }) do
     client.connect_signal(sig, function(c) refresh_later(c.screen) end)
   end
   tag.connect_signal("property::selected", function(t) refresh_later(t.screen) end)

@@ -51,8 +51,31 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
   `suspend_after`.
-  Idle doesn't yet know about a playing video: nothing owns `org.freedesktop.ScreenSaver` (#146).
+  A playing video pauses all three: vimado owns `org.freedesktop.ScreenSaver` (#146), and while an
+  app holds an `Inhibit` cookie the X screensaver and DPMS are off (`xset s off`, `xset -dpms`)
+  and `suspend_after` holds; the last `UnInhibit`, or the last holder quitting or crashing,
+  restores `idle` and `blank`. Cookies survive `mod+ctrl+r`. Chromium and Electron apps only ask
+  over D-Bus; Firefox, mpv and VLC also suspend the X screensaver themselves. If another program
+  (a desktop's power manager) already owns the name, vimado leaves it alone and says so in awesome's
+  log. A cookie lives as long as its caller's bus connection, so a one-shot
+  `busctl --user call ... Inhibit` is dropped as soon as busctl exits. A nested vimado serves it
+  only on its own bus (`dbus-run-session bin/test-xephyr.sh`), never on the host's.
 - `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling.
+- `minimap` — `{ labels = {} }`: label rules for the aux bar's minimap cells, so windows of one app
+  read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
+  `class` matches the window class exactly, case-insensitive; `name` (optional) is a Lua pattern on
+  the window title; `label` is 1-2 display columns (`HA`, or one wide character such as `将`; `将棋`
+  is rejected). A labelled cell shows the label with the class initial small under it; any other
+  cell shows the class initial alone. Windows that already differ by class (`firefox --class HA`,
+  Chromium `--app`) need no rule.
+  ```lua
+  minimap = { labels = {
+    { class = "firefox", name = "Home Assistant", label = "HA" },
+    { class = "firefox", name = "GitHub",         label = "GH" },
+  } }
+  ```
+  A retitle repaints a cell only when its label changes. MCP's widget tree reads the labels and
+  initials, never the titles.
 - `reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
   else `~/.config/vimado/config.lua`) is saved, about 0.3 s after the last write. vimado first loads and
   validates it as a restart would: a file that doesn't load or validate shows a toast with the error and
@@ -260,6 +283,47 @@ launch = {
   `config.lua` (or makes `setup{}` raise), as any bad knob does. A desktop ID that isn't installed or
   is `NoDisplay` doesn't stop vimado: it gets a warning toast once the app scan finishes, and its letter
   shows `none`.
+
+## Scratchpads
+
+`scratch` (unset by default) names toggled single-instance windows: a dropdown terminal, a monitor,
+notes (#287). `` ` `` then an entry's `key` toggles it
+([KEYBINDINGS.md](KEYBINDINGS.md#scratchpads)): spawn when absent, show and focus on the focused
+screen when hidden or elsewhere, hide when shown and focused.
+
+```lua
+scratch = {
+  term  = { key = "t", cmd = "kitty --class vimado-term", class = "vimado-term" },  -- top, full width, 40%
+  top   = { key = "h", cmd = "kitty --class vimado-top -e htop", class = "vimado-top",
+            placement = "center", width = 0.7, height = 0.7 },
+  notes = { key = "n", cmd = "kitty --class vimado-notes -e nvim ~/notes.md", class = "vimado-notes",
+            placement = "center", width = 900, height = 600, opacity = 0.95 },
+  line  = { key = "l", cmd = "kitty --class vimado-line -e tmux new -A -s vimado-%line", class = "vimado-line",
+            per_line = true },
+}
+```
+
+| field | default | |
+|-------|---------|-|
+| `key` | required | one character after `` ` `` |
+| `cmd` | required | run without a shell (quotes group words); `%line` is the line's label |
+| `class`, `instance` | unset | also claim a window by WM_CLASS (both must match when both are set) |
+| `placement` | `"top"` | `"top"`, `"center"` or `"bottom"`, centred horizontally |
+| `width`, `height` | `1`, `0.4` | up to `1`: a fraction of the screen's workarea; above: px (scaled with density and DPI) |
+| `sticky` | `true` (`false` with `per_line`) | on every line; `false` moves it to the current line when shown |
+| `ontop` | `true` | above tiled windows |
+| `opacity` | unset | 0..1 |
+| `per_line` | `false` | one instance per line, keyed by its label |
+
+- A scratchpad floats, stays off the taskbar and is never a word: motions, operators, the minimap
+  and line titles skip it. It keeps being one across a restart.
+- vimado claims the window the spawn maps (its pid, a child of it or its startup id) within 10 s. Apps
+  that hand off to a running process (kitty `--single-instance`, Firefox, Electron) or detach map
+  under another pid: give them a `class` (kitty `--class`) so the window is claimed by WM_CLASS.
+- `%line` and `per_line` use the line's title when renamed (`:rename`), else its number, with
+  anything but letters, digits, `_` and `-` turned into `-`: one argv word and a valid tmux session
+  name. `tmux new -A -s vimado-%line` attaches the line's session or makes it.
+- `setup{ scratch = ... }` merges over `config.lua` one entry, and one field, at a time.
 
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,

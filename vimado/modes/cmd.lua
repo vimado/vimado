@@ -202,26 +202,27 @@ end
 -- words. -> doc, cursor, { [id] = client }. The cursor's word is the focused
 -- client only when it is a visible word on the cursor line (the primary
 -- tag); a sticky, minimized or other-tag focus leaves it off the words.
+-- Scratchpads (c.vimado_scratch, #287) are never words.
 function M.snapshot(s)
   s = s or screen_of()
   local order, lines, by_id = client.get(s), {}, {}
   for i, t in ipairs(s.tags) do
     local words, last = {}, nil
     for _, c in ipairs(order) do
-      if awful.client.focus.filter(c) and on_tag(c, t) then
+      if awful.client.focus.filter(c) and not c.vimado_scratch and on_tag(c, t) then
         words[#words + 1] = { id = c.window, class = c.class, name = c.name,
                               hidden = c.minimized or c.hidden, sticky = c.sticky }
         by_id[c.window] = c
       end
     end
     for _, c in ipairs(awful.client.focus.history.list) do
-      if c.valid and not c.sticky and c.screen == s and on_tag(c, t) then last = c.window; break end
+      if c.valid and not (c.sticky or c.vimado_scratch) and c.screen == s and on_tag(c, t) then last = c.window; break end
     end
     lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned }
   end
   local t, c = aux.primary_tag(s), client.focus
   local word
-  if t and c and c.screen == s and not (c.sticky or c.minimized or c.hidden) and on_tag(c, t) then
+  if t and c and c.screen == s and not (c.sticky or c.minimized or c.hidden or c.vimado_scratch) and on_tag(c, t) then
     word = c.window
   end
   return { lines = lines }, { line = t and t.index or 1, word = word }, by_id
@@ -418,6 +419,7 @@ function M.aux_bar() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
+function M.scratch(name) require("vimado.scratchpad").toggle(name) end
 function M.help() require("awful.hotkeys_popup").show_help() end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end

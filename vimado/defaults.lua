@@ -101,6 +101,12 @@ return {
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it
   wibar = { tasklist_min = 2 },
 
+  -- aux bar minimap: labels tell windows of one app apart (#275). Each rule
+  -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
+  -- exact (case-insensitive), name an optional Lua pattern on the title,
+  -- label 1-2 columns; the first match wins, the class initial shows small
+  minimap = { labels = {} },
+
   -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
   -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text
   palette = { lua = true },
