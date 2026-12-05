@@ -146,3 +146,83 @@ describe("lineedit", function()
     assert.are.equal("a|b", show(st))
   end)
 end)
+
+describe("lineedit.view", function()
+  -- the shown slice of "ab|c" in `cols` columns, caret marked "|", and left
+  local function win(s, cols, caret, left)
+    local st = at(s)
+    local v = lineedit.view(st, cols, caret, left)
+    return st.text:sub(v.from, st.cursor) .. "|" .. st.text:sub(st.cursor + 1, v.to), v.left
+  end
+  -- columns the slice takes on screen, the caret included
+  local function width(st, v, caret)
+    local n = caret == "bar" and 1 or 0
+    for _, c in ipairs(lineedit.chars(st.text:sub(v.from, v.to))) do n = n + lineedit.width(c.cp) end
+    if caret == "block" and st.cursor == #st.text then n = n + 1 end
+    return n
+  end
+
+  it("measures wide chars as two columns", function()
+    assert.are.equal(1, lineedit.width(("a"):byte()))
+    assert.are.equal(2, lineedit.width(utf8.codepoint("あ")))
+    assert.are.equal(2, lineedit.width(utf8.codepoint("ア")))
+    assert.are.equal(2, lineedit.width(utf8.codepoint("開")))
+    assert.are.equal(2, lineedit.width(utf8.codepoint("Ａ")))
+    assert.are.equal(0, lineedit.width(0x301))
+  end)
+
+  it("shows a short line whole", function()
+    assert.are.same({ "ab|c", 0 }, { win("ab|c", 10, "bar") })
+    assert.are.same({ "abc|", 0 }, { win("abc|", 4, "bar") })
+    assert.are.same({ "abc|", 0 }, { win("abc|", 4, "block") })
+  end)
+
+  it("scrolls left to keep the caret at the end in view", function()
+    -- "abcdef" + bar = 7 columns into 4: "def|"
+    assert.are.same({ "def|", 3 }, { win("abcdef|", 4, "bar") })
+    -- block past the end takes a column too
+    assert.are.same({ "def|", 3 }, { win("abcdef|", 4, "block") })
+  end)
+
+  it("keeps the last offset until the caret leaves the view", function()
+    assert.are.same({ "de|f", 3 }, { win("abcde|f", 4, "bar", 3) })
+    assert.are.same({ "|def", 3 }, { win("abc|def", 4, "bar", 3) })
+    assert.are.same({ "|cde", 2 }, { win("ab|cdef", 4, "bar", 3) })
+    assert.are.same({ "|abc", 0 }, { win("|abcdef", 4, "bar", 3) })
+  end)
+
+  it("pulls back when the line shrinks under the offset", function()
+    assert.are.same({ "abc|", 0 }, { win("abc|", 4, "bar", 3) })
+  end)
+
+  it("never shows half a wide char", function()
+    -- あいう| = 7 columns into 4: left 3 lands inside い, snaps to う
+    assert.are.same({ "う|", 4 }, { win("あいう|", 4, "bar") })
+    -- the right edge drops a wide char that would not fit
+    assert.are.same({ "|あ", 0 }, { win("|あいう", 4, "bar") })
+    -- block on a wide char takes its two columns
+    assert.are.same({ "|あい", 0 }, { win("|あいう", 4, "block") })
+  end)
+
+  it("keeps the caret in view walking a long mixed line", function()
+    local text = ("vimado 開発ターミナル term ") :rep(6)
+    for _, caret in ipairs({ "bar", "block" }) do
+      for _, cols in ipairs({ 5, 9, 20 }) do
+        local st, left = lineedit.new(text), nil
+        local keys = { "Home" }
+        for _ = 1, 40 do keys[#keys + 1] = "Right" end
+        keys[#keys + 1] = "End"
+        for _ = 1, 40 do keys[#keys + 1] = "Left" end
+        for _, k in ipairs(keys) do
+          st = lineedit.feed(st, {}, k)
+          local v = lineedit.view(st, cols, caret, left)
+          left = v.left
+          assert.is_true(v.from - 1 <= st.cursor and st.cursor <= v.to)
+          assert.is_true(width(st, v, caret) <= cols, caret .. " " .. cols .. " " .. k)
+          -- slices start and end on char boundaries
+          assert.is_truthy(utf8.len(st.text:sub(v.from, v.to)))
+        end
+      end
+    end
+  end)
+end)

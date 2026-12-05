@@ -239,18 +239,58 @@ end
 -- the query with the caret (.wm-cursor: an ink ▌) at the cursor. Off, the
 -- glyph stays and takes the box's colour, so the query never shifts.
 -- In normal mode (C-f) the caret is a block on the char: ink under it.
+-- A query wider than the box scrolls (#279): only the slice lineedit.view
+-- keeps around the caret is drawn, once the box knows its columns.
 local function query_markup(line, on)
-  if state and state.normal then
+  local normal = state and state.normal
+  local from, to = 1, #line.text
+  if state and state.query_cols then
+    local v = lineedit.view(line, state.query_cols, normal and "block" or "bar", state.query_left)
+    from, to, state.query_left = v.from, v.to, v.left
+  end
+  local before = span(palette.role.fg_1, line.text:sub(from, line.cursor))
+  if normal then
     local first = lineedit.chars(line.text:sub(line.cursor + 1))[1]
     local ch = first and first.s or " "
     local block = on and ("<span background='%s' foreground='%s'>%s</span>"):format(ink.current().color,
       palette.role.accent_fg, ui.esc(ch)) or span(palette.role.fg_1, ch)
-    return span(palette.role.fg_1, line.text:sub(1, line.cursor)) .. block
-      .. span(palette.role.fg_1, first and line.text:sub(line.cursor + #ch + 1) or "")
+    return before .. block .. span(palette.role.fg_1, first and line.text:sub(line.cursor + #ch + 1, to) or "")
   end
   local caret = on and ink.current().color or palette.role.surface_1
-  return span(palette.role.fg_1, line.text:sub(1, line.cursor)) .. span(caret, "▌")
-    .. span(palette.role.fg_1, line.text:sub(line.cursor + 1))
+  return before .. span(caret, "▌") .. span(palette.role.fg_1, line.text:sub(line.cursor + 1, to))
+end
+
+local function query_text(on)
+  return "<span size='larger'>" .. query_markup(state.line, on) .. "</span>"
+end
+
+-- the query box, one line high: its columns come from the width it gets
+-- (a mono "0" in the query's size), and a change redraws the slice before
+-- the box paints
+local function one_line(box)
+  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+  local function cell(ctx)
+    if not (state and state.query_px) then
+      local probe = text("<span size='larger'>" .. ("0"):rep(10) .. "</span>")
+      local pw, ph = probe:fit(ctx, math.huge, math.huge)
+      if not state then return pw / 10, ph end
+      state.query_px = { pw / 10, ph }
+    end
+    return state.query_px[1], state.query_px[2]
+  end
+  function w:fit(ctx, width)
+    local _, h = cell(ctx)
+    return width, h
+  end
+  function w:layout(ctx, width, height)
+    local cols = math.max(1, math.floor(width / cell(ctx)))
+    if state and state.query_box == box and cols ~= state.query_cols then
+      state.query_cols = cols
+      box.markup = query_text(state.caret_on ~= false)
+    end
+    return { wibox.widget.base.place_widget_at(box, 0, 0, width, height) }
+  end
+  return w
 end
 
 -- wm-blink: 1s step-end, half on, half off; a key shows it again (render)
@@ -260,7 +300,7 @@ local function blink()
     state.blink = gears.timer{ timeout = 0.5, autostart = false, callback = function()
       if state ~= mine or not state.query_box then return end
       state.caret_on = not state.caret_on
-      state.query_box.markup = "<span size='larger'>" .. query_markup(state.line, state.caret_on) .. "</span>"
+      state.query_box.markup = query_text(state.caret_on)
     end }
   end
   state.caret_on = true
@@ -289,7 +329,7 @@ local function search(query)
           left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
         bg = ink.current().color, widget = wibox.container.background,
       },
-      { box,
+      { one_line(box),
         left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
       { text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
         left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },

@@ -225,6 +225,9 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- A query wider than the palette's search box scrolls sideways around its caret, as vim's command
+  line does, instead of wrapping the box onto a second line; both carets (insert and C-f normal
+  mode) stay in view on mixed ASCII/kana text. (#279)
 - A client unmarked while unfocused (visual mode's selection on exit) drops `border_marked`, and
   one marked while unfocused takes it: borders repaint on `property::marked`, which awesome 4.3
   emits after storing the value. (#212)
