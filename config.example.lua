@@ -30,4 +30,7 @@ return {
   -- keys = { ["next layout"] = "mod+F2", ["undo"] = false },  -- rebind / drop a global key (id: see Zs)
   -- keys = { ["mod+F1"] = { "Z", "s" } },             -- a global for a normal-mode key path
   -- keys = require("vimado.keys.vanilla"),              -- preset: awesome's stock client and layout keys
+  -- keys = { ["mod+F12"] = { label = "top", run = "kitty -e btop" } },  -- a global running your command (or function(ctx))
+  -- mode_keys = { normal = { ["\\"] = { label = "mine", w = { label = "work vm", run = { "ssh", "vm" } } } } },  -- your own mode keys
+  -- mode_keys = { media = { o = { label = "open player", run = function(ctx) require("awful").spawn("mpv") end } } },
 }

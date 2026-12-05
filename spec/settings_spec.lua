@@ -665,6 +665,63 @@ describe("settings keys (ADR 0014)", function()
   end)
 end)
 
+describe("settings user actions (#288)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local fn = function() end
+
+  it("takes a `keys` action on a combo: run is a function, a shell command or an argv list", function()
+    assert.is_nil(check{ keys = { ["mod+F12"] = { label = "term", run = fn },
+      ["mod+F11"] = { label = "top", run = "kitty -e btop" }, ["mod+F10"] = { label = "x", run = { "xterm" } } } })
+  end)
+
+  it("rejects a bad `keys` action, naming it", function()
+    assert.matches("'keys%[\"term\"%]': an action needs a combo as its key",
+      check{ keys = { term = { label = "term", run = fn } } })
+    assert.are.equal("'keys[\"mod+F12\"]' needs a label (the keyhint and Zs text)",
+      check{ keys = { ["mod+F12"] = { run = fn } } })
+    assert.matches("'keys%[\"mod%+F12\"%]'.run must be a function, a shell command or an argv list",
+      check{ keys = { ["mod+F12"] = { label = "x", run = "" } } })
+    assert.matches("run must be", check{ keys = { ["mod+F12"] = { label = "x", run = { 1 } } } })
+    assert.matches("run must be", check{ keys = { ["mod+F12"] = { label = "x", run = {} } } })
+    assert.matches("unknown field 'global' %(one of: label, run%)",
+      check{ keys = { ["mod+F12"] = { label = "x", run = fn, global = "mod+x" } } })
+  end)
+
+  it("takes mode_keys: actions and sub-states per mode, merging across layers", function()
+    assert.is_nil(check{ mode_keys = {
+      normal = { ["\\"] = { label = "leader", w = { label = "work vm", run = fn } },
+                 Z = { x = { label = "mine", run = "true" } } },
+      media = { o = { label = "open with", run = { "xdg-open", "." }, global = "XF86Tools" } },
+      client = { F1 = { label = "x", run = fn, global = false } }, visual = {}, pointer = {},
+    } })
+    local user = settings.merge(defaults, { mode_keys = { normal = { a = { label = "a", run = fn } } } })
+    local cfg = settings.merge(user, { mode_keys = { media = { b = { label = "b", run = fn } } } })
+    assert.are.same({ "a", "b" }, { cfg.mode_keys.normal.a.label, cfg.mode_keys.media.b.label })
+  end)
+
+  it("rejects a bad mode_keys shape, naming the mode and key path", function()
+    assert.are.equal("'mode_keys' must be a table", check{ mode_keys = true })
+    assert.matches("unknown mode 'mode_keys.insert' %(one of: client, media, normal, pointer, visual%)",
+      check{ mode_keys = { insert = {} } })
+    assert.are.equal("'mode_keys.normal' must be a table of keys", check{ mode_keys = { normal = "x" } })
+    assert.are.equal("'mode_keys.normal' key 'w' needs a label (the keyhint and Zs text)",
+      check{ mode_keys = { normal = { w = { run = fn } } } })
+    assert.are.equal("'mode_keys.normal' key '\\ w' must be an action { label = ..., run = ... } or a sub-state of keys",
+      check{ mode_keys = { normal = { ["\\"] = { label = "l", w = fn } } } })
+    assert.are.equal("'mode_keys.normal' key '\\': a sub-state needs at least one key",
+      check{ mode_keys = { normal = { ["\\"] = { label = "l" } } } })
+    assert.matches("'timeout' isn't supported in mode_keys",
+      check{ mode_keys = { normal = { ["\\"] = { timeout = 2, w = { label = "w", run = fn } } } } })
+    assert.matches("'mode_keys.normal': timeout isn't a key name", check{ mode_keys = { normal = { timeout = 1 } } })
+    assert.matches("key names must be strings", check{ mode_keys = { normal = { x = { [1] = { label = "a", run = fn } } } } })
+    assert.matches("'mode_keys.media' key 'o'.global needs Control or a Mod modifier",
+      check{ mode_keys = { media = { o = { label = "o", run = fn, global = "o" } } } })
+    assert.matches("unknown field 'exit'", check{ mode_keys = { media = { o = { label = "o", run = fn, exit = true } } } })
+  end)
+end)
+
 describe("settings keyhint (#220)", function()
   local root = "/opt/vimado/"
   local function check(over)

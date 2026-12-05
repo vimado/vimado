@@ -68,6 +68,10 @@ return {
   -- ("mod" is modkey) or false to unbind it; the mode key stays. A combo ->
   -- a normal-mode key path binds a global of its own (ADR 0016):
   -- keys = { ["next layout"] = "mod+F2", ["undo"] = false, ["mod+F1"] = { "Z", "s" } }
+  -- or a combo -> an action of yours, { label, run = function(ctx) | "shell" | argv } (#288).
+  -- mode_keys: unset. A mode (normal, visual, media, client, pointer) -> keys of
+  -- your actions and sub-states, merged strictly into its keytable (ADR 0016):
+  -- mode_keys = { media = { o = { label = "open with", run = "..." } } }
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

@@ -13,7 +13,9 @@ local S = {}
 -- keys a user may set that have no default value
 -- keys: action id (an awful.key description) -> global combo | false (ADR 0014)
 -- launch: letter | role -> desktop ID | command | false (vimado/launchroles.lua, #266)
-local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table" }
+-- mode_keys: mode -> keytable fragment of user actions (S.check_mode_keys, #288)
+local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table",
+                   mode_keys = "table" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
@@ -88,6 +90,100 @@ end
 
 -- nil if `over` (a partial config) is valid and `cfg` (it merged over the
 -- lower layers) is consistent; else the first error, naming the key.
+-- user actions (#288): { label, run } on a `keys` combo or a `mode_keys` key.
+-- run: a function(ctx), a shell command, or an argv list (vimado/userkeys.lua)
+local ACTION_KEYS = { label = true, run = true }
+local MODE_ACTION_KEYS = { label = true, run = true, global = true }
+-- the modes mode_keys may add to (vimado/modes.lua registers them; the
+-- palette's cmdline mode runs on its own grabber)
+S.USER_MODES = { normal = true, visual = true, media = true, client = true, pointer = true }
+-- keytable fields a parts table may set that mode_keys doesn't take (YAGNI)
+local KEYTABLE_FIELDS = { timeout = true, single_shot = true, patterns = true, after = true,
+                          after_timeout = true }
+
+local function check_global(g, where, modkey)
+  if g == nil or g == false then return nil end
+  if type(g) ~= "string" then return ("%s.global must be a combo or false"):format(where) end
+  local ok, why = S.key_combo(g, modkey)
+  if not ok then return ("%s.global %s"):format(where, why) end
+end
+
+-- v: { label, run [, global] } -> nil or why. fields: the keys v may hold
+function S.check_action(v, where, fields, modkey)
+  for _, k in ipairs(sorted_keys(v)) do
+    if not fields[k] then
+      return ("%s: unknown field '%s' (one of: %s)"):format(where, k, one_of(fields))
+    end
+  end
+  if type(v.label) ~= "string" or v.label == "" then
+    return ("%s needs a label (the keyhint and Zs text)"):format(where)
+  end
+  local run = v.run
+  local ok = type(run) == "function" or (type(run) == "string" and run ~= "")
+  if type(run) == "table" and #run > 0 then
+    ok = true
+    for i, a in pairs(run) do
+      if type(i) ~= "number" or type(a) ~= "string" then ok = false end
+    end
+  end
+  if not ok then
+    return ("%s.run must be a function, a shell command or an argv list of strings"):format(where)
+  end
+  return check_global(v.global, where, modkey)
+end
+
+-- a mode_keys node: an action { label, run } or a sub-state { [label], <key> = node... }
+local function check_node(t, mode, path, modkey)
+  local where = ("'mode_keys.%s' key '%s'"):format(mode, table.concat(path, " "))
+  if type(t) ~= "table" then
+    return ("%s must be an action { label = ..., run = ... } or a sub-state of keys"):format(where)
+  end
+  if t.run ~= nil then return S.check_action(t, where, MODE_ACTION_KEYS, modkey) end
+  if t.label ~= nil and (type(t.label) ~= "string" or t.label == "") then
+    return ("%s: label must be a non-empty string"):format(where)
+  end
+  local err = check_global(t.global, where, modkey)
+  if err then return err end
+  local keys = {}
+  for k in pairs(t) do
+    if type(k) ~= "string" or k == "" then
+      return ("%s: key names must be strings, got %s %s"):format(where, type(k), tostring(k))
+    end
+    if KEYTABLE_FIELDS[k] then return ("%s: '%s' isn't supported in mode_keys"):format(where, k) end
+    if k ~= "label" and k ~= "global" then keys[#keys + 1] = k end
+  end
+  if #keys == 0 then return ("%s: a sub-state needs at least one key"):format(where) end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local p = { table.unpack(path) }
+    p[#p + 1] = k
+    err = check_node(t[k], mode, p, modkey)
+    if err then return err end
+  end
+end
+
+-- mode_keys = { normal = { ["\\"] = { label = "leader", w = { label = "vm", run = ... } } } }
+-- -> nil or why. Shape only: clashes with vimado's keys need the keytables
+-- (vimado/bindings.lua user_merge, at startup).
+function S.check_mode_keys(mk, modkey)
+  for _, mode in ipairs(sorted_keys(mk)) do
+    if not S.USER_MODES[mode] then
+      return ("unknown mode 'mode_keys.%s' (one of: %s)"):format(mode, one_of(S.USER_MODES))
+    end
+    local t = mk[mode]
+    if type(t) ~= "table" then return ("'mode_keys.%s' must be a table of keys"):format(mode) end
+    for k in pairs(t) do
+      if type(k) ~= "string" or k == "" or k == "label" or k == "global" or KEYTABLE_FIELDS[k] then
+        return ("'mode_keys.%s': %s isn't a key name"):format(mode, tostring(k))
+      end
+    end
+    for _, k in ipairs(sorted_keys(t)) do
+      local err = check_node(t[k], mode, { k }, modkey)
+      if err then return err end
+    end
+  end
+end
+
 function S.validate(over, cfg)
   for _, k in ipairs(sorted_keys(over)) do
     local v = over[k]
@@ -214,8 +310,14 @@ function S.validate(over, cfg)
   end
   for _, id in ipairs(sorted_keys(cfg.keys or {})) do
     local v = cfg.keys[id]
+    -- a combo -> a user action (["mod+F12"] = { label = "term", run = ... }, #288)
+    if type(v) == "table" and v.run ~= nil then
+      local ok, why = S.key_combo(id, cfg.modkey)
+      if not ok then return ("'keys[%q]': an action needs a combo as its key: %s"):format(id, why) end
+      local err = S.check_action(v, ("'keys[%q]'"):format(id), ACTION_KEYS)
+      if err then return err end
     -- a combo -> a key path of normal mode (["mod+F1"] = { "Z", "s" }, ADR 0016)
-    if type(v) == "table" then
+    elseif type(v) == "table" then
       local ok, why = S.key_combo(id, cfg.modkey)
       if not ok then return ("'keys[%q]': a key path needs a combo as its key: %s"):format(id, why) end
       if #v == 0 then return ("'keys[%q]' must be a key path like { \"Z\", \"s\" }"):format(id) end
@@ -233,6 +335,10 @@ function S.validate(over, cfg)
     if type(kana) ~= "string" then
       return ("'wallpaper_sfx_jp[%q]' must be a string"):format(tostring(word))
     end
+  end
+  if cfg.mode_keys then
+    local err = S.check_mode_keys(cfg.mode_keys, cfg.modkey)
+    if err then return err end
   end
   if cfg.launch then return launchroles.check(cfg.launch) end
   return nil

@@ -18,6 +18,8 @@ Every vimado key is an action in a mode keytable (`vimado/modes/normal/*.lua`, t
 every action lives in exactly one of them
 ([ADR 0016](https://github.com/vimado/vimado/blob/docs/adr/0016-one-action-one-key.md),
 amending [ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keybinding-source-modal-by-default.md)).
+Your own actions join the keytables the same way (`mode_keys`, and `keys` actions on a combo:
+[CUSTOMIZING.md](CUSTOMIZING.md#keys)); a key vimado binds already stays vimado's.
 
 **A global is `mod` + its normal-mode key.** `mod+<key>` does what `<key>` does in
 [normal mode](#normal-mode), from anywhere (`vimado/bindings.lua`):

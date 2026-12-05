@@ -192,6 +192,27 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   A count goes on into the mode (`{ "3", "z", "l" }` moves 3 steps).
   `keys = require("vimado.keys.vanilla")` is a ready-made table that brings back awesome's stock client
   and layout keys ([KEYBINDINGS.md](KEYBINDINGS.md#coming-from-vanilla-awesome)).
+  A combo can also map to an **action** of yours, `{ label = ..., run = ... }`:
+  `keys = { ["mod+F12"] = { label = "top", run = "kitty -e btop" } }`. `run` is a function, a shell
+  command (run with `sh -c`) or an argv list (`{ "playerctl", "next" }`). The label is required: it is
+  the global's text in `Zs` and the palette (group `user action`; MCP `send_keys` refuses it: it runs your code). Such a global has no mode key, so the keyhint
+  doesn't list it; for that, add the action to `mode_keys` and map a combo to its key path. A combo
+  another global holds already keeps it: the action is skipped and listed in a startup toast.
+- `mode_keys` — unset by default. Adds your actions to a mode's keytable (`normal`, `visual`, `media`,
+  `client`, `pointer`), in the shape vimado's own keytables use: a key maps to an action
+  `{ label, run [, global] }` or to a sub-state `{ label = ..., <key> = ... }`:
+  `mode_keys = { normal = { ["\\"] = { label = "mine", w = { label = "work vm", run = function(ctx) ... end } } },
+  media = { o = { label = "open with", run = "..." } } }`. They show in the keyhint, the palette and `Zs`
+  like vimado's. A function gets `ctx`: `client` (the focused one), `screen`, `count` (`3\w`), `key`,
+  `keys`; its return value is ignored. An error in it is caught and toasted (`vimado · keys`). A new key at
+  normal mode's root gets its global as vimado's do (`J` is `mod+Shift+j`; `global = false` opts out,
+  `global = "mod+F9"` picks another); in media mode `global = "XF86Tools"` binds a system key. Keys can go
+  into vimado's sub-states (`Z = { x = { ... } }`). One action, one key (ADR 0016): a key vimado binds
+  already, a key a `*` or a pattern takes there (`m{a}`), Escape, `?`, `keyhint.key` and a digit at normal
+  mode's root (a count) are skipped, never overridden, and listed in one `vimado · keys` toast at startup;
+  the rest still bind. A bad shape (no label, an unknown mode or field) skips the user config, like any
+  bad value. With `modal = false` the modes don't run: normal mode's root actions still bind as
+  globals and key paths reach the rest; visual and pointer keys are skipped (listed in the toast).
 
 ## Launch substate
 
