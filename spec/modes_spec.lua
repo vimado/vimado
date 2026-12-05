@@ -2,6 +2,7 @@
 -- signals: the driver's bookkeeping (actions, switches, timeout, signals).
 describe("modes (#156)", function()
   local modes, grabbers, timers, signals, warnings, connected, saved
+  local delayed, toasts, macro_signals
 
   local function press(key, mods) grabbers[#grabbers](mods or {}, key, "press") end
   local function release(key, mods) grabbers[#grabbers](mods or {}, key, "release") end
@@ -13,13 +14,19 @@ describe("modes (#156)", function()
 
   before_each(function()
     grabbers, timers, signals, warnings, connected = {}, {}, {}, {}, {}
+    delayed, toasts, macro_signals = {}, {}, {}
     saved = { awesome = _G.awesome, screen = _G.screen }
     _G.awesome = {
       emit_signal = function(name, ev, info)
         if name == "vimado::modal" then signals[#signals + 1] = { ev, info } end
+        if name == "vimado::macro" then macro_signals[#macro_signals + 1] = ev or false end
       end,
       connect_signal = function(name, fn) connected["awesome " .. name] = fn end,
+      disconnect_signal = function(name, fn)
+        if connected["awesome " .. name] == fn then connected["awesome " .. name] = nil end
+      end,
     }
+    package.loaded["naughty"] = { notify = function(args) toasts[#toasts + 1] = args.text end }
     _G.screen = { connect_signal = function(name, fn) connected["screen " .. name] = fn end }
     package.loaded["awful"] = {
       keygrabber = {
@@ -35,7 +42,7 @@ describe("modes (#156)", function()
       }),
     }
     package.loaded["gears"] = {
-      timer = { start_new = function(t, fn)
+      timer = { delayed_call = function(fn) delayed[#delayed + 1] = fn end, start_new = function(t, fn)
         local tm = { timeout = t, fn = fn }
         tm.stop = function() tm.stopped = true end
         timers[#timers + 1] = tm
@@ -53,6 +60,7 @@ describe("modes (#156)", function()
     io.stderr = saved.stderr
     _G.awesome, _G.screen = saved.awesome, saved.screen
     package.loaded["awful"], package.loaded["gears"], package.loaded["vimado.modes"] = nil, nil, nil
+    package.loaded["naughty"], package.loaded["vimado.insert"], package.loaded["vimado.cmdpalette"] = nil, nil, nil
   end)
 
   it("enters on a grabber, Escape from the root leaves and stops it", function()
@@ -539,6 +547,172 @@ describe("modes (#156)", function()
       modes.enter("normal")
       modes.feed({ "f" }, "client")
       assert.are.same({}, ran)
+    end)
+  end)
+
+  -- #281: q{reg} records the keys the grabber gets, @{reg} replays them
+  describe("macros", function()
+    local ran, fail
+
+    local function flush()
+      while #delayed > 0 do table.remove(delayed, 1)() end
+    end
+
+    local function keytable()
+      local cmd = {
+        macro_record = function(l) return modes.macro_record(l) end,
+        macro_play = function(l, n) return modes.macro_play(l, n) end,
+      }
+      local kt = require("vimado.modes.normal.macros").keys(cmd)
+      local function act(name) return function(ctx)
+        ran[#ran + 1] = name .. (ctx.count and tostring(ctx.count) or "")
+        if fail[name] then return fail[name] end
+      end end
+      kt.j, kt.k, kt.x = act("j"), act("k"), act("x")
+      kt.o = { act("o"), exit = true }
+      kt.g = { g = act("gg") }
+      return kt
+    end
+
+    before_each(function()
+      ran, fail = {}, {}
+      modes.register("normal", keytable())
+      modes.enter("normal")
+    end)
+
+    local function record(letter, ...)
+      press("q"); press(letter)
+      for _, k in ipairs({ ... }) do press(k) end
+      press("q")
+    end
+
+    it("records the keys between q{a} and q, then replays them on @a", function()
+      record("a", "j", "g", "g", "3", "k")
+      assert.are.same({ "j", "gg", "k3" }, ran)
+      assert.are.same({ "j", "g", "g", "3", "k" }, modes.macros().macros.a)
+      ran = {}
+      press("@"); press("a")
+      assert.are.same({}, ran) -- after the @ key's own action
+      flush()
+      assert.are.same({ "j", "gg", "k3" }, ran)
+      assert.are.equal("normal", modes.info().mode)
+    end)
+
+    it("replays count times, @@ the last macro, qA appends", function()
+      record("a", "j")
+      record("A", "x")
+      assert.are.same({ "j", "x" }, modes.macros().macros.a)
+      ran = {}
+      press("2"); press("@"); press("a"); flush()
+      press("@"); press("@"); flush()
+      assert.are.same({ "j", "x", "j", "x", "j", "x" }, ran)
+    end)
+
+    it("signals the recording for the chip and puts it in info", function()
+      press("q"); press("b")
+      assert.are.equal("b", modes.info().recording)
+      assert.are.equal("b", modes.macro_recording())
+      press("q")
+      assert.is_nil(modes.info().recording)
+      assert.are.same({ "rec @b", false }, macro_signals)
+    end)
+
+    it("records a global's key path from insert and stops on its q", function()
+      press("q"); press("c")
+      press("Escape")                -- to insert, still recording
+      assert.is_nil(modes.info())
+      modes.run_once({ "j" })
+      modes.run_once({ "q" })        -- mod+q stops
+      assert.is_nil(modes.macro_recording())
+      assert.are.same({ "Escape", "j" }, modes.macros().macros.c)
+    end)
+
+    it("doesn't record bare modifiers or releases", function()
+      press("q"); press("d")
+      press("Shift_L"); press("j"); release("j")
+      press("q")
+      assert.are.same({ "j" }, modes.macros().macros.d)
+    end)
+
+    it("stops at the first action that does nothing, with a toast", function()
+      record("a", "j", "x", "k")
+      fail.x = require("vimado.modal").FAIL
+      ran = {}
+      press("@"); press("a"); flush()
+      assert.are.same({ "j", "x" }, ran)
+      assert.are.equal(1, #toasts)
+      assert.matches("@a stopped at step 2 %(x%)", toasts[1])
+    end)
+
+    it("stops at a key nothing binds", function()
+      record("a", "j", "F12", "k")
+      ran = {}
+      press("@"); press("a"); flush()
+      assert.are.same({ "j" }, ran)
+      assert.matches("step 2 %(F12%): nothing is bound", toasts[1])
+    end)
+
+    it("fails on an empty register, with a toast", function()
+      press("@"); press("z")
+      assert.matches("@z is empty", toasts[1])
+      press("@"); press("@")
+      assert.matches("no macro replayed yet", toasts[2])
+    end)
+
+    it("stops a recursive macro at the depth cap", function()
+      record("a", "j", "@", "a")  -- @a ran the empty a while recording
+      ran, toasts = {}, {}
+      press("@"); press("a"); flush()
+      assert.are.equal(require("vimado.macros").MAX_DEPTH, #ran)
+      assert.matches("recursion deeper than", toasts[1])
+    end)
+
+    it("re-enters normal after a step that left it, and waits for an armed launch", function()
+      local busy = false
+      package.loaded["vimado.insert"] = { busy = function() return busy end }
+      press("q"); press("a"); press("o")
+      assert.is_nil(modes.info()) -- o left the mode, still recording
+      modes.run_once({ "j" })     -- mod+j from insert
+      modes.run_once({ "q" })     -- mod+q stops
+      assert.are.same({ "o", "j" }, modes.macros().macros.a)
+      modes.enter("normal")
+      ran = {}
+      busy = true
+      press("@"); press("a"); flush()
+      assert.are.same({ "o" }, ran)
+      assert.is_not_nil(connected["awesome vimado::launch"])
+      busy = false
+      connected["awesome vimado::launch"]("placed")
+      flush()
+      assert.are.same({ "o", "j" }, ran)
+      assert.are.equal("normal", modes.info().mode)
+    end)
+
+    it("stops when the armed launch is cancelled", function()
+      package.loaded["vimado.insert"] = { busy = function() return true end }
+      record("a", "j", "k")
+      ran = {}
+      press("@"); press("a"); flush()
+      assert.are.same({ "j" }, ran)
+      connected["awesome vimado::launch"]("cancel")
+      flush()
+      assert.are.same({ "j" }, ran)
+      assert.matches("launch was cancelled", toasts[1])
+    end)
+
+    it("stops at the palette: its input isn't recorded", function()
+      local cp = { opened = 0 }
+      package.loaded["vimado.cmdpalette"] = cp
+      record("a", "x", "j")
+      fail.x = nil
+      local kt = keytable()
+      kt.x = function() cp.opened = cp.opened + 1; ran[#ran + 1] = "x" end
+      modes.register("normal", kt)
+      modes.exit(); modes.enter("normal")
+      ran = {}
+      press("@"); press("a"); flush()
+      assert.are.same({ "x" }, ran)
+      assert.matches("palette input isn't recorded", toasts[1])
     end)
   end)
 end)

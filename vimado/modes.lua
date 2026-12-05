@@ -41,6 +41,18 @@
 -- (vimado/modal.lua). A shifted symbol (">") released after Shift arrives as
 -- another keysym ("period") and its release entry doesn't run.
 --
+-- Macros (#281, vimado/macros.lua): while recording, every press the grabber
+-- gets is kept as its keyname (a global as its key path, normalised to the
+-- root keys), and so is a global's path from insert (run_once) and a mode
+-- palette row's keys; releases, bare modifiers and reserved keys are not.
+-- A q at a mode's root stops (normal binds q as the q{reg} sub-state, so
+-- it is caught here). macro_play replays one key at a time, re-entering
+-- normal when a step left the mode; it stops with a toast at the first key
+-- that nothing takes, whose action errs or returns modal.FAIL, at the
+-- palette (its input isn't recorded) or past a cap, and waits while a
+-- launch is armed (vimado/insert.busy) until "vimado::launch" says how it went.
+-- Signal: awesome "vimado::macro" (chip text "rec @a", or nil when it stops).
+--
 -- Runtime module: nothing grabs or connects until setup() / enter().
 local awful = require("awful")
 local gears = require("gears")
@@ -49,6 +61,7 @@ local bindings = require("vimado.bindings")
 local settings = require("vimado.settings")
 local keymap = require("vimado.mcp.keymap")
 local logring = require("vimado.mcp.logring")
+local macros = require("vimado.macros")
 
 local M = {}
 
@@ -62,6 +75,9 @@ local reserved = {}      -- keyname -> fn(info), before any mode's tables
 -- bumped on every enter and exit: a batch of actions stops once one of them
 -- switched or left the mode, so the rest don't run against a stale state
 local run = 0
+local store = macros.new()  -- the macro registers (#281)
+local rec                   -- the recording, or nil
+local play                  -- the replay: { p (player), reg, key, from, once, feeding, failed, waiting }
 
 -- enter/exit lines only: the session log (stderr) and vimado_log over MCP.
 -- Keys are not logged.
@@ -88,7 +104,7 @@ function M.info()
   local keys = {}
   for i, k in ipairs(cur.path) do keys[i] = k end
   return { mode = cur.name, mode_label = registry[cur.name].keytable.label, label = cur.label, pending = modal.pending(cur), count = cur.count,
-           keys = keys, table = cur.table, once = cur.once or false }
+           keys = keys, table = cur.table, once = cur.once or false, recording = rec and rec.reg or nil }
 end
 
 -- the registered modes, normal first, then by name: { { name, label, keytable } }
@@ -137,6 +153,9 @@ local function apply(st, actions)
   for _, a in ipairs(actions) do
     if a.kind == "exit" then leave(a.to); return end
     local ok, ret = protected(a.fn, a.ctx)
+    if play and play.feeding and not play.failed and (not ok or ret == modal.FAIL) then
+      play.failed = ok and "it did nothing" or "it failed"
+    end
     if run ~= id then return end
     if ok and a.kind == "run" then cur = modal.record(cur, ret) end
   end
@@ -187,10 +206,37 @@ local function pass(b)
   apply(modal.feed_keys(cur, b.keys))
 end
 
+-- ── macro recording (#281) ──────────────────────────────────────────────
+
+local function macro_signal() awesome.emit_signal("vimado::macro", macros.chip(rec)) end
+
+-- keys typed while recording
+local function note(keys)
+  if not rec then return end
+  for _, k in ipairs(keys) do macros.push(rec, k) end
+end
+
+-- does this key path stop the recording? a lone q at the root of normal, or
+-- of a mode that doesn't bind q itself (a global's q switches to normal)
+local function stops(keys, global)
+  if not (rec and #keys == 1 and keys[1] == "q") then return false end
+  if not cur then return true end
+  if modal.pending(cur) ~= "" then return false end
+  return global or cur.name == "normal" or not modal.binds(cur, "q")
+end
+
+local function stop_recording()
+  store = macros.finish(store, rec)
+  log("macro @" .. rec.reg .. " recorded")
+  rec = nil
+  macro_signal()
+  if cur then emit("state", M.info()) end
+end
+
 local function on_key(mods, key, event)
   if not cur then return end
+  local name = modal.keyname(mods, key)
   if event == "press" then
-    local name = modal.keyname(mods, key)
     local fn = reserved[name] or (name == "question" and reserved["?"])
     if fn then return protected(fn, M.info()) end
   end
@@ -198,7 +244,16 @@ local function on_key(mods, key, event)
   -- never passes through (mod+Escape is no global: last line is mod+BackSpace)
   if event == "press" and globals and key ~= "Escape" then
     local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
-    if b and not modal.binds(cur, modal.keyname(mods, key)) then return pass(b) end
+    if b and not modal.binds(cur, name) then
+      local keys = b.mode == "normal" and b.keys or { name }
+      if stops(keys, true) then return stop_recording() end
+      note(keys)
+      return pass(b)
+    end
+  end
+  if event == "press" and not modal.modifier(key) then
+    if stops({ name }) then return stop_recording() end
+    note({ name })
   end
   apply(modal.feed(cur, mods, key, event))
 end
@@ -282,6 +337,8 @@ end
 -- ctx: fields for the actions (client: the client a client key got)
 function M.run_once(keys, ctx)
   if cur then return pass({ mode = "normal", keys = keys }) end
+  if stops(keys) then return stop_recording() end
+  note(keys)
   local m = registry.normal
   if not m then error("modes: run_once needs the normal mode registered", 2) end
   local st, acts = modal.feed_keys(modal.start(m.keytable, { name = "normal", timeout = m.opts.timeout,
@@ -322,7 +379,10 @@ end
 -- #220). mode: the mode they were picked in; when it is gone (left by a
 -- timeout or a signal while the palette was up) they are dropped, warned
 function M.feed(keys, mode)
-  if cur and (mode == nil or cur.name == mode) then return apply(modal.feed_keys(cur, keys)) end
+  if cur and (mode == nil or cur.name == mode) then
+    note(keys)
+    return apply(modal.feed_keys(cur, keys))
+  end
   gears.debug.print_warning(("vimado: modal: %s is no longer running; %s not run"):format(
     tostring(mode), table.concat(keys, " ")))
 end
@@ -335,6 +395,126 @@ function M.unhold(who)
   holds[who] = nil
   arm()
 end
+
+-- ── macro replay (#281) ─────────────────────────────────────────────────
+
+-- q{a-z} / q{A-Z} (append): start recording; a replay can't record
+function M.macro_record(letter)
+  if play then return modal.FAIL end
+  if rec then stop_recording() end
+  rec = macros.record(letter)
+  if not rec then return modal.FAIL end
+  log("macro @" .. rec.reg .. " recording")
+  macro_signal()
+  if cur then emit("state", M.info()) end
+end
+
+local function toast(text) require("naughty").notify{ title = "macro", text = text } end
+
+-- the palette's opens so far, and is a launch armed? (both only when loaded:
+-- a replay never loads them, the keys it feeds do)
+local function palette_opens()
+  local cp = package.loaded["vimado.cmdpalette"]
+  return cp and cp.opened or 0
+end
+local function launch_busy()
+  local ins = package.loaded["vimado.insert"]
+  return ins and ins.busy and ins.busy() or false
+end
+
+local on_launch
+
+-- the replay ends (err: why it stopped); the mode is put back as @ found it
+local function finish(err)
+  local p = play
+  play = nil
+  if on_launch then awesome.disconnect_signal("vimado::launch", on_launch); on_launch = nil end
+  if err then
+    local line = ("@%s stopped at step %d (%s): %s"):format(p.reg, macros.step(p.p), modal.display(p.key or "?"), err)
+    log("macro " .. line)
+    toast(line)
+  end
+  if p.once then
+    M.exit()
+  elseif p.from and not cur then
+    M.enter(p.from)
+  elseif not p.from and cur then
+    M.exit()
+  end
+end
+
+-- one replayed key, as on_key takes a press (no reserved keys: none is recorded)
+local function feed_one(name)
+  local mods, key = modal.split(name)
+  if globals and key ~= "Escape" then
+    local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
+    if b and not modal.binds(cur, name) then return pass(b) end
+  end
+  local st, acts = modal.feed(cur, mods, key, "press")
+  if st.miss then play.failed = "nothing is bound to it" end
+  apply(st, acts)
+end
+
+local step
+
+-- a launch is armed: go on once its client is placed, stop when it isn't
+local function wait()
+  play.waiting = true
+  on_launch = function(outcome)
+    awesome.disconnect_signal("vimado::launch", on_launch)
+    on_launch = nil
+    if not play then return end
+    play.waiting = false
+    if outcome ~= "placed" then return finish("the launch was cancelled") end
+    gears.timer.delayed_call(step)
+  end
+  awesome.connect_signal("vimado::launch", on_launch)
+end
+
+function step()
+  while play and not play.waiting do
+    local name, err = macros.next(play.p)
+    if not name then return finish(err) end
+    play.key = name
+    if not cur and not M.enter("normal") then return finish("the keyboard is grabbed") end
+    local opens = palette_opens()
+    play.feeding = true
+    feed_one(name)
+    if not play then return end
+    play.feeding = false
+    if play.failed then return finish(play.failed) end
+    if palette_opens() ~= opens then
+      return finish("palette input isn't recorded; go on from here by hand")
+    end
+    if launch_busy() then return wait() end
+  end
+end
+
+-- @{a-z} / @@: replay a macro count times. Inside a replay (a nested @) its
+-- keys go next, up to the depth cap. An empty register -> modal.FAIL.
+function M.macro_play(letter, count)
+  local reg = macros.resolve(store, letter)
+  local keys = macros.get(store, reg)
+  if not keys then
+    toast(letter == "@" and "no macro replayed yet" or ("@%s is empty"):format(tostring(letter)))
+    return modal.FAIL
+  end
+  store = macros.played(store, reg)
+  if play then
+    local ok, err = macros.splice(play.p, keys, count)
+    if not ok then play.failed = err end
+    return
+  end
+  play = { p = macros.player(keys, count), reg = reg, from = cur and cur.name, once = cur and cur.once }
+  -- after the @ key's own action is done with the mode
+  gears.timer.delayed_call(step)
+end
+
+-- the macro registers, for specs and persistence
+function M.macros() return store end
+
+-- the register recording into, or nil (the bar chip)
+function M.macro_recording() return rec and rec.reg or nil end
 
 -- name: a keyname ("?", "F1"); fn(info) runs on its press in every mode,
 -- before the mode's own tables; nil frees it
@@ -364,12 +544,54 @@ end
 
 local connected = false
 
+-- the macros survive awesome.restart() (#281): a 0600 file in the runtime
+-- dir (gone at logout), tied to this awesome's pid as vimado/docstate's is
+local function macro_path() return macros.path(os.getenv("XDG_RUNTIME_DIR"), os.getenv("DISPLAY")) end
+
+local function own_pid()
+  local f = io.open("/proc/self/stat", "r")
+  if not f then return nil end
+  local stat = f:read("l") or ""
+  f:close()
+  return tonumber(stat:match("^(%d+)"))
+end
+
+local function save_macros()
+  local path = macro_path()
+  if not path or next(store.macros) == nil then return end
+  gears.filesystem.make_directories(path:match("^(.*)/"))
+  local Gio = require("lgi").Gio
+  local ok, err = pcall(function()
+    assert(Gio.File.new_for_path(path):replace_contents(macros.encode(store, own_pid()), nil, false,
+      Gio.FileCreateFlags.PRIVATE, nil))
+  end)
+  if not ok then gears.debug.print_warning("vimado: macros: can't keep them: " .. tostring(err)) end
+end
+
+-- read once and delete: a crash later must not bring them back
+local function load_macros()
+  local path = macro_path()
+  local f = path and io.open(path, "r")
+  if not f then return end
+  local text = f:read("a")
+  f:close()
+  os.remove(path)
+  local got, err = macros.decode(text, own_pid())
+  if not got then return gears.debug.print_warning("vimado: macros: ignoring " .. path .. ": " .. tostring(err)) end
+  store = got
+end
+
 -- leave the mode on restart and when a screen goes (a mode may hold per-screen
--- state); once per session
+-- state); keep the macros across a restart; once per session
 function M.setup()
   if connected then return end
   connected = true
-  awesome.connect_signal("exit", function() M.exit() end)
+  load_macros()
+  awesome.connect_signal("exit", function(restart)
+    M.exit()
+    if rec then stop_recording() end
+    if restart then save_macros() end
+  end)
   screen.connect_signal("removed", function() M.exit() end)
 end
 

@@ -78,6 +78,7 @@ return {
   { "p", { "Mod4", "Shift" }, "put before", "normal", "global" },
   { "period", { "Mod4" }, "repeat last change", "normal", "global" },
   { "period", { "Mod4", "Shift" }, "move to line keys", "modal", "global" },
+  { "q", { "Mod4" }, "record macro keys", "modal", "global" },
   { "r", { "Mod4" }, "launcher", "launcher", "global" },
   { "semicolon", { "Mod4", "Shift" }, "command palette", "launcher", "global" },
   { "slash", { "Mod4" }, "search clients", "normal", "global" },

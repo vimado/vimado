@@ -40,3 +40,24 @@ describe("modechip.from_event", function()
     assert.is_nil(chip.from_event("exit", { mode = "normal" }))
   end)
 end)
+
+-- #281: vim's "recording @a"
+describe("modechip recording", function()
+  it("follows the pending keys in a mode", function()
+    assert.are.equal("3g rec @a",
+      chip.style({ mode = "normal", pending = "3g", recording = "a" }, "nahui", role).pending)
+    assert.are.equal("rec @a", chip.style({ mode = "normal", pending = "", recording = "a" }, "manga", role).pending)
+  end)
+  it("stands alone in insert, lowercase in both skins, in normal's colour", function()
+    for _, skin in ipairs({ "nahui", "manga" }) do
+      local s = chip.style({ recording = "q" }, skin, role)
+      assert.are.equal("rec @q", s.word)
+      assert.is_nil(s.pending)
+      assert.are.equal("#n", s.color)
+    end
+  end)
+  it("keeps the chip on a mode's exit while recording", function()
+    assert.are.same({ recording = "a" }, chip.from_event("exit", { mode = "normal" }, "a"))
+    assert.is_nil(chip.from_event("exit", { mode = "normal" }, nil))
+  end)
+end)
