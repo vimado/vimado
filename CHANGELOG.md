@@ -220,6 +220,9 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- A client unmarked while unfocused (visual mode's selection on exit) drops `border_marked`, and
+  one marked while unfocused takes it: borders repaint on `property::marked`, which awesome 4.3
+  emits after storing the value. (#212)
 - A `keys` key path goes on into client and media mode: `{ "z", "y" }` toggles fullscreen, where
   it used to only enter client mode and drop the rest. A path into visual or pointer mode is
   warned, and so is a path with a key that does nothing or keys after its action, instead of
