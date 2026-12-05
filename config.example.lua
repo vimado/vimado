@@ -14,6 +14,7 @@ return {
   -- editor   = "hx",         -- also what `s e` launches, in the terminal
   -- file_manager = "nautilus",  -- "Files" in the menus; `s f` without a default for folders
   -- launch   = { s = "steam.desktop", b = { "blender" }, web = "chromium.desktop", mail = false },  -- `s` letters: add, override, drop
+  -- scratch  = { term = { key = "t", cmd = "kitty --class vimado-term", class = "vimado-term" } },  -- ` t toggles it (docs/CUSTOMIZING.md#scratchpads)
   -- modkey   = "Mod1",
   -- show_toast = false,
   -- warn_notify_owner = false,

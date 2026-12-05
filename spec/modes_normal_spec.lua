@@ -180,6 +180,22 @@ describe("normal mode keytable", function()
     assert.are.equal(6, #shared.launch.s)
   end)
 
+  -- #287: ` then an entry's key toggles it and leaves the mode; no knob, no leader
+  it("binds the scratch entries under `", function()
+    assert.is_nil(normal.keytable(cmd)["`"])
+    local config = require("vimado.config")
+    local saved = config.scratch
+    config.scratch = { term = { key = "t", cmd = "kitty" }, top = { key = "h", cmd = "kitty -e htop" } }
+    local ok, kt = pcall(normal.keytable, cmd, {})
+    config.scratch = saved
+    assert(ok, kt)
+    assert.are.equal("term", kt["`"].t.label)
+    f = feeder(kt)
+    assert.is_true(f.keys("`", "t"))
+    assert.is_true(f.keys("`", "h"))
+    assert.are.same({ { "scratch", "term" }, { "scratch", "top" } }, calls)
+  end)
+
   it("keeps s's role leaves in shared.launch for the relabel", function()
     local shared = {}
     local kt = normal.keytable(cmd, shared)

@@ -20,19 +20,7 @@ local M = {}
 local pending  -- { target = { line, after?, insert? }, screen, timer }
 local on_manage, on_modal
 
--- the pids above `pid`, nearest first (/proc/<pid>/stat); a few levels
--- cover a launcher script or a forking app
-local function ancestors(pid)
-  local out = {}
-  while pid and pid > 1 and #out < 8 do
-    local f = io.open("/proc/" .. pid .. "/stat")
-    if not f then break end
-    pid = placement.parse_ppid(f:read("a"))
-    f:close()
-    out[#out + 1] = pid
-  end
-  return out
-end
+local ancestors = require("vimado.spawn").ancestors
 
 local function disarm()
   if not pending then return end

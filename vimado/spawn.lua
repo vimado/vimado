@@ -28,4 +28,18 @@ function M.on_exit(pid, fn)
   if pid then watchers[pid] = fn end
 end
 
+-- the pids above `pid`, nearest first (/proc/<pid>/stat); a few levels
+-- cover a launcher script or a forking app
+function M.ancestors(pid)
+  local out = {}
+  while pid and pid > 1 and #out < 8 do
+    local f = io.open("/proc/" .. pid .. "/stat")
+    if not f then break end
+    pid = require("vimado.placement").parse_ppid(f:read("a"))
+    f:close()
+    out[#out + 1] = pid
+  end
+  return out
+end
+
 return M

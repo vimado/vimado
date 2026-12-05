@@ -73,6 +73,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/wallrotate.lua` — wallpaper rotation (#289): knob validation, portrait dir, listing filter, pick order. Pure;
   `vimado/wallcycle.lua` lists dirs async (find) on a timer per screen (runtime).
+- `vimado/scratch.lua` — scratchpads (#287): entry validation, %line, per_line keys, claims, geometry. Pure;
+  `vimado/scratchpad.lua` toggles them (runtime); `c.vimado_scratch` keeps them off the words.
 - `vimado/reload.lua` — reload_on_save (#290): watched paths, event filter, debounce, restart/refuse. Pure;
   `vimado/reloader.lua` Gio directory monitors, validates via `settings.check_user`, restarts or toasts (runtime).
 - `vimado/layouts.lua`, `theme.lua`, `vimado/wallpaper.lua`, `vimado/wibar.lua`,

@@ -106,20 +106,21 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- the taglist repaints on tag changes and focus; a cell also changes when
   -- clients swap, hide, stick or change class
   for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden", "property::class",
-      "property::sticky" }) do
+      "property::sticky", "property::vimado_scratch" }) do
     client.connect_signal(sig, repaint_client)
     trash[#trash + 1] = function() client.disconnect_signal(sig, repaint_client) end
   end
 
   -- each line's words: its visible clients in mod+j order (cut, minimized
-  -- and sticky ones are absent, as vimado/document skips them). One pass over
-  -- the clients serves every line until the next delayed calls (awful's
+  -- sticky and scratch ones are absent, as vimado/document skips them). One
+  -- pass over the clients serves every line until the next delayed calls (awful's
   -- taglist renders all lines at once), or until a client change: a render
   -- between two changes (hover) must not leave the queued update a stale pass
   local words
   local function stale() words = nil end
   for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "swapped", "property::screen",
-      "property::minimized", "property::hidden", "property::sticky", "property::class" }) do
+      "property::minimized", "property::hidden", "property::sticky", "property::class",
+      "property::vimado_scratch" }) do
     client.connect_signal(sig, stale)
     trash[#trash + 1] = function() client.disconnect_signal(sig, stale) end
   end
@@ -128,7 +129,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       words = {}
       gears.timer.delayed_call(function() words = nil end)
       for _, c in ipairs(client.get(s)) do
-        if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky) then
+        if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky or c.vimado_scratch) then
           for _, ct in ipairs(c:tags()) do
             local l = words[ct] or {}
             l[#l + 1] = { id = c.window, class = c.class, c = c }

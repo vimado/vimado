@@ -41,6 +41,7 @@ M.PARTS = {
   "vimado.modes.normal.session",
   "vimado.modes.normal.lines",
   "vimado.modes.normal.launch",
+  "vimado.modes.normal.scratch",
 }
 
 -- what the keyhint shows for each motion, and for the sub-states on the way

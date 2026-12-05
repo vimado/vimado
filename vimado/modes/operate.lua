@@ -84,7 +84,7 @@ end
 local function line_of(s, t)
   local out = {}
   for _, c in ipairs(client.get(s)) do
-    if not c.sticky and awful.client.focus.filter(c) and on_tag(c, t) then out[#out + 1] = c end
+    if not (c.sticky or c.vimado_scratch) and awful.client.focus.filter(c) and on_tag(c, t) then out[#out + 1] = c end
   end
   return out
 end
