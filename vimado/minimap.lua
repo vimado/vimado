@@ -44,10 +44,27 @@ function M.key(row)
   return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "")
 end
 
--- a row's widget set: its cell count and whether it has a +n cell; the
--- sidebar re-adds a row's widgets only when this changes
-function M.shape(row)
-  return #row.cells .. (row.more and "+" or "")
+-- a row's cell boxes along x in device px, as the sidebar's one cells widget
+-- draws them (#262): t = { cell (a cell's side), gap, more (the +n cell's
+-- width) } -> { { x, w, more? }, ..., width = the drawn extent }
+function M.rects(row, t)
+  local out, x = {}, 0
+  local function add(w, more)
+    if #out > 0 then x = x + t.gap end
+    out[#out + 1] = { x = x, w = w, more = more }
+    x = x + w
+  end
+  for _ = 1, #row.cells do add(t.cell) end
+  if row.more then add(t.more, true) end
+  out.width = x
+  return out
+end
+
+-- the index of the box in `rects` under x, or nil (a gap, outside)
+function M.hit(rects, x)
+  for i, r in ipairs(rects) do
+    if x >= r.x and x < r.x + r.w then return i end
+  end
 end
 
 -- a row's width in device px, summed from the same rounded terms the row is

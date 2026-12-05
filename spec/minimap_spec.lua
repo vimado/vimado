@@ -89,14 +89,35 @@ describe("minimap.key", function()
   end)
 end)
 
-describe("minimap.shape", function()
-  it("is the cell count and the +n cell, not the cursor or the text", function()
-    local s = minimap.shape(minimap.row(words("a", "b"), 10))
-    assert.are.equal(s, minimap.shape(minimap.row(words("x", "y"), 20)))
-    assert.are_not.equal(s, minimap.shape(minimap.row(words("a"), nil)))
-    assert.are.equal(minimap.shape(minimap.row(words("a", "b", "c", "d"), nil)),
-      minimap.shape(minimap.row(words("a", "b", "c", "d", "e"), 50)))
-    assert.are_not.equal(minimap.shape(minimap.row(words("a", "b", "c"), nil)),
-      minimap.shape(minimap.row(words("a", "b", "c", "d"), nil)))
+describe("minimap.rects", function()
+  local t = { cell = 13, gap = 2, more = 18 }
+
+  it("lays the cells left to right, a gap apart, the +n cell last and wider", function()
+    local r = minimap.rects(minimap.row(words("a", "b", "c", "d"), nil), t)
+    assert.are.same({ { x = 0, w = 13 }, { x = 15, w = 13 }, { x = 30, w = 18, more = true } }, { r[1], r[2], r[3] })
+    assert.are.equal(48, r.width)
+  end)
+
+  it("is empty and zero wide for a line without words", function()
+    local r = minimap.rects(minimap.row({}, nil), t)
+    assert.are.equal(0, #r)
+    assert.are.equal(0, r.width)
+  end)
+end)
+
+describe("minimap.hit", function()
+  local r = minimap.rects(minimap.row(words("a", "b", "c", "d"), nil), { cell = 13, gap = 2, more = 18 })
+
+  it("maps a point to the cell under it", function()
+    assert.are.equal(1, minimap.hit(r, 0))
+    assert.are.equal(1, minimap.hit(r, 12.5))
+    assert.are.equal(2, minimap.hit(r, 15))
+    assert.are.equal(3, minimap.hit(r, 47))
+  end)
+
+  it("is nil in a gap and past the last cell", function()
+    assert.is_nil(minimap.hit(r, 14))
+    assert.is_nil(minimap.hit(r, 48))
+    assert.is_nil(minimap.hit(r, -1))
   end)
 end)
