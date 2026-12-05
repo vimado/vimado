@@ -38,6 +38,7 @@ read_session() {
   call 43 list_keys
   call 44 list_rules
   call 45 session_state
+  call 46 vimado_widget_tree '{"bar":"sidebar","id":"cells"}'
 }
 session read_session "$tmp/read.jsonl"
 
@@ -67,6 +68,8 @@ eq "vimado_widget_tree: the wibar, full height, a font" \
   "$(text 41 | jq -c '[.bar, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \
   '["wibar",true,true,false]'
 eq "vimado_widget_tree: a sidebar subtree by id" "$(text 42 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]'
+# the self-drawn cells read the class initial (no labels here), never the title (#275)
+eq "vimado_widget_tree: the minimap cells' text" "$(text 46 | jq -c '[.root.id, (.root.text | test("^x\\*?$"))]')" '["cells",true]'
 eq "list_keys: mod + the normal key (ADR 0016)" \
   "$(text 43 | jq -c '[.keys[] | select(.description == "terminal" or .description == "window keys") | [.description, .scope, .combo]] | sort_by(.[0])')" \
   '[["terminal","global","Mod4+Return"],["window keys","global","Mod4+w"]]'
