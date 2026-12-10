@@ -55,6 +55,31 @@ function M.keytable(fx)
   kt.Print = sys(function() fx.screenshot("region") end, "screenshot region", "Print")
   kt["Shift+Print"] = sys(function() fx.screenshot("window") end, "screenshot window", "Shift+Print")
   kt["Control+Print"] = sys(function() fx.screenshot("full") end, "screenshot screen", "mod+Print")
+  -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272): the mode's table,
+  -- and the global keys' for the system keys; the first key holds the doc
+  local ROWS = {
+    { "`h` / `l`", "seek −/+ 5 % of the track", "h", "l" },
+    { "`j` / `k`", "player volume −/+ 5", "j", "k" },
+    { "`r` / `R`", "toggle random / repeat", "r", "R" },
+    { "`n` / `p`", "next / previous track", "n", "p" },
+    { "volume up / down / mute keys", "volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow",
+      "XF86AudioRaiseVolume", "XF86AudioLowerVolume", "XF86AudioMute" },
+    { "play / next / prev keys", "player (mpd, playerctl fallback): media mode's `space` `n` `p`",
+      "XF86AudioPlay", "XF86AudioNext", "XF86AudioPrev" },
+    { "brightness up / down keys", "backlight ±5 % (brightnessctl), shown in an OSD",
+      "XF86MonBrightnessUp", "XF86MonBrightnessDown" },
+    { "`print` / `shift+print` / `mod+print`", "screenshot a region / the focused window / the screen: PNG saved "
+      .. "to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied "
+      .. "to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one",
+      "Print", "Shift+Print", "Control+Print" },
+  }
+  for _, r in ipairs(ROWS) do
+    kt[r[3]].doc = r[2]
+    for i = 3, #r do kt[r[i]].row = r[1] end
+  end
+  kt.space.doc = "play / pause"
+  kt["/"].doc = "search the mpd library in the palette (fuzzy, as the launcher); the pick replaces the queue and "
+    .. "plays. Leaves every mode"
   return kt
 end
 

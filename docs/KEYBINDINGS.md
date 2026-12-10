@@ -66,16 +66,22 @@ line).
 The exceptions: these globals aren't `mod` + a key, because normal mode's digits are counts and the
 hardware keys aren't vimado's.
 
+<!-- gen:keys:global:start -->
 | keys | runs | action |
 |------|------|--------|
 | `mod+1..9` | `{n}G` | view line n (past the last line: the last one) |
 | `mod+ctrl+1..9` | `t{n}` | view line n alongside |
 | `mod+shift+1..9` | `>{n}` | move the client to line n (past the last line: a new line at the end) |
-| `mod+;` | | enter [normal mode](#normal-mode) and stay (the key is `modal.key`; where the layout types `;` with shift, as de's `shift+,`, it is `mod+shift+,`) |
 | volume up / down / mute keys | [media mode](#media-mode) | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
-| play / next / prev keys | media mode `space` `n` `p` | player (mpd, playerctl fallback) |
-| brightness up / down keys | media mode | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` / `shift+print` / `mod+print` | media mode | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one |
+| play / next / prev keys | [media mode](#media-mode) | player (mpd, playerctl fallback): media mode's `space` `n` `p` |
+| brightness up / down keys | [media mode](#media-mode) | backlight ±5 % (brightnessctl), shown in an OSD |
+| `print` / `shift+print` / `mod+print` | [media mode](#media-mode) | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one |
+| `mod+w` | `^W` | window keys |
+| `mod+g` | `ga` | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)) |
+<!-- gen:keys:global:end -->
+
+One more isn't a keytable key: `mod+;` enters [normal mode](#normal-mode) and stays (the key is
+`modal.key`; where the layout types `;` with shift, as de's `shift+,`, it is `mod+shift+,`).
 
 The rest are `mod` + the [normal-mode key](#normal-mode). Every global from before ADR 0016 (vimado
 #220) and its new key:
@@ -287,6 +293,7 @@ each tag is a line, the clients on it (in `mod+j` order) are its words, and each
 document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)). A count repeats a motion (`3j`, `2w`), picks a line (`5G`), a screen (`2gt`), a client
 (`3^W w`), scales a step (`3^W>`) or repeats a change (`3x`, `2dd`, `3u`).
 
+<!-- gen:keys:normal:start -->
 | keys | action |
 |------|--------|
 | `j` / `k` | next / previous line; focus returns to the line's last client |
@@ -319,7 +326,6 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `"{a-z}` | name the register for the next `d` `y` `c` `x` `p` `P`; `"{A-Z}` appends; `"1`..`"9` hold the last cuts, `"0` the last copy. A cut client no register holds any more shows again |
 | `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the line / as master (leaves normal mode; vimado spawns the pick, so the window of that process, a child of it or its startup id is placed if it maps within 5 s; if the process exits 0 first, a hand-off to a running instance (Firefox, `kitty --single-instance`, Electron), the first app window in those 5 s is; after Escape nothing is; a `launcher_cmd` places the first app window that maps while it runs or within 5 s of it exiting 0, none after any other exit) |
 | `o` / `O` | launch an app onto a new line below / above (an empty neighbour line is reused; the line is made when the app maps, so a cancelled launch leaves none) |
-| `a` `A` `I` `o` `O`, then a window | the launcher also lists the windows once a query is typed (below the apps, glyph `▢`; the focused one last; cut ones are left to `p`): `enter` moves the picked window to that key's place (it leaves its other lines, and a line it empties goes), `shift+enter` copies it there (it stays on its lines too). `u` undoes it, `.` places the same window again from the new cursor; no register changes, and a pick that changes nothing records nothing |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
 | `q{a-z}`, `q{A-Z}`, `q` | record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows `rec @a`) |
@@ -340,6 +346,14 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `Zc` | open the vimado config (`$VIMADO_CONFIG`, else `~/.config/vimado/config.lua`) in the `editor` knob, in the `terminal`; also the palette's `open vimado config`. No global by default: `keys = { ["mod+F2"] = { "Z", "c" } }` |
 | `Zf` | fold / open the monitoring widgets (gutter and nahui bar; the `fold` knob says which fold, [CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z f`) |
 | `ZR` / `Z^Q` | restart / quit awesome |
+| `ga` | toggle vimado AI chat (with `ai` on; [ai.md](ai.md)) |
+<!-- gen:keys:normal:end -->
+
+`a` `A` `I` `o` `O`, then a window: the launcher also lists the windows once a query is typed (below
+the apps, glyph `▢`; the focused one last; cut ones are left to `p`): `enter` moves the picked window
+to that key's place (it leaves its other lines, and a line it empties goes), `shift+enter` copies it
+there (it stays on its lines too). `u` undoes it, `.` places the same window again from the new
+cursor; no register changes, and a pick that changes nothing records nothing.
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line
 (tag), `ic` the clients of the focused client's class. A key that isn't bound after an operator
@@ -356,6 +370,7 @@ or a `"x` cancels it, as in vim.
 active tag, then normal mode again (vivid stayed in the mode). Masters, columns and master width
 are under `^W`.
 
+<!-- gen:keys:tag:start -->
 | keys | action |
 |------|--------|
 | `t l` + `f` `a` `h` `m` `u` `g` | layout: floating / fair / fair rows / max / fullscreen / magnifier |
@@ -372,6 +387,7 @@ are under `^W`.
 | `t i j` / `t i k` | move the line one down / up (`3tij`: three) |
 | `t v` | pin the line, or unpin it: a pinned line stays when its last client leaves (`dd` still takes it) |
 | `t e c` / `t e n` / `t e w` | explode the line: one line per class / per client title / per client, below it in order; the first group stays |
+<!-- gen:keys:tag:end -->
 
 `t i` and `t e` are changes: `u` undoes them. vivid's other line keys have one home each
 (ADR 0016): its `t d` is `dd`, `t e e` is `t e c`, and client mode's `z` / `o` (send to a new
@@ -385,15 +401,17 @@ default app for a role and leaves normal mode. An insert key first places it as 
 hint names the app each letter resolves to; a role with none reads `none`, and its letter toasts
 why. Where the apps come from: [CUSTOMIZING.md](CUSTOMIZING.md#launch-substate).
 
+<!-- gen:keys:launch:start -->
 | keys | role |
 |------|------|
 | `s t` | terminal |
 | `s f` | files |
-| `s w` | web browser |
+| `s w` | web |
 | `s m` | mail |
 | `s e` | editor |
-| `s p` | music player |
+| `s p` | music |
 | `s` + `a` `A` `I` `o` `O` + a role | the role's app, placed as `a` `A` `I` `o` `O` place a launch |
+<!-- gen:keys:launch:end -->
 
 `a` `A` `I` `o` `O` stay placement keys in the substate, so your own letters can't take them. The
 `launch` knob adds, overrides or drops letters ([CUSTOMIZING.md](CUSTOMIZING.md#your-own-letters)).
@@ -431,6 +449,7 @@ past 10 nested `@` or past 2000 keys. Macros survive `awesome.restart()` and go 
 `v` (clients from here) or `V` (whole lines) in normal mode (`vimado/visualmode.lua`). The selection
 shows as `c.marked`; a `V` over several tags views them together.
 
+<!-- gen:keys:visual:start -->
 | keys | action |
 |------|--------|
 | normal-mode motions (`j k G gg h l 0 $ w b e { } f F ; , * # n N`) | extend the selection |
@@ -439,7 +458,7 @@ shows as `c.marked`; a `V` over several tags views them together.
 | `v` / `V` | switch to clients / lines; the current kind's key leaves |
 | `d` `x` / `y` / `c` | cut / copy / change the selection, then normal mode |
 | `"{a-z0-9}` then `d` `x` `y` `c` | the same into that register (`"{A-Z}` appends) |
-| `esc` | back to normal mode |
+<!-- gen:keys:visual:end -->
 
 Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 
@@ -450,6 +469,7 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 `z` in normal mode, or `mod+z` (`vimado/clientmode.lua`): every action about one client. Steps are
 20 px (scaled by DPI) times the count. From `mod+z` it stays until 1.5 s pass without a key.
 
+<!-- gen:keys:client:start -->
 | keys | action |
 |------|--------|
 | `h` `j` `k` `l` | move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing) |
@@ -464,16 +484,17 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | `-` / `=` | opacity −/+ 10 % (needs a compositor, picom) |
 | `,` | toggle the titlebar (shown or hidden again when the client floats or tiles) |
 | `r` / `i` | re-apply the rules / toast the client's class, title and state |
-| `esc` | back to normal mode |
+<!-- gen:keys:client:end -->
 
 ![Client mode chip, manga-kami](screens/modal-manga-kami-client.png)
 
 ### Media mode
 
 `M` in normal mode or `mod+shift+m` (`vimado/mediamode.lua`; from `mod+shift+m` it stays until 1.5 s
-pass without a key). mpd first, playerctl for what MPRIS
+pass without a key; `esc` goes back to normal mode either way). mpd first, playerctl for what MPRIS
 can do (no library search or repeat there). Counts are not used.
 
+<!-- gen:keys:media:start -->
 | keys | action |
 |------|--------|
 | `h` / `l` | seek −/+ 5 % of the track |
@@ -482,8 +503,8 @@ can do (no library search or repeat there). Counts are not used.
 | `space` | play / pause |
 | `n` / `p` | next / previous track |
 | `/` | search the mpd library in the palette (fuzzy, as the launcher); the pick replaces the queue and plays. Leaves every mode |
-| the volume, brightness, player and print keys | as their [global](#global-keys) |
-| `esc` | back to normal mode (also when entered with `mod+shift+m`) |
+| the keys with a global of their own | as their [global](#global-keys): screenshot screen, screenshot region, screenshot window, volume down, mute, next track, play / pause, previous track, volume up, brightness down, brightness up |
+<!-- gen:keys:media:end -->
 
 ![Media mode chip, manga-kami](screens/modal-manga-kami-media.png)
 
@@ -491,14 +512,16 @@ can do (no library search or repeat there). Counts are not used.
 
 `^W p` in normal mode or `mod+w p` (`vimado/pointer.lua`): a recursive 3x3 grid over the
 screen holding the pointer. Each pick narrows the grid into that cell and moves the pointer to
-its centre; below a 24 px cell the grid stops shrinking and only the pick moves.
+its centre; below a 24 px cell the grid stops shrinking and only the pick moves. `esc` puts the
+pointer back where it was and returns to normal mode.
 
+<!-- gen:keys:pointer:start -->
 | keys | action |
 |------|--------|
 | `u` `i` `o` / `j` `k` `l` / `m` `,` `.` | pick a cell (top / middle / bottom row) |
 | `space` / `enter` | left-click there, then leave every mode |
 | `r` | right-click there, then leave every mode |
-| `esc` | put the pointer back where it was and return to normal mode |
+<!-- gen:keys:pointer:end -->
 
 | | |
 |---|---|

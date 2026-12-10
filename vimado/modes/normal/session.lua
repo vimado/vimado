@@ -10,7 +10,7 @@ function M.keys(cmd)
   local function call(name, label, group)
     return { function() cmd[name]() end, label = label, group = group }
   end
-  return {
+  local kt = {
     Z = {
       label = "quit",
       b = call("gutter", "toggle gutter", "awesome"),
@@ -25,6 +25,22 @@ function M.keys(cmd)
       ["Control+q"] = call("quit", "quit awesome", "awesome"),
     },
   }
+  -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272)
+  local Z = kt.Z
+  for _, k in ipairs({ "b", "i", "s", "n" }) do Z[k].row = "`Zb` / `Zi` / `Zs` / `Zn`" end
+  Z.b.doc = "toggle the gutter / next keyboard layout (with more than one loaded) / keybinding help / dismiss all "
+    .. "notifications"
+  Z.w.doc = "next wallpaper, when the screen's `wallpaper_images` entry rotates a directory (`mod+shift+z w`)"
+  Z.t.doc = "toggle a day/night theme pair: restarts awesome in the other theme until the next scheduled switch "
+    .. "(`mod+shift+z t`; [THEMES.md](THEMES.md#day-and-night))"
+  Z.c.doc = "open the vimado config (`$VIMADO_CONFIG`, else `~/.config/vimado/config.lua`) in the `editor` knob, in "
+    .. "the `terminal`; also the palette's `open vimado config`. No global by default: "
+    .. "`keys = { [\"mod+F2\"] = { \"Z\", \"c\" } }`"
+  Z.f.doc = "fold / open the monitoring widgets (gutter and nahui bar; the `fold` knob says which fold, "
+    .. "[CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z f`)"
+  Z.R.row, Z["Control+q"].row = "`ZR` / `Z^Q`", "`ZR` / `Z^Q`"
+  Z.R.doc = "restart / quit awesome"
+  return kt
 end
 
 return M

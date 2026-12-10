@@ -45,6 +45,23 @@ function M.keytable(fx, shared)
   local named = { label = "register", patterns = { { ".*", function() end } } }
   for k, v in pairs(ops) do named[k] = v end
   kt['"'] = { label = "register", patterns = { { "%w", named, label = "register a-z (A-Z appends), 0-9" } } }
+  -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272): every motion is one
+  -- row, a sub-state (gg, f{c}) one key of it
+  local MOTIONS = "normal-mode motions (`j k G gg h l 0 $ w b e { } f F ; , * # n N`)"
+  for k, e in pairs(kt) do
+    if type(e) == "table" and k ~= "patterns" and not e.row then e.row = MOTIONS end
+  end
+  for _, p in ipairs(kt.patterns or {}) do p.row = MOTIONS end
+  kt.j.doc = "extend the selection"
+  kt.i.row, kt.a.row = "`iw` `aw` `ip` `ap` `ic`", "`iw` `aw` `ip` `ap` `ic`"
+  kt.i.doc = "select that text object"
+  kt.space.row, kt.space.doc = nil, "toggle the client under the cursor"
+  kt.v.row, kt.V.row = "`v` / `V`", "`v` / `V`"
+  kt.v.doc = "switch to clients / lines; the current kind's key leaves"
+  for _, k in ipairs({ "d", "x", "y", "c" }) do kt[k].row = "`d` `x` / `y` / `c`" end
+  kt.d.doc = "cut / copy / change the selection, then normal mode"
+  kt['"'].row = '`"{a-z0-9}` then `d` `x` `y` `c`'
+  kt['"'].doc = 'the same into that register (`"{A-Z}` appends)'
   return kt
 end
 

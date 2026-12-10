@@ -82,6 +82,29 @@ function M.keytable(fx)
   for n = 1, 9 do
     kt.g[tostring(n)] = { function() fx.place(n) end, label = CELLS[n] }
   end
+  -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272): the first key holds the doc
+  local ROWS = {
+    { "`h` `j` `k` `l`", "move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing)",
+      "h", "j", "k", "l" },
+    { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %", "H", "L" },
+    { "`K` / `J`", "floating: shorter / taller; tiled: the client's share of its column −/+ 5 %", "K", "J" },
+    { "`f` / `o`", "toggle floating / raise (maximize is `^W o`)", "f", "o" },
+    { "`m` / `n`", "toggle the mark (the visual-mode selection) / minimize", "m", "n" },
+    { "`z`", "freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed "
+      .. "border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart)", "z" },
+    { "`\\` / `|`", "toggle maximized horizontally / vertically", "\\", "|" },
+    { "`y` / `t` / `b` / `s`", "toggle fullscreen / keep on top / keep below / sticky", "y", "t", "b", "s" },
+    { "`-` / `=`", "opacity −/+ 10 % (needs a compositor, picom)", "-", "=" },
+    { "`,`", "toggle the titlebar (shown or hidden again when the client floats or tiles)", "," },
+    { "`r` / `i`", "re-apply the rules / toast the client's class, title and state", "r", "i" },
+  }
+  for _, r in ipairs(ROWS) do
+    kt[r[3]].doc = r[2]
+    for i = 3, #r do kt[r[i]].row = r[1] end
+  end
+  kt.g.row = "`g1` … `g9`"
+  kt.g.doc = "place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client "
+    .. "floats first)"
   return kt
 end
 

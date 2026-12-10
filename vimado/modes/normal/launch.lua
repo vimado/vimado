@@ -26,9 +26,16 @@ function M.keys(cmd, shared)
   end
   local s = letters(nil)
   s.label = "launch"
-  for _, p in ipairs(roles.PLACES) do
+  -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272): s is one row of
+  -- normal mode's table, the placements one of the launch substate's
+  s.row = "`s`"
+  s.doc = "the [launch substate](#launch-substate): one letter per default app (`s w` the browser, `s o w` it on "
+    .. "a new line below)"
+  for i, p in ipairs(roles.PLACES) do
     local sub = letters(p.key)
     sub.label = p.label
+    sub.row = "`s` + `a` `A` `I` `o` `O` + a role"
+    if i == 1 then sub.doc = "the role's app, placed as `a` `A` `I` `o` `O` place a launch" end
     s[p.key] = sub
   end
   shared.launch = leaves
