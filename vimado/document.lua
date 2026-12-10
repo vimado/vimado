@@ -5,7 +5,8 @@
 -- builds the snapshot).
 --
 -- doc    = { lines = { [tag index] = { words = { word, ... }, last = id?, selected = bool?,
---            name = string?, pinned = bool?, fold = id?, closed = bool? } } } (fold: #231)
+--            name = string?, pinned = bool?, ink = string?, fold = id?, closed = bool? } } }
+--          (fold: #231)
 -- word   = { id, class, name, hidden?, sticky? } in mod+j order; `last` is the
 --          line's last focused client. A client on several tags (a yank)
 --          is a word on each of those lines, under the same id.
@@ -28,7 +29,11 @@
 --   the next line's end" (vivid's end_of_tag); de is d$ on a line;
 -- - iw = aw (no surrounding space); ic (same class on the line) is new and
 --   takes no count;
--- - dw at a line's last word doesn't stop at the line end (vim's special case).
+-- - dw at a line's last word doesn't stop at the line end (vim's special case);
+-- - a paragraph is a run of lines in one ink, not text between empty lines
+--   (lines are volatile, ADR 0015; #229): { } land on its first / last line
+--   and are linewise, ip = ap but for the ink an ap register keeps.
+local linerules = require("vimado.lines")
 local rowsrc = require("vimado.rowsrc")
 local linefold = require("vimado.linefold")
 
@@ -83,8 +88,6 @@ local function next_line(doc, i, dir)
   return nil
 end
 
-local function empty(doc, i) return #words(doc, i) == 0 end
-
 -- ── motion functions: (doc, cur, n, arg) -> cursor or nil ────────────────
 
 -- j / k: a closed fold is one line, its first (vimado/linefold, #231)
@@ -104,18 +107,36 @@ local function line_abs(default)
   end
 end
 
--- } / {: vim's paragraph motion. Skip the empty lines at the cursor, then
--- the non-empty run, and land on the empty line after it, or on the
--- document's last / first line
+-- each line's ink in order (false where the snapshot has none), for
+-- vimado/lines' paragraph rules
+local function inks(doc)
+  local out = {}
+  for i = 1, #doc.lines do out[i] = doc.lines[i].ink or false end
+  return out
+end
+
+-- } / { (#229): a paragraph is a run of lines in one ink (lines are
+-- volatile, so no empty line parts them). } goes to the last line of the
+-- cursor's paragraph, from there the next one's last; { to its first line,
+-- from there the previous one's first
 local function paragraph(dir)
   return function(doc, cur, n)
-    local i, edge = cur.line, dir > 0 and #doc.lines or 1
+    local list = inks(doc)
+    if list[cur.line] == nil then return nil end
+    local i = cur.line
     for _ = 1, n or 1 do
-      if i == edge then break end
-      local j = i
-      while j ~= edge and empty(doc, j) do j = j + dir end
-      while j ~= edge and not empty(doc, j) do j = j + dir end
-      i = j
+      local first, last = linerules.paragraph(list, i)
+      local edge = dir > 0 and last or first
+      if i ~= edge then
+        i = edge
+      elseif dir > 0 and last < #list then
+        local _, l = linerules.paragraph(list, last + 1)
+        i = l
+      elseif dir < 0 and first > 1 then
+        i = linerules.paragraph(list, first - 1)
+      else
+        break
+      end
     end
     if i == cur.line then return nil end
     return arrive(doc, cur, i)
@@ -266,8 +287,8 @@ M.motions = {
   k = motion(line_rel(-1), "linewise"),
   G = motion(line_abs(function(doc) return #doc.lines end), "linewise", true),
   gg = motion(line_abs(function() return 1 end), "linewise", true),
-  ["}"] = motion(paragraph(1), "exclusive", true),
-  ["{"] = motion(paragraph(-1), "exclusive", true),
+  ["}"] = motion(paragraph(1), "linewise", true),
+  ["{"] = motion(paragraph(-1), "linewise", true),
   h = motion(within(-1), "exclusive"),
   l = motion(within(1), "exclusive"),
   ["0"] = motion(line_end(true), "exclusive"),
@@ -339,22 +360,13 @@ end
 
 -- ── text objects ────────────────────────────────────────────────────────
 
--- the run of lines around i that are all empty or all non-empty
-local function run(doc, i)
-  local e = empty(doc, i)
-  local first, last = i, i
-  while first > 1 and empty(doc, first - 1) == e do first = first - 1 end
-  while last < #doc.lines and empty(doc, last + 1) == e do last = last + 1 end
-  return first, last
-end
-
 -- name ("iw", "aw", "ip", "ap", "ic") -> { lines = { index, ... }, words = { id, ... } }
 -- or nil when there is nothing to take.
 -- iw / aw: n words from the cursor on its line (a count past the line's end
 -- takes to the end). ic: the line's words of the cursor word's class.
--- ip: n runs, where empty lines make runs too (vim); ap: a non-empty run
--- plus the empty lines after it (or before, at the end), on an empty run
--- the empty lines plus the paragraph after them.
+-- ip / ap: n paragraphs from the cursor's (#229); ap's range is flagged
+-- `paragraph`, so its register keeps the lines' inks and a put brings it back
+-- as a paragraph of its own (vim's ap takes the blank line that parts it).
 function M.object(doc, cur, name, n)
   n = n or 1
   if name == "iw" or name == "aw" or name == "ic" then
@@ -371,22 +383,17 @@ function M.object(doc, cur, name, n)
   if name ~= "ip" and name ~= "ap" then
     error(("document: unknown text object %s"):format(tostring(name)), 2)
   end
-  if not doc.lines[cur.line] then return nil end
-  local first, last = run(doc, cur.line)
+  local list = inks(doc)
+  local first, last = linerules.paragraph(list, cur.line)
+  if not first then return nil end
   for _ = 2, n do
-    if last >= #doc.lines then break end
-    local _, l = run(doc, last + 1)
+    if last >= #list then break end
+    local _, l = linerules.paragraph(list, last + 1)
     last = l
   end
-  if name == "ap" then
-    if last < #doc.lines then
-      local _, l = run(doc, last + 1)
-      last = l
-    elseif first > 1 then
-      first = run(doc, first - 1)
-    end
-  end
-  return M.range(doc, { line = first }, { line = last }, "linewise")
+  local r = M.range(doc, { line = first }, { line = last }, "linewise")
+  r.paragraph = name == "ap" or nil
+  return r
 end
 
 return M

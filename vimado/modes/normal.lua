@@ -76,8 +76,8 @@ M.ARGS = {
 }
 
 M.OBJECTS = {
-  i = { label = "inner", w = "client", p = "paragraph of lines", c = "clients of this class" },
-  a = { label = "around", w = "client", p = "paragraph and empty lines" },
+  i = { label = "inner", w = "client", p = "paragraph (lines in one ink)", c = "clients of this class" },
+  a = { label = "around", w = "client", p = "paragraph with its ink" },
 }
 
 local function is_action(v)

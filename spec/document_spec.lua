@@ -4,7 +4,8 @@ local m = document.motions
 
 -- doc from a compact layout: one string per line, each word "class:id"
 -- ("x:1 x:2 f:3"); "" is an empty line. Prefixes: "!" hidden, "^" sticky.
-local function doc_of(rows, last)
+-- inks: each line's ink letter (paragraphs, #229); none: one paragraph.
+local function doc_of(rows, last, inks)
   local lines = {}
   for i, row in ipairs(rows) do
     local ws = {}
@@ -12,7 +13,7 @@ local function doc_of(rows, last)
       local flag, class, id = tok:match("^([!^]?)(%a+):(%d+)$")
       ws[#ws + 1] = { id = tonumber(id), class = class, hidden = flag == "!", sticky = flag == "^" }
     end
-    lines[i] = { words = ws, last = last and last[i] }
+    lines[i] = { words = ws, last = last and last[i], ink = inks and inks[i] }
   end
   return { lines = lines }
 end
@@ -28,7 +29,7 @@ describe("document motions table", function()
     for name, mo in pairs(m) do kinds[name] = mo.kind .. (mo.jump and "+jump" or "") end
     assert.are.same({
       j = "linewise", k = "linewise", G = "linewise+jump", gg = "linewise+jump",
-      ["}"] = "exclusive+jump", ["{"] = "exclusive+jump",
+      ["}"] = "linewise+jump", ["{"] = "linewise+jump",
       h = "exclusive", l = "exclusive", ["0"] = "exclusive", ["$"] = "inclusive",
       w = "exclusive", b = "exclusive", e = "inclusive", f = "inclusive", F = "exclusive",
       ["*"] = "exclusive+jump", ["#"] = "exclusive+jump",
@@ -77,20 +78,39 @@ describe("document lines", function()
     assert.are.equal(cur, m.G(doc, cur, 1))
   end)
 
-  it("} / { skip the empty lines at the cursor, then the paragraph (vim)", function()
-    assert.are.same(c(2, nil), m["}"](doc, c(1, 1)))
-    assert.are.same(c(5, nil), m["}"](doc, c(3, 4)))
-    assert.are.same(c(7, 7), m["}"](doc, c(5, nil)))
-    assert.are.same(c(7, 7), m["}"](doc, c(1, 1), 3))
-    assert.are.same(c(2, nil), m["{"](doc, c(4, 5)))
-    assert.are.same(c(1, 1), m["{"](doc, c(4, 5), 2))
-    local blanks = doc_of({ "x:1", "", "", "x:2", "", "x:3" })
-    assert.are.same(c(5, nil), m["}"](blanks, c(2, nil)))
+  -- paragraphs by ink (#229): 1-2 r | 3 g | 4-6 b (5 empty) | 7 r
+  local inked = doc_of({ "x:1 x:2", "x:3", "x:4", "x:5", "", "x:6", "x:7" }, nil,
+    { "r", "r", "g", "b", "b", "b", "r" })
+
+  it("} goes to the paragraph's last line, from there the next one's", function()
+    assert.are.same(c(2, 3), m["}"](inked, c(1, 1)))
+    assert.are.same(c(3, 4), m["}"](inked, c(2, 3)))
+    assert.are.same(c(6, 6), m["}"](inked, c(4, 5)))
+    assert.are.same(c(6, 6), m["}"](inked, c(1, 1), 3))
+    assert.are.same(c(7, 7), m["}"](inked, c(1, 1), 9))
+  end)
+
+  it("{ goes to the paragraph's first line, from there the previous one's", function()
+    assert.are.same(c(4, 5), m["{"](inked, c(6, 6)))
+    assert.are.same(c(3, 4), m["{"](inked, c(4, 5)))
+    assert.are.same(c(1, 1), m["{"](inked, c(6, 6), 3))
+  end)
+
+  it("} / { don't stop at an empty line: it is in its paragraph", function()
+    assert.are.same(c(6, 6), m["}"](inked, c(5, nil)))
+    assert.are.same(c(4, 5), m["{"](inked, c(5, nil)))
   end)
 
   it("} / { fail at the document's ends", function()
-    assert.is_nil(m["}"](doc, c(7, 7)))
-    assert.is_nil(m["{"](doc, c(1, 1)))
+    assert.is_nil(m["}"](inked, c(7, 7)))
+    assert.is_nil(m["{"](inked, c(1, 1)))
+    assert.is_nil(m["}"](doc, c(7, 7))) -- no inks: one paragraph
+    assert.is_nil(m["}"](doc, c(9, nil)))
+  end)
+
+  it("d} takes the rest of the paragraph, linewise", function()
+    local to = m["}"](inked, c(4, 5))
+    assert.are.same({ lines = { 4, 5, 6 }, words = { 5, 6 } }, document.range(inked, c(4, 5), to, m["}"].kind))
   end)
 end)
 
@@ -267,19 +287,21 @@ describe("document.object", function()
     assert.are.same({ lines = { 1 }, words = { 1, 2 } }, document.object(doc, c(1, 2), "ic", 3))
   end)
 
-  it("ip takes n runs, empty runs included (vim)", function()
-    local d = doc_of({ "x:1", "x:2", "", "x:3", "", "x:4" })
-    assert.are.same({ lines = { 1, 2 }, words = { 1, 2 } }, document.object(d, c(2, 2), "ip"))
-    assert.are.same({ lines = { 1, 2, 3 }, words = { 1, 2 } }, document.object(d, c(1, 1), "ip", 2))
-    assert.are.same({ lines = { 1, 2, 3, 4 }, words = { 1, 2, 3 } }, document.object(d, c(1, 1), "ip", 3))
-    assert.are.same({ lines = { 3 }, words = {} }, document.object(d, c(3, nil), "ip"))
+  it("ip takes n paragraphs by ink, empty lines included (#229)", function()
+    local d = doc_of({ "x:1", "x:2", "", "x:3", "x:4" }, nil, { "r", "r", "r", "g", "b" })
+    assert.are.same({ lines = { 1, 2, 3 }, words = { 1, 2 } }, document.object(d, c(2, 2), "ip"))
+    assert.are.same({ lines = { 1, 2, 3, 4 }, words = { 1, 2, 3 } }, document.object(d, c(1, 1), "ip", 2))
+    assert.are.same({ lines = { 4, 5 }, words = { 3, 4 } }, document.object(d, c(4, 3), "ip", 9))
+    assert.is_nil(document.object(d, c(2, 2), "ip").paragraph)
   end)
 
-  it("ap adds the empty run after, else the one before; on empty lines, the paragraph after", function()
-    local d = doc_of({ "", "x:1", "x:2", "", "", "x:3" })
-    assert.are.same({ lines = { 2, 3, 4, 5 }, words = { 1, 2 } }, document.object(d, c(2, 1), "ap"))
-    assert.are.same({ lines = { 4, 5, 6 }, words = { 3 } }, document.object(d, c(6, 3), "ap"))
-    assert.are.same({ lines = { 1, 2, 3 }, words = { 1, 2 } }, document.object(d, c(1, nil), "ap"))
+  it("ap takes the same lines, flagged so the register keeps their inks", function()
+    local d = doc_of({ "x:1", "x:2", "x:3" }, nil, { "r", "g", "g" })
+    assert.are.same({ lines = { 2, 3 }, words = { 2, 3 }, paragraph = true }, document.object(d, c(3, 3), "ap"))
+  end)
+
+  it("ip without inks is the whole document", function()
+    assert.are.same({ 1, 2, 3, 4, 5, 6, 7 }, document.object(doc, c(3, 4), "ip").lines)
   end)
 
   it("is nil with nothing to take", function()

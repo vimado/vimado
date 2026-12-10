@@ -323,4 +323,39 @@ return {
       return { ok = true, content = content }
     end,
   },
+  {
+    name = "fake_screen",
+    description = "Add, remove or resize a screen (awesome's screen.fake_add / fake_remove / "
+      .. "fake_resize), to test multi-head and screen add/remove in a nested session. Sticks only "
+      .. "without RandR (bin/test-xephyr.sh -m): with RandR, awesome rescans and undoes it. The "
+      .. "last screen is never removed. Read the result back with list_screens.",
+    inputSchema = schema.object({
+      action = { type = "string", enum = { "add", "remove", "resize" } },
+      screen = { type = "integer", minimum = 1, description = "remove / resize: its index" },
+      x = { type = "integer", minimum = 0, maximum = 7680 },
+      y = { type = "integer", minimum = 0, maximum = 4320 },
+      width = { type = "integer", minimum = 160, maximum = 7680 },
+      height = { type = "integer", minimum = 160, maximum = 4320 },
+    }, { "action" }),
+    handler = function(args)
+      local geo = args.action ~= "remove"
+      if geo and not (args.x and args.y and args.width and args.height) then
+        return { ok = false, error = args.action .. " needs x, y, width and height" }
+      end
+      if args.action == "add" then
+        local s = screen.fake_add(args.x, args.y, args.width, args.height)
+        return { ok = true, result = { screen = s.index, count = screen.count() } }
+      end
+      if not args.screen then return { ok = false, error = args.action .. " needs screen" } end
+      if args.screen > screen.count() then return { ok = false, error = "no screen " .. args.screen } end
+      local s = screen[args.screen]
+      if args.action == "resize" then
+        s:fake_resize(args.x, args.y, args.width, args.height)
+        return { ok = true, result = { screen = s.index, count = screen.count() } }
+      end
+      if screen.count() == 1 then return { ok = false, error = "won't remove the last screen" } end
+      s:fake_remove()
+      return { ok = true, result = { count = screen.count() } }
+    end,
+  },
 }

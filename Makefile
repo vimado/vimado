@@ -173,6 +173,7 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 	xvfb-run -a bash spec/mcp/integration/run_tiers.sh
 	xvfb-run -a bash spec/mcp/integration/run_dev.sh
 	xvfb-run -a bash spec/mcp/integration/run_dmenu.sh
+	xvfb-run -a -s "-screen 0 2048x768x24" bash spec/mcp/integration/run_multihead.sh
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh

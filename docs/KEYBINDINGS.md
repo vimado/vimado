@@ -253,6 +253,12 @@ last line of a screen stays. A line is labelled by its number and its master's c
 unless it was named; an empty line is just its number. Past `max_lines` (20) a new line is
 refused with a toast.
 
+**Paragraphs** (#229) are runs of adjacent lines in one ink: no empty line parts them, since
+empty lines go. The first line starts in `global_ink`; `t p` starts a paragraph at the cursor line
+(the rest of its paragraph takes a fresh ink) or, on a paragraph's first line, joins it to the one
+above; `t a{ink}` inks it. A new line joins the cursor line's paragraph. Viewing a line takes its
+paragraph's ink as the accent (manga; nahui has one accent).
+
 | | |
 |---|---|
 | ![Command palette: apps, desk commands and keybindings in one search](screens/palette.png) | ![kill htop stops at its confirmation row](screens/palette-kill.png) |
@@ -306,7 +312,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `gg` / `G` / `{n}G` | first / last line / line n |
 | `h` / `l`, `0` / `$` | previous / next client on the line, first / last client |
 | `w` / `b` / `e` | next / previous client, across lines; end of the line, then the next line's |
-| `{` / `}` | previous / next empty line |
+| `{` / `}` | first / last line of the paragraph (a run of lines in one ink, `t p`), then of the previous / next one |
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any line |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (vim's `` ` `` is gone: `'` does the same here). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
@@ -362,8 +368,9 @@ to that key's place (it leaves its other lines, and a line it empties goes), `sh
 there (it stays on its lines too). `u` undoes it, `.` places the same window again from the new
 cursor; no register changes, and a pick that changes nothing records nothing.
 
-Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line
-(tag), `ic` the clients of the focused client's class. A key that isn't bound after an operator
+Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the
+paragraph (its lines; `yap` keeps their ink, so `p` puts it back as a paragraph of its own, while
+`yip` `p` lines join the paragraph they land in), `ic` the clients of the focused client's class. A key that isn't bound after an operator
 or a `"x` cancels it, as in vim.
 
 | | |
@@ -399,6 +406,8 @@ are under `^W`.
 | `t z f{motion}` / `t z F` | fold the lines a motion or text object covers, closed (vim's `zf`: `t z f j`, `t z f i p`); `t z F` folds n lines (`3tzF`). A closed fold is one line to `j` / `k`, `dd` and the bars; viewing a line inside it opens it |
 | `t z R` / `t z M` | open / close every fold (vim's `zR` / `zM`); the palette's `g/pat/fold` folds the lines a pattern matches |
 | `t z o` / `t z c` / `t z a` | open / close / toggle the cursor line's fold (vim's `zo` / `zc` / `za`) |
+| `t a` + `r` `g` `y` `b` `m` `c` `w` `k` | ink the paragraph red / green / yellow / blue / magenta / cyan / white / black (a neighbour's ink joins the two) |
+| `t p` | a paragraph (a run of lines in one ink) starts at this line, the rest of it in a fresh ink; on a paragraph's first line, join it to the one above |
 <!-- gen:keys:tag:end -->
 
 `t i` and `t e` are changes: `u` undoes them. vivid's other line keys have one home each

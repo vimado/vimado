@@ -171,8 +171,10 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
   line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
   one line, and so does a session without `XDG_RUNTIME_DIR` (it warns).
-- One ink for every line: `global_ink` (default `"red"`), one of `red, green, yellow, blue,
-  magenta, cyan, white, black`.
+- `global_ink` (default `"red"`), one of `red, green, yellow, blue, magenta, cyan, white,
+  black`: the ink of every line not given its own. Lines in one ink are a paragraph (#229): `t p`
+  splits one off in a fresh ink, `t a{ink}` inks it ([KEYBINDINGS](KEYBINDINGS.md#tag-leader)); a
+  restart keeps the inks, and a live `global_ink` change recolours the lines still on it.
 - `line_rules = {}` — route a new client to a named line (#228). An ordered list; the first rule
   that matches wins:
 
@@ -195,7 +197,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   (that keeps each client's line) or to scratchpads, transients and sticky clients; an insert key
   (`o`, `O`, `a`...) places its own launch where you asked.
 - **Retired** (ADR 0015): `tags`, `app_tags` and `tag_inks`. A config that still sets them loads;
-  they are ignored and a notification names them. Per-line inks return with paragraphs (#229);
+  they are ignored and a notification names them. Per-line inks are paragraphs now (#229);
   per-tag wallpapers are gone. To migrate `app_tags`, name the line each app had:
   `tags = { { name = "dev" }, { name = "web" } }, app_tags = { kitty = 1, firefox = 2 }` becomes
   `line_rules = { { class = "kitty", line = "dev" }, { class = "firefox", line = "web" } }`

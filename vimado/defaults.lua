@@ -41,7 +41,7 @@ return {
   -- restart awesome when the user config file is saved, if it validates; a bad
   -- save toasts the error and keeps the session (vimado/reloader.lua, #290)
   reload_on_save    = false,
-  global_ink        = "red",  -- the one accent ink of every line (ADR 0015)
+  global_ink        = "red",  -- the ink of every line not given its own (paragraphs, #229)
   wallpaper_sfx     = "ZAWA ZAWA",
   -- "pattern" (Cairo halftone), "panel" (image in one koma on the desk) or
   -- "full" (image full bleed).

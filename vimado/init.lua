@@ -112,9 +112,10 @@ function M.setup(opts)
 
   -- ── ink data flow ────────────────────────────────────────────────────────
 
-  -- one ink for every line (ADR 0015); per-line inks come back with
-  -- paragraphs (#229)
-  local function tag_ink()
+  -- a line's paragraph ink (#229, ADR 0020): its own, else global_ink
+  local function tag_ink(t)
+    local name = require("vimado.liner").ink(t)
+    if palette.ansi[name] then return name end
     return palette.ansi[config.global_ink] and config.global_ink or "red"
   end
 
@@ -134,6 +135,10 @@ function M.setup(opts)
     ink.set(tag_ink(aux.primary_tag(s)))
     paint_wall(s)
   end
+  -- t p / t a recoloured a paragraph: the viewed line may have a new ink
+  awesome.connect_signal("vimado::paragraphs", function(s)
+    if s.valid and s == awful.screen.focused() then apply_tag_ink(s) end
+  end)
   -- the image modes fit the desk beside the gutter: refit when it toggles.
   -- Wallpaper only: re-inking every screen would leave the last one's ink.
   awesome.connect_signal("manga::aux_toggled", function()

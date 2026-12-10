@@ -224,7 +224,7 @@ function M.snapshot(s)
       if c.valid and not (c.sticky or c.vimado_scratch) and c.screen == s and on_tag(c, t) then last = c.window; break end
     end
     lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned,
-                 fold = t.vimado_fold, closed = t.vimado_fold_closed }
+                 ink = require("vimado.liner").ink(t), fold = t.vimado_fold, closed = t.vimado_fold_closed }
   end
   local t, c = aux.primary_tag(s), client.focus
   local word
@@ -490,9 +490,10 @@ function M.toggle_tag(i)
   if t then awful.tag.viewtoggle(t) end
 end
 
--- a place (vimado/lines) on s -> its tag, made when `insert`; nil at the cap
-local function line_at(s, place)
-  if place.insert then return require("vimado.liner").insert(s, place.line) end
+-- a place (vimado/lines) on s -> its tag, made when `insert`; nil at the cap.
+-- `ink`: a new line's paragraph ink (#229; the cursor line's), nil: the one above
+local function line_at(s, place, ink)
+  if place.insert then return require("vimado.liner").insert(s, place.line, { ink = ink }) end
   return s.tags[place.line]
 end
 
@@ -509,7 +510,7 @@ end
 function M.new_line()
   local s = screen_of()
   local doc, cur = M.snapshot(s)
-  local t = line_at(s, lines.new_line(doc, cur))
+  local t = line_at(s, lines.new_line(doc, cur), doc.lines[cur.line] and doc.lines[cur.line].ink)
   if t then t:view_only() end
 end
 
@@ -600,6 +601,24 @@ function M.global(op, s)
   end
 end
 
+-- t p (#229): a paragraph starts at the cursor line, or, on a paragraph's
+-- first line, it joins the one above -> undo closure, nil (beep) on line 1
+function M.paragraph_toggle()
+  local liner, s = require("vimado.liner"), screen_of()
+  local t = aux.primary_tag(s)
+  local change = t and lines.toggle(liner.inks(s), t.index)
+  return change and liner.set_ink(s, change) or nil
+end
+
+-- t a{ink} (#229): the cursor line's paragraph takes ink `name` -> undo
+-- closure, nil when it has it already
+function M.paragraph_ink(name)
+  local liner, s = require("vimado.liner"), screen_of()
+  local t = aux.primary_tag(s)
+  local change = t and lines.recolor(liner.inks(s), t.index, name)
+  return change and liner.set_ink(s, change) or nil
+end
+
 -- t e c / t e n / t e w (#219): explode the cursor line by class / client
 -- name / one per client (vimado/modes/operate) -> undo closure or nil
 function M.explode(by) return M.operate("explode", { by = by }) end
@@ -609,8 +628,8 @@ function M.explode(by) return M.operate("explode", { by = by }) end
 function M.send_new_line(dir)
   local c = client.focus
   if not c then return end
-  local _, cur = M.snapshot(c.screen)
-  local t = line_at(c.screen, lines.send(cur, dir or 1))
+  local doc, cur = M.snapshot(c.screen)
+  local t = line_at(c.screen, lines.send(cur, dir or 1), doc.lines[cur.line] and doc.lines[cur.line].ink)
   if not t then return end
   c:move_to_tag(t)
   t:view_only()

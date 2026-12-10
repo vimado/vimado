@@ -193,6 +193,84 @@ function M.sweep(counts)
   return out
 end
 
+-- ── paragraphs (#229, ADR 0020) ─────────────────────────────────────────
+-- A paragraph is a run of adjacent lines in the same ink. `inks` below is
+-- each line's resolved ink name, in line order, without holes (a caller
+-- resolves the stored nil = global_ink first). A change is { from, to, ink }:
+-- lines from..to take ink.
+
+-- the order a split picks a fresh ink in; black and white only by hand (t a)
+M.INKS = { "red", "green", "yellow", "blue", "magenta", "cyan" }
+
+-- a line's ink: its own, else the global one
+function M.resolve(name, global) return name or global end
+
+-- what a line keeps: nil for the global ink, so a live global_ink change
+-- recolours those lines
+function M.stored(name, global)
+  if name == global then return nil end
+  return name
+end
+
+-- the paragraph around line i -> first, last (nil past the document)
+function M.paragraph(inks, i)
+  if inks[i] == nil then return nil end
+  local first, last = i, i
+  while first > 1 and inks[first - 1] == inks[i] do first = first - 1 end
+  while last < #inks and inks[last + 1] == inks[i] do last = last + 1 end
+  return first, last
+end
+
+-- every paragraph, in order: { { first, last, ink }, ... }
+function M.paragraphs(inks)
+  local out, i = {}, 1
+  while i <= #inks do
+    local first, last = M.paragraph(inks, i)
+    out[#out + 1] = { first = first, last = last, ink = inks[i] }
+    i = last + 1
+  end
+  return out
+end
+
+-- an ink for lines first..last as a paragraph of their own: the first of
+-- INKS the document doesn't use, else the first unlike both neighbours
+function M.fresh_ink(inks, first, last)
+  local used = {}
+  for _, name in ipairs(inks) do used[name] = true end
+  for _, name in ipairs(M.INKS) do
+    if not used[name] then return name end
+  end
+  for _, name in ipairs(M.INKS) do
+    if name ~= inks[first - 1] and name ~= inks[last + 1] then return name end
+  end
+end
+
+-- t p: a paragraph starts at line i (the rest of its paragraph splits off in
+-- a fresh ink); on a paragraph's first line, it joins the one above (its
+-- lines take that ink), like adding / deleting vim's blank line. nil on the
+-- document's first line or past its end.
+function M.toggle(inks, i)
+  local first, last = M.paragraph(inks, i)
+  if not first or i == 1 then return nil end
+  if i == first then return { from = i, to = last, ink = inks[i - 1] } end
+  return { from = i, to = last, ink = M.fresh_ink(inks, i, last) }
+end
+
+-- t a{ink}: line i's paragraph takes ink `name` (a neighbour's ink merges
+-- it with that neighbour); nil past the end or when it has that ink already
+function M.recolor(inks, i, name)
+  local first, last = M.paragraph(inks, i)
+  if not first or inks[i] == name then return nil end
+  return { from = first, to = last, ink = name }
+end
+
+-- the ink of a line inserted at index `at` (before the insert) that no one
+-- chose one for: the line above's, else the one it pushes down's (it joins
+-- their paragraph)
+function M.insert_ink(inks, at)
+  return inks[at - 1] or inks[at]
+end
+
 -- ── line rules (#228): route a new client to a named line ─────────────────
 -- line_rules = { { class?, instance?, role?, line, pinned?, follow? }, ... }:
 -- class / instance a string or a list, matched exactly ignoring case; role a

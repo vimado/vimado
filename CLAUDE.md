@@ -55,7 +55,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/document.lua` — the desktop as a vim document: tags are lines, clients words; motions, finds,
   text objects over a snapshot (`vimado/modes/cmd.lua` builds it) (#189, ADR 0012). Pure.
 - `vimado/lines.lua` — dynamic lines' rules (ADR 0015): new-line / open / send places, labels, index shifts,
-  mod+n clamps, volatility sweep, `t i` reorder, `t e` explode groups (#219), `line_rules` match + place (#228). Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
+  mod+n clamps, volatility sweep, `t i` reorder, `t e` explode groups (#219), `line_rules` match + place (#228), paragraphs = ink runs (`t p`, `t a`, #229). Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
   `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
   `vimado/linefold.lua` folds of lines (#231, ADR 0021): runs of one `t.vimado_fold` id, closed ones hidden (`t.hide`),
   j/k step, foldopen. Pure; `liner.folds` applies them, `t z` keys; `:g` is `lines.parse_global` + `rowsrc.global`.
@@ -137,15 +137,16 @@ fllowm is merged in (vimado AI, Fennel).
 - Logic:    `busted`                      (pure modules + vimado AI with spec/helpers/awesome_mock.lua)
 - Syntax:   `luac5.3 -p <file>.lua`        (any single module)
 - Config:   `awesome -k -c "$PWD/rc.lua"`  (whole config; PARSE-ONLY, not a runtime test)
-- Behavior: `bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI]` (needs xorg-server-xephyr; the real functional test)
+- Behavior: `bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI]` (needs xorg-server-xephyr; the real functional test;
+            private session bus, address printed for awesome-client; `-s` alone keeps the host bus)
 - Captures: `bin/capture-ui.sh`            (retakes docs/screenshot.png + docs/screens/; after UI changes)
             `bin/capture-ui.sh -p WxH@DPI`  (DPI profiles into docs/screens/dpi/; after chrome size changes)
 
 busted may run a newer Lua than awesome's 5.3: green specs don't prove 5.3 compatibility; `make syntax` does.
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.
 Xephyr: runtime resize = `xrandr -d :N -s WxH` (a listed mode; Xephyr resizes its own window; `--fb` does nothing)
-or MCP `set_screen_size`; multi-head can't be tested
-(awesome sees one RandR output). Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
+or MCP `set_screen_size`. Multi-head: `bin/test-xephyr.sh -m` (two Xinerama heads, RandR off, so
+no `xrandr -s`), MCP `fake_screen` adds / removes screens. Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 
 ## AwesomeWM 4.3 gotchas
 - Empty `wibox.container.background` paints nothing: give fill-only boxes a child (`wibox.widget.textbox()`).

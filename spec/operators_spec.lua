@@ -48,6 +48,8 @@ describe("operators.range", function()
 
   it("takes text objects; ip / ap are linewise", function()
     local cur = { line = 3, word = "b2" }
+    for i, ink in ipairs({ "red", "red", "green", "green" }) do doc.lines[i].ink = ink end -- #229
+    finally(function() for i = 1, 4 do doc.lines[i].ink = nil end end)
     assert.are.same({ "b2" }, operators.range(doc, cur, { object = "iw" }).words)
     local r = operators.range(doc, cur, { object = "ip" })
     assert.are.same({ "b1", "b2", "c1" }, r.words)
@@ -209,6 +211,15 @@ describe("operators.groups / put_at (#222)", function()
     d.lines[1].pinned = true
     local r = operators.range(d, { line = 1, word = "a1" }, { line = true })
     assert.are.same({ { ids = { "a1" }, pinned = true } }, operators.groups(d, r))
+  end)
+  it("keeps the lines' inks for ap only (#229)", function()
+    local d = doc_of({ { "a1" }, { "b1" } })
+    d.lines[1].ink, d.lines[2].ink = "red", "red"
+    local cur = { line = 1, word = "a1" }
+    assert.are.same({ { ids = { "a1" }, ink = "red" }, { ids = { "b1" }, ink = "red" } },
+      operators.groups(d, operators.range(d, cur, { object = "ap" })))
+    assert.are.same({ { ids = { "a1" } }, { ids = { "b1" } } },
+      operators.groups(d, operators.range(d, cur, { object = "ip" })))
   end)
   it("an empty line gives no group", function()
     local r = operators.range(doc, { line = 2 }, { line = true })

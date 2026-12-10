@@ -23,7 +23,8 @@ function M.keys(cmd, shared)
   row("`gg` / `G` / `{n}G`", "first / last line / line n", kt.g.g, kt.G)
   row("`h` / `l`, `0` / `$`", "previous / next client on the line, first / last client", kt.h, kt.l, kt["0"], kt["$"])
   row("`w` / `b` / `e`", "next / previous client, across lines; end of the line, then the next line's", kt.w, kt.b, kt.e)
-  row("`{` / `}`", "previous / next empty line", kt["{"], kt["}"])
+  row("`{` / `}`", "first / last line of the paragraph (a run of lines in one ink, `t p`), then of the "
+    .. "previous / next one", kt["{"], kt["}"])
   row("`f{c}` / `F{c}`, `;` / `,`",
     "next / previous client on the line whose class starts with `c`; repeat", kt.f, kt.F, kt[";"], kt[","])
   row("`*` / `#`", "next / previous client of the focused client's class, on any line", star, kt["#"])
