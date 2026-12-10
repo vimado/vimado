@@ -31,6 +31,19 @@ describe("docstate encode / decode", function()
     assert.are.same({}, back[2].lines[1].windows)
   end)
 
+  it("keeps the zen flags (#331): a screen's global one, a line's own", function()
+    local zs = { [1] = { selected = 1, zen = true, lines = {
+      { zen = false, windows = {} }, { windows = {} }, { zen = true, windows = {} } } } }
+    local back = assert(docstate.decode(docstate.encode(zs)))
+    assert.is_true(back[1].zen)
+    assert.is_false(back[1].lines[1].zen)
+    assert.is_nil(back[1].lines[2].zen)
+    assert.is_true(back[1].lines[3].zen)
+    assert.is_nil(assert(docstate.decode(docstate.encode(screens)))[1].zen)
+    assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"zen":1,"windows":[]}]}}}'))
+    assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"zen":"on","lines":[{"windows":[]}]}}}'))
+  end)
+
   it("refuses anything off-shape, whole", function()
     assert.is_nil(docstate.decode("nope"))
     assert.is_nil(docstate.decode('{"version":3,"screens":{}}'))

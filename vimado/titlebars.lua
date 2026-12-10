@@ -7,6 +7,9 @@
 --          a paper foot under a 2px ink rule, tracked caps.
 --   nahui: 22px surface-0 bar, a 5px focus dot, the title, the Mod+N tag
 --          key, no buttons; an 18px surface-0 foot, 11px line glyphs.
+-- In zen mode (#331, design Zen) a client keeps one slim strip instead, at the
+-- top or the bottom (`zen.titlebar`): TB.zen swaps the bars' widgets, and
+-- vimado/init.lua's update_titlebar sizes them (vimado/zen.lua sizes).
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -18,6 +21,7 @@ local clientbar = require("vimado.clientbar")
 local lineicon = require("vimado.lineicon")
 local pictograms = require("vimado.pictograms")
 local markbubble = require("vimado.markbubble")
+local density = require("vimado.density")
 
 local TB = {}
 
@@ -26,6 +30,8 @@ local arranged = setmetatable({}, { __mode = "k" })
 -- client -> { top, bottom } wibox.drawables, for vimado_widget_tree: asking
 -- awful.titlebar again would re-apply the size
 TB.drawables = setmetatable({}, { __mode = "k" })
+-- client -> fn(on, side): swaps its bars between the skin's and the zen strip
+local zen_swap = setmetatable({}, { __mode = "k" })
 
 local function span(color, text)
   return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
@@ -235,7 +241,7 @@ local function foot(c, drag, shown)
   local bar = awful.titlebar(c, { position = "bottom", size = manga and palette.px(20) or palette.px(18),
     bg_focus = manga and palette.paper or role.surface_0, bg_normal = manga and palette.paper or role.surface_0 })
   TB.drawables[c].bottom = bar
-  bar:setup{
+  local holder = wibox.widget{
     {
       {
         {
@@ -254,7 +260,31 @@ local function foot(c, drag, shown)
     top = manga and palette.dpx(2) or palette.dpx(1), color = manga and palette.ink or role.border_subtle,
     buttons = drag, widget = wibox.container.margin,
   }
-  return paint
+  local slot = wibox.container.margin(holder)
+  bar:setup{ slot, layout = wibox.layout.flex.horizontal }
+  return paint, slot, holder
+end
+
+-- ── zen strip ───────────────────────────────────────────────────────────────
+-- .wm-zen-strip: the title centred in 9px chrome type on the titlebar
+-- colours, so focus still reads; no dot, controls, key or glyphs. manga
+-- keeps its uppercase (untracked, as its top bar: tracking ellipsizes early).
+local function zen_strip(c, drag)
+  local role = palette.role
+  local manga = palette.skin == "manga"
+  -- 9px: nahui's shell_2xs; manga's mono has no 9px step, so 0.9 of its 10px
+  local title = title_box(manga and density.scale_font(palette.fonts.mono_xs, 0.9) or palette.fonts.shell_2xs)
+  title.forced_height, title.valign = palette.px(config.zen.size), "center"
+  local w = wibox.widget{
+    { title, left = palette.dpx(6), right = palette.dpx(6), widget = wibox.container.margin },
+    buttons = drag, widget = wibox.container.background }
+  local function paint()
+    local f = c == client.focus
+    w.bg = f and role.titlebar_bg_focus or role.titlebar_bg
+    local name = c.name or ""
+    title.markup = span(f and role.titlebar_fg_focus or role.titlebar_fg, manga and name:upper() or name)
+  end
+  return w, paint
 end
 
 -- the tiled master: awful.client.getmaster is the first *visible* client,
@@ -286,7 +316,7 @@ function TB.setup()
     paint_top()
     for _, sig in ipairs{ "focus", "unfocus", "property::name" } do c:connect_signal(sig, paint_top) end
 
-    local paint_foot = foot(c, drag, shown)
+    local paint_foot, foot_slot, foot_widget = foot(c, drag, shown)
     arranged[c] = paint_foot
     local function one()
       if c.valid then paint_foot(master_of(c.screen) == c, awful.layout.get(c.screen)) end
@@ -295,13 +325,23 @@ function TB.setup()
     -- the top bar's controls and the foot's master glyph follow the line's ink
     local function on_ink() paint_top(); one() end
     ink.subscribe(on_ink)
-    c:connect_signal("unmanage", function() ink.unsubscribe(on_ink); arranged[c] = nil end)
+    c:connect_signal("unmanage", function() ink.unsubscribe(on_ink); arranged[c] = nil; zen_swap[c] = nil end)
 
     local role = palette.role
     local top = awful.titlebar(c, { size = size, bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
       fg_focus = role.titlebar_fg_focus, fg_normal = role.titlebar_fg })
     TB.drawables[c].top = top
-    top:setup{ top_widget, layout = wibox.layout.flex.horizontal }
+    local top_slot = wibox.container.margin(top_widget)
+    top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
+
+    -- zen: the strip takes the side's slot; the other bar is sized 0
+    local strip, paint_strip = zen_strip(c, drag)
+    for _, sig in ipairs{ "focus", "unfocus", "property::name" } do c:connect_signal(sig, paint_strip) end
+    zen_swap[c] = function(on, side)
+      if on then paint_strip() end
+      top_slot.widget = (on and side == "top") and strip or top_widget
+      foot_slot.widget = (on and side == "bottom") and strip or foot_widget
+    end
     refresh(c.screen)
   end)
 
@@ -309,6 +349,12 @@ function TB.setup()
   awful.screen.connect_for_each_screen(function(s)
     s:connect_signal("arrange", function() refresh(s) end)
   end)
+end
+
+-- show c's zen strip on `side` ("top" | "bottom"), or its skin's bars again
+function TB.zen(c, on, side)
+  local swap = zen_swap[c]
+  if swap then swap(on, side) end
 end
 
 return TB

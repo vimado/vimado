@@ -63,6 +63,7 @@ function M.setup(opts)
   local states    = require("vimado.states")
   local notifications = require("vimado.notifications")
   local titlebars = require("vimado.titlebars")
+  local zen       = require("vimado.zen")
 
   -- ── error handling ───────────────────────────────────────────────────────
   -- MCP's vimado_log and notification rings, before anything can warn or notify
@@ -121,10 +122,12 @@ function M.setup(opts)
   local function paint_wall(s)
     local t = aux.primary_tag(s)
     local wall = settings.wallpaper(config, os.getenv("HOME"))
-    wall.tag, wall.aux = t and t.index, not wibar.show_all
+    -- zen (#331): no gutter beside the desk, no corner stamp
+    local zen = require("vimado.zenmode").on(s)
+    wall.tag, wall.aux, wall.zen = t and t.index, not wibar.show_all and not zen, zen
     wallcycle.apply(s, wall, paint_wall)
     wallpaper.set(s, { color = palette.ansi[tag_ink(t)] }, t and t.manga_sfx,
-      glyphs.desk(t and t.index, t and t.name), wall)
+      not zen and glyphs.desk(t and t.index, t and t.name), wall)
   end
 
   local function apply_tag_ink(s)
@@ -136,6 +139,7 @@ function M.setup(opts)
   awesome.connect_signal("manga::aux_toggled", function()
     for s in screen do paint_wall(s) end
   end)
+  awesome.connect_signal("vimado::zen", function(s) paint_wall(s) end)
   -- an MCP agent applied live keys (vimado_config_apply, settings.LIVE): refresh
   -- what the lines copied at creation, repaint, re-ink
   awesome.connect_signal("vimado::config_changed", function()
@@ -215,6 +219,10 @@ function M.setup(opts)
     s:connect_signal("property::geometry", function() apply_tag_ink(s) end)
     apply_tag_ink(s)
   end)
+  -- zen (#331): the flag a restart kept, then the bars' reveal rules (#328):
+  -- over a fullscreen client while a mode holds, hidden in zen
+  require("vimado.zenmode").setup(liner.restored_zen())
+  require("vimado.revealer").setup()
 
   -- ── keys: derived from the mode keytables (vimado/bindings.lua, ADR 0014, 0016) ──
   -- mod+<key> is <key> in normal mode, fed by vimado/modes.lua run_once; with
@@ -307,7 +315,6 @@ function M.setup(opts)
   if config.modal then
     local modes = require("vimado.modes")
     modes.setup()
-    require("vimado.revealer").setup()  -- the bars over a fullscreen client while a mode holds (#328)
     modes.set_user_keys(user_keys)
     modes.register("normal", normal_kt)
     -- the globals keep working while a mode holds the keyboard
@@ -416,12 +423,19 @@ function M.setup(opts)
   -- new(c, nil), which rebuilds "top" at the default, font-derived size
   local titlebar_positions = skin.traits[palette.skin].titlebar_foot
     and { "top", "bottom" } or { "top" }
+  local zenmode = require("vimado.zenmode")
   local function update_titlebar(c)
     -- a scratchpad (#287) is a bare dropdown, floating or not
     local show = not c.requests_no_titlebar and not c.vimado_scratch
       and (c.floating or config.titlebars_on_tiled)
+    -- zen (#331): one slim strip on its side, the other bar sized 0
+    local zcfg = config.zen
+    local sizes = show and zen.sizes(zenmode.on(c.screen), zcfg.titlebar, palette.px(zcfg.size))
+    titlebars.zen(c, sizes ~= nil, zcfg.titlebar)
     for _, pos in ipairs(titlebar_positions) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
+      -- show re-applies the skin's size first; the strip sizes it after
+      if sizes then c["titlebar_" .. pos](c, sizes[pos]) end
     end
     -- awful emits nothing on show / hide; a bare client's task carries its controls (#322)
     c:emit_signal("vimado::titlebar")
@@ -430,6 +444,10 @@ function M.setup(opts)
   client.connect_signal("property::floating", update_titlebar)
   client.connect_signal("property::requests_no_titlebar", update_titlebar)
   client.connect_signal("property::vimado_scratch", update_titlebar)
+  client.connect_signal("property::screen", update_titlebar)
+  awesome.connect_signal("vimado::zen", function(s)
+    for _, c in ipairs(s.all_clients) do update_titlebar(c) end
+  end)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)

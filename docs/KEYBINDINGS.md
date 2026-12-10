@@ -347,6 +347,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `Zf` | fold / open the monitoring widgets (gutter and nahui bar; the `fold` knob says which fold, [CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z f`) |
 | `ZR` / `Z^Q` | restart / quit awesome |
 | `ga` | toggle vimado AI chat (with `ai` on; [ai.md](ai.md)) |
+| `Zz` | zen mode: hide the bars, the gutter and the idle keyhint; a hover on the screen edge or any mode brings them back, clients keep one slim title strip. Global, or per line with `zen.scope = "line"` ([CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z z`) |
 <!-- gen:keys:normal:end -->
 
 `a` `A` `I` `o` `O`, then a window: the launcher also lists the windows once a query is typed (below

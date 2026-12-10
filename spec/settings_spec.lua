@@ -183,6 +183,14 @@ describe("settings.validate", function()
     end
   end)
 
+  it("takes the zen knob (#331), merged over its defaults", function()
+    assert.are.same({ on = false, scope = "global", titlebar = "top", size = 14 }, defaults.zen)
+    assert.is_nil(check{ zen = { scope = "line", titlebar = "bottom" } })
+    assert.matches("unknown key 'zen.hide'", check{ zen = { hide = true } })
+    assert.matches("'zen.scope' must be one of", check{ zen = { scope = "tag" } })
+    assert.matches("'zen.size' must be a whole number", check{ zen = { size = 2 } })
+  end)
+
   it("takes a fold flag per monitoring widget (#326)", function()
     assert.is_true(defaults.fold.cpu)
     assert.is_nil(check{ fold = { cpu = false } })

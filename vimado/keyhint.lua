@@ -221,7 +221,8 @@ function K.setup(s)
   local function refresh()
     gears.timer.delayed_call(function()
       if not s.valid then return end
-      local show = in_mode() or empty(s)
+      -- zen (#331) hides the idle strip; a mode's keys still show
+      local show = in_mode() or (empty(s) and not require("vimado.zenmode").on(s))
       if show then paint(); place() end
       bar.visible = show
     end)
@@ -234,6 +235,7 @@ function K.setup(s)
 
   local function on_ink() if bar.visible then paint(); place() end end
   awesome.connect_signal("vimado::modal", on_modal)
+  awesome.connect_signal("vimado::zen", refresh)
 
   client.connect_signal("focus", refresh)
   client.connect_signal("unfocus", refresh)
@@ -248,6 +250,7 @@ function K.setup(s)
     client.disconnect_signal("unmanage", refresh)
     ink.unsubscribe(on_ink)
     awesome.disconnect_signal("vimado::modal", on_modal)
+    awesome.disconnect_signal("vimado::zen", refresh)
     bar.visible = false
   end)
 
