@@ -60,6 +60,12 @@
   there is no alias. (#20)
 
 ### Added
+- Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
+  the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
+  join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
+  paragraph's first / last line (linewise, so `d}` takes the rest of it) and `ip` / `ap` take paragraphs instead of
+  runs between empty lines; `yap` `p` puts a paragraph back in its own ink. Inks survive a restart; MCP's tags
+  report each line's.
 - Zen mode (#331): `Zz` (`mod+shift+z z`) hides the wibar, the gutter, the idle keyhint and the wallpaper stamp;
   clients keep one slim title strip. A hover on the screen edge or any modal mode reveals the bars over the clients.
   Global or per line, top or bottom strip: the `zen` knob ([CUSTOMIZING.md](docs/CUSTOMIZING.md)); kept across a

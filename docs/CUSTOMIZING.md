@@ -167,11 +167,13 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
   line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
   one line, and so does a session without `XDG_RUNTIME_DIR` (it warns).
-- One ink for every line: `global_ink` (default `"red"`), one of `red, green, yellow, blue,
-  magenta, cyan, white, black`.
+- `global_ink` (default `"red"`), one of `red, green, yellow, blue, magenta, cyan, white,
+  black`: the ink of every line not given its own. Lines in one ink are a paragraph (#229): `t p`
+  splits one off in a fresh ink, `t a{ink}` inks it ([KEYBINDINGS](KEYBINDINGS.md#tag-leader)); a
+  restart keeps the inks, and a live `global_ink` change recolours the lines still on it.
 - **Retired** (ADR 0015): `tags`, `app_tags` and `tag_inks`. A config that still sets them loads;
   they are ignored and a notification names them. Tag rules (#228) will route apps to lines and
-  bring named lines back; per-line inks return with paragraphs (#229); per-tag wallpapers are gone.
+  bring named lines back; per-line inks are paragraphs now (#229); per-tag wallpapers are gone.
 
 ## Wallpaper modes
 - `wallpaper_mode` — the screen default:
