@@ -271,3 +271,18 @@ describe("minimap.text", function()
     assert.are.equal("", minimap.text(minimap.row({}, nil)))
   end)
 end)
+
+describe("minimap.paragraph_marks (#361)", function()
+  it("marks nothing while the document is one paragraph", function()
+    assert.same({ {}, {}, {} }, minimap.paragraph_marks({ "red", "red", "red" }))
+    assert.same({}, minimap.paragraph_marks({}))
+  end)
+
+  it("gives each line its paragraph's ink and ends every paragraph but the last", function()
+    assert.same({
+      { ink = "red" }, { ink = "red", last = true },
+      { ink = "blue", last = true },
+      { ink = "red" }, { ink = "red" },
+    }, minimap.paragraph_marks({ "red", "red", "blue", "red", "red" }))
+  end)
+end)
