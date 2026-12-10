@@ -311,6 +311,23 @@
   --wm-aux-rule-style: solid;
   --wm-aux-weight: 500;
   --wm-desk-scrim: rgba(0, 0, 0, 0.45);
+  /* #242: per-card values where manga takes manga (t)ui's; nahui keeps these */
+  --wm-btn-gap: 6px;
+  --wm-btn-hover-bg: var(--wm-btn-bg);
+  --wm-btn-hover-fg: var(--fg-1);
+  --wm-btn-danger-bg: var(--wm-btn-bg);
+  --wm-btn-danger-fg: var(--danger);
+  --wm-btn-danger-border: var(--danger);
+  --wm-btn-ghost-border: transparent;
+  --wm-btn-ghost-fg: var(--fg-2);
+  --wm-btn-small-pad: 0 10px;
+  --wm-btn-small-fs: 12px;
+  --wm-btn-disabled-bg: transparent;
+  --wm-count-fs: 10px;
+  --wm-count-ls: normal;
+  --wm-kbd-r: var(--wm-r-control);
+  --wm-kbd-ls: normal;
+  --wm-toggle-gap: 8px;
   --wm-deco-d: none;                       /* print marks, page mark, margin notes: manga only */
 }
 
@@ -386,7 +403,7 @@
   --wm-launcher-input-pad: 0px;
   --wm-notify-icon-d: none;
   --wm-toggle-track: var(--bg);
-  --wm-toggle-w: 60px;
+  --wm-toggle-w: 56px;
   --wm-toggle-h: auto;
   --wm-toggle-pad: 4px 8px;
   --wm-toggle-border: var(--manga-hair);
@@ -609,6 +626,23 @@
   --wm-aux-weight: 700;
   --wm-desk-scrim: radial-gradient(var(--fg-1) 1px, transparent 1.3px) 0 0 / 4px 4px, rgba(20, 17, 11, 0.4);  /* manga shell: ht-50 over 40% ink */
   --wm-dialog-tilt: -1deg;
+  /* #242 value drift (#207): manga (t)ui's values */
+  --wm-btn-gap: 8px;
+  --wm-btn-hover-bg: var(--fg-1);
+  --wm-btn-hover-fg: var(--bg);
+  --wm-btn-danger-bg: var(--accent);
+  --wm-btn-danger-fg: var(--bg);
+  --wm-btn-danger-border: var(--fg-1);
+  --wm-btn-ghost-border: var(--fg-1);
+  --wm-btn-ghost-fg: var(--fg-1);
+  --wm-btn-small-pad: 4px 9px;
+  --wm-btn-small-fs: 11px;
+  --wm-btn-disabled-bg: var(--bg);
+  --wm-count-fs: 9px;
+  --wm-count-ls: .02em;
+  --wm-kbd-r: 0;
+  --wm-kbd-ls: .04em;
+  --wm-toggle-gap: 10px;
   --wm-deco-d: block;
 }
 
@@ -990,18 +1024,19 @@
 
 /* ── Controls ────────────────────────────────────────────────────── */
 .wm-btn {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: var(--wm-btn-gap); height: 30px; padding: 0 14px;
   font-family: var(--wm-font-ui); font-weight: var(--wm-weight-ui); font-size: 13px; letter-spacing: var(--wm-bar-ls);
   background: var(--wm-btn-bg); color: var(--fg-1);
   border: var(--wm-bw) solid var(--wm-ctrl-border); border-radius: var(--wm-r-control);
   box-shadow: var(--wm-btn-shadow);
   transition: transform var(--wm-dur) var(--wm-ease), background var(--wm-dur) var(--wm-ease);
 }
+.wm-btn:hover { background: var(--wm-btn-hover-bg); color: var(--wm-btn-hover-fg); }
 .wm-btn:active { transform: translate(var(--wm-btn-shift), var(--wm-btn-shift)); box-shadow: var(--shadow-press); }
 .wm-btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
 .wm-btn.primary:hover { background: var(--primary-hover); }
-.wm-btn.danger { color: var(--danger); border-color: var(--danger); }
-.wm-btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--fg-2); }
+.wm-btn.danger { background: var(--wm-btn-danger-bg); color: var(--wm-btn-danger-fg); border-color: var(--wm-btn-danger-border); }
+.wm-btn.ghost { background: transparent; border-color: var(--wm-btn-ghost-border); box-shadow: none; color: var(--wm-btn-ghost-fg); }
 
 .wm-input {
   display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
@@ -1014,7 +1049,7 @@
 .wm-field-label { display: block; margin-bottom: 4px; font-family: var(--wm-font-ui); font-size: var(--wm-label-fs); letter-spacing: var(--wm-label-ls); text-transform: var(--wm-label-case); color: var(--fg-2); }
 .wm-field-hint { margin-top: 4px; font-family: var(--wm-font-hint); font-weight: 400; font-size: var(--wm-hint-fs); color: var(--fg-3); }
 
-.wm-toggle { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+.wm-toggle { position: relative; display: inline-flex; align-items: center; gap: var(--wm-toggle-gap); cursor: pointer; font-size: 13px; }
 .wm-toggle input { position: absolute; opacity: 0; pointer-events: none; }
 .wm-toggle-switch {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
@@ -1059,9 +1094,9 @@
 
 .wm-kbd {
   display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
-  font-family: var(--wm-font-mono); font-size: 11px; font-weight: 500;
+  font-family: var(--wm-font-mono); font-size: 11px; font-weight: 500; letter-spacing: var(--wm-kbd-ls);
   color: var(--wm-kbd-fg); background: var(--wm-kbd-bg);
-  border: var(--wm-bw) solid var(--wm-kbd-border); border-bottom-width: 2px; border-radius: var(--wm-r-control);
+  border: var(--wm-bw) solid var(--wm-kbd-border); border-bottom-width: 2px; border-radius: var(--wm-kbd-r);
   box-shadow: var(--wm-kbd-shadow);
 }
 .wm-keyrow { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg-2); }
@@ -1551,16 +1586,16 @@
 .wm-count {
   display: inline-flex; align-items: center; justify-content: center; min-width: 18px; padding: 1px 5px 2px;
   background: var(--accent); color: var(--accent-fg); border-radius: var(--wm-count-r);
-  font-family: var(--wm-font-mono); font-weight: 700; font-size: 10px; line-height: 1.2;
+  font-family: var(--wm-font-mono); font-weight: 700; font-size: var(--wm-count-fs); letter-spacing: var(--wm-count-ls); line-height: 1.2;
 }
 .wm-count.solid { background: var(--fg-1); color: var(--bg); }
 .wm-count.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; border-radius: var(--wm-dot-r); }
 
 /* ── Button group + sizes ────────────────────────────────────────── */
 .wm-btn-group { display: inline-flex; gap: 8px; flex-wrap: wrap; }
-.wm-btn.small { height: 24px; padding: 0 10px; font-size: 12px; }
+.wm-btn.small { height: 24px; padding: var(--wm-btn-small-pad); font-size: var(--wm-btn-small-fs); }
 .wm-btn.block { width: 100%; justify-content: center; }
-.wm-btn:disabled, .wm-btn.is-disabled { color: var(--fg-4); background: transparent; border-color: var(--border-subtle); box-shadow: none; cursor: not-allowed; }
+.wm-btn:disabled, .wm-btn.is-disabled { color: var(--fg-4); background: var(--wm-btn-disabled-bg); border-color: var(--border-subtle); box-shadow: none; cursor: not-allowed; }
 
 /* ── Tooltip ─────────────────────────────────────────────────────── */
 .wm-tooltip { position: relative; display: inline-flex; }

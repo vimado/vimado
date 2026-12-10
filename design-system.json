@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T04:51:27Z",
+    "at": "2026-12-10T15:51:59Z",
     "via": "Claude Code",
-    "note": "vimado #319: chrome refactor cards: Client centred title + foot (class, layout, glyphs) both skins; PropGlyphs set; Tasklist; Gutter (was AuxBar: two-row lines, big labels, marks); Widgets folded + stacked now playing; Zen"
+    "note": "vimado #242: Controls cards take manga (t)ui's values on the manga side (Button gap, hover, danger, ghost, small, disabled; count badge size/ls; Kbd square + ls; Toggle 56px, 10px gap); nahui unchanged"
   }
 }
