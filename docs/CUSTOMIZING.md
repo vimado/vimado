@@ -112,6 +112,12 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
   (click it to focus the next folded client).
+- `client_actions` — `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`:
+  what a middle-click on a tasklist task or a gutter minimap cell lists for that client, in this order, in the command
+  palette's pick list (type to filter, `enter` runs). Toggles show their state (`on` / `off`); `freeze` reads `thaw` on a
+  frozen client; `line` opens a second list of the other lines and a new one; `client_mode` focuses the client and enters
+  client mode (only with `modal`). Any subset in any order, each id once; `false` turns the middle-click off. `close` is
+  last so the first row, which `enter` runs at once, is never destructive: keep it off the top.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
