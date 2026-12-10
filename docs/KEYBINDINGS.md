@@ -198,7 +198,8 @@ Three more sources answer to the query:
 **windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
 (your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and
 **`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
-the master's class labels it again). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
+the master's class labels it again), **`m <address>`** (vim's `:m`, #230: moves the cursor line below
+line n, `m0` to the top, `m$` to the bottom, `m+1` one down, `m-2` one up; `u` undoes it). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
 turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
 `lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
 turns them off; nothing else in the palette evaluates typed text.
@@ -395,6 +396,7 @@ are under `^W`.
 | `t i j` / `t i k` | move the line one down / up (`3tij`: three) |
 | `t v` | pin the line, or unpin it: a pinned line stays when its last client leaves (`dd` still takes it) |
 | `t e c` / `t e n` / `t e w` | explode the line: one line per class / per client title / per client, below it in order; the first group stays |
+| `t i t` / `t i z` / `t i b` | move the line to the top / middle / bottom (vivid's `zt` / `zz` / `zb`); the palette's `:m {address}` moves it below a line, as vim's (`:m0`, `:m$`, `:m+1`, `:m-2`) |
 | `t a` + `r` `g` `y` `b` `m` `c` `w` `k` | ink the paragraph red / green / yellow / blue / magenta / cyan / white / black (a neighbour's ink joins the two) |
 | `t p` | a paragraph (a run of lines in one ink) starts at this line, the rest of it in a fresh ink; on a paragraph's first line, join it to the one above |
 <!-- gen:keys:tag:end -->

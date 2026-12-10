@@ -18,6 +18,7 @@ local config = require("vimado.config")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
 local clientbar = require("vimado.clientbar")
+local master = require("vimado.master")
 local lineicon = require("vimado.lineicon")
 local pictograms = require("vimado.pictograms")
 local markbubble = require("vimado.markbubble")
@@ -289,7 +290,7 @@ end
 
 -- the tiled master: awful.client.getmaster is the first *visible* client,
 -- which may be a floating one (then no tiled client would get the glyph)
-local function master_of(s) return awful.client.tiled(s)[1] end
+local function master_of(s) return master.pick(awful.client.tiled(s)) end
 
 -- repaint every foot on s: the master and layout are per screen, so they are
 -- looked up once per pass, not per client

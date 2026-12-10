@@ -44,7 +44,7 @@ function M.list(state, skin_name)
 end
 
 -- state(c, is_master) -> the list() state of a client (or a table with its
--- fields). is_master: awful.client.getmaster(s) == c; a floating client is
+-- fields). is_master: vimado.master.pick(awful.client.tiled(s)) == c; a floating client is
 -- never the master (the titlebars' rule). A maximized or fullscreen client
 -- shows no floating glyph: awful 4.3 reports c.floating true for both, and
 -- their own glyph says it (#321). Reads only, so it stays pure.

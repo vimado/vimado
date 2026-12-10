@@ -48,7 +48,7 @@ describe("modes.cmd swap_master", function()
     swaps = {}
     saved = { client = _G.client, awesome = _G.awesome }
     for _, m in ipairs({ "awful", "gears", "vimado.modes.cmd" }) do saved[m] = package.loaded[m] end
-    package.loaded["awful"] = { client = { getmaster = function(s) asked = s; return master end } }
+    package.loaded["awful"] = { client = { tiled = function(s) asked = s; return { { floating = true, name = "f" }, master } end } }
     package.loaded["gears"] = {}
     package.loaded["vimado.modes.cmd"] = nil
     _G.client = { connect_signal = function() end }
@@ -70,6 +70,12 @@ describe("modes.cmd swap_master", function()
     cmd.swap_master()
     assert.are.same({ { "c", "m" } }, swaps)
     assert.are.equal("s-c", asked)
+  end)
+
+  it("never swaps with a floating client first in the list (#355)", function()
+    master, _G.client.focus = cl("m"), cl("c")
+    cmd.swap_master()
+    assert.are.same({ { "c", "m" } }, swaps)
   end)
 
   it("does nothing on the master itself, with no focus or no master", function()

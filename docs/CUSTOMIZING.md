@@ -171,9 +171,33 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   black`: the ink of every line not given its own. Lines in one ink are a paragraph (#229): `t p`
   splits one off in a fresh ink, `t a{ink}` inks it ([KEYBINDINGS](KEYBINDINGS.md#tag-leader)); a
   restart keeps the inks, and a live `global_ink` change recolours the lines still on it.
+- `line_rules = {}` — route a new client to a named line (#228). An ordered list; the first rule
+  that matches wins:
+
+  ```lua
+  line_rules = {
+    { class = { "kitty", "Alacritty" }, line = "dev" },
+    { instance = "jupyter", line = "ml", pinned = true },
+    { class = "firefox", role = "browser", line = "web", follow = true },
+  },
+  ```
+
+  `class` and `instance` (`WM_CLASS`, as `xprop` prints it) are a string or a list, matched exactly
+  ignoring case; `role` (`WM_WINDOW_ROLE`) matches exactly. A rule sets at least one of them, and a
+  client must match every one it sets. `line` is the line's name: the client goes to the first line
+  of its screen with that name, and a missing one is made, keeping the rules' order (below the last
+  line an earlier rule names, else above the first a later rule names, else at the end). A rule line
+  is an ordinary named line: labelled `2 dev`, renamed by `:rename` (then the next match makes a new
+  `dev`), and gone once empty unless the rule sets `pinned = true` (as `t v` pins). The view stays
+  where it is unless the rule sets `follow = true`. Rules apply when a client maps, not at a restart
+  (that keeps each client's line) or to scratchpads, transients and sticky clients; an insert key
+  (`o`, `O`, `a`...) places its own launch where you asked.
 - **Retired** (ADR 0015): `tags`, `app_tags` and `tag_inks`. A config that still sets them loads;
-  they are ignored and a notification names them. Tag rules (#228) will route apps to lines and
-  bring named lines back; per-line inks are paragraphs now (#229); per-tag wallpapers are gone.
+  they are ignored and a notification names them. Per-line inks are paragraphs now (#229);
+  per-tag wallpapers are gone. To migrate `app_tags`, name the line each app had:
+  `tags = { { name = "dev" }, { name = "web" } }, app_tags = { kitty = 1, firefox = 2 }` becomes
+  `line_rules = { { class = "kitty", line = "dev" }, { class = "firefox", line = "web" } }`
+  (app_tags' keys were classes with the first letter capitalized; rules ignore case).
 
 ## Wallpaper modes
 - `wallpaper_mode` — the screen default:
