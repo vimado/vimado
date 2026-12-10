@@ -52,7 +52,7 @@ return {
     panel = "wallpapers/cat-warrior.svg",
     full  = "wallpapers/city.svg",
   },
-  aux_bar           = true,   -- left side wibar at startup; Zb (mod+shift+z b) toggles
+  gutter           = true,   -- left side wibar at startup; Zb (mod+shift+z b) toggles
   keyhint           = false,  -- bottom-centre key hint strip while no client has focus, or a modal mode holds
   -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
   -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md
@@ -104,7 +104,7 @@ return {
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it
   wibar = { tasklist_min = 2 },
 
-  -- aux bar minimap: labels tell windows of one app apart (#275). Each rule
+  -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,
   -- label 1-2 columns; the first match wins, the class initial shows small

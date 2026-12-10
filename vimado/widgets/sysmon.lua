@@ -1,4 +1,4 @@
--- vimado/widgets/sysmon.lua — cpu / mem / gpu / net aux side bar cells.
+-- vimado/widgets/sysmon.lua — cpu / mem / gpu / net gutter cells.
 local awful = require("awful")
 local gears = require("gears")
 local GLib = require("lgi").GLib
@@ -14,7 +14,7 @@ local M = {}
 -- A vertical cell's value has a fixed box (the column's width, its forced
 -- height), so a new value only needs a repaint of that box. A textbox in
 -- the bar emits layout_changed on every change, and awesome then lays the
--- whole aux bar out again (most of its idle CPU, #255): the bar holds this
+-- whole gutter out again (most of its idle CPU, #255): the bar holds this
 -- proxy, which draws the textbox, instead. get_text and _private.layout
 -- keep vimado_widget_tree's text and font.
 local function fixed_value(tb, height)
@@ -28,7 +28,7 @@ local function fixed_value(tb, height)
 end
 
 -- side bar cell (.side-widget): label over value, ink on paper; inline when
--- the aux bar runs horizontally (portrait). Returns widget, value textbox.
+-- the gutter runs horizontally (portrait). Returns widget, value textbox.
 function M.cell(label, horizontal)
   local lbl = wibox.widget{
     markup = "<span foreground='"..palette.ink_3.."'>"..label:upper().."</span>",
@@ -56,7 +56,7 @@ local function show(val, s, alert)
   val.markup = "<span foreground='"..col.."'>"..s.."</span>"
 end
 
--- A cell's run control, what the aux bar holds instead of its timer:
+-- A cell's run control, what the gutter holds instead of its timer:
 -- pause() while the bar is hidden, resume() (reads now) when it shows,
 -- stop() for good when the bar rebuilds. `run` reads now and re-arms.
 function M.control(timer, run)
@@ -114,7 +114,7 @@ end
 
 -- in-process cells (cpu, mem, net) read /proc on one shared timer per
 -- interval instead of spawning: no fork, and their value changes land in
--- the same main-loop pass, so the aux bar redraws once per tick, not once
+-- the same main-loop pass, so the gutter redraws once per tick, not once
 -- per cell. The timer runs while any cell listens.
 local clocks = {}  -- interval -> { timer, fns = { fn = true } }
 local function listen(interval, fn, on)
@@ -151,7 +151,7 @@ local function poll(name, what, interval, read)
 end
 
 -- values are compact (no units) to fit the 32px column, like the mockup.
--- each returns widget, control (M.control), watcher (the aux bar pauses
+-- each returns widget, control (M.control), watcher (the gutter pauses
 -- cells while hidden, stops them and removes watchers when it rebuilds)
 function M.cpu(horizontal)
   local w, val = M.cell("cpu", horizontal)

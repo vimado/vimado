@@ -97,7 +97,7 @@ Xephyr running. Manual smoke checklist:
   [ ] mod+enter opens the terminal; tiling places it
   [ ] mod+space cycles layout; glyph updates in wibar
   [ ] cpu/mem/vol widgets show values or '--'
-  [ ] left aux bar: tags, cpu/mem/gpu/net/vol, rotated now-playing + progress
+  [ ] left gutter: tags, cpu/mem/gpu/net/vol, rotated now-playing + progress
   [ ] mod+shift+z b hides it; top taglist then shows all 9 tags; windows reflow
   [ ] mod+ctrl+3 / shift+click views a tag alongside (both listed, tasks merged)
   [ ] empty tag (mod+8) shows the SHIIN speech bubble

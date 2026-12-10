@@ -71,7 +71,7 @@ return {
         for _, t in ipairs(s.selected_tags) do sel[#sel + 1] = lines.label(t.index, t.name) end
         out[#out + 1] = { index = s.index, primary = s == screen.primary,
           geometry = rect(s.geometry), workarea = rect(s.workarea), selected_tags = sel,
-          aux_bar = s.myauxbar ~= nil and s.myauxbar.visible,
+          gutter = s.mygutter ~= nil and s.mygutter.visible,
           focused_client = focus ~= nil and focus.screen == s }
       end
       return { ok = true, result = { screens = out } }

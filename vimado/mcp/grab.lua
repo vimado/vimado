@@ -15,8 +15,8 @@ function M.target_rect(args)
   if args.target == "screen" then return rect(s.geometry) end
   if args.target == "wibar" then return rect(s.mywibar) end
   if args.target == "sidebar" then
-    if not (s.myauxbar and s.myauxbar.visible) then return nil, "the aux bar is hidden (vimado_ui aux_bar toggle)" end
-    return rect(s.myauxbar)
+    if not (s.mygutter and s.mygutter.visible) then return nil, "the gutter is hidden (vimado_ui gutter toggle)" end
+    return rect(s.mygutter)
   end
   if not args.id then return nil, "target window needs an id" end
   for _, c in ipairs(client.get()) do

@@ -158,7 +158,7 @@ test-integration-prompt:  ## as test-integration, with the simple prompt widget
 test-integration-real:  ## vimado AI against a real Ollama on :11434
 	xvfb-run -a bash spec/ai/integration/run_real.sh
 
-# run.sh at 1280x800: tall enough for the aux bar's sys cells (vimado_widgets_state)
+# run.sh at 1280x800: tall enough for the gutter's sys cells (vimado_widgets_state)
 test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/mcp/integration/run.sh
 	xvfb-run -a bash spec/mcp/integration/run_tiers.sh

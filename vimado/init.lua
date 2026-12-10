@@ -130,7 +130,7 @@ function M.setup(opts)
     ink.set(tag_ink(aux.primary_tag(s)))
     paint_wall(s)
   end
-  -- the image modes fit the desk beside the aux bar: refit when it toggles.
+  -- the image modes fit the desk beside the gutter: refit when it toggles.
   -- Wallpaper only: re-inking every screen would leave the last one's ink.
   awesome.connect_signal("manga::aux_toggled", function()
     for s in screen do paint_wall(s) end

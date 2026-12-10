@@ -655,7 +655,7 @@ local function build(s, mode, visible)
     right = horiz and 0 or 2, top = horiz and 2 or 0,
     color = palette.role.aux_border, widget = wibox.container.margin,
   }
-  -- a hidden bar polls nothing (Zb, aux_bar = false); showing it reads now
+  -- a hidden bar polls nothing (Zb, gutter = false); showing it reads now
   local hidden = false
   local function apply()
     if hidden == not bar.visible then return end
@@ -677,7 +677,7 @@ end
 function S.setup(s)
   local g = s.geometry
   s.manga_aux_mode = aux.mode(g.width, g.height)
-  s.myauxbar, s.manga_aux_trash = build(s, s.manga_aux_mode, config.aux_bar)
+  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, config.gutter)
 
   -- some RandR changes replace the screen object outright (a fresh setup()
   -- runs for the new one), so the old bar's timers/watchers must die here
@@ -689,13 +689,13 @@ function S.setup(s)
     local ng = s.geometry
     local mode = aux.mode(ng.width, ng.height)
     if aux.same_mode(mode, s.manga_aux_mode) then return end
-    local visible = s.myauxbar.visible
+    local visible = s.mygutter.visible
     dispose(s)
-    s.myauxbar:remove()
+    s.mygutter:remove()
     s.manga_aux_mode = mode
-    s.myauxbar, s.manga_aux_trash = build(s, mode, visible)
+    s.mygutter, s.manga_aux_trash = build(s, mode, visible)
   end)
-  return s.myauxbar
+  return s.mygutter
 end
 
 return S
