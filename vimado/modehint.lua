@@ -67,11 +67,15 @@ local function pressed(key)
 end
 
 -- every labelled leaf of a keytable, sub-states included, with the keys to
--- press: { { keys = { "t", "." }, label = "wider master", path = { "t", "." } }, ... }.
--- keys are shown as the hint shows them; path is the keynames to feed
--- (vimado/modes.lua feed), nil when a pattern is on the way.
+-- press: { { keys = { "t", "." }, label = "wider master", path = { "t", "." },
+-- doc =, row =, entry = }, ... }. keys are shown as the hint shows them; path is
+-- the keynames to feed (vimado/modes.lua feed), nil when a pattern is on the way;
+-- doc / row / entry are the entry's (entry nil for a pattern), for
+-- bin/gen-keys.lua (#272). opts.rows: a sub-state with a doc or row is one leaf
+-- (sub = true), not walked: its docs row covers its keys.
 -- A sub-state may point back up: each table is walked once per path.
-function M.leaves(kt)
+function M.leaves(kt, opts)
+  local rows = opts and opts.rows
   local out = {}
   local function walk(t, path, seen, raw)
     for _, h in ipairs(labelled(t)) do
@@ -84,14 +88,15 @@ function M.leaves(kt)
         rawp[#rawp + 1] = name
       end
       local sub = h.sub and sub_of(t[h.key])
-      if sub then
+      if sub and not (rows and (h.doc or h.row)) then
         if not seen[sub] then
           seen[sub] = true
           walk(sub, keys, seen, rawp)
           seen[sub] = nil
         end
       else
-        out[#out + 1] = { keys = keys, label = h.label, path = rawp }
+        out[#out + 1] = { keys = keys, label = h.label, path = rawp, doc = h.doc, row = h.row,
+                          entry = t[h.key], sub = h.sub or nil }
       end
     end
   end

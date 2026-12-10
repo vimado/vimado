@@ -29,7 +29,7 @@ M.installed = nil
 M.ROOT_SCROLL = { [4] = { "k" }, [5] = { "j" } }
 
 local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
-                   after = true, after_timeout = true, global = true }
+                   after = true, after_timeout = true, global = true, doc = true, row = true }
 
 -- a one-character key's base keysym and whether it is shifted, on a US
 -- layout. A shifted symbol is Shift + its unshifted key (":" is
@@ -108,7 +108,7 @@ function M.collect(kt, mode)
       if is_spec(e) and type(e.global) == "string" then
         out[#out + 1] = { id = e.description or e.label, global = e.global, fn = e[1], group = e.group,
                           client = e.client or false, exit = e.exit or false, mode = mode, keys = keys,
-                          user_action = e.user_action }
+                          user_action = e.user_action, doc = e.doc, row = e.row }
       elseif is_sub(e) and not seen[e] then
         seen[e] = true
         walk(e, keys, seen)
@@ -152,7 +152,7 @@ function M.paths(list)
   for _, g in ipairs(list) do
     out[#out + 1] = { id = g.id, global = g.global, group = g.group or "normal", client = false,
                       exit = false, mode = g.mode or "normal", fn = g.fn, keys = g.keys, prefix = false,
-                      path = true, user = g.user, user_action = g.user_action }
+                      path = true, user = g.user, user_action = g.user_action, doc = g.doc, row = g.row }
   end
   return out
 end

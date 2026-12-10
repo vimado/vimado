@@ -15,6 +15,8 @@
 --   { press=entry, release=entry } separate press and release entries
 --   any other table               a sub-state (a nested keytable)
 -- and may set: label (help text), timeout (seconds), single_shot,
+-- doc / row (an entry or a sub-state: its docs/KEYBINDINGS.md row, #272;
+-- only help() passes them on),
 -- patterns = { { "%d", entry, label= }, ... } and ["*"] = entry (any other key).
 -- A mode's root may set after / after_timeout: what a once-run (opts.once,
 -- vivid's run_once: a global feeding its keys, ADR 0016) does after an
@@ -50,8 +52,9 @@ function M.undo() end
 -- empty register): a macro replay stops there (#281). record ignores it.
 M.FAIL = setmetatable({}, { __tostring = function() return "modal.FAIL" end })
 
+-- doc / row are docs/KEYBINDINGS.md's (bin/gen-keys.lua): data only, never read here
 local RESERVED = { label = true, timeout = true, single_shot = true, patterns = true,
-                   after = true, after_timeout = true, global = true }
+                   after = true, after_timeout = true, global = true, doc = true, row = true }
 
 -- modifier keysyms arrive as presses of their own; they only build a chord
 local MODIFIER_KEYS = {}
@@ -107,7 +110,7 @@ local validate_table
 
 -- an action's global-key fields (ADR 0014) and the type each must have
 local SPEC_FIELDS = { global = "string", group = "string", description = "string", client = "boolean",
-                      enters = "string" }
+                      enters = "string", doc = "string", row = "string" }
 
 local function validate_spec(e, where)
   for k, want in pairs(SPEC_FIELDS) do
@@ -475,21 +478,27 @@ function M.pending(st)
   return (st.count and tostring(st.count) or "") .. table.concat(keys)
 end
 
--- keytable -> { { key=, label=, sub=bool }, ... } sorted by key, for the keyhint;
--- patterns list under their pattern and come after the keys, in order
+-- an entry's doc / row (#272), or nil: a plain function has none
+local function docs(e, field) return type(e) == "table" and e[field] or nil end
+
+-- keytable -> { { key=, label=, sub=bool, doc=, row= }, ... } sorted by key, for
+-- the keyhint and bin/gen-keys.lua; patterns list under their pattern and come
+-- after the keys, in order
 function M.help(kt)
   local out = {}
   for k, e in pairs(kt) do
     if not RESERVED[k] then
       local n = normalize(e)
       local p = n.press or n.release or n
-      out[#out + 1] = { key = k, label = n.label or p.label, sub = p.sub ~= nil }
+      out[#out + 1] = { key = k, label = n.label or p.label, sub = p.sub ~= nil, doc = docs(e, "doc"),
+                        row = docs(e, "row") }
     end
   end
   table.sort(out, function(a, b) return a.key < b.key end)
   for _, item in ipairs(kt.patterns or {}) do
     local n = normalize(pattern_entry(item))
-    out[#out + 1] = { key = item[1], label = item.label or n.label, sub = n.sub ~= nil }
+    out[#out + 1] = { key = item[1], label = item.label or n.label, sub = n.sub ~= nil,
+                      doc = item.doc or docs(item[2], "doc"), row = item.row or docs(item[2], "row") }
   end
   return out
 end

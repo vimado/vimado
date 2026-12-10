@@ -636,3 +636,27 @@ describe("modal.miss and modal.FAIL", function()
     assert.is_false(modal.modifier("q"))
   end)
 end)
+
+describe("modal doc / row (#272)", function()
+  local function f() end
+
+  it("help passes them on; feed and validate ignore them", function()
+    local kt = { x = { f, label = "x", doc = "the x", row = "`x`" },
+                 s = { label = "s", doc = "sub", row = "`s`", y = { f, label = "y" } },
+                 patterns = { { "%d", f, label = "n", row = "`{n}`" } } }
+    modal.start(kt) -- validates
+    local h = modal.help(kt)
+    assert.are.same({ "the x", "`x`" }, { h[2].doc, h[2].row })
+    assert.are.same({ "sub", "`s`" }, { h[1].doc, h[1].row })
+    assert.are.equal("`{n}`", h[3].row)
+    local st, acts = modal.feed(modal.start(kt), {}, "s", "press")
+    assert.are.same({ "s" }, st.path)
+    assert.are.equal(0, #acts)
+    st, acts = modal.feed(st, {}, "y", "press")
+    assert.are.equal(1, #acts)
+  end)
+
+  it("rejects a doc that isn't a string", function()
+    assert.has_error(function() modal.start({ x = { f, doc = 1 } }) end)
+  end)
+end)

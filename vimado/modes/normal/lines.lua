@@ -14,6 +14,10 @@ function M.keys(cmd)
   end
   local move = {
     label = "move to line",
+    -- docs/KEYBINDINGS.md's row (bin/gen-keys.lua, #272)
+    row = "`>{n}` / `>o` / `>O`",
+    doc = "move the client to line n (past the last line: a new line at the end) / to a new line below / above, "
+      .. "and follow it",
     o = call("send_new_line", "move to new line", 1),
     O = call("send_new_line", "move to new line above", -1),
   }
@@ -21,15 +25,20 @@ function M.keys(cmd)
   return { [">"] = move }
 end
 
--- the key-path globals: { id, global, keys, group }
+-- the key-path globals: { id, global, keys, group, row, doc } (row / doc:
+-- docs/KEYBINDINGS.md's global keys, bin/gen-keys.lua, #272)
 function M.globals()
   local out = {}
   for i = 1, 9 do
     local code, n = "#" .. (i + 9), tostring(i)
-    out[#out + 1] = { id = "view tag " .. i, global = "mod+" .. code, keys = { n, "G" }, group = "tag" }
+    local first = i == 1 or nil
+    out[#out + 1] = { id = "view tag " .. i, global = "mod+" .. code, keys = { n, "G" }, group = "tag",
+                      row = "`mod+1..9`", doc = first and "view line n (past the last line: the last one)" }
     out[#out + 1] = { id = "view tag " .. i .. " alongside", global = "mod+Control+" .. code,
-                      keys = { "t", n }, group = "tag" }
-    out[#out + 1] = { id = "move to tag " .. i, global = "mod+Shift+" .. code, keys = { ">", n }, group = "tag" }
+                      keys = { "t", n }, group = "tag", row = "`mod+ctrl+1..9`", doc = first and "view line n alongside" }
+    out[#out + 1] = { id = "move to tag " .. i, global = "mod+Shift+" .. code, keys = { ">", n }, group = "tag",
+                      row = "`mod+shift+1..9`",
+                      doc = first and "move the client to line n (past the last line: a new line at the end)" }
   end
   return out
 end

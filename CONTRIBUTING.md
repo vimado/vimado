@@ -93,7 +93,7 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-compiled check-kitty check-gtk check-qt test`: the gate, no X server |
+| `make check` | `syntax lint check-compiled check-kitty check-gtk check-qt check-keys test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -113,6 +113,8 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 | `make check-gtk` | fail if gtk/*.css is stale against vimado/tokens.lua |
 | `make gen-qt` | regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado/tokens.lua |
 | `make check-qt` | fail if qt/*.conf is stale against vimado/tokens.lua |
+| `make gen-keys` | regenerate docs/KEYBINDINGS.md's key tables (between `gen:keys` markers) from the keytables |
+| `make check-keys` | fail if docs/KEYBINDINGS.md's key tables are stale against the keytables |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
@@ -145,6 +147,10 @@ manga-skin upstream, the [manga (t)ui artifact](docs/vimado-design),
 on `docs/manga-tui-design`. `vimado/tokens.lua`, `kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are
 generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`): never edit them.
 `vimado/ai/*.lua` is compiled from `src/vimado/ai/*.fnl`: edit the `.fnl`, run `make compile-fennel`.
+The key tables in `docs/KEYBINDINGS.md` (between `<!-- gen:keys:<block>:start/end -->`) are
+generated from the keytables (`make gen-keys`): a row's text is its entry's `doc`, else its label;
+entries sharing a `row` (the key cell) make one row. Edit the keytable, never the table; the prose
+around it stays hand-written.
 
 ## Commits and decisions
 

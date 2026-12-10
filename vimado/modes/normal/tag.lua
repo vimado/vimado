@@ -36,6 +36,10 @@ function M.keys(cmd)
   local kt = {
     t = {
       label = "tag",
+      -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272); more below
+      row = "`t`",
+      doc = "the [tag leader](#tag-leader): the tag's layout, gap and fill policy, tags to the next screen, new "
+        .. "line, restore",
       l = layouts,
       ["/"] = call("tag_fill_policy", "toggle master fill policy"),
       g = { label = "gap", i = gap(1, "wider gap"), d = gap(-1, "narrower gap") },
@@ -66,6 +70,40 @@ function M.keys(cmd)
     kt.t[tostring(i)] = call("toggle_tag", "view tag " .. i .. " alongside", i)
     kt.t.i[tostring(i)] = { function() return cmd.line_move("to", i) end, label = "move line to " .. i }
   end
+  local t = kt.t
+  local function row(r, doc, ...)
+    for i, e in ipairs({ ... }) do
+      e.row = r
+      if i == 1 then e.doc = doc end
+    end
+  end
+  local TILE = { l = true, r = true, b = true, t = true }
+  local plain, tile = {}, {}
+  for _, letter in ipairs({ "f", "a", "h", "m", "u", "g", "l", "r", "b", "t" }) do
+    table.insert(TILE[letter] and tile or plain, layouts[letter])
+  end
+  row("`t l` + `f` `a` `h` `m` `u` `g`", "layout: floating / fair / fair rows / max / fullscreen / magnifier",
+    table.unpack(plain))
+  row("`t l` + `l` `r` `b` `t`", "tile, the letter names the master's side: left / right / bottom / top",
+    table.unpack(tile))
+  t["/"].doc = "toggle the master fill policy (expand / master width)"
+  row("`t g i` / `t g d`", "gap +1 / −1 px at 96 dpi, scaled by the DPI (`3tgi`: +3)", t.g.i, t.g.d)
+  t.s.doc = "move the tag to the next screen and follow it (multi-head)"
+  t.o.doc = "move every other tag of this screen to the next one (multi-head)"
+  t.n.doc = "new line: stay on an empty line, else go to an empty next line, else insert one below"
+  t.r.doc = "restore a minimized client (the only way back where there is no tasklist: nahui)"
+  t.c.doc = "rename the line: the palette opens on `rename `; type a name, or `enter` on the bare row to clear "
+    .. "it (the master's class labels it again)"
+  t.v.doc = "pin the line, or unpin it: a pinned line stays when its last client leaves (`dd` still takes it)"
+  row("`t i j` / `t i k`", "move the line one down / up (`3tij`: three)", t.i.j, t.i.k)
+  row("`t e c` / `t e n` / `t e w`", "explode the line: one line per class / per client title / per client, "
+    .. "below it in order; the first group stays", t.e.c, t.e.n, t.e.w)
+  local view, move = {}, {}
+  for i = 1, 9 do
+    view[i], move[i] = t[tostring(i)], t.i[tostring(i)]
+  end
+  row("`t 1` … `t 9`", "view line n alongside this one", table.unpack(view))
+  row("`t i` + `1` … `9`", "move the line to line n (vim's `:m`; past the end: last)", table.unpack(move))
   return kt
 end
 

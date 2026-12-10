@@ -204,3 +204,31 @@ describe("modehint.columns", function()
     assert.are.equal(1, modehint.rows_for(0, 3))
   end)
 end)
+
+describe("modehint.leaves docs rows (#272)", function()
+  local docs = {
+    a = { fn, label = "one", row = "`a` / `b`", doc = "one or two" },
+    b = { fn, label = "two", row = "`a` / `b`" },
+    d = { label = "cut", row = "`d{motion}`", doc = "cut", d = { fn, label = "cut line" },
+          patterns = { { "%a", fn, label = "cut to", doc = "pattern doc" } } },
+    m = { label = "mark", patterns = { { "%a", fn, label = "set mark", row = "`m{a-z}`" } } },
+  }
+
+  it("passes an entry's doc, row and the entry itself on", function()
+    local got = {}
+    for _, l in ipairs(modehint.leaves(docs)) do got[table.concat(l.keys, " ")] = l end
+    assert.are.equal("one or two", got.a.doc)
+    assert.are.equal("`a` / `b`", got.b.row)
+    assert.are.equal(docs.b, got.b.entry)
+    assert.are.equal("`m{a-z}`", got["m a-z"].row)
+    assert.is_nil(got["m a-z"].entry)
+  end)
+
+  it("walks a sub-state with a doc or row only without opts.rows", function()
+    local walked, rows = {}, {}
+    for _, l in ipairs(modehint.leaves(docs)) do walked[#walked + 1] = table.concat(l.keys, " ") end
+    for _, l in ipairs(modehint.leaves(docs, { rows = true })) do rows[#rows + 1] = table.concat(l.keys, " ") end
+    assert.are.same({ "a", "b", "d d", "d a-z", "m a-z" }, walked)
+    assert.are.same({ "a", "b", "d", "m a-z" }, rows)
+  end)
+end)
