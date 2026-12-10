@@ -143,7 +143,8 @@ end
 -- action?, arg?, hotkey?, danger? }; a row with neither action nor hotkey
 -- is reference only. app_rows: the installed apps (vimado/apps.lua rows, #248),
 -- after M.pinned; nil or empty (no scan yet) falls back to M.apps.
-function M.palette(cfg, hotkeys, modkey, app_rows)
+-- tutoring: inside a vimado tutor lesson (VIMADO_TUTOR), which drops :tutor.
+function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   local apps
   if app_rows and #app_rows > 0 then
     apps = M.pinned(cfg)
@@ -158,6 +159,11 @@ function M.palette(cfg, hotkeys, modkey, app_rows)
         action = it.action, arg = it.arg, danger = it.danger }
       wm[#wm + 1] = row
     end
+  end
+  -- :tutor (#271): a lesson in a nested vimado, never inside a lesson's own
+  if not tutoring and cfg.root then
+    table.insert(wm, #wm, { glyph = "?", label = "vimado tutor", keys = {}, action = "spawn",
+      arg = { cfg.root .. "bin/vimado-tutor" } })
   end
   return {
     { title = "applications", note = "mod+r", items = apps },

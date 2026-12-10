@@ -209,8 +209,10 @@ end
 
 local function macro_signal() awesome.emit_signal("vimado::macro", macros.chip(rec)) end
 
--- keys typed while recording
+-- keys typed while recording; every typed key path also signals vimado::keys
+-- (keys), which vimado/tutorrun counts against par (#271)
 local function note(keys)
+  awesome.emit_signal("vimado::keys", keys)
   if not rec then return end
   for _, k in ipairs(keys) do macros.push(rec, k) end
 end

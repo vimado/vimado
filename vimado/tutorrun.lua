@@ -1,0 +1,222 @@
+-- vimado/tutorrun.lua — runs a vimado tutor lesson (#271, ADR 0018) in the
+-- nested vimado bin/vimado-tutor starts: builds the lesson's lines of xterm
+-- words, rechecks the step's goal after every key, line and window change,
+-- and draws the panel, a wibox (never a client, so never a word). Runtime;
+-- vimado/init.lua requires it only when VIMADO_TUTOR is set. vimado/tutor.lua holds
+-- the lessons and the checks.
+local awful = require("awful")
+local wibox = require("wibox")
+local gears = require("gears")
+local palette = require("vimado.palette")
+local ink = require("vimado.ink")
+local ui = require("vimado.ui")
+local tutor = require("vimado.tutor")
+
+local M = {}
+
+-- a lesson that hasn't mapped all its words by then starts anyway (toast)
+local SETUP_TIMEOUT = 10
+
+local s, lesson, index, panel, text
+local state = "setup"  -- setup | step | done
+local step_i, keys, echo, start_view, hint, scores = 1, 0, {}, nil, nil, {}
+
+local function has_figlet()
+  for dir in (os.getenv("PATH") or ""):gmatch("[^:]+") do
+    local f = io.open(dir .. "/figlet", "r")
+    if f then f:close(); return true end
+  end
+  return false
+end
+
+local function view() return tutor.view(require("vimado.modes.cmd").snapshot(s)) end
+
+-- `keys` in the lesson text show in the accent
+local function rich(str)
+  local accent = ink.current().color
+  return (ui.esc(str):gsub("`([^`]+)`", function(k)
+    return "<span foreground='" .. accent .. "'><b>" .. k .. "</b></span>"
+  end))
+end
+local function dim(str) return "<span foreground='" .. palette.ink_4 .. "'>" .. ui.esc(str) .. "</span>" end
+
+local function body()
+  local out = { "<b>" .. ui.esc("vimado tutor · " .. lesson.title) .. "</b>" }
+  if state == "setup" then
+    out[#out + 1] = dim("opening the lesson's windows...")
+  elseif state == "step" then
+    local st = lesson.steps[step_i]
+    out[#out + 1] = dim(("step %d / %d"):format(step_i, #lesson.steps))
+    out[#out + 1] = ""
+    out[#out + 1] = rich(st.text)
+    out[#out + 1] = ""
+    out[#out + 1] = dim("keys ") .. ui.esc(table.concat(echo, " ")) .. "  "
+      .. dim(("%d / par %d"):format(keys, st.par))
+    local h = hint or tutor.hint(st, keys)
+    if h then out[#out + 1] = rich("hint: " .. h) end
+  else
+    local total, par = 0, 0
+    for i, sc in ipairs(scores) do
+      out[#out + 1] = dim(("step %d  "):format(i)) .. ui.esc(sc.text)
+      total, par = total + sc.keys, par + sc.par
+    end
+    out[#out + 1] = ""
+    out[#out + 1] = "<b>" .. ui.esc("lesson " .. tutor.score(total, par)) .. "</b>"
+    local nxt = tutor.LESSONS[index + 1]
+    out[#out + 1] = dim(nxt and ("next: bin/vimado-tutor " .. nxt.id) or "that was the last lesson")
+  end
+  out[#out + 1] = ""
+  out[#out + 1] = dim("mod+; enters normal mode, Escape leaves it")
+  return table.concat(out, "\n")
+end
+
+local function draw()
+  if not panel then return end
+  text.markup = body()
+  local gap = palette.metrics.gap_outer
+  local w = palette.px(440)
+  local pad = palette.px(14)
+  local h = text:get_height_for_width(w - 2 * pad, s) + 2 * palette.px(10)
+  local wa = s.workarea
+  panel:geometry({ x = wa.x + wa.width - w - gap, y = wa.y + gap, width = w, height = h })
+  panel.visible = true
+end
+
+local function make_panel()
+  text = wibox.widget{ font = palette.fonts.mono, wrap = "word_char", widget = wibox.widget.textbox }
+  panel = wibox{
+    screen = s, visible = false, ontop = true, type = "dock", input_passthrough = true,
+    bg = palette.ink, fg = palette.paper,
+    widget = wibox.widget{ text, left = palette.px(14), right = palette.px(14), top = palette.px(10),
+                           bottom = palette.px(10), widget = wibox.container.margin },
+  }
+end
+
+local function begin_step()
+  keys, echo, hint, start_view = 0, {}, nil, view()
+  draw()
+end
+
+-- the goal, after anything that may have changed the document
+local function check()
+  if state ~= "step" or not (s and s.valid) then return end
+  local v = view()
+  local st = lesson.steps[step_i]
+  if tutor.check(lesson, step_i, v) then
+    scores[step_i] = { keys = keys, par = st.par, text = tutor.score(keys, st.par) }
+    step_i = step_i + 1
+    if step_i > #lesson.steps then state = "done"; return draw() end
+    return begin_step()
+  end
+  hint = tutor.explain(start_view, v, tutor.words(lesson))
+  draw()
+end
+
+local queued = false
+local function recheck()
+  if queued then return end
+  queued = true
+  gears.timer.delayed_call(function() queued = false; check() end)
+end
+
+-- every word on its line, in the setup's order, the cursor word focused
+local function arrange(by_name)
+  local tags = s.tags
+  for i, line in ipairs(lesson.setup) do
+    local t = tags[i]
+    for _, title in ipairs(line) do
+      local c = by_name[title]
+      if c and c.valid then c:tags({ t }) end
+    end
+    -- mod+j order is the client list's: swap each word into its place
+    for j, title in ipairs(line) do
+      local want = by_name[title]
+      local list = {}
+      for _, c in ipairs(client.get(s)) do
+        for _, ct in ipairs(c:tags()) do if ct == t then list[#list + 1] = c; break end end
+      end
+      if want and want.valid and list[j] and list[j] ~= want then want:swap(list[j]) end
+    end
+  end
+  local c = by_name[lesson.cursor]
+  if c and c.valid then
+    c.first_tag:view_only()
+    client.focus = c
+  end
+end
+
+-- spawn the words one by one (each waits for the previous to map), so they
+-- come up in order on the first line; arrange then places them
+local function setup(done)
+  local queue, by_name = {}, {}
+  for _, line in ipairs(lesson.setup) do
+    for _, w in ipairs(line) do queue[#queue + 1] = w end
+  end
+  -- one line per setup line (vimado/liner; the session starts with one)
+  local liner = require("vimado.liner")
+  for i = #s.tags + 1, #lesson.setup do liner.insert(s, i) end
+  local figlet, i, timer, finished = has_figlet(), 0, nil, false
+  local function finish()
+    if finished then return end
+    finished = true
+    if timer then timer:stop() end
+    arrange(by_name)
+    done()
+  end
+  local function nxt()
+    i = i + 1
+    if i > #queue then return finish() end
+    awful.spawn(tutor.argv(queue[i], figlet), false)
+  end
+  client.connect_signal("manage", function(c)
+    if finished or state ~= "setup" then return end
+    local w = queue[i]
+    if w and c.name == w and not by_name[w] then
+      by_name[w] = c
+      nxt()
+    end
+  end)
+  timer = gears.timer.start_new(SETUP_TIMEOUT, function()
+    if not finished then
+      require("naughty").notify{ title = "vimado tutor", text = "not every word opened: is xterm installed?" }
+      finish()
+    end
+    return false
+  end)
+  nxt()
+end
+
+-- VIMADO_TUTOR's value: a lesson id or number
+function M.start(id)
+  local l, n = tutor.find(id)
+  if not l then
+    gears.debug.print_warning("vimado: tutor: no lesson " .. tostring(id) .. "; starting the first")
+    l, n = tutor.LESSONS[1], 1
+  end
+  lesson, index = l, n
+  s = screen.primary
+  make_panel()
+  draw()
+  awesome.connect_signal("vimado::keys", function(ks)
+    if state ~= "step" then return end
+    for _, k in ipairs(ks) do echo[#echo + 1] = require("vimado.modal").display(k) end
+    keys = keys + #ks
+    draw()
+    recheck()
+  end)
+  awesome.connect_signal("vimado::modal", recheck)
+  awesome.connect_signal("vimado::lines", recheck)
+  for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "focus", "swapped",
+      "property::minimized", "property::hidden" }) do
+    client.connect_signal(sig, recheck)
+  end
+  -- after startup: the first line exists and awesome manages new windows
+  gears.timer.delayed_call(function()
+    setup(function()
+      state = "step"
+      begin_step()
+    end)
+  end)
+end
+
+return M

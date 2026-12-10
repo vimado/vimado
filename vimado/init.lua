@@ -377,6 +377,8 @@ function M.setup(opts)
   if config.ai then require("vimado.ai").setup(config.ai) end
   -- likewise MCP: no socket unless config.mcp is set
   if config.mcp then require("vimado.mcp").setup(config.mcp) end
+  -- likewise vimado tutor (#271): only in the nested vimado bin/vimado-tutor starts
+  if os.getenv("VIMADO_TUTOR") then require("vimado.tutorrun").start(os.getenv("VIMADO_TUTOR")) end
   -- bin/vimado-dmenu's socket (#249); without it the script falls back to dmenu
   if config.dmenu then
     local ok, err = require("vimado.dmenusrv").start()
