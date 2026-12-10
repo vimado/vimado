@@ -43,4 +43,22 @@ function M.list(state, skin_name)
   return out
 end
 
+-- state(c, is_master) -> the list() state of a client (or a table with its
+-- fields). is_master: awful.client.getmaster(s) == c; a floating client is
+-- never the master (the titlebars' rule). Reads only, so it stays pure.
+function M.state(c, is_master)
+  return {
+    master = (is_master and not c.floating) or nil,
+    floating = c.floating or nil,
+    sticky = c.sticky or nil,
+    ontop = c.ontop or nil,
+    maximized = c.maximized or nil,
+    fullscreen = c.fullscreen or nil,
+    frozen = c.vimado_frozen or nil,
+    marked = c.marked or nil,
+    scratch = c.vimado_scratch and true or nil,
+    agent = c.vimado_agent or nil,
+  }
+end
+
 return M
