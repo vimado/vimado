@@ -232,7 +232,9 @@ local function more_task()
       if c == client.focus and list[i + 1] then pick = list[i + 1] end
     end
     if pick and pick.valid then pick:emit_signal("request::activate", "tasklist", { raise = true }) end
-  end)))
+  end),
+  -- middle-click: the folded clients, then the picked one's actions (#323)
+  awful.button({}, 2, function() require("vimado.clientmenu").open_folded(w.folded) end)))
   return w
 end
 
@@ -293,7 +295,9 @@ local function build_tasklist(s, undo)
         if c == client.focus then c.minimized = true
         else c:emit_signal("request::activate", "tasklist", { raise = true }) end
       end)
-    end)),
+    end),
+    -- middle-click: the client's action list (#323)
+    awful.button({}, 2, function(c) require("vimado.clientmenu").open(c) end)),
     layout = task_layout(more),
     -- awful resets the layout on every update; fill a scratch one and hand the
     -- children over only when the list changed, so a title change repaints

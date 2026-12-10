@@ -396,10 +396,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
       self:emit_signal((new_w ~= old_w or new_h ~= old_h) and "widget::layout_changed" or "widget::redraw_needed")
       return rects.width
     end
+    -- middle-click: a cell's action list, the +n cell's folded clients (#323)
     self:connect_signal("button::press", function(_, x, y, button)
-      if button ~= 1 then return end
+      if button ~= 1 and button ~= 2 then return end
       local i = minimap.hit(rects, x, y)
-      if i and i <= #row.cells then focus_cell(self.targets[i]) end
+      if not i then return end
+      if button == 1 then
+        if i <= #row.cells then focus_cell(self.targets[i]) end
+      elseif i <= #row.cells then
+        require("vimado.clientmenu").open(self.targets[i])
+      else
+        require("vimado.clientmenu").open_folded({ table.unpack(self.targets, i) })
+      end
     end)
     return self
   end
@@ -520,7 +528,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
             accent.color }, "\1")
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
-          for i = 1, #row.cells do box.targets[i] = list[i].c end
+          -- every client, past the shown cells too: the +n cell's middle-click lists those
+          for i = 1, #list do box.targets[i] = list[i].c end
+          for i = #list + 1, #box.targets do box.targets[i] = nil end
           if key == last_key then return end
           last_key = key
 
