@@ -70,3 +70,22 @@ describe("clientprops", function()
     for _, id in ipairs(clientprops.ORDER) do assert.is_string(skin.prop_glyphs.manga[id], id) end
   end)
 end)
+
+describe("clientprops.state", function()
+  it("is empty for a plain client", function()
+    assert.are.same({}, clientprops.state({}, false))
+  end)
+
+  it("reads the client's fields", function()
+    local c = { sticky = true, ontop = true, maximized = true, fullscreen = true,
+                vimado_frozen = true, marked = true, vimado_scratch = "term", vimado_agent = true }
+    assert.are.same({ "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked", "scratch", "agent" },
+      ids(clientprops.list(clientprops.state(c, false), "manga")))
+  end)
+
+  it("marks the tiled master, never a floating one", function()
+    assert.are.same({ "master" }, ids(clientprops.list(clientprops.state({}, true), "manga")))
+    assert.are.same({ "floating" },
+      ids(clientprops.list(clientprops.state({ floating = true }, true), "manga")))
+  end)
+end)

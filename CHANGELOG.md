@@ -207,6 +207,11 @@
   `~/.config/kitty/themes/` and seeds `vimado.conf`. (#38)
 - `vimado/tokens.lua` also keeps the unblended `rgba` of translucent tokens, for consumers that blend over
   another ground than `bg`. (#38)
+- The manga bar tasklist follows the design's Tasklist card (#322): text centred; the focused task shows the class
+  only (its titlebar has the title) and no longer fills the bar; other tasks show the window name, or the class, cut to
+  `tasklist.max_chars` (new knob, default 12). A crowded line shrinks tasks to a minimum width, then folds the rest into
+  a `+n` task (click: focus the next folded client). A client with its titlebar hidden carries its property glyphs and
+  a close button on its task.
 
 ### Changed
 - The gutter's minimap no longer grows wide (#325): a line's cells wrap to 2 rows of 3, then five

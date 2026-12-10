@@ -71,7 +71,7 @@ hardware keys aren't vimado's.
 | `mod+1..9` | `{n}G` | view line n (past the last line: the last one) |
 | `mod+ctrl+1..9` | `t{n}` | view line n alongside |
 | `mod+shift+1..9` | `>{n}` | move the client to line n (past the last line: a new line at the end) |
-| `mod+;` | | enter [normal mode](#normal-mode) and stay (the key is `modal.key`) |
+| `mod+;` | | enter [normal mode](#normal-mode) and stay (the key is `modal.key`; where the layout types `;` with shift, as de's `shift+,`, it is `mod+shift+,`) |
 | volume up / down / mute keys | [media mode](#media-mode) | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | media mode `space` `n` `p` | player (mpd, playerctl fallback) |
 | brightness up / down keys | media mode | backlight ±5 % (brightnessctl), shown in an OSD |

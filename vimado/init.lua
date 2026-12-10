@@ -357,6 +357,7 @@ function M.setup(opts)
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
+    modes.follow_layout(enter, config.modal.key, "normal", taken)
   end
 
   if not config.modal then
@@ -433,6 +434,8 @@ function M.setup(opts)
     for _, pos in ipairs(titlebar_positions) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
     end
+    -- awful emits nothing on show / hide; a bare client's task carries its controls (#322)
+    c:emit_signal("vimado::titlebar")
   end
   client.connect_signal("manage", update_titlebar)
   client.connect_signal("property::floating", update_titlebar)

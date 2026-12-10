@@ -133,6 +133,18 @@ describe("settings.validate", function()
     assert.matches("'palette' can't be overlaid", settings.restart_overlay(defaults, { palette = { lua = true } }))
   end)
 
+  it("takes tasklist.max_chars as a whole character count, default 12 (#322)", function()
+    assert.are.same({ max_chars = 12 }, defaults.tasklist)
+    assert.is_nil(check{ tasklist = { max_chars = 2 } })
+    assert.is_nil(check{ tasklist = { max_chars = 40 } })
+    for _, bad in ipairs{ 1, 0, -3, 7.5, "12", false } do
+      assert.matches("'tasklist.max_chars' must be a whole number", check{ tasklist = { max_chars = bad } })
+    end
+    assert.matches("unknown key 'tasklist.x'", check{ tasklist = { x = 1 } })
+    assert.matches("'tasklist' must be a table", check{ tasklist = 12 })
+    assert.is_nil(settings.restart_overlay(defaults, { tasklist = { max_chars = 8 } }))
+  end)
+
   it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
     assert.are.same({ tasklist_min = 2, clock_format = "%d %b %H:%M" }, defaults.wibar)
     assert.is_nil(check{ wibar = { tasklist_min = 0 } })

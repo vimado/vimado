@@ -18,6 +18,10 @@ local fold = require("vimado.fold")
 local folder = require("vimado.folder")
 local xkb = require("vimado.xkb")
 local wibar_gradient = require("vimado.wibar_gradient")
+local tasklist = require("vimado.tasklist")
+local clientprops = require("vimado.clientprops")
+local lineicon = require("vimado.lineicon")
+local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
 
 local W = {}
@@ -162,81 +166,235 @@ local function build_taglist(s, undo)
   }
 end
 
--- .wibar-tasklist: tasks at their natural width (unfocused capped at task_max by
--- the template), the focused one stretched over what's left (flex: 1 1 auto)
-local function task_layout()
+-- .wm-tasklist (#322, design Tasklist): tasks at their natural width, at least
+-- task_min; past the bar the widest shrink, then the tail folds into a `+n`
+-- task. vimado/tasklist.lua plans it; this places it. `more` is not a child
+-- (awful resets the children on every update), only placed after them.
+local function task_layout(more)
   local l = wibox.layout.fixed.horizontal()
+  local min = palette.px(56)
   function l:layout(ctx, width, height)
     local base = wibox.widget.base
-    local fits, others, flex = {}, 0, nil
-    for i, w in ipairs(self._private.widgets) do
-      fits[i] = base.fit_widget(self, ctx, w, width, height)
-      if w.manga_focused then flex = i else others = others + fits[i] end
+    local ws = self._private.widgets
+    local nat, mins, focus = {}, {}, nil
+    for i, w in ipairs(ws) do
+      nat[i] = (base.fit_widget(self, ctx, w, width, height))
+      mins[i] = math.max(min, w.vimado_floor and w.vimado_floor(ctx, height) or 0)
+      if w.vimado_focused then focus = i end
     end
-    if flex then fits[flex] = math.max(0, width - others) end
+    -- measured off-tree at the widest count: setting `more` here would relayout
+    local more_w = more.measure(ctx, #ws, height)
+    local p = tasklist.plan(nat, width, mins, more_w, focus)
     local res, x = {}, 0
-    for i, w in ipairs(self._private.widgets) do
-      local ww = math.max(0, math.min(fits[i], width - x))
-      res[#res + 1] = base.place_widget_at(w, x, 0, ww, height)
-      x = x + ww
+    for i = 1, p.shown do
+      res[#res + 1] = base.place_widget_at(ws[i], x, 0, p.widths[i], height)
+      x = x + p.widths[i]
+    end
+    local folded = {}
+    for i = p.shown + 1, #ws do folded[#folded + 1] = ws[i].vimado_client end
+    more.folded = folded
+    if p.hidden > 0 then
+      -- unchanged text / colour set nothing, so the next pass is stable
+      more.show(p.hidden, p.cursor)
+      res[#res + 1] = base.place_widget_at(more, x, 0, math.min(more_w, width - x), height)
     end
     return res
   end
   return l
 end
 
+-- the `+n` task: 10px task_fg_minimized; the live ink with the focused client folded
+local function more_task()
+  local function text_box() return wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox } end
+  local tb, probe = text_box(), text_box()
+  local w = wibox.widget{
+    { { tb, left = palette.pad(8), right = palette.pad(8), widget = wibox.container.margin },
+      id = "fill", widget = wibox.container.background },
+    right = palette.dpx(1), color = ui.dash(palette.ink_3, true), widget = wibox.container.margin,
+  }
+  local fill = w:get_children_by_id("fill")[1]
+  local shown
+  function w.measure(ctx, n, height)
+    probe.text = tasklist.more_text(n)
+    return (wibox.widget.base.fit_widget(w, ctx, probe, math.huge, height)) + palette.pad(16) + palette.dpx(1)
+  end
+  function w.show(n, cursor)
+    local key = n .. (cursor and "!" or "") .. ink.current().color
+    if key == shown then return end
+    shown = key
+    local fg = cursor and palette.role.accent_fg or palette.role.task_fg_minimized
+    tb.markup = span(fg, tasklist.more_text(n))
+    fill.bg = cursor and ink.current().color or nil
+  end
+  -- click: focus the folded client after the focused one, else the first
+  w:buttons(gears.table.join(awful.button({}, 1, function()
+    local list = w.folded or {}
+    local pick = list[1]
+    for i, c in ipairs(list) do
+      if c == client.focus and list[i + 1] then pick = list[i + 1] end
+    end
+    if pick and pick.valid then pick:emit_signal("request::activate", "tasklist", { raise = true }) end
+  end)))
+  return w
+end
+
+-- a titlebar-less client's task carries its controls (design Tasklist):
+-- awful.titlebar.hide sizes the bar 0, and vimado emits vimado::titlebar after
+local function bare(c)
+  local _, size = c:titlebar_top()
+  return size == 0
+end
+
+-- property glyphs on a task: the master in the live ink (the per-line accent,
+-- like the focused task's glyph and underline), the rest task_fg_minimized.
+-- manga sets the text glyph, nahui draws the line pictogram (vimado/lineicon.lua).
+local function fill_props(box, list, accent)
+  box:reset()
+  for _, e in ipairs(list) do
+    local col = e.id == "master" and accent or palette.role.task_fg_minimized
+    if e.glyph then
+      box:add(wibox.widget{ markup = span(col, e.glyph), font = palette.fonts.mono_sm,
+        widget = wibox.widget.textbox })
+    else
+      box:add(wibox.widget{ lineicon.new(e.icon, col), valign = "center", widget = wibox.container.place })
+    end
+  end
+end
+
+local function close_button(c, closing)
+  local tb = wibox.widget{ align = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
+  local bg = wibox.widget{ tb, forced_width = palette.px(14), forced_height = palette.px(14),
+    widget = wibox.container.background }
+  local hot = false
+  local function paint()
+    tb.markup = span(hot and palette.paper or palette.role.ctl_close_fg, "×")
+    bg.bg = hot and ink.current().color or nil
+  end
+  bg:connect_signal("mouse::enter", function() hot = true; paint() end)
+  bg:connect_signal("mouse::leave", function() hot = false; paint() end)
+  bg:buttons(gears.table.join(awful.button({}, 1, function()
+    closing[c] = true
+    require("vimado.freezer").close(c)
+  end)))
+  paint()
+  return wibox.widget{ bg, valign = "center", widget = wibox.container.place }
+end
+
 local function build_tasklist(s, undo)
+  local more = more_task()
+  -- the close button's press reaches the task under it too: skip that one
+  local closing = setmetatable({}, { __mode = "k" })
+  local line_h = beautiful.get_font_height(palette.fonts.mono_sm)
   local tl = awful.widget.tasklist{
     screen = s,
     filter = awful.widget.tasklist.filter.currenttags,
     buttons = gears.table.join(awful.button({}, 1, function(c)
-      if c == client.focus then c.minimized = true
-      else c:emit_signal("request::activate", "tasklist", { raise = true }) end
+      gears.timer.delayed_call(function()
+        if closing[c] then closing[c] = nil; return end
+        if not c.valid then return end
+        if c == client.focus then c.minimized = true
+        else c:emit_signal("request::activate", "tasklist", { raise = true }) end
+      end)
     end)),
-    layout = task_layout(),
+    layout = task_layout(more),
+    -- awful resets the layout on every update; fill a scratch one and hand the
+    -- children over only when the list changed, so a title change repaints
+    -- its task alone instead of relaying out the bar
+    update_function = (function()
+      local scratch = wibox.layout.fixed.horizontal()
+      return function(w, ...)
+        awful.widget.common.list_update(scratch, ...)
+        local new, old = scratch.children, w.children
+        local same = #new == #old
+        for i = 1, #new do same = same and new[i] == old[i] end
+        if not same then w.children = new end
+      end
+    end)(),
     widget_template = {
       {
         {
           {
             {
               {
-                { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-                { id = "name", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-                markbubble.template(), -- #164: the letter marks
-                { id = "path", font = palette.fonts.mono_xs, ellipsize = "end", widget = wibox.widget.textbox },
-                spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal,
+                {
+                  {
+                    { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+                    id = "icon_m", right = palette.dpx(6), widget = wibox.container.margin,
+                  },
+                  -- one line: the bar fits two, and a cut name must ellipsize, not wrap
+                  { { id = "name", font = palette.fonts.mono_sm, align = "center", ellipsize = "end",
+                      wrap = "char", forced_height = line_h, widget = wibox.widget.textbox },
+                    valign = "center", widget = wibox.container.place },
+                  {
+                    {
+                      markbubble.template(), -- #164: the letter marks
+                      { id = "props", spacing = palette.dpx(3), layout = wibox.layout.fixed.horizontal },
+                      { id = "close", layout = wibox.layout.fixed.horizontal },
+                      spacing = palette.dpx(4), layout = wibox.layout.fixed.horizontal,
+                    },
+                    id = "extras", widget = wibox.container.margin,
+                  },
+                  expand = "inside", layout = wibox.layout.align.horizontal,
+                },
+                halign = "center", widget = wibox.container.place,
               },
               left = palette.pad(12), right = palette.pad(12), widget = wibox.container.margin,
             },
-            id = "line", color = palette.ink, widget = wibox.container.margin,
+            id = "line", widget = wibox.container.margin,
           },
           id = "fill", widget = wibox.container.background,
         },
         -- 1px dashed ink_3 divider after every task (.wibar-task border-right)
         right = palette.dpx(1), color = ui.dash(palette.ink_3, true), widget = wibox.container.margin,
       },
-      id = "cap", strategy = "max", widget = wibox.container.constraint,
+      -- every task: at most task_max wide (.wm-task max-width), focused included
+      id = "cap", strategy = "max", width = palette.metrics.task_max, widget = wibox.container.constraint,
       create_callback = function(self, c)
         local function one(id) return self:get_children_by_id(id)[1] end
-        -- the focused task's title: vimado_widget_tree withholds it without the MCP private tier
-        rawset(one("path"), "vimado_private", true)
+        local name, props = one("name"), one("props")
+        self.vimado_client = c
+        -- a titlebar-less task never shrinks past its glyphs and close button
+        -- (the only way to close it from the bar), plus an ellipsis' room
+        local is_bare_now = false
+        self.vimado_floor = function(ctx, h)
+          if not is_bare_now then return 0 end
+          local fit = wibox.widget.base.fit_widget
+          return palette.pad(24) + palette.dpx(1) + palette.px(10)
+            + fit(self, ctx, one("icon_m"), math.huge, h) + fit(self, ctx, one("extras"), math.huge, h)
+        end
+        local drawn
         self.render = function()
           local f = c == client.focus
           local accent = ink.current().color
-          -- no c.name fallback: a classless window would show its title on every task
-          local name = (c.class or "?"):lower()
-          one("icon").markup = span(f and accent or palette.role.task_fg_normal, glyphs.app(c.class))
-          one("name").markup = span(f and palette.role.task_fg_focus or palette.role.task_fg_normal, esc(name))
-          one("path").markup = f and span(palette.role.task_fg_normal, "· "..esc(c.name or "")) or ""
-          one("path").visible = f
+          local is_bare = bare(c)
+          is_bare_now = is_bare
+          local list = is_bare
+            and clientprops.list(clientprops.state(c, awful.client.getmaster(c.screen) == c), palette.skin) or {}
+          local ids = {}
+          for i, e in ipairs(list) do ids[i] = e.id end
+          local label = tasklist.label(c, f, config.tasklist.max_chars)
+          -- what this task draws; an unchanged update repaints nothing (#254)
+          local key = table.concat({ tostring(f), tostring(c.minimized), accent, label,
+            c.vimado_mark or "", tostring(is_bare), table.concat(ids, ",") }, "\0")
+          if key == drawn then return end
+          drawn = key
+          local fg = f and palette.role.task_fg_focus
+            or (c.minimized and palette.role.task_fg_minimized or palette.role.task_fg_normal)
+          one("icon").markup = span(f and accent or fg, glyphs.app(c.class))
+          name.markup = span(fg, esc(label))
+          -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
+          rawset(name, "vimado_private", not f or nil)
           markbubble.set(self, c.vimado_mark)
+          fill_props(props, list, accent)
+          local close = one("close")
+          if is_bare and #close.children == 0 then close:add(close_button(c, closing))
+          elseif not is_bare and #close.children > 0 then close:reset() end
+          one("extras").left = (is_bare or (c.vimado_mark or "") ~= "") and palette.dpx(6) or 0
           one("fill").bg = f and palette.role.task_bg_focus or nil
-          -- 2px accent underline on the focused task (.wibar-task.focused)
-          one("line").bottom = f and 2 or 0
+          -- 2px accent underline on the focused task (.wm-task.is-focus)
+          one("line").bottom = f and palette.dpx(2) or 0
           one("line").color = accent
-          self.width = (not f) and palette.metrics.task_max or nil
-          self.manga_focused = f
-          self:emit_signal("widget::layout_changed")
+          self.vimado_focused = f
         end
         self.render()
       end,
@@ -253,10 +411,24 @@ local function build_tasklist(s, undo)
     end
     tl.visible = aux.tasklist_shown(config.wibar.tasklist_min, mins)
   end
-  -- awful's tasklist doesn't watch vimado_mark (#164): refresh it when a mark changes
-  local function on_mark() tl._do_tasklist_update() end
-  client.connect_signal("property::vimado_mark", on_mark)
-  undo[#undo + 1] = function() client.disconnect_signal("property::vimado_mark", on_mark) end
+  -- what a task draws that awful's tasklist doesn't watch: the letter marks
+  -- (#164), the class, and a bare client's glyphs and titlebar (#322)
+  local function refresh() tl._do_tasklist_update() end
+  local watched = { "property::vimado_mark", "property::class", "property::fullscreen", "property::marked",
+    "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent", "vimado::titlebar" }
+  for _, name in ipairs(watched) do client.connect_signal(name, refresh) end
+  -- the master is no client property: re-check it per layout pass, update on a change
+  local master
+  local function on_arrange()
+    local m = awful.client.getmaster(s)
+    if m ~= master then master = m; refresh() end
+  end
+  s:connect_signal("arrange", on_arrange)
+  ink.subscribe(refresh)
+  undo[#undo + 1] = function()
+    for _, name in ipairs(watched) do client.disconnect_signal(name, refresh) end
+    ink.unsubscribe(refresh)
+  end
   local sigs = { "tagged", "untagged", "property::minimized", "property::hidden" }
   -- no screen check: on a screen move c.screen is already the new one when "untagged" fires
   local function on_client() sync() end

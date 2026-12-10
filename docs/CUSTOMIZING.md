@@ -108,6 +108,10 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 - `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M" }`: `clock_format` is the strftime string of the manga bar clock's
   text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
+- `tasklist` — `{ max_chars = 12 }` (whole number, at least 2): the manga bar's tasks other than the focused one show the window
+  name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
+  since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
+  (click it to focus the next folded client).
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
@@ -365,6 +369,9 @@ so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } 
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon", reveal = true }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
+  The keysym is what you type, on any layout: when the layout types it with Shift (de `;` is `shift+,`) the key
+  takes Shift too (`mod+shift+,` there; us and fr have `;` unshifted), and it follows `setxkbmap` while awesome runs.
+  Awesome reads the first layout group; a keysym only AltGr reaches is bound as written and never fires.
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
