@@ -60,6 +60,10 @@
   there is no alias. (#20)
 
 ### Added
+- Zen mode (#331): `Zz` (`mod+shift+z z`) hides the wibar, the gutter, the idle keyhint and the wallpaper stamp;
+  clients keep one slim title strip. A hover on the screen edge or any modal mode reveals the bars over the clients.
+  Global or per line, top or bottom strip: the `zen` knob ([CUSTOMIZING.md](docs/CUSTOMIZING.md)); kept across a
+  restart.
 - `docs/KEYBINDINGS.md`'s key tables are generated from the keytables (#272): `make gen-keys` rewrites them,
   `make check-keys` (in `make check`) fails on drift. Entries take optional data-only `doc` / `row` fields.
 - vimado AI's chat key is a normal-mode key now (#213): `ga` toggles it and `ai.keybinding` (`mod+g`) is its global, so

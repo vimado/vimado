@@ -5,9 +5,11 @@
 -- Pure: no AwesomeWM requires.
 --
 -- state = { version = 2, pid = awesome's pid, screens = { [screen index] = {
---   selected = line index, viewed = { line index, ... },
+--   selected = line index, viewed = { line index, ... }, zen = boolean?,
 --   lines = { { name = string?, layout = awesome layout name?, mwfact = number?,
---               nmaster = integer?, pinned = true?, windows = { X id, ... } }, ... } } } }
+--               nmaster = integer?, pinned = true?, zen = boolean?, windows = { X id, ... } }, ... } } } }
+-- zen (#331, optional so version 2 files still read): a screen's the global
+-- flag, a line's its own (scope line); vimado/zen.lua reads them.
 --
 -- The pid ties the file to the awesome that wrote it: restart execs in
 -- place, so only that process reads it back. A file left behind (the new
@@ -29,8 +31,8 @@ end
 
 local function array(t) return setmetatable(t, { __jsontype = "array" }) end
 
--- screens: { [index] = { selected = i, viewed = { i, ... }?, lines = { { name?,
--- layout?, mwfact?, nmaster?, pinned?, windows } } } }, pid: the writing awesome's
+-- screens: { [index] = { selected = i, viewed = { i, ... }?, zen?, lines = { { name?,
+-- layout?, mwfact?, nmaster?, pinned?, zen?, windows } } } }, pid: the writing awesome's
 -- -> the JSON text
 function M.encode(screens, pid)
   local out = { version = M.VERSION, pid = pid, screens = {} }
@@ -40,11 +42,11 @@ function M.encode(screens, pid)
       local ws = {}
       for k, id in ipairs(l.windows or {}) do ws[k] = id end
       lines[i] = { name = l.name, layout = l.layout, mwfact = l.mwfact, nmaster = l.nmaster,
-                   pinned = l.pinned or nil, windows = array(ws) }
+                   pinned = l.pinned or nil, zen = l.zen, windows = array(ws) }
     end
     local viewed = {}
     for k, i in ipairs(s.viewed or { s.selected }) do viewed[k] = i end
-    out.screens[tostring(si)] = { selected = s.selected, viewed = array(viewed), lines = lines }
+    out.screens[tostring(si)] = { selected = s.selected, viewed = array(viewed), zen = s.zen, lines = lines }
   end
   return json.encode(out)
 end
@@ -56,6 +58,7 @@ local function valid_line(l)
   if l.mwfact ~= nil and (type(l.mwfact) ~= "number" or l.mwfact <= 0 or l.mwfact >= 1) then return false end
   if l.nmaster ~= nil and (type(l.nmaster) ~= "number" or l.nmaster < 0 or l.nmaster % 1 ~= 0) then return false end
   if l.pinned ~= nil and type(l.pinned) ~= "boolean" then return false end
+  if l.zen ~= nil and type(l.zen) ~= "boolean" then return false end
   if type(l.windows) ~= "table" then return false end
   for _, id in ipairs(l.windows) do
     if math.type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
@@ -77,7 +80,8 @@ function M.decode(text, pid)
   local out = {}
   for k, s in pairs(t.screens) do
     local si = tonumber(k)
-    if not si or type(s) ~= "table" or type(s.lines) ~= "table" or #s.lines == 0 then
+    if not si or type(s) ~= "table" or type(s.lines) ~= "table" or #s.lines == 0
+      or (s.zen ~= nil and type(s.zen) ~= "boolean") then
       return nil, "bad screen " .. tostring(k)
     end
     for _, l in ipairs(s.lines) do
@@ -89,7 +93,7 @@ function M.decode(text, pid)
     for _, i in ipairs(type(s.viewed) == "table" and s.viewed or {}) do
       if type(i) == "number" and i % 1 == 0 and i >= 1 and i <= #s.lines then viewed[#viewed + 1] = i end
     end
-    out[si] = { selected = sel, viewed = #viewed > 0 and viewed or { sel }, lines = s.lines }
+    out[si] = { selected = sel, viewed = #viewed > 0 and viewed or { sel }, zen = s.zen, lines = s.lines }
   end
   return out
 end

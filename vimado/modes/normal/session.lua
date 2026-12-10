@@ -2,7 +2,7 @@
 -- quit family next to ZZ / ZQ (commands.lua; the Z sub-states merge, ADR
 -- 0016): Zb gutter, Zi keyboard layout, Zs keybinds, Zn dismiss the
 -- notifications, Zw next wallpaper (#289), Zt day/night theme (#286), Zc open the config (#332), Zf fold the
--- widgets (vim's z fold family, #326), ZR
+-- widgets (vim's z fold family, #326), Zz zen mode (#331), ZR
 -- restart, Z^Q quit awesome. Pure.
 local M = {}
 
@@ -21,6 +21,7 @@ function M.keys(cmd)
       t = call("theme_toggle", "toggle day/night theme", "awesome"),
       c = call("open_config", "open vimado config", "awesome"),
       f = call("fold_toggle", "fold / open the widgets", "awesome"),
+      z = call("zen_toggle", "toggle zen mode", "awesome"),
       R = call("restart", "restart awesome", "awesome"),
       ["Control+q"] = call("quit", "quit awesome", "awesome"),
     },
@@ -38,6 +39,9 @@ function M.keys(cmd)
     .. "`keys = { [\"mod+F2\"] = { \"Z\", \"c\" } }`"
   Z.f.doc = "fold / open the monitoring widgets (gutter and nahui bar; the `fold` knob says which fold, "
     .. "[CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z f`)"
+  Z.z.doc = "zen mode: hide the bars, the gutter and the idle keyhint; a hover on the screen edge or any mode "
+    .. "brings them back, clients keep one slim title strip. Global, or per line with `zen.scope = \"line\"` "
+    .. "([CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z z`)"
   Z.R.row, Z["Control+q"].row = "`ZR` / `Z^Q`", "`ZR` / `Z^Q`"
   Z.R.doc = "restart / quit awesome"
   return kt

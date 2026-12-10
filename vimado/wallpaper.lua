@@ -134,9 +134,10 @@ end
 
 -- the desk area the image modes fill (.awm-wall): below the wibar, beside the
 -- gutter (or above it on portrait screens) when it's shown
-local function desk_area(w, h, aux_on)
+-- zen (#331): no wibar either, the desk is the whole screen
+local function desk_area(w, h, aux_on, zen)
   local m = palette.metrics
-  local x, y, bottom = 0, m.wibar_height, 0
+  local x, y, bottom = 0, zen and 0 or m.wibar_height, 0
   if aux_on then
     if aux.mode(w, h).orient == "horizontal" then bottom = m.aux_height else x = m.sidebar_width end
   end
@@ -268,7 +269,9 @@ local function draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, st)
     end
   end
 
-  -- corner stamp, top-left, accent ("DESK · <tag>", mockup .awm-wallpaper-sfx.corner)
+  -- corner stamp, top-left, accent ("DESK · <tag>", mockup .awm-wallpaper-sfx.corner);
+  -- false: none (zen, #331)
+  if stamp == false then return end
   cr:save()
   cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
   cr:set_font_size(42)
@@ -394,7 +397,7 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
     return surf
   end
 
-  local ax, ay, aw, ah = desk_area(w, h, wall.aux)
+  local ax, ay, aw, ah = desk_area(w, h, wall.aux, wall.zen)
   local mode, img = wall.mode, nil
   local kx, ky, kw, kh
   if mode == "panel" then
@@ -427,9 +430,9 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
   return surf
 end
 
--- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper.
--- wall: { mode, image, custom, tag, aux, slot } (settings.wallpaper + tag index,
--- whether the gutter is shown, wallcycle's cache slot); nil paints the pattern.
+-- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper; stamp false: no corner stamp.
+-- wall: { mode, image, custom, tag, aux, zen, slot } (settings.wallpaper + tag index,
+-- whether the gutter is shown, zen, wallcycle's cache slot); nil paints the pattern.
 function W.set(s, ink_state, sfx_text, stamp, wall)
   s = s or (screen and screen.primary) or (screen and screen[1])
   if not s then return end

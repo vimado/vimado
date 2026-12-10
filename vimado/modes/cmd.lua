@@ -461,6 +461,7 @@ function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
 function M.theme_toggle() require("vimado.daynightsync").toggle() end
 function M.fold_toggle() require("vimado.folder").toggle() end
+function M.zen_toggle() require("vimado.zenmode").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
 function M.ai_toggle() require("vimado.ai").toggle() end

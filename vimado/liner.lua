@@ -257,12 +257,13 @@ local function save()
       local ws = {}
       for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
       lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
-                   pinned = t.vimado_pinned,
+                   pinned = t.vimado_pinned, zen = t.vimado_zen,
                    mwfact = t.master_width_factor, nmaster = t.master_count }
       if t.selected then viewed[#viewed + 1] = i end
     end
     local primary = require("vimado.aux").primary_tag(s)
-    screens[s.index] = { selected = primary and primary.index or 1, viewed = viewed, lines = lines }
+    screens[s.index] = { selected = primary and primary.index or 1, viewed = viewed, lines = lines,
+                         zen = require("vimado.zenmode").global() }
   end
   gears.filesystem.make_directories(path:match("^(.*)/"))
   local Gio = require("lgi").Gio
@@ -272,6 +273,10 @@ local function save()
   end)
   if not ok then gears.debug.print_warning("vimado: lines: can't keep the document: " .. tostring(err)) end
 end
+
+-- the global zen flag the restart kept (#331), for vimado/zenmode.lua
+local restored_zen
+function M.restored_zen() return restored_zen end
 
 -- read the state once and delete it: a crash later must not replay it
 local function load()
@@ -290,6 +295,7 @@ local function load()
     gears.debug.print_warning(("vimado: lines: %d line(s) past max_lines not restored"):format(dropped))
   end
   saved, placed = screens, docstate.index(screens)
+  restored_zen = require("vimado.zen").restored(screens)
   -- startup is over once rc.lua ran: a screen added later (hotplug, RandR
   -- replacing one) starts on one line, not on this restart's
   awesome.connect_signal("startup", function() saved, placed = nil, nil end)
@@ -313,6 +319,7 @@ function M.setup(s)
       if l.mwfact then t.master_width_factor = l.mwfact end
       if l.nmaster then t.master_count = l.nmaster end
       t.vimado_pinned = l.pinned or nil
+      t.vimado_zen = l.zen  -- zen scope line (#331): nil takes the zen.on default
     end
   end
   for _, i in ipairs(mine.viewed) do

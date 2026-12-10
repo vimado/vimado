@@ -105,6 +105,13 @@ return {
   -- often; the group's toggle (▾ / ›) or Zf opens them all. false keeps one open
   fold = { cpu = true, mem = true, gpu = true, net = true, vol = true, bat = true },
 
+  -- zen mode (#331): the bars, the gutter and the idle keyhint hide; a hover
+  -- on the screen edge or any modal mode brings them back; clients keep one
+  -- slim strip with the title. on: start in zen; scope: "global" (one flag)
+  -- or "line" (each line remembers zen, switching lines applies it);
+  -- titlebar: the strip's side, "top" | "bottom"; size: its height (px)
+  zen = { on = false, scope = "global", titlebar = "top", size = 14 },
+
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it.
   -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
