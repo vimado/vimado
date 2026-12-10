@@ -95,12 +95,78 @@ describe("bindings", function()
         { id = "prev layout", global = "mod+Shift+space", fn = f },
       }, { ignore = IGNORE }))
       assert.are.equal("swap next", b[bindings.grabbed({ "Mod4", "Shift", "Mod2" }, "J", IGNORE)].id)
-      assert.are.equal("move to tag 1", b[bindings.grabbed({ "Shift", "Mod4" }, "!", IGNORE, true)].id)
-      -- off a US layout the symbol isn't read back: QWERTZ shift+8 is "(", US's shift+9
-      assert.is_nil(b[bindings.grabbed({ "Shift", "Mod4" }, "!", IGNORE, false)])
       assert.are.equal("view tag 2", b[bindings.grabbed({ "Mod4" }, "2", IGNORE)].id)
       assert.are.equal("prev layout", b[bindings.grabbed({ "Mod4", "Shift" }, " ", IGNORE)].id)
       assert.is_nil(b[bindings.grabbed({}, "j", IGNORE)])
+    end)
+  end)
+
+  describe("passthrough (#214)", function()
+    -- the digit row's keysyms per layout, as vimado/digitrow.lua reads them from
+    -- the keymap (Gdk translate_keyboard_state: unshifted, shifted; char, name)
+    local LAYOUTS = {
+      us = { { "1", "!", "exclam" }, { "2", "@", "at" }, { "3", "#", "numbersign" }, { "4", "$", "dollar" },
+             { "5", "%", "percent" }, { "6", "^", "asciicircum" }, { "7", "&", "ampersand" },
+             { "8", "*", "asterisk" }, { "9", "(", "parenleft" }, { "0", ")", "parenright" } },
+      de = { { "1", "!", "exclam" }, { "2", '"', "quotedbl" }, { "3", "§", "section" }, { "4", "$", "dollar" },
+             { "5", "%", "percent" }, { "6", "&", "ampersand" }, { "7", "/", "slash" },
+             { "8", "(", "parenleft" }, { "9", ")", "parenright" }, { "0", "=", "equal" } },
+      fr = { { "&", "ampersand", "1" }, { "é", "eacute", "2" }, { '"', "quotedbl", "3" },
+             { "'", "apostrophe", "4" }, { "(", "parenleft", "5" }, { "-", "minus", "6" },
+             { "è", "egrave", "7" }, { "_", "underscore", "8" }, { "ç", "ccedilla", "9" },
+             { "à", "agrave", "0" } },
+    }
+    local function fold(layout)
+      local syms = {}
+      for i, row in ipairs(LAYOUTS[layout]) do syms[9 + i] = row end
+      return bindings.digit_fold(syms)
+    end
+    local entries = { { id = "minus", global = "mod+minus", fn = f },
+                      { id = "slash", global = "mod+Shift+slash", fn = f } }
+    for n = 1, 10 do
+      local code, d = 9 + n, n % 10
+      entries[#entries + 1] = { id = "view " .. d, global = "mod+#" .. code, fn = f }
+      entries[#entries + 1] = { id = "move " .. d, global = "mod+Shift+#" .. code, fn = f }
+    end
+    local b = bindings.index(bindings.derive(entries, { ignore = IGNORE }))
+    local function run(mods, key, layout)
+      local hit = bindings.passthrough(b, mods, key, IGNORE, layout and fold(layout))
+      return hit and hit.id
+    end
+    -- what the keygrabber reports for mod[+shift] on each digit key, per layout
+    local PRESSED = {
+      us = { plain = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
+             shift = { "!", "@", "#", "$", "%", "^", "&", "*", "(", ")" } },
+      de = { plain = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
+             shift = { "!", '"', "§", "$", "%", "&", "/", "(", ")", "=" } },
+      fr = { plain = { "&", "é", '"', "'", "(", "-", "è", "_", "ç", "à" },
+             shift = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" } },
+    }
+    for _, layout in ipairs({ "us", "de", "fr" }) do
+      it("mod+[shift+]digit is the tag key on " .. layout, function()
+        for n = 1, 10 do
+          local d = n % 10
+          assert.are.equal("view " .. d, run({ "Mod4" }, PRESSED[layout].plain[n], layout))
+          assert.are.equal("move " .. d, run({ "Mod4", "Shift", "Mod2" }, PRESSED[layout].shift[n], layout))
+        end
+      end)
+    end
+    it("keeps the keysym's binding off the digit row's tag keys", function()
+      -- de mod+shift+7 is "/": the tag move, as outside a mode, not mod+shift+slash
+      assert.are.equal("move 7", run({ "Mod4", "Shift" }, "/", "de"))
+      -- fr's "&" is on the 1 key: no mod+Control+1 binding -> falls back to the keysym
+      local only = bindings.index(bindings.derive({ { id = "amp", global = "mod+Control+ampersand", fn = f } },
+        { ignore = IGNORE }))
+      assert.are.equal("amp", bindings.passthrough(only, { "Mod4", "Control" }, "&", IGNORE, fold("fr")).id)
+    end)
+    it("folds nothing without a keymap, the US table on us", function()
+      assert.is_nil(run({ "Mod4", "Shift" }, "!", nil))
+      assert.are.equal("view 2", run({ "Mod4" }, "2", nil))
+      assert.are.same(fold("us")["!"], bindings.US_FOLD["!"])
+      assert.is_nil(bindings.US_FOLD["§"])
+    end)
+    it("keeps the lower key's digit for a sym on two keys", function()
+      assert.are.same({ x = "1", y = "2" }, bindings.digit_fold({ [10] = { "x" }, [11] = { "x", "y" } }))
     end)
   end)
 end)
