@@ -339,14 +339,33 @@ function M.extends(old, new)
   return o ~= "" and #n >= #o and n:sub(1, #o) == o
 end
 
+-- ":m <address>" (vim's :m, #230): moves the cursor line, line `cur` of
+-- `count`, below the address's line (vimado/lines ex_move). nil for any other
+-- query or without a line; an address that leaves it in place gets an inert row.
+function M.line_move(query, cur, count, T)
+  local addr = cur and lines.parse_move(query)
+  if not addr then return nil end
+  local to = lines.ex_move(cur, count, addr)
+  local row
+  if to then
+    row = { glyph = "↕", label = T.pal_line_move:format(cur, to), keys = {}, op = { kind = "line_move", to = to } }
+  else
+    row = { glyph = "↕", label = T.pal_line_stays:format(cur), keys = {} }
+  end
+  return { { title = T.pal_tags, items = { row } } }
+end
+
 -- all dynamic sections for a query, in palette order. `ctx` = { windows =
 -- data, procs = list, current_tag = name, user = name }. The caller appends
 -- them AFTER menus.filter's static rows (the first row stays a harmless one).
--- "rename ..." and "kill ..." are explicit commands: they hide the windows.
+-- "rename ...", "kill ..." and ":m" are explicit commands: they hide the windows.
+-- ctx.current_line / ctx.lines: the cursor line's index and the screen's count.
 function M.sections(ctx, query, T)
-  local explicit = (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
+  local move = M.line_move(query, ctx.current_line, ctx.lines, T)
+  local explicit = move or (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
   local out = {}
   for _, list in ipairs({
+    move or {},
     M.rename(query, ctx.current_tag, T),
     explicit and {} or M.windows(ctx.windows or {}, query, T),
     M.kill(ctx.procs, query, T, ctx.user),

@@ -54,6 +54,8 @@ S.strings = {
     pal_rename       = "name line %s",
     pal_rename_hint  = "rename <name>",
     pal_rename_clear = "clear the line's name",
+    pal_line_move    = "move line %d to %d",
+    pal_line_stays   = "line %d stays",
     pal_lua          = "lua",  -- :lua / := (#270)
     pal_lua_run      = "run %s",
     pal_lua_eval     = "= %s",
@@ -107,6 +109,8 @@ S.strings = {
     pal_rename       = "Name line %s",
     pal_rename_hint  = "Rename <name>",
     pal_rename_clear = "Clear the line's name",
+    pal_line_move    = "Move line %d to %d",
+    pal_line_stays   = "Line %d stays",
     pal_lua          = "Lua",
     pal_lua_run      = "Run %s",
     pal_lua_eval     = "= %s",

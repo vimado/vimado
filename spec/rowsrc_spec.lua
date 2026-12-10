@@ -185,6 +185,34 @@ describe("rowsrc.lua (#270)", function()
   end)
 end)
 
+describe("rowsrc.line_move", function()
+  it("offers a runnable row for ':m <address>' (#230)", function()
+    local g = rowsrc.line_move("m0", 3, 5, T)
+    assert.are.same({ kind = "line_move", to = 1 }, g[1].items[1].op)
+    assert.are.equal(T.pal_line_move:format(3, 1), g[1].items[1].label)
+    assert.are.same({ kind = "line_move", to = 4 }, rowsrc.line_move("m+1", 3, 5, T)[1].items[1].op)
+  end)
+
+  it("an address that leaves the line in place gets an inert row", function()
+    local row = rowsrc.line_move("m-1", 3, 5, T)[1].items[1]
+    assert.is_nil(row.op)
+    assert.are.equal(T.pal_line_stays:format(3), row.label)
+  end)
+
+  it("nil for other queries or without a line", function()
+    assert.is_nil(rowsrc.line_move("mpv", 3, 5, T))
+    assert.is_nil(rowsrc.line_move("m0", nil, 0, T))
+  end)
+
+  it("hides the window rows in sections, like rename", function()
+    local ctx = { windows = { clients = { { name = "m0", class = "m0", tag = 1 } }, tags = {} },
+      current_tag = "", current_line = 2, lines = 3 }
+    local out = rowsrc.sections(ctx, "m0", T)
+    assert.are.equal(1, #out)
+    assert.are.same({ kind = "line_move", to = 1 }, out[1].items[1].op)
+  end)
+end)
+
 describe("rowsrc.rename", function()
   it("offers a runnable row for 'rename <name>'", function()
     local row = rowsrc.rename("rename  web  ", "dev", T)[1].items[1]

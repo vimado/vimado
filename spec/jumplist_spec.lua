@@ -92,4 +92,13 @@ describe("jumplist", function()
     j:reorder(2, 4, 1) -- another screen: nothing moves
     assert.are.same({ p(1), p(4), p(3) }, j.list)
   end)
+
+  it("follows a line moved to the top or bottom (#230, t i t / :m0, t i b / :m$)", function()
+    local j = jumplist.new()
+    j:push(p(1)); j:push(p(3)); j:push(p(5))
+    j:reorder(1, 5, 1)
+    assert.are.same({ p(2), p(4), p(1) }, j.list)
+    j:reorder(1, 1, 5)
+    assert.are.same({ p(1), p(3), p(5) }, j.list)
+  end)
 end)
