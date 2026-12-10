@@ -105,6 +105,10 @@ function S.minimap(over, cfg)
       return ("unknown key 'minimap.%s' (one of: %s)"):format(k, one_of(defaults.minimap))
     end
   end
+  if math.type(cfg.rows) ~= "integer" or cfg.rows < 1 then
+    return "'minimap.rows' must be a whole number of rows, 1 or more"
+  end
+  if type(cfg.marks) ~= "boolean" then return "'minimap.marks' must be true or false" end
   local labels = cfg.labels
   if type(labels) ~= "table" then return "'minimap.labels' must be a list of rules" end
   local n = 0

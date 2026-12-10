@@ -14,6 +14,7 @@ local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local states = require("vimado.states")
 local minimap = require("vimado.minimap")
+local density = require("vimado.density")
 local wibar_gradient = require("vimado.wibar_gradient")
 local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
@@ -148,10 +149,13 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- property::marked, not marked/unmarked: awful 4.3 emits those before it
   -- stores c.marked (#212)
   local function restate(c) stale(); repaint_client(c) end
-  for _, sig in ipairs({ "property::urgent", "property::marked", "property::vimado_agent", "property::vimado_frozen" }) do
+  -- and the mark letter on the cell (#325; vimado_mark: the letters, sorted)
+  for _, sig in ipairs({ "property::urgent", "property::marked", "property::vimado_agent", "property::vimado_frozen",
+      "property::vimado_mark" }) do
     client.connect_signal(sig, restate)
     trash[#trash + 1] = function() client.disconnect_signal(sig, restate) end
   end
+  local show_marks = config.minimap.marks
   local function words_of(t)
     if not words then
       words = {}
@@ -160,7 +164,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
         if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky or c.vimado_scratch) then
           for _, ct in ipairs(c:tags()) do
             local l = words[ct] or {}
-            l[#l + 1] = { id = c.window, class = c.class, c = c, label = label_of(c), agent = c.vimado_agent,
+            l[#l + 1] = { id = c.window, class = c.class, c = c, label = label_of(c),
+              letter = show_marks and c.vimado_mark and c.vimado_mark:sub(1, 1) or nil, agent = c.vimado_agent,
               urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen }
             words[ct] = l
           end
@@ -177,6 +182,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local pad_l, pad_r = horiz and palette.px(9) or palette.px(6), horiz and palette.px(9) or palette.px(3)
   local pad_v = horiz and 0 or palette.px(mode.compact and 4 or 5)
   local edge = horiz and 0 or 2 -- the bar's ink edge (build: margin right = 2)
+  -- the cells wrap to minimap.rows rows of COLS (#325); the portrait bar is
+  -- one cell tall, so it keeps one row
+  local rows = horiz and 1 or config.minimap.rows
+  local cap = minimap.COLS * rows
 
   -- text widths, measured in the font they are drawn with (colour aside)
   local measure, measured = wibox.widget.textbox(), {}
@@ -227,7 +236,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- pentagon with a 4px roof; plain at .75, the master a dot at the apex,
   -- a promotion (agent > urgent > marked) inks glyphs, outline and a solid
   -- roof, frozen dashes the outline, the cursor fills it with the accent.
-  -- .is-more: a dashed box, 8px text, as wide as its text (min 17px)
+  -- .is-more: a dashed box, 8px text, as wide as its text (min 17px).
+  -- .is-big (#325): a one-column text at 13px, not 10px; .mark: the letter
+  -- in 7px bold on the cell's top-right corner, ringed in task-mark
+  local big_font = density.scale_font(palette.fonts.mono_xs, 1.3)
+  local mark_font = density.scale_font(palette.fonts.mono_2xs, 7 / 8)
   local nahui = palette.skin == "nahui"
   -- outline weights and dashes stay fractional (dpx rounds 1.5 to 2):
   -- manga 1.5px square, nahui 1px with rounded base corners
@@ -236,8 +249,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local dash = nahui and { 2 * dpi, 1.5 * dpi } or { 2.5 * dpi, 1.5 * dpi }
   local promoted_ink = { agent = "agent", urgent = "client_border_urgent", marked = "client_border_marked" }
   -- the piece's outline (--wm-aux-piece-fill) at x, in 17ths of its side k
-  local function piece(cr, x, k)
-    local function p(px, py) return x + px * k, py * k end
+  local function piece(cr, x, y, k)
+    local function p(px, py) return x + px * k, y + py * k end
     -- a quadratic corner (the CSS path's Q) as cairo's cubic
     local function quad(x0, y0, qx, qy, x1, y1)
       local ax, ay = p(x0 + 2 / 3 * (qx - x0), y0 + 2 / 3 * (qy - y0))
@@ -256,19 +269,23 @@ local function build_taglist(s, mode, horiz, trash, bar)
     cr:close_path()
   end
   local function cells_widget()
-    local text, small = label(), label(palette.fonts.mono_2xs)
+    local text, small, big = label(), label(palette.fonts.mono_2xs), label(big_font)
     -- a label over its mark: set on baselines, top-aligned (the lines are
     -- shorter than the fonts' line heights, so centred boxes would overlap)
-    local text_top, small_top = label(nil, "top"), label(palette.fonts.mono_2xs, "top")
+    local text_top, small_top, big_top = label(nil, "top"), label(palette.fonts.mono_2xs, "top"), label(big_font, "top")
+    local letter = label(mark_font)
     local self = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-    local row, rects, fg, accent = { cells = {} }, { width = 0 }, nil, nil
+    local row, rects, fg, accent = { cells = {} }, { width = 0, height = 0 }, nil, nil
     self.targets = {} -- the client each cell's click focuses
     -- the side bar's rows are as wide as the bar, so the widget keeps room
-    -- for CAP cells: a cell more or less (a move) repaints, not re-lays out
-    -- the bar. The portrait row is as wide as its cells
-    local reserve = horiz and 0 or minimap.CAP * cell_px + (minimap.CAP - 1) * gap_px
-    local function extent() return math.max(rects.width, reserve) end
-    function self:fit(_, width, height) return math.min(extent(), width), math.min(cell_px, height) end
+    -- for COLS cells: a cell more or less (a move) repaints, not re-lays out
+    -- the bar, unless it adds or drops a row. The portrait row is as wide as its cells
+    local reserve = horiz and 0 or minimap.COLS * cell_px + (minimap.COLS - 1) * gap_px
+    local function extent() return math.max(rects.width, reserve), math.max(rects.height, cell_px) end
+    function self:fit(_, width, height)
+      local w, h = extent()
+      return math.min(w, width), math.min(h, height)
+    end
     local function label_at(tb, cr, context, str, x, y, w, h, col, alpha)
       if tb.text ~= str then tb.text = str end
       cr:save()
@@ -290,31 +307,32 @@ local function build_taglist(s, mode, horiz, trash, bar)
     end
     -- one piece in box r (its side r.w, k its 17th)
     local function draw_piece(context, cr, c, r)
-      local k = r.w / 17
+      local k, y = r.w / 17, r.y
       local role = palette.role
       local state = c.state and role[promoted_ink[c.state]]
       local ink_c = c.cursor and on_fg() or state or (c.frozen and role.client_border_frozen) or fg
       local roof = c.cursor and (state or accent) or state
       cr:save()
-      piece(cr, r.x, k)
+      piece(cr, r.x, y, k)
       cr:clip()
-      if c.cursor then cr:rectangle(r.x, 0, r.w, r.w); fill(cr, accent) end
-      if roof then cr:rectangle(r.x, 0, r.w, 4 * k); fill(cr, roof) end
+      if c.cursor then cr:rectangle(r.x, y, r.w, r.w); fill(cr, accent) end
+      if roof then cr:rectangle(r.x, y, r.w, 4 * k); fill(cr, roof) end
       if c.master then -- the apex dot, knocked out of a promoted roof
-        cr:arc(r.x + 8.5 * k, 2.7 * k, 1.1 * k, 0, 2 * math.pi)
+        cr:arc(r.x + 8.5 * k, y + 2.7 * k, 1.1 * k, 0, 2 * math.pi)
         fill(cr, (state and not c.cursor) and role.aux_bg or ink_c)
       end
       -- the 13px body under the roof: an 8px label line over a 5px mark line
-      -- (label caps 4.5-11.5, the mark's x-height 12.5-16.5)
+      -- (label caps 4.5-11.5, the mark's x-height 12.5-16.5); a big label
+      -- (.is-big: 10px over 3px) sits a px lower
       if c.mark then
-        label_on(text_top, cr, context, c.text, r.x, 11.5 * k, r.w, ink_c)
-        label_on(small_top, cr, context, c.mark, r.x, 16.5 * k, r.w, ink_c, 0.7)
+        label_on(c.big and big_top or text_top, cr, context, c.text, r.x, y + (c.big and 12.5 or 11.5) * k, r.w, ink_c)
+        label_on(small_top, cr, context, c.mark, r.x, y + 16.5 * k, r.w, ink_c, 0.7)
       else
-        label_at(text, cr, context, c.text, r.x, 4 * k, r.w, 13 * k, ink_c)
+        label_at(c.big and big or text, cr, context, c.text, r.x, y + 4 * k, r.w, 13 * k, ink_c)
       end
       -- the outline inside the shape: the clip keeps the inner half of a
       -- doubled stroke, so it sits flush at any scale
-      piece(cr, r.x, k)
+      piece(cr, r.x, y, k)
       cr:set_source(gears.color(c.cursor and (nahui and accent or role.aux_fg) or ink_c))
       cr:set_line_width(2 * line_w)
       cr:set_line_join("MITER")
@@ -322,7 +340,21 @@ local function build_taglist(s, mode, horiz, trash, bar)
       cr:stroke()
       cr:restore()
     end
-    function self:draw(context, cr, _, h)
+    -- .mark: the letter's box, its top-right corner 3px right of and 2px
+    -- over the cell's, kept inside the widget (4.3 clips a widget to its box)
+    local function draw_letter(context, cr, r, str, w)
+      local bw, bh = math.max(palette.px(8), text_w(str, mark_font) + 2 * palette.dpx(1)), palette.px(9)
+      local x = math.min(r.x + r.w + palette.px(3), w) - bw
+      local y = math.max(r.y - palette.px(2), 0)
+      local lw = palette.dpx(1)
+      cr:rectangle(x, y, bw, bh); fill(cr, palette.role.aux_bg)
+      cr:rectangle(x + lw / 2, y + lw / 2, bw - lw, bh - lw)
+      cr:set_source(gears.color(palette.role.task_mark))
+      cr:set_line_width(lw)
+      cr:stroke()
+      label_at(letter, cr, context, str, x, y, bw, bh, palette.role.aux_fg)
+    end
+    function self:draw(context, cr, w)
       for i, r in ipairs(rects) do
         local c = row.cells[i]
         cr:push_group()
@@ -332,18 +364,22 @@ local function build_taglist(s, mode, horiz, trash, bar)
           draw_piece(context, cr, c, r)
         else -- +n: a dashed box, filled when the cursor is among the hidden
           strong = row.more_cursor
-          local lw = palette.dpx(1)
-          if strong then cr:rectangle(r.x, 0, r.w, h); fill(cr, accent) end
-          label_at(small, cr, context, "+" .. row.more, r.x, 0, r.w, h, strong and on_fg() or fg)
+          local lw, h = palette.dpx(1), r.h
+          if strong then cr:rectangle(r.x, r.y, r.w, h); fill(cr, accent) end
+          label_at(small, cr, context, "+" .. row.more, r.x, r.y, r.w, h, strong and on_fg() or fg)
           cr:set_source(gears.color(strong and accent or fg))
           cr:set_line_width(lw)
           cr:set_dash({ 2 * lw, lw }, 0)
-          cr:rectangle(r.x + lw / 2, lw / 2, r.w - lw, h - lw)
+          cr:rectangle(r.x + lw / 2, r.y + lw / 2, r.w - lw, h - lw)
           cr:stroke()
           cr:set_dash({}, 0)
         end
         cr:pop_group_to_source()
         cr:paint_with_alpha(strong and 1 or 0.75)
+      end
+      -- letters last: a corner overhangs the next cell
+      for i, c in ipairs(row.cells) do
+        if c.letter then draw_letter(context, cr, rects[i], c.letter, w) end
       end
     end
     -- the row to draw (vimado/minimap.row) in the line's fg and the accent
@@ -353,17 +389,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
         more = math.max(cell_px, text_w("+" .. r.more, palette.fonts.mono_2xs) + 2 * palette.px(1)
           + 2 * palette.dpx(1))
       end
-      local old = extent()
+      local old_w, old_h = extent()
       row, fg, accent = r, f, a
-      rects = minimap.rects(r, { cell = cell_px, gap = gap_px, more = more })
+      rects = minimap.rects(r, { cell = cell_px, gap = gap_px, more = more, cols = minimap.COLS })
       -- vimado_widget_tree reads labels and initials, never a title (#275)
       rawset(self, "vimado_text", minimap.text(r))
-      self:emit_signal(extent() ~= old and "widget::layout_changed" or "widget::redraw_needed")
+      local new_w, new_h = extent()
+      self:emit_signal((new_w ~= old_w or new_h ~= old_h) and "widget::layout_changed" or "widget::redraw_needed")
       return rects.width
     end
-    self:connect_signal("button::press", function(_, x, _, button)
+    self:connect_signal("button::press", function(_, x, y, button)
       if button ~= 1 then return end
-      local i = minimap.hit(rects, x)
+      local i = minimap.hit(rects, x, y)
       if i and i <= #row.cells then focus_cell(self.targets[i]) end
     end)
     return self
@@ -418,9 +455,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
         {
           { -- the line number, then its cells (.wm-aux-line > .num, .wm-aux-cell)
             -- the number's colour on a background: a recolour only repaints
-            { { id = "num", align = "center", font = palette.fonts.mono,
-                forced_height = cell_px, widget = wibox.widget.textbox },
-              id = "num_fg", widget = wibox.container.background },
+            -- top-aligned: on a two-row line it heads the first row (.is-wrap)
+            { { { id = "num", align = "center", font = palette.fonts.mono,
+                  forced_height = cell_px, widget = wibox.widget.textbox },
+                id = "num_fg", widget = wibox.container.background },
+              valign = horiz and "center" or "top", widget = wibox.container.place },
             { id = "cells", widget = cells_widget },
             spacing = gap_px,
             layout = wibox.layout.fixed.horizontal,
@@ -478,7 +517,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           -- take two digits), so the cells line up in a column
           local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono))
           local focus = client.focus
-          local row = minimap.row(list, focus and focus.window, minimap.CAP)
+          local row = minimap.row(list, focus and focus.window, cap)
           local key = table.concat({ minimap.key(row), t.index, num_w, fg, tostring(fill), tostring(stripe),
             accent.color }, "\1")
           -- targets before the key check: the key knows a client by its XID,
