@@ -50,8 +50,11 @@ local function place(cmd, c, p)
   -- the tag kept at launch, else a line made where it was
   local t = not target.insert and p.tag and p.tag.activated and p.tag or nil
   if not t then
-    local anchor = p.anchor and p.anchor.activated and p.anchor.index or nil
-    t = require("vimado.liner").insert(s, placement.insert_at(target.line, p.off, anchor, #s.tags))
+    local liner = require("vimado.liner")
+    local live = p.anchor and p.anchor.activated and p.anchor or nil
+    -- o / O join the cursor line's paragraph (#229)
+    t = liner.insert(s, placement.insert_at(target.line, p.off, live and live.index, #s.tags),
+      { ink = live and liner.ink(live) or nil })
   end
   if not t then return end
   target.line = t.index

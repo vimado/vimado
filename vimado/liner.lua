@@ -7,6 +7,8 @@
 -- t.vimado_name: the user's name for a line (:rename), nil when unnamed.
 -- t.vimado_pinned: the line stays when it empties (t v, #219); a linewise cut
 -- (dd) still takes it.
+-- t.vimado_ink: the line's ink (#229, ADR 0020), nil for global_ink; a run of
+-- lines in one ink is a paragraph. Ink changes signal vimado::paragraphs (s).
 -- t.vimado_line = true marks the tags this module made (all of them).
 local awful = require("awful")
 local gears = require("gears")
@@ -78,7 +80,8 @@ local function refuse(s)
 end
 
 -- make an empty line at index `at` on s (1 .. #s.tags + 1) -> the tag, or nil
--- past max_lines (toasts). opts: { name?, layout? (a suit), pinned? }
+-- past max_lines (toasts). opts: { name?, layout? (a suit), pinned?, ink? }:
+-- without an ink the line joins the paragraph above (lines.insert_ink)
 function M.insert(s, at, opts)
   opts = opts or {}
   local n = #s.tags
@@ -87,10 +90,12 @@ function M.insert(s, at, opts)
     return nil
   end
   at = math.max(1, math.min(at, n + 1))
+  local ink = opts.ink or lines.insert_ink(M.inks(s), at)
   local layout = opts.layout
     or require("vimado.layouts").resolve(require("vimado.settings").tag_layout({}, portrait(s)))
   local t = awful.tag.add("", { screen = s, layout = layout })
   t.vimado_line, t.vimado_name, t.vimado_pinned = true, opts.name, opts.pinned or nil
+  t.vimado_ink = lines.stored(ink, config().global_ink)
   t.manga_sfx = config().wallpaper_sfx
   if at <= n then t.index = at end
   retitle(t)
@@ -192,6 +197,38 @@ function M.pin(t)
   return t.vimado_pinned == true
 end
 
+-- line t's ink name (#229): its own, else global_ink
+function M.ink(t)
+  return lines.resolve(t and t.vimado_ink, config().global_ink)
+end
+
+-- s's line inks in order, resolved (vimado/lines' paragraph rules take these)
+function M.inks(s)
+  local out = {}
+  for i, t in ipairs(s.tags) do out[i] = M.ink(t) end
+  return out
+end
+
+-- apply a paragraph change { from, to, ink } (lines.toggle / recolor) to s
+-- -> its undo, which puts the old inks back
+function M.set_ink(s, change)
+  local was = {}
+  for i = change.from, change.to do
+    local t = s.tags[i]
+    if t then
+      was[#was + 1] = { tag = t, ink = t.vimado_ink }
+      t.vimado_ink = lines.stored(change.ink, config().global_ink)
+    end
+  end
+  awesome.emit_signal("vimado::paragraphs", s)
+  return function()
+    for _, w in ipairs(was) do
+      if w.tag.activated then w.tag.vimado_ink = w.ink end
+    end
+    awesome.emit_signal("vimado::paragraphs", s)
+  end
+end
+
 local function move_to(t, to)
   local s, from = t.screen, t.index
   to = math.max(1, math.min(to, #s.tags))
@@ -258,7 +295,7 @@ local function save()
       local ws = {}
       for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
       lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
-                   pinned = t.vimado_pinned, zen = t.vimado_zen,
+                   pinned = t.vimado_pinned, zen = t.vimado_zen, ink = t.vimado_ink,
                    mwfact = t.master_width_factor, nmaster = t.master_count }
       if t.selected then viewed[#viewed + 1] = i end
     end
@@ -315,12 +352,13 @@ function M.setup(s)
   -- save stores awesome's name ("fairv"); vimado.layouts.list holds them all
   local list = require("vimado.layouts").list
   for i, l in ipairs(mine.lines) do
-    local t = M.insert(s, i, { name = l.name, layout = docstate.find_layout(list, l.layout) })
+    local t = M.insert(s, i, { name = l.name, layout = docstate.find_layout(list, l.layout), ink = l.ink })
     if t then
       if l.mwfact then t.master_width_factor = l.mwfact end
       if l.nmaster then t.master_count = l.nmaster end
       t.vimado_pinned = l.pinned or nil
       t.vimado_zen = l.zen  -- zen scope line (#331): nil takes the zen.on default
+      t.vimado_ink = l.ink  -- #229: nil is global_ink, as saved
     end
   end
   for _, i in ipairs(mine.viewed) do

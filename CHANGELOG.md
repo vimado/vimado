@@ -60,6 +60,12 @@
   there is no alias. (#20)
 
 ### Added
+- Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
+  the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
+  join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
+  paragraph's first / last line (linewise, so `d}` takes the rest of it) and `ip` / `ap` take paragraphs instead of
+  runs between empty lines; `yap` `p` puts a paragraph back in its own ink. Inks survive a restart; MCP's tags
+  report each line's.
 - Line reorder (#230): `t i t` / `t i z` / `t i b` move the cursor line to the top / middle / bottom (vivid's
   `zt` / `zz` / `zb`), and the palette's `m <address>` is vim's `:m` (`m0`, `m$`, `m+1`, `m-2`). `u` undoes both.
 - Line rules (#228): `line_rules` routes a new client to a named line by class, instance or role,

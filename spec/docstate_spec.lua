@@ -31,6 +31,14 @@ describe("docstate encode / decode", function()
     assert.are.same({}, back[2].lines[1].windows)
   end)
 
+  it("keeps a line's ink (#229); nil stays nil, a non-string is refused", function()
+    local back = assert(docstate.decode(docstate.encode({ [1] = { selected = 1, lines = {
+      { ink = "blue", windows = {} }, { windows = {} } } } })))
+    assert.are.equal("blue", back[1].lines[1].ink)
+    assert.is_nil(back[1].lines[2].ink)
+    assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"ink":3,"windows":[]}]}}}'))
+  end)
+
   it("keeps the zen flags (#331): a screen's global one, a line's own", function()
     local zs = { [1] = { selected = 1, zen = true, lines = {
       { zen = false, windows = {} }, { windows = {} }, { zen = true, windows = {} } } } }

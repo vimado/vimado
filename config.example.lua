@@ -8,7 +8,7 @@ return {
   -- theme    = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night = "19:30" } }, -- Zt toggles
   -- density  = "normal",  -- "normal" | "touch" | "tv": resizes the chrome (restart to apply)
   -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
-  -- global_ink = "blue",   -- the accent ink: red (default), green, yellow, blue, magenta, cyan, white, black
+  -- global_ink = "blue",   -- the lines' default ink: red (default), green, yellow, blue, magenta, cyan, white, black
   -- gutter  = false,      -- start without the left side bar (Zb toggles it)
   -- qt       = true,       -- theme Qt 6 apps via qt6ct (docs/CUSTOMIZING.md#qt)
   -- terminal = "alacritty",  -- also what `s t` launches

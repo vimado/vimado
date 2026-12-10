@@ -145,7 +145,7 @@ local function checkpoint(s, clients)
   end
   local lines_was = {}
   for i, t in ipairs(s.tags) do
-    lines_was[i] = { tag = t, name = t.vimado_name, layout = t.layout, pinned = t.vimado_pinned }
+    lines_was[i] = { tag = t, name = t.vimado_name, layout = t.layout, pinned = t.vimado_pinned, ink = t.vimado_ink }
   end
   local before = state_of(s, clients)
   -- the lines this change deleted, not ones volatility took later (a
@@ -168,7 +168,10 @@ local function checkpoint(s, clients)
         local t = current(l.tag)
         if not (t and t.activated) then
           local nt = liner.insert(s, i, { name = l.name, layout = l.layout, pinned = l.pinned })
-          if nt then reborn[l.tag] = nt end
+          if nt then
+            nt.vimado_ink = l.ink -- as stored: nil is global_ink (#229)
+            reborn[l.tag] = nt
+          end
         end
       end
     end
@@ -271,10 +274,12 @@ local function put_lines(s, cur, where, e)
   if #list == 0 then return nil end
   local undo = checkpoint(s, list)
   local at, made = operators.put_at(cur, where), {}
+  -- an ap entry's lines keep their inks; others join the cursor's paragraph (#229)
+  local here = liner.ink(s.tags[cur.line])
   for _, g in ipairs(e.lines) do
     local cs = clients_of(g.ids, {})
     if #cs > 0 then
-      local t = liner.insert(s, at + #made, { name = g.name, pinned = g.pinned })
+      local t = liner.insert(s, at + #made, { name = g.name, pinned = g.pinned, ink = g.ink or here })
       if not t then break end
       made[#made + 1] = { tag = t, clients = cs }
     end
@@ -375,7 +380,7 @@ local function explode(s, doc, cur, by_id, by)
   end
   local undo, changed = checkpoint(s, all)
   for k = 2, #groups do
-    local nt = liner.insert(s, cur.line + k - 1)
+    local nt = liner.insert(s, cur.line + k - 1, { ink = liner.ink(t) }) -- same paragraph (#229)
     if not nt then break end
     -- a client also on other lines (a yank) keeps them
     for _, c in ipairs(clients_of(groups[k], by_id)) do c:tags(retag(c:tags(), { [t] = true }, nt)) end
@@ -395,7 +400,7 @@ local function place(s, doc, cur, by_id, how)
   if not (c and c.valid) then return nil end
   local plan = placement.put(doc, cur, how.kind, c.window)
   local undo, changed = checkpoint(s, { c })
-  local t = plan.insert and liner.insert(s, plan.line) or s.tags[plan.line]
+  local t = plan.insert and liner.insert(s, plan.line, { ink = liner.ink(s.tags[cur.line]) }) or s.tags[plan.line]
   if not t then return nil end
   if c.screen ~= s then
     c:move_to_screen(s)

@@ -64,14 +64,19 @@ end
 -- group per line that has words, { ids = { id, ... }, name = line name?,
 -- pinned = true? } (a put brings a pinned line back pinned, #219).
 -- An empty line in the range gives no group: a put never brings back an
--- empty line (lines are volatile, ADR 0015).
+-- empty line (lines are volatile, ADR 0015). An ap range (`paragraph`, #229)
+-- keeps each line's ink, so its put stands as a paragraph of its own; other
+-- groups have none and join the paragraph they land in.
 function M.groups(doc, r)
   local out = {}
   for _, i in ipairs(r.lines) do
     local ids = {}
     for _, w in ipairs(document.words(doc, i)) do ids[#ids + 1] = w.id end
     local line = doc.lines[i] or {}
-    if #ids > 0 then out[#out + 1] = { ids = ids, name = line.name, pinned = line.pinned or nil } end
+    if #ids > 0 then
+      out[#out + 1] = { ids = ids, name = line.name, pinned = line.pinned or nil,
+                        ink = r.paragraph and line.ink or nil }
+    end
   end
   return out
 end
