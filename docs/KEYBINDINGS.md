@@ -292,7 +292,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any line |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (vim's `` ` `` is gone: `'` does the same here). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
-| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client; while `'` waits for the letter a box lists the marks with their line numbers (hidden once the letter is typed or the key is cancelled) |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `gu` | jump to the urgent client |

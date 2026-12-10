@@ -369,6 +369,24 @@ local function jump_to_client(c)
   if line then M.jump_to({ screen = s, line = line, word = c.window }) end
 end
 
+-- the marks on their lines, for the list while `'` waits (#330)
+function M.mark_rows()
+  local snaps = {}
+  return marked:rows(function(id)
+    for _, c in ipairs(client.get()) do
+      if c.window == id then
+        local doc = snaps[c.screen]
+        if not doc then doc = M.snapshot(c.screen); snaps[c.screen] = doc end
+        for i, l in ipairs(doc.lines) do
+          for _, w in ipairs(l.words) do
+            if w.id == id then return i, c.class or c.name end
+          end
+        end
+      end
+    end
+  end)
+end
+
 -- '{a}: jump to the marked client
 function M.mark_jump(letter)
   local id = marks.valid(letter) and marked:get(letter)

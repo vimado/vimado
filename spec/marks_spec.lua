@@ -50,3 +50,39 @@ describe("marks (#164)", function()
     assert.has_error(function() marks.new():set("A", 1) end)
   end)
 end)
+
+describe("marks rows (#330)", function()
+  local function find(map)
+    return function(id) local r = map[id]; if r then return r[1], r[2] end end
+  end
+
+  it("lists marks sorted by letter with their line and label", function()
+    local m = marks.new()
+    m:set("b", 20); m:set("a", 10)
+    local rows = m:rows(find{ [10] = { 3, "kitty" }, [20] = { 1, "firefox" } })
+    assert.are.same({
+      { letter = "a", line = 3, label = "kitty" },
+      { letter = "b", line = 1, label = "firefox" },
+    }, rows)
+  end)
+
+  it("leaves out marks whose client is on no line", function()
+    local m = marks.new()
+    m:set("a", 10); m:set("b", 99)
+    local rows = m:rows(find{ [10] = { 2, "x" } })
+    assert.are.equal(1, #rows)
+    assert.are.equal("a", rows[1].letter)
+  end)
+
+  it("lists a client's several letters on the same line", function()
+    local m = marks.new()
+    m:set("a", 10); m:set("c", 10)
+    local rows = m:rows(find{ [10] = { 4, "x" } })
+    assert.are.equal(4, rows[1].line)
+    assert.are.equal(4, rows[2].line)
+  end)
+
+  it("is empty with no marks", function()
+    assert.are.same({}, marks.new():rows(find{}))
+  end)
+end)

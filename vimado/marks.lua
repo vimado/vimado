@@ -33,6 +33,20 @@ function M:letters(id)
   return table.concat(out)
 end
 
+-- the list shown while `'` waits for a letter (#330): one row per mark, sorted
+-- by letter, { letter =, line =, label = }. find(id) -> line number, label of
+-- the client the mark names, or nil when it is not on a line (gone); such
+-- marks are left out.
+function M:rows(find)
+  local out = {}
+  for letter, id in pairs(self.by_letter) do
+    local line, label = find(id)
+    if line then out[#out + 1] = { letter = letter, line = line, label = label or "" } end
+  end
+  table.sort(out, function(a, b) return a.letter < b.letter end)
+  return out
+end
+
 -- the client is gone: drop its letters -> true when it had any
 function M:forget(id)
   local had = false
