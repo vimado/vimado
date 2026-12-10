@@ -18,6 +18,7 @@ The gutter (the aux bar until #324; vim's sign column, and the space between com
   - **manga:** a `--wm-aux-mark` (3px) rail in `--para` on the line's left edge, where the viewed line's accent edge sits (viewing a line makes its paragraph's ink the accent, so that edge is the same ink); a line viewed alongside keeps its `aux-fg` edge. The rule under `is-para-end` is a solid `--wm-aux-hair` (1.5px) `aux-fg` rule instead of the dashed one: panels in a comic.
   - **nahui:** one accent, so no rail: `is-para-end` is followed by a 4px `surface-1` band, hairlines both sides, vim's blank line that ADR 0020's ink runs replaced. Height only; the width is unchanged.
   - Portrait: the rail runs along the bottom edge; the solid rule / band sits right of the paragraph's last line.
+  - A closed fold's row (`2›3`, #231; its look: #371) takes its first line's `data-para`, and is `is-para-end` only when its last line ends a paragraph: a break inside the fold stays hidden, as its lines do.
 - Click a cell to focus that client, a number to view its line.
 - **manga:** light `paper` strip against the ink top bar, 1.5px `ink` rules and piece outlines (square; the cursor keeps its ink outline), dashed `ink-4` row rules; the viewed line is an `ink` block with a 3px accent edge; lines viewed alongside (shift+click, `V`) get `paper-2` with an `ink` edge.
 - **nahui:** `surface-0` strip, hairline rules and 1px piece outlines (1.5px radius at the base; the cursor's outline is the accent); focus = `accent-soft` with a 2px accent edge.

@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T17:35:00Z",
+    "at": "2026-12-10T20:17:00Z",
     "via": "Claude Code",
-    "note": "vimado #361: Gutter paragraphs (ADR 0020): manga an ink rail + solid rule at each break, nahui a 4px blank-line band; only with 2+ paragraphs"
+    "note": "vimado #361: Gutter paragraphs (ADR 0020): manga an ink rail + solid rule at each break, nahui a 4px blank-line band; only with 2+ paragraphs; a closed fold's row breaks only where its last line does"
   }
 }
