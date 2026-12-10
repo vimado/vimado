@@ -45,8 +45,8 @@ line).
   keys (`mod+w`, `mod+t`, `mod+z`, ...) need the modes.
 - While a mode holds the keyboard the globals still run, unless the mode binds that key itself. A
   global first drops the pending keys. In normal mode it is just its key; any other mode is left for
-  normal mode and the key runs there. Three keys don't pass through: `modal.key` (`mod+;`), vimado
-  AI's `mod+g`, and `mod+esc`, which leaves the mode like `esc`.
+  normal mode and the key runs there. Two keys don't pass through: `modal.key` (`mod+;`) and
+  `mod+esc`, which leaves the mode like `esc`.
   - A mode reads keys by symbol, not by position (awesome 4.3's keygrabber reports no keycode). The tag
     keys bind keycodes, so vimado reads back what the live keyboard layout puts on the digit row
     (QWERTZ `shift+3` is `§`, AZERTY's unshifted `1` is `&`): `mod+1..9` and `mod+shift+1..9` pass
@@ -58,8 +58,8 @@ line).
   shows); its mode key stays ([CUSTOMIZING.md](CUSTOMIZING.md#keys)). A global that opens keys has
   the id `<label> keys` (`window keys`, `tag keys`). It also maps a combo to a key path, a global
   of its own: `["mod+F1"] = { "Z", "s" }` gives the keybinding help a combo again.
-- With `ai` on, vimado AI's chat key (`ai.keybinding`, `mod+g` by default) wins over the global on that
-  combo: with `mod+g`, reach the `g` keys with `mod+;` `g`.
+- With `ai` on, `ga` toggles vimado AI's chat and `ai.keybinding` (`mod+g` by default; [ai.md](ai.md#configuration))
+  is its global. `mod+g` would also derive for the `g` keys, so the chat wins it: reach them with `mod+;` `g`.
 
 ## Global keys
 
@@ -76,7 +76,6 @@ hardware keys aren't vimado's.
 | play / next / prev keys | media mode `space` `n` `p` | player (mpd, playerctl fallback) |
 | brightness up / down keys | media mode | backlight ±5 % (brightnessctl), shown in an OSD |
 | `print` / `shift+print` / `mod+print` | media mode | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one |
-| `mod+g` | | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)); bound by vimado AI itself |
 
 The rest are `mod` + the [normal-mode key](#normal-mode). Every global from before ADR 0016 (vimado
 #220) and its new key:

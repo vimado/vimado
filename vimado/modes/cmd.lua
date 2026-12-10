@@ -463,6 +463,7 @@ function M.theme_toggle() require("vimado.daynightsync").toggle() end
 function M.fold_toggle() require("vimado.folder").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
+function M.ai_toggle() require("vimado.ai").toggle() end
 -- the user config in the configured editor, in a terminal (argv: the path is never shell-parsed)
 function M.open_config()
   local menus = require("vimado.menus")
