@@ -335,6 +335,21 @@ scratch = {
   name. `tmux new -A -s vimado-%line` attaches the line's session or makes it.
 - `setup{ scratch = ... }` merges over `config.lua` one entry, and one field, at a time.
 
+An editor on the config, toggled with `` ` c ``. `cmd` has no shell, so `sh -c` expands `$EDITOR`
+(`$VIMADO_CONFIG` is set only when you set it); with `reload_on_save = true` a save restarts vimado on it:
+
+```lua
+reload_on_save = true,
+scratch = {
+  config = { key = "c", class = "vimado-config", placement = "center", width = 0.7, height = 0.7,
+             cmd = [[kitty --class vimado-config -e sh -c 'exec "${EDITOR:-vi}" "${VIMADO_CONFIG:-$HOME/.config/vimado/config.lua}"']] },
+}
+```
+
+Without a scratchpad, the palette's `open vimado config` (and the desktop menu's) opens the same file in
+the `terminal` and `editor` knobs, and `Zc` (`mod+shift+z c`) does it from normal mode. `Zc` is a key inside a sub-state,
+so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } }`.
+
 ## Modal layer
 - `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.

@@ -25,6 +25,7 @@ function M.desk(lines_, cfg)
     { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "z", "R" }, action = "restart" },
   }
   if cfg and cfg.theme_pair then items[#items + 1] = DAYNIGHT end
+  items[#items + 1] = { prefix = "✎", label = "open vimado config", keys = { "mod", "shift", "z", "c" }, action = "config" }
   items[#items + 1] = { sep = true }
   items[#items + 1] = { section = "lines" }
   for i, t in ipairs(lines_ or {}) do
@@ -56,6 +57,16 @@ function M.apps(cfg)
     { glyph = "▢", name = "neovim",  cat = "editor",  cmd = term .. " -e " .. cfg.editor },
     { glyph = "✦", name = "ncmpcpp", cat = "media",   cmd = term .. " -e ncmpcpp" },
   }
+end
+
+-- argv that opens `path` in the configured editor, in the terminal: terminal,
+-- "-e", editor, path. The knobs are command lines split on whitespace (no
+-- quoting); the path is one argv entry, never parsed by a shell.
+function M.edit_argv(cfg, path)
+  local argv = {}
+  for w in (cfg.terminal .. " -e " .. cfg.editor):gmatch("%S+") do argv[#argv + 1] = w end
+  argv[#argv + 1] = path
+  return argv
 end
 
 -- the configured terminal, editor and file manager (docs/CUSTOMIZING.md):
