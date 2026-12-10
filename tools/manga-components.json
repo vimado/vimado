@@ -25,10 +25,6 @@
         "Annotations"
       ]
     },
-    "AuxBar": {
-      "owner": "vimado",
-      "upstream": []
-    },
     "Avatar": {
       "owner": "manga",
       "upstream": [
@@ -136,6 +132,10 @@
       "upstream": [
         "Footnote"
       ]
+    },
+    "Gutter": {
+      "owner": "vimado",
+      "upstream": []
     },
     "Icons": {
       "owner": "vimado",
@@ -262,6 +262,10 @@
       "upstream": [],
       "note": "vimado's concept card: AI rows in the launcher; not built (vimado AI asks through awful.prompt), ADR 0017"
     },
+    "PropGlyphs": {
+      "owner": "vimado",
+      "upstream": []
+    },
     "Reader": {
       "owner": "manga",
       "upstream": [
@@ -340,6 +344,10 @@
         "Tabs"
       ]
     },
+    "Tasklist": {
+      "owner": "vimado",
+      "upstream": []
+    },
     "Titlebar": {
       "owner": "manga",
       "upstream": [
@@ -391,6 +399,14 @@
       ]
     },
     "Wallpaper": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Widgets": {
+      "owner": "vimado",
+      "upstream": []
+    },
+    "Zen": {
       "owner": "vimado",
       "upstream": []
     }

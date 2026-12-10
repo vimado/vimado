@@ -2510,3 +2510,92 @@
 .wm-pointer-grid { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); outline: 2px solid var(--mode-pointer); outline-offset: -2px; }
 .wm-pointer-grid > span { display: grid; place-items: center; border: 1px solid var(--mode-pointer); }
 .wm-pointer-grid .k { padding: 2px 7px; background: var(--surface-4); color: var(--fg-1); box-shadow: inset 0 0 0 1px var(--mode-pointer); font: 700 12px/1.2 var(--wm-font-mono); }
+
+/* ── #319 chrome refactor: titlebar + foot, property glyphs, tasklist, gutter, folded widgets, zen ──
+   Cards: Client, PropGlyphs, Tasklist, Gutter, Widgets, Zen. Colours come from existing roles only. */
+[data-theme^="nahui"] { --wm-client-foot-d: flex; --wm-foot-h: 18px; --wm-foot-bg: var(--surface-0); --wm-foot-fs: 10px; --wm-task-min: 56px; --wm-zen-h: 14px; }
+[data-theme^="manga"] { --wm-foot-h: 20px; --wm-foot-bg: transparent; --wm-foot-fs: 11px; --wm-task-min: 56px; --wm-zen-h: 14px; }
+
+/* top bar: the client title centred over the whole bar; dot left, Mod+N / controls right */
+.wm-titlebar.is-centered { position: relative; }
+.wm-title-center {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: 60%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; pointer-events: none;
+}
+.wm-titlebar.is-centered .wm-title-key { margin-left: auto; }
+.wm-titlebar.is-centered .wm-title-key ~ .wm-ctls { margin-left: 6px; }
+
+/* foot: class · layout, then the property glyphs (master first); never the name */
+.wm-client-foot { align-items: center; height: var(--wm-foot-h); padding: 0 10px; background: var(--wm-foot-bg); font-size: var(--wm-foot-fs); white-space: nowrap; }
+.wm-client-foot .wm-foot-class { color: var(--fg-2); text-transform: var(--wm-case-chrome); letter-spacing: var(--wm-ls-chrome); }
+.wm-client-foot .wm-foot-sep { color: var(--fg-4); }
+.wm-client-foot .wm-foot-layout { display: inline-flex; align-items: center; gap: 4px; }
+.wm-client-foot .wm-foot-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.wm-client-foot .wm-glyph svg { width: 11px; height: 11px; }
+.wm-client.is-focus .wm-client-foot .wm-foot-class { color: var(--fg-1); }
+
+/* property glyphs: one slot each (nahui line SVG, manga mono glyph), fixed order from vimado/clientprops.lua */
+.wm-props { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.wm-prop { display: inline-flex; align-items: center; justify-content: center; min-width: 11px; height: 12px; color: var(--fg-3); font: 400 11px/1 var(--wm-font-mono); }
+.wm-prop .wm-glyph { color: inherit; }
+.wm-prop .wm-glyph svg { width: 11px; height: 11px; stroke-width: 1.75; }
+.wm-prop[data-prop="master"] { color: var(--accent); }
+.wm-prop[data-prop="agent"]  { color: var(--agent); }
+/* frozen and marked stay in the secondary ink: client-border-frozen (2.0:1 nahui) and client-border-marked (2.4:1 nahui-paper) miss 3:1 as icons */
+
+/* tasklist (#322): centred text, focused = class only, the rest shortened; min width, then +n */
+.wm-task.is-centered { justify-content: center; min-width: var(--wm-task-min); text-align: center; }
+.wm-task.is-centered > .wm-task-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-task.is-centered.is-focus { flex: 0 1 auto; max-width: var(--wm-task-max); }
+.wm-task.is-more { flex: 0 0 auto; min-width: 0; padding: 0 8px; font-size: 10px; color: var(--task-fg-minimized); }
+.wm-task.is-more.is-cursor { background: var(--accent); color: var(--wm-on-fg); }
+.wm-task .wm-props { gap: 3px; }
+.wm-task .wm-prop { color: var(--task-fg-minimized); }
+.wm-task .wm-prop[data-prop="master"] { color: var(--accent); }
+.wm-task-close { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 2px; color: var(--ctl-close-fg); font: 400 11px/1 var(--wm-font-mono); }
+.wm-task-close::before { content: "×"; }
+.wm-task-close:hover { background: var(--wm-close-hover-bg); color: var(--wm-close-hover-fg); }
+
+/* gutter minimap (#325): cells wrap to at most 2 rows of 3, then +n; one-character labels larger; mark letters on cells */
+.wm-aux-line.is-wrap { align-items: flex-start; }
+.wm-aux-line > .cells { display: flex; flex-wrap: wrap; gap: 2px; max-width: calc(3 * 17px + 2 * 2px); max-height: calc(2 * 17px + 2px); }
+.wm-aux-line.is-wrap > .num { line-height: 17px; }
+.wm-aux-cell.is-big { font-size: 13px; line-height: 10px; }
+.wm-aux-cell.is-big > small { line-height: 3px; }
+.wm-aux-cell > .mark {
+  position: absolute; top: -2px; right: -3px; z-index: 1; min-width: 8px; height: 9px; padding: 0 1px; box-sizing: border-box;
+  display: inline-grid; place-items: center; background: var(--aux-bg); color: var(--aux-fg);
+  box-shadow: inset 0 0 0 1px var(--task-mark); font: 700 7px/1 var(--wm-font-mono); font-style: normal; opacity: 1;
+}
+
+/* folded widgets (#326): a letter + value per widget; alerts colour the value; a fold toggle unfolds */
+.wm-aux-sys.is-folded { display: grid; grid-template-columns: 1fr 1fr; }
+.wm-aux-sys.is-folded .wm-aux-widget { flex-direction: row; justify-content: center; gap: 1px; padding: 3px 0; border-bottom: 1px var(--wm-aux-rule-style) var(--aux-rule); }
+.wm-aux-sys.is-folded .wm-aux-widget .lbl { font-size: 9px; text-transform: lowercase; letter-spacing: 0; }
+.wm-aux-sys.is-folded .wm-aux-widget .val { font-size: 9px; }
+.wm-fold-toggle { grid-column: 1 / -1; display: flex; justify-content: center; padding: 2px 0; font: 400 9px/1 var(--wm-font-mono); color: var(--aux-label); }
+.wm-widgets.is-folded .wm-widget { gap: 1px; padding: 0 4px; border-right: 0; }
+.wm-widgets.is-folded .wm-widget .lbl { font-size: 10px; letter-spacing: 0; text-transform: lowercase; }
+.wm-widgets.is-folded .wm-widget .val { font-size: 10px; }
+.wm-widgets.is-folded .wm-fold-toggle { align-items: center; padding: 0 6px 0 2px; color: var(--wm-widget-lbl-fg); font-size: 10px; }
+
+/* now playing, stacked: the track and its progress bar share one run (text over bar), so the title gets the length */
+.wm-aux-player.is-stacked .wm-aux-stack { display: flex; flex-direction: row; gap: 3px; align-items: stretch; flex: 0 1 auto; min-height: 0; }
+.wm-aux-player.is-stacked .wm-aux-track { max-height: 280px; }
+.wm-aux-player.is-stacked .wm-aux-prog { width: 4px; height: auto; border-width: 1px; }
+.wm-aux-player.is-stacked.is-horiz { flex-direction: row; align-items: center; padding: 6px 8px; gap: 8px; }
+.wm-aux-player.is-horiz .wm-aux-stack { flex-direction: column; gap: 3px; width: 220px; }
+.wm-aux-player.is-horiz .wm-aux-track { writing-mode: horizontal-tb; transform: none; max-height: none; min-height: 0; }
+.wm-aux-player.is-horiz .wm-aux-prog { width: auto; height: 4px; }
+.wm-aux-player.is-horiz .wm-aux-prog > i { top: 0; right: auto; width: var(--p, 0%); height: auto; }
+
+/* zen (#331): no wibar, no gutter; each client keeps one slim strip with the centred title, top or bottom */
+.wm-zen { position: relative; display: grid; gap: var(--wm-gap); padding: var(--wm-gap); background: var(--surface-0); }
+.wm-zen > .wm-zen-edge { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--border-subtle); }
+.wm-zen-strip {
+  position: relative; flex: 0 0 auto; height: var(--wm-zen-h); padding: 0 6px; background: var(--titlebar-bg); color: var(--titlebar-fg);
+  font: var(--wm-weight-ui) 9px/var(--wm-zen-h) var(--wm-font-shell); letter-spacing: var(--wm-ls-chrome); text-transform: var(--wm-case-chrome);
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wm-client.is-focus > .wm-zen-strip { background: var(--titlebar-bg-focus); color: var(--titlebar-fg-focus); }
+.wm-client > .wm-zen-strip.is-bottom { order: 2; }
