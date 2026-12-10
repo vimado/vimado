@@ -48,18 +48,21 @@ worktree) and skips the clone steps, so seed `.ci-refs/` yourself for `design.ym
 
 ### Nested sessions
 
-`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-s] [-w]` runs this checkout in a nested Xephyr:
+`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w]` runs this checkout in a nested Xephyr:
 
 | flag | effect |
 |------|--------|
 | `-d :N` | nested display (default `:5`); must be free |
 | `-r WxH` | screen size (default `1280x800`); resize at runtime with `xrandr -d :N -s WxH` |
 | `-D DPI` | screen DPI (default 96; prefer multiples of 24) |
+| `-m` | multi-head: two `-r` heads side by side (Xinerama, RandR off); no `xrandr -s` then |
 | `-s` | start the session units, pointing the shared user manager at this display until awesome quits |
 | `-w` | restart the nested awesome 1s after the last change in `vimado/`, `rc.lua` or `theme.lua`; skipped while `make syntax` fails |
 
-It only signals the awesome it started, never a real session. Multi-head can't be tested
-(awesome sees one RandR output). The MCP `dev` tier ([docs/mcp.md](docs/mcp.md#dev-tier-nested-sessions-only))
+It only signals the awesome it started, never a real session. Xephyr's RandR reports one output
+whatever its heads and awesome prefers RandR, so `-m` turns RandR off: awesome then sees each
+Xinerama head as a screen, and the MCP dev tool `fake_screen` can add and remove screens
+(`spec/mcp/integration/run_multihead.sh` tests the multi-head keys and screens coming and going). The MCP `dev` tier ([docs/mcp.md](docs/mcp.md#dev-tier-nested-sessions-only))
 drives a nested session from an agent.
 
 ### Captures
