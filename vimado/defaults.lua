@@ -114,6 +114,13 @@ return {
   -- class) cut to max_chars characters, an ellipsis last (#322)
   tasklist = { max_chars = 12 },
 
+  -- middle-click on a tasklist task or a gutter minimap cell: that client's
+  -- actions in the palette's pick list, in this order (#323); false = off.
+  -- ids: floating, sticky, ontop, maximized, line, freeze, mark,
+  -- client_mode (only with `modal`), close
+  client_actions = { "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode",
+                     "close" },
+
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,
