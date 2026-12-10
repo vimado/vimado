@@ -1,5 +1,5 @@
 -- vimado/daynight.lua — day/night theme pairs (#286): `theme = { day = id,
--- night = id, at = { day = "HH:MM", night = "HH:MM" }?, defer = "idle"? }`.
+-- night = id, at = { day = "HH:MM", night = "HH:MM" }?, defer = "idle" | { idle = secs }? }`.
 -- The knob's shape, the schedule (local time -> mode, the next switch), the
 -- override a manual toggle keeps until that switch, and the color-scheme the
 -- portal reports. vimado/daynightsync.lua applies them (runtime).
@@ -8,6 +8,8 @@ local M = {}
 
 M.MODES = { day = true, night = true }
 M.DEFERS = { idle = true }
+M.IDLE_MAX = 3600  -- s; a longer wait is a typo, not a wish
+M.IDLE_ARGV = { "xprintidle" }  -- ms since the last input (X screensaver extension)
 -- bin/vimado-theme's words -> a mode; light/dark name what the portal calls them
 local ALIASES = { day = "day", night = "night", light = "day", dark = "night" }
 
@@ -45,8 +47,17 @@ function M.check(pair, themes, id_err)
     end
     if M.clock(pair.at.day) == M.clock(pair.at.night) then return "'theme.at': day and night must differ" end
   end
-  if pair.defer ~= nil and pair.defer ~= false and not M.DEFERS[pair.defer] then
-    return "'theme.defer' must be \"idle\" or false"
+  local d = pair.defer
+  if type(d) == "table" then
+    for k in pairs(d) do
+      if k ~= "idle" then return ("'theme.defer.%s': unknown key (idle)"):format(tostring(k)) end
+    end
+    local n = d.idle
+    if type(n) ~= "number" or n ~= math.floor(n) or n < 1 or n > M.IDLE_MAX then
+      return ("'theme.defer.idle' must be a whole number of seconds (1..%d)"):format(M.IDLE_MAX)
+    end
+  elseif d ~= nil and d ~= false and not M.DEFERS[d] then
+    return "'theme.defer' must be \"idle\", { idle = <seconds> } or false"
   end
   if pair.defer and not pair.at then return "'theme.defer' needs 'theme.at' (it defers scheduled switches)" end
   return nil
@@ -114,6 +125,26 @@ end
 function M.may_switch(pair, props)
   if pair.defer ~= "idle" or props == nil then return true end
   return props.idle == true
+end
+
+-- defer = { idle = n }: the seconds to wait after the last input, or nil
+function M.idle_secs(pair)
+  return type(pair.defer) == "table" and pair.defer.idle or nil
+end
+
+-- xprintidle's output (ms) -> whole seconds, or nil
+function M.parse_idle(out)
+  local ms = tonumber((out or ""):match("^%s*(%d+)%s*$"))
+  return ms and ms // 1000 or nil
+end
+
+function M.idle_ready(want, secs) return secs >= want end
+
+-- seconds until the next idle check, `secs` idle so far of the `want` needed.
+-- Idle only grows by the clock until input resets it, so nothing can be ready
+-- sooner: a busy session is polled once per `want`, not every second.
+function M.idle_delay(want, secs)
+  return math.max(1, want - secs)
 end
 
 -- the gsettings value behind the portal's org.freedesktop.appearance

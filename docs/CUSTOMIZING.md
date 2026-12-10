@@ -418,7 +418,8 @@ Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `
 `{ day = "<id>", night = "<id>", at = { day = "HH:MM", night = "HH:MM" }, defer = "idle" }`.
 `at` (local time) is optional: without it the pair switches only by `Zt` or `bin/vimado-theme`.
 `defer = "idle"` (needs `at`; default `false`, switch on time) holds a scheduled switch until the idle
-lock engages. Each switch restarts awesome; GTK, libadwaita (gsettings `color-scheme`), kitty and Qt
+lock engages; `defer = { idle = 5 }` waits instead for 5 s without input (1..3600, needs `xprintidle`,
+falls back to `"idle"` with a warning when it is missing). Each switch restarts awesome; GTK, libadwaita (gsettings `color-scheme`), kitty and Qt
 follow. Details, the sunrise/sunset tools and the portal: [THEMES.md](THEMES.md#day-and-night).
 
 ## Kitty
