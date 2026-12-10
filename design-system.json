@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T15:56:15Z",
+    "at": "2026-12-10T15:57:16Z",
     "via": "Claude Code",
-    "note": "vimado #242: Overlay cards take manga (t)ui's values on the manga side (Caption square ink; Bubble 14px; Toast .14em head, accent 14px kaomoji; Dialog .14em head, 14px ink body, title lh 1); nahui unchanged"
+    "note": "vimado #242: Menu takes manga (t)ui's values on the manga side (5px 12px items, ink-3 glyph turning accent when active, 5px separator margin); nahui unchanged. Titlebar rows held for a decision"
   }
 }

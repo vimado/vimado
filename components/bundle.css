@@ -410,6 +410,10 @@
   --wm-bubble-fs: 13px;
   --wm-caption-r: var(--wm-r-control);
   --wm-caption-fg: var(--fg-2);
+  --wm-menu-item-pad: 6px 12px;
+  --wm-menu-glyph-fg: var(--wm-glyph-color);
+  --wm-menu-glyph-hot: inherit;
+  --wm-menu-sep-m: 4px 0;
   --wm-deco-d: none;                       /* print marks, page mark, margin notes: manga only */
 }
 
@@ -807,6 +811,10 @@
   --wm-bubble-fs: 14px;
   --wm-caption-r: 0;
   --wm-caption-fg: var(--fg-1);
+  --wm-menu-item-pad: 5px 12px;
+  --wm-menu-glyph-fg: var(--fg-3);
+  --wm-menu-glyph-hot: var(--accent);
+  --wm-menu-sep-m: 5px 0;
   --wm-deco-d: block;
 }
 
@@ -1246,15 +1254,16 @@
   background: var(--surface-4); border: var(--wm-bw) solid var(--border-strong); box-shadow: var(--wm-pop-shadow);
   font-family: var(--wm-font-ui); font-size: 13px; color: var(--fg-1);
 }
-.wm-menu-item { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.wm-menu-item { display: flex; align-items: center; gap: 10px; padding: var(--wm-menu-item-pad); }
 .wm-menu-item .key { margin-left: auto; font-family: var(--wm-font-mono); font-size: 10px; color: var(--fg-3); }
 .wm-menu-item.is-active { background: var(--menu-active-bg); color: var(--menu-active-fg); }
-.wm-menu-item.is-active .key, .wm-menu-item.is-active .wm-glyph { color: inherit; }
+.wm-menu-item.is-active .key { color: inherit; }
+.wm-menu-item.is-active .wm-glyph { color: var(--wm-menu-glyph-hot); }
 .wm-menu-item.danger { color: var(--danger); }
 .wm-menu-item.danger .wm-glyph { color: inherit; }
 .wm-menu-item.is-disabled { color: var(--fg-4); }
-.wm-menu-item .wm-glyph { width: 14px; }
-.wm-menu-sep { margin: 4px 0; border-top: 1px var(--wm-rule-style) var(--wm-rule-color); }
+.wm-menu-item .wm-glyph { width: 14px; color: var(--wm-menu-glyph-fg); }
+.wm-menu-sep { margin: var(--wm-menu-sep-m); border-top: 1px var(--wm-rule-style) var(--wm-rule-color); }
 
 .wm-kbd {
   display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
