@@ -56,9 +56,15 @@ worktree) and skips the clone steps, so seed `.ci-refs/` yourself for `design.ym
 | `-r WxH` | screen size (default `1280x800`); resize at runtime with `xrandr -d :N -s WxH` |
 | `-D DPI` | screen DPI (default 96; prefer multiples of 24) |
 | `-m` | multi-head: two `-r` heads side by side (Xinerama, RandR off); no `xrandr -s` then |
-| `-s` | start the session units, pointing the shared user manager at this display until awesome quits |
+| `-s` | start the session units, pointing the shared user manager at this display until awesome quits; keeps the host session bus (see below) |
 | `-w` | restart the nested awesome 1s after the last change in `vimado/`, `rc.lua` or `theme.lua`; skipped while `make syntax` fails |
 
+The nested awesome runs on a private session bus (re-exec under `dbus-run-session`, as the
+`spec/mcp/integration/run_*.sh` do), so it can't take the host's `org.freedesktop.Notifications`
+and `awesome-client` can't reach the real awesome. The script prints the address; target the
+nested awesome with `DBUS_SESSION_BUS_ADDRESS=<printed> awesome-client '...'`. `-s` hands the bus
+address to the shared systemd user manager (`bin/vimado-session.sh`), and a private bus would die
+with the script, so `-s` stays on the host bus (opt-in; the same applies with `VIMADO_XEPHYR_BUS=host`).
 It only signals the awesome it started, never a real session. Xephyr's RandR reports one output
 whatever its heads and awesome prefers RandR, so `-m` turns RandR off: awesome then sees each
 Xinerama head as a screen, and the MCP dev tool `fake_screen` can add and remove screens
