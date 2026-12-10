@@ -47,4 +47,5 @@ were not merged yet.
   supported; adding one is a new rowsrc command, not a new syntax.
 - The closed-fold gutter look is minimal until the vimado artifact's Gutter card specifies one
   (follow-up issue).
-- Once paragraphs (0020) land, "fold the paragraph" is `t z f a p`.
+- Paragraphs (0020) and folds are separate data: `t z f a p` folds the cursor's paragraph; a fold
+  may span paragraphs.
