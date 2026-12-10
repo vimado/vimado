@@ -60,6 +60,16 @@ S.strings = {
     pal_lua_hint     = "lua <chunk> · = <expr>",
     pal_lua_error    = "lua error. (×_×)",
     pal_lua_result   = "lua",
+    prop_master      = "master",  -- client property labels (#320)
+    prop_floating    = "floating",
+    prop_sticky      = "sticky",
+    prop_ontop       = "on top",
+    prop_maximized   = "maximized",
+    prop_fullscreen  = "fullscreen",
+    prop_frozen      = "frozen",
+    prop_marked      = "marked",
+    prop_scratch     = "scratchpad",
+    prop_agent       = "agent",
   },
   nahui = {
     launcher_prompt = "run »",
@@ -103,7 +113,30 @@ S.strings = {
     pal_lua_hint     = "Lua <chunk> · = <expr>",
     pal_lua_error    = "Lua error",
     pal_lua_result   = "Lua",
+    prop_master      = "Master",
+    prop_floating    = "Floating",
+    prop_sticky      = "Sticky",
+    prop_ontop       = "On top",
+    prop_maximized   = "Maximized",
+    prop_fullscreen  = "Fullscreen",
+    prop_frozen      = "Frozen",
+    prop_marked      = "Marked",
+    prop_scratch     = "Scratchpad",
+    prop_agent       = "Agent",
   },
+}
+
+-- client property glyphs (#320, design PropGlyphs). manga: a text glyph set in
+-- the mono face. nahui: the id of a 24-grid line pictogram the runtime draws
+-- (the id is the property id); it has no text glyph. Order and inks live in
+-- vimado/clientprops.lua.
+S.prop_glyphs = {
+  manga = {
+    master = "\u{2605}", floating = "\u{29C9}", sticky = "\u{25AA}", ontop = "\u{2303}",
+    maximized = "\u{2922}", fullscreen = "\u{26F6}", frozen = "\u{2744}", marked = "\u{2713}",
+    scratch = "\u{224B}", agent = "\u{21C4}",
+  },
+  nahui = {},
 }
 
 -- metrics a skin sets over the density table, per density. Only the spec's

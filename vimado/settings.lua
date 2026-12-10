@@ -324,6 +324,10 @@ function S.validate(over, cfg)
   if type(tmin) ~= "number" or tmin % 1 ~= 0 or tmin < 0 then
     return "'wibar.tasklist_min' must be a whole number of clients >= 0 (0 = always show)"
   end
+  local cf = cfg.wibar.clock_format
+  if type(cf) ~= "string" or cf == "" then
+    return "'wibar.clock_format' must be a non-empty strftime string"
+  end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
@@ -338,7 +342,10 @@ function S.validate(over, cfg)
   end
   if type(cfg.modal) == "table" then
     for _, k in ipairs(sorted_keys(cfg.modal)) do
-      if k ~= "key" then return ("unknown key 'modal.%s' (one of: key)"):format(k) end
+      if k ~= "key" and k ~= "reveal" then return ("unknown key 'modal.%s' (one of: key, reveal)"):format(k) end
+    end
+    if cfg.modal.reveal ~= nil and type(cfg.modal.reveal) ~= "boolean" then
+      return "'modal.reveal' must be a boolean"
     end
     if cfg.modal.key ~= nil then
       local ok, why = S.key_combo(cfg.modal.key)
@@ -561,6 +568,7 @@ function S.resolve(opts, ctx)
   if cfg.modal == true then cfg.modal = {} end
   -- the entry key follows modkey unless the user picked one
   if type(cfg.modal) == "table" and cfg.modal.key == nil then cfg.modal.key = cfg.modkey .. "+semicolon" end
+  if type(cfg.modal) == "table" and cfg.modal.reveal == nil then cfg.modal.reveal = true end
   -- a pair: theme_pair keeps it, theme is an id as everywhere else (day
   -- here; vimado/daynightsync.lua resolve() picks the mode in effect at start)
   if type(cfg.theme) == "table" then cfg.theme_pair, cfg.theme = cfg.theme, cfg.theme.day end

@@ -65,7 +65,8 @@ return {
   dmenu             = true,
   -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014, 0016): true (mod+;
   -- enters normal mode; mod+<key> runs <key> once), false (only the globals
-  -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names)
+  -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names);
+  -- reveal = false keeps the bars under a fullscreen client while a mode holds (#328)
   modal             = true,
   -- keys: unset. A global by its id (the description Zs shows) -> a combo
   -- ("mod" is modkey) or false to unbind it; the mode key stays. A combo ->
@@ -101,8 +102,9 @@ return {
   battery = { low = 15, critical = 5 },
 
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
-  -- tasklist_min (one entry repeats the titlebar); 0 = always show it
-  wibar = { tasklist_min = 2 },
+  -- tasklist_min (one entry repeats the titlebar); 0 = always show it.
+  -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
+  wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M" },
 
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class

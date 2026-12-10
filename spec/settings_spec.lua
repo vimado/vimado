@@ -134,13 +134,17 @@ describe("settings.validate", function()
   end)
 
   it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
-    assert.are.same({ tasklist_min = 2 }, defaults.wibar)
+    assert.are.same({ tasklist_min = 2, clock_format = "%d %b %H:%M" }, defaults.wibar)
     assert.is_nil(check{ wibar = { tasklist_min = 0 } })
     assert.is_nil(check{ wibar = { tasklist_min = 3 } })
     for _, bad in ipairs{ -1, 1.5, "2", false } do
       assert.matches("'wibar.tasklist_min' must be a whole number", check{ wibar = { tasklist_min = bad } })
     end
     assert.matches("unknown key 'wibar.x'", check{ wibar = { x = 1 } })
+    assert.is_nil(check{ wibar = { clock_format = "%H:%M" } })
+    for _, bad in ipairs{ "", 5, false } do
+      assert.matches("'wibar.clock_format' must be a non%-empty", check{ wibar = { clock_format = bad } })
+    end
   end)
 
   it("takes battery thresholds as whole percents, critical <= low (#84)", function()
@@ -499,21 +503,26 @@ describe("settings modal (#156)", function()
 
   it("is on by default (ADR 0014); false still turns it off", function()
     assert.is_true(defaults.modal)
-    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve(nil, { root = root }).modal)
+    assert.are.same({ key = "Mod4+semicolon", reveal = true }, settings.resolve(nil, { root = root }).modal)
     assert.is_false(settings.resolve({ modal = false }, { root = root }).modal)
   end)
 
   it("takes true or a table, the entry key following modkey", function()
-    assert.are.same({ key = "Mod1+semicolon" },
+    assert.are.same({ key = "Mod1+semicolon", reveal = true },
       settings.resolve({ modkey = "Mod1", modal = true }, { root = root }).modal)
-    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve({ modal = {} }, { root = root }).modal)
-    assert.are.same({ key = "Control+Mod1+m" },
+    assert.are.same({ key = "Mod4+semicolon", reveal = true }, settings.resolve({ modal = {} }, { root = root }).modal)
+    assert.are.same({ key = "Control+Mod1+m", reveal = true },
       settings.resolve({ modal = { key = "Control+Mod1+m" } }, { root = root }).modal)
+  end)
+
+  it("reveals the bars over fullscreen clients unless reveal = false (#328)", function()
+    assert.is_false(settings.resolve({ modal = { reveal = false } }, { root = root }).modal.reveal)
+    assert.matches("'modal.reveal' must be a boolean", check{ modal = { reveal = "no" } })
   end)
 
   it("rejects other types, unknown keys and bad combos", function()
     assert.matches("'modal' must be a boolean or a table", check{ modal = "on" })
-    assert.matches("unknown key 'modal.timeout' %(one of: key%)", check{ modal = { timeout = 1 } })
+    assert.matches("unknown key 'modal.timeout' %(one of: key, reveal%)", check{ modal = { timeout = 1 } })
     for _, bad in ipairs({ 1, "", "Mod4+", "Hyper+semicolon", "Mod4 + a", "+a", "Mod2+semicolon", "Lock+a" }) do
       assert.matches("'modal.key' must be modifiers %(Control, Mod1, Mod3, Mod4, Mod5, Shift%) %+ a keysym",
         check{ modal = { key = bad } })
