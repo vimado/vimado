@@ -52,6 +52,17 @@ describe("docstate encode / decode", function()
     assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"zen":"on","lines":[{"windows":[]}]}}}'))
   end)
 
+  it("keeps the folds (#231): a line's id and closed flag", function()
+    local fs = { [1] = { selected = 1, lines = {
+      { fold = 3, closed = true, windows = {} }, { fold = 3, closed = true, windows = {} }, { windows = {} } } } }
+    local back = assert(docstate.decode(docstate.encode(fs)))
+    assert.are.equal(3, back[1].lines[1].fold)
+    assert.is_true(back[1].lines[2].closed)
+    assert.is_nil(back[1].lines[3].fold)
+    assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"fold":1.5,"windows":[]}]}}}'))
+    assert.is_nil(docstate.decode('{"version":2,"screens":{"1":{"lines":[{"fold":1,"closed":1,"windows":[]}]}}}'))
+  end)
+
   it("refuses anything off-shape, whole", function()
     assert.is_nil(docstate.decode("nope"))
     assert.is_nil(docstate.decode('{"version":3,"screens":{}}'))
