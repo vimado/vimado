@@ -895,3 +895,23 @@ describe("settings minimap.labels (#275)", function()
     assert.matches("'minimap.labels' must be a list", check{ minimap = { labels = { x = {} } } })
   end)
 end)
+
+describe("settings minimap.rows and minimap.marks (#325)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("defaults to 2 rows with marks shown, and takes others", function()
+    assert.are.equal(2, defaults.minimap.rows)
+    assert.is_true(defaults.minimap.marks)
+    assert.is_nil(check{ minimap = { rows = 1, marks = false } })
+    assert.is_nil(check{ minimap = { rows = 3 } })
+  end)
+
+  it("rejects a row count that is not a whole number from 1, and a non-boolean marks", function()
+    for _, bad in ipairs({ 0, -1, 1.5, "2" }) do
+      assert.matches("'minimap.rows' must be a whole number", check{ minimap = { rows = bad } })
+    end
+    assert.matches("'minimap.marks' must be true or false", check{ minimap = { marks = "yes" } })
+  end)
+end)

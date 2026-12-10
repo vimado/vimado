@@ -61,8 +61,13 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `busctl --user call ... Inhibit` is dropped as soon as busctl exits. A nested vimado serves it
   only on its own bus (`dbus-run-session bin/test-xephyr.sh`), never on the host's.
 - `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
-- `minimap` — `{ labels = {} }`: label rules for the gutter's minimap cells, so windows of one app
-  read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
+- `minimap` — `{ labels = {}, rows = 2, marks = true }`: the gutter's minimap cells.
+  `rows` (whole number, 1 or more): a line's cells wrap to this many rows of 3; a longer line
+  fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one
+  row). `rows = 1` is the old single row of 3. `marks`: a client's letter mark (`m{a-z}`) shows on
+  the top-right corner of its cell (its first letter when it has several); `false` hides them.
+  A one-character label or a class initial alone is set larger than a two-column label.
+  `labels`: label rules, so windows of one app read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
   `class` matches the window class exactly, case-insensitive; `name` (optional) is a Lua pattern on
   the window title; `label` is 1-2 display columns (`HA`, or one wide character such as `将`; `将棋`
   is rejected). A labelled cell shows the label with the class initial small under it; any other

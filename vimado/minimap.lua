@@ -1,14 +1,16 @@
 -- vimado/minimap.lua — the gutter as the document's minimap (#226, ADR 0015):
 -- one row per line, the line number then one cell per word (client) in mod+j
--- order, master first and marked, the cursor's cell lit. A row shows at most
--- CAP cells; a longer one shows CAP - 1 and a "+n" cell. Pure: vimado/sidebar.lua
+-- order, master first and marked, the cursor's cell lit. The cells wrap to
+-- ROWS rows of COLS (#325); a longer line shows all but one slot and a "+n"
+-- cell in the last. Pure: vimado/sidebar.lua
 -- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
 local lineedit = require("vimado.lineedit")
 
 local M = {}
 
-M.CAP = 3
+M.COLS = 3 -- cells a row
+M.ROWS = 2 -- rows a line (the minimap.rows knob)
 
 -- the cell text for a class: its first character, lower case ("?" without one)
 function M.initial(class)
@@ -44,20 +46,23 @@ local function promotion(w)
   return w.agent and "agent" or w.urgent and "urgent" or w.marked and "marked" or nil
 end
 
--- words: { { id, class, label?, agent?, urgent?, marked?, frozen? }, ... }
--- (the line's visible clients, mod+j order); cursor: the focused client's id
--- or nil -> { cells = { { id, text, label?, mark?, master, cursor, state?,
--- frozen? } }, more = n? (clients past the shown ones), more_cursor = bool }.
--- text is the label, else the class initial; mark the initial under a label
+-- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen? },
+-- ... } (the line's visible clients, mod+j order); cursor: the focused
+-- client's id or nil; cap: the slots (COLS * rows) -> { cells = { { id, text,
+-- label?, mark?, big, letter?, master, cursor, state?, frozen? } }, more = n?
+-- (clients past the shown ones), more_cursor = bool }. text is the label,
+-- else the class initial; mark the initial under a label; big a one-column
+-- text (set larger, .is-big); letter the client's mark letter (vimado/marks.lua)
 function M.row(words, cursor, cap)
-  cap = cap or M.CAP
+  cap = cap or M.COLS * M.ROWS
   local shown = #words <= cap and #words or cap - 1
   local out = { cells = {} }
   for i = 1, shown do
     local w = words[i]
     local initial = M.initial(w.class)
-    out.cells[i] = { id = w.id, text = w.label or initial, label = w.label, mark = w.label and initial or nil,
-      master = i == 1, cursor = w.id == cursor, state = promotion(w), frozen = w.frozen or nil }
+    local text = w.label or initial
+    out.cells[i] = { id = w.id, text = text, label = w.label, mark = w.label and initial or nil,
+      big = M.columns(text) == 1, letter = w.letter, master = i == 1, cursor = w.id == cursor, state = promotion(w), frozen = w.frozen or nil }
   end
   if shown < #words then
     out.more = #words - shown
@@ -73,44 +78,47 @@ end
 function M.key(row)
   local parts = {}
   for i, c in ipairs(row.cells) do
-    parts[i] = table.concat({ tostring(c.id), c.text, c.mark or "", c.state or "",
+    parts[i] = table.concat({ tostring(c.id), c.text, c.mark or "", c.letter or "", c.state or "",
       (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") }, "\0")
   end
   return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "")
 end
 
 -- a row as words for the MCP widget tree: "HA/f" (label/mark), "k" (an
--- initial), "*" after the cursor's, "+n" last. Labels and initials only:
--- titles are private (#275)
+-- initial), "'a" after a marked one's (its letter), "*" after the cursor's,
+-- "+n" last. Labels and initials only: titles are private (#275)
 function M.text(row)
   local out = {}
   for i, c in ipairs(row.cells) do
-    out[i] = (c.mark and c.text .. "/" .. c.mark or c.text) .. (c.cursor and "*" or "")
+    out[i] = (c.mark and c.text .. "/" .. c.mark or c.text) .. (c.letter and "'" .. c.letter or "")
+      .. (c.cursor and "*" or "")
   end
   if row.more then out[#out + 1] = "+" .. row.more .. (row.more_cursor and "*" or "") end
   return table.concat(out, " ")
 end
 
--- a row's cell boxes along x in device px, as the sidebar's one cells widget
--- draws them (#262): t = { cell (a cell's side), gap, more (the +n cell's
--- width) } -> { { x, w, more? }, ..., width = the drawn extent }
+-- a row's cell boxes in device px, as the sidebar's one cells widget draws
+-- them (#262): COLS a row, then the next row a gap below (#325). t = { cell
+-- (a cell's side), gap, more (the +n cell's width), cols? } -> { { x, y, w,
+-- h, more? }, ..., width, height = the drawn extent }
 function M.rects(row, t)
-  local out, x = {}, 0
+  local cols = t.cols or M.COLS
+  local out = { width = 0, height = 0 }
   local function add(w, more)
-    if #out > 0 then x = x + t.gap end
-    out[#out + 1] = { x = x, w = w, more = more }
-    x = x + w
+    local i = #out
+    local x, y = (i % cols) * (t.cell + t.gap), (i // cols) * (t.cell + t.gap)
+    out[i + 1] = { x = x, y = y, w = w, h = t.cell, more = more }
+    out.width, out.height = math.max(out.width, x + w), y + t.cell
   end
   for _ = 1, #row.cells do add(t.cell) end
   if row.more then add(t.more, true) end
-  out.width = x
   return out
 end
 
--- the index of the box in `rects` under x, or nil (a gap, outside)
-function M.hit(rects, x)
+-- the index of the box in `rects` under (x, y), or nil (a gap, outside)
+function M.hit(rects, x, y)
   for i, r in ipairs(rects) do
-    if x >= r.x and x < r.x + r.w then return i end
+    if x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h then return i end
   end
 end
 
