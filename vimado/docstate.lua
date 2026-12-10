@@ -7,9 +7,11 @@
 -- state = { version = 2, pid = awesome's pid, screens = { [screen index] = {
 --   selected = line index, viewed = { line index, ... }, zen = boolean?,
 --   lines = { { name = string?, layout = awesome layout name?, mwfact = number?,
---               nmaster = integer?, pinned = true?, zen = boolean?, windows = { X id, ... } }, ... } } } }
+--               nmaster = integer?, pinned = true?, zen = boolean?, fold = integer?, closed = true?,
+--               windows = { X id, ... } }, ... } } } }
 -- zen (#331, optional so version 2 files still read): a screen's the global
--- flag, a line's its own (scope line); vimado/zen.lua reads them.
+-- flag, a line's its own (scope line); vimado/zen.lua reads them. fold / closed
+-- (#231, optional too): a line's fold id and whether it is closed (vimado/linefold).
 --
 -- The pid ties the file to the awesome that wrote it: restart execs in
 -- place, so only that process reads it back. A file left behind (the new
@@ -32,7 +34,7 @@ end
 local function array(t) return setmetatable(t, { __jsontype = "array" }) end
 
 -- screens: { [index] = { selected = i, viewed = { i, ... }?, zen?, lines = { { name?,
--- layout?, mwfact?, nmaster?, pinned?, zen?, windows } } } }, pid: the writing awesome's
+-- layout?, mwfact?, nmaster?, pinned?, zen?, fold?, closed?, windows } } } }, pid: the writing awesome's
 -- -> the JSON text
 function M.encode(screens, pid)
   local out = { version = M.VERSION, pid = pid, screens = {} }
@@ -42,7 +44,8 @@ function M.encode(screens, pid)
       local ws = {}
       for k, id in ipairs(l.windows or {}) do ws[k] = id end
       lines[i] = { name = l.name, layout = l.layout, mwfact = l.mwfact, nmaster = l.nmaster,
-                   pinned = l.pinned or nil, zen = l.zen, windows = array(ws) }
+                   pinned = l.pinned or nil, zen = l.zen, fold = l.fold, closed = l.closed or nil,
+                   windows = array(ws) }
     end
     local viewed = {}
     for k, i in ipairs(s.viewed or { s.selected }) do viewed[k] = i end
@@ -59,6 +62,8 @@ local function valid_line(l)
   if l.nmaster ~= nil and (type(l.nmaster) ~= "number" or l.nmaster < 0 or l.nmaster % 1 ~= 0) then return false end
   if l.pinned ~= nil and type(l.pinned) ~= "boolean" then return false end
   if l.zen ~= nil and type(l.zen) ~= "boolean" then return false end
+  if l.fold ~= nil and (type(l.fold) ~= "number" or l.fold < 1 or l.fold % 1 ~= 0) then return false end
+  if l.closed ~= nil and type(l.closed) ~= "boolean" then return false end
   if type(l.windows) ~= "table" then return false end
   for _, id in ipairs(l.windows) do
     if math.type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end

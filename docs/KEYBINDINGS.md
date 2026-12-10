@@ -199,7 +199,12 @@ Three more sources answer to the query:
 (your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and
 **`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
 the master's class labels it again), **`m <address>`** (vim's `:m`, #230: moves the cursor line below
-line n, `m0` to the top, `m$` to the bottom, `m+1` one down, `m-2` one up; `u` undoes it). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
+line n, `m0` to the top, `m$` to the bottom, `m+1` one down, `m-2` one up; `u` undoes it),
+**`g/pat/cmd`** (vim's `:g`, #231: `cmd` runs over every line whose name, or a window's class or title,
+holds `pat`: plain text, case-blind unless `pat` has a capital; `g!/pat/` and `v/pat/` take the other lines.
+`d` cuts them and `y` copies them as one register entry (`d a` / `y a` names the register), `m0` / `m$`
+move each to the top / bottom in turn (`m0` reverses them, as vim), `fold` folds each run of them; the row
+lists the lines first, and `u` undoes the whole `:g`). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
 turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
 `lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
 turns them off; nothing else in the palette evaluates typed text.
@@ -390,6 +395,10 @@ are under `^W`.
 | `t v` | pin the line, or unpin it: a pinned line stays when its last client leaves (`dd` still takes it) |
 | `t e c` / `t e n` / `t e w` | explode the line: one line per class / per client title / per client, below it in order; the first group stays |
 | `t i t` / `t i z` / `t i b` | move the line to the top / middle / bottom (vivid's `zt` / `zz` / `zb`); the palette's `:m {address}` moves it below a line, as vim's (`:m0`, `:m$`, `:m+1`, `:m-2`) |
+| `t z d` / `t z E` | delete the cursor line's fold / every fold; the lines stay (vim's `zd` / `zE`) |
+| `t z f{motion}` / `t z F` | fold the lines a motion or text object covers, closed (vim's `zf`: `t z f j`, `t z f i p`); `t z F` folds n lines (`3tzF`). A closed fold is one line to `j` / `k`, `dd` and the bars; viewing a line inside it opens it |
+| `t z R` / `t z M` | open / close every fold (vim's `zR` / `zM`); the palette's `g/pat/fold` folds the lines a pattern matches |
+| `t z o` / `t z c` / `t z a` | open / close / toggle the cursor line's fold (vim's `zo` / `zc` / `za`) |
 <!-- gen:keys:tag:end -->
 
 `t i` and `t e` are changes: `u` undoes them. vivid's other line keys have one home each

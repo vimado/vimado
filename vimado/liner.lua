@@ -8,9 +8,12 @@
 -- t.vimado_pinned: the line stays when it empties (t v, #219); a linewise cut
 -- (dd) still takes it.
 -- t.vimado_line = true marks the tags this module made (all of them).
+-- t.vimado_fold / t.vimado_fold_closed: the line's fold (#231, vimado/linefold); the
+-- lines a closed fold hides set awful's t.hide, so the taglists skip them.
 local awful = require("awful")
 local gears = require("gears")
 local lines = require("vimado.lines")
+local linefold = require("vimado.linefold")
 local master = require("vimado.master")
 
 local M = {}
@@ -71,6 +74,74 @@ local function refresh_later(s)
   end)
 end
 
+-- ── folds (#231, ADR 0021) ──────────────────────────────────────────────
+
+local function fold_rows(s)
+  local rows = {}
+  for i, t in ipairs(s.tags) do rows[i] = { fold = t.vimado_fold, closed = t.vimado_fold_closed } end
+  return rows
+end
+
+-- awful.tag.setproperty emits on every write: write only what changes
+local function set_fold(t, fold, closed)
+  if t.vimado_fold ~= fold then t.vimado_fold = fold end
+  if t.vimado_fold_closed ~= closed then t.vimado_fold_closed = closed end
+end
+
+-- a line put at t's index (made or moved there) joins the fold around it
+local function adopt(t)
+  local a = linefold.adopt(fold_rows(t.screen), t.index)
+  set_fold(t, a.fold, a.closed)
+end
+
+-- after any change to s's lines or folds: one run per fold, the lines a
+-- closed fold hides out of the bars, the cursor line off a hidden one (vim's
+-- zc puts the cursor on the fold's start); signals vimado::folds (s)
+function M.refold(s)
+  if not (s and s.valid) then return end
+  local rows = fold_rows(s)
+  local split = linefold.normalize(rows)
+  if split then
+    for i, c in pairs(split) do set_fold(s.tags[i], c.fold or nil, c.closed or nil) end
+    rows = fold_rows(s)
+  end
+  local hidden = linefold.hidden(rows)
+  for i, t in ipairs(s.tags) do
+    local want = hidden[i] or false
+    if (t.hide or false) ~= want then t.hide = want end
+  end
+  local primary = require("vimado.aux").primary_tag(s)
+  if primary and hidden[primary.index] then
+    s.tags[linefold.find(rows, primary.index).first]:view_only()
+  end
+  awesome.emit_signal("vimado::folds", s)
+end
+
+local function apply_folds(s, changes)
+  if not changes then return nil end
+  local was = {}
+  for i, c in pairs(changes) do
+    local t = s.tags[i]
+    if t then
+      was[t] = { t.vimado_fold, t.vimado_fold_closed }
+      set_fold(t, c.fold or nil, c.closed or nil)
+    end
+  end
+  M.refold(s)
+  return function()
+    for t, w in pairs(was) do if t.activated then set_fold(t, w[1], w[2]) end end
+    M.refold(s)
+  end
+end
+
+-- a vimado/linefold rule over s's lines: "create" (from, to), "set" (i, how),
+-- "delete" (i), "erase", "all" (closed) -> undo closure, or nil when nothing
+-- changed
+function M.folds(s, rule, ...)
+  if not (s and s.valid) then return nil end
+  return apply_folds(s, linefold[rule](fold_rows(s), ...))
+end
+
 -- a toast: the line cap was reached (vimado has no beep)
 local function refuse(s)
   require("naughty").notify { screen = s, title = "lines",
@@ -93,7 +164,9 @@ function M.insert(s, at, opts)
   t.vimado_line, t.vimado_name, t.vimado_pinned = true, opts.name, opts.pinned or nil
   t.manga_sfx = config().wallpaper_sfx
   if at <= n then t.index = at end
+  adopt(t)
   retitle(t)
+  M.refold(s)
   awesome.emit_signal("vimado::lines", s, at, 1)
   return t
 end
@@ -113,6 +186,7 @@ function M.delete(t)
     c:tags(#keep > 0 and keep or { fallback })
   end
   if not t:delete(fallback, true) then return false end
+  M.refold(s)
   awesome.emit_signal("vimado::lines", s, at, -1)
   return true
 end
@@ -197,6 +271,8 @@ local function move_to(t, to)
   to = math.max(1, math.min(to, #s.tags))
   if to == from then return false end
   t.index = to
+  adopt(t)
+  M.refold(s)
   awesome.emit_signal("vimado::line_moved", s, from, to)
   return true
 end
@@ -258,7 +334,7 @@ local function save()
       local ws = {}
       for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
       lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
-                   pinned = t.vimado_pinned, zen = t.vimado_zen,
+                   pinned = t.vimado_pinned, zen = t.vimado_zen, fold = t.vimado_fold, closed = t.vimado_fold_closed,
                    mwfact = t.master_width_factor, nmaster = t.master_count }
       if t.selected then viewed[#viewed + 1] = i end
     end
@@ -321,12 +397,14 @@ function M.setup(s)
       if l.nmaster then t.master_count = l.nmaster end
       t.vimado_pinned = l.pinned or nil
       t.vimado_zen = l.zen  -- zen scope line (#331): nil takes the zen.on default
+      set_fold(t, l.fold, l.closed)
     end
   end
   for _, i in ipairs(mine.viewed) do
     if s.tags[i] then s.tags[i].selected = true end
   end
   if #s.selected_tags == 0 and s.tags[1] then s.tags[1].selected = true end
+  M.refold(s)
 end
 
 -- a client managed at startup goes back to its lines (after awful.rules and
@@ -382,7 +460,11 @@ function M.wire()
       "property::vimado_scratch" }) do
     client.connect_signal(sig, function(c) refresh_later(c.screen) end)
   end
-  tag.connect_signal("property::selected", function(t) refresh_later(t.screen) end)
+  tag.connect_signal("property::selected", function(t)
+    refresh_later(t.screen)
+    -- foldopen (#231): a line viewed inside a closed fold opens it
+    if t.selected and t.vimado_fold_closed then apply_folds(t.screen, linefold.opens(fold_rows(t.screen), t.index)) end
+  end)
   load()
   awesome.connect_signal("exit", function(restarting) if restarting then save() end end)
   -- a launch a line rule matches goes to its line (#228); one with no rule

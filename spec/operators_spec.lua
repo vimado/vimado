@@ -219,3 +219,24 @@ describe("operators.groups / put_at (#222)", function()
     assert.are.equal(2, operators.put_at({ line = 2 }, "before"))
   end)
 end)
+
+describe("operators.range over a closed fold (#231)", function()
+  local function doc()
+    local d = { lines = {} }
+    for i = 1, 5 do d.lines[i] = { words = { { id = "w" .. i, class = "x" } } } end
+    for i = 2, 4 do d.lines[i].fold, d.lines[i].closed = 1, true end
+    return d
+  end
+  it("dd takes the whole fold", function()
+    assert.are.same({ 2, 3, 4 }, operators.range(doc(), { line = 2 }, { line = true }).lines)
+  end)
+  it("counts it as one line", function()
+    assert.are.same({ 1, 2, 3, 4 }, operators.range(doc(), { line = 1 }, { line = true, count = 2 }).lines)
+    assert.are.same({ 2, 3, 4, 5 }, operators.range(doc(), { line = 2 }, { line = true, count = 2 }).lines)
+  end)
+  it("takes one line of an open fold", function()
+    local d = doc()
+    for i = 2, 4 do d.lines[i].closed = nil end
+    assert.are.same({ 3 }, operators.range(d, { line = 3 }, { line = true }).lines)
+  end)
+end)

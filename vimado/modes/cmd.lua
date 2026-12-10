@@ -223,7 +223,8 @@ function M.snapshot(s)
     for _, c in ipairs(awful.client.focus.history.list) do
       if c.valid and not (c.sticky or c.vimado_scratch) and c.screen == s and on_tag(c, t) then last = c.window; break end
     end
-    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned }
+    lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned,
+                 fold = t.vimado_fold, closed = t.vimado_fold_closed }
   end
   local t, c = aux.primary_tag(s), client.focus
   local word
@@ -529,6 +530,74 @@ function M.line_move(how, n)
   local from = t and t.index
   local to = t and lines.move_target(from, #s.tags, how, n)
   return to and liner.move(t, to) or nil
+end
+
+-- ── folds of lines (#231, vimado/linefold) ─────────────────────────────────
+
+local function cursor_line(s)
+  local t = aux.primary_tag(s)
+  return t and t.index
+end
+
+-- t z f{motion} / t z F: fold the lines a vimado/operators target covers,
+-- closed, as vim's zf -> undo closure or nil
+function M.fold_range(how)
+  local s = screen_of()
+  local doc, cur = M.snapshot(s)
+  local r = require("vimado.operators").range(doc, cur, how)
+  if not (r and r.lines and #r.lines > 0) then return nil end
+  local from, to = math.huge, 0
+  for _, i in ipairs(r.lines) do from, to = math.min(from, i), math.max(to, i) end
+  return require("vimado.liner").folds(s, "create", from, to)
+end
+
+-- t z o / c / a (how: "open" | "close" | "toggle") and t z d ("delete") on
+-- the cursor line's fold -> undo or nil
+function M.fold(how)
+  local s = screen_of()
+  local i = cursor_line(s)
+  if not i then return nil end
+  if how == "delete" then return require("vimado.liner").folds(s, "delete", i) end
+  return require("vimado.liner").folds(s, "set", i, how)
+end
+
+-- t z E (every fold goes) / t z R / t z M (open / close them all)
+function M.fold_erase() return require("vimado.liner").folds(screen_of(), "erase") end
+function M.fold_all(closed) return require("vimado.liner").folds(screen_of(), "all", closed) end
+
+-- vim's :g (#231, the palette's g/pat/cmd row): op.cmd over op.lines (line
+-- numbers of screen s when the row was made) -> one undo closure for u, or nil. d / y
+-- take every line at once, one register entry as a linewise visual cut;
+-- m0 / m$ move each line in turn (m0 reverses them, as vim); fold folds each
+-- run of adjacent lines.
+function M.global(op, s)
+  local liner = require("vimado.liner")
+  s = s or screen_of()
+  local tags = {}
+  for _, i in ipairs(op.lines) do tags[#tags + 1] = s.tags[i] end
+  if #tags == 0 then return nil end
+  if op.cmd == "d" or op.cmd == "y" then
+    local doc = M.snapshot(s)
+    local ids, nums = {}, {}
+    for _, t in ipairs(tags) do
+      nums[#nums + 1] = t.index
+      for _, w in ipairs(document.words(doc, t.index)) do ids[#ids + 1] = w.id end
+    end
+    return M.operate(op.cmd == "d" and "cut" or "yank", { ids = ids, lines = nums, linewise = true }, op.register)
+  end
+  local undos = {}
+  if op.cmd == "fold" then
+    local runs = lines.runs_of(op.lines)
+    for _, r in ipairs(runs) do undos[#undos + 1] = liner.folds(s, "create", r[1], r[2]) end
+  else
+    for _, t in ipairs(tags) do
+      if t.activated then undos[#undos + 1] = liner.move(t, op.cmd == "m0" and 1 or #s.tags) end
+    end
+  end
+  if #undos == 0 then return nil end
+  return function()
+    for i = #undos, 1, -1 do undos[i]() end
+  end
 end
 
 -- t e c / t e n / t e w (#219): explode the cursor line by class / client

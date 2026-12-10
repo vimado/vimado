@@ -297,4 +297,64 @@ function M.check_rules(rules)
   end
 end
 
+-- vim's :g (#231), typed in the palette: "g/pat/cmd", "g!/pat/cmd" or
+-- "v/pat/cmd". The delimiter is any punctuation but `"`, `|` and `\`; a
+-- missing closing one means no command yet. cmd: "d" / "y" (cut / copy the
+-- lines, an optional register letter after), "m0" / "m$" (each line to the
+-- top / bottom in turn, as vim: m0 reverses them) or "fold" (each run of
+-- matching lines folded) -> { pat, invert, cmd?, register?, bad? }, bad
+-- naming an unknown command, or nil for any other query
+local GLOBAL_CMDS = { d = "d", y = "y", m0 = "m0", ["m$"] = "m$", fold = "fold", fo = "fold" }
+
+function M.parse_global(query)
+  local head, delim, rest = (query or ""):match("^%s*(g!?)(%p)(.*)$")
+  if not head then head, delim, rest = (query or ""):match("^%s*(v)(%p)(.*)$") end
+  if not head or delim == '"' or delim == "|" or delim == "\\" or delim == "!" then return nil end
+  local out = { invert = head ~= "g" }
+  local at = rest:find(delim, 1, true)
+  if not at then
+    out.pat = rest
+    return out
+  end
+  out.pat = rest:sub(1, at - 1)
+  local cmd = rest:sub(at + 1):match("^%s*(.-)%s*$")
+  if cmd == "" then return out end
+  local name, reg = cmd:match("^([dy])%s*\"?(%a)$")
+  if not name then name = GLOBAL_CMDS[cmd:gsub("^m%s+", "m")] end
+  if name then out.cmd, out.register = name, reg else out.bad = cmd end
+  return out
+end
+
+-- doc lines (vimado/document's) whose name, or a shown word's class or title,
+-- holds pat (plain text; smartcase: an upper-case letter makes it match case)
+-- -> the matching (invert: the other) line numbers
+function M.global_match(doc_lines, pat, invert)
+  local exact = pat:match("%u") ~= nil
+  local function holds(s)
+    s = tostring(s or "")
+    if not exact then s = s:lower() end
+    return s:find(exact and pat or pat:lower(), 1, true) ~= nil
+  end
+  local out = {}
+  for i, l in ipairs(doc_lines or {}) do
+    local hit = holds(l.name)
+    for _, w in ipairs(l.words or {}) do
+      if hit then break end
+      hit = not w.hidden and not w.sticky and (holds(w.class) or holds(w.name))
+    end
+    if hit ~= (invert or false) then out[#out + 1] = i end
+  end
+  return out
+end
+
+-- ascending line numbers -> their runs of adjacent ones, { { first, last }, ... }
+function M.runs_of(list)
+  local out = {}
+  for _, i in ipairs(list or {}) do
+    local last = out[#out]
+    if last and i == last[2] + 1 then last[2] = i else out[#out + 1] = { i, i } end
+  end
+  return out
+end
+
 return M
