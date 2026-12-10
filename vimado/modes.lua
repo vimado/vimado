@@ -58,6 +58,7 @@ local awful = require("awful")
 local gears = require("gears")
 local modal = require("vimado.modal")
 local bindings = require("vimado.bindings")
+local digitrow = require("vimado.digitrow")
 local settings = require("vimado.settings")
 local keymap = require("vimado.mcp.keymap")
 local logring = require("vimado.mcp.logring")
@@ -183,14 +184,6 @@ function arm()
   end)
 end
 
--- is the active xkb group a US layout? (bindings.grabbed folds mod+shift+!
--- to the tag key only there)
-local function us_layout()
-  if not (awesome.xkb_get_group_names and awesome.xkb_get_layout_group) then return false end
-  local groups = require("vimado.xkb").groups(awesome.xkb_get_group_names())
-  return groups[awesome.xkb_get_layout_group() + 1] == "us"
-end
-
 -- a global key pressed while the mode holds
 local function pass(b)
   local own = b.mode ~= "normal"  -- another mode's own global (a system key)
@@ -249,7 +242,7 @@ local function on_key(mods, key, event)
   -- Escape always cancels, then leaves, whatever modifiers are held: it
   -- never passes through (mod+Escape is no global: last line is mod+BackSpace)
   if event == "press" and globals and key ~= "Escape" then
-    local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
+    local b = bindings.passthrough(globals, mods, key, awful.key.ignore_modifiers, digitrow.fold())
     if b and not modal.binds(cur, name) then
       local keys = b.mode == "normal" and b.keys or { name }
       if stops(keys, true) then return stop_recording() end
@@ -453,7 +446,7 @@ end
 local function feed_one(name)
   local mods, key = modal.split(name)
   if globals and key ~= "Escape" then
-    local b = globals[bindings.grabbed(mods, key, awful.key.ignore_modifiers, us_layout())]
+    local b = bindings.passthrough(globals, mods, key, awful.key.ignore_modifiers, digitrow.fold())
     if b and not modal.binds(cur, name) then return pass(b) end
   end
   local st, acts = modal.feed(cur, mods, key, "press")

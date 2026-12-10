@@ -60,13 +60,14 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 | brightnessctl | brightness keys | optional |
 | thunar | file manager (`file_manager`) | optional |
 | maim + xclip | Print keys (screenshots) | optional |
+| xprintidle | `theme.defer = { idle = n }`: switch day/night after n s without input (small, in [extra]; falls back to the idle lock) | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](#autostart)) |
 | picom, nm-applet | compositing, network tray applet | optional (opt-in units) |
 | x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
 | xinit (`startx`) | start awesome from a tty (`~/.xinitrc`) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | socat | MCP bridge (`bin/vimado-mcp`), `bin/vimado-dmenu` | optional (`mcp = true`; dmenu falls back without it) |
-| gtk3 | MCP `screenshot` (Gdk 3) | optional (`screen` tier) |
+| gtk3 | MCP `screenshot` (Gdk 3); `mod+shift+digit` inside a mode off a `us` layout | optional (`screen` tier) |
 
 Package names per distro, and which programs the default keys and units rely on ("core"):
 [docs/ASSETS.md](docs/ASSETS.md#programs).

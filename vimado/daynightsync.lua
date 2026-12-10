@@ -98,8 +98,8 @@ function M.start(config)
   local id = os.getenv("XDG_SESSION_ID") or ""
   local warned
   local function switch() awesome.restart() end
-  -- defer = "idle": logind's IdleHint (vimado.idle.session_props), set while the
-  -- idle lock holds; no session or a failed query switches on time
+  -- defer = "idle" (and the fallback of { idle = n }): logind's IdleHint
+  -- (vimado.idle.session_props), set while the idle lock holds; no session or a failed query switches on time
   local function when_idle()
     if id == "" then return switch() end
     awful.spawn.easy_async({ "loginctl", "show-session", id, "-p", "IdleHint" }, function(out, err, _, code)
@@ -113,9 +113,34 @@ function M.start(config)
       if daynight.may_switch(pair, props) then switch() end
     end)
   end
+  -- defer = { idle = n }: n seconds after the last input, from xprintidle (X
+  -- screensaver extension). Runs only while a switch is pending, and sleeps
+  -- until the wait could be over (daynight.idle_delay). Without the tool, or
+  -- when it fails, the lock-based wait takes over, with one warning.
+  local want = daynight.idle_secs(pair)
+  local polling, no_tool
+  local function pending() return daynight.current(pair, os.time(), stored()) ~= M.mode end
+  local function give_up(why)
+    polling, no_tool = false, true
+    gears.debug.print_warning(("vimado: daynight: defer idle = %d: %s; waiting for the idle lock instead"):format(want, why))
+    when_idle()
+  end
+  local poll
+  poll = function()
+    local pid = awful.spawn.easy_async(daynight.IDLE_ARGV, function(out, err, _, code)
+      if not pending() then polling = false; return end  -- a manual switch took it
+      local secs = code == 0 and daynight.parse_idle(out)
+      if not secs then return give_up(("%s failed (%s) %s"):format(daynight.IDLE_ARGV[1], tostring(code), (err or ""):gsub("%s+$", ""))) end
+      if daynight.idle_ready(want, secs) then polling = false; return switch() end
+      gears.timer.start_new(daynight.idle_delay(want, secs), function() poll() return false end)
+    end)
+    if type(pid) == "string" then give_up(daynight.IDLE_ARGV[1] .. " is not installed (" .. pid .. ")") end
+  end
   gears.timer({ timeout = M.INTERVAL, autostart = true, callback = function()
-    if daynight.current(pair, os.time(), stored()) == M.mode then return end
-    if pair.defer == "idle" then when_idle() else switch() end
+    if not pending() then return end
+    if want and not no_tool then
+      if not polling then polling = true; poll() end
+    elseif pair.defer then when_idle() else switch() end
   end })
 end
 

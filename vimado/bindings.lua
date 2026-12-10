@@ -460,15 +460,34 @@ function M.derive(entries, opts)
   return out, warnings, mine
 end
 
--- the US digit row's shifted symbols. awful.keygrabber (4.3) reports
--- keysyms, never keycodes, so mod+shift+1..9 can only be read back to the tag
--- keys (#10..#18) from the symbol, and only where the layout is known: on
--- QWERTZ shift+8 is "(", US's shift+9. Other layouts get no fold (no
--- pass-through for mod+shift+n in a mode: >n still works). With
--- NumLock on, a keypad digit arrives as the digit, so mod+KP_1 passes through
--- as mod+1 in a mode (outside one, the keycode-bound tag keys ignore it).
-local US_SHIFTED = { ["!"] = "1", ["@"] = "2", ["#"] = "3", ["$"] = "4", ["%"] = "5",
-                     ["^"] = "6", ["&"] = "7", ["*"] = "8", ["("] = "9", [")"] = "0" }
+-- the digit row: awesome's tag keys bind keycodes #10..#19 (1..9, 0), so
+-- outside a mode mod+[shift+]digit follows the physical key on any layout.
+-- awful.keygrabber (4.3) reports keysyms, never keycodes, so inside a mode
+-- the key is read back from what the live keymap puts on those keycodes
+-- (#214): de shift+3 is "§", fr's unshifted 1 is "&" and its shifted one "1".
+-- With NumLock on, a keypad digit arrives as the bare digit, the same string
+-- as the top row's: it still passes through as mod+digit (#215).
+M.DIGIT_CODES = { 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 }
+
+-- { [keycode] = { sym, ... } } (the strings the keygrabber may report for
+-- each digit-row key in the active group, unshifted and shifted) -> fold:
+-- { [sym] = digit }. A sym on two keys keeps the lower keycode's digit.
+function M.digit_fold(syms)
+  local fold = {}
+  for _, code in ipairs(M.DIGIT_CODES) do
+    local d = M.keysym("#" .. code)
+    for _, s in ipairs(syms[code] or {}) do
+      if s ~= "" and fold[s] == nil then fold[s] = d end
+    end
+  end
+  return fold
+end
+
+-- the fold on a US layout: the runtime's fallback when the keymap can't be
+-- read (no Gdk 3 typelib)
+M.US_FOLD = M.digit_fold({ [10] = { "1", "!" }, [11] = { "2", "@" }, [12] = { "3", "#" },
+  [13] = { "4", "$" }, [14] = { "5", "%" }, [15] = { "6", "^" }, [16] = { "7", "&" },
+  [17] = { "8", "*" }, [18] = { "9", "(" }, [19] = { "0", ")" } })
 
 -- a shifted symbol's keysym name -> its US base key, as PUNCT derives it
 local SHIFTED_NAMES = { colon = "semicolon", quotedbl = "apostrophe", question = "slash",
@@ -476,16 +495,23 @@ local SHIFTED_NAMES = { colon = "semicolon", quotedbl = "apostrophe", question =
   plus = "equal", bar = "backslash", underscore = "minus", asciitilde = "grave" }
 
 -- a keygrabber press (mods, key) -> the combo derive() keys bindings by:
--- Shift+J is Shift+j; with us (the active xkb layout is "us"), Shift+! is Shift+1
-function M.grabbed(mods, key, ignore, us)
-  local shift = false
-  for _, m in ipairs(mods or {}) do shift = shift or m == "Shift" end
+-- Shift+J is Shift+j, " " is space
+function M.grabbed(mods, key, ignore)
   if key == " " then key = "space" end
-  if shift and us and US_SHIFTED[key] then key = US_SHIFTED[key] end
   if M.PUNCT[key] then key = M.PUNCT[key][1] end
   key = SHIFTED_NAMES[key] or key
   if utf8.len(key) == 1 then key = key:lower() end
   return keymap.combo(mods, key, ignore)
+end
+
+-- the binding a keygrabber press runs from index, or nil. A digit-row key
+-- (fold: digit_fold's table) is its digit first, as the keycode-bound tag
+-- keys take it outside a mode; a combo no digit global binds (fr mod+Control+&
+-- with no mod+Control+1) falls back to the keysym.
+function M.passthrough(index, mods, key, ignore, fold)
+  local d = fold and fold[key]
+  local b = d and index[M.grabbed(mods, d, ignore)]
+  return b or index[M.grabbed(mods, key, ignore)]
 end
 
 -- bindings -> { [combo] = binding }: the passthrough vimado/modes.lua runs

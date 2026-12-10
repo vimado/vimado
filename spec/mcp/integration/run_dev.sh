@@ -164,8 +164,12 @@ eq "screenshot_diff: no paths" "$(text 44)" "a screens baseline is screens/<name
 check "screenshot_diff: sizes must match" grep -q '^sizes differ: capture 480x640, screens/empty-tag.png' <(text 45)
 eq "screenshot_diff: missing snapshot" "$(text 46)" "no baseline snap/never"
 eq "screenshot_diff: save over the baseline compares first" "$(dtext 49 | jq -c '[.fraction > 0, .saved]')" '[true,"snap/s0"]'
-# the clock and the cpu cell may tick between the two captures
-eq "screenshot_diff: ...then the snapshot is the new screen" "$(dtext 50 | jq -c '.fraction < 0.001')" true
+# never a still screen: both bars' cpu and net cells show the host's live load
+# and traffic, and a new value re-lays out its neighbours (~0.002 between two
+# captures, more under parallel runs). Not saving would leave s0 a gutter
+# toggle away, 49's own fraction (~0.11): 50 must be well under that
+eq "screenshot_diff: ...then the snapshot is the new screen" \
+  "$(jq -n --argjson a "$(dtext 49)" --argjson b "$(dtext 50)" '$b.fraction < $a.fraction / 2')" true
 eq "screenshot_diff: a baseline that isn't an image" "$(text 51)" "snap/bad is not an image"
 eq "screenshot_diff: at most 16 snapshots" "$(text 52)" "16 snapshots already: save over an old name"
 eq "screenshot_diff: saving over a name still works at the cap" "$(text 53 | jq -r .saved)" snap/s0

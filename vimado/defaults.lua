@@ -113,8 +113,10 @@ return {
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,
-  -- label 1-2 columns; the first match wins, the class initial shows small
-  minimap = { labels = {} },
+  -- label 1-2 columns; the first match wins, the class initial shows small.
+  -- rows: a line's cells wrap to this many rows of 3, then +n (#325; the
+  -- portrait bar keeps 1); marks: a client's mark letter on its cell
+  minimap = { labels = {}, rows = 2, marks = true },
 
   -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
   -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text

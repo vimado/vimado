@@ -4,6 +4,7 @@
 -- Labels come from the keytable (vimado/modal.help). An entry without a label
 -- is left out: the hint lists what it can name. Pure: no AwesomeWM requires.
 local modal = require("vimado.modal")
+local linenormal = require("vimado.linenormal")
 
 local M = {}
 
@@ -29,17 +30,21 @@ end
 
 -- the strip for modes.info(): { head = { key, label } | nil, items = { { key, label }, ... } }
 -- head names the open sub-state ("t" "tag"); a sub-state's key ends in an
--- ellipsis ("t…"); Escape is added unless the table binds it itself.
+-- ellipsis ("t…"); Escape is added unless the table binds it itself, then
+-- "? help": vimado/modes.lua reserves ? in every mode (the mode's palette, #329).
+-- The query's normal mode (cmdline) runs on the palette's grabber: no ? there.
 function M.strip(info)
   if not (info and info.table) then return nil end
-  local items, esc = {}, false
+  local items, esc, help = {}, false, false
   for _, h in ipairs(labelled(info.table)) do
     local key = shown(h.key)
     if key == "esc" then esc = true end
+    if h.key == "?" or h.key == "question" then help = true end
     items[#items + 1] = { key = key .. (h.sub and "…" or ""), label = h.label }
   end
   local pending = info.pending ~= "" and info.pending or nil
   if not esc then items[#items + 1] = { key = "esc", label = pending and "back" or "leave" } end
+  if not help and info.mode ~= linenormal.MODE then items[#items + 1] = { key = "?", label = "help" } end
   local head
   if info.keys and #info.keys > 0 then head = { key = info.pending, label = info.label } end
   return { head = head, items = items }
@@ -136,4 +141,21 @@ function M.columns(items, rows)
   end
   return cols
 end
+
+-- greedy line breaking for the strip (#329): widths[i] the px width of item
+-- i, sep the separator's, room the widest a row may be -> { { first, last }, ... }.
+-- An item wider than room gets a row of its own.
+function M.wrap(widths, sep, room)
+  local rows, first, w = {}, nil, 0
+  for i, iw in ipairs(widths) do
+    if first and w + sep + iw > room then
+      rows[#rows + 1] = { first, i - 1 }
+      first = nil
+    end
+    if first then w = w + sep + iw else first, w = i, iw end
+  end
+  if first then rows[#rows + 1] = { first, #widths } end
+  return rows
+end
+
 return M

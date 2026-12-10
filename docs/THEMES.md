@@ -54,6 +54,13 @@ moment logind's idle hint goes up, which happens when the idle lock engages (`po
 `vimado-xss-lock.service`). The restart then happens behind the lock. Without a logind session or
 `loginctl`, it switches on time. Manual switches never wait.
 
+With `defer = { idle = 5 }` (whole seconds, 1..3600) the scheduled switch waits until there has been no key or
+pointer input for that long, read from the X screensaver extension with `xprintidle` (optional;
+[INSTALL.md](../INSTALL.md)). vimado runs it only while a switch is pending, and sleeps until the wait could be
+over, so a busy session costs one check per wait. Without `xprintidle`, or if it fails, the wait falls
+back to `"idle"` (the lock above) with one warning in awesome's log. A video player that inhibits the
+screensaver does not hold it: this is input idle, not the logind hint.
+
 ### Sunrise and sunset
 
 vimado keeps fixed times. For the sun, leave `at` out and let a tool call `bin/vimado-theme`:

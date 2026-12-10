@@ -50,7 +50,7 @@ describe("modes (#156)", function()
       end },
       debug = { print_warning = function(m) warnings[#warnings + 1] = m end },
     }
-    package.loaded["vimado.modes"] = nil
+    package.loaded["vimado.modes"], package.loaded["vimado.digitrow"] = nil, nil
     modes = require("vimado.modes")
     saved.stderr = io.stderr
     io.stderr = { write = function() end }
@@ -354,7 +354,7 @@ describe("modes (#156)", function()
       assert.are.equal("normal", modes.info().mode)
     end)
 
-    it("folds mod+shift+symbol to a tag key on a US layout only", function()
+    it("without a keymap (no Gdk), folds mod+shift+symbol on a US layout only", function()
       modes.register("normal", {})
       globals({ { id = "move to tag 9", global = "mod+Shift+#18", fn = function() ran[#ran + 1] = "tag 9" end } })
       _G.awesome.xkb_get_group_names = function() return "pc+de+inet(evdev)" end
