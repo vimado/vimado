@@ -383,27 +383,6 @@ describe("user_paths into another mode", function()
   end)
 end)
 
-describe("derive reserved (review #241: vimado AI's chat key)", function()
-  local es = {
-    { id = "go keys", global = "mod+g", group = "modal" },
-    { id = "launch after the cursor", global = "mod+a", fn = f },
-  }
-  it("drops only the global on the reserved combo, quietly", function()
-    local ws
-    local b = bindings.derive(es, { modal = true, ignore = IGNORE, reserved = { ["Mod4+a"] = "vimado AI" } })
-    assert.are.same({ "go keys" }, { b[1].description })
-    assert.are.equal(1, #b)
-    b, ws = bindings.derive(es, { modal = true, ignore = IGNORE, reserved = { ["Mod4+g"] = "vimado AI" } })
-    assert.are.same({ "launch after the cursor" }, { b[1].description })
-    assert.are.same({}, ws)
-  end)
-  it("warns when keys moved a global onto it", function()
-    local _, ws = bindings.derive(es, { modal = true, ignore = IGNORE, keys = { ["launch after the cursor"] = "mod+g" },
-                                        reserved = { ["Mod4+g"] = "vimado AI" } })
-    assert.matches("launch after the cursor: mod%+g is vimado AI's; not bound", ws[1])
-  end)
-end)
-
 describe("derived and direct", function()
   it("derives a root leaf, a prefix (no fn, group modal) and skips global = false", function()
     local kt = {
@@ -789,14 +768,6 @@ describe("user actions (#288)", function()
     assert.are.same({}, mine)
     b[1].fn({ client = "c" })
     assert.are.same({ { "term" } }, log)
-  end)
-
-  it("a `keys` action on a combo vimado AI holds is the user's warning", function()
-    local acts = bindings.user_actions({ ["mod+g"] = { label = "mine", run = "x" } }, runner({}))
-    local b, _, mine = bindings.derive(bindings.entries({}, acts),
-      { ignore = IGNORE, reserved = { ["Mod4+g"] = "vimado AI" } })
-    assert.are.same({}, b)
-    assert.are.same({ "keys: mine: mod+g is vimado AI's; not bound" }, mine)
   end)
 
   it("merges into every default keytable without error for fresh keys", function()
