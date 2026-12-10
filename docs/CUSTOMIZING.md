@@ -162,7 +162,11 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
-- A restart (`ZR`) keeps the lines: their order, names, layouts, master width and count,
+- Lines fold (#231): `t z f{motion}` folds the lines it covers, closed; a closed fold is one line to
+  `j` / `k`, `dd` and the bars (the gutter shows its range, `3›6`, and every window in it). Viewing a line
+  inside it opens it. The palette's `g/pat/fold` folds the lines a pattern matches. The monitoring
+  widgets' `fold` knob is another thing.
+- A restart (`ZR`) keeps the lines: their order, names, layouts, master width and count, folds,
   the viewed lines and which clients are on each, in `$XDG_RUNTIME_DIR/vimado/document-<display>.json`
   (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
   line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on

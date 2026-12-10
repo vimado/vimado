@@ -355,3 +355,23 @@ describe("document n / N (#193)", function()
     assert.is_true(document.motions.N.jump)
   end)
 end)
+
+describe("document j / k over folds (#231)", function()
+  local document = require("vimado.document")
+  local function doc()
+    local d = { lines = {} }
+    for i = 1, 5 do d.lines[i] = { words = { { id = i, class = "x" } } } end
+    for i = 2, 4 do d.lines[i].fold, d.lines[i].closed = 1, true end
+    return d
+  end
+  it("steps over a closed fold as one line", function()
+    assert.are.equal(2, document.motions.j(doc(), { line = 1, word = 1 }).line)
+    assert.are.equal(5, document.motions.j(doc(), { line = 2, word = 2 }).line)
+    assert.are.equal(2, document.motions.k(doc(), { line = 5, word = 5 }).line)
+  end)
+  it("walks an open fold line by line", function()
+    local d = doc()
+    for i = 2, 4 do d.lines[i].closed = nil end
+    assert.are.equal(3, document.motions.j(d, { line = 2, word = 2 }).line)
+  end)
+end)

@@ -42,7 +42,8 @@ return {
     name = "list_tags",
     description = "List every screen's tags (the document's lines, ADR 0015): index, name "
       .. "(the user's :rename name, absent when unnamed), label (\"2 firefox\": the name, else "
-      .. "the master's class), layout, vimado ink, selected, urgent, client count. Prefer this "
+      .. "the master's class), layout, vimado ink, selected, urgent, client count, fold (id of its "
+      .. "line fold, #231), folded (that fold is closed) and hidden (a closed fold's line under its first). Prefer this "
       .. "over wmctrl -d or awesome-client.",
     inputSchema = schema.object({}),
     handler = function()
@@ -51,7 +52,8 @@ return {
         for _, t in ipairs(s.tags) do
           out[#out + 1] = { screen = s.index, index = t.index, name = t.vimado_name,
             label = lines.label(t.index, t.name), layout = t.layout and t.layout.name, selected = t.selected,
-            urgent = t.urgent or false, clients = #t:clients(), ink = tag_ink(t) }
+            urgent = t.urgent or false, clients = #t:clients(), ink = tag_ink(t),
+            fold = t.vimado_fold, folded = t.vimado_fold_closed or nil, hidden = t.hide or nil }
         end
       end
       return { ok = true, result = { tags = out } }

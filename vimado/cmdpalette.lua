@@ -98,8 +98,11 @@ local function dynamic()
   -- the modal `/` search (#193): the window rows alone
   if state.pick then return rowsrc.clients(data, state.query, strings()) end
   local cur = aux.primary_tag(s)
+  -- :g (#231) matches the document's lines: a snapshot only for its queries
+  local doc = require("vimado.lines").parse_global(state.query) and require("vimado.modes.cmd").snapshot(s)
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
-    current_line = cur and cur.index, lines = #s.tags, user = user }, state.query, strings())
+    current_line = cur and cur.index, lines = #s.tags, user = user, doc_lines = doc and doc.lines },
+    state.query, strings())
 end
 
 -- a row runs outside any modal mode: under the mode's grab a launcher_cmd
@@ -169,6 +172,10 @@ local function run_op(op)
   elseif op.kind == "line_move" then
     -- :m (#230): an undoable change, like t i
     local undo = require("vimado.liner").move(aux.primary_tag(s), op.to)
+    if undo then require("vimado.modes").record_undo(undo) end
+  elseif op.kind == "global" then
+    -- :g (#231): one undoable change over the matched lines
+    local undo = require("vimado.modes.cmd").global(op, s)
     if undo then require("vimado.modes").record_undo(undo) end
   elseif op.kind == "lua" then
     -- after the grabber is gone, so a chunk may grab the keyboard itself

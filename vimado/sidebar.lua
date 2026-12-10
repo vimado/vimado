@@ -20,6 +20,7 @@ local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
 local mpd = require("vimado.widgets.mpd")
 local fold = require("vimado.fold")
+local linefold = require("vimado.linefold")
 local folder = require("vimado.folder")
 local ui = require("vimado.ui")
 local Pango = require("lgi").Pango
@@ -107,6 +108,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
   end
   local sub = ink.subscribe(repaint_all)
   trash[#trash + 1] = function() ink.unsubscribe(sub) end
+  -- folds (#231): a closed fold's first line draws the fold; the lines it
+  -- hides (t.hide) leave the bar, and their widths with them
+  local function on_folds(fs)
+    if dead or fs ~= s then return end
+    for t in pairs(widths) do
+      if alive(t) and t.hide then widths[t] = nil end
+    end
+    resize()
+    repaint_all()
+  end
+  awesome.connect_signal("vimado::folds", on_folds)
+  trash[#trash + 1] = function() awesome.disconnect_signal("vimado::folds", on_folds) end
   -- the taglist repaints on tag changes and focus; a cell also changes when
   -- clients swap, hide, stick or change class
   for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden", "property::class",
@@ -173,6 +186,15 @@ local function build_taglist(s, mode, horiz, trash, bar)
       end
     end
     return words[t] or {}
+  end
+
+  -- line t heading a closed fold (#231): the fold's run, else nil
+  local function closed_fold(t)
+    if not t.vimado_fold_closed then return nil end
+    local rows = {}
+    for i, x in ipairs(s.tags) do rows[i] = { fold = x.vimado_fold, closed = x.vimado_fold_closed } end
+    local r = linefold.find(rows, t.index)
+    return (r and r.closed and r.first == t.index) and r or nil
   end
 
   -- the row's px terms (.wm-aux-line: padding 5px 5px 5px 6px, gap 2px;
@@ -510,7 +532,16 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local active = t == aux.primary_tag(s)
           local sel = t.selected and not active
           local urgent = not active and states.tag_urgent(t)
-          local list = words_of(t)
+          local list, fold = words_of(t), closed_fold(t)
+          -- a closed fold shows every window in it, numbered by its range (3›6)
+          if fold then
+            local all = {}
+            for i = fold.first, fold.last do
+              for _, w in ipairs(words_of(s.tags[i])) do all[#all + 1] = w end
+            end
+            list = all
+          end
+          local label = fold and linefold.label(fold.first, fold.last) or tostring(t.index)
           local fg, fill, stripe
           if active then
             fg, fill, stripe = palette.role.aux_tag_fg_focus, palette.role.aux_tag_bg_focus, accent.color
@@ -523,10 +554,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
           end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
-          local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono))
+          local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono),
+            fold and text_w(label, palette.fonts.mono) or 0)
           local focus = client.focus
           local row = minimap.row(list, focus and focus.window, cap)
-          local key = table.concat({ minimap.key(row), t.index, num_w, fg, tostring(fill), tostring(stripe),
+          local key = table.concat({ minimap.key(row), label, num_w, fg, tostring(fill), tostring(stripe),
             accent.color }, "\1")
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
@@ -536,7 +568,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if key == last_key then return end
           last_key = key
 
-          num.text = tostring(t.index)
+          num.text = label
           if num.forced_width ~= num_w then num.forced_width = num_w end
           num_fg.fg = fg
           local cells_w = box:show(row, fg, accent.color)

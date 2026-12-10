@@ -458,3 +458,38 @@ describe("rowsrc.extends (#248)", function()
     assert.is_false(rowsrc.extends("", "f"))
   end)
 end)
+
+describe("rowsrc.global (:g, #231)", function()
+  local doc = {
+    { words = { { class = "kitty", name = "vim" } } },
+    { words = { { class = "firefox", name = "mail" } } },
+    { words = { { class = "kitty", name = "htop" } } },
+  }
+  it("runs the command over the matched lines", function()
+    local g = rowsrc.global("g/kitty/d", doc, T)
+    assert.are.same({ kind = "global", cmd = "d", lines = { 1, 3 } }, g[1].items[1].op)
+    assert.are.equal(T.pal_global_d:format("1, 3"), g[1].items[1].label)
+    assert.are.same({ kind = "global", cmd = "y", register = "a", lines = { 2 } },
+      rowsrc.global("v/kitty/y a", doc, T)[1].items[1].op)
+  end)
+  it("shows an inert row without a command, for a bad one, without a match", function()
+    assert.are.equal(T.pal_global_hint:format(2), rowsrc.global("g/kitty", doc, T)[1].items[1].label)
+    assert.is_nil(rowsrc.global("g/kitty", doc, T)[1].items[1].op)
+    assert.are.equal(T.pal_global_bad:format("s"), rowsrc.global("g/kitty/s", doc, T)[1].items[1].label)
+    assert.are.equal(T.pal_global_none, rowsrc.global("g/zzz/d", doc, T)[1].items[1].label)
+    assert.is_nil(rowsrc.global("g/zzz/d", doc, T)[1].items[1].op)
+  end)
+  it("lists at most 8 line numbers", function()
+    local many = {}
+    for i = 1, 10 do many[i] = { words = { { class = "kitty" } } } end
+    assert.are.equal(T.pal_global_fold:format("1, 2, 3, 4, 5, 6, 7, 8, … (10)"),
+      rowsrc.global("g/kitty/fold", many, T)[1].items[1].label)
+  end)
+  it("is nil for other queries and hides the window rows in sections", function()
+    assert.is_nil(rowsrc.global("gimp", doc, T))
+    local ctx = { windows = { clients = { { name = "g", class = "g" } }, tags = {} }, doc_lines = doc }
+    local out = rowsrc.sections(ctx, "g/kitty/d", T)
+    assert.are.equal(1, #out)
+    assert.are.equal("global", out[1].items[1].op.kind)
+  end)
+end)
