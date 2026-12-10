@@ -477,21 +477,26 @@ describe("settings modal (#156)", function()
 
   it("is on by default (ADR 0014); false still turns it off", function()
     assert.is_true(defaults.modal)
-    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve(nil, { root = root }).modal)
+    assert.are.same({ key = "Mod4+semicolon", reveal = true }, settings.resolve(nil, { root = root }).modal)
     assert.is_false(settings.resolve({ modal = false }, { root = root }).modal)
   end)
 
   it("takes true or a table, the entry key following modkey", function()
-    assert.are.same({ key = "Mod1+semicolon" },
+    assert.are.same({ key = "Mod1+semicolon", reveal = true },
       settings.resolve({ modkey = "Mod1", modal = true }, { root = root }).modal)
-    assert.are.same({ key = "Mod4+semicolon" }, settings.resolve({ modal = {} }, { root = root }).modal)
-    assert.are.same({ key = "Control+Mod1+m" },
+    assert.are.same({ key = "Mod4+semicolon", reveal = true }, settings.resolve({ modal = {} }, { root = root }).modal)
+    assert.are.same({ key = "Control+Mod1+m", reveal = true },
       settings.resolve({ modal = { key = "Control+Mod1+m" } }, { root = root }).modal)
+  end)
+
+  it("reveals the bars over fullscreen clients unless reveal = false (#328)", function()
+    assert.is_false(settings.resolve({ modal = { reveal = false } }, { root = root }).modal.reveal)
+    assert.matches("'modal.reveal' must be a boolean", check{ modal = { reveal = "no" } })
   end)
 
   it("rejects other types, unknown keys and bad combos", function()
     assert.matches("'modal' must be a boolean or a table", check{ modal = "on" })
-    assert.matches("unknown key 'modal.timeout' %(one of: key%)", check{ modal = { timeout = 1 } })
+    assert.matches("unknown key 'modal.timeout' %(one of: key, reveal%)", check{ modal = { timeout = 1 } })
     for _, bad in ipairs({ 1, "", "Mod4+", "Hyper+semicolon", "Mod4 + a", "+a", "Mod2+semicolon", "Lock+a" }) do
       assert.matches("'modal.key' must be modifiers %(Control, Mod1, Mod3, Mod4, Mod5, Shift%) %+ a keysym",
         check{ modal = { key = bad } })

@@ -313,6 +313,7 @@ function M.setup(opts)
   if config.modal then
     local modes = require("vimado.modes")
     modes.setup()
+    require("vimado.revealer").setup()  -- the bars over a fullscreen client while a mode holds (#328)
     modes.set_user_keys(user_keys)
     modes.register("normal", normal_kt)
     -- the globals keep working while a mode holds the keyboard
