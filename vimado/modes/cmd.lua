@@ -459,6 +459,13 @@ function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 function M.theme_toggle() require("vimado.daynightsync").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
+-- the user config in the configured editor, in a terminal (argv: the path is never shell-parsed)
+function M.open_config()
+  local menus = require("vimado.menus")
+  local path = require("vimado.settings").user_path(os.getenv)
+  local pid = require("vimado.spawn").spawn(menus.edit_argv(require("vimado.config"), path))
+  if type(pid) ~= "number" then return modal.FAIL end
+end
 function M.help() require("awful.hotkeys_popup").show_help() end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end

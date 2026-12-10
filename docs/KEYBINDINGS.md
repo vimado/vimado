@@ -332,6 +332,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `Zb` / `Zi` / `Zs` / `Zn` | toggle the gutter / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
 | `Zw` | next wallpaper, when the screen's `wallpaper_images` entry rotates a directory (`mod+shift+z w`) |
 | `Zt` | toggle a day/night theme pair: restarts awesome in the other theme until the next scheduled switch (`mod+shift+z t`; [THEMES.md](THEMES.md#day-and-night)) |
+| `Zc` | open the vimado config (`$VIMADO_CONFIG`, else `~/.config/vimado/config.lua`) in the `editor` knob, in the `terminal`; also the palette's `open vimado config`. No global by default: `keys = { ["mod+F2"] = { "Z", "c" } }` |
 | `ZR` / `Z^Q` | restart / quit awesome |
 
 Text objects, after `d` `y` `c` and in visual mode: `iw` / `aw` the client, `ip` / `ap` the line
