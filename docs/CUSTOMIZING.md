@@ -108,6 +108,12 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
   60 s; a machine without a battery gets no cell. The action at critical is
   `power.critical_action`.
+- `fold` — `{ cpu = true, mem = true, gpu = true, net = true, vol = true, bat = true }`: which monitoring
+  widgets start folded (#326). A folded widget shows one lower-case letter and its value (`c 47`, two to a
+  row in the side gutter, one run on the nahui bar) and polls 3x less often; alerts colour the value only.
+  The group's toggle (`▾` in the gutter, `›` on the bar) or `Zf` (`mod+shift+z f`) opens every widget
+  (full label, nahui's sparkline) and folds them back; the open flag survives `awesome.restart()`.
+  `false` keeps that widget open; all `false` drops the toggle.
 - Lid, power and sleep keys stay with logind (`HandleLidSwitch`, `HandlePowerKey`,
   `HandleSuspendKey` in `logind.conf`); vimado binds none of them. If you add a power daemon
   (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.

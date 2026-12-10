@@ -4,7 +4,6 @@
 -- it re-reads every live cell once the change has landed, then calls done().
 local awful = require("awful")
 local gears = require("gears")
-local palette = require("vimado.palette")
 local media = require("vimado.media")
 local sysmon = require("vimado.widgets.sysmon")
 local watchers = require("vimado.widgets.watchers")
@@ -34,14 +33,13 @@ function M.change(action, done)
 end
 
 function M.cell(horizontal)
-  local w, val = sysmon.cell("vol", horizontal)
+  local w, cell = sysmon.cell("vol", horizontal)
   local h = watchers.add{ name = "vol", bar = "sidebar", command = media.VOLUME_GET, interval = INTERVAL }
 
   local function update()
     awful.spawn.easy_async_with_shell(media.VOLUME_GET, function(out, err, reason, code)
       h:report(out, err, reason, code)
-      local v = out and out:match("%d+")
-      val.markup = "<span foreground='"..palette.ink.."'>"..(v or "--").."</span>"
+      cell.show(out and out:match("%d+") or "--")
     end)
   end
 
@@ -57,7 +55,7 @@ function M.cell(horizontal)
     if not timer.started then timer:start() end
   end)
   cells[c] = update
-  return w, c, h
+  return w, sysmon.foldable(c, cell, h, INTERVAL), h
 end
 
 return M

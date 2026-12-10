@@ -10,6 +10,7 @@ local launchroles = require("vimado.launchroles")
 local scratch = require("vimado.scratch")
 local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
+local fold = require("vimado.fold")
 
 local S = {}
 
@@ -330,6 +331,8 @@ function S.validate(over, cfg)
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
+  bad = fold.check(over.fold, cfg.fold)
+  if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
     if defaults.palette[k] == nil then
       return ("unknown key 'palette.%s' (one of: %s)"):format(k, one_of(defaults.palette))
@@ -475,7 +478,7 @@ S.RESTART_KEYS = { theme = true, density = true, max_lines = true, gutter = true
   keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
-  show_toast = true, battery = true, wibar = true }
+  show_toast = true, battery = true, wibar = true, fold = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

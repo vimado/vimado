@@ -92,6 +92,8 @@ function M.setup(opts)
   titlebars.setup()
   -- the low-battery toasts, whatever bars this screen size builds (#84)
   require("vimado.widgets.battery").start()
+  -- the widgets' fold flag, kept across a restart, before the bars read it (#326)
+  require("vimado.folder").setup()
 
   if warning then
     naughty.notify{ preset = naughty.config.presets.critical,

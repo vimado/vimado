@@ -457,6 +457,7 @@ function M.gutter() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
 function M.theme_toggle() require("vimado.daynightsync").toggle() end
+function M.fold_toggle() require("vimado.folder").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
 -- the user config in the configured editor, in a terminal (argv: the path is never shell-parsed)

@@ -147,6 +147,13 @@ describe("settings.validate", function()
     end
   end)
 
+  it("takes a fold flag per monitoring widget (#326)", function()
+    assert.is_true(defaults.fold.cpu)
+    assert.is_nil(check{ fold = { cpu = false } })
+    assert.matches("unknown key 'fold.disk'", check{ fold = { disk = true } })
+    assert.matches("'fold.vol' must be a boolean", check{ fold = { vol = 1 } })
+  end)
+
   it("takes battery thresholds as whole percents, critical <= low (#84)", function()
     assert.are.same({ low = 15, critical = 5 }, defaults.battery)
     assert.is_nil(check{ battery = { low = 20 } })
