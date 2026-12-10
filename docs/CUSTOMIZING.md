@@ -351,12 +351,14 @@ the `terminal` and `editor` knobs, and `Zc` (`mod+shift+z c`) does it from norma
 so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } }`.
 
 ## Modal layer
-- `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon" }`. The key (`Shift`, `Control`,
+- `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon", reveal = true }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
-  working. Modes, keys and signals: `vimado/modes.lua`.
+  working. Over a fullscreen client the bar and the gutter (when shown) rise above it while the mode
+  holds and drop back on exit; focus and fullscreen stay put. `reveal = false` keeps them under it.
+  Modes, keys and signals: `vimado/modes.lua`.
   `false` binds only the globals that complete an action (`mod+j`, `mod+r`, `mod+1..9`); the ones that
   open more keys (`mod+w`, `mod+t`, `mod+z`) need the modes.
   Media mode (`M` in normal mode, or `modkey+Shift+m`): mpd first, playerctl for what MPRIS can do
