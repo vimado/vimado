@@ -60,6 +60,8 @@
   there is no alias. (#20)
 
 ### Added
+- `docs/KEYBINDINGS.md`'s key tables are generated from the keytables (#272): `make gen-keys` rewrites them,
+  `make check-keys` (in `make check`) fails on drift. Entries take optional data-only `doc` / `row` fields.
 - vimado AI's chat key is a normal-mode key now (#213): `ga` toggles it and `ai.keybinding` (`mod+g`) is its global, so
   it reaches the `keys` knob, the keyhint and `list_keys`, and works while a mode holds the keyboard.
 - Middle-click on a tasklist task or a gutter minimap cell lists that client's actions in the palette (#323): toggle
