@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T15:51:59Z",
+    "at": "2026-12-10T15:52:57Z",
     "via": "Claude Code",
-    "note": "vimado #242: Controls cards take manga (t)ui's values on the manga side (Button gap, hover, danger, ghost, small, disabled; count badge size/ls; Kbd square + ls; Toggle 56px, 10px gap); nahui unchanged"
+    "note": "vimado #242: Core cards take manga (t)ui's values on the manga side (Avatar sm 1.5px border, accent block; Chip padding/gap; Note lh 1.1; Tooltip square, flat, 10.5px .06em, arrow); nahui unchanged"
   }
 }

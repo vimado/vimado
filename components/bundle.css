@@ -328,6 +328,17 @@
   --wm-kbd-r: var(--wm-r-control);
   --wm-kbd-ls: normal;
   --wm-toggle-gap: 8px;
+  --wm-avatar-sm-bw: 0;
+  --wm-avatar-accent-bg: var(--accent-soft);
+  --wm-avatar-accent-fg: var(--accent);
+  --wm-chip-gap: 5px;
+  --wm-chip-pad: 2px 8px;
+  --wm-note-lh: 1.15;
+  --wm-tip-r: var(--wm-r-control);
+  --wm-tip-shadow: var(--shadow-sm);
+  --wm-tip-fs: 11px;
+  --wm-tip-ls: .02em;
+  --wm-tip-arrow-d: none;
   --wm-deco-d: none;                       /* print marks, page mark, margin notes: manga only */
 }
 
@@ -643,6 +654,17 @@
   --wm-kbd-r: 0;
   --wm-kbd-ls: .04em;
   --wm-toggle-gap: 10px;
+  --wm-avatar-sm-bw: 1.5px;
+  --wm-avatar-accent-bg: var(--accent);
+  --wm-avatar-accent-fg: var(--bg);
+  --wm-chip-gap: .6ch;
+  --wm-chip-pad: 1px 7px;
+  --wm-note-lh: 1.1;
+  --wm-tip-r: 0;
+  --wm-tip-shadow: none;
+  --wm-tip-fs: 10.5px;
+  --wm-tip-ls: .06em;
+  --wm-tip-arrow-d: block;
   --wm-deco-d: block;
 }
 
@@ -1547,7 +1569,7 @@
 /* ── Chip ────────────────────────────────────────────────────────── */
 .wm-chip {
   --chip: var(--fg-2);
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
+  display: inline-flex; align-items: center; gap: var(--wm-chip-gap); padding: var(--wm-chip-pad);
   font-family: var(--wm-chip-font); font-weight: var(--wm-weight-ui); font-size: 11px;
   letter-spacing: var(--wm-chip-ls); text-transform: var(--wm-chip-case);
   border-radius: var(--wm-chip-r); border: var(--wm-chip-border);
@@ -1576,10 +1598,10 @@
   background: var(--wm-avatar-bg); border: var(--wm-avatar-border); color: var(--fg-1);
   font-family: var(--wm-font-mono); font-weight: var(--wm-weight-strong); font-size: 13px; letter-spacing: .02em;
 }
-.wm-avatar.sm { width: 24px; height: 24px; font-size: 10px; }
+.wm-avatar.sm { width: 24px; height: 24px; font-size: 10px; border-width: var(--wm-avatar-sm-bw); }
 .wm-avatar.lg { width: 56px; height: 56px; font-size: 20px; }
 .wm-avatar.solid { background: var(--fg-1); color: var(--bg); }
-.wm-avatar.accent { background: var(--accent-soft); color: var(--accent); }
+.wm-avatar.accent { background: var(--wm-avatar-accent-bg); color: var(--wm-avatar-accent-fg); }
 .wm-avatar.ai { background: var(--ai-soft); color: var(--ai); }
 .wm-avatar img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.25); }
 .wm-avatar-row { display: flex; gap: 6px; align-items: center; }
@@ -1602,16 +1624,18 @@
 .wm-tooltip-tip {
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 40;
   padding: 4px 9px; white-space: nowrap; pointer-events: none; opacity: 0;
-  background: var(--wm-tip-bg); color: var(--wm-tip-fg); border: var(--wm-tip-border); border-radius: var(--wm-r-control);
-  box-shadow: var(--shadow-sm);
-  font-family: var(--wm-tip-font); font-weight: var(--wm-weight-ui); font-size: 11px; letter-spacing: .02em;
+  background: var(--wm-tip-bg); color: var(--wm-tip-fg); border: var(--wm-tip-border); border-radius: var(--wm-tip-r);
+  box-shadow: var(--wm-tip-shadow);
+  font-family: var(--wm-tip-font); font-weight: var(--wm-weight-ui); font-size: var(--wm-tip-fs); letter-spacing: var(--wm-tip-ls);
   transition: opacity var(--wm-dur) var(--wm-ease);
 }
 .wm-tooltip:hover .wm-tooltip-tip, .wm-tooltip:focus-within .wm-tooltip-tip, .wm-tooltip.is-open .wm-tooltip-tip { opacity: 1; }
 .wm-tooltip-tip.below { bottom: auto; top: calc(100% + 8px); }
+.wm-tooltip-tip::after { content: ""; display: var(--wm-tip-arrow-d); position: absolute; top: 100%; left: 50%; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--wm-tip-bg); }
+.wm-tooltip-tip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--wm-tip-bg); }
 
 /* ── Note ────────────────────────────────────────────────────────── */
-.wm-note { font-family: var(--wm-note-font); font-weight: 400; font-size: var(--wm-note-fs); line-height: 1.15; color: var(--wm-note-fg); }
+.wm-note { font-family: var(--wm-note-font); font-weight: 400; font-size: var(--wm-note-fs); line-height: var(--wm-note-lh); color: var(--wm-note-fg); }
 .wm-note.accent { color: var(--accent); }
 
 /* ── Dialog ──────────────────────────────────────────────────────── */
