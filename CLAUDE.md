@@ -85,8 +85,10 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
 - `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.
-- `vimado/reveal.lua` — raise the bars over a fullscreen client while a reason holds (modal, zen #331) (#328). Pure;
-  `vimado/revealer.lua` flips each bar's `ontop` on `vimado::modal` (runtime, `modal.reveal`).
+- `vimado/reveal.lua` — the bars' reveal rules (#328): over a fullscreen client while a mode holds; in zen hidden,
+  shown by a mode or a screen-edge hover (per-screen reasons). Pure; `vimado/revealer.lua` applies them (runtime).
+- `vimado/zen.lua` — zen mode (#331): knob check, scope global | line, per-line flags, strip sizes. Pure;
+  `vimado/zenmode.lua` holds it, signals `vimado::zen` (s, on); flags kept in docstate (`t.vimado_zen`, screen `zen`).
 - `vimado/modechip.lua` — bar mode chip look per skin from the `vimado::modal` info; mode border colour (#159). Pure.
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/wallrotate.lua` — wallpaper rotation (#289): knob validation, portrait dir, listing filter, pick order. Pure;

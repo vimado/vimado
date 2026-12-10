@@ -132,6 +132,14 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   The group's toggle (`▾` in the gutter, `›` on the bar) or `Zf` (`mod+shift+z f`) opens every widget
   (full label, nahui's sparkline) and folds them back; the open flag survives `awesome.restart()`.
   `false` keeps that widget open; all `false` drops the toggle.
+- `zen` — `{ on = false, scope = "global", titlebar = "top", size = 14 }`: zen mode (#331), toggled with `Zz`
+  (`mod+shift+z z`). The wibar, the gutter, the idle keyhint strip and the wallpaper's corner stamp hide and the
+  clients take the room; each client keeps one slim strip with its title on the titlebar colours (no controls, no
+  foot). A hover on the 2px strip along a hidden bar's screen edge, or any modal mode (whatever `modal.reveal` says),
+  lays the bars back over the clients until the pointer leaves them or the mode ends. Notifications and OSDs still
+  show. `on` starts in zen; `scope` is `"global"` (one flag, every screen) or `"line"` (each line remembers its own,
+  new lines start at `on`, and switching lines applies it); `titlebar` puts the strip at the `"top"` or `"bottom"`;
+  `size` is its height in px (4 to 64, scaled with density and DPI). The flags survive `awesome.restart()`.
 - Lid, power and sleep keys stay with logind (`HandleLidSwitch`, `HandlePowerKey`,
   `HandleSuspendKey` in `logind.conf`); vimado binds none of them. If you add a power daemon
   (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.
