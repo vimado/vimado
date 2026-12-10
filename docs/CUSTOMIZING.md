@@ -100,7 +100,8 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
-- `wibar` — `{ tasklist_min = 2 }`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
+- `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M" }`: `clock_format` is the strftime string of the manga bar clock's
+  text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once

@@ -324,6 +324,10 @@ function S.validate(over, cfg)
   if type(tmin) ~= "number" or tmin % 1 ~= 0 or tmin < 0 then
     return "'wibar.tasklist_min' must be a whole number of clients >= 0 (0 = always show)"
   end
+  local cf = cfg.wibar.clock_format
+  if type(cf) ~= "string" or cf == "" then
+    return "'wibar.clock_format' must be a non-empty strftime string"
+  end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
