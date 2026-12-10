@@ -43,13 +43,13 @@ describe("mcp.keymap", function()
 
   it("reports a combo bound twice in one scope", function()
     local hotkeys = {
-      { mod = { "Mod4" }, key = "b", description = "toggle aux side bar" },
+      { mod = { "Mod4" }, key = "b", description = "toggle gutter" },
       { mod = { "Mod4" }, key = "b", description = "brightness" },
       { mod = { "Mod4" }, key = "f", description = "fullscreen" },
     }
     local global = objs({ "Mod4" }, "b")
     local out = keymap.list(hotkeys, global, objs({ "Mod4" }, "f"), IGNORE)
-    assert.are.same({ { scope = "global", combo = "Mod4+b", descriptions = { "toggle aux side bar", "brightness" } } },
+    assert.are.same({ { scope = "global", combo = "Mod4+b", descriptions = { "toggle gutter", "brightness" } } },
       out.conflicts)
   end)
 
@@ -77,7 +77,7 @@ describe("mcp.keymap send_keys", function()
     { mod = { "Mod4", "Control" }, key = "q", description = "quit awesome", group = "awesome" },
     { mod = {}, key = "XF86AudioMute", description = "mute", group = "media" },
     { mod = { "Mod4" }, key = "u", description = "something new", group = "tag" },
-    { mod = { "Mod4" }, key = "b", description = "toggle aux side bar", group = "awesome" },
+    { mod = { "Mod4" }, key = "b", description = "toggle gutter", group = "awesome" },
     { mod = { "Mod4" }, key = "b", description = "brightness", group = "media" },
   }
   local global = {}

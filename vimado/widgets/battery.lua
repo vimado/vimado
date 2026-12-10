@@ -1,7 +1,7 @@
 -- vimado/widgets/battery.lua — the one battery poller (#84): reads the first
 -- system battery in sysfs, toasts once per low / critical crossing and
 -- emits vimado::battery for the cells (sidebar, nahui bar). Independent of
--- the bars, so a hidden aux bar still warns. No battery, no poller: start()
+-- the bars, so a hidden gutter still warns. No battery, no poller: start()
 -- returns false and no cell is built. No upower/acpi: the kernel files do.
 local gears = require("gears")
 local config = require("vimado.config")

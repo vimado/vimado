@@ -54,7 +54,7 @@ eq "vimado_state: no modal mode running" "$(text 5 | jq -c '.modal')" null
 eq "vimado_config_validate: rejects a bad ink" "$(text 6 | jq .valid)" false
 eq "spawn: not offered" "$(r 7 | jq .error.code)" -32602
 eq "schema: stray argument refused" "$(r 8 | jq -r .error.message)" "invalid arguments: unknown key 'x'"
-eq "list_screens: one screen with the aux bar" "$(text 9 | jq -c '[(.screens | length), .screens[0].aux_bar]')" '[1,true]'
+eq "list_screens: one screen with the gutter" "$(text 9 | jq -c '[(.screens | length), .screens[0].gutter]')" '[1,true]'
 eq "vimado_widgets_state: the cpu cell ran" "$(text 40 | jq -c '[.watchers[] | select(.name == "cpu") | [.command, .runs > 0, (.output | length > 0), .error]]')" \
   '[["read /proc/stat",true,true,null]]'
 # a command that can't spawn is an error, not a cell that never ran
@@ -101,7 +101,7 @@ act_session() {
   sleep 0.3
   call 19 vimado_state
   call 20 vimado_config_apply '{"overlay":{"theme":"manga-yoru"}}'
-  call 21 vimado_ui '{"what":"aux_bar","action":"toggle"}'
+  call 21 vimado_ui '{"what":"gutter","action":"toggle"}'
   call 22 list_screens
   call 23 vimado_ui '{"what":"launcher","action":"hide"}'
   call 24 vimado_notify '{"title":"<b>it</b>","text":"from the integration test"}'
@@ -138,7 +138,7 @@ eq "vimado_widget_tree: the titlebar's title withheld without the private tier" 
 eq "vimado_config_apply: applied keys" "$(text 18 | jq -c .applied)" '["global_ink","wallpaper_mode"]'
 eq "vimado_config_apply: live ink and wallpaper" "$(text 19 | jq -c '[.ink, .wallpaper.mode]')" '["cyan","panel"]'
 eq "vimado_config_apply: theme needs a restart" "$(text 20)" "'theme' needs a restart: set it in config.lua"
-eq "vimado_ui: aux bar hidden" "$(text 22 | jq .screens[0].aux_bar)" false
+eq "vimado_ui: gutter hidden" "$(text 22 | jq .screens[0].gutter)" false
 eq "vimado_ui: launcher can't hide" "$(text 23)" "launcher can: open"
 eq "vimado_notify: shown" "$(r 24 | jq .result.isError)" false
 eq "list_notifications: private tier withheld" "$(r 39 | jq -r .error.message)" "tool not allowed by mcp.allow: list_notifications"

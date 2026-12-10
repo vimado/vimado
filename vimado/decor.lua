@@ -22,7 +22,7 @@ local function reg_mark(s, corner)
   local size = palette.dpx(28)
   local dp = palette.dpx
   local g = s.geometry
-  -- clear of the left aux bar; no bottom bar anymore (styles.css .awm-reg)
+  -- clear of the left gutter; no bottom bar anymore (styles.css .awm-reg)
   local left = g.x + palette.metrics.sidebar_width + dp(14)
   local pos = {
     tl = { x = left,                    y = g.y + dp(34) },

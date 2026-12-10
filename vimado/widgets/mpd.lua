@@ -16,7 +16,7 @@ local watcher
 local INTERVAL = 5  -- s: the timer and what vimado_widgets_state reports
 local PLAYERCTL = "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null && playerctl status 2>/dev/null"
 
--- every aux bar (one per screen) polls; only the first one's runs count,
+-- every gutter (one per screen) polls; only the first one's runs count,
 -- so runs and interval stay per tick
 local function report(cb, ...)
   if watcher and cb == watchers[1] then watcher:report(...) end
@@ -46,7 +46,7 @@ function M.watch(cb)
   watcher = watcher or registry.add{ name = "player", bar = "sidebar", private = true,
     command = "mpc status || " .. PLAYERCTL, interval = INTERVAL }
   poll(cb)
-  -- one timer for the module: watchers come and go when the aux bar rebuilds
+  -- one timer for the module: watchers come and go when the gutter rebuilds
   timer = timer or gears.timer{ timeout = INTERVAL, callback = refresh }
   if not timer.started then timer:start() end
 end
@@ -55,7 +55,7 @@ function M.unwatch(cb)
   for i = #watchers, 1, -1 do
     if watchers[i] == cb then table.remove(watchers, i) end
   end
-  -- no player in the rebuilt aux bar: don't keep spawning mpc every 5s
+  -- no player in the rebuilt gutter: don't keep spawning mpc every 5s
   if #watchers == 0 and timer and timer.started then timer:stop() end
   if #watchers == 0 and watcher then watcher:remove(); watcher = nil end
 end

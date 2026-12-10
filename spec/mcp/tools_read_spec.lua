@@ -28,7 +28,7 @@ before_each(function()
   s1 = { index = 1, tags = tags, selected_tags = { tags[1] },
          geometry = { x = 0, y = 0, width = 1280, height = 800 },
          workarea = { x = 32, y = 28, width = 1248, height = 772 },
-         myauxbar = { visible = true } }
+         mygutter = { visible = true } }
   for _, t in ipairs(tags) do t.screen = s1 end
   local cs = { client_(4194307, "~/dev — nvim", "kitty", tags[1], s1),
                client_(4194400, ("x"):rep(300), "Firefox", tags[2], s1) }
@@ -92,7 +92,7 @@ describe("mcp read tools", function()
   it("list_screens reports geometry, workarea and selected tags", function()
     local s = run("list_screens").result.screens[1]
     assert.are.same({ index = 1, primary = true, focused_client = true, selected_tags = { "1 dev" },
-      geometry = s1.geometry, workarea = s1.workarea, aux_bar = true }, s)
+      geometry = s1.geometry, workarea = s1.workarea, gutter = true }, s)
   end)
 
   it("vimado_state reports theme, skin, inks, tags and the agent's own allowance", function()

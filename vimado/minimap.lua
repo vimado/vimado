@@ -1,8 +1,8 @@
--- vimado/minimap.lua — the aux bar as the document's minimap (#226, ADR 0015):
+-- vimado/minimap.lua — the gutter as the document's minimap (#226, ADR 0015):
 -- one row per line, the line number then one cell per word (client) in mod+j
 -- order, master first and marked, the cursor's cell lit. A row shows at most
 -- CAP cells; a longer one shows CAP - 1 and a "+n" cell. Pure: vimado/sidebar.lua
--- draws it (design: the vimado artifact's AuxBar card, .wm-aux-line / .wm-aux-cell;
+-- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
 local lineedit = require("vimado.lineedit")
 

@@ -33,6 +33,8 @@ local DEPRECATED_WHY = {
   app_tags = "lines are dynamic; tag rules (#228) will route apps",
   tag_inks = "every line takes global_ink",
 }
+-- renamed knobs (#324): the old key still loads as the new one, with a warning
+S.ALIASES = { aux_bar = "gutter" }
 -- pre-design-system theme ids: fail with the new name (no silent alias)
 local RENAMED_THEMES = { paper = "manga-kami", night = "manga-yoru" }
 
@@ -424,15 +426,33 @@ function S.load_user(path)
   return t
 end
 
+-- `t` with renamed keys moved to their new names (the new key wins if both
+-- are set): copy, list of the old names found. Never mutates `t`.
+function S.alias(t)
+  local out, found = t, {}
+  for _, old in ipairs(sorted_keys(S.ALIASES)) do
+    if t[old] ~= nil then
+      if out == t then out = copy(t) end
+      local new = S.ALIASES[old]
+      if out[new] == nil then out[new] = t[old] end
+      out[old] = nil
+      found[#found + 1] = old
+    end
+  end
+  return out, found
+end
+
 -- the user file layered over `cfg`: merged, user; nil, user, err if it
 -- doesn't validate; nil, nil, err if it doesn't load; all nil if absent
 local function user_layer(cfg, path)
   local user, err = S.load_user(path)
   if not user then return nil, nil, err end
+  local old
+  user, old = S.alias(user)
   local merged = S.merge(cfg, user)
   err = S.validate(user, merged)
   if err then return nil, user, path .. ": " .. err end
-  return merged, user
+  return merged, user, nil, old
 end
 
 -- nil if the user file would load as resolve() loads it (or is absent),
@@ -447,7 +467,7 @@ end
 -- session: what needs a restart to show, minus anything that runs a command
 -- (power, terminal, editor, file_manager, screenshot_cmd), grants the agent more (mcp, ai),
 -- rebinds keys (modkey) or writes outside the session (kitty)
-S.RESTART_KEYS = { theme = true, density = true, max_lines = true, aux_bar = true,
+S.RESTART_KEYS = { theme = true, density = true, max_lines = true, gutter = true,
   keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
@@ -482,6 +502,11 @@ end
 function S.resolve(opts, ctx)
   local cfg, warn = S.merge(defaults), nil
   -- a retired key is accepted and dropped: say so, wherever it was set
+  local function renamed(where, old)
+    for _, k in ipairs(old) do
+      warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is deprecated: use '%s'"):format(where, k, S.ALIASES[k])
+    end
+  end
   local function retired(where, t)
     for _, k in ipairs(sorted_keys(S.DEPRECATED)) do
       if t[k] ~= nil then
@@ -491,9 +516,9 @@ function S.resolve(opts, ctx)
   end
 
   if ctx.path then
-    local merged, user, err = user_layer(cfg, ctx.path)
+    local merged, user, err, old = user_layer(cfg, ctx.path)
     if err then warn = err .. " (user config skipped)" end
-    if merged then cfg = merged; retired(ctx.path, user) end
+    if merged then cfg = merged; retired(ctx.path, user); renamed(ctx.path, old) end
   end
 
   if ctx.overlay then
@@ -507,10 +532,13 @@ function S.resolve(opts, ctx)
   end
 
   if opts then
+    local old
+    opts, old = S.alias(opts)
     local merged = S.merge(cfg, opts)
     local err = S.validate(opts, merged)
     if err then error("vimado.setup: " .. err, 2) end
     retired("vimado.setup", opts)
+    renamed("vimado.setup", old)
     cfg = merged
     -- setup{} opts win over the overlay: list only the keys still in effect
     if cfg.overlaid then

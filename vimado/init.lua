@@ -130,7 +130,7 @@ function M.setup(opts)
     ink.set(tag_ink(aux.primary_tag(s)))
     paint_wall(s)
   end
-  -- the image modes fit the desk beside the aux bar: refit when it toggles.
+  -- the image modes fit the desk beside the gutter: refit when it toggles.
   -- Wallpaper only: re-inking every screen would leave the last one's ink.
   awesome.connect_signal("manga::aux_toggled", function()
     for s in screen do paint_wall(s) end
@@ -221,6 +221,7 @@ function M.setup(opts)
   -- an action are bound (bindings.direct). Media mode's system keys (XF86,
   -- Print) run as themselves.
   local cmd = require("vimado.modes.cmd")
+  require("vimado.markbubble").list_setup(cmd.mark_rows)
   local shared = {}  -- normal mode's find / search / change, which visual mode reads too
   local normal = require("vimado.modes.normal")
   local normal_kt = normal.keytable(cmd, shared)

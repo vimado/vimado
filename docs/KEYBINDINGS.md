@@ -107,7 +107,7 @@ The rest are `mod` + the [normal-mode key](#normal-mode). Every global from befo
 | `mod+ctrl+j` / `mod+ctrl+k` | focus next / prev screen | `gt` / `gT` | `mod+g t` / `mod+g T` |
 | `mod+shift+p` | pointer mode | `^W p` | `mod+w p` (`mod+shift+p`: put before) |
 | `mod+shift+m` | media mode | `M` | `mod+shift+m` |
-| `mod+b` | toggle the aux side bar | `Zb` | `mod+shift+z b` (`mod+b`: previous client, across lines) |
+| `mod+b` | toggle the gutter | `Zb` | `mod+shift+z b` (`mod+b`: previous client, across lines) |
 | `mod+i` | next keyboard layout | `Zi` | `mod+shift+z i` |
 | `mod+s` | keybinding help | `Zs` | `mod+shift+z s` |
 | `mod+shift+n` | dismiss all notifications | `Zn` | `mod+shift+z n` (`mod+shift+n`: previous match) |
@@ -160,15 +160,15 @@ works with `modal = false`. To extend it, merge your own table over it.
 | desktop | scroll down / up | next / previous line (`j` / `k`) |
 | client | `mod` + left-drag / right-drag | move / resize |
 | titlebar | left-drag / right-drag | move / resize |
-| taglist (top bar), minimap line number (aux bar) | left-click | view only that line |
-| minimap cell (aux bar) | left-click | view its line and focus that client |
+| taglist (top bar), minimap line number (gutter) | left-click | view only that line |
+| minimap cell (gutter) | left-click | view its line and focus that client |
 | taglist | `shift` / `ctrl` + click, right-click | view the tag alongside |
 | layout cell | left / right-click | next / previous layout |
 | tasklist | left-click | focus the client; on the focused one, minimize it |
-| launcher button / aux toggle | left-click | launcher / toggle the aux bar |
+| launcher button / gutter toggle | left-click | launcher / toggle the gutter |
 | keyboard cell | left-click | next keyboard layout |
 | vol cell | scroll / left-click | volume up and down / mute |
-| now-playing (aux bar) | left-click play | play / pause |
+| now-playing (gutter) | left-click play | play / pause |
 
 ## Popups
 
@@ -294,7 +294,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any line |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (vim's `` ` `` is gone: `'` does the same here). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
-| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client |
+| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; per session, dropped with the client; while `'` waits for the letter a box lists the marks with their line numbers (hidden once the letter is typed or the key is cancelled) |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `gu` | jump to the urgent client |
@@ -331,7 +331,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `` ` `` | the [scratchpads](#scratchpads) leader, with a `scratch` knob: `` ` `` + an entry's key toggles it |
 | `space` / `S-space` | next / previous layout (the switcher pops up) |
 | `ZZ` / `ZQ` | leave normal mode / session dialog (leaves normal mode) |
-| `Zb` / `Zi` / `Zs` / `Zn` | toggle the aux side bar / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
+| `Zb` / `Zi` / `Zs` / `Zn` | toggle the gutter / next keyboard layout (with more than one loaded) / keybinding help / dismiss all notifications |
 | `Zw` | next wallpaper, when the screen's `wallpaper_images` entry rotates a directory (`mod+shift+z w`) |
 | `Zt` | toggle a day/night theme pair: restarts awesome in the other theme until the next scheduled switch (`mod+shift+z t`; [THEMES.md](THEMES.md#day-and-night)) |
 | `ZR` / `Z^Q` | restart / quit awesome |

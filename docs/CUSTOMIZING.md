@@ -60,8 +60,8 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   log. A cookie lives as long as its caller's bus connection, so a one-shot
   `busctl --user call ... Inhibit` is dropped as soon as busctl exits. A nested vimado serves it
   only on its own bus (`dbus-run-session bin/test-xephyr.sh`), never on the host's.
-- `aux_bar` (default `true`) — show the aux side bar at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling.
-- `minimap` — `{ labels = {} }`: label rules for the aux bar's minimap cells, so windows of one app
+- `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+- `minimap` — `{ labels = {} }`: label rules for the gutter's minimap cells, so windows of one app
   read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
   `class` matches the window class exactly, case-insensitive; `name` (optional) is a Lua pattern on
   the window title; `label` is 1-2 display columns (`HA`, or one wide character such as `将`; `将棋`

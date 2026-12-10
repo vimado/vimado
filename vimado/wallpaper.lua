@@ -133,7 +133,7 @@ local function halftone(cr, x, y, w, h, alpha)
 end
 
 -- the desk area the image modes fill (.awm-wall): below the wibar, beside the
--- aux bar (or above it on portrait screens) when it's shown
+-- gutter (or above it on portrait screens) when it's shown
 local function desk_area(w, h, aux_on)
   local m = palette.metrics
   local x, y, bottom = 0, m.wibar_height, 0
@@ -429,7 +429,7 @@ end
 
 -- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper.
 -- wall: { mode, image, custom, tag, aux, slot } (settings.wallpaper + tag index,
--- whether the aux bar is shown, wallcycle's cache slot); nil paints the pattern.
+-- whether the gutter is shown, wallcycle's cache slot); nil paints the pattern.
 function W.set(s, ink_state, sfx_text, stamp, wall)
   s = s or (screen and screen.primary) or (screen and screen[1])
   if not s then return end

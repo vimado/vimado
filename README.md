@@ -14,8 +14,8 @@ The look is ink on newsprint, with halftone, hard shadows and one accent ink. vi
 runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is the
 [vimado artifact](docs/vimado-design).
 
-![Line 1 in the master layout: top wibar, the aux side bar as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
-<sub>Line 1 · kitty, master layout. Top wibar, aux side bar as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
+![Line 1 in the master layout: top wibar, the gutter as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
+<sub>Line 1 · kitty, master layout. Top wibar, gutter as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
 
 vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
 
@@ -32,10 +32,10 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
 - **ANSI inks** — one of 8 manga-tuned ANSI inks reskins the desktop accent.
 - **Cairo wallpaper** — paper noise + halftone + big rotated SFX word. No PNG needed.
   Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match.
-- **Top wibar** — accent launcher, aux-bar toggle, taglist (viewed lines, or all of them with
-  occupancy when the aux bar is hidden), glyph layoutbox, tasklist of viewed tags, systray,
+- **Top wibar** — accent launcher, gutter toggle, taglist (viewed lines, or all of them with
+  occupancy when the gutter is hidden), glyph layoutbox, tasklist of viewed tags, systray,
   accent clock.
-- **Aux side bar** (`Zb`) — paper column, the document's minimap (a row per line, a cell per
+- **Gutter** (`Zb`) — paper column, the document's minimap (a row per line, a cell per
   client; it widens by cells only), cpu/mem/gpu/net/vol, rotated
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a
   bottom row on portrait screens.
