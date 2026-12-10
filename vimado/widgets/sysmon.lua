@@ -8,6 +8,7 @@ local parse = require("vimado.widgets.parse")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
 local watchers = require("vimado.widgets.watchers")
+local fold = require("vimado.fold")
 
 local M = {}
 
@@ -27,34 +28,85 @@ local function fixed_value(tb, height)
   return w
 end
 
+-- A folded cell (#326) sits beside another, so its box is its text's width:
+-- it lays the gutter out again only when that width changes, not on every
+-- new value (a fixed half of the column clips "n27K").
+local function natural_value(tb, height)
+  local w = wibox.widget.base.make_widget(nil, "vimado.sysmon.folded")
+  local ctx, last
+  local function measure(c) return (wibox.widget.base.fit_widget(w, c, tb, math.huge, height)) end
+  function w:fit(c)
+    ctx = c
+    last = measure(c)
+    return last, height
+  end
+  function w:draw(c, cr, width, h) tb:draw(c, cr, width, h) end
+  function w:get_text() return tb:get_text() end
+  w._private.layout = tb._private.layout
+  tb:connect_signal("widget::redraw_needed", function() w:emit_signal("widget::redraw_needed") end)
+  tb:connect_signal("widget::layout_changed", function()
+    if not ctx or measure(ctx) ~= last then w:emit_signal("widget::layout_changed") end
+  end)
+  return w
+end
+
 -- side bar cell (.side-widget): label over value, ink on paper; inline when
--- the gutter runs horizontally (portrait). Returns widget, value textbox.
+-- the gutter runs horizontally (portrait). Folded (#326, .wm-aux-sys.is-folded):
+-- one textbox, the label's lower-case letter then the value, half the column
+-- wide. Returns widget, cell: cell.show(text, alert) paints the value (an
+-- unchanged one is skipped), cell.fold(folded) re-lays the cell out.
 function M.cell(label, horizontal)
-  local lbl = wibox.widget{
-    markup = "<span foreground='"..palette.ink_3.."'>"..label:upper().."</span>",
-    font = palette.fonts.mono_2xs, align = "center", widget = wibox.widget.textbox }
+  local lbl = wibox.widget{ font = palette.fonts.mono_2xs, align = "center", widget = wibox.widget.textbox }
   local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, align = "center",
     widget = wibox.widget.textbox }
   -- line-height 1 (8px label, 10px value) instead of Pango's taller lines
   if not horizontal then lbl.forced_height = palette.px(9) end
-  local inner = horizontal
-    and { lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
-    or  { lbl, fixed_value(val, palette.px(11)), spacing = 1, layout = wibox.layout.fixed.vertical }
-  local w = wibox.widget{
-    { inner,
-      top = horizontal and 0 or 5, bottom = horizontal and 0 or 5,
-      left = horizontal and 8 or 0, right = horizontal and 8 or 0,
-      widget = wibox.container.margin },
+  local open_inner = horizontal
+    and wibox.widget{ lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
+    or  wibox.widget{ lbl, fixed_value(val, palette.px(11)), spacing = 1, layout = wibox.layout.fixed.vertical }
+  local both = wibox.widget{ font = palette.fonts.mono_2xs, align = "center", ellipsize = "none",
+    widget = wibox.widget.textbox }
+  local folded_inner = horizontal and both or natural_value(both, palette.px(9))
+  local pad = wibox.widget{ open_inner, widget = wibox.container.margin }
+  local w = wibox.widget{ pad,
     -- 1px dashed ink_4 rule under (or right of) each cell
     bottom = horizontal and 0 or 1, right = horizontal and 1 or 0,
     color = ui.dash(palette.ink_4, horizontal), widget = wibox.container.margin }
-  return w, val
+
+  local c = { folded = false, text = "--", alert = false }
+  local function paint()
+    local col = c.alert and ink.current().color or palette.ink
+    if c.folded then
+      -- alerts colour the value only, never the letter
+      -- the letter hugs its value: "n23K" (16px at 8px) must fit half the 32px column
+      both.markup = "<span letter_spacing='-1024' foreground='"..palette.ink_3.."'>"
+        ..fold.label(label, true).."</span><span letter_spacing='-320' foreground='"..col.."'>"..fold.short(c.text).."</span>"
+    else
+      val.markup = "<span foreground='"..col.."'>"..c.text.."</span>"
+    end
+  end
+  function c.show(text, alert)
+    text, alert = tostring(text), alert == true
+    if text == c.text and alert == c.alert then return end
+    c.text, c.alert = text, alert
+    paint()
+  end
+  function c.fold(folded)
+    c.folded = folded
+    lbl.markup = "<span foreground='"..palette.ink_3.."'>"..fold.label(label, false).."</span>"
+    pad.widget = folded and folded_inner or open_inner
+    if horizontal then
+      pad.top, pad.bottom, pad.left, pad.right = 0, 0, folded and 4 or 8, folded and 4 or 8
+    else
+      pad.top, pad.bottom, pad.left, pad.right = folded and 3 or 5, folded and 3 or 5, 0, 0
+    end
+    paint()
+  end
+  c.fold(false)
+  return w, c
 end
 
-local function show(val, s, alert)
-  local col = alert and ink.current().color or palette.ink
-  val.markup = "<span foreground='"..col.."'>"..s.."</span>"
-end
+local function show(cell, s, alert) cell.show(s, alert) end
 
 -- A cell's run control, what the gutter holds instead of its timer:
 -- pause() while the bar is hidden, resume() (reads now) when it shows,
@@ -71,6 +123,11 @@ function M.control(timer, run)
     run()
   end
   function c.stop() c.pause(); c.dead = true end
+  -- a running timer takes a new timeout only when re-armed
+  function c.set_interval(n)
+    timer.timeout = n
+    if timer.started then timer:again() end
+  end
   return c
 end
 
@@ -145,16 +202,35 @@ local function poll(name, what, interval, read)
     listen(interval, tick, true)
   end
   function c.stop() c.pause(); c.dead = true end
+  -- moves to the shared clock of the new interval
+  function c.set_interval(n)
+    if n == interval then return end
+    listen(interval, tick, false)
+    interval = n
+    if not c.paused then listen(interval, tick, true) end
+  end
   tick()
   listen(interval, tick, true)
   return c, h
 end
 
+-- c.fold(folded): the cell's look and its poll interval (vimado/fold.lua, #326)
+local function foldable(c, cell, h, base)
+  function c.fold(folded)
+    cell.fold(folded)
+    local n = fold.interval(base, folded)
+    c.set_interval(n)
+    h:set("interval", n)
+  end
+  return c
+end
+M.foldable = foldable
+
 -- values are compact (no units) to fit the 32px column, like the mockup.
 -- each returns widget, control (M.control), watcher (the gutter pauses
 -- cells while hidden, stops them and removes watchers when it rebuilds)
 function M.cpu(horizontal)
-  local w, val = M.cell("cpu", horizontal)
+  local w, cell = M.cell("cpu", horizontal)
   local prev
   local c, h = poll("cpu", "read /proc/stat", 2, function()
     local stat = slurp("/proc/stat")
@@ -162,64 +238,65 @@ function M.cpu(horizontal)
     local first = stat:match("[^\n]+") or ""
     local cur = parse.cpu_times(first)
     local pct = parse.cpu_pct(prev, cur); prev = cur
-    if pct then show(val, pct) end
+    if pct then show(cell, pct) end
     return first
   end)
-  return w, c, h
+  return w, foldable(c, cell, h, 2), h
 end
 
 function M.mem(horizontal)
-  local w, val = M.cell("mem", horizontal)
+  local w, cell = M.cell("mem", horizontal)
   local c, h = poll("mem", "read /proc/meminfo", 2, function()
     local pct = parse.meminfo_pct(slurp("/proc/meminfo") or "")
     if not pct then return nil, "can't read /proc/meminfo" end
-    show(val, pct, pct > 70)
+    show(cell, pct, pct > 70)
     return tostring(pct)
   end)
-  return w, c, h
+  return w, foldable(c, cell, h, 2), h
 end
 
 function M.gpu(horizontal)
-  local w, val = M.cell("gpu", horizontal)
+  local w, cell = M.cell("gpu", horizontal)
   -- spawned as argv, no shell: a redirect would reach nvidia-smi as an
   -- argument; stderr lands in the watcher's error instead
   local c, h = watch("gpu",
     "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits",
     3, function(_, out)
       local g = parse.gpu(out or "")
-      if g then show(val, g, g > 80) else show(val, "--") end
+      if g then show(cell, g, g > 80) else show(cell, "--") end
     end, w)
-  return w, c, h
+  return w, foldable(c, cell, h, 3), h
 end
 
 -- the default route's tx rate since the last tick
 function M.net(horizontal)
-  local w, val = M.cell("net", horizontal)
+  local w, cell = M.cell("net", horizontal)
   local prev
   local c, h = poll("net", "read /proc/net/route /proc/net/dev", 2, function()
     local iface = parse.default_iface(slurp("/proc/net/route") or "")
     local _, tx = parse.net_bytes(iface and slurp("/proc/net/dev") or "", iface)
     local t = GLib.get_monotonic_time() / 1e6
     if not tx then
-      show(val, "--")
+      show(cell, "--")
     elseif prev and prev.iface == iface then
-      show(val, parse.rate_int((tx - prev.tx) / math.max(t - prev.t, 0.001)))
+      show(cell, parse.rate_int((tx - prev.tx) / math.max(t - prev.t, 0.001)))
     end
     prev = tx and { iface = iface, tx = tx, t = t } or nil
     return ("iface %s tx %s"):format(iface or "--", tx or "--")
   end)
-  return w, c, h
+  return w, foldable(c, cell, h, 2), h
 end
 
 -- reads vimado.widgets.battery's poller (start it first; no battery, no
--- cell). "+87" while charging. Returns widget, undo.
+-- cell). "+87" while charging. Returns widget, undo, cell (cell.fold: the
+-- battery poller also drives the toasts, so folding keeps its pace).
 function M.battery(horizontal)
   local battery = require("vimado.widgets.battery")
-  local w, val = M.cell("bat", horizontal)
-  local function paint(b) show(val, (b.charging and "+" or "") .. b.pct, b.level ~= "ok") end
+  local w, cell = M.cell("bat", horizontal)
+  local function paint(b) show(cell, (b.charging and "+" or "") .. b.pct, b.level ~= "ok") end
   if battery.state() then paint(battery.state()) end
   awesome.connect_signal("vimado::battery", paint)
-  return w, function() awesome.disconnect_signal("vimado::battery", paint) end
+  return w, function() awesome.disconnect_signal("vimado::battery", paint) end, cell
 end
 
 return M
