@@ -88,4 +88,12 @@ describe("clientprops.state", function()
     assert.are.same({ "floating" },
       ids(clientprops.list(clientprops.state({ floating = true }, true), "manga")))
   end)
+
+  it("shows no floating glyph on a maximized or fullscreen client (#321)", function()
+    -- awful 4.3 reports c.floating true for both; their own glyph says it
+    assert.are.same({ "maximized" },
+      ids(clientprops.list(clientprops.state({ floating = true, maximized = true }, false), "manga")))
+    assert.are.same({ "fullscreen" },
+      ids(clientprops.list(clientprops.state({ floating = true, fullscreen = true }, false), "manga")))
+  end)
 end)
