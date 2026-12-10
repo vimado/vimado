@@ -209,6 +209,9 @@
   another ground than `bg`. (#38)
 
 ### Changed
+- The gutter's minimap no longer grows wide (#325): a line's cells wrap to 2 rows of 3, then five
+  cells and `+n` (`minimap.rows`; `1` is the old single row); a one-character label or class
+  initial is set larger; a client's mark letter shows on its cell's corner (`minimap.marks`).
 - The gutter's cells cost less idle CPU (#255): cpu, mem and net read `/proc` in-process on one
   shared tick instead of spawning `cat`, `free` and `bin/net-rate.sh` (removed); a hidden gutter
   (`Zb`, `gutter = false`) stops its cells and the player polling; an unchanged track no longer
