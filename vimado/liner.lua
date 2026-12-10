@@ -11,6 +11,7 @@
 local awful = require("awful")
 local gears = require("gears")
 local lines = require("vimado.lines")
+local master = require("vimado.master")
 
 local M = {}
 
@@ -20,13 +21,13 @@ local function portrait(s)
   return require("vimado.aux").mode(s.geometry.width, s.geometry.height).orient == "horizontal"
 end
 
--- the master's class on t: awful.client.getmaster sees the visible tiled
--- clients of the screen's selected tags, so a line out of view (or viewed
+-- the master's class on t: the tiled master of the screen's selected tags
+-- (getmaster may be a floating client, #355), so a line out of view (or viewed
 -- alongside another) falls back to its first focusable client in mod+j order
 local function master_class(t)
   local s = t.screen
   if t.selected and #s.selected_tags == 1 then
-    local m = awful.client.getmaster(s)
+    local m = master.pick(awful.client.tiled(s))
     if m and m.valid and not (m.vimado_cut or m.vimado_scratch) then return m.class end
   end
   for _, c in ipairs(client.get(s)) do
