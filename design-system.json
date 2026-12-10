@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T15:57:16Z",
+    "at": "2026-12-10T17:32:38Z",
     "via": "Claude Code",
-    "note": "vimado #242: Menu takes manga (t)ui's values on the manga side (5px 12px items, ink-3 glyph turning accent when active, 5px separator margin); nahui unchanged. Titlebar rows held for a decision"
+    "note": "vimado #242: Titlebar menu items 11px on the manga side; padding stays 0 6px 0 10px to match vimado's runtime titlebars; nahui unchanged"
   }
 }

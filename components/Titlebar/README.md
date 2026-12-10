@@ -6,4 +6,5 @@ The standalone titlebar for a fullscreen client without a frame (`awful.titlebar
 
 - It always draws the focused titlebar colours (`titlebar-bg-focus` / `titlebar-fg-focus`).
 - Menu items keep sentence case even in manga, where the titlebar text is uppercase.
+- Padding is `0 6px 0 10px` in both skins, the margins `vimado/titlebars.lua` draws; manga (t)ui's `4px 6px 4px 12px` is not taken (#242).
 - It carries `data-ctls`: with no frame around it, nahui shows its controls here (`s ^ _ x`) even though framed vimado titlebars have none.

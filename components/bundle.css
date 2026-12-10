@@ -414,6 +414,7 @@
   --wm-menu-glyph-fg: var(--wm-glyph-color);
   --wm-menu-glyph-hot: inherit;
   --wm-menu-sep-m: 4px 0;
+  --wm-titlebar-menu-fs: 12px;
   --wm-deco-d: none;                       /* print marks, page mark, margin notes: manga only */
 }
 
@@ -815,6 +816,7 @@
   --wm-menu-glyph-fg: var(--fg-3);
   --wm-menu-glyph-hot: var(--accent);
   --wm-menu-sep-m: 5px 0;
+  --wm-titlebar-menu-fs: 11px;
   --wm-deco-d: block;
 }
 
@@ -1528,7 +1530,7 @@
 /* ── Standalone titlebar with a menu row ────────────────────────── */
 .wm-titlebar.standalone { background: var(--titlebar-bg-focus); color: var(--titlebar-fg-focus); }
 .wm-titlebar-menu { display: inline-flex; text-transform: none; letter-spacing: 0; }
-.wm-titlebar-menu-item { padding: 2px 8px; font-family: var(--wm-font-ui); font-size: 12px; }
+.wm-titlebar-menu-item { padding: 2px 8px; font-family: var(--wm-font-ui); font-size: var(--wm-titlebar-menu-fs); }
 .wm-titlebar-menu-item:hover { background: var(--wm-ctl-hover-bg); color: var(--wm-ctl-hover-fg); }
 
 /* ── Table ───────────────────────────────────────────────────────── */
