@@ -159,7 +159,16 @@ describe("mcp.keymap send_keys", function()
         end
       end
     end
-    scan("src/vimado/ai/init.fnl", ':description "([^"]*)"(%s*):group "([^"]+)"')
+    -- vimado AI's chat key: a part of normal mode with config.ai set (#213)
+    local config = require("vimado.config")
+    local saved = config.ai
+    config.ai = { keybinding = { "Mod4", "g" } }
+    local ok, ai_es = pcall(bindings.entries, normal.keytable(cmd), normal.globals(), {})
+    config.ai = saved
+    assert(ok, ai_es)
+    for _, b in ipairs(bindings.derive(ai_es, { modal = true })) do
+      check("vimado/modes/normal/ai.lua", b.description, b.group)
+    end
     assert.is_true(found > 70, "found only " .. found .. " bindings: the scan pattern broke")
   end)
 end)
