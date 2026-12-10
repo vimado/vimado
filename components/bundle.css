@@ -2775,6 +2775,33 @@
 .wm-aux-line.is-wrap { align-items: flex-start; }
 .wm-aux-line > .cells { display: flex; flex-wrap: wrap; gap: 2px; max-width: calc(3 * 17px + 2 * 2px); max-height: calc(2 * 17px + 2px); }
 .wm-aux-line.is-wrap > .num { line-height: 17px; }
+/* paragraphs (#361, ADR 0020): runs of lines in one ink, marked only with 2+ paragraphs.
+   manga: an ink rail + a solid rule at each break; nahui (one accent): a 4px blank-line band. */
+.wm-aux-line[data-para="red"]     { --para: var(--ansi-red); }
+.wm-aux-line[data-para="green"]   { --para: var(--ansi-green); }
+.wm-aux-line[data-para="yellow"]  { --para: var(--ansi-yellow); }
+.wm-aux-line[data-para="blue"]    { --para: var(--ansi-blue); }
+.wm-aux-line[data-para="magenta"] { --para: var(--ansi-magenta); }
+.wm-aux-line[data-para="cyan"]    { --para: var(--ansi-cyan); }
+.wm-aux-line[data-para="white"]   { --para: var(--ansi-white); }
+.wm-aux-line[data-para="black"]   { --para: var(--ansi-black); }
+[data-theme^="manga"] .wm-aux-line[data-para]:not(.is-focus):not(.is-selected) { box-shadow: inset var(--wm-aux-mark) 0 0 var(--para); }
+[data-theme^="manga"] .wm-aux-line.is-para-end { border-bottom: var(--wm-aux-hair) solid var(--aux-fg); }
+[data-theme^="nahui"] .wm-aux-line.is-para-end { margin-bottom: 5px; }
+[data-theme^="nahui"] .wm-aux-line.is-para-end::after {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 1px); height: 4px;
+  background: var(--surface-1); border-bottom: 1px solid var(--aux-rule); pointer-events: none;
+}
+.wm-desktop[data-aux="bottom"][data-theme^="manga"] .wm-aux-line[data-para]:not(.is-focus):not(.is-selected),
+[data-theme^="manga"] .wm-desktop[data-aux="bottom"] .wm-aux-line[data-para]:not(.is-focus):not(.is-selected) { box-shadow: inset 0 calc(-1 * var(--wm-aux-mark)) 0 var(--para); }
+.wm-desktop[data-aux="bottom"][data-theme^="manga"] .wm-aux-line.is-para-end,
+[data-theme^="manga"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-para-end { border-bottom: 0; border-right: var(--wm-aux-hair) solid var(--aux-fg); }
+.wm-desktop[data-aux="bottom"][data-theme^="nahui"] .wm-aux-line.is-para-end,
+[data-theme^="nahui"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-para-end { margin-bottom: 0; margin-right: 5px; }
+.wm-desktop[data-aux="bottom"][data-theme^="nahui"] .wm-aux-line.is-para-end::after,
+[data-theme^="nahui"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-para-end::after {
+  top: 0; bottom: 0; left: calc(100% + 1px); right: auto; width: 4px; height: auto; border-bottom: 0; border-right: 1px solid var(--aux-rule);
+}
 .wm-aux-cell.is-big { font-size: 13px; line-height: 10px; }
 .wm-aux-cell.is-big > small { line-height: 3px; }
 .wm-aux-cell > .mark {
