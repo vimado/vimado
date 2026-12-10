@@ -18,7 +18,9 @@ function M.keys(cmd)
   local c = cfg()
   if not c.ai then return {} end
   local g = { a = { function() cmd.ai_toggle() end, exit = true, label = "vimado AI chat",
-                    description = DESCRIPTION, group = GROUP } }
+                    description = DESCRIPTION, group = GROUP,
+                    -- docs/KEYBINDINGS.md's row (bin/gen-keys.lua, #272)
+                    doc = "toggle vimado AI chat (with `ai` on; [ai.md](ai.md))" } }
   local kb = c.ai.keybinding
   -- the g prefix's own mod+g, when vimado AI takes that combo
   if kb[2] == "g" and kb[1] == c.modkey then g.global = false end
@@ -29,7 +31,8 @@ end
 function M.globals()
   local c = cfg()
   if not c.ai then return {} end
-  return { { id = DESCRIPTION, global = combo(c.ai.keybinding), keys = { "g", "a" }, group = GROUP } }
+  return { { id = DESCRIPTION, global = combo(c.ai.keybinding), keys = { "g", "a" }, group = GROUP,
+             doc = "vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration))" } }
 end
 
 return M

@@ -23,8 +23,10 @@ local function fail(msg)
   os.exit(1)
 end
 
--- the scratchpad leader exists only with a `scratch` knob: document it with one
+-- the scratchpad leader and vimado AI's ga exist only with their knob: document
+-- them with one
 config.scratch = { { key = "t", cmd = "kitty" } }
+config.ai = { keybinding = { config.modkey, "g" } }
 
 -- the keytables, built on effects that do nothing
 local nop = setmetatable({}, { __index = function() return function() end end })
@@ -34,7 +36,7 @@ local media_kt = require("vimado.mediamode").keytable(nop)
 
 -- key names as the doc writes them
 local DOC_KEY = { Return = "enter", BackSpace = "backspace", Tab = "tab", Escape = "esc", Print = "print",
-                  Control = "ctrl", Mod1 = "alt" }
+                  Control = "ctrl", Mod1 = "alt", Mod4 = "mod" }
 local function doc_key(k) return DOC_KEY[k] or k end
 
 local function cell(s) return (s:gsub("|", "\\|")) end
