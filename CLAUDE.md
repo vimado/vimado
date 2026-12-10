@@ -142,8 +142,8 @@ fllowm is merged in (vimado AI, Fennel).
 busted may run a newer Lua than awesome's 5.3: green specs don't prove 5.3 compatibility; `make syntax` does.
 `awesome -k` does NOT execute the config body — it only checks syntax. Use Xephyr for real testing.
 Xephyr: runtime resize = `xrandr -d :N -s WxH` (a listed mode; Xephyr resizes its own window; `--fb` does nothing)
-or MCP `set_screen_size`; multi-head can't be tested
-(awesome sees one RandR output). Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
+or MCP `set_screen_size`. Multi-head: `bin/test-xephyr.sh -m` (two Xinerama heads, RandR off, so
+no `xrandr -s`), MCP `fake_screen` adds / removes screens. Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 
 ## AwesomeWM 4.3 gotchas
 - Empty `wibox.container.background` paints nothing: give fill-only boxes a child (`wibox.widget.textbox()`).

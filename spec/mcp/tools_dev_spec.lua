@@ -57,3 +57,54 @@ describe("set_screen_size", function()
     assert.are.equal("missing required 'height'", schema.check(s, { width = 800 }))
   end)
 end)
+
+describe("fake_screen", function()
+  local calls, list
+  local function tool()
+    for _, t in ipairs(require("vimado.mcp.tools.dev")) do
+      if t.name == "fake_screen" then return t end
+    end
+  end
+  local function new(i)
+    local s = { index = i }
+    function s:fake_remove() calls[#calls + 1] = { "remove", self.index }; table.remove(list, self.index) end
+    function s:fake_resize(...) calls[#calls + 1] = { "resize", self.index, ... } end
+    return s
+  end
+  before_each(function()
+    calls, list = {}, { new(1), new(2) }
+    _G.screen = setmetatable({
+      count = function() return #list end,
+      fake_add = function(...)
+        calls[#calls + 1] = { "add", ... }
+        list[#list + 1] = new(#list + 1)
+        return list[#list]
+      end,
+    }, { __index = function(_, k) return list[k] end })
+  end)
+  after_each(function() _G.screen = nil end)
+
+  it("adds a screen and answers its index", function()
+    local r = tool().handler({ action = "add", x = 0, y = 0, width = 400, height = 300 })
+    assert.are.same({ { "add", 0, 0, 400, 300 } }, calls)
+    assert.are.same({ ok = true, result = { screen = 3, count = 3 } }, r)
+  end)
+
+  it("removes and resizes by index", function()
+    assert.are.same({ ok = true, result = { screen = 2, count = 2 } },
+      tool().handler({ action = "resize", screen = 2, x = 1, y = 2, width = 300, height = 400 }))
+    assert.are.same({ ok = true, result = { count = 1 } }, tool().handler({ action = "remove", screen = 2 }))
+    assert.are.same({ { "resize", 2, 1, 2, 300, 400 }, { "remove", 2 } }, calls)
+  end)
+
+  it("refuses a missing screen, missing geometry and the last screen", function()
+    local h = tool().handler
+    assert.are.same({ ok = false, error = "no screen 5" }, h({ action = "remove", screen = 5 }))
+    assert.are.same({ ok = false, error = "remove needs screen" }, h({ action = "remove" }))
+    assert.are.same({ ok = false, error = "add needs x, y, width and height" }, h({ action = "add", x = 0 }))
+    h({ action = "remove", screen = 2 })
+    assert.are.same({ ok = false, error = "won't remove the last screen" }, h({ action = "remove", screen = 1 }))
+    assert.are.equal("'action' must be one of: add, remove, resize",
+      schema.check(tool().inputSchema, { action = "split" }))
+  end)
+end)
