@@ -11,6 +11,7 @@
 local awful = require("awful")
 local gears = require("gears")
 local lines = require("vimado.lines")
+local master = require("vimado.master")
 
 local M = {}
 
@@ -20,13 +21,13 @@ local function portrait(s)
   return require("vimado.aux").mode(s.geometry.width, s.geometry.height).orient == "horizontal"
 end
 
--- the master's class on t: awful.client.getmaster sees the visible tiled
--- clients of the screen's selected tags, so a line out of view (or viewed
+-- the master's class on t: the tiled master of the screen's selected tags
+-- (getmaster may be a floating client, #355), so a line out of view (or viewed
 -- alongside another) falls back to its first focusable client in mod+j order
 local function master_class(t)
   local s = t.screen
   if t.selected and #s.selected_tags == 1 then
-    local m = awful.client.getmaster(s)
+    local m = master.pick(awful.client.tiled(s))
     if m and m.valid and not (m.vimado_cut or m.vimado_scratch) then return m.class end
   end
   for _, c in ipairs(client.get(s)) do
@@ -343,6 +344,29 @@ local function restore(c)
   c:tags(ts)
 end
 
+-- line rules (#228): a new client a rule matches goes to its named line on
+-- its screen, made where vimado/lines.rule_place says when missing -> true
+-- when routed. follow views the line; pinned pins a line it makes.
+function M.route(c)
+  local rules = config().line_rules
+  if not (rules and rules[1]) then return false end
+  local rule = lines.rule_match(rules, { class = c.class, instance = c.instance, role = c.role })
+  if not rule then return false end
+  local s = c.screen
+  local names = {}
+  for i, t in ipairs(s.tags) do names[i] = t.vimado_name or false end
+  local place = lines.rule_place(names, rules, rule.line)
+  local t = place.insert and M.insert(s, place.line, { name = rule.line, pinned = rule.pinned })
+    or not place.insert and s.tags[place.line]
+  if not t then return false end
+  local left = c:tags()
+  c:move_to_tag(t)
+  -- the lines it was put on only lent it a place: an empty one stays
+  for _, lt in ipairs(left) do if lt ~= t then candidates[lt] = nil end end
+  if rule.follow then t:view_only() end
+  return true
+end
+
 -- signals, once per session; reads a restart's state (call before setup)
 local wired = false
 function M.wire()
@@ -361,12 +385,14 @@ function M.wire()
   tag.connect_signal("property::selected", function(t) refresh_later(t.screen) end)
   load()
   awesome.connect_signal("exit", function(restarting) if restarting then save() end end)
-  -- a launch with no rule lands on the cursor line, not on every viewed
-  -- line (awful's default); tags a rule set, and a transient's (it follows
-  -- its parent), stay
+  -- a launch a line rule matches goes to its line (#228); one with no rule
+  -- lands on the cursor line, not on every viewed line (awful's default);
+  -- tags an awful rule set, and a transient's (it follows its parent), stay
   client.connect_signal("manage", function(c)
     if awesome.startup then return restore(c) end
     if c.sticky or c.transient_for then return end
+    -- scratchpad.lua's manage handler (connected first) has claimed its own
+    if not c.vimado_scratch and M.route(c) then return end
     local ts, viewed = c:tags(), c.screen.selected_tags
     if #ts < 2 or #ts ~= #viewed then return end
     local set = {}

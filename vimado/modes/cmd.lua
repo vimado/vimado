@@ -9,6 +9,7 @@ local document = require("vimado.document")
 local jumplist = require("vimado.jumplist")
 local lines = require("vimado.lines")
 local marks = require("vimado.marks")
+local master = require("vimado.master")
 local modal = require("vimado.modal")
 
 local M = {}
@@ -43,11 +44,11 @@ end
 function M.swap(dir) awful.client.swap.bydirection(dir) end
 -- vanilla's mod+Ctrl+Return: the master swaps places with the focused client;
 -- the client's own screen (getmaster's default is the focused screen, the
--- pointer's, which ^W T can leave behind)
+-- pointer's, which ^W T can leave behind); with the tiled master, never a floating client (#355)
 function M.swap_master()
   local c = client.focus
   if not c then return end
-  local m = awful.client.getmaster(c.screen)
+  local m = master.pick(awful.client.tiled(c.screen))
   if m and c ~= m then c:swap(m) end
 end
 function M.cycle(n) awful.client.focus.byidx(n); activate(client.focus) end

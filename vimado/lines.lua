@@ -193,4 +193,108 @@ function M.sweep(counts)
   return out
 end
 
+-- ── line rules (#228): route a new client to a named line ─────────────────
+-- line_rules = { { class?, instance?, role?, line, pinned?, follow? }, ... }:
+-- class / instance a string or a list, matched exactly ignoring case; role a
+-- string or a list, matched exactly. The first rule that matches wins.
+
+local RULE_FIELDS = { class = true, instance = true, role = true, line = "string",
+  pinned = "boolean", follow = "boolean" }
+local MATCHERS = { "class", "instance", "role" }
+
+local function one_of(want, got, fold)
+  if got == nil then return false end
+  if fold then got = got:lower() end
+  local list = type(want) == "table" and want or { want }
+  for _, w in ipairs(list) do
+    if (fold and w:lower() or w) == got then return true end
+  end
+  return false
+end
+
+local function matches(rule, props)
+  for _, f in ipairs(MATCHERS) do
+    if rule[f] ~= nil and not one_of(rule[f], props[f], f ~= "role") then return false end
+  end
+  return true
+end
+
+-- the rule a client with props { class, instance, role } takes -> rule,
+-- index; nil when none matches
+function M.rule_match(rules, props)
+  for i, r in ipairs(rules or {}) do
+    if matches(r, props or {}) then return r, i end
+  end
+  return nil
+end
+
+-- where a rule's line is: names = each line's name in order (false: unnamed).
+-- An existing line named `line` -> { line = i, insert = false }; else a new
+-- one keeps the rules' order among the lines rules name: after the last line
+-- an earlier rule names, else before the first a later rule names, else at
+-- the end -> { line = i, insert = true }
+function M.rule_place(names, rules, line)
+  local count = #names
+  local rank = {}
+  for i, r in ipairs(rules or {}) do
+    if rank[r.line] == nil then rank[r.line] = i end
+  end
+  for i = 1, count do
+    if names[i] == line then return { line = i, insert = false } end
+  end
+  local mine = rank[line] or math.huge
+  local after, before
+  for i = 1, count do
+    local r = names[i] and rank[names[i]]
+    if r then
+      if r < mine then after = i elseif not before then before = i end
+    end
+  end
+  if after then return { line = after + 1, insert = true } end
+  if before then return { line = before, insert = true } end
+  return { line = count + 1, insert = true }
+end
+
+-- the line_rules knob -> nil | error string
+function M.check_rules(rules)
+  if type(rules) ~= "table" then return "'line_rules' must be a table" end
+  for k in pairs(rules) do
+    if type(k) ~= "number" or k % 1 ~= 0 or k < 1 or k > #rules then
+      return "'line_rules' must be a list of rules"
+    end
+  end
+  for i, r in ipairs(rules) do
+    local where = ("'line_rules[%d]'"):format(i)
+    local function at(f) return ("'line_rules[%d].%s'"):format(i, f) end
+    if type(r) ~= "table" then return where .. " must be a table" end
+    local fields = {}
+    for f in pairs(r) do fields[#fields + 1] = tostring(f) end
+    table.sort(fields)
+    for _, f in ipairs(fields) do
+      local want = RULE_FIELDS[f]
+      if not want then return ("%s: unknown field '%s'"):format(where, f) end
+      if want == true then
+        local v = r[f]
+        local list = type(v) == "table" and v or { v }
+        if (type(v) ~= "string" and type(v) ~= "table") or #list == 0 then
+          return at(f) .. " must be a string or a list of strings"
+        end
+        for _, s in pairs(list) do
+          if type(s) ~= "string" or s == "" then
+            return at(f) .. " must be a string or a list of strings"
+          end
+        end
+      elseif type(r[f]) ~= want then
+        return ("%s must be a %s"):format(at(f), want)
+      end
+    end
+    if type(r.line) ~= "string" or r.line:match("^%s*$") then
+      return at("line") .. " must name a line"
+    end
+    if r.class == nil and r.instance == nil and r.role == nil then
+      return where .. " needs a class, instance or role"
+    end
+  end
+end
+
 return M

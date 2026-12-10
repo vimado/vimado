@@ -62,6 +62,9 @@
 ### Added
 - Line reorder (#230): `t i t` / `t i z` / `t i b` move the cursor line to the top / middle / bottom (vivid's
   `zt` / `zz` / `zb`), and the palette's `m <address>` is vim's `:m` (`m0`, `m$`, `m+1`, `m-2`). `u` undoes both.
+- Line rules (#228): `line_rules` routes a new client to a named line by class, instance or role,
+  making the line when it is missing (in the rules' order); `pinned` keeps it, `follow` views it.
+  They replace the retired `app_tags` and `tags` (see docs/CUSTOMIZING.md, "Lines").
 - Zen mode (#331): `Zz` (`mod+shift+z z`) hides the wibar, the gutter, the idle keyhint and the wallpaper stamp;
   clients keep one slim title strip. A hover on the screen edge or any modal mode reveals the bars over the clients.
   Global or per line, top or bottom strip: the `zen` knob ([CUSTOMIZING.md](docs/CUSTOMIZING.md)); kept across a
@@ -254,6 +257,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- A floating client no longer counts as the master (#355): the tasklist and bottom bar master glyph, a line's title and
+  `mod+Ctrl+Return` use the tiled master (`vimado/master.lua`), as the titlebar foot already did.
 - GTK 3 tree views (check and radio cells, e.g. file lists) take a new tag ink live too (#150).
   They kept the old ink until hovered: GTK 3 restyles a tree view's cells only when the tree
   view's own style changes, so the two theme slots now differ there by a rule that draws nothing.

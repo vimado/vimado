@@ -8,6 +8,7 @@ local ink = require("vimado.ink")
 local layouts = require("vimado.layouts")
 local config = require("vimado.config")
 local aux = require("vimado.aux")
+local mastermod = require("vimado.master")
 local states = require("vimado.states")
 local clockw = require("vimado.widgets.clock")
 local ui = require("vimado.ui")
@@ -373,7 +374,7 @@ local function build_tasklist(s, undo)
           local is_bare = bare(c)
           is_bare_now = is_bare
           local list = is_bare
-            and clientprops.list(clientprops.state(c, awful.client.getmaster(c.screen) == c), palette.skin) or {}
+            and clientprops.list(clientprops.state(c, mastermod.pick(awful.client.tiled(c.screen)) == c), palette.skin) or {}
           local ids = {}
           for i, e in ipairs(list) do ids[i] = e.id end
           local label = tasklist.label(c, f, config.tasklist.max_chars)
@@ -424,7 +425,7 @@ local function build_tasklist(s, undo)
   -- the master is no client property: re-check it per layout pass, update on a change
   local master
   local function on_arrange()
-    local m = awful.client.getmaster(s)
+    local m = mastermod.pick(awful.client.tiled(s))
     if m ~= master then master = m; refresh() end
   end
   s:connect_signal("arrange", on_arrange)

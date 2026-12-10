@@ -180,6 +180,11 @@ function F.install()
       getmaster = function(s)
         for _, c in ipairs(_G.client.get(s)) do if c:isvisible() then return c end end
       end,
+      tiled = function(s)
+        local out = {}
+        for _, c in ipairs(_G.client.get(s)) do if c:isvisible() and not c.floating then out[#out + 1] = c end end
+        return out
+      end,
       focus = { filter = function(c) return c end },
     },
     screen = { focused = function() return W.screens and W.screens[1] end },
