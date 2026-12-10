@@ -57,6 +57,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/lines.lua` — dynamic lines' rules (ADR 0015): new-line / open / send places, labels, index shifts,
   mod+n clamps, volatility sweep, `t i` reorder, `t e` explode groups (#219), `line_rules` match + place (#228), paragraphs = ink runs (`t p`, `t a`, #229). Pure; `vimado/liner.lua` makes/deletes tags, keeps titles, signals `vimado::lines` (runtime).
   `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
+  `vimado/linefold.lua` folds of lines (#231, ADR 0021): runs of one `t.vimado_fold` id, closed ones hidden (`t.hide`),
+  j/k step, foldopen. Pure; `liner.folds` applies them, `t z` keys; `:g` is `lines.parse_global` + `rowsrc.global`.
   `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks (#226, #262, #275, #361). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one self-drawn widget.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;

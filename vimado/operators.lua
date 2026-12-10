@@ -9,6 +9,7 @@
 --   { ids = { id, ... }, lines = { i, ... }, linewise = bool }
 --                                          a selection taken as it is (#160's visual mode)
 local document = require("vimado.document")
+local linefold = require("vimado.linefold")
 
 local M = {}
 
@@ -34,8 +35,13 @@ function M.range(doc, cur, target)
     linewise = LINEWISE_OBJECTS[target.object] or false
   elseif target.line then
     if not doc.lines[cur.line] then return nil end
-    local last = math.min(#doc.lines, cur.line + (target.count or 1) - 1)
-    r, linewise = document.range(doc, { line = cur.line }, { line = last }, "linewise"), true
+    -- a closed fold is one line, whole (vim's dd on a fold, #231)
+    local first = linefold.find(doc.lines, cur.line)
+    first = (first and first.closed) and first.first or cur.line
+    local last = linefold.step(doc.lines, first, (target.count or 1) - 1)
+    local f = linefold.find(doc.lines, last)
+    if f and f.closed then last = f.last end
+    r, linewise = document.range(doc, { line = first }, { line = last }, "linewise"), true
   else
     error("operators: a target needs motion, object, line or ids", 2)
   end

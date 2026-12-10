@@ -9,7 +9,7 @@
 -- plus `op`: { kind = "jump", client = ref } | { kind = "view", tag = ref }
 -- | { kind = "place", client = ref } (the insert keys' picker, #282)
 -- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }
--- | { kind = "lua", chunk, show }.
+-- | { kind = "lua", chunk, show } | { kind = "global", cmd, register?, lines } (#231).
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
 local lines = require("vimado.lines")
@@ -355,13 +355,45 @@ function M.line_move(query, cur, count, T)
   return { { title = T.pal_tags, items = { row } } }
 end
 
+-- line numbers as the :g row prints them: "2, 5, 7", the first 8 then "… (n)"
+local function line_list(list)
+  local shown = {}
+  for i = 1, math.min(#list, 8) do shown[i] = tostring(list[i]) end
+  local text = table.concat(shown, ", ")
+  if #list > 8 then text = ("%s, … (%d)"):format(text, #list) end
+  return text
+end
+
+-- "g/pat/cmd" (vim's :g, #231, vimado/lines parse_global) over the document's
+-- lines (`doc_lines`, vimado/document's) -> one row running the command over
+-- the matched lines, or an inert row (no command yet: the match count; an
+-- unknown command; no match). nil for any other query.
+function M.global(query, doc_lines, T)
+  local g = lines.parse_global(query)
+  if not g then return nil end
+  local hit = lines.global_match(doc_lines, g.pat, g.invert)
+  local row
+  if g.bad then
+    row = { glyph = "g", label = T.pal_global_bad:format(g.bad), keys = {} }
+  elseif not g.cmd then
+    row = { glyph = "g", label = T.pal_global_hint:format(#hit), keys = {} }
+  elseif #hit == 0 then
+    row = { glyph = "g", label = T.pal_global_none, keys = {} }
+  else
+    row = { glyph = "g", label = T["pal_global_" .. g.cmd]:format(line_list(hit)), keys = {},
+      op = { kind = "global", cmd = g.cmd, register = g.register, lines = hit } }
+  end
+  return { { title = T.pal_tags, items = { row } } }
+end
+
 -- all dynamic sections for a query, in palette order. `ctx` = { windows =
 -- data, procs = list, current_tag = name, user = name }. The caller appends
 -- them AFTER menus.filter's static rows (the first row stays a harmless one).
--- "rename ...", "kill ..." and ":m" are explicit commands: they hide the windows.
--- ctx.current_line / ctx.lines: the cursor line's index and the screen's count.
+-- "rename ...", "kill ...", ":m" and ":g" are explicit commands: they hide the windows.
+-- ctx.current_line / ctx.lines: the cursor line's index and the screen's count;
+-- ctx.doc_lines: vimado/document's lines, for :g (#231).
 function M.sections(ctx, query, T)
-  local move = M.line_move(query, ctx.current_line, ctx.lines, T)
+  local move = M.line_move(query, ctx.current_line, ctx.lines, T) or M.global(query, ctx.doc_lines, T)
   local explicit = move or (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
   local out = {}
   for _, list in ipairs({

@@ -5,7 +5,8 @@
 -- builds the snapshot).
 --
 -- doc    = { lines = { [tag index] = { words = { word, ... }, last = id?, selected = bool?,
---            name = string?, pinned = bool?, ink = string? } } }
+--            name = string?, pinned = bool?, ink = string?, fold = id?, closed = bool? } } }
+--          (fold: #231)
 -- word   = { id, class, name, hidden?, sticky? } in mod+j order; `last` is the
 --          line's last focused client. A client on several tags (a yank)
 --          is a word on each of those lines, under the same id.
@@ -34,6 +35,7 @@
 --   and are linewise, ip = ap but for the ink an ap register keeps.
 local linerules = require("vimado.lines")
 local rowsrc = require("vimado.rowsrc")
+local linefold = require("vimado.linefold")
 
 local M = {}
 
@@ -88,10 +90,11 @@ end
 
 -- ── motion functions: (doc, cur, n, arg) -> cursor or nil ────────────────
 
+-- j / k: a closed fold is one line, its first (vimado/linefold, #231)
 local function line_rel(dir)
   return function(doc, cur, n)
     if #doc.lines == 0 then return nil end
-    local i = clamp(cur.line + dir * (n or 1), 1, #doc.lines)
+    local i = linefold.step(doc.lines, cur.line, dir * (n or 1))
     if i == cur.line then return nil end
     return arrive(doc, cur, i)
   end
