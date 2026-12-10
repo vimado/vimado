@@ -27,6 +27,10 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
 - `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for titlebar foot,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
+- `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
+  overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it.
+- `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
+  `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebar foot).
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
 - `vimado/widgets/watchers.lua` — polling cells' last runs (vimado_widgets_state); new cells `add` + `report`. Pure.

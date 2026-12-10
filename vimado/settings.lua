@@ -324,6 +324,15 @@ function S.validate(over, cfg)
   if type(tmin) ~= "number" or tmin % 1 ~= 0 or tmin < 0 then
     return "'wibar.tasklist_min' must be a whole number of clients >= 0 (0 = always show)"
   end
+  for _, k in ipairs(sorted_keys(over.tasklist or {})) do
+    if defaults.tasklist[k] == nil then
+      return ("unknown key 'tasklist.%s' (one of: %s)"):format(k, one_of(defaults.tasklist))
+    end
+  end
+  local mc = cfg.tasklist.max_chars
+  if type(mc) ~= "number" or mc % 1 ~= 0 or mc < 2 then
+    return "'tasklist.max_chars' must be a whole number of characters >= 2"
+  end
   local cf = cfg.wibar.clock_format
   if type(cf) ~= "string" or cf == "" then
     return "'wibar.clock_format' must be a non-empty strftime string"
@@ -475,7 +484,7 @@ S.RESTART_KEYS = { theme = true, density = true, max_lines = true, gutter = true
   keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
-  show_toast = true, battery = true, wibar = true }
+  show_toast = true, battery = true, wibar = true, tasklist = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

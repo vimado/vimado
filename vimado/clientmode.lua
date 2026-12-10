@@ -145,6 +145,7 @@ function M.effects(cmd)
       local palette = require("vimado.palette")
       local foot = require("vimado.skin").traits[palette.skin].titlebar_foot
       for _, pos in ipairs(foot and { "top", "bottom" } or { "top" }) do awful.titlebar.toggle(c, pos) end
+      c:emit_signal("vimado::titlebar")
     end),
     rules = with_client(function(c) require("awful").rules.apply(c) end),
     info = with_client(function(c)

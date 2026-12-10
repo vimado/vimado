@@ -106,6 +106,10 @@ return {
   -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
   wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M" },
 
+  -- manga bar tasks other than the focused one show the window name (or the
+  -- class) cut to max_chars characters, an ellipsis last (#322)
+  tasklist = { max_chars = 12 },
+
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,
