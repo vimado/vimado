@@ -14,6 +14,7 @@ local minimap = require("vimado.minimap")
 local clientactions = require("vimado.clientactions")
 local fold = require("vimado.fold")
 local zen = require("vimado.zen")
+local lines = require("vimado.lines")
 
 local S = {}
 
@@ -30,11 +31,11 @@ local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, 
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
   theme = { string = true, table = true }, client_actions = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
--- they are ignored, and resolve() warns; tag rules (#228) replace them
+-- they are ignored, and resolve() warns; line_rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
 local DEPRECATED_WHY = {
-  tags = "lines are dynamic and unnamed now",
-  app_tags = "lines are dynamic; tag rules (#228) will route apps",
+  tags = "lines are dynamic; line_rules name them",
+  app_tags = "lines are dynamic; line_rules route apps to named lines",
   tag_inks = "every line takes global_ink",
 }
 -- renamed knobs (#324): the old key still loads as the new one, with a warning
@@ -272,6 +273,10 @@ function S.validate(over, cfg)
 
   if type(cfg.max_lines) ~= "number" or cfg.max_lines % 1 ~= 0 or cfg.max_lines < 1 or cfg.max_lines > 100 then
     return "'max_lines' must be a whole number 1..100"
+  end
+  do
+    local err = lines.check_rules(cfg.line_rules)
+    if err then return err end
   end
 
   if not S.WALL_MODES[cfg.wallpaper_mode] then

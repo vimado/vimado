@@ -153,6 +153,10 @@ return {
   -- up to max_lines, a guard against runaway growth only
   max_lines = 20,
 
+  -- line rules (#228): route a new client to a named line, made if missing,
+  -- e.g. { { class = "firefox", line = "web" } }; see docs/CUSTOMIZING.md
+  line_rules = {},
+
   -- big SFX word -> JP kana (wallpaper)
   wallpaper_sfx_jp = {
     ["ZAWA ZAWA"] = "ザワザワ",

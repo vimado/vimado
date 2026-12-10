@@ -23,6 +23,7 @@ return {
   -- power    = { lock = "slock" },  -- or { idle = 300 }: lock after 5 min idle (0 = never)
   -- power    = { blank = 600, suspend_after = 1800, critical_action = "hibernate" },  -- #141
   -- max_lines = 20,                                  -- lines (tags) per screen; they come and go (ADR 0015)
+  -- line_rules = { { class = "kitty", line = "dev" }, { class = "firefox", line = "web", follow = true } },  -- #228
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },  -- or rotate a directory (#289):
   -- wallpaper_images = { full = { dir = "~/walls", portrait = "~/walls-portrait", interval = 60 } },
