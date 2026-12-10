@@ -92,11 +92,47 @@ function M.shift(line, at, delta)
 end
 
 -- t i (#219): where line `cur` of `count` goes. how: "to" (line n), "down" /
--- "up" (n lines). Clamped to 1 .. count; nil when it stays put.
+-- "up" (n lines); #230's "top" / "middle" / "bottom" (vivid's zt / zz / zb:
+-- line 1, ceil(count / 2), count). Clamped to 1 .. count; nil when it stays put.
+local PLACE = {
+  top = function() return 1 end,
+  middle = function(count) return (count + 1) // 2 end,
+  bottom = function(count) return count end,
+}
+
 function M.move_target(cur, count, how, n)
   n = n or 1
-  local to = how == "to" and n or how == "down" and cur + n or cur - n
+  local to
+  if PLACE[how] then to = PLACE[how](count)
+  else to = how == "to" and n or how == "down" and cur + n or cur - n end
   to = math.max(1, math.min(to, count))
+  if to == cur then return nil end
+  return to
+end
+
+-- vim's :m address (#230), typed in the palette: "m" or "move", then a line
+-- number ("m3", "m 0"), "+k" / "-k" from the cursor line (a bare sign: 1),
+-- "$" (the last line) or "." (the cursor line) -> { abs = n } | { rel = k } |
+-- { last = true }, or nil for any other query
+function M.parse_move(query)
+  local addr = (query or ""):match("^%s*m%s*(%S+)%s*$") or (query or ""):match("^%s*move%s+(%S+)%s*$")
+  if not addr then return nil end
+  if addr == "$" then return { last = true } end
+  if addr == "." then return { rel = 0 } end
+  if addr:match("^%d+$") then return { abs = tonumber(addr) } end
+  local sign, k = addr:match("^([+-])(%d*)$")
+  if not sign then return nil end
+  k = k == "" and 1 or tonumber(k)
+  return { rel = sign == "-" and -k or k }
+end
+
+-- :m {address}: line `cur` of `count` goes below the address's line (0: to
+-- the top), the address read before the move, as in vim: ":m+1" moves it one
+-- down, ":m-2" one up. -> the index it gets (clamped), or nil when it stays.
+function M.ex_move(cur, count, addr)
+  local after = addr.last and count or addr.abs or cur + (addr.rel or 0)
+  after = math.max(0, math.min(after, count))
+  local to = after >= cur and after or after + 1
   if to == cur then return nil end
   return to
 end

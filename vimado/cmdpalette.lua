@@ -99,7 +99,7 @@ local function dynamic()
   if state.pick then return rowsrc.clients(data, state.query, strings()) end
   local cur = aux.primary_tag(s)
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
-    user = user }, state.query, strings())
+    current_line = cur and cur.index, lines = #s.tags, user = user }, state.query, strings())
 end
 
 -- a row runs outside any modal mode: under the mode's grab a launcher_cmd
@@ -166,6 +166,10 @@ local function run_op(op)
   elseif op.kind == "rename" then
     local t = aux.primary_tag(s)
     if t then require("vimado.liner").rename(t, op.name) end
+  elseif op.kind == "line_move" then
+    -- :m (#230): an undoable change, like t i
+    local undo = require("vimado.liner").move(aux.primary_tag(s), op.to)
+    if undo then require("vimado.modes").record_undo(undo) end
   elseif op.kind == "lua" then
     -- after the grabber is gone, so a chunk may grab the keyboard itself
     gears.timer.delayed_call(run_lua, op)

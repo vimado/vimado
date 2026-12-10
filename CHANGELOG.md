@@ -60,6 +60,8 @@
   there is no alias. (#20)
 
 ### Added
+- Line reorder (#230): `t i t` / `t i z` / `t i b` move the cursor line to the top / middle / bottom (vivid's
+  `zt` / `zz` / `zb`), and the palette's `m <address>` is vim's `:m` (`m0`, `m$`, `m+1`, `m-2`). `u` undoes both.
 - Zen mode (#331): `Zz` (`mod+shift+z z`) hides the wibar, the gutter, the idle keyhint and the wallpaper stamp;
   clients keep one slim title strip. A hover on the screen edge or any modal mode reveals the bars over the clients.
   Global or per line, top or bottom strip: the `zen` knob ([CUSTOMIZING.md](docs/CUSTOMIZING.md)); kept across a

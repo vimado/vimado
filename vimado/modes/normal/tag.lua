@@ -56,6 +56,10 @@ function M.keys(cmd)
         label = "move line",
         j = { function(ctx) return cmd.line_move("down", ctx.count or 1) end, label = "move line down" },
         k = { function(ctx) return cmd.line_move("up", ctx.count or 1) end, label = "move line up" },
+        -- #230, vivid's zt / zz / zb (z is client mode, ADR 0016)
+        t = { function() return cmd.line_move("top") end, label = "move line to the top" },
+        z = { function() return cmd.line_move("middle") end, label = "move line to the middle" },
+        b = { function() return cmd.line_move("bottom") end, label = "move line to the bottom" },
       },
       e = {
         label = "explode line",
@@ -96,6 +100,9 @@ function M.keys(cmd)
     .. "it (the master's class labels it again)"
   t.v.doc = "pin the line, or unpin it: a pinned line stays when its last client leaves (`dd` still takes it)"
   row("`t i j` / `t i k`", "move the line one down / up (`3tij`: three)", t.i.j, t.i.k)
+  row("`t i t` / `t i z` / `t i b`", "move the line to the top / middle / bottom (vivid's `zt` / `zz` / `zb`); "
+    .. "the palette's `:m {address}` moves it below a line, as vim's (`:m0`, `:m$`, `:m+1`, `:m-2`)",
+    t.i.t, t.i.z, t.i.b)
   row("`t e c` / `t e n` / `t e w`", "explode the line: one line per class / per client title / per client, "
     .. "below it in order; the first group stays", t.e.c, t.e.n, t.e.w)
   local view, move = {}, {}

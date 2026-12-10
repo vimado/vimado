@@ -83,6 +83,11 @@ describe("normal mode tag leader", function()
     assert.are.same({ { "line_move", "to", 3 }, { "line_move", "down", 1 }, { "line_move", "up", 2 } }, calls)
   end)
 
+  it("t i t / z / b move the line to the top / middle / bottom (#230)", function()
+    keys("t", "i", "t", "t", "i", "z", "t", "i", "b")
+    assert.are.same({ { "line_move", "top" }, { "line_move", "middle" }, { "line_move", "bottom" } }, calls)
+  end)
+
   it("t e c / n / w explode by class, name, client; t e e and t d stay unbound (#219)", function()
     keys("t", "e", "c", "t", "e", "n", "t", "e", "w")
     assert.are.same({ { "explode", "class" }, { "explode", "name" }, { "explode", "client" } }, calls)
