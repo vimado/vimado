@@ -1,10 +1,12 @@
 -- vimado/widgets/clock.lua — accent clock block (.wibar-clock): an ink "TUE"
--- chip in 9px tracked caps, then the 12px time.
+-- chip in 9px tracked caps, then the 12px date and time
+-- (wibar.clock_format, upper-cased like the chip).
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
+local config = require("vimado.config")
 
 -- undo (optional): list to push the ink unsubscribe and the timer stop onto,
 -- run when the screen is removed (see wibar.setup)
@@ -13,7 +15,7 @@ return function(undo)
   local time = wibox.widget{ font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function tick()
     ui.set_caps(day, "<span foreground='" .. palette.paper .. "'>" .. os.date("%a"):upper() .. "</span>", 1650)
-    ui.set_caps(time, "<span foreground='" .. palette.paper .. "'>" .. os.date("%H:%M") .. "</span>", 550)
+    ui.set_caps(time, "<span foreground='" .. palette.paper .. "'>" .. gears.string.xml_escape(os.date(config.wibar.clock_format):upper()) .. "</span>", 550)
   end
   local timer = gears.timer{ timeout = 15, autostart = true, call_now = true, callback = tick }
   local chip = wibox.widget{

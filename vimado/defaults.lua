@@ -101,8 +101,9 @@ return {
   battery = { low = 15, critical = 5 },
 
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
-  -- tasklist_min (one entry repeats the titlebar); 0 = always show it
-  wibar = { tasklist_min = 2 },
+  -- tasklist_min (one entry repeats the titlebar); 0 = always show it.
+  -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
+  wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M" },
 
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
