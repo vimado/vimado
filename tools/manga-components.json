@@ -175,7 +175,7 @@
       "upstream": [
         "Launcher"
       ],
-      "note": "the Mod+R rofi prompt, not manga (t)ui's start menu; borrows only its accent > prompt; draws what rofi/vimado.rasi draws (no idx column)"
+      "note": "the Mod+R apps section of the native command palette (vimado/cmdpalette.lua, vimado/apps.lua), not manga (t)ui's start menu; borrows only its accent > prompt (no idx column)"
     },
     "LayoutSwitcher": {
       "owner": "vimado",
