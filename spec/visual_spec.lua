@@ -97,6 +97,8 @@ describe("visual objects (#160)", function()
   end)
 
   it("ip selects its lines as V", function()
+    doc.lines[3].ink = "green" -- its own paragraph (#229)
+    finally(function() doc.lines[3].ink = nil end)
     local a, c, kind = visual.object(doc, at(3, 4), "ip", 1)
     assert.are.same({ { line = 3 }, { line = 3 }, "V" }, { a, c, kind })
   end)

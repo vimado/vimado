@@ -169,3 +169,65 @@ describe("lines.move_back", function()
     assert.are.equal(2, lines.move_back(1, nil, nil, 5, 2))
   end)
 end)
+
+describe("lines paragraphs (#229)", function()
+  local R, G, B = "red", "green", "blue"
+
+  it("resolve / stored: nil is the global ink, the global ink is kept as nil", function()
+    assert.are.equal(R, lines.resolve(nil, R))
+    assert.are.equal(B, lines.resolve(B, R))
+    assert.is_nil(lines.stored(R, R))
+    assert.are.equal(B, lines.stored(B, R))
+  end)
+
+  it("paragraph: the run of lines in the line's ink", function()
+    local inks = { R, R, G, G, G, R }
+    assert.are.same({ 1, 2 }, { lines.paragraph(inks, 2) })
+    assert.are.same({ 3, 5 }, { lines.paragraph(inks, 4) })
+    assert.are.same({ 6, 6 }, { lines.paragraph(inks, 6) })
+    assert.is_nil(lines.paragraph(inks, 7))
+  end)
+
+  it("paragraphs: every run in order; same ink apart is two paragraphs", function()
+    assert.are.same({ { first = 1, last = 2, ink = R }, { first = 3, last = 3, ink = G }, { first = 4, last = 4, ink = R } },
+      lines.paragraphs({ R, R, G, R }))
+    assert.are.same({}, lines.paragraphs({}))
+  end)
+
+  it("fresh_ink: the first unused ink, else one unlike both neighbours", function()
+    assert.are.equal(G, lines.fresh_ink({ R, R }, 2, 2))
+    assert.are.equal("yellow", lines.fresh_ink({ R, G, G }, 3, 3))
+    local all = { "red", "green", "yellow", "blue", "magenta", "cyan", "red" }
+    assert.are.equal("red", lines.fresh_ink(all, 7, 7)) -- above cyan, nothing below
+    -- all used: lines 3..3 sit between red and green
+    assert.are.equal("yellow", lines.fresh_ink({ "blue", "red", "red", "green", "magenta", "cyan", "yellow" }, 3, 3))
+  end)
+
+  it("toggle splits the rest of the paragraph off in a fresh ink", function()
+    assert.are.same({ from = 2, to = 3, ink = G }, lines.toggle({ R, R, R }, 2))
+    assert.are.same({ from = 3, to = 3, ink = "yellow" }, lines.toggle({ R, G, G, R }, 3))
+  end)
+
+  it("toggle on a paragraph's first line joins it to the one above", function()
+    assert.are.same({ from = 2, to = 3, ink = R }, lines.toggle({ R, G, G, B }, 2))
+  end)
+
+  it("toggle is nil on the first line and past the end", function()
+    assert.is_nil(lines.toggle({ R, G }, 1))
+    assert.is_nil(lines.toggle({ R, G }, 3))
+  end)
+
+  it("recolor inks the whole paragraph; nil when unchanged or past the end", function()
+    assert.are.same({ from = 2, to = 3, ink = B }, lines.recolor({ R, G, G, R }, 3, B))
+    assert.are.same({ from = 2, to = 3, ink = R }, lines.recolor({ R, G, G }, 2, R)) -- merges with line 1
+    assert.is_nil(lines.recolor({ R, G }, 2, G))
+    assert.is_nil(lines.recolor({ R }, 2, B))
+  end)
+
+  it("insert_ink joins the paragraph above, else the one pushed down", function()
+    assert.are.equal(R, lines.insert_ink({ R, G }, 2))
+    assert.are.equal(G, lines.insert_ink({ R, G }, 3))
+    assert.are.equal(R, lines.insert_ink({ R, G }, 1))
+    assert.is_nil(lines.insert_ink({}, 1))
+  end)
+end)

@@ -83,8 +83,8 @@ describe("registers", function()
   it("keeps a linewise entry's lines; append concatenates them (#222)", function()
     local r = registers.new()
     r:store({ op = "cut", ids = { 1, 2 }, linewise = true,
-              lines = { { ids = { 1 }, name = "web" }, { ids = { 2 } } } }, "a")
-    assert.are.same({ { ids = { 1 }, name = "web" }, { ids = { 2 } } }, r:get("a").lines)
+              lines = { { ids = { 1 }, name = "web" }, { ids = { 2 }, ink = "blue" } } }, "a")
+    assert.are.same({ { ids = { 1 }, name = "web" }, { ids = { 2 }, ink = "blue" } }, r:get("a").lines) -- ink: #229
     r:store({ op = "yank", ids = { 3 }, linewise = true, lines = { { ids = { 3 } } } }, "A")
     assert.are.same({ { 1 }, { 2 }, { 3 } }, { r:get("a").lines[1].ids, r:get("a").lines[2].ids, r:get("a").lines[3].ids })
   end)
