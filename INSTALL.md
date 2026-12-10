@@ -66,7 +66,7 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 | xinit (`startx`) | start awesome from a tty (`~/.xinitrc`) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | socat | MCP bridge (`bin/vimado-mcp`), `bin/vimado-dmenu` | optional (`mcp = true`; dmenu falls back without it) |
-| gtk3 | MCP `screenshot` (Gdk 3) | optional (`screen` tier) |
+| gtk3 | MCP `screenshot` (Gdk 3); `mod+shift+digit` inside a mode off a `us` layout | optional (`screen` tier) |
 
 Package names per distro, and which programs the default keys and units rely on ("core"):
 [docs/ASSETS.md](docs/ASSETS.md#programs).

@@ -48,10 +48,12 @@ line).
   normal mode and the key runs there. Three keys don't pass through: `modal.key` (`mod+;`), vimado
   AI's `mod+g`, and `mod+esc`, which leaves the mode like `esc`.
   - A mode reads keys by symbol, not by position (awesome 4.3's keygrabber reports no keycode). The tag
-    keys bind keycodes, so inside a mode `mod+1..9` passes through only where the digit row types
-    digits (not on AZERTY), and `mod+shift+1..9` only on a `us` layout, where `!@#…` map back to the
-    digits. Elsewhere, use `{n}G` and `>{n}`. For the same reason, with NumLock on, `mod` + a keypad
-    digit views that line inside a mode, though it does nothing outside one.
+    keys bind keycodes, so vimado reads back what the live keyboard layout puts on the digit row
+    (QWERTZ `shift+3` is `§`, AZERTY's unshifted `1` is `&`): `mod+1..9` and `mod+shift+1..9` pass
+    through on any layout. That needs gtk3 (the Gdk 3 typelib); without it only a `us` layout maps
+    `!@#…` back to the digits, elsewhere use `{n}G` and `>{n}`. A keypad digit with NumLock on reads
+    the same as the top row's, so `mod` + a keypad digit views that line inside a mode, though it
+    does nothing outside one.
 - `keys` in your config moves a global or drops it, by its id (the description `mod+shift+z s`
   shows); its mode key stays ([CUSTOMIZING.md](CUSTOMIZING.md#keys)). A global that opens keys has
   the id `<label> keys` (`window keys`, `tag keys`). It also maps a combo to a key path, a global
