@@ -18,7 +18,7 @@ local UI = {
   -- open only shows the dialog: every choice in it still needs a click
   power      = { open = function() require("vimado.power").open() end,
                  hide = function() require("vimado.power").hide() end },
-  aux_bar    = { toggle = function() require("vimado.wibar").toggle_aux() end },
+  gutter    = { toggle = function() require("vimado.wibar").toggle_aux() end },
   -- the Mod+Space popup without its keygrabber: stays up until hide
   layoutswitcher = { open = function() require("vimado.layoutswitcher").open() end,
                      hide = function() require("vimado.layoutswitcher").hide() end },
@@ -121,7 +121,7 @@ return {
   {
     name = "vimado_ui",
     description = "Open or hide vimado chrome: launcher (open), cmdpalette, deskmenu, power "
-      .. "(the dialog only: choices still need a click), aux_bar (toggle), layoutswitcher "
+      .. "(the dialog only: choices still need a click), gutter (toggle), layoutswitcher "
       .. "(the Mod+Space popup; set_layout moves its selection), osd (the volume/brightness "
       .. "card at kind, level, muted as given; no mixer is touched). layoutswitcher and osd "
       .. "stay up until hide, or until the last agent disconnects (vimado_state.held says "

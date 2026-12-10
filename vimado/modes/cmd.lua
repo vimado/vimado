@@ -435,7 +435,7 @@ function M.tag_last() awful.tag.history.restore() end
 function M.urgent() awful.client.urgent.jumpto(false) end
 function M.restart() awesome.restart() end
 function M.quit() awesome.quit() end
-function M.aux_bar() require("vimado.wibar").toggle_aux() end
+function M.gutter() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
 function M.theme_toggle() require("vimado.daynightsync").toggle() end

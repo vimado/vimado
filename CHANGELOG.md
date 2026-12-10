@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Breaking
+- The aux bar is the gutter now (#324): the `aux_bar` knob is `gutter`, `vimado_ui` takes `gutter`, `list_screens`
+  reports `gutter`. An old `aux_bar` in `config.lua` or `setup{}` still works, with a startup toast naming `gutter`.
 - rofi is no longer a dependency (#248). `mod+r`, the bar button and the desk menu open the
   installed apps in the command palette, ranked fuzzily and by launches (awesome's
   `menu_count_file`), in both skins; `shift+enter` runs the pick in the terminal; media `/` searches
@@ -30,7 +32,7 @@
   | `mod+shift+z` freeze | `mod+z z` | `mod+ctrl+space` float | `mod+z f` |
   | `mod+shift+c` close | `mod+w c` | `mod+ctrl+m` maximize | `mod+w o` |
   | `mod+o` next screen | `mod+w T` | `mod+ctrl+j/k` screens | `mod+g t` / `T` |
-  | `mod+shift+p` pointer | `mod+w p` | `mod+b` aux bar | `mod+shift+z b` |
+  | `mod+shift+p` pointer | `mod+w p` | `mod+b` gutter | `mod+shift+z b` |
   | `mod+i` keyboard layout | `mod+shift+z i` | `mod+s` help | `mod+shift+z s` |
   | `mod+shift+n` dismiss | `mod+shift+z n` | `mod+shift+r` / `mod+ctrl+q` | `mod+shift+z R` / `^Q` |
 
@@ -47,7 +49,7 @@
   One ink for every line (`global_ink`). `tags`, `app_tags` and `tag_inks` are retired: a config
   that sets them loads, they are ignored with a notification. New knob `max_lines` (20). MCP
   `add_tag` / `delete_tag` act on one screen's lines; `list_tags` / `vimado_state` carry labels.
-  `awesome.restart()` keeps the lines, their names, layouts and clients (#225). The aux bar is the
+  `awesome.restart()` keeps the lines, their names, layouts and clients (#225). The gutter is the
   document's minimap: a row per line, a cell per client (master marked, focus lit, `+n` past
   three); click a cell to focus it. It widens by cells only (#226).
 - The modal layer is on by default (ADR 0014): with `modal` unset, `mod+;` enters normal mode and
@@ -195,7 +197,7 @@
 - `mod+u` jumps to the urgent client. (#22)
 - Urgent clients get a `border_urgent` border; the focused client keeps `border_focus`. (#22)
 - Tags holding an urgent client are drawn in `danger` on `danger-soft` in the top bar and the
-  aux side bar. (#22)
+  gutter. (#22)
 - Six manga themes: `manga-kami` (default), `manga-yoru`, `manga-yami`, `manga-kuro`,
   `manga-shiro`, `manga-sakura`, generated from the design system's tokens.json into
   `vimado/tokens.lua` (`make gen-tokens`, `make check-tokens`). (#20)
@@ -207,9 +209,9 @@
   another ground than `bg`. (#38)
 
 ### Changed
-- The aux bar's cells cost less idle CPU (#255): cpu, mem and net read `/proc` in-process on one
-  shared tick instead of spawning `cat`, `free` and `bin/net-rate.sh` (removed); a hidden aux bar
-  (`Zb`, `aux_bar = false`) stops its cells and the player polling; an unchanged track no longer
+- The gutter's cells cost less idle CPU (#255): cpu, mem and net read `/proc` in-process on one
+  shared tick instead of spawning `cat`, `free` and `bin/net-rate.sh` (removed); a hidden gutter
+  (`Zb`, `gutter = false`) stops its cells and the player polling; an unchanged track no longer
   redraws the bar; a new side bar value repaints its cell instead of laying out the whole bar; vol
   re-reads every 5 s (was 3; vimado's own volume keys still re-read at once).
 - Keymap follows the vimado contract (muscle-memory change): (#22)

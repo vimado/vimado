@@ -14,7 +14,7 @@ local M = {}
 -- (keys, buttons, OSD) re-read at once; this only catches other mixers
 local INTERVAL = 5
 
--- control -> update for each cell; the aux bar rebuilds its cells and stops
+-- control -> update for each cell; the gutter rebuilds its cells and stops
 -- the old ones (dead), and pauses them while it is hidden
 local cells = setmetatable({}, { __mode = "k" })
 

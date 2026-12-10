@@ -183,7 +183,7 @@ function K.setup(s)
   }
 
   local function place()
-    local wa = s.workarea  -- already clear of the aux bar (left column / bottom row)
+    local wa = s.workarea  -- already clear of the gutter (left column / bottom row)
     local w = tb:get_preferred_size(s) + palette.px(28)
     bar.width = w
     bar.x = wa.x + math.floor((wa.width - w) / 2)

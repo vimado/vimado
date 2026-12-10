@@ -102,7 +102,7 @@ window is on it, never a screen's last line. Later lines move up an index. `list
 `vimado_state` give each line's `label` (`2 firefox`) and `name` (absent when unnamed).
 
 `vimado_ui` opens and hides chrome an agent can't reach with keys: the launcher, command palette,
-desk menu, power dialog, the aux bar, the layout switcher (the Mod+Space popup, without the
+desk menu, power dialog, the gutter, the layout switcher (the Mod+Space popup, without the
 keygrabber that waits for Mod's release) and the OSD card (`kind`, `level`, `muted` as given; no
 mixer or backlight is touched, so a nested session can't change the host's volume). Those two stay
 up until `hide`. The key hint has no entry: it shows itself on an empty desk when `keyhint` is on.
@@ -156,7 +156,7 @@ keys with `xdotool` (see `spec/mcp/integration/run.sh`), `send_keys` stays a dev
   hidden since the window appeared returns `visible: false` and no nodes. `screen` is for
   `wibar`/`sidebar`, `window` and `position` for `titlebar`; any other mix is refused.
 - `vimado_widgets_state`: each polling cell (side bar cpu, mem, gpu, net, vol, the player; the nahui
-  top bar's `sys`; cpu, mem, net and `sys` read `/proc` in-process; a hidden aux bar's cells are
+  top bar's `sys`; cpu, mem, net and `sys` read `/proc` in-process; a hidden gutter's cells are
   paused, so their runs stop): command,
   interval, runs, last time, last output, error (stderr, else a non-zero exit). Fed by
   `vimado/widgets/watchers.lua`, which a new polling cell joins with `watchers.add` and
@@ -215,7 +215,7 @@ set awesome's environment.
   breakpoints and orientation. Only sizes the server lists (Xephyr: 1600x1200 down to 800x600,
   and 480x640 for portrait); read the result back with `list_screens`.
 - `vimado_restart {overlay?}`: restart awesome with a session-only overlay over `config.lua`, for
-  keys that need a restart: `theme`, `density`, the `tags` list, `aux_bar`, `keyhint` and the other
+  keys that need a restart: `theme`, `density`, the `tags` list, `gutter`, `keyhint` and the other
   looks (`settings.RESTART_KEYS`, an allow-list). Every other key is refused: those that run commands
   (`power`, `terminal`, `editor`, `file_manager`, `launcher_cmd`, `screenshot_cmd`), grant the agent more
   (`mcp`, `ai`), rebind keys (`modkey`, `modal`) or write outside the session (`kitty`, `gtk`, `qt`), and

@@ -141,7 +141,7 @@ diff_session() {
   call 44 screenshot_diff '{"target":"screen","baseline":"screens/../../rc.lua"}'
   call 45 screenshot_diff '{"target":"screen","baseline":"screens/empty-tag.png"}'
   call 46 screenshot_diff '{"target":"screen","baseline":"snap/never"}'
-  # the aux bar is still toggled: diff with s0, then save over it
+  # the gutter is still toggled: diff with s0, then save over it
   call 49 screenshot_diff '{"target":"screen","baseline":"snap/s0","save":"s0"}'
   sleep 2
   call 50 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
@@ -159,7 +159,7 @@ eq "screenshot_diff: snapshot saved" "$(text 40 | jq -r .saved)" snap/s0
 eq "screenshot_diff: unchanged screen, numbers only without the screen tier" \
   "$(dtext 41 | jq -c '[.baseline, .fraction]'),$(r 41 | jq -c '[.result.content[].type]')" '["snap/s0",0],["text"]'
 # portrait nahui: the bar is a thin dark row on a dark desk, so a small fraction
-eq "screenshot_diff: the aux bar toggled shows" "$(dtext 43 | jq -c '.fraction > 0')" true
+eq "screenshot_diff: the gutter toggled shows" "$(dtext 43 | jq -c '.fraction > 0')" true
 eq "screenshot_diff: no paths" "$(text 44)" "a screens baseline is screens/<name>.png or screens/dpi/<name>.png"
 check "screenshot_diff: sizes must match" grep -q '^sizes differ: capture 480x640, screens/empty-tag.png' <(text 45)
 eq "screenshot_diff: missing snapshot" "$(text 46)" "no baseline snap/never"

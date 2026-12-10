@@ -99,7 +99,7 @@ return {
   },  {
     name = "vimado_restart",
     description = "Restart awesome (like ZR, mod+shift+z R) with an overlay layered over config.lua, "
-      .. "for keys that need a restart: theme, density, tags (the list), aux_bar, keyhint and "
+      .. "for keys that need a restart: theme, density, tags (the list), gutter, keyhint and "
       .. "the other looks (" .. table.concat(RESTART_KEYS, ", ") .. "). Nothing that runs a command or "
       .. "grants tools. Kept in $XDG_RUNTIME_DIR for this display until the next "
       .. "vimado_restart (without overlay: back to config.lua alone) or logout; config.lua is "

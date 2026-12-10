@@ -218,7 +218,7 @@ describe("normal mode keytable", function()
     assert.is_false(exited)
     assert.are.same({ { "layout_cycle", 1 }, { "layout_cycle", -1 }, { "focus_back" }, { "tag_last" },
       { "terminal" }, { "move_to_tag", 3 }, { "send_new_line", 1 }, { "toggle_tag", 3 }, { "restore" },
-      { "new_line" }, { "urgent" }, { "aux_bar" }, { "xkb_next" }, { "help" }, { "dismiss_all" },
+      { "new_line" }, { "urgent" }, { "gutter" }, { "xkb_next" }, { "help" }, { "dismiss_all" },
       { "wallpaper_next" }, { "restart" }, { "quit" }, { "client_mode" } }, calls)
     -- the launcher leaves the mode
     assert.is_true(f.keys("r"))

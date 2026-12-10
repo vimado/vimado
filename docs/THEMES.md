@@ -78,8 +78,8 @@ vimado keeps fixed times. For the sun, leave `at` out and let a tool call `bin/v
 
 | | |
 |---|---|
-| ![Aux side bar hidden, every line in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
-| **`mod+shift+z b`** (`Zb`) hides the aux bar; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the launcher: the installed apps in the palette, themed live. |
+| ![Gutter hidden, every line in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
+| **`mod+shift+z b`** (`Zb`) hides the gutter; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the launcher: the installed apps in the palette, themed live. |
 | ![Empty tag with the SHIIN bubble over the SFX wallpaper](screens/empty-tag.png) | ![Desk menu on right-click of the desktop](screens/desk-menu.png) |
 | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. |
 | ![Power · session confirm dialog](screens/power.png) | ![Key hint strip while no client has focus](screens/keyhint.png) |
@@ -108,7 +108,7 @@ bars, titlebars, gaps, wallpaper and borders all follow.
 | gap / edge | 8 / 10 | 12 / 12 | 20 / 24 |
 | client border | 2 | 3 | 4 |
 
-The aux bar (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
+The gutter (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
 fonts scale (`mono*`); the wordmark and wallpaper type do not.
 
 ![The tv density: a 64 px bar and larger chrome type](screens/density-tv.png)
@@ -125,9 +125,9 @@ Per-profile captures (13" 1920x1200 / 2880x1800, 15" 1920x1080, 27" 4K at 120–
 
 ## Portrait and short screens
 
-<img src="screens/portrait.png" alt="Portrait screen: the aux bar becomes a bottom row" width="300" align="right">
+<img src="screens/portrait.png" alt="Portrait screen: the gutter becomes a bottom row" width="300" align="right">
 
-On a **portrait** screen the aux bar turns into a bottom row: the minimap's lines, sys widgets and the
+On a **portrait** screen the gutter turns into a bottom row: the minimap's lines, sys widgets and the
 now-playing strip with a horizontal progress bar. It also compacts on short screens
 (sys widgets hidden below 540px) and rebuilds live when you rotate or
 change resolution. New lines start in `tilebottom` there (chosen when the line is made, not

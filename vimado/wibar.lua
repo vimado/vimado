@@ -63,9 +63,9 @@ local function layoutbox(s, undo)
   return wrap
 end
 
--- aux bar visible => list only the viewed tags (the side bar has them all);
+-- gutter visible => list only the viewed tags (the side bar has them all);
 -- hidden => all 9, idle ones compact. Mirrors the mockup's showAllTags.
-W.show_all = nil -- set from config.aux_bar on the first setup()
+W.show_all = nil -- set from config.gutter on the first setup()
 local toggles = {}
 
 local function sep(w, col)
@@ -270,12 +270,12 @@ local function build_tasklist(s, undo)
   return tl
 end
 
--- Zb (mod+shift+z b): show/hide the aux side bar on every screen; the top taglist flips
+-- Zb (mod+shift+z b): show/hide the gutter on every screen; the top taglist flips
 -- between viewed-only and all tags.
 function W.toggle_aux()
   W.show_all = not W.show_all
   for s in screen do
-    if s.myauxbar then s.myauxbar.visible = not W.show_all end
+    if s.mygutter then s.mygutter.visible = not W.show_all end
     if s.mytaglist then s.mytaglist._do_taglist_update() end
   end
   for _, f in ipairs(toggles) do f() end
@@ -828,7 +828,7 @@ end
 
 function W.setup(s, opts)
   opts = opts or {}
-  if W.show_all == nil then W.show_all = not config.aux_bar end
+  if W.show_all == nil then W.show_all = not config.gutter end
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
   if palette.skin == "nahui" then return nahui_setup(s, opts, undo) end
