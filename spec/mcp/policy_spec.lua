@@ -71,7 +71,7 @@ describe("mcp.policy", function()
     local set, dropped = policy.allowed_set{ "read", "dev" }
     assert.is_true(set.vimado_log)
     assert.is_nil(set.set_screen_size)
-    assert.are.same({ "screenshot_diff", "send_keys", "set_screen_size", "spawn_test_client", "vimado_restart" }, dropped)
+    assert.are.same({ "fake_screen", "screenshot_diff", "send_keys", "set_screen_size", "spawn_test_client", "vimado_restart" }, dropped)
     set, dropped = policy.allowed_set({ "set_screen_size" }, { nested = true })
     assert.is_true(set.set_screen_size)
     assert.are.same({}, dropped)

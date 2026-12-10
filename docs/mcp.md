@@ -41,7 +41,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | `private` | `list_notifications`; window titles and the player's track in the read tools ([withheld fields](#withheld-fields)) | off: messages, login codes, mail subjects, URLs |
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window` (thaws a [frozen](KEYBINDINGS.md#global-keys) client first, or it could not answer the close), `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
-| `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys`, `screenshot_diff` (its diff image only with `screen` too; otherwise the changed fraction alone) | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
+| `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys`, `screenshot_diff` (its diff image only with `screen` too; otherwise the changed fraction alone), `fake_screen` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
 
 There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
 evals, runs a shell or writes a file. The exceptions are in `vimado/mcp/tools/dev.lua`, which
@@ -251,6 +251,11 @@ set awesome's environment.
   compare, so `baseline: snap/x, save: x` compares with the old `x`. At most 16 snapshots per
   display, in `$XDG_RUNTIME_DIR/vimado/diff-<display>/`; each call's capture and diff files are
   removed once it answers.
+- `fake_screen {action, screen?, x?, y?, width?, height?}`: `add` a screen (answers its index),
+  `remove` or `resize` screen `screen` (awesome's `screen.fake_add` / `fake_remove` /
+  `fake_resize`), to test what happens when a monitor comes and goes. It sticks only without RandR:
+  run `bin/test-xephyr.sh -m` (two Xinerama heads, RandR off), else awesome rescans RandR and undoes
+  it. The last screen is never removed. `spec/mcp/integration/run_multihead.sh` uses it.
 
 ```sh
 VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5   # config: mcp = { allow = { "read", "act", "dev" } }
