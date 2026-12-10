@@ -14,6 +14,7 @@ local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local states = require("vimado.states")
 local minimap = require("vimado.minimap")
+local liner = require("vimado.liner")
 local density = require("vimado.density")
 local wibar_gradient = require("vimado.wibar_gradient")
 local sysmon = require("vimado.widgets.sysmon")
@@ -108,6 +109,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
   end
   local sub = ink.subscribe(repaint_all)
   trash[#trash + 1] = function() ink.unsubscribe(sub) end
+  -- a paragraph's ink (t p, t a) is no tag property: the taglist doesn't see it (#361)
+  local function paragraphs(on) if on == s then repaint_all() end end
+  awesome.connect_signal("vimado::paragraphs", paragraphs)
+  trash[#trash + 1] = function() awesome.disconnect_signal("vimado::paragraphs", paragraphs) end
   -- folds (#231): a closed fold's first line draws the fold; the lines it
   -- hides (t.hide) leave the bar, and their widths with them
   local function on_folds(fs)
@@ -208,6 +213,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- one cell tall, so it keeps one row
   local rows = horiz and 1 or config.minimap.rows
   local cap = minimap.COLS * rows
+  local row_rule = ui.dash(palette.role.aux_rule, horiz) -- a line's rule inside its paragraph
 
   -- text widths, measured in the font they are drawn with (colour aside)
   local measure, measured = wibox.widget.textbox(), {}
@@ -512,7 +518,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       },
       id = "cell",
       bottom = horiz and 0 or 1, right = horiz and 1 or 0,
-      color = ui.dash(palette.role.aux_rule, horiz), widget = wibox.container.margin,
+      color = row_rule, widget = wibox.container.margin,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
         local bg = wibox.widget{ widget = wibox.container.background }
@@ -520,6 +526,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
         local stack = self.widget
         bg.widget = stack
         self.widget = bg
+        -- paragraphs (#361): nahui's 4px blank-line band (surface-1, a hairline
+        -- each side: its own, then the line's rule) under a paragraph's last line
+        local band
+        if palette.skin == "nahui" then
+          band = wibox.widget{
+            { wibox.widget.textbox(), bg = palette.role.surface_1, widget = wibox.container.background },
+            top = horiz and 0 or 1, left = horiz and 1 or 0, color = palette.role.aux_rule, visible = false,
+            forced_height = not horiz and palette.px(4) + 1 or nil, forced_width = horiz and palette.px(4) + 1 or nil,
+            widget = wibox.container.margin }
+          self.widget = wibox.widget{ bg, band,
+            layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+        end
         local hover = false
         local num, num_fg, box, stripe_w = one("num"), one("num_fg"), one("cells"), one("bar")
         -- the last render's look: a render that would draw the same touches
@@ -552,6 +570,14 @@ local function build_taglist(s, mode, horiz, trash, bar)
           else
             fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
           end
+          -- its paragraph (#361): manga's ink rail where no state edge is, the
+          -- break under a paragraph's last line (manga a solid rule, nahui a band)
+          local marks = minimap.paragraph_marks(liner.inks(s))
+          local para = marks[t.index] or {}
+          -- a closed fold's row ends where its last line does: a break inside
+          -- it stays hidden, as the lines do (#231); its rail is the first line's
+          if fold then para = { ink = para.ink, last = (marks[fold.last] or {}).last } end
+          if not stripe and para.ink and palette.skin ~= "nahui" then stripe = palette.ansi[para.ink] end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
           local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono),
@@ -559,7 +585,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local focus = client.focus
           local row = minimap.row(list, focus and focus.window, cap)
           local key = table.concat({ minimap.key(row), label, num_w, fg, tostring(fill), tostring(stripe),
-            accent.color }, "\1")
+            accent.color, para.last and "p" or "" }, "\1")
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
           -- every client, past the shown cells too: the +n cell's middle-click lists those
@@ -580,6 +606,13 @@ local function build_taglist(s, mode, horiz, trash, bar)
           end
           bg.bg = fill
           stripe_w.bg = stripe
+          if band then
+            band.visible = para.last or false
+          else
+            local rule = para.last and palette.dpx(1.5) or 1
+            if horiz then self.right = rule else self.bottom = rule end
+            self.color = para.last and palette.role.aux_fg or row_rule
+          end
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
         self:connect_signal("mouse::leave", function() hover = false; self.render() end)

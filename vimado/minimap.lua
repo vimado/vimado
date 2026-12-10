@@ -6,6 +6,7 @@
 -- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
 local lineedit = require("vimado.lineedit")
+local lines = require("vimado.lines")
 
 local M = {}
 
@@ -69,6 +70,21 @@ function M.row(words, cursor, cap)
     for i = shown + 1, #words do
       if words[i].id == cursor then out.more_cursor = true end
     end
+  end
+  return out
+end
+
+-- each line's paragraph marks (#361, ADR 0020; the artifact's Gutter card):
+-- inks, the lines' resolved ink names in order -> { { ink?, last? }, ... }:
+-- ink its paragraph's (manga's rail), last on a paragraph's last line but the
+-- document's (the break rule / band). Empty while the document is one paragraph.
+function M.paragraph_marks(inks)
+  local paras, out = lines.paragraphs(inks), {}
+  for i = 1, #inks do out[i] = {} end
+  if #paras < 2 then return out end
+  for n, p in ipairs(paras) do
+    for i = p.first, p.last do out[i].ink = p.ink end
+    if n < #paras then out[p.last].last = true end
   end
   return out
 end
