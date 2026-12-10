@@ -14,6 +14,8 @@ local ui = require("vimado.ui")
 local markbubble = require("vimado.markbubble")
 local parse = require("vimado.widgets.parse")
 local watchers = require("vimado.widgets.watchers")
+local fold = require("vimado.fold")
+local folder = require("vimado.folder")
 local xkb = require("vimado.xkb")
 local wibar_gradient = require("vimado.wibar_gradient")
 local tasklist = require("vimado.tasklist")
@@ -232,7 +234,9 @@ local function more_task()
       if c == client.focus and list[i + 1] then pick = list[i + 1] end
     end
     if pick and pick.valid then pick:emit_signal("request::activate", "tasklist", { raise = true }) end
-  end)))
+  end),
+  -- middle-click: the folded clients, then the picked one's actions (#323)
+  awful.button({}, 2, function() require("vimado.clientmenu").open_folded(w.folded) end)))
   return w
 end
 
@@ -293,7 +297,9 @@ local function build_tasklist(s, undo)
         if c == client.focus then c.minimized = true
         else c:emit_signal("request::activate", "tasklist", { raise = true }) end
       end)
-    end)),
+    end),
+    -- middle-click: the client's action list (#323)
+    awful.button({}, 2, function(c) require("vimado.clientmenu").open(c) end)),
     layout = task_layout(more),
     -- awful resets the layout on every update; fill a scratch one and hand the
     -- children over only when the list changed, so a title change repaints
@@ -875,20 +881,57 @@ end
 local SYS_INTERVAL = 2  -- s: the timer and what vimado_widgets_state reports
 local SYS_READS = "read /proc/stat /proc/meminfo /proc/net/route /proc/net/dev"
 
+-- Folded (#326, .wm-widgets.is-folded): a lower-case letter and a compact
+-- value per cell, no sparkline, no rules, polled vimado/fold.SLOW times less
+-- often; the toggle (› / ‹) or Zf opens them (vimado::fold).
 local function nahui_widgets(s, undo)
   local role = palette.role
-  local function cell(label, extra)
-    local lbl = wibox.widget{ font = palette.fonts.shell_2xs, widget = wibox.widget.textbox }
-    ui.set_caps(lbl, span(role.fg_3, label:upper()), 690)  -- letter-spacing .1em of 9px
+  local all = {}
+  local function cell(id, extra)
+    local lbl = wibox.widget{ widget = wibox.widget.textbox }
     local val = wibox.widget{ font = palette.fonts.shell_sm, markup = span(role.fg_1, "--"), widget = wibox.widget.textbox }
-    local row = wibox.widget{ lbl, extra, val, spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
-    return wibox.widget{ row, left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }, val
+    local row = wibox.widget{ spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
+    local pad = wibox.widget{ row, widget = wibox.container.margin }
+    local o = { id = id, w = pad, open = span(role.fg_1, "--"), text = "--", alert = false }
+    function o.paint()
+      if o.folded then
+        local m = span(o.alert and role.accent or role.fg_1, esc(fold.short(o.text)))
+        if m ~= o.shown then val.markup, o.shown = m, m end
+      elseif o.open ~= o.shown then
+        val.markup, o.shown = o.open, o.open
+      end
+    end
+    -- open: the unfolded markup; text, alert: the folded value
+    function o.show(open, text, alert)
+      o.open, o.text, o.alert = open, tostring(text), alert == true
+      o.paint()
+    end
+    function o.fold(folded)
+      o.folded = folded
+      if folded then
+        lbl.font, val.font = palette.fonts.shell_xs, palette.fonts.shell_xs
+        lbl.forced_width = nil
+        lbl.markup = span(role.fg_3, fold.label(id, true))
+        row.spacing = palette.px(1)
+        row.children = { lbl, val }
+        pad.left, pad.right = palette.pad(4), palette.pad(4)
+      else
+        lbl.font, val.font = palette.fonts.shell_2xs, palette.fonts.shell_sm
+        ui.set_caps(lbl, span(role.fg_3, fold.label(id, false)), 690)  -- letter-spacing .1em of 9px
+        row.spacing = palette.px(5)
+        row.children = extra and { lbl, extra, val } or { lbl, val }
+        pad.left, pad.right = palette.pad(10), palette.pad(10)
+      end
+      o.paint()
+    end
+    all[#all + 1] = o
+    return o
   end
   local ring = {}
   local sparkw = spark(ring)
-  local cpu, cpu_v = cell("cpu", sparkw)
-  local mem, mem_v = cell("mem")
-  local net, net_v = cell("net")
+  local cpu = cell("cpu", sparkw)
+  local mem = cell("mem")
+  local net = cell("net")
   local prev_cpu, prev_net, prev_t
   -- reads /proc in-process, so there is no command output: report what it read
   local h = watchers.add{ name = "sys", bar = "wibar", screen = s, command = SYS_READS, interval = SYS_INTERVAL }
@@ -899,21 +942,25 @@ local function nahui_widgets(s, undo)
       local pct = parse.cpu_pct(prev_cpu, cur); prev_cpu = cur
       if pct then
         parse.spark_push(ring, pct, SPARK_N)
-        cpu_v.markup = span(role.accent, pct .. "%")
-        sparkw:emit_signal("widget::redraw_needed")
+        cpu.show(span(role.accent, pct .. "%"), pct)
+        -- folded: the sparkline isn't shown, so it needn't repaint
+        if not cpu.folded then sparkw:emit_signal("widget::redraw_needed") end
       end
     end
-    local used = parse.meminfo_used(slurp("/proc/meminfo") or "")
-    if used then mem_v.markup = span(role.fg_1, used) end
+    local meminfo = slurp("/proc/meminfo") or ""
+    local used = parse.meminfo_used(meminfo)
+    local mpct = parse.meminfo_pct(meminfo)
+    if used then mem.show(span(role.fg_1, used), mpct or "--", (mpct or 0) > 70) end
     local iface = parse.default_iface(slurp("/proc/net/route") or "")
     local rx, tx = parse.net_bytes(iface and slurp("/proc/net/dev") or "", iface)
     local t = GLib.get_monotonic_time() / 1e6
     if rx and prev_net and prev_net.iface == iface then
       local dt = math.max(t - prev_t, 0.001)
-      net_v.markup = span(role.fg_1, esc(("↓%s ↑%s"):format(
-        parse.rate((rx - prev_net.rx) / dt), parse.rate((tx - prev_net.tx) / dt))))
+      net.show(span(role.fg_1, esc(("↓%s ↑%s"):format(
+        parse.rate((rx - prev_net.rx) / dt), parse.rate((tx - prev_net.tx) / dt)))),
+        parse.rate_int((tx - prev_net.tx) / dt))
     elseif not rx then
-      net_v.markup = span(role.fg_1, "--")
+      net.show(span(role.fg_1, "--"), "--")
     end
     prev_net, prev_t = rx and { iface = iface, rx = rx, tx = tx } or nil, t
     h:report(("mem %s iface %s"):format(used or "--", iface or "--"),
@@ -921,20 +968,53 @@ local function nahui_widgets(s, undo)
   end
   local timer = gears.timer{ timeout = SYS_INTERVAL, autostart = true, call_now = true, callback = tick }
   undo[#undo + 1] = function() timer:stop(); h:remove() end
-  local cells = wibox.widget{ rule_r(cpu, role.border_subtle), rule_r(mem, role.border_subtle), net,
-    layout = wibox.layout.fixed.horizontal }
+  local rules = { rule_r(cpu.w, role.border_subtle), rule_r(mem.w, role.border_subtle) }
+  local cells = wibox.widget{ rules[1], rules[2], net.w, layout = wibox.layout.fixed.horizontal }
   -- laptops: the battery poller's reading; danger while low and discharging (#84)
   local battery = require("vimado.widgets.battery")
   if battery.start() then
-    local bat, bat_v = cell("bat")
+    local bat = cell("bat")
     local function paint(b)
-      bat_v.markup = span(b.level ~= "ok" and role.danger or role.fg_1, (b.charging and "+" or "") .. b.pct .. "%")
+      local low = b.level ~= "ok"
+      bat.show(span(low and role.danger or role.fg_1, (b.charging and "+" or "") .. b.pct .. "%"),
+        (b.charging and "+" or "") .. b.pct, low)
     end
     if battery.state() then paint(battery.state()) end
     awesome.connect_signal("vimado::battery", paint)
     undo[#undo + 1] = function() awesome.disconnect_signal("vimado::battery", paint) end
-    cells:add(rule_l(bat, role.border_subtle))
+    rules[#rules + 1] = rule_l(bat.w, role.border_subtle)
+    cells:add(rules[#rules])
   end
+
+  local ids = {}
+  for _, o in ipairs(all) do ids[#ids + 1] = o.id end
+  local toggle = wibox.widget{ font = palette.fonts.shell_xs, widget = wibox.widget.textbox }
+  toggle:buttons(gears.table.join(awful.button({}, 1, folder.toggle)))
+  local toggle_box = wibox.widget{ toggle, widget = wibox.container.margin }
+  if folder.foldable(ids) then cells:add(toggle_box) end
+  local function apply()
+    local any = false
+    for _, o in ipairs(all) do
+      o.fold(folder.is_folded(o.id))
+      any = any or o.folded
+    end
+    for i, r in ipairs(rules) do
+      local w = any and 0 or palette.dpx(1)
+      if i < 3 then r.right = w else r.left = w end
+    end
+    local open = folder.is_open()
+    toggle.markup = span(role.fg_3, open and "‹" or "›")
+    toggle_box.left, toggle_box.right = palette.pad(open and 6 or 2), palette.pad(6)
+    local n = fold.interval(SYS_INTERVAL, cpu.folded and mem.folded and net.folded)
+    if timer.timeout ~= n then
+      timer.timeout = n
+      if timer.started then timer:again() end
+      h:set("interval", n)
+    end
+  end
+  apply()
+  awesome.connect_signal("vimado::fold", apply)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::fold", apply) end
   return rule_l(cells)
 end
 

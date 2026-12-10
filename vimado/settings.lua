@@ -11,6 +11,8 @@ local launchroles = require("vimado.launchroles")
 local scratch = require("vimado.scratch")
 local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
+local clientactions = require("vimado.clientactions")
+local fold = require("vimado.fold")
 
 local S = {}
 
@@ -25,7 +27,7 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
-  theme = { string = true, table = true } }
+  theme = { string = true, table = true }, client_actions = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; tag rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -361,6 +363,10 @@ function S.validate(over, cfg)
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
+  bad = clientactions.check(cfg.client_actions)
+  if bad then return bad end
+  bad = fold.check(over.fold, cfg.fold)
+  if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
     if defaults.palette[k] == nil then
       return ("unknown key 'palette.%s' (one of: %s)"):format(k, one_of(defaults.palette))
@@ -506,7 +512,7 @@ S.RESTART_KEYS = { theme = true, density = true, max_lines = true, gutter = true
   keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
-  show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true }
+  show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true, fold = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

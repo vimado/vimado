@@ -19,6 +19,8 @@ local wibar_gradient = require("vimado.wibar_gradient")
 local sysmon = require("vimado.widgets.sysmon")
 local volume = require("vimado.widgets.volume")
 local mpd = require("vimado.widgets.mpd")
+local fold = require("vimado.fold")
+local folder = require("vimado.folder")
 local ui = require("vimado.ui")
 local Pango = require("lgi").Pango
 
@@ -396,10 +398,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
       self:emit_signal((new_w ~= old_w or new_h ~= old_h) and "widget::layout_changed" or "widget::redraw_needed")
       return rects.width
     end
+    -- middle-click: a cell's action list, the +n cell's folded clients (#323)
     self:connect_signal("button::press", function(_, x, y, button)
-      if button ~= 1 then return end
+      if button ~= 1 and button ~= 2 then return end
       local i = minimap.hit(rects, x, y)
-      if i and i <= #row.cells then focus_cell(self.targets[i]) end
+      if not i then return end
+      if button == 1 then
+        if i <= #row.cells then focus_cell(self.targets[i]) end
+      elseif i <= #row.cells then
+        require("vimado.clientmenu").open(self.targets[i])
+      else
+        require("vimado.clientmenu").open_folded({ table.unpack(self.targets, i) })
+      end
     end)
     return self
   end
@@ -520,7 +530,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
             accent.color }, "\1")
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
-          for i = 1, #row.cells do box.targets[i] = list[i].c end
+          -- every client, past the shown cells too: the +n cell's middle-click lists those
+          for i = 1, #list do box.targets[i] = list[i].c end
+          for i = #list + 1, #box.targets do box.targets[i] = nil end
           if key == last_key then return end
           last_key = key
 
@@ -547,26 +559,68 @@ local function build_taglist(s, mode, horiz, trash, bar)
   }
 end
 
--- pause: functions(hidden) the bar calls when it hides or shows (#255)
+-- pause: functions(hidden) the bar calls when it hides or shows (#255).
+-- Folded (#326): the cells two to a row (one run when horizontal), then the
+-- toggle (▾ / ›); vimado::fold re-lays them out and re-paces their polls.
 local function build_sys(s, horiz, trash, pause)
   local box = wibox.widget{
     layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  local w, control, watcher
-  for _, make in ipairs{ sysmon.cpu, sysmon.mem, sysmon.gpu, sysmon.net, volume.cell } do
-    w, control, watcher = make(horiz)
-    box:add(w)
-    watcher:set("screen", s)  -- the object: RandR can renumber screens
-    local c, h = control, watcher  -- per cell: the closure must not see the loop's last
+  local ids, cells, folds = {}, {}, {}
+  local function add(id, w, f)
+    ids[#ids + 1], cells[id], folds[id] = id, w, f
+  end
+  for _, make in ipairs{ { "cpu", sysmon.cpu }, { "mem", sysmon.mem }, { "gpu", sysmon.gpu },
+                         { "net", sysmon.net }, { "vol", volume.cell } } do
+    local w, c, h = make[2](horiz)
+    h:set("screen", s)  -- the object: RandR can renumber screens
+    add(make[1], w, c.fold)
     trash[#trash + 1] = function() c.stop(); h:remove() end
     pause[#pause + 1] = function(hidden) if hidden then c.pause() else c.resume() end end
   end
   if require("vimado.widgets.battery").start() then
-    local unwatch
-    w, unwatch = sysmon.battery(horiz)
-    box:add(w)
+    local w, unwatch, cell = sysmon.battery(horiz)
+    add("bat", w, cell.fold)
     trash[#trash + 1] = unwatch
   end
-  w.bottom, w.right = 0, 0  -- .side-widget:last-child: no rule
+
+  local foldable = folder.foldable(ids)
+  local toggle = wibox.widget{ font = palette.fonts.mono_2xs, align = "center", valign = "center",
+    widget = wibox.widget.textbox }
+  toggle:buttons(gears.table.join(awful.button({}, 1, folder.toggle)))
+  local toggle_box = wibox.widget{ toggle,
+    top = horiz and 0 or 2, bottom = horiz and 0 or 2, left = horiz and 6 or 0, right = horiz and 6 or 0,
+    widget = wibox.container.margin }
+
+  local function layout()
+    box:reset()
+    for _, id in ipairs(ids) do folds[id](folder.is_folded(id)) end
+    local rows = horiz and fold.rows(ids, function() return false end) or fold.rows(ids, folder.is_folded)
+    for _, row in ipairs(rows) do
+      if horiz or not folder.is_folded(row[1]) then
+        cells[row[1]].bottom = horiz and 0 or 1
+        box:add(cells[row[1]])
+      else
+        -- folded: the pair centred on one ruled row (each cell as wide as its text)
+        local pair = { spacing = palette.dpx(4), layout = wibox.layout.fixed.horizontal }
+        for i, id in ipairs(row) do cells[id].bottom = 0; pair[i] = cells[id] end
+        box:add(wibox.widget{ { pair, halign = "center", widget = wibox.container.place },
+          bottom = 1, color = ui.dash(palette.ink_4), widget = wibox.container.margin })
+      end
+    end
+    -- .side-widget:last-child: no rule, unless the toggle follows
+    if not foldable then
+      local last = cells[ids[#ids]]
+      last.bottom, last.right = 0, 0
+    end
+    if foldable then
+      local open = folder.is_open()
+      toggle.markup = span(palette.ink_3, horiz and (open and "‹" or "›") or (open and "▴" or "▾"))
+      box:add(toggle_box)
+    end
+  end
+  layout()
+  awesome.connect_signal("vimado::fold", layout)
+  trash[#trash + 1] = function() awesome.disconnect_signal("vimado::fold", layout) end
   return section(box, horiz)
 end
 
@@ -592,13 +646,13 @@ local function build_player(mode, horiz, trash, pause)
   local track = wibox.widget{ track_text, valign = "center", halign = "left",
     widget = wibox.container.place }
 
-  local prog_len = palette.px(horiz and 60 or (mode.compact and 36 or 60))
-  local prog_thick = horiz and 8 or 6
+  -- stacked (#326, .wm-aux-player.is-stacked): the bar runs along the
+  -- track, so it takes no length of its own; its length is the track's
   local prog = wibox.widget{
     max_value = 100, value = 0,
-    border_width = palette.dpx(2), border_color = palette.role.aux_border,
+    border_width = palette.dpx(1), border_color = palette.role.aux_border,
     background_color = palette.paper_2,
-    forced_width = prog_len, forced_height = prog_thick,
+    forced_height = palette.dpx(4),
     widget = wibox.widget.progressbar }
 
   local pct = wibox.widget{ align = "center", font = palette.fonts.mono_2xs, widget = wibox.widget.textbox }
@@ -638,26 +692,37 @@ local function build_player(mode, horiz, trash, pause)
   paint()
 
   if horiz then
+    -- text over bar
+    local stack = wibox.widget{ track, prog, spacing = palette.dpx(3), layout = wibox.layout.fixed.vertical }
     return section(wibox.widget{
       { { play, right = palette.dpx(8), widget = wibox.container.margin },
-        track,
-        { { prog, valign = "center", widget = wibox.container.place }, pct,
-          spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal },
+        { stack, valign = "center", widget = wibox.container.place },
+        { pct, left = palette.dpx(8), widget = wibox.container.margin },
         layout = wibox.layout.align.horizontal },
       left = palette.dpx(8), right = palette.dpx(8), forced_width = palette.px(320), widget = wibox.container.margin,
     }, horiz)
   end
 
+  -- text beside bar, both rotated: the bar is as long as the track
+  local rtrack = wibox.widget{ { track, direction = "east", widget = wibox.container.rotate },
+    strategy = "max", height = palette.px(280), widget = wibox.container.constraint }
+  local rprog = wibox.widget{ prog, direction = "east", widget = wibox.container.rotate }
+  local thick, gap = palette.dpx(4), palette.dpx(3)
+  local stack = wibox.widget.base.make_widget(nil, "vimado.player.stack")
+  function stack:fit(ctx, width, height)
+    local tw, th = wibox.widget.base.fit_widget(self, ctx, rtrack, math.max(width - thick - gap, 0), height)
+    return tw + gap + thick, th
+  end
+  function stack:layout(ctx, width, height)
+    local tw = wibox.widget.base.fit_widget(self, ctx, rtrack, math.max(width - thick - gap, 0), height)
+    return { wibox.widget.base.place_widget_at(rtrack, 0, 0, tw, height),
+             wibox.widget.base.place_widget_at(rprog, tw + gap, 0, thick, height) }
+  end
   local items = {
     { play, halign = "center", widget = wibox.container.place },
-    { { track, direction = "east", widget = wibox.container.rotate },
-      strategy = "max", height = palette.px(220), widget = wibox.container.constraint },
+    { stack, halign = "center", widget = wibox.container.place },
+    pct,
   }
-  if mode.sys then
-    items[#items + 1] = { { prog, direction = "east", widget = wibox.container.rotate },
-      halign = "center", widget = wibox.container.place }
-  end
-  items[#items + 1] = pct
   items.spacing = mode.compact and 6 or 8
   items.layout = wibox.layout.fixed.vertical
   local pad = mode.compact and 6 or 8

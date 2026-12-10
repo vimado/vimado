@@ -159,6 +159,16 @@ describe("settings.validate", function()
     assert.is_nil(settings.restart_overlay(defaults, { titlebar = { props = { "master" } } }))
   end)
 
+  it("takes client_actions as false or a list of action ids (#323)", function()
+    assert.is_nil(check{ client_actions = false })
+    assert.is_nil(check{ client_actions = { "close", "line" } })
+    assert.are.same({ "mark" }, settings.merge(defaults, { client_actions = { "mark" } }).client_actions)
+    assert.is_false(settings.merge(defaults, { client_actions = false }).client_actions)
+    assert.matches("'client_actions' must be false or a list", check{ client_actions = true })
+    assert.matches("'client_actions' must be a boolean or a table", check{ client_actions = "close" })
+    assert.matches("unknown action \"kill\"", check{ client_actions = { "kill" } })
+  end)
+
   it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
     assert.are.same({ tasklist_min = 2, clock_format = "%d %b %H:%M" }, defaults.wibar)
     assert.is_nil(check{ wibar = { tasklist_min = 0 } })
@@ -171,6 +181,13 @@ describe("settings.validate", function()
     for _, bad in ipairs{ "", 5, false } do
       assert.matches("'wibar.clock_format' must be a non%-empty", check{ wibar = { clock_format = bad } })
     end
+  end)
+
+  it("takes a fold flag per monitoring widget (#326)", function()
+    assert.is_true(defaults.fold.cpu)
+    assert.is_nil(check{ fold = { cpu = false } })
+    assert.matches("unknown key 'fold.disk'", check{ fold = { disk = true } })
+    assert.matches("'fold.vol' must be a boolean", check{ fold = { vol = 1 } })
   end)
 
   it("takes battery thresholds as whole percents, critical <= low (#84)", function()

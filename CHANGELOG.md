@@ -60,6 +60,11 @@
   there is no alias. (#20)
 
 ### Added
+- vimado AI's chat key is a normal-mode key now (#213): `ga` toggles it and `ai.keybinding` (`mod+g`) is its global, so
+  it reaches the `keys` knob, the keyhint and `list_keys`, and works while a mode holds the keyboard.
+- Middle-click on a tasklist task or a gutter minimap cell lists that client's actions in the palette (#323): toggle
+  floating, sticky, on top, maximized; move to a line (or a new one); freeze / thaw; mark; client mode; close. On a
+  `+n` task or cell it lists the folded clients first. The `client_actions` knob picks and orders them, or `false`.
 - Vim command-line editing in the palette's search box (#250): a caret (the design's blinking ink
   `▌`) moves by char and by word (kana, kanji and punctuation are words of their own), and
   `ctrl+w` / `ctrl+u` / `ctrl+k` / `alt+d` delete mid-query; `ctrl+r {reg}` inserts a register's

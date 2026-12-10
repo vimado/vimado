@@ -101,6 +101,10 @@ return {
   -- a toast shows (laptops only: no battery, no cell)
   battery = { low = 15, critical = 5 },
 
+  -- monitoring widgets folded (#326): a letter and its value, polled less
+  -- often; the group's toggle (▾ / ›) or Zf opens them all. false keeps one open
+  fold = { cpu = true, mem = true, gpu = true, net = true, vol = true, bat = true },
+
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it.
   -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
@@ -114,6 +118,13 @@ return {
   -- they always draw in this order, master first. {} = class and layout only
   titlebar = { props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
                          "frozen", "marked", "scratch", "agent" } },
+
+  -- middle-click on a tasklist task or a gutter minimap cell: that client's
+  -- actions in the palette's pick list, in this order (#323); false = off.
+  -- ids: floating, sticky, ontop, maximized, line, freeze, mark,
+  -- client_mode (only with `modal`), close
+  client_actions = { "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode",
+                     "close" },
 
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class

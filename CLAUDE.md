@@ -29,6 +29,8 @@ fllowm is merged in (vimado AI, Fennel).
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
 - `vimado/clientbar.lua` — what the titlebars draw (#321): the centred title's span, the foot's class / layout /
   `titlebar.props`-filtered glyphs, its repaint key. Pure; `vimado/titlebars.lua` draws both skins' bars.
+- `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
+  `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it.
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;

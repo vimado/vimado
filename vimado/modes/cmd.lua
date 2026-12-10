@@ -65,17 +65,20 @@ end
 
 -- through the freezer, like ^W c: a frozen client is thawed first, or
 -- it could never answer WM_DELETE_WINDOW and would stay stopped (#169)
-function M.close()
-  if client.focus then require("vimado.freezer").close(client.focus) end
+-- c: a client (the action list, #323), else the focused one
+function M.close(c)
+  c = c or client.focus
+  if c then require("vimado.freezer").close(c) end
 end
 
-function M.maximize()
-  local c = client.focus
+function M.maximize(c)
+  c = c or client.focus
   if c then c.maximized = not c.maximized; c:raise() end
 end
 
-function M.float()
-  if client.focus then awful.client.floating.toggle(client.focus) end
+function M.float(c)
+  c = c or client.focus
+  if c then awful.client.floating.toggle(c) end
 end
 
 -- the tag the t… keys tune; nil when none is selected (then they do nothing)
@@ -457,8 +460,10 @@ function M.gutter() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
 function M.theme_toggle() require("vimado.daynightsync").toggle() end
+function M.fold_toggle() require("vimado.folder").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
+function M.ai_toggle() require("vimado.ai").toggle() end
 -- the user config in the configured editor, in a terminal (argv: the path is never shell-parsed)
 function M.open_config()
   local menus = require("vimado.menus")
@@ -488,9 +493,9 @@ local function line_at(s, place)
   return s.tags[place.line]
 end
 
--- mod+shift+n: the focused client to line n, or to a new last line past it
-function M.move_to_tag(i)
-  local c = client.focus
+-- mod+shift+n: the focused client (or c) to line n, or to a new last line past it
+function M.move_to_tag(i, c)
+  c = c or client.focus
   if not c then return end
   local t = line_at(c.screen, lines.move(i, #c.screen.tags))
   if t then c:move_to_tag(t) end
@@ -557,6 +562,10 @@ end
 function M.ontop(c)
   c = c or client.focus
   if c then c.ontop = not c.ontop end
+end
+function M.sticky(c)
+  c = c or client.focus
+  if c then c.sticky = not c.sticky end
 end
 function M.freeze(c)
   c = c or client.focus

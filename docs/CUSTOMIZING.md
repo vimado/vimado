@@ -115,11 +115,23 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 - `titlebar` — `{ props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked",
   "scratch", "agent" } }`: the property glyphs a titlebar foot may show (each id at most once; `{}` = class and layout
   only). They always draw in this order, whatever the list's; the tiled master's glyph is in the line's ink.
+- `client_actions` — `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`:
+  what a middle-click on a tasklist task or a gutter minimap cell lists for that client, in this order, in the command
+  palette's pick list (type to filter, `enter` runs). Toggles show their state (`on` / `off`); `freeze` reads `thaw` on a
+  frozen client; `line` opens a second list of the other lines and a new one; `client_mode` focuses the client and enters
+  client mode (only with `modal`). Any subset in any order, each id once; `false` turns the middle-click off. `close` is
+  last so the first row, which `enter` runs at once, is never destructive: keep it off the top.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
   60 s; a machine without a battery gets no cell. The action at critical is
   `power.critical_action`.
+- `fold` — `{ cpu = true, mem = true, gpu = true, net = true, vol = true, bat = true }`: which monitoring
+  widgets start folded (#326). A folded widget shows one lower-case letter and its value (`c 47`, two to a
+  row in the side gutter, one run on the nahui bar) and polls 3x less often; alerts colour the value only.
+  The group's toggle (`▾` in the gutter, `›` on the bar) or `Zf` (`mod+shift+z f`) opens every widget
+  (full label, nahui's sparkline) and folds them back; the open flag survives `awesome.restart()`.
+  `false` keeps that widget open; all `false` drops the toggle.
 - Lid, power and sleep keys stay with logind (`HandleLidSwitch`, `HandlePowerKey`,
   `HandleSuspendKey` in `logind.conf`); vimado binds none of them. If you add a power daemon
   (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.
