@@ -23,32 +23,109 @@ describe("modehint.strip", function()
   end)
   it("lists the labelled keys, a sub-state's with an ellipsis, then esc", function()
     local s = modehint.strip({ table = kt, pending = "", keys = {}, label = "normal" })
-    assert.are.same({ "g…=go", "h=focus left", "t…=tag", "esc=leave" }, pairs_of(s.items))
+    assert.are.same({ "g…=go", "h=focus left", "t…=tag", "esc=leave", "?=help" }, pairs_of(s.items))
     assert.is_nil(s.head)
   end)
   it("shows the open sub-state's keys under a head, esc going back", function()
     local s = modehint.strip({ table = kt.t, pending = "t", keys = { "t" }, label = "tag" })
     assert.are.same({ "t", "tag" }, { s.head.key, s.head.label })
-    assert.are.same({ ".=wider master", "l=next layout", "esc=back" }, pairs_of(s.items))
+    assert.are.same({ ".=wider master", "l=next layout", "esc=back", "?=help" }, pairs_of(s.items))
   end)
   it("shows a count in the head and a pattern as a range", function()
     local s = modehint.strip({ table = kt.g, pending = "3g", keys = { "g" }, label = "go" })
     assert.are.equal("3g", s.head.key)
-    assert.are.same({ "g=first client", "0-9=view tag n", "esc=back" }, pairs_of(s.items))
+    assert.are.same({ "g=first client", "0-9=view tag n", "esc=back", "?=help" }, pairs_of(s.items))
   end)
   it("shows letters as a-z, chords vim-style, a catch-all as {c} and an exact pattern as its key", function()
     local t = { label = "m", ["Control+w"] = { fn, label = "w" }, ["*"] = { fn, label = "any" },
       patterns = { { "%a", fn, label = "mark" }, { "%*", fn, label = "star" } } }
     local s = modehint.strip({ table = t, pending = "", keys = {}, label = "m" })
-    assert.are.same({ "{c}=any", "^W=w", "a-z=mark", "*=star", "esc=leave" }, pairs_of(s.items))
+    assert.are.same({ "{c}=any", "^W=w", "a-z=mark", "*=star", "esc=leave", "?=help" }, pairs_of(s.items))
   end)
   it("keeps a table's own Escape instead of adding one", function()
     local t = { label = "m", Escape = { fn, label = "close" }, a = { fn, label = "a" } }
-    assert.are.same({ "esc=close", "a=a" }, pairs_of(modehint.strip({ table = t, pending = "", keys = {} }).items))
+    assert.are.same({ "esc=close", "a=a", "?=help" }, pairs_of(modehint.strip({ table = t, pending = "", keys = {} }).items))
   end)
   it("reads a press/release pair's label", function()
     local t = { label = "m", a = { press = { fn, label = "down" }, release = fn } }
-    assert.are.same({ "a=down", "esc=leave" }, pairs_of(modehint.strip({ table = t, pending = "", keys = {} }).items))
+    assert.are.same({ "a=down", "esc=leave", "?=help" }, pairs_of(modehint.strip({ table = t, pending = "", keys = {} }).items))
+  end)
+end)
+
+describe("modehint.strip ? help (#329)", function()
+  it("leaves ? out of the query's normal mode and when the table binds it", function()
+    local t = { label = "m", a = { fn, label = "a" } }
+    assert.are.same({ "a=a", "esc=leave" },
+      pairs_of(modehint.strip({ mode = "cmdline", table = t, pending = "", keys = {} }).items))
+    t["?"] = { fn, label = "search back" }
+    assert.are.same({ "?=search back", "a=a", "esc=leave" },
+      pairs_of(modehint.strip({ mode = "normal", table = t, pending = "", keys = {} }).items))
+  end)
+end)
+
+-- every labelled key of every mode, and of each sub-state, reaches the strip:
+-- the labelled help entries in help order, then esc (unless bound), then ?
+describe("modehint.strip lists every key of every mode (#329)", function()
+  local modal = require("vimado.modal")
+  local nop = setmetatable({}, { __index = function() return fn end })
+  local function check(name, kt, mode)
+    local seen = {}
+    local function walk(t, pending)
+      if seen[t] then return end
+      seen[t] = true
+      local want, esc = {}, false
+      for _, h in ipairs(modal.help(t)) do
+        if h.label and h.label ~= "" then
+          want[#want + 1] = h.label
+          if h.key == "Escape" then esc = true end
+        end
+      end
+      if not esc then want[#want + 1] = pending == "" and "leave" or "back" end
+      if mode ~= "cmdline" then want[#want + 1] = "help" end
+      local s = modehint.strip({ mode = mode, table = t, pending = pending, keys = pending == "" and {} or { pending },
+                                 label = t.label })
+      local got = {}
+      for i, it in ipairs(s.items) do got[i] = it.label end
+      assert.are.same(want, got, name .. " " .. pending)
+      for _, h in ipairs(modal.help(t)) do
+        local sub = t[h.key]
+        if h.sub and type(sub) == "table" and type(sub[1]) ~= "function" and sub.press == nil then
+          walk(sub, pending .. h.key)
+        end
+      end
+    end
+    walk(kt, "")
+    return seen
+  end
+
+  it("normal and its sub-states", function()
+    local n = 0
+    for _ in pairs(check("normal", require("vimado.modes.normal").keytable(nop), "normal")) do n = n + 1 end
+    assert.is_true(n > 5)
+  end)
+  it("visual", function() check("visual", require("vimado.visualmode").keytable(nop, {}), "visual") end)
+  it("client", function() check("client", require("vimado.clientmode").keytable(nop), "client") end)
+  it("media", function() check("media", require("vimado.mediamode").keytable(nop), "media") end)
+  it("pointer", function() check("pointer", require("vimado.pointer").keytable(), "pointer") end)
+  it("the query's normal mode, without ?", function()
+    local ed = require("vimado.linenormal").new({ get = function() return "" end, set = fn, insert = fn,
+      accept = fn, cancel = fn, yank = fn, put = function() return "" end })
+    check("cmdline", ed.keytable, "cmdline")
+  end)
+end)
+
+describe("modehint.wrap (#329)", function()
+  it("keeps what fits on one row", function()
+    assert.are.same({ { 1, 3 } }, modehint.wrap({ 10, 10, 10 }, 5, 40))
+  end)
+  it("breaks before the item that overflows", function()
+    assert.are.same({ { 1, 2 }, { 3, 4 }, { 5, 5 } }, modehint.wrap({ 10, 10, 10, 10, 10 }, 5, 25))
+  end)
+  it("gives an item wider than the room a row of its own", function()
+    assert.are.same({ { 1, 1 }, { 2, 2 }, { 3, 3 } }, modehint.wrap({ 10, 50, 10 }, 5, 20))
+  end)
+  it("has no rows for no items", function()
+    assert.are.same({}, modehint.wrap({}, 5, 20))
   end)
 end)
 
