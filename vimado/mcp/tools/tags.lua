@@ -7,8 +7,8 @@ local settings = require("vimado.settings")
 local aux = require("vimado.aux")
 local lines = require("vimado.lines")
 
--- a line's ink as vimado paints it: one for every line (ADR 0015)
-local function tag_ink() return config.global_ink end
+-- a line's ink as vimado paints it: its paragraph's (#229), nil = global_ink
+local function tag_ink(t) return lines.resolve(t.vimado_ink, config.global_ink) end
 
 local function liner() return require("vimado.liner") end
 
@@ -51,7 +51,7 @@ return {
         for _, t in ipairs(s.tags) do
           out[#out + 1] = { screen = s.index, index = t.index, name = t.vimado_name,
             label = lines.label(t.index, t.name), layout = t.layout and t.layout.name, selected = t.selected,
-            urgent = t.urgent or false, clients = #t:clients(), ink = tag_ink() }
+            urgent = t.urgent or false, clients = #t:clients(), ink = tag_ink(t) }
         end
       end
       return { ok = true, result = { tags = out } }
@@ -88,7 +88,7 @@ return {
       local t = s.tags[args.tag]
       if not t then return { ok = false, error = "no tag " .. args.tag .. " on screen " .. s.index } end
       t:view_only()
-      return { ok = true, result = { screen = s.index, tag = t.index, label = lines.label(t.index, t.name), ink = tag_ink() } }
+      return { ok = true, result = { screen = s.index, tag = t.index, label = lines.label(t.index, t.name), ink = tag_ink(t) } }
     end,
   },
   {

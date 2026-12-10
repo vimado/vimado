@@ -43,6 +43,12 @@ describe("normal mode tag leader", function()
     }, calls)
   end)
 
+  it("t p starts or joins a paragraph; t a{letter} inks it (#229)", function()
+    keys("t", "p", "t", "a", "b", "t", "a", "k")
+    assert.are.same({ { "paragraph_toggle" }, { "paragraph_ink", "blue" }, { "paragraph_ink", "black" } }, calls)
+    for _, e in ipairs(tag.INKS) do assert.is_string(kt.t.a[e[1]].label) end
+  end)
+
   it("every layout letter is labelled", function()
     for letter in pairs(tag.LAYOUTS) do assert.is_string(kt.t.l[letter].label) end
   end)
