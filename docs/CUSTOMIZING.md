@@ -85,7 +85,7 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 - `keyhint` (default `false`) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
-    open sub-state's) instead, focus or not; keys that don't fit are dropped from the end.
+    open sub-state's) instead, focus or not: every one, wrapped into rows, ending in `esc` and `? help`.
   - `{ show = "timeout", timeout = 600 }`: a panel of every labelled key of the mode or sub-state, in
     columns, shown when no key follows within `timeout` ms of entering it (which-key style). The
     default for a table.

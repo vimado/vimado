@@ -501,7 +501,7 @@ its centre; below a 24 px cell the grid stops shrinking and only the pick moves.
 ### Key hints
 
 `keyhint` ([CUSTOMIZING.md](CUSTOMIZING.md#core)) is off by default. `true` shows the strip: five
-globals while no client has focus, and a mode's keys while one holds (what doesn't fit is dropped).
+globals while no client has focus, and every key of a mode while one holds, wrapped into rows and ending in `? help`.
 `{ show = "timeout", timeout = 600 }` shows the panel when no key follows within 600 ms of entering
 a mode or a sub-state (which-key style); `{ show = "key", key = "F1" }` toggles it with the key in
 any mode. The panel lists every labelled key of the mode, or of the open sub-state (`^W window`), in
