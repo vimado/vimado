@@ -112,6 +112,9 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
   (click it to focus the next folded client).
+- `titlebar` — `{ props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked",
+  "scratch", "agent" } }`: the property glyphs a titlebar foot may show (each id at most once; `{}` = class and layout
+  only). They always draw in this order, whatever the list's; the tiled master's glyph is in the line's ink.
 - `battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
