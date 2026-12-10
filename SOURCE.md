@@ -1,7 +1,7 @@
 # Source
 
 Snapshot of the vimado design system artifact
-(docs/vimado-design), version `1796918076-0617`,
+(docs/vimado-design), version `1796918144-786f`,
 taken 2026-12-10. The artifact is authoritative; this branch is a read-only copy.
 
 - Every file under the artifact's `project/` is at the same path here, minus the `project/` prefix.

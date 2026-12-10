@@ -6,5 +6,5 @@ A content unit inside a panel or client: a `wm-strip` head, `wm-card-body`, `wm-
 
 - Stat values are set in the display face: Inter Tight 700 28px in nahui, Darumadrop One 38px in manga.
 - `action`: `accent-soft` with amber text in nahui; an inverted `ink` card with a handwritten line in manga.
-- Media placeholders take screentone in manga and a plain `surface-0` in nahui.
+- Media placeholders take screentone on `paper-2` in manga and a plain `surface-0` in nahui.
 - Use numbers, dates and file names as content: "▲ 18 this week", not "growing".

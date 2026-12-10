@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T15:54:31Z",
+    "at": "2026-12-10T15:55:39Z",
     "via": "Claude Code",
-    "note": "vimado #242: Form cards take manga (t)ui's values on the manga side (Field hint lh 1 + 4px, error .04em; Select open shadow + ▴, leading ▸ mark, multi padding + chip .04em); nahui unchanged"
+    "note": "vimado #242: Layout cards take manga (t)ui's values on the manga side (Breadcrumb, Card body/foot/media/action, Panel heights + label, Sidebar sizes + spacing, Statusbar 12px, Tabs, Toolbar); .14em head strips; nahui unchanged"
   }
 }
