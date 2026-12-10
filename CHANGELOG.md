@@ -252,6 +252,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- A floating client no longer counts as the master (#355): the tasklist and bottom bar master glyph, a line's title and
+  `mod+Ctrl+Return` use the tiled master (`vimado/master.lua`), as the titlebar foot already did.
 - GTK 3 tree views (check and radio cells, e.g. file lists) take a new tag ink live too (#150).
   They kept the old ink until hovered: GTK 3 restyles a tree view's cells only when the tree
   view's own style changes, so the two theme slots now differ there by a rule that draws nothing.
