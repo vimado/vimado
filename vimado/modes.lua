@@ -524,9 +524,13 @@ local keysym = bindings.keysym
 -- the awful.key that enters `mode` on `combo` (config.modal.key), or nil
 -- with a warning when the combo is already bound in one of `taken` (lists
 -- of key objects or { modifiers, key } records, compared as
--- vimado/mcp/keymap.lua's list_keys does)
-function M.entry_key(combo, mode, taken)
+-- vimado/mcp/keymap.lua's list_keys does). A keysym the layout types with
+-- Shift is bound as Shift + its key (de mod+; is mod+Shift+comma, #344);
+-- at: bindings.level_combo's, read from the live keymap when nil.
+function M.entry_key(combo, mode, taken, at)
   local mods, key = settings.key_combo(combo)
+  if at == nil then at = digitrow.levels(key) end
+  mods, key = bindings.level_combo(mods, key, at)
   local ignore = awful.key.ignore_modifiers
   local want = keymap.combo(mods, keysym(key), ignore)
   for _, set in ipairs(taken or {}) do
@@ -539,6 +543,22 @@ function M.entry_key(combo, mode, taken)
   end
   return awful.key(mods, key, function() M.enter(mode) end,
     { description = "enter " .. mode .. " mode", group = "modal" })
+end
+
+-- entry_key, bound again whenever the layout changes (setxkbmap): ; moves
+-- between levels. keys: the entry key bound now (in root.keys), or nil.
+function M.follow_layout(keys, combo, mode, taken)
+  local function id(ks) return ks and keymap.combo(ks[1].modifiers, ks[1].key) end
+  digitrow.on_keys_changed(function()
+    local new = M.entry_key(combo, mode, taken)
+    if id(new) == id(keys) then return end
+    local old, now = {}, {}
+    for _, k in ipairs(keys or {}) do old[k] = true end
+    for _, k in ipairs(root.keys()) do if not old[k] then now[#now + 1] = k end end
+    for _, k in ipairs(new or {}) do now[#now + 1] = k end
+    root.keys(now)
+    keys = new
+  end)
 end
 
 local connected = false

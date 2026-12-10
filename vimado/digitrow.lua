@@ -1,6 +1,7 @@
 -- vimado/digitrow.lua — what the live keymap puts on the digit row, for the
--- mode grabber's pass-through (#214). Runtime: reads the X keymap through
--- Gdk 3 (lgi), cached until xkb reports a map or group change.
+-- mode grabber's pass-through (#214), and on which level a keysym sits, for
+-- modal.key (#344). Runtime: reads the X keymap through Gdk 3 (lgi), the fold
+-- cached until xkb reports a map or group change.
 --
 -- awful.keygrabber (4.3) gives keysyms, the tag keys bind keycodes #10..#19:
 -- bindings.digit_fold turns the keycodes' keysyms in the active group back
@@ -69,6 +70,37 @@ function M.fold()
   end
   if cache == nil then cache = build() or false end
   return cache or nil
+end
+
+-- where the first group puts keysym `name`, for bindings.level_combo (#344):
+-- { { level = 0|1, base = the key's unshifted keysym }, ... } by keycode, or
+-- nil without the keymap. Group 0, not the active one: awesome matches root
+-- keys against the core map's first column. (Gdk's get_entries_for_keyval
+-- hands lgi a broken KeymapKey array, so the keycodes are scanned.)
+function M.levels(name)
+  local g = lib()
+  if not g then return nil end
+  local want = math.tointeger(g.Gdk.keyval_from_name(name))
+  if not want or want == 0 then return nil end
+  local out = {}
+  for code = 8, 255 do
+    local base = math.tointeger(g.keymap:translate_keyboard_state(code, {}, 0))
+    for level, state in ipairs({ {}, { SHIFT_MASK = true } }) do
+      local kv = level == 1 and base or math.tointeger(g.keymap:translate_keyboard_state(code, state, 0))
+      if kv == want then out[#out + 1] = { level = level - 1, base = g.Gdk.keyval_name(base) } end
+    end
+  end
+  return out
+end
+
+-- fn() after Gdk reads a new keymap (setxkbmap); false without the keymap.
+-- Gdk's own signal, not xkb::map_changed: awesome may emit that before Gdk
+-- has the new map.
+function M.on_keys_changed(fn)
+  local g = lib()
+  if not g then return false end
+  g.keymap.on_keys_changed = function() fn() end
+  return true
 end
 
 return M
