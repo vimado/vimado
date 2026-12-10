@@ -1,4 +1,4 @@
--- vimado/reveal.lua — raise the bars (wibar, aux bar) over fullscreen clients
+-- vimado/reveal.lua — raise the bars (wibar, gutter) over fullscreen clients
 -- while something asks for them (#328): a modal mode holds ("modal"), and
 -- zen mode (#331) adds its own reason. Awesome 4.3 stacks ontop drawins above
 -- every client layer, fullscreen included, so a reveal only flips each bar's

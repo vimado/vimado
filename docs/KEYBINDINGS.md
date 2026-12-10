@@ -34,7 +34,7 @@ Your own actions join the keytables the same way (`mode_keys`, and `keys` action
 - A mode reached this way may stay a while. Client and media mode stay until 1.5 s pass without a
   key (`mod+z L L` widens twice), and visual and pointer mode stay until their operator or
   click. Then they return to insert.
-- Over a fullscreen client the bar (and the aux bar, when shown) rises while a mode holds, so the
+- Over a fullscreen client the bar (and the gutter, when shown) rises while a mode holds, so the
   mode chip stays in sight; `modal = { reveal = false }` turns that off.
 
 Some keys have no global: `i` (nothing to do from insert), `;` (`mod+;` enters normal mode), `w`

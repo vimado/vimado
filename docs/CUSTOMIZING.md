@@ -341,7 +341,7 @@ scratch = {
   Without Control or a Mod it must be a key that types nothing (F-keys, XF86 keys, Print...). A key
   bound already is not taken (warned in the log). While a mode holds, the bar shows its chip (word plus pending
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
-  working. Over a fullscreen client the bar and the aux bar (when shown) rise above it while the mode
+  working. Over a fullscreen client the bar and the gutter (when shown) rise above it while the mode
   holds and drop back on exit; focus and fullscreen stay put. `reveal = false` keeps them under it.
   Modes, keys and signals: `vimado/modes.lua`.
   `false` binds only the globals that complete an action (`mod+j`, `mod+r`, `mod+1..9`); the ones that
