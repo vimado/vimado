@@ -60,6 +60,7 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 | brightnessctl | brightness keys | optional |
 | thunar | file manager (`file_manager`) | optional |
 | maim + xclip | Print keys (screenshots) | optional |
+| xprintidle | `theme.defer = { idle = n }`: switch day/night after n s without input (small, in [extra]; falls back to the idle lock) | optional |
 | xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](#autostart)) |
 | picom, nm-applet | compositing, network tray applet | optional (opt-in units) |
 | x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
