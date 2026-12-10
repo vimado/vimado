@@ -60,6 +60,8 @@
   there is no alias. (#20)
 
 ### Added
+- Line reorder (#230): `t i t` / `t i z` / `t i b` move the cursor line to the top / middle / bottom (vivid's
+  `zt` / `zz` / `zb`), and the palette's `m <address>` is vim's `:m` (`m0`, `m$`, `m+1`, `m-2`). `u` undoes both.
 - Line rules (#228): `line_rules` routes a new client to a named line by class, instance or role,
   making the line when it is missing (in the rules' order); `pinned` keeps it, `follow` views it.
   They replace the retired `app_tags` and `tags` (see docs/CUSTOMIZING.md, "Lines").
