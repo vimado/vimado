@@ -1,6 +1,7 @@
 -- vimado/settings.lua — resolve the live config: defaults < user file < setup opts.
 -- Pure: no AwesomeWM requires.
 local defaults = require("vimado.defaults")
+local clientprops = require("vimado.clientprops")
 local palette = require("vimado.palette")
 local wallrotate = require("vimado.wallrotate")
 local density = require("vimado.density")
@@ -337,6 +338,23 @@ function S.validate(over, cfg)
   if type(mc) ~= "number" or mc % 1 ~= 0 or mc < 2 then
     return "'tasklist.max_chars' must be a whole number of characters >= 2"
   end
+  for _, k in ipairs(sorted_keys(over.titlebar or {})) do
+    if defaults.titlebar[k] == nil then
+      return ("unknown key 'titlebar.%s' (one of: %s)"):format(k, one_of(defaults.titlebar))
+    end
+  end
+  local PROPS = {}
+  for _, id in ipairs(clientprops.ORDER) do PROPS[id] = true end
+  local props, seen = cfg.titlebar.props, {}
+  if type(props) ~= "table" then return "'titlebar.props' must be a list of property ids" end
+  for i, id in pairs(props) do
+    if type(i) ~= "number" or not PROPS[id] then
+      return ("'titlebar.props' must list property ids (one of: %s), got %s")
+        :format(table.concat(clientprops.ORDER, ", "), tostring(id))
+    end
+    if seen[id] then return ("'titlebar.props' lists %q twice"):format(id) end
+    seen[id] = true
+  end
   local cf = cfg.wibar.clock_format
   if type(cf) ~= "string" or cf == "" then
     return "'wibar.clock_format' must be a non-empty strftime string"
@@ -488,7 +506,7 @@ S.RESTART_KEYS = { theme = true, density = true, max_lines = true, gutter = true
   keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
-  show_toast = true, battery = true, wibar = true, tasklist = true }
+  show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

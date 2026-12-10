@@ -110,6 +110,11 @@ return {
   -- class) cut to max_chars characters, an ellipsis last (#322)
   tasklist = { max_chars = 12 },
 
+  -- titlebar foot (#321): the property glyphs it may show, any of these ids;
+  -- they always draw in this order, master first. {} = class and layout only
+  titlebar = { props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
+                         "frozen", "marked", "scratch", "agent" } },
+
   -- gutter minimap: labels tell windows of one app apart (#275). Each rule
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,

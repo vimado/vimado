@@ -63,9 +63,9 @@ describe("skin", function()
     assert.are.equal(8, m.gap)
   end)
 
-  it("draws a titlebar foot in manga only", function()
+  it("draws a titlebar foot in both skins (#321)", function()
     assert.is_true(skin.traits.manga.titlebar_foot)
-    assert.is_false(skin.traits.nahui.titlebar_foot)
+    assert.is_true(skin.traits.nahui.titlebar_foot)
   end)
 
   it("gives nahui its 26px bar at normal density only", function()
