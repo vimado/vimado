@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# bin/vimado-tutor — vimado tutor (#271, ADR 0018): vimtutor for the desktop.
+# Runs a lesson in a nested vimado (bin/test-xephyr.sh, its own private session
+# bus), never in your session: a wrong `d` or `J` only touches the lesson's
+# windows, and restarting the lesson resets it.
+#
+# Usage: bin/vimado-tutor [-l] [-r WxH] [lesson]
+#   lesson  an id or number (default: the first); -l lists them
+#   -r      nested screen size (default 1280x800)
+# Requires: xterm, Xephyr, awesome; figlet is optional (big type for the words).
+set -euo pipefail
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+RES=1280x800
+
+# the lessons as "n id title" lines (vimado/tutor.lua; any Lua 5.x reads it)
+lessons() {
+  local lua
+  lua="$(command -v lua5.3 || command -v lua || true)"
+  [[ -n "$lua" ]] || return 1
+  (cd "$SRC" && "$lua" -e 'package.path = "./?.lua;" .. package.path
+    for i, l in ipairs(require("vimado.tutor").LESSONS) do print(i .. " " .. l.id .. " " .. l.title) end')
+}
+
+LIST=0
+while getopts "lr:h" opt; do
+  case "$opt" in
+    l) LIST=1 ;;
+    r) RES="$OPTARG" ;;
+    *)
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+      exit 2
+      ;;
+  esac
+done
+shift $((OPTIND - 1))
+LESSON="${1:-1}"
+
+if [[ "$LIST" -eq 1 ]]; then
+  lessons || {
+    echo "listing lessons needs lua" >&2
+    exit 1
+  }
+  exit 0
+fi
+
+for bin in xterm Xephyr awesome; do
+  command -v "$bin" >/dev/null || {
+    echo "vimado-tutor needs $bin" >&2
+    exit 1
+  }
+done
+command -v figlet >/dev/null || echo "figlet not found: the words show in a large font instead" >&2
+
+# an unknown lesson fails here, not in the nested awesome (skipped without lua)
+if list="$(lessons)"; then
+  awk -v l="$LESSON" '$1 == l || $2 == l { found = 1 } END { exit !found }' <<<"$list" ||
+    {
+      echo "no lesson '$LESSON'; bin/vimado-tutor -l lists them" >&2
+      exit 1
+    }
+fi
+
+# the first free nested display from :7 (test-xephyr.sh defaults to :5)
+n=7
+while [[ -e "/tmp/.X11-unix/X$n" ]]; do n=$((n + 1)); done
+
+VIMADO_TUTOR="$LESSON" exec "$SRC/bin/test-xephyr.sh" -d ":$n" -r "$RES"

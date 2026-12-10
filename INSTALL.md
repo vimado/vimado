@@ -66,6 +66,7 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 | x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
 | xinit (`startx`) | start awesome from a tty (`~/.xinitrc`) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
+| xterm (+ figlet) | `bin/vimado-tutor`'s lesson windows; figlet draws the words big (else a large font) | optional (tutor only) |
 | socat | MCP bridge (`bin/vimado-mcp`), `bin/vimado-dmenu` | optional (`mcp = true`; dmenu falls back without it) |
 | gtk3 | MCP `screenshot` (Gdk 3); `mod+shift+digit` inside a mode off a `us` layout | optional (`screen` tier) |
 

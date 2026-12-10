@@ -722,7 +722,8 @@ function M.open(opts)
   local s = awful.screen.focused()
   local scoped = opts.pick or opts.mode or opts.rows
   local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()) end
-  local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows())
+  local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows(),
+    os.getenv("VIMADO_TUTOR") ~= nil)
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
   -- the modal layer's keys, as reference rows (#162); none without config.modal.
   -- A preset query (t c) leaves them out: its key's own row would match first

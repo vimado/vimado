@@ -2,7 +2,8 @@
 
 `mod` is `modkey` (default `Mod4`, Super; [CUSTOMIZING.md](CUSTOMIZING.md#core)). The keys below
 are the defaults; `mod+shift+z s` lists the live globals, the command palette (`mod+:`) searches
-them, and `?` in any mode lists that mode's keys.
+them, and `?` in any mode lists that mode's keys. To learn them by doing, run `bin/vimado-tutor`
+(or `:tutor` in the palette): [vimado tutor](#vimado-tutor).
 
 - [One source](#one-source): one action, one key; a global is `mod` + its normal-mode key
 - [Global keys](#global-keys): the exceptions, and every old global's new key
@@ -123,6 +124,16 @@ The rest are `mod` + the [normal-mode key](#normal-mode). Every global from befo
 
 A combo something else already holds is skipped with a warning in awesome's log, and so is
 `modal.key`.
+
+## vimado tutor
+
+`bin/vimado-tutor [lesson]` (or the palette's `vimado tutor` row, `:tutor`) is vimtutor for the
+desktop. It opens a nested vimado (`bin/test-xephyr.sh`) whose windows are the lesson's words,
+xterms titled and drawn as a word (in figlet's big type when figlet is installed), on lines that
+are tags. A panel states each step's goal, echoes your keys against a par, and explains a wrong
+move. Your own session is never touched: restart a lesson to reset it. `bin/vimado-tutor -l` lists
+the lessons: words (`h l 0 $ e w b`), lines (`j k G gg {n}G`), opening apps (`a A I o O`),
+operators (`x p P dd yy ciw`), counts, `.` and `u`.
 
 ## Coming from vanilla awesome
 

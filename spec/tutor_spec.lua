@@ -1,0 +1,182 @@
+-- spec/tutor_spec.lua — vimado tutor (#271): lesson data, the checker, and
+-- every step's solution through the live normal keytable, so a rebinding
+-- fails here instead of the tutor teaching a stale key (ADR 0018).
+local tutor = require("vimado.tutor")
+local modal = require("vimado.modal")
+local normal = require("vimado.modes.normal")
+local document = require("vimado.document")
+
+-- view lines -> a vimado/document snapshot (ids are titles), cursor
+local function doc_of(lines, cursor)
+  local doc, cur = { lines = {} }, nil
+  for i, l in ipairs(lines) do
+    local words = {}
+    for j, t in ipairs(l) do
+      words[j] = { id = t, name = t, class = "XTerm" }
+      if t == cursor then cur = { line = i, word = t } end
+    end
+    doc.lines[i] = { words = words }
+  end
+  return doc, cur or { line = 1 }
+end
+
+describe("vimado tutor lessons", function()
+  it("are well formed", function()
+    local ids = {}
+    assert.is_true(#tutor.LESSONS >= 5)
+    for _, l in ipairs(tutor.LESSONS) do
+      assert.is_nil(ids[l.id], l.id)
+      ids[l.id] = true
+      local seen = {}
+      for _, line in ipairs(l.setup) do
+        for _, w in ipairs(line) do
+          -- argv puts words in sh -c: letters only
+          assert.truthy(w:match("^%l+$"), l.id .. ": " .. w)
+          assert.is_nil(seen[w], l.id .. ": duplicate word " .. w)
+          seen[w] = true
+        end
+      end
+      assert.is_true(seen[l.cursor], l.id .. ": cursor")
+      for i, st in ipairs(l.steps) do
+        local name = l.id .. " step " .. i
+        assert.is_string(st.text, name)
+        assert.truthy(st.goal.lines or st.goal.cursor, name .. ": empty goal")
+        assert.is_true(#st.solution > 0, name)
+        assert.is_true(#st.solution <= st.par, name .. ": solution over par")
+        if st.goal.cursor then assert.is_true(seen[st.goal.cursor], name .. ": cursor word") end
+      end
+    end
+  end)
+
+  it("are found by id or number", function()
+    assert.are.equal("words", tutor.find("words").id)
+    assert.are.equal("lines", tutor.find("2").id)
+    assert.is_nil(tutor.find("nope"))
+    assert.is_nil(tutor.find("99"))
+  end)
+end)
+
+describe("vimado tutor checker", function()
+  local lesson = {
+    setup = { { "the", "fox" }, { "jumps" } },
+    steps = {
+      { goal = { cursor = "fox" }, par = 1, hints = {} },
+      { goal = { lines = { { "the", "*", "fox" }, { "jumps" } } }, par = 1, hints = {} },
+      { goal = { cursor = "jumps" }, par = 1, hints = { "one", "two" } },
+    },
+  }
+
+  it("views a snapshot by title: hidden words and empty lines dropped", function()
+    local doc = { lines = {
+      { words = { { id = 1, name = "the" }, { id = 2, name = "fox", hidden = true } } },
+      { words = {} },
+      { words = { { id = 3, name = "jumps" }, { id = 4, name = "pin", sticky = true } } },
+    } }
+    assert.are.same({ lines = { { "the" }, { "jumps" } }, cursor = "jumps" }, tutor.view(doc, { line = 3, word = 3 }))
+    assert.is_nil(tutor.view(doc, { line = 2 }).cursor)
+  end)
+
+  it("checks the cursor and keeps the lines a motion step must not change", function()
+    assert.is_true(tutor.check(lesson, 1, { lines = { { "the", "fox" }, { "jumps" } }, cursor = "fox" }))
+    assert.is_false(tutor.check(lesson, 1, { lines = { { "the", "fox" }, { "jumps" } }, cursor = "the" }))
+    -- at fox, but the lines were joined
+    assert.is_false(tutor.check(lesson, 1, { lines = { { "the", "fox", "jumps" } }, cursor = "fox" }))
+  end)
+
+  it("matches * to a window that isn't a lesson word", function()
+    assert.is_true(tutor.check(lesson, 2, { lines = { { "the", "xterm", "fox" }, { "jumps" } } }))
+    assert.is_false(tutor.check(lesson, 2, { lines = { { "the", "jumps", "fox" }, {} } }))
+    assert.is_false(tutor.check(lesson, 2, { lines = { { "the", "fox" }, { "jumps" } } }))
+    -- a later motion step keeps step 2's lines
+    assert.is_true(tutor.check(lesson, 3, { lines = { { "the", "x", "fox" }, { "jumps" } }, cursor = "jumps" }))
+    assert.is_false(tutor.check(lesson, 3, { lines = { { "the", "fox" }, { "jumps" } }, cursor = "jumps" }))
+  end)
+
+  it("explains a wrong move", function()
+    local a = { lines = { { "the", "fox" }, { "jumps" } }, cursor = "the" }
+    assert.is_nil(tutor.explain(a, { lines = a.lines, cursor = "fox" }))
+    assert.truthy(tutor.explain(a, { lines = { { "the", "fox", "jumps" } } }):find("joined"))
+    assert.truthy(tutor.explain(a, { lines = { { "the" }, { "jumps" } } }):find("fox was cut"))
+    assert.truthy(tutor.explain(a, { lines = { { "the", "fox" }, { "jumps" }, { "fox" } } }):find("two lines"))
+    assert.truthy(tutor.explain(a, { lines = { { "the", "fox", "xterm" }, { "jumps" } } }):find("new window"))
+    assert.truthy(tutor.explain(a, { lines = { { "fox", "the" }, { "jumps" } } }):find("moved"))
+    -- a lesson word put back isn't a new window
+    local cut = { lines = { { "the" }, { "jumps" } } }
+    assert.truthy(tutor.explain(cut, a, { fox = true }):find("fox came back"))
+  end)
+
+  it("scores against par and hints from twice par", function()
+    assert.are.equal("done in 4 keys (par 3)", tutor.score(4, 3))
+    assert.are.equal("done in 1 key (par 1)", tutor.score(1, 1))
+    local st = lesson.steps[3]
+    assert.is_nil(tutor.hint(st, 1))
+    assert.are.equal("one", tutor.hint(st, 2))
+    assert.are.equal("two", tutor.hint(st, 3))
+    assert.are.equal("two", tutor.hint(st, 9))
+    assert.is_nil(tutor.hint(lesson.steps[1], 9))
+  end)
+
+  it("draws a word with figlet, else in a large font", function()
+    local f = tutor.argv("fox", true)
+    assert.are.same({ "xterm", "-T", "fox" }, { f[1], f[2], f[3] })
+    assert.truthy(f[#f]:find("^figlet fox;"))
+    local p = tutor.argv("fox", false)
+    assert.truthy(table.concat(p, " "):find("-fs 40", 1, true))
+    assert.truthy(p[#p]:find("fox; exec sleep", 1, true))
+  end)
+end)
+
+describe("vimado tutor solutions through the normal keytable", function()
+  -- every step's keys, fed as vimado/modes.lua does; the cmd stub records the
+  -- actions and moves a document cursor for motions, so motion steps are
+  -- replayed to their goal (operators need a running awesome: follow-up)
+  for _, lesson in ipairs(tutor.LESSONS) do
+    it(lesson.id, function()
+      local calls = {}
+      local doc, cur = doc_of(lesson.setup, lesson.cursor)
+      local replay = true  -- until an operator step changes the lines
+      local cmd = setmetatable({
+        motion = function(name, count, arg)
+          calls[#calls + 1] = { "motion", name }
+          if replay then cur = document.motions[name](doc, cur, count, arg) or cur end
+        end,
+        operate = function(op)
+          calls[#calls + 1] = { "operate", op }
+          return function() calls[#calls + 1] = { "undo" } end
+        end,
+        insert = function(kind) calls[#calls + 1] = { "insert", kind } end,
+        repeat_change = function()
+          calls[#calls + 1] = { "repeat_change" }
+          return function() calls[#calls + 1] = { "undo" } end
+        end,
+      }, { __index = function(_, name)
+        return function() calls[#calls + 1] = { name } end
+      end })
+      local kt = normal.keytable(cmd)
+      local st = modal.start(kt, { name = "normal" })
+      for i, step in ipairs(lesson.steps) do
+        local name = lesson.id .. " step " .. i
+        calls = {}
+        for _, k in ipairs(step.solution) do
+          if not st.active then st = modal.start(kt, { name = "normal", undo = st.undo }) end
+          local mods, key = modal.split(k)
+          local actions
+          st, actions = modal.feed(st, mods, key, "press")
+          assert.is_falsy(st.miss, name .. ": " .. k .. " is unbound")
+          for _, a in ipairs(actions) do
+            if a.kind == "run" then st = modal.record(st, a.fn(a.ctx))
+            elseif a.kind == "undo" then a.fn() end
+          end
+        end
+        assert.are.equal("", modal.pending(st), name .. ": keys left pending")
+        assert.are.same(step.calls, calls, name)
+        if step.goal.lines then replay = false end
+        if replay and step.goal.cursor then
+          local v = tutor.view(doc, cur)
+          v.lines = tutor.expected(lesson, i)
+          assert.is_true(tutor.check(lesson, i, v), name .. ": ends on " .. tostring(v.cursor))
+        end
+      end
+    end)
+  end
+end)

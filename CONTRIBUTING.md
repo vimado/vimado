@@ -18,6 +18,7 @@ before changing `vimado/`.
 | xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop | `bin/capture-ui.sh` |
 | xvfb (`xvfb-run`) | `make test-integration*` |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
+| xterm, figlet (optional) | `bin/vimado-tutor` |
 
 ## Verify
 
@@ -70,6 +71,24 @@ whatever its heads and awesome prefers RandR, so `-m` turns RandR off: awesome t
 Xinerama head as a screen, and the MCP dev tool `fake_screen` can add and remove screens
 (`spec/mcp/integration/run_multihead.sh` tests the multi-head keys and screens coming and going). The MCP `dev` tier ([docs/mcp.md](docs/mcp.md#dev-tier-nested-sessions-only))
 drives a nested session from an agent.
+
+### Tutor lessons
+
+vimado tutor (`bin/vimado-tutor`, ADR 0018) runs a lesson from `vimado/tutor.lua` in a nested session.
+A lesson is data: `setup` (lines of words, `[a-z]+`, unique), the `cursor` word, and `steps`.
+A step chains from the previous goal and holds:
+
+- `text`: the instructions; keys go in backticks (drawn in the accent);
+- `goal`: `{ cursor = word }` and/or `{ lines = { { words } } }`, where `"*"` is any window that
+  isn't a lesson word (an app the user opened). A goal without `lines` keeps the last `lines` named;
+- `par` (keys), `hints` (shown from twice par on);
+- `solution`: the keys, and `calls`: the actions they must reach (`{ "motion", "w" }`,
+  `{ "operate", "cut" }`, `{ "insert", "a" }`, `{ "undo" }`).
+
+`spec/tutor_spec.lua` feeds every `solution` through the live normal keytable and checks `calls`,
+so a rebinding fails `make check` until the lesson follows it; motion steps are also replayed
+over `vimado/document.lua` to their goal. Steps with operators need a running awesome: drive the lesson
+in `bin/vimado-tutor <id>` after changing it.
 
 ### Captures
 

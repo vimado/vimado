@@ -171,6 +171,16 @@ describe("menus.palette", function()
     for _, it in ipairs(wm) do assert.is_not.equal("tag", it.action) end
     assert.is_true(wm[#wm].danger)
   end)
+
+  it("offers :tutor, except inside a lesson (#271)", function()
+    local row
+    for _, it in ipairs(sections[2].items) do if it.label == "vimado tutor" then row = it end end
+    assert.are.equal("spawn", row.action)
+    assert.truthy(row.arg[1]:find("bin/vimado%-tutor$"))
+    for _, it in ipairs(menus.palette(config, {}, "Mod4", nil, true)[2].items) do
+      assert.is_not.equal("vimado tutor", it.label)
+    end
+  end)
 end)
 
 describe("menus.filter", function()

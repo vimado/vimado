@@ -113,6 +113,9 @@ fllowm is merged in (vimado AI, Fennel).
   log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004-0006).
   New tools need a tier in `policy.lua`; `dev` ones are served only with `VIMADO_NESTED=1`. `bin/vimado-mcp` bridges stdio.
 - `vimado/freeze.lua` — freeze/thaw rules: protected comms, pid groups, kill argv (#169). Pure; `vimado/freezer.lua` signals (runtime).
+- `vimado/tutor.lua` — vimado tutor (#271, ADR 0018): lessons (setup, chained steps: goal, par, solution), goal check by
+  title, wrong-move explain. Pure; `vimado/tutorrun.lua` runs one under `VIMADO_TUTOR` (xterm words, panel wibox,
+  keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts it nested.
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
