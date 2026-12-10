@@ -7,11 +7,11 @@ S.NAMES = { "manga", "nahui" }
 
 -- behaviour that differs per skin. tag_inks: per-tag ANSI accent (manga);
 -- nahui has one accent, the theme's `accent` role. titlebar_foot: a bottom
--- titlebar strip under each client (manga); nahui draws none. app_hint: the
+-- titlebar strip under each client (both skins since #321). app_hint: the
 -- launcher rows' hint, a category word (manga) or GenericName (nahui, #248).
 S.traits = {
   manga = { tag_inks = true, titlebar_foot = true, app_hint = "category" },
-  nahui = { tag_inks = false, titlebar_foot = false, app_hint = "generic" },
+  nahui = { tag_inks = false, titlebar_foot = true, app_hint = "generic" },
 }
 
 -- chrome copy. A table per skin rather than one string transformed (design

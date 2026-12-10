@@ -27,6 +27,8 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
 - `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for titlebar foot,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
+- `vimado/clientbar.lua` — what the titlebars draw (#321): the centred title's span, the foot's class / layout /
+  `titlebar.props`-filtered glyphs, its repaint key. Pure; `vimado/titlebars.lua` draws both skins' bars.
 - `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the

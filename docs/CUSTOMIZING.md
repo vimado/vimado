@@ -112,6 +112,9 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
   (click it to focus the next folded client).
+- `titlebar` — `{ props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked",
+  "scratch", "agent" } }`: the property glyphs a titlebar foot may show (each id at most once; `{}` = class and layout
+  only). They always draw in this order, whatever the list's; the tiled master's glyph is in the line's ink.
 - `client_actions` — `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`:
   what a middle-click on a tasklist task or a gutter minimap cell lists for that client, in this order, in the command
   palette's pick list (type to filter, `enter` runs). Toggles show their state (`on` / `off`); `freeze` reads `thaw` on a

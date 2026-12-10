@@ -45,11 +45,13 @@ end
 
 -- state(c, is_master) -> the list() state of a client (or a table with its
 -- fields). is_master: awful.client.getmaster(s) == c; a floating client is
--- never the master (the titlebars' rule). Reads only, so it stays pure.
+-- never the master (the titlebars' rule). A maximized or fullscreen client
+-- shows no floating glyph: awful 4.3 reports c.floating true for both, and
+-- their own glyph says it (#321). Reads only, so it stays pure.
 function M.state(c, is_master)
   return {
     master = (is_master and not c.floating) or nil,
-    floating = c.floating or nil,
+    floating = (c.floating and not c.maximized and not c.fullscreen) or nil,
     sticky = c.sticky or nil,
     ontop = c.ontop or nil,
     maximized = c.maximized or nil,

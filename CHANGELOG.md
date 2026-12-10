@@ -219,8 +219,14 @@
   `tasklist.max_chars` (new knob, default 12). A crowded line shrinks tasks to a minimum width, then folds the rest into
   a `+n` task (click: focus the next folded client). A client with its titlebar hidden carries its property glyphs and
   a close button on its task.
+- Client titlebars follow the design's Client card (#321), in both skins: the top bar shows only the window title,
+  centred (manga keeps `– □ ×`; nahui its focus dot and `Mod+N`), and the foot shows class · layout and the property
+  glyphs (`★`/crown for the tiled master, then floating, sticky, on top, maximized, fullscreen, frozen, marked,
+  scratchpad, agent). nahui gains the foot. `titlebar.props` (new knob, default all) picks which glyphs show.
 
 ### Changed
+- The titlebar's `M` badge, its frozen word and the foot's `● master · <layout>` and title are gone: the foot's glyphs
+  replace them. A maximized or fullscreen client no longer also shows the floating glyph. (#321)
 - The gutter's minimap no longer grows wide (#325): a line's cells wrap to 2 rows of 3, then five
   cells and `+n` (`minimap.rows`; `1` is the old single row); a one-character label or class
   initial is set larger; a client's mark letter shows on its cell's corner (`minimap.marks`).
