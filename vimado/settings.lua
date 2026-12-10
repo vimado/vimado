@@ -10,6 +10,7 @@ local launchroles = require("vimado.launchroles")
 local scratch = require("vimado.scratch")
 local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
+local clientactions = require("vimado.clientactions")
 
 local S = {}
 
@@ -24,7 +25,7 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
-  theme = { string = true, table = true } }
+  theme = { string = true, table = true }, client_actions = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; tag rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -342,6 +343,8 @@ function S.validate(over, cfg)
     return "'wibar.clock_format' must be a non-empty strftime string"
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
+  if bad then return bad end
+  bad = clientactions.check(cfg.client_actions)
   if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
     if defaults.palette[k] == nil then
