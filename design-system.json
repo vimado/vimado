@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-03T04:09:06Z",
+    "at": "2026-12-10T04:51:27Z",
     "via": "Claude Code",
-    "note": "vimado #274: AuxBar cell as a shogi piece (17px pentagon, label + base class mark, master roof dot, promoted roof, frozen dashed, +n box); card shows manga and nahui side by side"
+    "note": "vimado #319: chrome refactor cards: Client centred title + foot (class, layout, glyphs) both skins; PropGlyphs set; Tasklist; Gutter (was AuxBar: two-row lines, big labels, marks); Widgets folded + stacked now playing; Zen"
   }
 }

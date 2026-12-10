@@ -50,7 +50,7 @@ python3 tools/sync_manga.py ../manga-tui/tokens.json tokens.json           # reg
 ## Rules for building with it
 
 - **Write markup once.** Never fork a component per skin. If a skin needs to draw something different in the same place, add a `--wm-*` variable to both skin blocks. If it needs to draw something extra, use a slot.
-- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, glyph, name, path, `Mod+N` key, master badge and all five controls — and each skin shows its own subset: vimado shows dot · name · path · key and no buttons; the manga shell shows name · path · `M` · `– □ ×`.
+- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, centred title, `Mod+N` key and all five controls — and each skin shows its own subset: vimado shows dot · title · key and no buttons; the manga shell shows title · `– □ ×`. The foot (both skins) carries class · layout · property glyphs (see Client, PropGlyphs).
 - **Never use ancestor skin selectors** (`[data-theme^="manga"] .x`). They break nesting. Use a variable.
 - **Colour by role, not by hue.** Use `accent`, `primary`, `danger`, `client-border-focus`, `tag-bg-focus` and so on. Hex values and `ansi-*` belong only in terminal content and `data-ink` scopes.
 - **One accent per surface** in both skins. On the bar, accent appears only in the launch cell, the focused tag, the task rule and the clock day.
@@ -63,7 +63,7 @@ Every family from both source systems is here as of manga (t)ui v5.2, drawn from
 
 | Group | Components |
 |---|---|
-| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · AuxBar side wibar + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Modal modes, mode chip, pointer grid [vivid] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher rofi prompt [n rofi, m `>` prompt] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] · OSD volume / brightness [vimado] · Agent MCP agent cell [vimado] |
+| Shell | Bar [manga shell wibar, fllowm shell wibar + densities + AI pill] · Gutter side wibar, the minimap (was AuxBar) + Portrait bottom bar [manga shell] · Wallpaper modes, wall SFX, print marks [manga shell, fllowm shell] · Palette `mod+p` [manga shell] · Session power dialog [manga shell] · Keyhint [fllowm shell] · Modal modes, mode chip, pointer grid [vivid] · Client [manga shell window, fllowm shell client] · Titlebar standalone [m] · Layouts [m Tile] · Desktop [m Shell] · Launcher rofi prompt [n rofi, m `>` prompt] · LayoutSwitcher [n] · Notification + AI variant [n] · Menu [m, n] · OSD volume / brightness [vimado] · Agent MCP agent cell [vimado] · PropGlyphs client property glyphs [vimado] · Tasklist centred tasks, `+n` overflow [vimado] · Widgets folded monitors, stacked now playing [vimado] · Zen shell hidden, slim title strips [vimado] |
 | Layout | Sidebar [m, n Files/Settings] · SplitPane [m] · Tabs + window tabs [m] · Toolbar [m, n Files] · Statusbar [m] · Breadcrumb [m, n] · Panel [m] · Koma [m] · Card + stat/action/media [m] |
 | Data | Table [m, n Files list] · Tree [m] · List [m List + n ListRow] · Accordion [m] · Progress + Meter [m, n meters] · EmptyState [m, n] · Pagination [m] · TuiBlock + terminal roles [m, n Terminal] · Kitty terminal theme [m palette + vimado WM half] |
 | Form | Input [m, n] · Field + FieldRow + error [m] · Select / combo / multi [m] · Slider [m] · Segmented [n] · Settings rows + skin and ink pickers [n] · Toggle + Checkbox + Radio [m, n] |
@@ -181,11 +181,11 @@ Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (
 | Top bar | 26px glass strip, blurred | 28px `ink` strip |
 | Launch | nahui compass mark in `accent` | `▣` on an `accent` block |
 | Tags | number + tiny name; focus = `accent-soft` + 2px top bracket; round occupied dot | `accent` numeral + name; focus inverts to `paper`; square occupied dot top-right |
-| Middle | focused client title, centred; `Mod+r launcher` hint | tasklist; the focused task grows, shows its path, sits on `ink-2` with the accent rule |
+| Middle | focused client title, centred; `Mod+r launcher` hint | tasklist, centred; the focused task shows its class on `ink-2` with the accent rule (see Tasklist) |
 | Right | widgets (CPU sparkline, mem, net) · tray · AI pill · plain clock | widgets · tray · clock on an `accent` block with an `ink` day badge |
-| Side wibar | available, `surface-0` | on by default: vertical tags, cpu/mem/gpu/net/vol, rotated now-playing |
-| Titlebar | 22px `surface-0`, focus dot, `app · path`, `Mod+N`; no buttons | `ink`, uppercase, `M` badge on the master, `– □ ×` |
-| Window | 2px border, amber on focus, 2px corner | 2.5px `ink`, hard shadow, `● STACK · MASTER` footer |
+| Gutter (side wibar) | available, `surface-0` | on by default: minimap lines, folded cpu/mem/gpu/net/vol, stacked now playing |
+| Titlebar | 22px `surface-0`, focus dot, centred title, `Mod+N`; no buttons; 18px foot: class · layout · glyphs | `ink`, uppercase, centred title, `– □ ×`; foot: class · layout · `★` and glyphs |
+| Window | 2px border, amber on focus, 2px corner | 2.5px `ink`, hard shadow, `KITTY · 田 MASTER · ★` foot |
 | Accent per tag | — | `data-ink` on the desktop, per tag |
 | Key hints | bottom-centre strip when nothing is focused | — (available) |
 | Wallpaper | `full` + 4% grain (`wallpaper-midnight` / `-paper`) | `pattern` (screentone), `panel` (tilted koma, caption) or `full` (inked, screentone); per tag |
