@@ -4,8 +4,8 @@
 -- real keymap (awful.key.hotkeys), so a rebinding shows up here.
 -- While a modal mode holds (vimado::modal, vimado/modes.lua) the strip shows that
 -- mode's labelled keys, or the open sub-state's (vimado/modehint.lua), whether
--- or not a client has focus, on the focused screen only (#162). Keys that
--- don't fit the work area are dropped from the end; the palette lists all.
+-- or not a client has focus, on the focused screen only (#162): every key,
+-- wrapped into centred rows that grow upward, ending in esc and ? help (#329).
 -- keyhint = { show = "timeout" | "key" } (#220) draws the panel instead:
 -- every labelled key of the mode or sub-state, in columns, after a which-key
 -- timeout or on the hint key (vimado/modes.lua reserves it and signals
@@ -64,18 +64,29 @@ end
 
 local function span(col, text) return "<span foreground='" .. col .. "'>" .. ui.esc(text) .. "</span>" end
 
--- the first n items of a modehint strip; n < #items ends in an ellipsis
-local function mode_markup(strip, n, accent)
+-- a modehint strip's spans: the head (accent), then every item
+local function mode_spans(strip, accent)
   local out = {}
   if strip.head then
     out[1] = span(accent, strip.head.key) .. "  " .. span(palette.ink_4, strip.head.label or "")
   end
-  for i = 1, math.min(n, #strip.items) do
-    local it = strip.items[i]
+  for _, it in ipairs(strip.items) do
     out[#out + 1] = span(palette.paper, it.key) .. "  " .. span(palette.ink_4, it.label)
   end
-  if n < #strip.items then out[#out + 1] = span(palette.ink_4, "…") end
-  return table.concat(out, span(palette.ink_4, "   ·   "))
+  return out
+end
+
+-- spans wrapped into rows no wider than room (#329), measured with probe
+local function wrapped(spans, room, probe, s)
+  local sep = span(palette.ink_4, "   ·   ")
+  local function width(m) probe.markup = m; return (probe:get_preferred_size(s)) end
+  local widths = {}
+  for i, m in ipairs(spans) do widths[i] = width(m) end
+  local lines = {}
+  for i, r in ipairs(modehint.wrap(widths, width(sep), room)) do
+    lines[i] = table.concat(spans, sep, r[1], r[2])
+  end
+  return table.concat(lines, "\n"), math.max(1, #lines)
 end
 
 -- no client of s holds focus (client.focus may sit on another screen)
@@ -176,6 +187,8 @@ end
 function K.setup(s)
   if modehint.panel(config.keyhint) then return panel_setup(s) end
   local tb = wibox.widget{ font = palette.fonts.mono_sm, align = "center", widget = wibox.widget.textbox }
+  local probe = wibox.widget{ font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
+  local rows = 1
   local bar = wibox{
     screen = s, visible = false, ontop = true, type = "dock",
     bg = palette.ink, fg = palette.paper, height = palette.metrics.wibar_height,
@@ -184,8 +197,11 @@ function K.setup(s)
 
   local function place()
     local wa = s.workarea  -- already clear of the gutter (left column / bottom row)
-    local w = tb:get_preferred_size(s) + palette.px(28)
+    local w, h = tb:get_preferred_size(s)
+    w = w + palette.px(28)
     bar.width = w
+    -- one row keeps the bar's height; more rows add their text height (#329)
+    bar.height = palette.metrics.wibar_height + math.ceil(h * (rows - 1) / rows)
     bar.x = wa.x + math.floor((wa.width - w) / 2)
     bar.y = wa.y + wa.height - bar.height - palette.metrics.gap_outer
   end
@@ -193,17 +209,12 @@ function K.setup(s)
   local function in_mode() return mode ~= nil and s == awful.screen.focused() end
 
   local function paint()
+    rows = 1
     if not in_mode() then tb.markup = markup(ink.current().color); return end
     local strip = modehint.strip(mode)
     if not strip then tb.markup = ""; return end
-    local accent = ink.current().color
     local room = s.workarea.width - 2 * palette.metrics.gap_outer - palette.px(28)
-    local n = #strip.items
-    tb.markup = mode_markup(strip, n, accent)
-    while n > 0 and tb:get_preferred_size(s) > room do
-      n = n - 1
-      tb.markup = mode_markup(strip, n, accent)
-    end
+    tb.markup, rows = wrapped(mode_spans(strip, ink.current().color), room, probe, s)
   end
 
   -- client.focus is nil for a moment mid tag switch: look once the dust settles
