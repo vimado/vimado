@@ -306,6 +306,16 @@ describe("modes (#156)", function()
       assert.are.equal("normal", modes.info().mode)
     end)
 
+    it("binds a keysym the layout shifts as Shift + its key (#344)", function()
+      modes.register("normal", {})
+      local de = { { level = 1, base = "comma" } }
+      local k = modes.entry_key("Mod4+semicolon", "normal", {}, de)
+      assert.are.same({ "Mod4", "Shift" }, k[1].modifiers)
+      assert.are.equal("comma", k[1].key)
+      assert.is_nil(modes.entry_key("Mod4+semicolon", "normal", { { bound({ "Shift", "Mod4" }, "comma") } }, de))
+      assert.matches("modal.key Mod4%+semicolon is bound already", warnings[1])
+    end)
+
     it("refuses a combo bound already, whatever the lock modifiers", function()
       assert.is_nil(modes.entry_key("Mod4+p", "normal", { { bound({ "Mod2", "Mod4" }, "p") } }))
       assert.matches("modal.key Mod4%+p is bound already", warnings[1])

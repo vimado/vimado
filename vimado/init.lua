@@ -355,6 +355,7 @@ function M.setup(opts)
     if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
+    modes.follow_layout(enter, config.modal.key, "normal", taken)
   end
 
   if not config.modal then

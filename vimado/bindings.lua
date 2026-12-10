@@ -489,6 +489,26 @@ M.US_FOLD = M.digit_fold({ [10] = { "1", "!" }, [11] = { "2", "@" }, [12] = { "3
   [13] = { "4", "$" }, [14] = { "5", "%" }, [15] = { "6", "^" }, [16] = { "7", "&" },
   [17] = { "8", "*" }, [18] = { "9", "(" }, [19] = { "0", ")" } })
 
+-- a combo -> the combo awesome 4.3 can match on the live layout (#344).
+-- awesome matches a root key against its keycode's first keysym (event.c,
+-- column 0), so a keysym on a shifted level never fires by name: de types
+-- ";" as shift+comma, and mod+semicolon has to be bound as mod+Shift+comma.
+-- at: where the live keymap puts the keysym, { { level = 0|1, base = the
+-- key's unshifted keysym }, ... } (the first shifted one wins). Unchanged
+-- when a key types it unshifted, or the keymap doesn't have it (nil, empty).
+function M.level_combo(mods, key, at)
+  local shifted
+  for _, e in ipairs(at or {}) do
+    if e.level == 0 then return mods, key end
+    if e.level == 1 and e.base and not shifted then shifted = e.base end
+  end
+  if not shifted then return mods, key end
+  local out, has = {}, false
+  for i, m in ipairs(mods) do out[i] = m; has = has or m == "Shift" end
+  if not has then out[#out + 1] = "Shift" end
+  return out, shifted
+end
+
 -- a shifted symbol's keysym name -> its US base key, as PUNCT derives it
 local SHIFTED_NAMES = { colon = "semicolon", quotedbl = "apostrophe", question = "slash",
   braceleft = "bracketleft", braceright = "bracketright", greater = "period", less = "comma",

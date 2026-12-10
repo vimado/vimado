@@ -171,6 +171,42 @@ describe("bindings", function()
   end)
 end)
 
+-- #344: awesome matches a root key against its keycode's unshifted keysym
+describe("level_combo", function()
+  -- where each layout's first group puts semicolon, as vimado/digitrow.lua reads it
+  local US = { { level = 0, base = "semicolon" } }
+  local DE = { { level = 1, base = "comma" } }
+  local FR = { { level = 0, base = "semicolon" } }
+  it("keeps a keysym typed unshifted (us, fr)", function()
+    for _, at in ipairs({ US, FR }) do
+      local mods, key = bindings.level_combo({ "Mod4" }, "semicolon", at)
+      assert.are.same({ "Mod4" }, mods)
+      assert.are.equal("semicolon", key)
+    end
+  end)
+  it("binds a shifted keysym as Shift + its key (de)", function()
+    local mods, key = bindings.level_combo({ "Mod4" }, "semicolon", DE)
+    assert.are.same({ "Mod4", "Shift" }, mods)
+    assert.are.equal("comma", key)
+    mods, key = bindings.level_combo({ "Mod4", "Shift" }, "semicolon", DE)
+    assert.are.same({ "Mod4", "Shift" }, mods)
+    assert.are.equal("comma", key)
+  end)
+  it("prefers an unshifted key, then the first shifted one", function()
+    local _, key = bindings.level_combo({ "Mod4" }, "x", { { level = 1, base = "a" }, { level = 0, base = "x" } })
+    assert.are.equal("x", key)
+    _, key = bindings.level_combo({ "Mod4" }, "x", { { level = 1, base = "a" }, { level = 1, base = "b" } })
+    assert.are.equal("a", key)
+  end)
+  it("keeps the combo without a keymap or the keysym", function()
+    for _, at in ipairs({ false, {} }) do
+      local mods, key = bindings.level_combo({ "Mod4" }, "semicolon", at or nil)
+      assert.are.same({ "Mod4" }, mods)
+      assert.are.equal("semicolon", key)
+    end
+  end)
+end)
+
 -- ADR 0016: mod+<key> does what <key> does in normal mode
 describe("global_of", function()
   it("derives mod + the key, Shift for uppercase and shifted symbols", function()
