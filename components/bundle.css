@@ -402,6 +402,14 @@
   --wm-tool-btn-h: 22px;
   --wm-tool-btn-pad: 0 6px;
   --wm-tool-btn-fg: var(--fg-2);
+  --wm-dialog-body-fs: 13px;
+  --wm-dialog-body-fg: var(--fg-2);
+  --wm-dialog-title-lh: 1.1;
+  --wm-toast-kao-fg: var(--fg-1);
+  --wm-toast-kao-fs: inherit;
+  --wm-bubble-fs: 13px;
+  --wm-caption-r: var(--wm-r-control);
+  --wm-caption-fg: var(--fg-2);
   --wm-deco-d: none;                       /* print marks, page mark, margin notes: manga only */
 }
 
@@ -791,6 +799,14 @@
   --wm-tool-btn-h: auto;
   --wm-tool-btn-pad: 4px 8px;
   --wm-tool-btn-fg: var(--fg-1);
+  --wm-dialog-body-fs: 14px;
+  --wm-dialog-body-fg: var(--fg-1);
+  --wm-dialog-title-lh: 1;
+  --wm-toast-kao-fg: var(--accent);
+  --wm-toast-kao-fs: 14px;
+  --wm-bubble-fs: 14px;
+  --wm-caption-r: 0;
+  --wm-caption-fg: var(--fg-1);
   --wm-deco-d: block;
 }
 
@@ -1773,14 +1789,14 @@
   border: var(--wm-bw) dashed var(--fg-4); }
 .wm-dialog { position: relative; z-index: 2; width: 440px; max-width: 100%; background: var(--surface-4); border: var(--wm-dialog-border); border-radius: var(--wm-dialog-r); box-shadow: var(--shadow-lg); transform: rotate(var(--wm-tilt)); overflow: hidden; }
 .wm-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; background: var(--wm-strip-bg); color: var(--wm-strip-fg); border-bottom: var(--wm-strip-rule);
-  font-family: var(--wm-strip-font); font-size: 11px; font-weight: var(--wm-strip-weight); letter-spacing: var(--wm-strip-ls); text-transform: var(--wm-strip-case); }
+  font-family: var(--wm-strip-font); font-size: 11px; font-weight: var(--wm-strip-weight); letter-spacing: var(--wm-strip-ls-wide); text-transform: var(--wm-strip-case); }
 .wm-dialog-head .x { color: var(--ctl-close-fg); font-family: var(--wm-font-mono); }
-.wm-dialog-body { padding: 18px 22px 14px; font-family: var(--wm-font-text); font-weight: var(--wm-weight); font-size: 13px; line-height: 1.55; color: var(--fg-2); }
+.wm-dialog-body { padding: 18px 22px 14px; font-family: var(--wm-font-text); font-weight: var(--wm-weight); font-size: var(--wm-dialog-body-fs); line-height: 1.55; color: var(--wm-dialog-body-fg); }
 .wm-dialog-body::before { display: block; margin-bottom: 6px; font-family: var(--wm-font-mono); font-size: 22px; color: var(--accent); }
 .wm-dialog.alert .wm-dialog-body::before { content: var(--wm-kao-alert); }
 .wm-dialog.confirm .wm-dialog-body::before { content: var(--wm-kao-confirm); color: var(--fg-3); }
 .wm-dialog.success .wm-dialog-body::before { content: var(--wm-kao-success); }
-.wm-dialog-title { margin: 0 0 8px; font-family: var(--wm-dialog-title-font); font-size: var(--wm-dialog-title-fs); font-weight: var(--wm-dialog-title-weight); line-height: 1.1; color: var(--fg-1); }
+.wm-dialog-title { margin: 0 0 8px; font-family: var(--wm-dialog-title-font); font-size: var(--wm-dialog-title-fs); font-weight: var(--wm-dialog-title-weight); line-height: var(--wm-dialog-title-lh); color: var(--fg-1); }
 .wm-dialog.alert .wm-dialog-head { background: var(--wm-alert-head-bg); }
 .wm-dialog.alert .wm-dialog-title { color: var(--wm-alert-title); }
 .wm-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: var(--wm-hair) solid var(--wm-rule-color); }
@@ -1790,24 +1806,24 @@
 .wm-toast-stack { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }
 .wm-toast-stack.pinned { position: absolute; right: 20px; bottom: 20px; z-index: 60; }
 .wm-toast { display: flex; flex-direction: column; background: var(--surface-4); border: var(--wm-bw) solid var(--border-strong); box-shadow: var(--wm-float-shadow); font-family: var(--wm-font-ui); }
-.wm-toast .wm-strip { font-size: 10px; padding: 3px 10px; }
+.wm-toast .wm-strip { font-size: 10px; padding: 3px 10px; letter-spacing: var(--wm-strip-ls-wide); }
 .wm-toast.alert .wm-strip { background: var(--wm-alert-head-bg); color: var(--wm-alert-head-fg); }
 /* manga's head is accent, so an accent .x would vanish: paper there (manga (t)ui Toast) */
 .wm-toast.alert .wm-strip .x { color: var(--wm-alert-x); }
 .wm-toast-body { display: flex; align-items: flex-start; gap: 9px; padding: 9px 12px; font-size: 12.5px; font-weight: var(--wm-weight); line-height: 1.4; color: var(--fg-2); }
 .wm-toast-body .wm-glyph { color: var(--accent); flex: 0 0 auto; }
-.wm-toast-body .wm-kaomoji { color: var(--fg-1); flex: 0 0 auto; }
+.wm-toast-body .wm-kaomoji { color: var(--wm-toast-kao-fg); font-size: var(--wm-toast-kao-fs); flex: 0 0 auto; }
 
 /* ── Bubble ──────────────────────────────────────────────────────── */
-.wm-bubble { position: relative; display: inline-block; max-width: 320px; padding: 10px 14px 12px; background: var(--wm-bubble-bg); border: var(--wm-bubble-border); border-radius: var(--wm-bubble-r); font-family: var(--wm-font-ui); font-weight: var(--wm-weight); font-size: 13px; line-height: 1.45; color: var(--fg-1); }
+.wm-bubble { position: relative; display: inline-block; max-width: 320px; padding: 10px 14px 12px; background: var(--wm-bubble-bg); border: var(--wm-bubble-border); border-radius: var(--wm-bubble-r); font-family: var(--wm-font-ui); font-weight: var(--wm-weight); font-size: var(--wm-bubble-fs); line-height: 1.45; color: var(--fg-1); }
 .wm-bubble .who { display: block; margin-bottom: 2px; font-family: var(--wm-who-font); font-weight: 600; font-size: var(--wm-who-fs); color: var(--fg-3); }
 .wm-bubble .tail { display: var(--wm-bubble-tail); position: absolute; width: 18px; height: 18px; left: 28px; bottom: -10px; background: var(--wm-bubble-bg); border-right: var(--wm-bubble-border); border-bottom: var(--wm-bubble-border); transform: rotate(45deg); }
 .wm-bubble.br .tail { left: auto; right: 28px; }
 .wm-bubble.tl .tail { bottom: auto; top: -10px; transform: rotate(225deg); }
 
 /* ── Caption ─────────────────────────────────────────────────────── */
-.wm-caption { position: absolute; z-index: 3; max-width: 220px; padding: 5px 9px; background: var(--wm-caption-bg); border: var(--wm-caption-border); border-radius: var(--wm-r-control);
-  font-family: var(--wm-font-mono); font-weight: var(--wm-weight); font-size: 11px; letter-spacing: .04em; line-height: 1.3; color: var(--fg-2); }
+.wm-caption { position: absolute; z-index: 3; max-width: 220px; padding: 5px 9px; background: var(--wm-caption-bg); border: var(--wm-caption-border); border-radius: var(--wm-caption-r);
+  font-family: var(--wm-font-mono); font-weight: var(--wm-weight); font-size: 11px; letter-spacing: .04em; line-height: 1.3; color: var(--wm-caption-fg); }
 .wm-caption.tl { top: 14px; left: 14px; } .wm-caption.tr { top: 14px; right: 14px; }
 .wm-caption.bl { bottom: 14px; left: 14px; } .wm-caption.br { bottom: 14px; right: 14px; }
 

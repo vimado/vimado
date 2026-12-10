@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-10T15:55:39Z",
+    "at": "2026-12-10T15:56:15Z",
     "via": "Claude Code",
-    "note": "vimado #242: Layout cards take manga (t)ui's values on the manga side (Breadcrumb, Card body/foot/media/action, Panel heights + label, Sidebar sizes + spacing, Statusbar 12px, Tabs, Toolbar); .14em head strips; nahui unchanged"
+    "note": "vimado #242: Overlay cards take manga (t)ui's values on the manga side (Caption square ink; Bubble 14px; Toast .14em head, accent 14px kaomoji; Dialog .14em head, 14px ink body, title lh 1); nahui unchanged"
   }
 }
