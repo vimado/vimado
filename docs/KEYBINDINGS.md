@@ -45,8 +45,8 @@ line).
   keys (`mod+w`, `mod+t`, `mod+z`, ...) need the modes.
 - While a mode holds the keyboard the globals still run, unless the mode binds that key itself. A
   global first drops the pending keys. In normal mode it is just its key; any other mode is left for
-  normal mode and the key runs there. Three keys don't pass through: `modal.key` (`mod+;`), vimado
-  AI's `mod+g`, and `mod+esc`, which leaves the mode like `esc`.
+  normal mode and the key runs there. Two keys don't pass through: `modal.key` (`mod+;`) and
+  `mod+esc`, which leaves the mode like `esc`.
   - A mode reads keys by symbol, not by position (awesome 4.3's keygrabber reports no keycode). The tag
     keys bind keycodes, so vimado reads back what the live keyboard layout puts on the digit row
     (QWERTZ `shift+3` is `§`, AZERTY's unshifted `1` is `&`): `mod+1..9` and `mod+shift+1..9` pass
@@ -58,8 +58,8 @@ line).
   shows); its mode key stays ([CUSTOMIZING.md](CUSTOMIZING.md#keys)). A global that opens keys has
   the id `<label> keys` (`window keys`, `tag keys`). It also maps a combo to a key path, a global
   of its own: `["mod+F1"] = { "Z", "s" }` gives the keybinding help a combo again.
-- With `ai` on, vimado AI's chat key (`ai.keybinding`, `mod+g` by default) wins over the global on that
-  combo: with `mod+g`, reach the `g` keys with `mod+;` `g`.
+- With `ai` on, `ga` toggles vimado AI's chat and `ai.keybinding` (`mod+g` by default; [ai.md](ai.md#configuration))
+  is its global. `mod+g` would also derive for the `g` keys, so the chat wins it: reach them with `mod+;` `g`.
 
 ## Global keys
 
@@ -77,12 +77,11 @@ hardware keys aren't vimado's.
 | brightness up / down keys | [media mode](#media-mode) | backlight ±5 % (brightnessctl), shown in an OSD |
 | `print` / `shift+print` / `mod+print` | [media mode](#media-mode) | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one |
 | `mod+w` | `^W` | window keys |
+| `mod+g` | `ga` | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)) |
 <!-- gen:keys:global:end -->
 
-Two more aren't keytable keys: `mod+;` enters [normal mode](#normal-mode) and stays (the key is
-`modal.key`; where the layout types `;` with shift, as de's `shift+,`, it is `mod+shift+,`), and
-`mod+g` is vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)), bound by
-vimado AI itself.
+One more isn't a keytable key: `mod+;` enters [normal mode](#normal-mode) and stays (the key is
+`modal.key`; where the layout types `;` with shift, as de's `shift+,`, it is `mod+shift+,`).
 
 The rest are `mod` + the [normal-mode key](#normal-mode). Every global from before ADR 0016 (vimado
 #220) and its new key:
@@ -173,6 +172,8 @@ works with `modal = false`. To extend it, merge your own table over it.
 | taglist | `shift` / `ctrl` + click, right-click | view the tag alongside |
 | layout cell | left / right-click | next / previous layout |
 | tasklist | left-click | focus the client; on the focused one, minimize it |
+| tasklist task, minimap cell | middle-click | that client's actions in the palette: toggle floating / sticky / on top / maximized, move to a line, freeze / thaw, mark, client mode, close (`client_actions`) |
+| tasklist `+n`, minimap `+n` | middle-click | the folded clients; pick one for its actions |
 | launcher button / gutter toggle | left-click | launcher / toggle the gutter |
 | keyboard cell | left-click | next keyboard layout |
 | vol cell | scroll / left-click | volume up and down / mute |
@@ -345,6 +346,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `Zc` | open the vimado config (`$VIMADO_CONFIG`, else `~/.config/vimado/config.lua`) in the `editor` knob, in the `terminal`; also the palette's `open vimado config`. No global by default: `keys = { ["mod+F2"] = { "Z", "c" } }` |
 | `Zf` | fold / open the monitoring widgets (gutter and nahui bar; the `fold` knob says which fold, [CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z f`) |
 | `ZR` / `Z^Q` | restart / quit awesome |
+| `ga` | toggle vimado AI chat (with `ai` on; [ai.md](ai.md)) |
 <!-- gen:keys:normal:end -->
 
 `a` `A` `I` `o` `O`, then a window: the launcher also lists the windows once a query is typed (below

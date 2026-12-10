@@ -12,6 +12,9 @@
 
 (local M {})
 
+(fn M.toggle []
+  (when M._chat (: M._chat :toggle)))
+
 (fn M.setup [user-cfg]
   (local user-cfg (or user-cfg {}))
   (let [cfg (config.merge user-cfg)
@@ -57,18 +60,8 @@
                (: chat :clear)
                (: chat :add_message :assistant "Session cleared.")))
 
-        (let [mod (. cfg.keybinding 1)
-              key (. cfg.keybinding 2)]
-          ;; Defer until after rc.lua completes so root.keys(globalkeys) doesn't
-          ;; overwrite our keybinding (startup signal fires after config is loaded).
-          (awesome.connect_signal :startup
-            (fn []
-              (root.keys (gears.table.join (root.keys)
-                (awful.key [mod] key
-                  (fn [] (: chat :toggle))
-{:description "Toggle vimado AI chat" :group "vimado ai"}))))))
-
-(ollama.list_models cfg
+        ;; the chat key is a normal-mode keytable entry (vimado/modes/normal/ai.lua, #213)
+        (ollama.list_models cfg
                      (fn [models-text]
                        (: chat :add_message :assistant (.. "vimado AI — Available models:\n" models-text))
                        (naughty.notify {:title "vimado AI" :text (.. "vimado AI — Available models:\n" models-text) :timeout 5}))

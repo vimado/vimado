@@ -11,7 +11,6 @@ require("awful.hotkeys_popup.keys")
 local config    = require("vimado.config")
 local settings  = require("vimado.settings")
 local bindings  = require("vimado.bindings")
-local keymap    = require("vimado.mcp.keymap")
 local modal     = require("vimado.modal")
 local palette   = require("vimado.palette")
 local density   = require("vimado.density")
@@ -262,17 +261,9 @@ function M.setup(opts)
   for _, p in ipairs(user_paths) do paths[#paths + 1] = p end
   for _, p in ipairs(bindings.user_actions(config.keys, userkeys.run)) do paths[#paths + 1] = p end
   local entries = bindings.entries(normal_kt, paths, { { media_kt, "media" } })
-  -- vimado AI's chat key (ai.keybinding, default mod+g) wins over the global
-  -- on that combo, whichever it is (ADR 0016): mod+g drops the g prefix,
-  -- reachable through the modal entry key
-  local reserved = {}
-  if config.ai then
-    local kb = config.ai.keybinding
-    reserved[keymap.combo({ kb[1] }, bindings.keysym(kb[2]), awful.key.ignore_modifiers)] = "vimado AI"
-  end
   local bound, key_warnings, user_warnings = bindings.derive(entries, {
     modkey = modkey, keys = id_keys, modal = config.modal and true or false,
-    ignore = awful.key.ignore_modifiers, reserved = reserved })
+    ignore = awful.key.ignore_modifiers })
   for _, w in ipairs(path_warnings) do gears.debug.print_warning("vimado: " .. w) end
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
   for _, w in ipairs(user_warnings) do user_note(w) end
@@ -352,9 +343,7 @@ function M.setup(opts)
         if ev ~= "state" and panel then panel = false; modes.unhold("panel") end
       end)
     end
-    -- vimado AI binds its chat key at startup, after this: check it here too
     local taken = { globalkeys, clientkeys }
-    if config.ai then taken[3] = { { modifiers = { config.ai.keybinding[1] }, key = config.ai.keybinding[2] } } end
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
     modes.follow_layout(enter, config.modal.key, "normal", taken)
