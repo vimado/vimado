@@ -6,7 +6,7 @@ The terminal theme: kitty's 16 colours, cursor, selection, borders and tab bar, 
 
 **Provide** nothing: a generator writes one `vimado-<theme>.conf` per theme from `tokens.json`, and the WM writes `~/.config/kitty/vimado.conf` for the active theme and tag ink. Never copy hex values into a kitty config by hand.
 
-This is chrome, like the Launcher's rofi theme: vimado colours the terminal and draws nothing inside it.
+This is chrome, like the Launcher's palette: vimado colours the terminal and draws nothing inside it.
 
 | kitty key | token | note |
 |---|---|---|
