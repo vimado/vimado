@@ -12,7 +12,9 @@ M.LEADER = "`"
 function M.keys(cmd)
   local list = scratch.entries(require("vimado.config").scratch)
   if #list == 0 then return {} end
-  local sub = { label = "scratchpads" }
+  -- row / doc: docs/KEYBINDINGS.md's (bin/gen-keys.lua, #272)
+  local sub = { label = "scratchpads", row = "`` ` ``",
+    doc = "the [scratchpads](#scratchpads) leader, with a `scratch` knob: `` ` `` + an entry's key toggles it" }
   for _, it in ipairs(list) do
     local name = it.name
     sub[it.entry.key] = { function() cmd.scratch(name) end, exit = true, label = name }

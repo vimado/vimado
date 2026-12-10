@@ -153,6 +153,7 @@ or MCP `set_screen_size`; multi-head can't be tested
 - README: identity, features, key shots, doc index only. Install/deps/session env: `INSTALL.md`; make targets
   (`sync:commands` block), tools, captures: `CONTRIBUTING.md`. New keys/modes: `docs/KEYBINDINGS.md`; new knobs:
   `docs/CUSTOMIZING.md` (MCP serves it as "every key"); themes/density/DPI/screens: `docs/THEMES.md`.
+- Keybinding tables are generated: edit the keytable (`label`, optional `doc` / `row`), run `make gen-keys`.
 
 ## Design & forge
 - Design source: the vimado artifact (above); snapshot on orphan branch `docs/vimado-design`
@@ -170,7 +171,7 @@ or MCP `set_screen_size`; multi-head can't be tested
 <!-- sync:commands:start -->
 ## Commands
 Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
-- `make check` - syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
+- `make check` - syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
@@ -185,6 +186,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make gen-gtk` / `make check-gtk` - regenerate / drift-check gtk/*.css from vimado/tokens.lua
 - `make gen-qt` / `make check-qt` - regenerate / drift-check qt/*.conf from vimado/tokens.lua
+- `make gen-keys` / `make check-keys` - regenerate / drift-check docs/KEYBINDINGS.md's key tables from the keytables
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434

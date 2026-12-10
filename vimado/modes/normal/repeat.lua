@@ -6,7 +6,9 @@ local M = {}
 
 function M.keys(cmd)
   return {
-    ["."] = { function(ctx) return cmd.repeat_change(ctx.count) end, label = "repeat last change" },
+    ["."] = { function(ctx) return cmd.repeat_change(ctx.count) end, label = "repeat last change",
+      doc = "repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; "
+        .. "a repeated `c` launches again" },
   }
 end
 

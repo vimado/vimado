@@ -96,7 +96,7 @@ function M.merge(into, from, override, path)
       into[k] = v
     elseif k == "patterns" then
       for _, p in ipairs(v) do have[#have + 1] = p end
-    elseif k == "label" or k == "timeout" or k == "single_shot" or k == "global" then
+    elseif k == "label" or k == "timeout" or k == "single_shot" or k == "global" or k == "doc" or k == "row" then
       if have ~= v and not override then
         error(("normal: %s set twice (%s, %s)"):format(where, tostring(have), tostring(v)), 2)
       end

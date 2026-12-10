@@ -9,9 +9,13 @@ function M.keys(cmd)
   local function record(ctx) return cmd.macro_record(ctx.key) end
   local function play(ctx) return cmd.macro_play(ctx.key, ctx.count) end
   return {
-    q = { label = "record macro", patterns = { { "%a", { record, label = "record into" } } } },
+    -- row / doc: docs/KEYBINDINGS.md's (bin/gen-keys.lua, #272)
+    q = { label = "record macro", patterns = { { "%a", { record, label = "record into" } } },
+          row = "`q{a-z}`, `q{A-Z}`, `q`",
+          doc = "record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows `rec @a`)" },
     ["@"] = { label = "replay macro", ["@"] = { play, label = "last macro" },
-              patterns = { { "%a", { play, label = "replay" } } } },
+              patterns = { { "%a", { play, label = "replay" } } }, row = "`@{a-z}`, `@@`",
+              doc = "replay that macro (`3@a`: three times) / the last one replayed" },
   }
 end
 

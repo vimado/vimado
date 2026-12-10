@@ -26,10 +26,10 @@ MANGA_REF   ?= origin/docs/manga-tui-design
 BENCH_ARGS  ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr bench
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr bench
 
 # the gate: everything below that needs no X server
-check: syntax lint check-compiled check-kitty check-gtk check-qt test  ## syntax, lint, compiled-drift, kitty/gtk/qt-drift and unit tests (no X server)
+check: syntax lint check-compiled check-kitty check-gtk check-qt check-keys test  ## syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -112,6 +112,15 @@ gen-qt:  ## regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado
 check-qt:  ## fail if qt/*.conf is stale against vimado/tokens.lua
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-qt.lua "$$tmp" \
 	  && diff -ru qt "$$tmp" && echo "check-qt: qt/*.conf are up to date"
+
+gen-keys:  ## regenerate docs/KEYBINDINGS.md's key tables (gen:keys markers) from the keytables
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-keys.lua docs/KEYBINDINGS.md > "$$tmp" \
+	  && cat "$$tmp" > docs/KEYBINDINGS.md && echo "Generated docs/KEYBINDINGS.md key tables"
+
+# part of check, like check-kitty: a keytable change needs make gen-keys
+check-keys:  ## fail if docs/KEYBINDINGS.md's key tables are stale against the keytables
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-keys.lua docs/KEYBINDINGS.md > "$$tmp" \
+	  && diff -u docs/KEYBINDINGS.md "$$tmp" && echo "check-keys: docs/KEYBINDINGS.md key tables are up to date"
 
 # not part of check, like check-tokens: it needs tokens.json from the design branch
 check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a licence) nor in docs/ASSETS.md

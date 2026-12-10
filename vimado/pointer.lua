@@ -131,6 +131,14 @@ function M.keytable()
   kt.space = { function() click(1) end, label = "click", exit = true }
   kt.Return = { function() click(1) end, label = "click", exit = true }
   kt.r = { function() click(3) end, label = "right click", exit = true }
+  -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272)
+  for _, row in ipairs(grid.ROWS) do
+    for _, key in ipairs(row) do kt[key].row = "`u` `i` `o` / `j` `k` `l` / `m` `,` `.`" end
+  end
+  kt.u.doc = "pick a cell (top / middle / bottom row)"
+  kt.space.row, kt.Return.row = "`space` / `enter`", "`space` / `enter`"
+  kt.space.doc = "left-click there, then leave every mode"
+  kt.r.doc = "right-click there, then leave every mode"
   return kt
 end
 
