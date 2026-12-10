@@ -174,14 +174,15 @@ local function task_layout(more)
   function l:layout(ctx, width, height)
     local base = wibox.widget.base
     local ws = self._private.widgets
-    local nat, focus = {}, nil
+    local nat, mins, focus = {}, {}, nil
     for i, w in ipairs(ws) do
       nat[i] = (base.fit_widget(self, ctx, w, width, height))
+      mins[i] = math.max(min, w.vimado_floor and w.vimado_floor(ctx, height) or 0)
       if w.vimado_focused then focus = i end
     end
     -- measured off-tree at the widest count: setting `more` here would relayout
     local more_w = more.measure(ctx, #ws, height)
-    local p = tasklist.plan(nat, width, min, more_w, focus)
+    local p = tasklist.plan(nat, width, mins, more_w, focus)
     local res, x = {}, 0
     for i = 1, p.shown do
       res[#res + 1] = base.place_widget_at(ws[i], x, 0, p.widths[i], height)
@@ -316,7 +317,7 @@ local function build_tasklist(s, undo)
                 {
                   {
                     { id = "icon", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
-                    right = palette.dpx(6), widget = wibox.container.margin,
+                    id = "icon_m", right = palette.dpx(6), widget = wibox.container.margin,
                   },
                   -- one line: the bar fits two, and a cut name must ellipsize, not wrap
                   { { id = "name", font = palette.fonts.mono_sm, align = "center", ellipsize = "end",
@@ -350,11 +351,21 @@ local function build_tasklist(s, undo)
         local function one(id) return self:get_children_by_id(id)[1] end
         local name, props = one("name"), one("props")
         self.vimado_client = c
+        -- a titlebar-less task never shrinks past its glyphs and close button
+        -- (the only way to close it from the bar), plus an ellipsis' room
+        local is_bare_now = false
+        self.vimado_floor = function(ctx, h)
+          if not is_bare_now then return 0 end
+          local fit = wibox.widget.base.fit_widget
+          return palette.pad(24) + palette.dpx(1) + palette.px(10)
+            + fit(self, ctx, one("icon_m"), math.huge, h) + fit(self, ctx, one("extras"), math.huge, h)
+        end
         local drawn
         self.render = function()
           local f = c == client.focus
           local accent = ink.current().color
           local is_bare = bare(c)
+          is_bare_now = is_bare
           local list = is_bare
             and clientprops.list(clientprops.state(c, awful.client.getmaster(c.screen) == c), palette.skin) or {}
           local ids = {}

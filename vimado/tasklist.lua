@@ -37,48 +37,57 @@ function M.label(c, focused, max_chars)
   return name
 end
 
--- water-fill: the widest tasks give up room first, down to `min`, until the
--- total fits `avail` (flex-shrink by width would squeeze short names too)
-local function fill(want, avail, min)
-  local n = #want
-  local total = 0
-  for i = 1, n do total = total + want[i] end
-  if total <= avail then return want end
-  local sorted = {}
-  for i = 1, n do sorted[i] = want[i] end
-  table.sort(sorted)
-  local cap, used = min, 0
-  for i = 1, n do
-    local rest = n - i + 1
-    local c = (avail - used) / rest
-    if c <= sorted[i] then cap = math.max(min, math.floor(c)); break end
-    used = used + sorted[i]
-    cap = sorted[i]
+-- water-fill: the widest tasks give up room first, none below its own
+-- floor, until the total fits `avail` (flex-shrink by width would squeeze
+-- short names too). The cap is the largest whole px that fits.
+local function fill(want, floor, avail)
+  local function total(cap)
+    local t = 0
+    for i = 1, #want do t = t + math.max(floor[i], math.min(want[i], cap)) end
+    return t
+  end
+  local hi = 0
+  for i = 1, #want do hi = math.max(hi, want[i]) end
+  if total(hi) <= avail then return want end
+  local lo = 0
+  while lo < hi do
+    local mid = math.ceil((lo + hi) / 2)
+    if total(mid) <= avail then lo = mid else hi = mid - 1 end
   end
   local out = {}
-  for i = 1, n do out[i] = math.min(want[i], cap) end
+  for i = 1, #want do out[i] = math.max(floor[i], math.min(want[i], lo)) end
   return out
 end
 
 -- plan(widths, avail, min, more_w, focus) -> { widths, shown, hidden, cursor }
--- widths: each task's natural width (already under the task_max cap); a task
--- is never narrower than `min`. Fits: natural widths. Too many: shrink the
--- widest. Even `min` each won't fit: show the first `shown`, fold the rest
--- into a `+hidden` task `more_w` wide. cursor: the focused task (index
--- `focus`, may be nil) is among the folded ones.
+-- widths: each task's natural width (already under the task_max cap). min:
+-- the narrowest a task may get, a number or one per task (a titlebar-less
+-- task keeps room for its glyphs and close button). Fits: natural widths.
+-- Too wide: shrink the widest. Even the minimums won't fit: show the longest
+-- head that does beside a `+hidden` task `more_w` wide. cursor: the focused
+-- task (index `focus`, may be nil) is among the folded ones.
 function M.plan(widths, avail, min, more_w, focus)
   local n = #widths
-  local want = {}
-  for i = 1, n do want[i] = math.max(min, widths[i]) end
-  local shown = n
-  if n * min > avail then
-    shown = math.max(0, math.min(n, math.floor((avail - more_w) / min)))
+  local floor, want = {}, {}
+  for i = 1, n do
+    floor[i] = type(min) == "table" and min[i] or min
+    want[i] = math.max(floor[i], widths[i])
   end
-  local room = shown < n and avail - more_w or avail
-  local head = {}
-  for i = 1, shown do head[i] = want[i] end
+  local need = 0
+  for i = 1, n do need = need + floor[i] end
+  local shown, room = n, avail
+  if need > avail then
+    room = avail - more_w
+    shown, need = 0, 0
+    while shown < n and need + floor[shown + 1] <= room do
+      shown = shown + 1
+      need = need + floor[shown]
+    end
+  end
+  local head, hfloor = {}, {}
+  for i = 1, shown do head[i], hfloor[i] = want[i], floor[i] end
   return {
-    widths = fill(head, room, min),
+    widths = fill(head, hfloor, room),
     shown = shown,
     hidden = n - shown,
     cursor = focus ~= nil and focus > shown,
