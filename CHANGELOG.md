@@ -60,6 +60,9 @@
   there is no alias. (#20)
 
 ### Added
+- Line rules (#228): `line_rules` routes a new client to a named line by class, instance or role,
+  making the line when it is missing (in the rules' order); `pinned` keeps it, `follow` views it.
+  They replace the retired `app_tags` and `tags` (see docs/CUSTOMIZING.md, "Lines").
 - Zen mode (#331): `Zz` (`mod+shift+z z`) hides the wibar, the gutter, the idle keyhint and the wallpaper stamp;
   clients keep one slim title strip. A hover on the screen edge or any modal mode reveals the bars over the clients.
   Global or per line, top or bottom strip: the `zen` knob ([CUSTOMIZING.md](docs/CUSTOMIZING.md)); kept across a
