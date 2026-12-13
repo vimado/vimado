@@ -25,7 +25,7 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
 - `screenshot_cmd` — shell command that replaces Print's action (pipes allowed); unset by default.
   Without it Print screenshots a region, `shift+Print` the focused window and `mod+Print` the screen
-  (maim + xclip): a PNG goes to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`, else `~/Pictures`), to the
+  (maim + xclip; [somewm](THEMES.md#somewm-wayland) needs wl-clipboard instead): a PNG goes to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`, else `~/Pictures`), to the
   clipboard, and a toast shows its path. The two other keys always use the built-in.
 - `power` — `lock`, `suspend`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,

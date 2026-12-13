@@ -115,6 +115,10 @@ rest (an `image`, a font).
 | wrong password | `danger` |
 | cleared, caps lock | `warn` |
 
+**Screenshots**: the Print keys use somewm's `awful.screenshot` and `wl-copy` (wl-clipboard). The
+region picker covers the screen under the pointer: drag to select, `Escape` or right-click cancels (a
+click without a drag takes nothing, where maim takes the window under it).
+
 **Screens**: somewm owns the outputs, so there is no `xrandr` (or arandr) there. Arrange them with
 any wlr-output-management client (`wlr-randr`, kanshi, wdisplays) or somewm's `output` objects;
 vimado follows an output turned on, off or resized as on X (its bars and gutter per screen).

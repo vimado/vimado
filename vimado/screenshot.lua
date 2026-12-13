@@ -1,6 +1,7 @@
--- vimado/screenshot.lua — shell command, file path and toast for the screenshot keys (#140).
--- Print = region, shift+Print = focused window, mod+Print = whole screen; maim saves a
--- PNG, xclip copies that file. Pure: no AwesomeWM requires (vimado/init.lua runs it).
+-- vimado/screenshot.lua — shell commands, file path and toast for the screenshot keys (#140).
+-- Print = region, shift+Print = focused window, mod+Print = whole screen. On 4.3 maim
+-- saves a PNG and xclip copies that file; on somewm awful.screenshot saves it and
+-- wl-copy copies it (#405; vimado.compat picks). Pure: no AwesomeWM requires.
 local S = {}
 
 local function q(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
@@ -47,12 +48,22 @@ function S.command(variant, path, window)
     :format(q(dir), flags, q(path), q(path))
 end
 
+-- somewm: awful.screenshot saved `path` (it reports no write error, so check);
+-- wl-copy forks to own the clipboard, detached for the same reason as xclip
+function S.copy(path)
+  return ("[ -s %s ] || { echo %s >&2; exit 1; }; wl-copy --type image/png < %s >/dev/null 2>&1")
+    :format(q(path), q("could not save " .. path), q(path))
+end
+
 -- the toast for a finished command: { title, text, critical? }, nil to stay quiet
 -- (Esc in the region picker is not an error)
-function S.toast(code, stderr, path)
+function S.toast(code, stderr, path, somewm)
   if code == 0 then return { title = "screenshot", text = path } end
   if (stderr or ""):find("cancelled", 1, true) then return nil end
-  if code == 127 then return { title = "screenshot failed", text = "maim or xclip not installed", critical = true } end
+  if code == 127 then
+    local missing = somewm and "wl-copy" or "maim or xclip"
+    return { title = "screenshot failed", text = missing .. " not installed", critical = true }
+  end
   local text = (stderr or "") ~= "" and stderr or ("exit " .. tostring(code))
   return { title = "screenshot failed", text = text, critical = true }
 end

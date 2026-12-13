@@ -72,6 +72,7 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 | xss-lock | lock button, lock on suspend (`vimado-xss-lock.service`) | `xss-lock` | `xss-lock` | core |
 | i3lock | screen locker | `i3lock` | `i3lock` | core |
 | swaylock | screen locker on somewm (Wayland) | `swaylock` | `swaylock` | core on somewm |
+| wl-clipboard | Print keys on somewm: copy the shot | `wl-clipboard` | `wl-clipboard` | core on somewm |
 | xsettingsd | GTK apps follow the tag ink live (`vimado-xsettingsd.service`) | `xsettingsd` | `xsettingsd` | core |
 | polkit-gnome | polkit agent, pkexec prompts (`vimado-polkit.service`); found by path, not on `PATH` | `polkit-gnome` | `policykit-1-gnome` | core |
 | udiskie | automount removable media (`vimado-udiskie.service`) | `udiskie` | `udiskie` | core |

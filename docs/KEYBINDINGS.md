@@ -76,7 +76,7 @@ hardware keys aren't vimado's.
 | volume up / down / mute keys | [media mode](#media-mode) | volume ±5 % / mute (pamixer, amixer fallback); the vol cell and an OSD follow |
 | play / next / prev keys | [media mode](#media-mode) | player (mpd, playerctl fallback): media mode's `space` `n` `p` |
 | brightness up / down keys | [media mode](#media-mode) | backlight ±5 % (brightnessctl), shown in an OSD |
-| `print` / `shift+print` / `mod+print` | [media mode](#media-mode) | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one |
+| `print` / `shift+print` / `mod+print` | [media mode](#media-mode) | screenshot a region / the focused window / the screen: PNG saved to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied to the clipboard, path toasted (maim + xclip; somewm: its own capture + wl-copy); `screenshot_cmd` replaces the region one |
 | `mod+w` | `^W` | window keys |
 | `mod+g` | `ga` | vimado AI chat (when `ai` is on; `ai.keybinding`, [ai.md](ai.md#configuration)) |
 <!-- gen:keys:global:end -->

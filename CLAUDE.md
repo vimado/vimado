@@ -50,7 +50,7 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/autosuspend.lua` polls loginctl (runtime).
 - `vimado/inhibit.lua` — org.freedesktop.ScreenSaver cookies, caller-vanished drop, restart file, nested-bus gate (#146, ADR 0019). Pure;
   `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS (somewm: runs swayidle, sets `awesome.idle_inhibit`), pauses them while inhibited (runtime).
-- `vimado/screenshot.lua` — Print keys: maim + xclip command, file path, toast (#140). Pure.
+- `vimado/screenshot.lua` — Print keys: maim + xclip command (somewm: `wl-copy` after `awful.screenshot`, #405), file path, toast (#140). Pure.
 - `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; somewm's swaylock argv in vimado's colours
   (#404); lock button command (#88). Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, agent, urgent, marked). Pure.

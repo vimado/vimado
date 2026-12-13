@@ -70,6 +70,16 @@ describe("screenshot (#140)", function()
     end)
   end)
 
+  describe("copy (somewm: awful.screenshot saved the file)", function()
+    it("pipes the saved file to wl-copy, stdio detached", function()
+      assert.are.equal("[ -s '/p/a.png' ] || { echo 'could not save /p/a.png' >&2; exit 1; }; "
+        .. "wl-copy --type image/png < '/p/a.png' >/dev/null 2>&1", shot.copy("/p/a.png"))
+    end)
+    it("quotes single quotes", function()
+      assert.is_truthy(shot.copy("/p/it's.png"):find("< '/p/it'\\''s.png'", 1, true))
+    end)
+  end)
+
   describe("toast", function()
     it("shows the path on success", function()
       assert.are.same({ title = "screenshot", text = "/p/a.png" }, shot.toast(0, "", "/p/a.png"))
@@ -84,6 +94,10 @@ describe("screenshot (#140)", function()
     it("maps exit 127 to a missing maim or xclip", function()
       assert.are.same({ title = "screenshot failed", text = "maim or xclip not installed", critical = true },
         shot.toast(127, "", "/p/a.png"))
+    end)
+    it("maps exit 127 to a missing wl-copy on somewm", function()
+      assert.are.same({ title = "screenshot failed", text = "wl-copy not installed", critical = true },
+        shot.toast(127, "", "/p/a.png", true))
     end)
     it("is critical with the exit code when stderr is empty", function()
       assert.are.same({ title = "screenshot failed", text = "exit 1", critical = true },
