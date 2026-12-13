@@ -1,5 +1,6 @@
 -- vimado/idle.lua — what happens after idle (#141): the DPMS blank, suspend after
--- the idle lock (from logind's session hints) and the critical-battery action.
+-- the idle lock (from logind's session hints) and the critical-battery action;
+-- on somewm the swayidle argv that replaces xset (#403).
 -- Pure: no AwesomeWM requires.
 local I = {}
 
@@ -10,6 +11,35 @@ function I.dpms_argv(blank)
   if blank == 0 then return { "xset", "-dpms" } end
   local s = tostring(blank)
   return { "xset", "+dpms", "dpms", s, s, s }
+end
+
+-- swayidle argv for somewm (#403), nil when there is nothing to watch.
+-- o.idle: seconds to the lock (`o.lock`, a shell command), also logind's
+-- IdleHint; o.blank: seconds to DPMS off (somewm-client), back on at activity;
+-- 0 skips either. o.logind (I.may_act): logind's Lock signal and sleep lock
+-- too, and the hint; never in a nested vimado, whose logind session is the
+-- host's. -w: before-sleep's lock is up before the machine sleeps.
+function I.swayidle_argv(o)
+  local argv = { "swayidle", "-w" }
+  if o.idle > 0 then
+    table.insert(argv, "timeout")
+    table.insert(argv, tostring(o.idle))
+    table.insert(argv, o.lock)
+  end
+  if o.blank > 0 then
+    for _, a in ipairs({ "timeout", tostring(o.blank), "somewm-client dpms off", "resume", "somewm-client dpms on" }) do
+      table.insert(argv, a)
+    end
+  end
+  if o.logind then
+    for _, a in ipairs({ "lock", o.lock, "before-sleep", o.lock }) do table.insert(argv, a) end
+    if o.idle > 0 then
+      table.insert(argv, "idlehint")
+      table.insert(argv, tostring(o.idle))
+    end
+  end
+  if #argv == 2 then return nil end
+  return argv
 end
 
 -- may this vimado suspend, hibernate or power off the machine? Not a nested or
@@ -69,8 +99,10 @@ end
 -- suspend now? Idle and locked for `after` seconds (0 = never), once per idle
 -- period: after resume logind can still report the same idle period, which
 -- must not suspend again, so the caller passes the `since` it last fired on.
-function I.suspend_due(props, now, after, fired_since)
-  if after <= 0 or not (props.idle and props.locked and props.since) then return false end
+-- idle_only (somewm, #403): swaylock sets no LockedHint, and swayidle's hint
+-- rises with the idle lock, so the idle hint alone stands for both.
+function I.suspend_due(props, now, after, fired_since, idle_only)
+  if after <= 0 or not (props.idle and (props.locked or idle_only) and props.since) then return false end
   if props.since == fired_since then return false end
   return now - props.since >= after
 end

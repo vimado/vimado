@@ -51,7 +51,7 @@ A manual switch holds until the next scheduled one. It is kept per display in
 Without `at` nothing switches on its own: the pair starts in `day` and follows `Zt` and
 `bin/vimado-theme`. With `defer = "idle"` a scheduled switch waits until the session is idle: the
 moment logind's idle hint goes up, which happens when the idle lock engages (`power.idle`, through
-`vimado-xss-lock.service`). The restart then happens behind the lock. Without a logind session or
+`vimado-xss-lock.service`; on somewm, swayidle's `idlehint`). The restart then happens behind the lock. Without a logind session or
 `loginctl`, it switches on time. Manual switches never wait.
 
 With `defer = { idle = 5 }` (whole seconds, 1..3600) the scheduled switch waits until there has been no key or

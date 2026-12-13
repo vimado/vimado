@@ -60,6 +60,14 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   log. A cookie lives as long as its caller's bus connection, so a one-shot
   `busctl --user call ... Inhibit` is dropped as soon as busctl exits. A nested vimado serves it
   only on its own bus (`dbus-run-session bin/test-xephyr.sh`), never on the host's.
+  On somewm (Wayland, no `xset`) vimado runs `swayidle -w` instead, restarted with every reload:
+  `timeout <idle>` runs the lock, `timeout <blank>` `somewm-client dpms off` (on again at the
+  first input), and in a real session also `lock` (from `loginctl lock-session`), `before-sleep`
+  and `idlehint <idle>`, which sets logind's `IdleHint`. An `Inhibit` sets `awesome.idle_inhibit`,
+  which holds swayidle's timeouts like any Wayland idle inhibitor (mpv, browsers).
+  `SimulateUserActivity` restarts the idle timers. swaylock sets no `LockedHint`, so there
+  `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
+  installed, awesome's log says `idle` and `blank` aren't applied.
 - `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
 - `minimap` — `{ labels = {}, rows = 2, marks = true }`: the gutter's minimap cells.
   `rows` (whole number, 1 or more): a line's cells wrap to this many rows of 3; a longer line

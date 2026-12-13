@@ -17,7 +17,8 @@
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
-# by ZR and vimado_restart, somewm's in-place reload (#426).
+# by ZR and vimado_restart, somewm's in-place reload (#426); idle and DPMS by
+# swayidle, paused by a ScreenSaver inhibit (#403, spec/somewm/idle.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -74,6 +75,8 @@ ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
 source "$root/spec/somewm/mcp.sh"
 # shellcheck source=spec/somewm/gtk.sh
 source "$root/spec/somewm/gtk.sh"
+# shellcheck source=spec/somewm/idle.sh
+source "$root/spec/somewm/idle.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -502,6 +505,8 @@ echo "ok   the gutter fits the screen, its minimap ends in ${r##* }"
 # last on this boot: the toast checks above go by how long the boot has run
 gtk_kept || die "GTK theming on somewm"
 echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
+idle_kept || die "idle and DPMS on somewm"
+echo "ok   idle: one swayidle, no xset, a ScreenSaver inhibit pauses it"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
@@ -609,6 +614,8 @@ echo "ok   the restart keeps both client ids and their lines"
 restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
   vimado_restart || die "awesome.restart() by vimado_restart"
 echo "ok   vimado_restart reloads vimado in place, nothing outlived"
+idle_reloaded || die "swayidle across the reloads"
+echo "ok   idle: the reloads leave one swayidle"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"
