@@ -7,6 +7,7 @@
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
 local lineedit = require("vimado.lineedit")
 local lines = require("vimado.lines")
+local linefold = require("vimado.linefold")
 
 local M = {}
 
@@ -87,6 +88,20 @@ function M.paragraph_marks(inks)
     if n < #paras then out[p.last].last = true end
   end
   return out
+end
+
+-- a closed fold's row (#371, #231; the artifact's Gutter card, .is-fold):
+-- skin, the fold's first and last line, marks from paragraph_marks ->
+-- { label, chevron, para }: manga numbers it 3›6, nahui ›3-6 (chevron set,
+-- drawn in its own ink); its paragraph mark takes the first line's ink and the
+-- last line's break, so a break inside the fold stays hidden, as its lines do.
+function M.fold_row(skin, first, last, marks)
+  local nahui = skin == "nahui"
+  return {
+    label = nahui and ("%d-%d"):format(first, last) or linefold.label(first, last),
+    chevron = nahui and "›" or nil,
+    para = { ink = (marks[first] or {}).ink, last = (marks[last] or {}).last },
+  }
 end
 
 -- a row as a string: equal keys draw the same cells with the same click
