@@ -1,7 +1,7 @@
 -- vimado/marks.lua — vim's letter marks over clients (#164, ADR 0012): m{a-z}
 -- marks the focused client, '{a} / `{a} jump to it. A letter names one client
 -- (setting it again moves it); a client can carry several letters. Marks are
--- per session and die with their client. Client ids are opaque (c.window).
+-- per session and die with their client. Client ids are opaque (vimado.compat.client_id).
 -- No uppercase marks: client marks are already global across screens.
 -- Pure: no AwesomeWM requires; one table per session (vimado/modes/cmd.lua).
 local M = {}

@@ -1,5 +1,6 @@
 local gears = require("gears")
 local beautiful = require("beautiful")
+local compat = require("vimado.compat")
 local json = require("vimado.vendor.dkjson")
 local history = require("vimado.ai.history")
 local M = {}
@@ -25,7 +26,7 @@ M.snapshot_state = function()
     for _0, t in ipairs(c:tags()) do
       tags[(#tags + 1)] = t.name
     end
-    snap.clients[(#snap.clients + 1)] = {id = c.window, name = c.name, class = c.class, instance = c.instance, pid = c.pid, tags = tags, screen = (c.screen and c.screen.index), minimized = (c.minimized == true), maximized = (c.maximized == true), floating = (c.floating == true), sticky = (c.sticky == true), ontop = (c.ontop == true), fullscreen = (c.fullscreen == true), focused = (client.focus == c), geometry = {x = g.x, y = g.y, width = g.width, height = g.height}}
+    snap.clients[(#snap.clients + 1)] = {id = compat.client_id(c), name = c.name, class = c.class, instance = c.instance, pid = c.pid, tags = tags, screen = (c.screen and c.screen.index), minimized = (c.minimized == true), maximized = (c.maximized == true), floating = (c.floating == true), sticky = (c.sticky == true), ontop = (c.ontop == true), fullscreen = (c.fullscreen == true), focused = (client.focus == c), geometry = {x = g.x, y = g.y, width = g.width, height = g.height}}
   end
   do
     local theme_data

@@ -1,13 +1,14 @@
 local M = {}
 local awful = require("awful")
 local beautiful = require("beautiful")
+local compat = require("vimado.compat")
 local function find_clients(params)
   if params.window then
     local tbl_26_ = {}
     local i_27_ = 0
     for _, c in ipairs(client.get()) do
       local val_28_
-      if (c.window == params.window) then
+      if (compat.client_id(c) == params.window) then
         val_28_ = c
       else
         val_28_ = nil
