@@ -12,6 +12,7 @@
 --                 "{a-z0-9} before it names the register
 -- V views its lines together (multi-tag view). The undo of an operator goes
 -- on normal's stack (modes: share_undo), so `u` works after leaving.
+local compat = require("vimado.compat")
 local normal = require("vimado.modes.normal")
 local operators = require("vimado.modes.normal.operators")
 
@@ -73,7 +74,7 @@ function M.effects(cmd)
   local ours = {}     -- client id -> true: marks this mode set
 
   local function by_window(id)
-    for _, c in ipairs(client.get()) do if c.window == id then return c end end
+    for _, c in ipairs(client.get()) do if compat.client_id(c) == id then return c end end
   end
 
   -- view only the cursor's tag: a multi-tag view (V) hides where the cursor is
