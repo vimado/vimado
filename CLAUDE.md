@@ -32,7 +32,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
-  overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it.
+  overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
   `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebar foot).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
@@ -123,7 +123,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label; fit/draw on 4.3,
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
-- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390);
+- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414);
   4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.

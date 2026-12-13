@@ -178,7 +178,8 @@ end
 -- as tall as its track, not its bar). Clay offers a row no width to plan
 -- against (#391), so on somewm it is Clay's own fixed row, `spacing` apart:
 -- children shrink to fit, the overflow cut, a row as tall as its tallest
--- child's content, and `layout` / `fit` never run.
+-- child's content, and `layout` / `fit` never run (the tasklist plans on its
+-- solved box instead, compat.on_solved, #414).
 function D.row(o)
   local l = require("wibox").layout.fixed.horizontal()
   if compat.somewm then
