@@ -22,7 +22,7 @@ local KEY_GAP = 0.1      -- s between combos: focus and tag history settle
 -- the client keys a rule hands out (list_keys reads the same)
 local function rule_keys()
   local out = {}
-  for _, r in ipairs(require("awful").rules.rules) do
+  for _, r in ipairs(compat.rules()) do
     local ks = r.properties and r.properties.keys
     for _, k in ipairs(type(ks) == "table" and ks or {}) do out[#out + 1] = k end
   end
@@ -84,6 +84,8 @@ return {
       height = { type = "integer", minimum = 160, maximum = 4320 },
     }, { "width", "height" }),
     handler = function(args)
+      -- rootless Xwayland lists no modes to switch to (#399)
+      if compat.somewm then return { ok = false, error = "set_screen_size is X only: on somewm use fake_screen resize" } end
       local size = ("%dx%d"):format(args.width, args.height)
       local r = coroutine.yield(function(done)
         local pid = require("awful").spawn.easy_async({ "xrandr", "-s", size }, function(_, err, _, code)
@@ -108,6 +110,9 @@ return {
       .. "overlay's keys in effect.",
     inputSchema = schema.object({ overlay = { type = "object" } }),
     handler = function(args)
+      -- somewm's in-place reload segfaults once vimado's GLib sources and lgi
+      -- callbacks outlive the old Lua state (#399)
+      if compat.somewm then return { ok = false, error = "vimado_restart is X only: somewm's reload crashes under vimado" } end
       local over = args.overlay
       if over and next(over) == nil then over = nil end
       if over then
@@ -176,7 +181,7 @@ return {
       if args.urgent then c.urgent = true end
       local tags = {}
       for _, t in ipairs(c:tags()) do tags[#tags + 1] = t.name end
-      return { ok = true, result = { id = c.window, class = c.class, tags = tags,
+      return { ok = true, result = { id = compat.client_id(c), class = c.class, tags = tags,
         floating = c.floating, urgent = c.urgent or false } }
     end,
   },
@@ -203,7 +208,7 @@ return {
         end
         local combo, perr = keymap.parse(s, ignore)
         if not combo then return fail(perr) end
-        local recs, conflict = keymap.find(awful.key.hotkeys, combo, root.keys(), rule_keys(), ignore)
+        local recs, conflict = keymap.find(compat.hotkeys(), combo, compat.root_keys(), rule_keys(), ignore)
         local c = client.focus
         local err = keymap.send_refusal(combo, recs, conflict, c ~= nil and c.vimado_test == true)
         if err then return fail(err) end
@@ -213,7 +218,7 @@ return {
         if rec.scope == "client" then
           key, target = key_object(c:keys(), combo, ignore), c
         else
-          key = key_object(root.keys(), combo, ignore)
+          key = key_object(compat.root_keys(), combo, ignore)
         end
         if not key then return fail(combo .. " is not installed here") end
         key:emit_signal("press", target)
@@ -233,7 +238,7 @@ return {
       .. "must match. save alone just stores the snapshot. Shows the nested screen's pixels.",
     inputSchema = schema.object({
       target = { type = "string", enum = { "screen", "wibar", "sidebar", "window" } },
-      id = { type = "integer", minimum = 1, description = "X window id, for target window" },
+      id = { type = "integer", minimum = 1, description = "window id (list_windows), for target window" },
       screen = { type = "integer", minimum = 1 },
       baseline = { type = "string" },
       save = { type = "string", description = "store this capture as snap/<save>" },
