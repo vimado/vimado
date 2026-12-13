@@ -201,7 +201,7 @@ local function setup(done)
   end)
   timer = gears.timer.start_new(SETUP_TIMEOUT, function()
     if not finished then
-      require("naughty").notify{ title = "vimado tutor", text = "not every word opened: is xterm installed?" }
+      require("vimado.compat").notify{ title = "vimado tutor", text = "not every word opened: is xterm installed?" }
       finish()
     end
     return false

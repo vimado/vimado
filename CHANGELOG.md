@@ -80,6 +80,12 @@
   the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
   sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
   field for it).
+- Toasts and the MCP notification log work under somewm (#398): a `request::display` handler builds vimado's toast
+  (head, meta, ✦ title, ☛ actions, frame and vimado/draw shadow) as a `naughty.layout.box`, inset below the wibar;
+  `list_notifications` fills from naughty's `added` / `destroyed` signals, D-Bus toasts included. Callers of
+  `naughty.notify` (agent toasts, macros, scratchpads, tutor, day/night) go through `compat.notify`. awesome 4.3
+  draws the same toasts, pixel for pixel; under somewm a coloured run is its own textbox (Clay draws one run per
+  textbox) and the head's letter spacing is not drawn.
 - vimado AI's chat (status dot, message avatars, auto-tag dots) and bar pill draw through vimado/draw (#396): dots
   are `dot`s, an avatar a `canvas`, and the pill measures its label with `compat.preferred_size`. awesome 4.3
   draws the same; under somewm the chat and the pill draw whole in both skins, the dots centred in their rows.

@@ -11,7 +11,8 @@
 # sysmon cells (#394), the sidebar's minimap cells and player (#393); the
 # palette, its pick list and the desk menu (#395), the mark bubble and the
 # keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
-# (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396).
+# (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396); vimado's
+# toasts and a D-Bus one, in the MCP notification log (#398).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -43,7 +44,9 @@ python3 "$root/spec/ai/integration/mock_ollama.py" "$port" >/dev/null &
 mock=$!
 # the manga tasklist shows from one task on, for the wibar check below; the
 # keyhint panel opens on its key, for the chrome checks (#412)
-echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $ai }" >"$VIMADO_CONFIG"
+# the MCP notification log needs list_notifications' private tier (#398)
+mcp='mcp = { allow = { "read", "private" } }'
+echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -222,6 +225,44 @@ ai_kept() {
     END { exit !(chat && pill) }' || return 1
   ev 'package.loaded["vimado.ai"]._chat:set_thinking(false) package.loaded["vimado.ai"]._chat:hide() return "ok"' >/dev/null
 }
+# vimado's toasts on naughty.notification (#398): a vimado AI toast with an
+# action and a critical D-Bus one (notify-send) raise no Lua error, Clay
+# refuses none of vimado's widgets, the vimado one sits below the top wibar with
+# its accent star and title, and list_notifications holds both, active,
+# then closed once dismissed
+toast_kept() {
+  local r from
+  from=$(($(wc -l <"$log") + 1))
+  # (eval takes one line)
+  r='local ok, n = pcall(require("vimado.compat").notify, { appname = "vimado AI", title = "probe toast",
+    text = "moved 3 windows", timeout = 0, actions = { open = function() end } })
+    if not ok then return tostring(n) end vimado_toast_id = n.id return "ok"'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == ok ]] || { echo "notify: $r"; return 1; }
+  notify-send -u critical "dbus probe" "from notify-send" || { echo "notify-send failed"; return 1; }
+  sleep 1
+  ! grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") || { echo "a Lua error"; return 1; }
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(notifications|draw|ui)' "$log" || return 1
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+    !bar && / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0 }
+    / NOTIFICATION screen / { match($0, /\+[0-9]+ converted/); y = substr($0, RSTART + 1) + 0; star = 0 }
+    /text "✦"/ { star = 1 }
+    /text " probe toast"/ && star && bar && y >= bar { ok = 1 }
+    END { exit !ok }' || { echo "no toast with its star below the wibar"; return 1; }
+  # (eval takes one line)
+  r='local t = require("vimado.mcp.tools.session")[1].handler({}).result.notifications local out = {}
+    for _, e in ipairs(t) do if e.title == "probe toast" or e.title == "dbus probe" then
+    out[#out + 1] = table.concat({ e.app, e.preset, tostring(e.active), table.concat(e.actions or {}, "+") }, ":") end end
+    return table.concat(out, ",")'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == "notify-send:critical:true:,vimado AI:normal:true:open" ]] || { echo "list_notifications: $r"; return 1; }
+  r='require("naughty").destroy_all_notifications(nil, 2) local t = require("vimado.mcp.tools.session")[1].handler({}).result.notifications
+    for _, e in ipairs(t) do if e.id == vimado_toast_id then return tostring(e.active) .. ":" .. tostring(e.closed) end end return "missing"'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == "false:dismissed_by_user" ]] || { echo "after dismissing: $r"; return 1; }
+}
+toast_kept || die "the manga toasts or their MCP log"
+echo "ok   the manga toasts pass Clay and fill the MCP notification log"
 ai_kept || die "Clay left part of the manga vimado AI chat or bar pill out"
 echo "ok   the manga vimado AI chat and bar pill pass Clay"
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
@@ -330,7 +371,7 @@ echo "ok   the manga tasklist folds into +$folded past $shown tasks"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
-echo "return { theme = \"nahui-forest\", mcp = {}, $ai }" >"$VIMADO_CONFIG"
+echo "return { theme = \"nahui-forest\", $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 log=$tmp/somewm-test/$name/log
 somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
@@ -363,6 +404,8 @@ echo "ok   the sysmon cells pass Clay"
 
 ai_kept || die "Clay left part of the nahui vimado AI chat or bar pill out"
 echo "ok   the nahui vimado AI chat and bar pill pass Clay"
+toast_kept || die "the nahui toasts or their MCP log"
+echo "ok   the nahui toasts pass Clay and fill the MCP notification log"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"
