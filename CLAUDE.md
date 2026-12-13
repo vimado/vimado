@@ -46,10 +46,10 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/xkb.lua` — keyboard layout groups from `xkb_get_group_names` (bar chip, `mod+i`). Pure.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
-- `vimado/idle.lua` — DPMS blank argv + `xset q` guard, logind idle hints -> suspend_after, critical-battery command (#141). Pure;
+- `vimado/idle.lua` — DPMS blank argv + `xset q` guard, somewm's swayidle argv (#403), logind idle hints -> suspend_after, critical-battery command (#141). Pure;
   `vimado/autosuspend.lua` polls loginctl (runtime).
 - `vimado/inhibit.lua` — org.freedesktop.ScreenSaver cookies, caller-vanished drop, restart file, nested-bus gate (#146, ADR 0019). Pure;
-  `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS, pauses them while inhibited (runtime).
+  `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS (somewm: runs swayidle, sets `awesome.idle_inhibit`), pauses them while inhibited (runtime).
 - `vimado/screenshot.lua` — Print keys: maim + xclip command (somewm: `wl-copy` after `awful.screenshot`, #405), file path, toast (#140). Pure.
 - `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; somewm's swaylock argv in vimado's colours
   (#404); lock button command (#88). Pure.

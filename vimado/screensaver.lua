@@ -4,9 +4,12 @@
 -- are off and vimado/autosuspend.lua holds; the last UnInhibit, or the last
 -- caller vanishing, restores power.idle / power.blank. Also applies those two
 -- at startup (#85, #141). Cookies survive mod+ctrl+r via vimado/inhibit.lua.
+-- On somewm (#403) a swayidle child runs the timeouts and an inhibit sets
+-- awesome.idle_inhibit, which holds swayidle's timeouts too.
 -- Runtime module: nothing built at require time.
 local awful = require("awful")
 local gears = require("gears")
+local compat = require("vimado.compat")
 local config = require("vimado.config")
 local inhibit = require("vimado.inhibit")
 
@@ -27,6 +30,9 @@ local st, started
 -- what serve() registered on the bus, released on "exit" (#426): somewm's
 -- hot reload closes the Lua state and a callback left behind crashes it
 local held
+-- somewm: the swayidle this Lua state spawned, killed on "exit" (a reload
+-- spawns its own, with the reloaded knobs)
+local swayidle
 
 local function warn(msg) gears.debug.print_warning("vimado.screensaver: " .. msg) end
 
@@ -41,10 +47,35 @@ end
 
 local function state_path() return inhibit.path(os.getenv("XDG_RUNTIME_DIR"), os.getenv("DISPLAY")) end
 
+-- somewm: swayidle once per Lua state; logind's events only where the
+-- session may act (the nested harness shares the host's system bus)
+local function spawn_swayidle()
+  local idle = require("vimado.idle")
+  local argv = idle.swayidle_argv({
+    idle = config.power.idle, blank = config.power.blank,
+    lock = table.concat(require("vimado.lock").argv(config.theme), " "),
+    logind = idle.may_act(os.getenv),
+  })
+  if not argv then return end
+  local pid = awful.spawn(argv, false)
+  if type(pid) ~= "number" then
+    warn("can't run swayidle; power.idle / power.blank not applied: " .. tostring(pid))
+    return
+  end
+  swayidle = pid
+end
+
+function M.swayidle_pid() return swayidle end
+
 -- the X side: paused while inhibited, else the configured timeouts. DPMS
 -- only where the server has it (xset exits 0 either way, #141).
 local function apply(startup)
   local paused = M.active()
+  if compat.somewm then
+    awesome.idle_inhibit = paused
+    if startup then spawn_swayidle() end
+    return
+  end
   awful.spawn(paused and { "xset", "s", "off" } or require("vimado.lock").idle_argv(config.power.idle), false)
   awful.spawn.easy_async({ "xset", "q" }, function(out)
     local idle = require("vimado.idle")
@@ -73,7 +104,13 @@ local function method_call(_, sender, _, _, method, params, inv)
     changed(flip, ("uninhibit %d by %s"):format(params[1], sender))
   elseif method == "SimulateUserActivity" then
     inv:return_value(nil)
-    awful.spawn({ "xset", "s", "reset" }, false)
+    if not compat.somewm then
+      awful.spawn({ "xset", "s", "reset" }, false)
+    elseif not awesome.idle_inhibit then
+      -- somewm has no reset: an inhibit restarts the idle timers
+      awesome.idle_inhibit = true
+      awesome.idle_inhibit = false
+    end
   end
 end
 
@@ -172,6 +209,10 @@ function M.start()
   awesome.connect_signal("exit", function(restarting)
     if restarting then save() end
     release()
+    if swayidle then
+      pcall(awesome.kill, swayidle, 15)
+      swayidle = nil
+    end
   end)
 end
 

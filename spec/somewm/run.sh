@@ -18,8 +18,9 @@
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
 # by ZR and vimado_restart, somewm's in-place reload (#426); the lock button runs
-# a stub swaylock (#404, spec/somewm/lock.sh); the Print keys save real PNGs and
-# pipe them to a stub wl-copy (#405, spec/somewm/screenshot.sh).
+# a stub swaylock (#404, spec/somewm/lock.sh); idle and DPMS by swayidle,
+# paused by a ScreenSaver inhibit (#403, spec/somewm/idle.sh); the Print keys
+# save real PNGs and pipe them to a stub wl-copy (#405, spec/somewm/screenshot.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -89,6 +90,8 @@ source "$root/spec/somewm/mcp.sh"
 source "$root/spec/somewm/gtk.sh"
 # shellcheck source=spec/somewm/lock.sh
 source "$root/spec/somewm/lock.sh"
+# shellcheck source=spec/somewm/idle.sh
+source "$root/spec/somewm/idle.sh"
 # shellcheck source=spec/somewm/screenshot.sh
 source "$root/spec/somewm/screenshot.sh"
 
@@ -538,6 +541,8 @@ echo "ok   the gutter fits the screen, its minimap ends in ${r##* }"
 # last on this boot: the toast checks above go by how long the boot has run
 gtk_kept || die "GTK theming on somewm"
 echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
+idle_kept || die "idle and DPMS on somewm"
+echo "ok   idle: one swayidle, no xset, a ScreenSaver inhibit pauses it"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
@@ -645,6 +650,8 @@ echo "ok   the restart keeps both client ids and their lines"
 restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
   vimado_restart || die "awesome.restart() by vimado_restart"
 echo "ok   vimado_restart reloads vimado in place, nothing outlived"
+idle_reloaded || die "swayidle across the reloads"
+echo "ok   idle: the reloads leave one swayidle"
 
 # a textbox's markup in two fonts draws in the first under Clay (#397)
 grep -h 'vimado\.runs: ' "$tmp/manga.log" "$log" &&

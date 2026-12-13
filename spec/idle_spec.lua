@@ -33,6 +33,29 @@ describe("idle (#141)", function()
     end)
   end)
 
+  describe("swayidle_argv (#403)", function()
+    local lock = "swaylock -f --color=123456"
+    it("locks at idle and blanks at blank, nested: no logind", function()
+      assert.are.same({ "swayidle", "-w", "timeout", "600", lock,
+        "timeout", "900", "somewm-client dpms off", "resume", "somewm-client dpms on" },
+        idle.swayidle_argv({ idle = 600, blank = 900, lock = lock }))
+    end)
+    it("adds logind's lock, before-sleep and the idle hint in a real session", function()
+      assert.are.same({ "swayidle", "-w", "timeout", "600", lock,
+        "lock", lock, "before-sleep", lock, "idlehint", "600" },
+        idle.swayidle_argv({ idle = 600, blank = 0, lock = lock, logind = true }))
+    end)
+    it("skips 0s: no idle, no hint; still locks for logind", function()
+      assert.are.same({ "swayidle", "-w", "lock", lock, "before-sleep", lock },
+        idle.swayidle_argv({ idle = 0, blank = 0, lock = lock, logind = true }))
+      assert.are.same({ "swayidle", "-w", "timeout", "5", "somewm-client dpms off", "resume", "somewm-client dpms on" },
+        idle.swayidle_argv({ idle = 0, blank = 5, lock = lock }))
+    end)
+    it("is nil with nothing to watch", function()
+      assert.is_nil(idle.swayidle_argv({ idle = 0, blank = 0, lock = lock }))
+    end)
+  end)
+
   describe("has_dpms", function()
     it("reads xset q, not the exit code", function()
       assert.is_false(idle.has_dpms(NO_DPMS))
@@ -69,6 +92,12 @@ describe("idle (#141)", function()
       assert.is_false(idle.suspend_due({ idle = true, locked = false, since = since }, since + 1e6, 600))
       assert.is_false(idle.suspend_due({ idle = false, locked = true, since = since }, since + 1e6, 600))
       assert.is_false(idle.suspend_due({ idle = true, locked = true }, since + 1e6, 600))
+    end)
+    it("takes the idle hint alone on somewm (#403)", function()
+      local unlocked = { idle = true, locked = false, since = since }
+      assert.is_true(idle.suspend_due(unlocked, since + 600, 600, nil, true))
+      assert.is_false(idle.suspend_due({ idle = false, locked = false, since = since }, since + 1e6, 600, nil, true))
+      assert.is_false(idle.suspend_due(unlocked, since + 5000, 600, since, true))
     end)
     it("doesn't suspend again on resume in the same idle period", function()
       assert.is_false(idle.suspend_due(locked, since + 5000, 600, since))
