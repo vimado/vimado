@@ -287,7 +287,7 @@ local function one_line(box)
   local function cell(ctx)
     if not (state and state.query_px) then
       local probe = text("<span size='larger'>" .. ("0"):rep(10) .. "</span>")
-      local pw, ph = probe:fit(ctx, math.huge, math.huge)
+      local pw, ph = compat.fit(ctx, probe, math.huge, math.huge)
       if not state then return pw / 10, ph end
       state.query_px = { pw / 10, ph }
     end
@@ -585,9 +585,7 @@ function M.render(keep)
   local w = ui.hard_shadow(frame, palette.px(6))
   local s = popup.screen
   local width = popup.width
-  local _, height = wibox.widget.base.fit_widget(
-    wibox.widget.base.no_parent_I_know_what_I_am_doing,
-    { screen = s, dpi = s.dpi }, w, width, s.workarea.height)
+  local _, height = compat.fit({ screen = s, dpi = s.dpi }, w, width, s.workarea.height)
   local wa = s.workarea
   -- centre on the frame, not the frame + shadow; keep the top fixed while
   -- filtering shrinks the list so the search box doesn't jump
