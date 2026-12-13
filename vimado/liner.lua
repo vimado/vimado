@@ -370,7 +370,7 @@ local function save()
     local lines, viewed = {}, {}
     for i, t in ipairs(s.tags) do
       local ws = {}
-      for _, c in ipairs(t:clients()) do ws[#ws + 1] = c.window end
+      for _, c in ipairs(t:clients()) do ws[#ws + 1] = compat.client_id(c) end
       lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
                    pinned = t.vimado_pinned, zen = t.vimado_zen, ink = t.vimado_ink,
                    fold = t.vimado_fold, closed = t.vimado_fold_closed,
@@ -450,9 +450,9 @@ end
 -- a client managed at startup goes back to its lines (after awful.rules and
 -- ewmh, which put it by _NET_WM_DESKTOP)
 local function restore(c)
-  local e = placed and placed[c.window]
+  local e = placed and placed[compat.client_id(c)]
   if not e then return end
-  placed[c.window] = nil
+  placed[compat.client_id(c)] = nil
   local s = screen[e.screen]
   if not (s and s.valid) then return end
   local ts = {}

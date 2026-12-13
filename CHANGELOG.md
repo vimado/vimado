@@ -309,6 +309,10 @@
 ### Fixed
 - On somewm, vimado AI's simple prompt (`widget.type = "simple"`) toasts and closes its questions through
   `vimado.compat` instead of the dropped `naughty.notify` / `naughty.destroy` (#434).
+- On somewm, clients no longer share one id (#409): `c.window` is 0 there, so the jumplist, marks, registers,
+  the document's words, bsp's leaves, the lines kept across `awesome.restart()` and vimado AI mixed every client
+  up. They key on `compat.client_id` (somewm's `c.id`, which its in-place reload keeps; the X window on awesome
+  4.3, unchanged). `make test-somewm` checks two clients' ids and that a restart puts each back on its line.
 - On somewm, the command palette, desk menu and OSD open (#390): `compat.fit` sizes them with `vimado/measure.lua`,
   a walk of the stock widgets, where somewm has no `wibox.widget.base.fit_widget`.
 - On somewm, vimado's client manage / unmanage handlers run (#388): `compat.signal` routes them to

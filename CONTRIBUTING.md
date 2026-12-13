@@ -136,7 +136,7 @@ handlers, freezes and thaws it, switches to a de then an fr layout and checks th
 libxkbcommon; `libxkbcommon-tools` on Ubuntu; without it a `us` fold only) (somewm draws no dashed frozen border: clients stay rectangular,
 so only the frozen border colour and titlebar word show), checks that Clay draws both skins' top bars and a real client's titlebars whole (a second
 boot under nahui-forest), the power dialog's screentone, the nahui titlebar foot's glyphs, the sysmon cells, the sidebar's minimap cells (a press on one reaches its client) and player, the palette with its pick list, the desk menu, the mark bubble and the keyhint panel, and, with vimado AI on
-the integration tests' mock Ollama, its chat and bar pill; vimado's toasts and a D-Bus one, in the MCP notification log; the MCP tools ported to somewm's APIs (docs/mcp.md); opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
+the integration tests' mock Ollama, its chat and bar pill; two clients' distinct ids (`compat.client_id`: somewm's `c.id`, kept by its in-place reload) and their lines across `awesome.restart()`; vimado's toasts and a D-Bus one, in the MCP notification log; the MCP tools ported to somewm's APIs (docs/mcp.md); opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
 `make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
 
 ```sh

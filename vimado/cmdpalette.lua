@@ -596,7 +596,7 @@ local function register_text(name)
   local e = registers():get(name)
   if e and e.text then return e.text end
   local by, names = {}, {}
-  for _, c in ipairs(client.get()) do by[c.window] = c end
+  for _, c in ipairs(client.get()) do by[compat.client_id(c)] = c end
   for _, id in ipairs(e and e.ids or {}) do
     if by[id] and by[id].name then names[#names + 1] = by[id].name end
   end

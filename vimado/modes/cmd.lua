@@ -217,13 +217,13 @@ function M.snapshot(s)
     local words, last = {}, nil
     for _, c in ipairs(order) do
       if awful.client.focus.filter(c) and not c.vimado_scratch and on_tag(c, t) then
-        words[#words + 1] = { id = c.window, class = c.class, name = c.name,
+        words[#words + 1] = { id = compat.client_id(c), class = c.class, name = c.name,
                               hidden = c.minimized or c.hidden, sticky = c.sticky }
-        by_id[c.window] = c
+        by_id[compat.client_id(c)] = c
       end
     end
     for _, c in ipairs(awful.client.focus.history.list) do
-      if c.valid and not (c.sticky or c.vimado_scratch) and c.screen == s and on_tag(c, t) then last = c.window; break end
+      if c.valid and not (c.sticky or c.vimado_scratch) and c.screen == s and on_tag(c, t) then last = compat.client_id(c); break end
     end
     lines[i] = { words = words, last = last, selected = t.selected, name = t.vimado_name, pinned = t.vimado_pinned,
                  ink = require("vimado.liner").ink(t), fold = t.vimado_fold, closed = t.vimado_fold_closed }
@@ -231,7 +231,7 @@ function M.snapshot(s)
   local t, c = aux.primary_tag(s), client.focus
   local word
   if t and c and c.screen == s and not (c.sticky or c.minimized or c.hidden or c.vimado_scratch) and on_tag(c, t) then
-    word = c.window
+    word = compat.client_id(c)
   end
   return { lines = lines }, { line = t and t.index or 1, word = word }, by_id
 end
@@ -239,7 +239,7 @@ end
 -- ── the document (#190) ─────────────────────────────────────────────────
 
 local jumps = jumplist.new()
-client.connect_signal(compat.signal("unmanage"), function(c) jumps:forget(c.window) end)
+client.connect_signal(compat.signal("unmanage"), function(c) jumps:forget(compat.client_id(c)) end)
 -- lines came or went (vimado/liner, ADR 0015): jumps past them move along
 awesome.connect_signal("vimado::lines", function(s, at, delta) jumps:shift(s, at, delta) end)
 -- a line moved (t i, #219): jumps on it go with it
@@ -343,20 +343,20 @@ local marked = marks.new()
 -- titlebar repaint on property::vimado_mark, as for vimado_frozen
 local function paint_mark(c)
   if not (c and c.valid) then return end
-  local letters = marked:letters(c.window)
+  local letters = marked:letters(compat.client_id(c))
   c.vimado_mark = letters ~= "" and letters or nil
 end
 
-client.connect_signal(compat.signal("unmanage"), function(c) marked:forget(c.window) end)
+client.connect_signal(compat.signal("unmanage"), function(c) marked:forget(compat.client_id(c)) end)
 
 -- m{a}: mark the focused client; the letter leaves its old client
 function M.mark_set(letter)
   local c = client.focus
   if not (c and marks.valid(letter)) then return end
-  local old = marked:set(letter, c.window)
+  local old = marked:set(letter, compat.client_id(c))
   paint_mark(c)
   for _, o in ipairs(client.get()) do
-    if o.window == old then paint_mark(o) end
+    if compat.client_id(o) == old then paint_mark(o) end
   end
 end
 
@@ -370,10 +370,10 @@ local function jump_to_client(c)
   local line
   for i, l in ipairs(doc.lines) do
     for _, w in ipairs(l.words) do
-      if w.id == c.window and (line == nil or i == cur.line) then line = i end
+      if w.id == compat.client_id(c) and (line == nil or i == cur.line) then line = i end
     end
   end
-  if line then M.jump_to({ screen = s, line = line, word = c.window }) end
+  if line then M.jump_to({ screen = s, line = line, word = compat.client_id(c) }) end
 end
 
 -- the marks on their lines, for the list while `'` waits (#330)
@@ -381,7 +381,7 @@ function M.mark_rows()
   local snaps = {}
   return marked:rows(function(id)
     for _, c in ipairs(client.get()) do
-      if c.window == id then
+      if compat.client_id(c) == id then
         local doc = snaps[c.screen]
         if not doc then doc = M.snapshot(c.screen); snaps[c.screen] = doc end
         for i, l in ipairs(doc.lines) do
@@ -399,7 +399,7 @@ function M.mark_jump(letter)
   local id = marks.valid(letter) and marked:get(letter)
   if not id then return modal.FAIL end
   for _, c in ipairs(client.get()) do
-    if c.window == id then return jump_to_client(c) end
+    if compat.client_id(c) == id then return jump_to_client(c) end
   end
   return modal.FAIL
 end

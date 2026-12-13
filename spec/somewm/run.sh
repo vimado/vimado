@@ -534,6 +534,23 @@ echo "ok   the nahui vimado AI chat and bar pill pass Clay"
 toast_kept || die "the nahui toasts or their MCP log"
 echo "ok   the nahui toasts pass Clay and fill the MCP notification log"
 
+# client ids (#409): c.window is 0 on somewm, compat.client_id is somewm's
+# c.id; two clients get distinct ids, the second goes to line 2, and the
+# restart below keeps both ids and puts it back there (docstate by id)
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run (client ids)"
+wait_for '#client.get() == 2' || die "the second probe client never mapped"
+r='local id = require("vimado.compat").client_id local a, b = client.get()[1], client.get()[2]
+  b:move_to_tag(require("vimado.liner").insert(b.screen, 2)) return id(a) .. " " .. id(b)'
+ids=$(ev "${r//$'\n'/ }")
+read -r id1 id2 <<<"$ids"
+[[ $id1 =~ ^[1-9][0-9]*$ && $id2 =~ ^[1-9][0-9]*$ && $id1 != "$id2" ]] || die "client ids not distinct: '$ids'"
+echo "ok   two clients get distinct ids ($id1, $id2)"
+# $1 $2: the ids; each client's id and first line, after a reload
+lines_of='local id = require("vimado.compat").client_id local o = {}
+  for _, c in ipairs(client.get()) do local t = c.first_tag o[id(c)] = t and t.index end
+  return o[%s] .. " " .. o[%s]'
+
 # awesome.restart() is somewm's in-place reload (#426): by ZR, then by
 # vimado_restart, with an MCP agent and a dmenu client connected, vimado comes
 # back with its MCP socket, dmenu socket and ScreenSaver name, and the reload
@@ -573,6 +590,10 @@ restart_kept() {
 restart_kept 'require("vimado.modes").enter("normal") require("vimado.modes").feed({ "Z", "R" }, "normal")' ZR ||
   die "awesome.restart() by ZR"
 echo "ok   ZR reloads vimado in place: MCP, dmenu and ScreenSaver back, nothing outlived"
+# shellcheck disable=SC2059 # lines_of is the format
+r=$(ev "$(printf "${lines_of//$'\n'/ }" "$id1" "$id2")")
+[[ $r == "1 2" ]] || die "client ids or lines lost on restart: lines '$r' for ids $id1 $id2"
+echo "ok   the restart keeps both client ids and their lines"
 # (eval takes one line)
 restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
   vimado_restart || die "awesome.restart() by vimado_restart"
