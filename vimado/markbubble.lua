@@ -7,6 +7,7 @@ local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
 local ui = require("vimado.ui")
+local compat = require("vimado.compat")
 
 local B = {}
 
@@ -60,8 +61,7 @@ function B.list_setup(rows)
     local s = require("awful").screen.focused()
     local wa = s.workarea
     local room = wa.width - 2 * palette.metrics.gap_outer
-    local w, h = wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
-      { screen = s, dpi = s.dpi }, box.widget, room, wa.height)
+    local w, h = compat.fit({ screen = s, dpi = s.dpi }, box.widget, room, wa.height)
     box.screen = s
     box.width, box.height = math.max(1, w), math.max(1, h)
     box.x = wa.x + math.floor((wa.width - box.width) / 2)

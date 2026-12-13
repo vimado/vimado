@@ -137,14 +137,12 @@ local function panel_setup(s)
     -- the widest key and label decide how many columns the work area takes
     local wa = s.workarea
     local room = wa.width - 2 * palette.metrics.gap_outer - palette.px(28)
-    local colw = wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
-      { screen = s, dpi = s.dpi }, column(strip.items), room, wa.height)
+    local colw = compat.fit({ screen = s, dpi = s.dpi }, column(strip.items), room, wa.height)
     local n = math.max(1, math.floor((room + cols.spacing) / (colw + cols.spacing)))
     local rows = modehint.rows_for(#strip.items, n)
     cols:reset()
     for _, col in ipairs(modehint.columns(strip.items, rows)) do cols:add(column(col)) end
-    local w, h = wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
-      { screen = s, dpi = s.dpi }, box.widget, room, wa.height)
+    local w, h = compat.fit({ screen = s, dpi = s.dpi }, box.widget, room, wa.height)
     box.width, box.height = math.max(1, w), math.max(1, h)
     box.x = wa.x + math.floor((wa.width - box.width) / 2)
     box.y = wa.y + wa.height - box.height - palette.metrics.gap_outer

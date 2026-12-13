@@ -138,15 +138,16 @@ function D.dot(o)
     end }
 end
 
--- rule{ color, line, height, dash, span }: a horizontal rule through the
--- middle of a `height`-tall box as wide as offered; `dash` a cairo dash list.
+-- rule{ color, line, height, dash, offset, span }: a horizontal rule through
+-- the middle of a `height`-tall box as wide as offered; `dash` a cairo dash
+-- list started `offset` into its pattern (default 0).
 function D.rule(o)
   return D.canvas{ name = o.name or "vimado.draw.rule", span = o.span,
     size = function(width) return width, o.height end,
     paint = function(_, cr, w, h)
       cr:set_source(color(o.color))
       cr:set_line_width(o.line)
-      if o.dash then cr:set_dash(o.dash, 0) end
+      if o.dash then cr:set_dash(o.dash, o.offset or 0) end
       local y = G.rule_y(h)
       cr:move_to(0, y); cr:line_to(w, y)
       cr:stroke()
