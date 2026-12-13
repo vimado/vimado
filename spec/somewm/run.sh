@@ -6,7 +6,8 @@
 # GTK3 window, python-gobject; #388); then opens the lazily built chrome and
 # lists every widget Clay
 # refuses (somewm draws no self-drawn widget), for the widget-port epic;
-# reboots under a nahui theme to check both skins' wibars (#391).
+# reboots under a nahui theme to check both skins' wibars (#391) and a real
+# client's titlebars (#392).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -144,6 +145,14 @@ wibar_kept() {
   [[ -s $log ]] || die "no log at $log"
   ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) draws itself' "$log"
 }
+# the titlebars draw through vimado/draw (#392): no refused centred title or
+# dot, and the top bar's solved node holds at least $1 images (nahui's dot)
+titlebars_kept() {
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(centred|draw)' "$log" || return 1
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+    awk -v min="$1" '/ TITLEBAR .* converted:/ { n++; if (match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= min) ok++ }
+      END { exit !(n && ok == n) }'
+}
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
   die "somewm-client test run"
 wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no task"
@@ -158,6 +167,8 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
   /awful\.widget\.tasklist/ { t = d }
   END { if (!t) exit 1 }' || die "Clay drew no task row in the manga wibar"
 echo "ok   the manga wibar passes Clay"
+titlebars_kept 0 || die "Clay left part of the manga titlebars out"
+echo "ok   the manga titlebars pass Clay"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
@@ -169,6 +180,12 @@ somewm-client test start --host headless --name "$name" --config "$root/rc.lua" 
 sleep 1
 wibar_kept || die "Clay left part of the nahui wibar out"
 echo "ok   the nahui wibar passes Clay"
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run (nahui)"
+wait_for '#client.get() == 1' || die "probe client never mapped (nahui)"
+sleep 1
+titlebars_kept 1 || die "Clay left part of the nahui titlebars out"
+echo "ok   the nahui titlebars pass Clay"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"

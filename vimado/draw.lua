@@ -179,6 +179,61 @@ function D.row(o)
   return l
 end
 
+-- centred{ left, title, right, gap, under, name }: [left] title [right], the
+-- title centred over the whole box and cut to the room the wider side leaves,
+-- `gap` clear of it (G.center; a titlebar's .wm-title-center). under() makes
+-- a widget laid below all but `right` (a drag filler, so a click on `right`
+-- never also reaches it). :relayout(s) after `left` or `right` changed size.
+-- On somewm Clay containers in a stack: the sides with under() between them,
+-- over them the title centred in an align ("none" mode) inside a margin as
+-- wide as the wider side (measured on s by vimado.measure, here and at
+-- :relayout), so Clay compresses a long title to G.center's room.
+function D.centred(o)
+  local wibox = require("wibox")
+  local left, title, right, gap, under = o.left, o.title, o.right, o.gap, o.under
+  if compat.somewm then
+    local align = wibox.layout.align.horizontal
+    -- Clay wraps every text at words and clips only a shape it can't read as
+    -- a rounded rectangle (a path from 0, 0 can be): a box from its top right
+    -- corner keeps a long title to the first line of its forced height
+    local clip = wibox.container.background(title, nil, function(cr, w, h)
+      cr:move_to(w, 0); cr:line_to(w, h); cr:line_to(0, h); cr:line_to(0, 0); cr:close_path()
+    end)
+    clip.forced_height = title.forced_height
+    local centre = align(nil, wibox.container.place(clip), nil)
+    centre.expand = "none"
+    local room = wibox.container.margin(centre)
+    local w = wibox.layout.stack(align(left, under(), right), room)
+    rawset(w, "relayout", function(_, s)
+      local ctx = { screen = s or screen.primary }
+      local side = math.max(compat.fit(ctx, left, math.huge, math.huge),
+        compat.fit(ctx, right, math.huge, math.huge)) + gap
+      room.left, room.right = side, side
+    end)
+    w:relayout()
+    return w
+  end
+  under = under()
+  local base = wibox.widget.base
+  local w = base.make_widget(nil, o.name or "vimado.draw.centred")
+  function w:fit(_, width, height) return width, height end
+  function w:layout(ctx, width, height)
+    local lw = compat.fit(ctx, left, width, height, self)
+    local rw = compat.fit(ctx, right, width, height, self)
+    local tw, th = compat.fit(ctx, title, width, height, self)
+    local x, cw = G.center(width, lw, rw, tw, gap)
+    return {
+      base.place_widget_at(under, 0, 0, math.max(0, width - rw), height),
+      base.place_widget_at(left, 0, 0, lw, height),
+      base.place_widget_at(title, x, math.floor((height - th) / 2), cw, th),
+      base.place_widget_at(right, width - rw, 0, rw, height),
+    }
+  end
+  function w:get_children() return { under, left, title, right } end
+  function w:relayout() self:emit_signal("widget::layout_changed") end
+  return w
+end
+
 -- spark{ n, bar, gap, height, color, heights }: a sparkline of n slots;
 -- heights() -> bar heights, oldest first; color a colour or a function read
 -- at every paint (the live accent).

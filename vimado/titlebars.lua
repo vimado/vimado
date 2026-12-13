@@ -24,6 +24,7 @@ local pictograms = require("vimado.pictograms")
 local markbubble = require("vimado.markbubble")
 local density = require("vimado.density")
 local compat = require("vimado.compat")
+local draw = require("vimado.draw")
 
 local TB = {}
 
@@ -51,30 +52,15 @@ local function drag_buttons(c)
     end))
 end
 
--- [left] title [right], the title centred over the whole bar (design
--- .wm-title-center) and cut to the room the wider group leaves. A drag
--- filler under everything but `right` takes the bar's clicks, so a
--- control's click never also starts a move.
+-- [left] title [right] (vimado/draw's centred): a drag filler under all but
+-- `right` takes the bar's clicks, so a control's click never also starts a move.
 local function centred(left, title, right, gap, drag)
-  local filler = wibox.widget{ buttons = drag, widget = wibox.container.background }
-  filler:set_widget(wibox.widget.textbox())  -- an empty background gets no events
-  local w = wibox.widget.base.make_widget(nil, "vimado.centred")
-  local base = wibox.widget.base
-  function w:fit(_, width, height) return width, height end
-  function w:layout(ctx, width, height)
-    local lw = base.fit_widget(self, ctx, left, width, height)
-    local rw = base.fit_widget(self, ctx, right, width, height)
-    local tw, th = base.fit_widget(self, ctx, title, width, height)
-    local x, cw = clientbar.center(width, lw, rw, tw, gap)
-    return {
-      base.place_widget_at(filler, 0, 0, math.max(0, width - rw), height),
-      base.place_widget_at(left, 0, 0, lw, height),
-      base.place_widget_at(title, x, math.floor((height - th) / 2), cw, th),
-      base.place_widget_at(right, width - rw, 0, rw, height),
-    }
+  local function filler()
+    -- an empty background gets no events
+    return wibox.widget{ wibox.widget.textbox(), buttons = drag, widget = wibox.container.background }
   end
-  function w:get_children() return { filler, left, title, right } end
-  return w
+  return draw.centred{ left = left, title = title, right = right, gap = gap, under = filler,
+    name = "vimado.centred" }
 end
 
 -- the title: one line, ellipsized; forced_height keeps it from wrapping
@@ -138,14 +124,7 @@ end
 
 -- .wm-title-dot: 5px round, accent on the focused client, fg-4 otherwise
 local function nahui_dot()
-  local d = palette.px(5)
-  local dot = wibox.widget.base.make_widget()
-  dot.color = palette.role.fg_4
-  function dot:fit() return d, d end
-  function dot:draw(_, cr, w, h)
-    cr:set_source(gears.color(self.color))
-    cr:arc(w / 2, h / 2, d / 2, 0, 2 * math.pi); cr:fill()
-  end
+  local dot = draw.dot{ size = palette.px(5), color = palette.role.fg_4 }
   return wibox.widget{ dot, valign = "center", widget = wibox.container.place }, dot
 end
 
@@ -157,14 +136,20 @@ local function nahui_top(c, drag)
   local title = title_box(palette.fonts.shell_sm)
   local key = wibox.widget{ font = palette.fonts.shell_xs, widget = wibox.widget.textbox }
   -- .wm-title-key: the client's tag key (Mod+N), none when it has no tag
+  -- letter mark (#164): nahui has no tasklist to carry it
+  local mark = wibox.widget(markbubble.template())
+  local bar = centred(dot_slot, title, wibox.widget{
+      mark, { key, valign = "center", widget = wibox.container.place },
+      spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal,
+    }, palette.dpx(10), drag)
+  -- the key and mark widen the right side: the title's room follows
   local function set_key()
     local t = c.first_tag
     key.visible = t ~= nil
     key.markup = t and medium(role.fg_3, "Mod+" .. t.index) or ""
+    bar:relayout(c.screen)
   end
-  -- letter mark (#164): nahui has no tasklist to carry it
-  local mark = wibox.widget(markbubble.template())
-  local function set_mark() markbubble.set(mark, c.vimado_mark) end
+  local function set_mark() markbubble.set(mark, c.vimado_mark); bar:relayout(c.screen) end
   set_key(); set_mark()
   c:connect_signal("property::vimado_mark", set_mark)
   c:connect_signal("tagged", set_key)
@@ -172,15 +157,11 @@ local function nahui_top(c, drag)
   local function paint()
     local f = c == client.focus
     dot.color = f and role.accent or role.fg_4
-    dot:emit_signal("widget::redraw_needed")
     title.markup = medium(f and role.titlebar_fg_focus or role.titlebar_fg, c.name or "")
   end
   local w = wibox.widget{
     {
-      centred(dot_slot, title, wibox.widget{
-          mark, { key, valign = "center", widget = wibox.container.place },
-          spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal,
-        }, palette.dpx(10), drag),
+      bar,
       left = palette.dpx(10), right = palette.dpx(6), widget = wibox.container.margin,
     },
     bottom = palette.dpx(1), color = role.border_subtle, widget = wibox.container.margin,

@@ -71,6 +71,9 @@
   nahui compass, tag marks and cpu sparkline. awesome 4.3 draws the same; under somewm both skins' bars
   draw whole, but there the manga tasklist has no `+n` fold (Clay offers the row no width to plan against:
   its tasks shrink, the overflow is cut). `make test-somewm` checks both skins' bars.
+- The titlebars draw through vimado/draw (#392): the centred title (`centred`, a new primitive) and nahui's focus
+  dot. awesome 4.3 draws the same; under somewm a real client's bars draw whole in both skins, but a title too
+  long for its room is cut at a word on its first line, with no ellipsis (Clay wraps every text at words).
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
