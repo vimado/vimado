@@ -29,10 +29,11 @@ local function add_props(w, props, state)
   end
 end
 
--- canvas{ size, paint, name, props, span }: the base primitive (a sized box
--- that paints itself; the minimap's cell grid is one).
+-- canvas{ size, paint, name, props, span, screen }: the base primitive (a
+-- sized box that paints itself; the minimap's cell grid is one).
 --   size(width, height) -> w, h: the box for the space offered, as :fit
---   paint(self, cr, w, h, ctx): ctx is awesome's draw context, nil on somewm
+--   paint(self, cr, w, h, ctx): ctx is awesome's draw context; on somewm
+--     only { dpi }, `screen`'s (default the primary), for D.label
 --   props: { name = default }, repainting properties (w.color = ...); false
 --     for unset
 --   span: somewm only, the width offered there (Clay offers no width to a
@@ -61,7 +62,8 @@ function D.canvas(o)
     end
     if width <= 0 or height <= 0 then self.image = nil; return end
     local surf = cairo.ImageSurface(cairo.Format.ARGB32, math.ceil(width), math.ceil(height))
-    o.paint(self, cairo.Context(surf), width, height, nil)
+    local s = o.screen and o.screen.valid and o.screen or screen.primary
+    o.paint(self, cairo.Context(surf), width, height, { dpi = s.dpi })
     self.image = surf
   end
   rawset(w, "redraw", raster)
@@ -168,15 +170,84 @@ function D.pictogram(o)
     end }
 end
 
--- row{ layout }: a horizontal fixed layout whose children vimado places itself;
--- layout(self, ctx, width, height) -> placements, as a layout's :layout (the
--- tasklist's overflow plan). Clay offers a row no width to plan against
--- (#391), so on somewm it is Clay's own fixed row: children shrink to fit,
--- the overflow cut, and `layout` never runs.
+-- row{ layout, fit, spacing }: a horizontal fixed layout whose children vimado
+-- places itself; layout(self, ctx, width, height) -> placements, as a
+-- layout's :layout (the tasklist's overflow plan); fit(self, ctx, width,
+-- height) -> w, h when the row's size isn't its children's (the player stack:
+-- as tall as its track, not its bar). Clay offers a row no width to plan
+-- against (#391), so on somewm it is Clay's own fixed row, `spacing` apart:
+-- children shrink to fit, the overflow cut, a row as tall as its tallest
+-- child's content, and `layout` / `fit` never run.
 function D.row(o)
   local l = require("wibox").layout.fixed.horizontal()
-  if not compat.somewm then l.layout = o.layout end
+  if compat.somewm then
+    l.spacing = o.spacing or 0
+  else
+    l.layout = o.layout
+    if o.fit then l.fit = o.fit end
+  end
   return l
+end
+
+-- label{ font, align, valign }: a one-line text a canvas paints (a minimap
+-- cell's labels), in the source already set. :draw(cr, ctx, text, x, y, w, h)
+-- in the x, y, w, h box (ellipsized), :baseline(ctx, text) -> px under the
+-- box's top. On 4.3 a textbox's own draw, ctx the canvas's draw context;
+-- somewm's textbox has no draw (Clay draws it), so there a Pango layout set
+-- up as 4.3's textbox sets its own up, at ctx.dpi.
+function D.label(o)
+  local align, valign = o.align or "center", o.valign or "center"
+  local lgi = require("lgi")
+  local Pango = lgi.Pango
+  if not compat.somewm then
+    local wibox = require("wibox")
+    local tb = wibox.widget{ align = align, valign = valign, font = o.font, widget = wibox.widget.textbox }
+    local function set(text) if tb.text ~= text then tb.text = text end end
+    return {
+      draw = function(_, cr, ctx, text, x, y, w, h)
+        set(text)
+        cr:save()
+        cr:translate(x, y)
+        tb:draw(ctx, cr, w, h)
+        cr:restore()
+      end,
+      baseline = function(_, _, text)
+        set(text)
+        return tb._private.layout:get_baseline() / Pango.SCALE
+      end,
+    }
+  end
+  local PangoCairo = lgi.PangoCairo
+  local pctx = PangoCairo.font_map_get_default():create_context()
+  local layout = Pango.Layout.new(pctx)
+  layout:set_font_description(require("beautiful").get_font(o.font))
+  layout:set_ellipsize("END")
+  layout:set_wrap("WORD_CHAR")
+  layout:set_alignment(align:upper())
+  local dpi, last
+  local function set(ctx, text)
+    if dpi ~= ctx.dpi then
+      dpi = ctx.dpi
+      PangoCairo.context_set_resolution(pctx, dpi)
+      layout:context_changed()
+    end
+    if last ~= text then last = text; layout:set_text(text, -1) end
+  end
+  return {
+    draw = function(_, cr, ctx, text, x, y, w, h)
+      set(ctx, text)
+      layout.width = Pango.units_from_double(w)
+      layout.height = Pango.units_from_double(h)
+      PangoCairo.update_layout(cr, layout)
+      local _, logical = layout:get_pixel_extents()
+      cr:move_to(x, y + G.valign(valign, h, logical.height))
+      PangoCairo.show_layout(cr, layout)
+    end,
+    baseline = function(_, ctx, text)
+      set(ctx, text)
+      return layout:get_baseline() / Pango.SCALE
+    end,
+  }
 end
 
 -- centred{ left, title, right, gap, under, name }: [left] title [right], the
