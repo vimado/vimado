@@ -100,12 +100,20 @@ end
 -- argv's whole stdout in one read, then cb(out, exit code); code -1 when it
 -- couldn't start. awful.spawn.easy_async reads line by line through Gio and
 -- takes seconds over a 30k-line library; communicate_async is one buffer.
+-- reads in flight share one cancellable, cancelled on "exit": somewm's
+-- in-place reload must not leave the callback behind (#426)
+local reading
 local function read_all(argv, cb)
   local Gio = require("lgi").Gio
   local F = Gio.SubprocessFlags
   local ok, proc = pcall(Gio.Subprocess.new, argv, F.STDOUT_PIPE + F.STDERR_SILENCE)
   if not ok or not proc then return cb("", -1) end
-  proc:communicate_async(nil, nil, function(p, res)
+  if not reading then
+    reading = Gio.Cancellable()
+    awesome.connect_signal("exit", function() reading:cancel() end)
+  end
+  proc:communicate_async(nil, reading, function(p, res)
+    if reading:is_cancelled() then return end  -- the state is going away
     -- lgi returns stdout, stderr (the boolean return is dropped); pcall
     -- because a GError may still surface as a raise
     local read, out = pcall(p.communicate_finish, p, res)
