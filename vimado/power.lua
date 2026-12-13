@@ -90,7 +90,7 @@ local function dialog()
         { markup = "<span size='xx-large' foreground='" .. palette.role.fg_3 .. "'>(￣ヘ￣)</span>",
           font = palette.fonts.mono, widget = wibox.widget.textbox },
         { markup = "<span size='x-large'>really, clock out?</span>", font = palette.fonts.title, widget = wibox.widget.textbox },
-        { markup = summary(), font = palette.fonts.mono, widget = wibox.widget.textbox },
+        draw.runs{ markup = summary(), font = palette.fonts.mono, fg = palette.role.fg_1 },
         { markup = "<span size='large' foreground='" .. palette.role.fg_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
           font = palette.fonts.hand, widget = wibox.widget.textbox },
         spacing = palette.px(6), layout = wibox.layout.fixed.vertical,

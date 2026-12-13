@@ -57,7 +57,18 @@ mock=$!
 # the MCP notification log needs list_notifications' private tier (#398); the
 # ported tools act and screen (#399)
 mcp='mcp = { allow = { "read", "act", "private", "screen" } }'
-echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
+# Clay warns once per class and property, so one textbox markup warning hides
+# the others: log every distinct one, and a multi-run label's markup (#397)
+runs_hook='local clay = require("wibox.clay")
+local ignore, seen = clay.ignore, {}
+function clay.ignore(w, p, what)
+  if what:find("more than one run", 1, true) and type(w) == "table" then
+    local m = tostring(w._private and w._private.markup)
+    if not seen[m] then seen[m] = true; print("vimado.runs: more than one run: " .. m) end
+  end
+  return ignore(w, p, what)
+end'
+printf '%s\n' "$runs_hook" "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -214,6 +225,7 @@ probe='local ok, err = pcall(function() local wibox, d = require("wibox"), requi
     d.rule{ color = "#000000", line = 1, height = 7, dash = { 3, 3 }, span = 40 },
     d.pictogram{ size = 14, unit = 28, paint = function(_, cr) cr:rectangle(2, 2, 24, 24); cr:stroke() end },
     d.spark{ n = 15, bar = 2, gap = 1, height = 12, color = "#000000", heights = function() return { 3, 12 } end },
+    d.runs{ markup = "<b>runs</b> <i>mixed</i>" },
     layout = wibox.layout.fixed.horizontal } } end) return ok and "ok" or tostring(err)'
 r=$(ev "${probe//$'\n'/ }")
 [[ $r == ok ]] || die "vimado.draw primitives: $r"
@@ -222,6 +234,17 @@ grep -q 'wibox\.clay: vimado\.draw' "$log" && die "Clay left a vimado.draw primi
 # it sits over the gutter's top corner, where Clay's hit test finds it first
 ev 'vimado_draw_probe.visible = false return "ok"' >/dev/null
 echo "ok   vimado.draw primitives pass Clay"
+# vimado.draw.runs (#397): `span` x `forced_height` with a span, else as wide as
+# the text, re-rastered on a new markup; nothing for an empty one
+r='local d = require("vimado.draw") local function wh(w) local p = w._private.default
+  return p and ("%dx%d"):format(p.width, p.height) or "none" end
+  local cut = d.runs{ markup = "<b>an artist</b> — a long title", span = 60, forced_height = 12 }
+  local nat = d.runs{ markup = "<b>a</b> b" } local w1 = nat._private.default.width
+  nat.markup = "<b>a</b> b c d e f" local w2 = nat._private.default.width
+  local empty = d.runs{} return wh(cut) .. " " .. tostring(w1 > 0 and w2 > w1) .. " " .. wh(empty)'
+r=$(ev "${r//$'\n'/ }")
+[[ $r == "60x12 true none" ]] || die "vimado.draw.runs sizes: $r"
+echo "ok   vimado.draw.runs sizes by span or text, re-rastered on a new markup"
 
 # the wibar draws through vimado/draw (#391): Clay keeps the whole bar, the manga
 # one with tasks in its row, then the nahui one (compass, tag marks, spark,
@@ -459,7 +482,7 @@ echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
 # reload_on_save: the restart check below reloads with its monitors up (#426)
-echo "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 gtk_user_ini
 log=$tmp/somewm-test/$name/log
@@ -562,6 +585,11 @@ echo "ok   the restart keeps both client ids and their lines"
 restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
   vimado_restart || die "awesome.restart() by vimado_restart"
 echo "ok   vimado_restart reloads vimado in place, nothing outlived"
+
+# a textbox's markup in two fonts draws in the first under Clay (#397)
+grep -h 'vimado\.runs: ' "$tmp/manga.log" "$log" &&
+  die "a textbox's markup has more than one run: build it with vimado.draw.runs"
+echo "ok   no textbox markup with more than one run"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"

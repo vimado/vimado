@@ -715,9 +715,14 @@ local function build_player(mode, horiz, trash, pause)
   -- one line tall, or long titles wrap to a second line/column instead of
   -- ellipsizing (.side-track: white-space: nowrap; text-overflow: ellipsis).
   -- the place keeps that height: rotate/align lay children out full-size
-  local track_text = wibox.widget{ font = palette.fonts.mono_sm, ellipsize = "end",
+  -- the bold artist is a second run (#397); somewm cuts it to the room the
+  -- 4.3 layouts give it: the row less play and percent, or the 280px column
+  local pct = wibox.widget{ align = "center", font = palette.fonts.mono_2xs, widget = wibox.widget.textbox }
+  local track_text = draw.runs{ font = palette.fonts.mono_sm, ellipsize = "end",
     forced_height = beautiful.get_font_height(palette.fonts.mono_sm),
-    widget = wibox.widget.textbox }
+    span = horiz and function()
+      return palette.px(320) - 4 * palette.dpx(8) - size - compat.preferred_size(pct)
+    end or palette.px(280) }
   -- the track: vimado_widget_tree withholds it without the MCP private tier
   rawset(track_text, "vimado_private", true)
   local track = wibox.widget{ track_text, valign = "center", halign = "left",
@@ -731,8 +736,6 @@ local function build_player(mode, horiz, trash, pause)
     background_color = palette.paper_2,
     forced_height = palette.dpx(4),
     widget = wibox.widget.progressbar }
-
-  local pct = wibox.widget{ align = "center", font = palette.fonts.mono_2xs, widget = wibox.widget.textbox }
 
   local playing = false
   local function paint()
@@ -752,11 +755,12 @@ local function build_player(mode, horiz, trash, pause)
     last = key
     playing = m.playing
     local art, title = m.track:match("^(.-) %- (.+)$")
+    -- first: the track's room on somewm is the row less its width
+    pct.markup = span(palette.ink_3, m.pct)
     track_text.markup = art
       and ("<b>"..span(palette.ink, esc(art)).."</b>"..span(palette.ink_4, " — ")..span(palette.ink_2, esc(title)))
       or span(palette.ink_2, esc(m.track))
     prog.value = m.pct
-    pct.markup = span(palette.ink_3, m.pct)
     paint()
   end
   mpd.watch(on_track)
