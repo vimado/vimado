@@ -101,6 +101,12 @@ With your own `gtk-3.0/settings.ini` (no vimado marker line), its `gtk-theme-nam
 `gtk-icon-theme-name` and `gtk-cursor-theme-name` go to `gsettings` instead; a theme or font vimado
 had set and your file leaves out is reset to the schema's default.
 
+**Screens**: somewm owns the outputs, so there is no `xrandr` (or arandr) there. Arrange them with
+any wlr-output-management client (`wlr-randr`, kanshi, wdisplays) or somewm's `output` objects;
+vimado follows an output turned on, off or resized as on X (its bars and gutter per screen).
+In a test session, `wlr-randr --output HEADLESS-1 --custom-mode WxH` resizes the headless screen
+(the MCP dev tools `set_screen_size` and `fake_screen` do it for an agent, [mcp.md](mcp.md)).
+
 **Compositor effects**: what vimado used of picom, and where it comes from on somewm.
 
 | effect | vimado on X | on somewm |

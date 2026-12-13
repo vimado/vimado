@@ -189,8 +189,9 @@ notifications; the client can change the level with `logging/setLevel`. Same gat
 - `session_state`: `systemd.units`, the load, active and sub state and result of each unit file
   in `systemd/user/` (`not-found` when not installed); `xrdb.dpi`, the `Xft.dpi` resource (absent
   when unset); `xrandr`, the screen's current size and each output (connected, primary, geometry,
-  mm, mode, rate, preferred mode). A section whose command failed holds only `error` (e.g. no user
-  manager on the bus).
+  mm, mode, rate, preferred mode); on somewm `wlr_randr` instead (`wlr-randr --json`: the same
+  fields, geometry in logical px, plus `enabled`, `scale` and `transform`). A section whose command
+  failed holds only `error` (e.g. no user manager on the bus).
 
 ## Resources
 
@@ -213,7 +214,8 @@ set awesome's environment.
 
 - `set_screen_size {width, height}`: `xrandr -s` on the nested screen, to test the bars'
   breakpoints and orientation. Only sizes the server lists (Xephyr: 1600x1200 down to 800x600,
-  and 480x640 for portrait); read the result back with `list_screens`.
+  and 480x640 for portrait); read the result back with `list_screens`. On somewm a custom mode
+  for the primary screen's output (`wlr-randr --output <name> --custom-mode WxH`), any size.
 - `vimado_restart {overlay?}`: restart awesome with a session-only overlay over `config.lua`, for
   keys that need a restart: `theme`, `density`, the `tags` list, `gutter`, `keyhint` and the other
   looks (`settings.RESTART_KEYS`, an allow-list). Every other key is refused: those that run commands
@@ -256,6 +258,10 @@ set awesome's environment.
   `fake_resize`), to test what happens when a monitor comes and goes. It sticks only without RandR:
   run `bin/test-xephyr.sh -m` (two Xinerama heads, RandR off), else awesome rescans RandR and undoes
   it. The last screen is never removed. `spec/mcp/integration/run_multihead.sh` uses it.
+  On somewm it works on real outputs instead: `add` a headless output (somewm's headless or multi
+  backend; the other outputs stay where they are), `remove` turns the screen's output off as an
+  unplugged monitor would, `resize` gives it a custom mode and position with `wlr-randr`. somewm
+  v2.1.0's `fake_remove` leaves the removed screen's wiboxes raising on every later redraw.
 
 ```sh
 VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5   # config: mcp = { allow = { "read", "act", "dev" } }
@@ -299,7 +305,8 @@ On somewm (`CONTRIBUTING.md` "somewm") the tools answer through `vimado/compat.l
 are somewm's client ids (what `somewm-client` prints; a Wayland client has no X window),
 `vimado_widget_tree` reads Clay's solved tree (widget names and boxes as on 4.3), `list_rules` and
 `list_keys` read `ruled.client` and somewm's `awful.key`, and `screenshot` crops
-`root.content()`. `set_screen_size` refuses there (use `fake_screen` resize). `vimado_restart` is
+`root.content()`. `set_screen_size`, `fake_screen` and `session_state` go through somewm's outputs
+and `wlr-randr` (#402, `spec/somewm/screens.sh`). `vimado_restart` is
 somewm's in-place reload: vimado releases its sockets, bus name and monitors on `exit` (#426), so
 the reload neither crashes nor warns. `make test-somewm` checks them (`spec/somewm/mcp.sh`).
 

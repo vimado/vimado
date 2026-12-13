@@ -26,10 +26,11 @@ gsettings_got() {
   return 1
 }
 
-# neither xsettingsd's config nor its unit
+# neither xsettingsd's config nor its unit (session_state's read of every
+# unit's state, systemctl show, is no start)
 no_xsettingsd() {
   [[ ! -e ${log%/log}/runtime/vimado/xsettingsd.conf && ! -e $tmp/vimado/xsettingsd.conf ]] &&
-    ! grep -q xsettingsd "$tmp/systemctl.log"
+    ! grep -v '^--user show ' "$tmp/systemctl.log" | grep -q xsettingsd
 }
 
 # vimado's own settings.ini (manga-kami): the settings reached gsettings at

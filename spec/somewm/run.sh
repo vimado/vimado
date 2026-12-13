@@ -17,7 +17,8 @@
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
-# by ZR and vimado_restart, somewm's in-place reload (#426).
+# by ZR and vimado_restart, somewm's in-place reload (#426); screens through
+# somewm's outputs and wlr-randr (#402, spec/somewm/screens.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -74,6 +75,8 @@ ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
 source "$root/spec/somewm/mcp.sh"
 # shellcheck source=spec/somewm/gtk.sh
 source "$root/spec/somewm/gtk.sh"
+# shellcheck source=spec/somewm/screens.sh
+source "$root/spec/somewm/screens.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -399,6 +402,8 @@ echo "ok   the manga titlebars pass Clay"
 sidebar_kept || die "Clay left part of the manga sidebar out"
 echo "ok   the manga sidebar passes Clay"
 mcp_kept || die "vimado's MCP tools on somewm"
+screens_kept || die "screens through somewm's outputs"
+echo "ok   screens through somewm's outputs and wlr-randr"
 echo "ok   vimado's MCP tools answer on somewm's APIs"
 # after the bar checks: its last Escape can leave the mode they rely on
 prompt_kept || die "the simple prompt widget on somewm"

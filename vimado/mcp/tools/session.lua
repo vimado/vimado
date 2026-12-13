@@ -1,10 +1,11 @@
 -- vimado/mcp/tools/session.lua — read-only tools for the session around the
--- chrome: notifications, user units, Xft.dpi, RandR outputs. Handlers wrap pure modules, which carry the logic
+-- chrome: notifications, user units, Xft.dpi, RandR outputs (somewm: wlr-randr). Handlers wrap pure modules, which carry the logic
 -- and the spec; awesome modules are required inside handlers.
 local schema = require("vimado.mcp.schema")
 local notifyring = require("vimado.mcp.notifyring")
 local notifylog = require("vimado.mcp.notifylog")
 local session = require("vimado.mcp.session")
+local compat = require("vimado.compat")
 
 -- the unit files vimado ships (systemd/user/ in the checkout): a small local
 -- directory, read synchronously
@@ -71,18 +72,25 @@ return {
     description = "The session around vimado, read-only: systemd.units (each unit file vimado ships: "
       .. "load, active and sub state, result; load \"not-found\" when not installed), xrdb.dpi "
       .. "(Xft.dpi, absent when unset) and xrandr (current screen size, each output: connected, "
-      .. "primary, geometry, mm, mode, rate, preferred). A section that couldn't be read has "
-      .. "only an error.",
+      .. "primary, geometry, mm, mode, rate, preferred). On somewm wlr_randr instead of xrandr: "
+      .. "the same fields (geometry logical: the mode over the scale), plus enabled, scale and "
+      .. "transform. A section that couldn't be read has only an error.",
     inputSchema = schema.object({}),
     handler = function()
       local names = shipped_units()
       local r = coroutine.yield(function(done)
-        run_all({ session.units_argv(names), session.XRDB, session.XRANDR }, done)
+        run_all({ session.units_argv(names), session.XRDB,
+          compat.somewm and session.WLR_RANDR or session.XRANDR }, done)
       end)
       local units = #names == 0 and { units = {} } or section(r[1], "units", session.parse_units)
       local xrdb = section(r[2], "dpi", session.parse_dpi)
-      local xerr = session.error_of(r[3])
-      local xrandr = xerr and { error = xerr } or session.parse_xrandr(r[3].stdout)
+      local oerr = session.error_of(r[3])
+      if compat.somewm then
+        local o = screen.primary and screen.primary.outputs[1]
+        local wlr = oerr and { error = oerr } or session.parse_wlr_randr(r[3].stdout, o and o.name)
+        return { ok = true, result = { systemd = units, xrdb = xrdb, wlr_randr = wlr } }
+      end
+      local xrandr = oerr and { error = oerr } or session.parse_xrandr(r[3].stdout)
       return { ok = true, result = { systemd = units, xrdb = xrdb, xrandr = xrandr } }
     end,
   },
