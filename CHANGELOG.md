@@ -60,6 +60,9 @@
   there is no alias. (#20)
 
 ### Added
+- somewm boot (#216): `vimado/compat.lua` routes notify, text sizing, the wallpaper and client rules to
+  somewm's APIs (awesome 4.3 unchanged), and `make test-somewm` boots vimado to an empty desktop on its
+  headless host and lists the widgets Clay refuses. Widgets themselves are not ported yet.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
