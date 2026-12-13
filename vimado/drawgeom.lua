@@ -20,6 +20,14 @@ function G.center(total, left, right, want, gap)
   return math.floor((total - w) / 2), w
 end
 
+-- a text `th` tall in an h-tall box, as awesome's textbox sets it: valign
+-- "top" | "center" | "bottom" -> y offset
+function G.valign(valign, h, th)
+  if valign == "center" then return (h - th) / 2 end
+  if valign == "bottom" then return h - th end
+  return 0
+end
+
 -- a horizontal rule through the middle of an h-tall box -> y
 function G.rule_y(h) return h / 2 end
 

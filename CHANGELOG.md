@@ -80,6 +80,11 @@
   the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
   sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
   field for it).
+- The sidebar's minimap cells and player draw through vimado/draw (#393): the cells are a `canvas` whose labels paint
+  through `label` (a new primitive: a one-line text in a canvas, which somewm's textbox can't draw), the rotated
+  player a `row` as tall as its track. awesome 4.3 draws the same; under somewm the sidebar draws whole in both
+  skins and a click on a cell reaches its client, except over a forest theme's gradient gutter, which Clay's hit
+  test stops at.
 - The command palette and the desk menu draw through vimado/draw (#395): their rules and the desk menu's dashed
   separators are `rule`s (a new `offset` starts the dash pattern), the desk menu's notch a `canvas` stacked over
   its frame, and the palette's query takes its columns from the measured search row instead of a layout of its
