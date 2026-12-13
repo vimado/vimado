@@ -91,6 +91,12 @@ vimado AI maps LLM responses to these actions when possible:
 
 For anything not covered, the LLM falls back to arbitrary Lua code execution.
 
+## From the palette
+
+With vimado AI on, `ask <question>` or `ai <question>` in the command palette (`mod+:`) collapses it to
+one "ask vimado" row; `enter` opens the chat and sends the question, as if typed there
+([KEYBINDINGS.md](KEYBINDINGS.md)).
+
 ## Prompt Controls
 
 | Key | Action |
