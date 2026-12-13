@@ -104,6 +104,9 @@
   own. The mark bubble and the keyhint panel measure through `compat.fit` (#412). awesome 4.3 draws the same;
   under somewm the palette (with its pick list), the desk menu, the mark bubble and the keyhint panel open and
   draw whole.
+- somewm clients (#389): `make test-somewm` also runs `spec/somewm/clients.sh`: Wayland clients (kitty,
+  gtk3-demo), MCP's read and act tools against them, and modal keys typed with `wtype`, checking that a
+  global combo goes to a running mode's grabber (passthrough) and nothing typed in a mode reaches the client.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
