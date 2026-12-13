@@ -266,6 +266,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- On somewm, the command palette, desk menu and OSD open (#390): `compat.fit` sizes them with `vimado/measure.lua`,
+  a walk of the stock widgets, where somewm has no `wibox.widget.base.fit_widget`.
 - On somewm, vimado's client manage / unmanage handlers run (#388): `compat.signal` routes them to
   somewm's `request::manage` / `request::unmanage`; `make test-somewm` maps and closes a real client.
 - The vimado AI chat shows its conversation again (#383): the separator under its header took the whole body,

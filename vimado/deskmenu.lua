@@ -1,6 +1,7 @@
 -- vimado/deskmenu.lua — right-click desktop menu (mockup app.jsx context menu,
 -- colors_and_type.css .mt-menu.context). Entries come from vimado.menus.
 local awful = require("awful")
+local compat = require("vimado.compat")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -97,7 +98,7 @@ end
 local function with_notch(child)
   local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
   function w:fit(ctx, width, height)
-    local cw, ch = wibox.widget.base.fit_widget(self, ctx, child, width, height - NOTCH)
+    local cw, ch = compat.fit(ctx, child, width, height - NOTCH, self)
     return cw, ch + NOTCH
   end
   function w:layout(_, width, height)
@@ -150,10 +151,7 @@ end
 -- align rows claim whatever width fit() offers, so size the menu from the
 -- widest row's natural parts: 12+12 row margins, 2+2 border, 2 shadow
 local function natural_width(parts, ctx)
-  local fit = function(w)
-    return (wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
-      ctx, w, math.huge, math.huge))
-  end
+  local fit = function(w) return (compat.fit(ctx, w, math.huge, math.huge)) end
   local widest = 0
   for _, p in ipairs(parts) do widest = math.max(widest, fit(p[1]) + fit(p[2])) end
   return math.max(palette.px(220), widest + palette.px(24)) + palette.px(4) + palette.px(2)
@@ -165,9 +163,7 @@ function M.show()
   local s = mouse.screen
   local w, parts = build(s)
   local ctx = { screen = s, dpi = s.dpi }
-  local width, height = wibox.widget.base.fit_widget(
-    wibox.widget.base.no_parent_I_know_what_I_am_doing,
-    ctx, w, natural_width(parts, ctx), s.workarea.height)
+  local width, height = compat.fit(ctx, w, natural_width(parts, ctx), s.workarea.height)
   -- frame's top-left at the pointer (mockup), kept inside the workarea
   local wa = s.workarea
   local x = math.max(wa.x, math.min(m.x, wa.x + wa.width - width))

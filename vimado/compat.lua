@@ -50,6 +50,14 @@ function C.preferred_size(tb, s)
   return tb:get_preferred_size(s)
 end
 
+-- w's size within width x height (parent: the fitting widget, else none);
+-- somewm has no wibox.widget.base.fit_widget, vimado.measure walks the tree (#390)
+function C.fit(ctx, w, width, height, parent)
+  if C.somewm then return require("vimado.measure")(ctx, w, width, height) end
+  local base = require("wibox.widget.base")
+  return base.fit_widget(parent or base.no_parent_I_know_what_I_am_doing, ctx, w, width, height)
+end
+
 -- somewm has no awful.rules: its client rules live in ruled.client
 function C.client_rules(rules)
   if C.somewm then return require("ruled.client").append_rules(rules) end

@@ -17,7 +17,7 @@ local U = {}
 function U.hard_shadow(child, off)
   local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
   function w:fit(ctx, width, height)
-    local cw, ch = wibox.widget.base.fit_widget(self, ctx, child, width - off, height - off)
+    local cw, ch = compat.fit(ctx, child, width - off, height - off, self)
     return cw + off, ch + off
   end
   function w:layout(_, width, height)

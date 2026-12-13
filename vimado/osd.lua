@@ -3,6 +3,7 @@
 -- Styling: the design's OSD card, a Progress in the Notification frame (vimado.gauge).
 -- volume(action) / brightness(action) change the level, then show it.
 local awful = require("awful")
+local compat = require("vimado.compat")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -86,9 +87,7 @@ function M.show(kind, level, muted, hold)
 
   local s = awful.screen.focused()
   local width = palette.px(260)
-  local _, height = wibox.widget.base.fit_widget(
-    wibox.widget.base.no_parent_I_know_what_I_am_doing,
-    { screen = s, dpi = s.dpi }, box.widget, width, s.workarea.height)
+  local _, height = compat.fit({ screen = s, dpi = s.dpi }, box.widget, width, s.workarea.height)
   -- screen first: RandR may have replaced the one the box last sat on
   box.screen, box.width, box.height = s, width, height
   awful.placement.bottom(box, { parent = s, honor_workarea = true, margins = { bottom = palette.px(96) } })
