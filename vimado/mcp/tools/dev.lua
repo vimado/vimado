@@ -110,9 +110,6 @@ return {
       .. "overlay's keys in effect.",
     inputSchema = schema.object({ overlay = { type = "object" } }),
     handler = function(args)
-      -- somewm's in-place reload segfaults once vimado's GLib sources and lgi
-      -- callbacks outlive the old Lua state (#399)
-      if compat.somewm then return { ok = false, error = "vimado_restart is X only: somewm's reload crashes under vimado" } end
       local over = args.overlay
       if over and next(over) == nil then over = nil end
       if over then

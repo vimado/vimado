@@ -85,11 +85,11 @@ mcp_kept() {
   # (eval takes one line)
   r='local t = {} for _, x in ipairs(require("vimado.mcp.tools.dev")) do t[x.name] = x.handler end
     local k = t.send_keys({ keys = { "Mod4+#10" } }) local d = t.screenshot_diff({ target = "wibar", save = "somewm" })
-    local s, rs = t.set_screen_size({ width = 800, height = 600 }), t.vimado_restart({})
+    local s = t.set_screen_size({ width = 800, height = 600 })
     return table.concat({ k.ok and k.result.sent[1].description or tostring(k.error),
       d.ok and (d.result.saved .. " " .. d.result.size.width .. "x" .. d.result.size.height) or tostring(d.error),
-      tostring(s.error), tostring(rs.error) }, "|")'
+      tostring(s.error) }, "|")'
   r=$(ev "${r//$'\n'/ }")
   mcp_eq "the dev tools in-process" "$r" \
-    "view tag 1|snap/somewm $bar|set_screen_size is X only: on somewm use fake_screen resize|vimado_restart is X only: somewm's reload crashes under vimado"
+    "view tag 1|snap/somewm $bar|set_screen_size is X only: on somewm use fake_screen resize"
 }
