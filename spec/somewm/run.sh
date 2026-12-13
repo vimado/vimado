@@ -14,7 +14,8 @@
 # keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
 # (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396); vimado's
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
-# ported to somewm's APIs (#399, spec/somewm/mcp.sh).
+# ported to somewm's APIs (#399, spec/somewm/mcp.sh); awesome.restart() by ZR
+# and vimado_restart, somewm's in-place reload (#426).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -422,7 +423,8 @@ echo "ok   the manga tasklist folds into +$folded past $shown tasks"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
-echo "return { theme = \"nahui-forest\", $mcp, $ai }" >"$VIMADO_CONFIG"
+# reload_on_save: the restart check below reloads with its monitors up (#426)
+echo "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 log=$tmp/somewm-test/$name/log
 somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
@@ -457,6 +459,51 @@ ai_kept || die "Clay left part of the nahui vimado AI chat or bar pill out"
 echo "ok   the nahui vimado AI chat and bar pill pass Clay"
 toast_kept || die "the nahui toasts or their MCP log"
 echo "ok   the nahui toasts pass Clay and fill the MCP notification log"
+
+# awesome.restart() is somewm's in-place reload (#426): by ZR, then by
+# vimado_restart, with an MCP agent and a dmenu client connected, vimado comes
+# back with its MCP socket, dmenu socket and ScreenSaver name, and the reload
+# finds nothing vimado left registered (no outlived GLib source or lgi callback)
+# $1: what restarts (Lua); $2: what it is
+restart_kept() {
+  local from n sock dm s held=() r _
+  from=$(($(wc -l <"$log") + 1))
+  n=$(grep -c 'hot-reload: complete' "$log" || true)
+  sock=$(compgen -G "${log%/log}/runtime/vimado/mcp-*.sock") || { echo "no MCP socket"; return 1; }
+  dm=$(compgen -G "${log%/log}/runtime/vimado/dmenu-*.sock") || { echo "no dmenu socket"; return 1; }
+  # each read pending in vimado until the reload: socat ends its sleep on exit
+  for s in "$sock" "$dm"; do
+    socat UNIX-CONNECT:"$s" EXEC:"sleep 30" >/dev/null 2>&1 &
+    held+=($!)
+  done
+  sleep 0.5
+  r=$(ev "local ok, err = pcall(function() $1 end) return ok and 'ok' or tostring(err)")
+  [[ $r == ok ]] || { echo "$2: $r"; kill "${held[@]}"; return 1; }
+  for _ in $(seq 100); do
+    (($(grep -c 'hot-reload: complete' "$log" || true) > n)) && break
+    sleep 0.1
+  done
+  kill "${held[@]}" 2>/dev/null || true
+  (($(grep -c 'hot-reload: complete' "$log" || true) > n)) || { echo "$2: no reload completed"; return 1; }
+  wait_for 'package.loaded["vimado"] ~= nil and screen.count() >= 1' || { echo "$2: vimado not back"; return 1; }
+  # an error in an "exit" release names its module; vimado AI's naughty.notify
+  # raises on every somewm boot, reload or not
+  ! grep -E 'outlived|blocked a callback|FATAL|error executing|vimado/(screensaver|reloader|dmenusrv|mediamode|mcp/server)\.lua' \
+    < <(tail -n "+$from" "$log") || return 1
+  r=$(mcp_session "$(mcp_req 1 list_windows)" | jq -r 'select(.id == 1) | .result.isError') || return 1
+  [[ $r == false ]] || { echo "$2: list_windows after the reload: '$r'"; return 1; }
+  socat -u /dev/null UNIX-CONNECT:"$dm" || { echo "$2: the dmenu socket refuses"; return 1; }
+  r=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.NameHasOwner org.freedesktop.ScreenSaver)
+  [[ $r == "(true,)" ]] || { echo "$2: org.freedesktop.ScreenSaver unowned: $r"; return 1; }
+}
+restart_kept 'require("vimado.modes").enter("normal") require("vimado.modes").feed({ "Z", "R" }, "normal")' ZR ||
+  die "awesome.restart() by ZR"
+echo "ok   ZR reloads vimado in place: MCP, dmenu and ScreenSaver back, nothing outlived"
+# (eval takes one line)
+restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
+  vimado_restart || die "awesome.restart() by vimado_restart"
+echo "ok   vimado_restart reloads vimado in place, nothing outlived"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"
