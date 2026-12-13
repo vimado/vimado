@@ -1,53 +1,29 @@
 local wibox = require("wibox")
 local gears = require("gears")
+local compat = require("vimado.compat")
+local draw = require("vimado.draw")
 local M = {}
-local function parse_hex(color)
-  local rh, gh, bh = (color or ""):match("^#(%x%x)(%x%x)(%x%x)$")
-  if rh then
-    return {r = (tonumber(rh, 16) / 255), g = (tonumber(gh, 16) / 255), b = (tonumber(bh, 16) / 255)}
-  else
-    return {r = 0.706, g = 0.533, b = 0.91}
-  end
-end
 M.create = function(widget_instance, theme_ai)
   local ai = (theme_ai or {fg = "#B488E8", ready = "#5CC2B3", surface = "#22262B"})
   local animate = (ai.animate ~= false)
-  local ready_rgb = parse_hex((ai.ready or "#5CC2B3"))
-  local think_rgb = parse_hex((ai.wibar_dot or ai.fg or "#B488E8"))
-  local pulse_rgb = parse_hex((ai.wibar_pulse or ai.fg or "#B488E8"))
-  local dot = wibox.widget.base.make_widget()
-  local thinking = false
-  local pulse_on = true
+  local ready = (ai.ready or "#5CC2B3")
+  local think = (ai.wibar_dot or ai.fg or "#B488E8")
+  local pulse = (ai.wibar_pulse or ai.fg or "#B488E8")
+  local dot = draw.dot({name = "vimado.ai.pill", size = 5, color = ready})
   local pulse_timer = nil
-  dot.draw = function(_, _context, cr, w, h)
-    cr:arc((w / 2), (h / 2), 2.5, 0, (2 * math.pi))
-    if thinking then
-      if pulse_on then
-        cr:set_source_rgb(think_rgb.r, think_rgb.g, think_rgb.b)
-      else
-        cr:set_source_rgb(pulse_rgb.r, pulse_rgb.g, pulse_rgb.b)
-      end
-    else
-      cr:set_source_rgb(ready_rgb.r, ready_rgb.g, ready_rgb.b)
-    end
-    return cr:fill()
-  end
-  dot.fit = function(_, _0, _1, _2)
-    return 5, 5
-  end
   local sparkle = wibox.widget.textbox()
   sparkle:set_markup(string.format("<span foreground='%s'>\226\156\166</span>", (ai.fg or "#B488E8")))
   local label = wibox.widget.textbox()
   local hovered = false
   local label_text = "vimado AI"
   local function label_markup(text)
-    local _4_
+    local _1_
     if hovered then
-      _4_ = (" underline='single' underline_color='" .. (ai.fg or "#B488E8") .. "'")
+      _1_ = (" underline='single' underline_color='" .. (ai.fg or "#B488E8") .. "'")
     else
-      _4_ = ""
+      _1_ = ""
     end
-    return string.format("<span font_desc='monospace 11' foreground='%s'%s>%s</span>", (ai.wibar_fg or "#F2EEE6"), _4_, text)
+    return string.format("<span font_desc='monospace 11' foreground='%s'%s>%s</span>", (ai.wibar_fg or "#F2EEE6"), _1_, text)
   end
   local function set_label(text)
     label_text = text
@@ -59,34 +35,34 @@ M.create = function(widget_instance, theme_ai)
     local widest = 0
     for _, text in ipairs({"vimado AI", "vimado AI thinking"}) do
       probe:set_markup(label_markup(text))
-      local w, _0 = probe:get_preferred_size(1)
+      local w, _0 = compat.preferred_size(probe, screen[1])
       widest = math.max(widest, w)
     end
     label.forced_width = widest
   end
   local inner = wibox.layout.fixed.horizontal()
-  inner:add(wibox.container.margin(dot, 0, 4, 0, 0))
+  inner:add(wibox.container.margin(wibox.container.place(dot), 0, 4, 0, 0))
   inner:add(wibox.container.margin(sparkle, 0, 4, 0, 0))
   inner:add(label)
   local pill = wibox.container.background(wibox.container.margin(inner, 10, 10, 0, 0))
-  local function _6_()
+  local function _3_()
     hovered = true
     return set_label(label_text)
   end
-  pill:connect_signal("mouse::enter", _6_)
-  local function _7_()
+  pill:connect_signal("mouse::enter", _3_)
+  local function _4_()
     hovered = false
     return set_label(label_text)
   end
-  pill:connect_signal("mouse::leave", _7_)
-  local function _8_(_, _0, _1, btn)
+  pill:connect_signal("mouse::leave", _4_)
+  local function _5_(_, _0, _1, btn)
     if ((btn == 1) and widget_instance) then
       return widget_instance:toggle()
     else
       return nil
     end
   end
-  pill:connect_signal("button::press", _8_)
+  pill:connect_signal("button::press", _5_)
   local function stop_pulse()
     if pulse_timer then
       pulse_timer:stop()
@@ -96,26 +72,34 @@ M.create = function(widget_instance, theme_ai)
     return nil
   end
   pill.set_thinking = function(_, enabled)
-    thinking = enabled
     stop_pulse()
-    local function _11_()
+    if enabled then
+      dot.color = think
+    else
+      dot.color = ready
+    end
+    local function _9_()
       if (enabled and not animate) then
         return "vimado AI thinking"
       else
         return "vimado AI"
       end
     end
-    set_label(_11_())
+    set_label(_9_())
     if (enabled and animate) then
-      pulse_on = true
-      local function _12_()
-        pulse_on = not pulse_on
-        return dot:emit_signal("widget::redraw_needed")
+      local function _10_()
+        if (dot.color == think) then
+          dot.color = pulse
+        else
+          dot.color = think
+        end
+        return nil
       end
-      pulse_timer = gears.timer({timeout = 0.7, autostart = true, callback = _12_, call_now = false})
+      pulse_timer = gears.timer({timeout = 0.7, autostart = true, callback = _10_, call_now = false})
+      return nil
     else
+      return nil
     end
-    return dot:emit_signal("widget::redraw_needed")
   end
   local function on_thinking(enabled)
     return pill:set_thinking(enabled)
@@ -153,14 +137,14 @@ M.slot = function(undo)
       awesome.connect_signal("vimado::ai_ready", mount)
     end
   end
-  local function _17_()
+  local function _16_()
     awesome.disconnect_signal("vimado::ai_ready", mount)
     for _, p in ipairs(pills) do
       p:destroy()
     end
     return nil
   end
-  table.insert(undo, _17_)
+  table.insert(undo, _16_)
   return slot
 end
 return M

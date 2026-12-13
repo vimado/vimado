@@ -1,6 +1,7 @@
 local wibox = require("wibox")
 local awful = require("awful")
 local gears = require("gears")
+local draw = require("vimado.draw")
 local M = {}
 local function colors()
   local beautiful = require("beautiful")
@@ -31,8 +32,10 @@ local function escape_text(text)
   return tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
 end
 local function make_avatar(C, role)
-  local avatar = wibox.widget.base.make_widget()
-  avatar.draw = function(_, _context, cr, w, h)
+  local function _4_()
+    return 20, 20
+  end
+  local function _5_(_, cr, w, h)
     local cx = (w / 2)
     local cy = (h / 2)
     if (role == "user") then
@@ -68,10 +71,7 @@ local function make_avatar(C, role)
       return cr:fill()
     end
   end
-  avatar.fit = function(_, _0, _1, _2)
-    return 20, 20
-  end
-  return avatar
+  return draw.canvas({name = "vimado.ai.avatar", size = _4_, paint = _5_})
 end
 local function make_message_widget(C, role, text)
   if (role == "code") then
@@ -93,7 +93,7 @@ local function make_message_widget(C, role, text)
     else
       label:set_text(tostring(text))
     end
-    row:add(wibox.container.margin(avatar, 4, 4, 2, 2))
+    row:add(wibox.container.margin(wibox.container.place(avatar), 4, 4, 2, 2))
     row:add(wibox.container.margin(label, 0, 4, 2, 2))
     return row
   end
@@ -118,16 +118,7 @@ M.create = function(cfg)
     return wibox.widget({widget = wibox.widget.separator, orientation = "horizontal", forced_height = 1})
   end
   local sep = hrule()
-  local status_dot = wibox.widget.base.make_widget()
-  status_dot._color = (C.ai.ready or "#5CC2B3")
-  status_dot.draw = function(self, _context, cr, w, h)
-    cr:arc((w / 2), (h / 2), 4, 0, (2 * math.pi))
-    set_source(cr, self._color)
-    return cr:fill()
-  end
-  status_dot.fit = function(_, _0, _1, _2)
-    return 8, 8
-  end
+  local status_dot = draw.dot({name = "vimado.ai.status", size = 8, color = (C.ai.ready or "#5CC2B3")})
   local sparkle_label = wibox.widget.textbox()
   sparkle_label:set_markup(string.format("<span foreground='%s'>\226\156\166</span>", (C.ai.fg or "#B488E8")))
   local title_label = wibox.widget.textbox()
@@ -141,7 +132,7 @@ M.create = function(cfg)
   local close_btn = wibox.widget.textbox()
   close_btn:set_text("\195\151")
   local header_left = wibox.layout.fixed.horizontal()
-  header_left:add(wibox.container.margin(status_dot, 8, 4, 3, 3))
+  header_left:add(wibox.container.margin(wibox.container.place(status_dot), 8, 4, 3, 3))
   header_left:add(wibox.container.margin(sparkle_label, 0, 4, 0, 0))
   header_left:add(title_label)
   local header_right = wibox.layout.fixed.horizontal()
@@ -150,27 +141,27 @@ M.create = function(cfg)
   local header_bar = wibox.layout.align.horizontal()
   header_bar:set_first(wibox.container.margin(header_left, 0, 0, 4, 4))
   header_bar:set_third(wibox.container.margin(header_right, 0, 0, 4, 4))
-  local function _7_(_, _0, _1, btn)
+  local function _9_(_, _0, _1, btn)
     if (btn == 1) then
       return instance:hide()
     else
       return nil
     end
   end
-  close_btn:connect_signal("button::press", _7_)
+  close_btn:connect_signal("button::press", _9_)
   local thinking_dots_label = wibox.widget.textbox()
   thinking_dots_label:set_text(". ")
   local thinking_text = wibox.widget.textbox()
   thinking_text:set_markup(markup((C.ai.fg or "#B488E8"), "thinking..."))
   local thinking_row
-  local _9_
+  local _11_
   do
     local row = wibox.layout.fixed.horizontal()
     row:add(thinking_dots_label)
     row:add(wibox.container.margin(thinking_text, 4, 0, 0, 0))
-    _9_ = row
+    _11_ = row
   end
-  thinking_row = wibox.container.margin(_9_, 4, 4, 2, 2)
+  thinking_row = wibox.container.margin(_11_, 4, 4, 2, 2)
   local tag_strip = wibox.layout.fixed.horizontal()
   local root_layout = wibox.layout.fixed.vertical()
   root_layout:add(header_bar)
@@ -216,8 +207,7 @@ M.create = function(cfg)
     awesome.emit_signal("vimado::ai_thinking", enabled)
     if enabled then
       render_hint("thinking")
-      status_dot._color = (C.ai.fg or "#B488E8")
-      status_dot:emit_signal("widget::redraw_needed")
+      status_dot.color = (C.ai.fg or "#B488E8")
       self._wibox.border_color = (C.ai.border or C.border)
       dot_frame = 1
       thinking_dots_label:set_text(".  ")
@@ -227,11 +217,11 @@ M.create = function(cfg)
       else
       end
       if (C.ai.animate ~= false) then
-        local function _12_()
+        local function _14_()
           dot_frame = ((dot_frame % 3) + 1)
           return thinking_dots_label:set_text(dot_frames[dot_frame])
         end
-        think_timer = gears.timer({timeout = 0.4, autostart = true, callback = _12_, call_now = false})
+        think_timer = gears.timer({timeout = 0.4, autostart = true, callback = _14_, call_now = false})
       else
         thinking_dots_label:set_text("...")
       end
@@ -242,8 +232,7 @@ M.create = function(cfg)
       end
       think_timer = nil
       render_hint("ready")
-      status_dot._color = (C.ai.ready or "#5CC2B3")
-      status_dot:emit_signal("widget::redraw_needed")
+      status_dot.color = (C.ai.ready or "#5CC2B3")
       self._wibox.border_color = C.border
     end
     return rebuild_chat()
@@ -262,17 +251,9 @@ M.create = function(cfg)
       end
       for _, tag in ipairs(tag_list) do
         local chip = wibox.layout.fixed.horizontal()
-        local d = wibox.widget.base.make_widget()
         local color = ((C.ai.tag_colors and C.ai.tag_colors[tag.color]) or "#F5A524")
-        d.draw = function(_0, _context, cr, w, h)
-          cr:arc((w / 2), (h / 2), 2.5, 0, (2 * math.pi))
-          set_source(cr, color)
-          return cr:fill()
-        end
-        d.fit = function(_0, _1, _2, _3)
-          return 5, 5
-        end
-        chip:add(wibox.container.margin(d, 4, 2, 0, 0))
+        local d = draw.dot({name = "vimado.ai.tag", size = 5, color = color})
+        chip:add(wibox.container.margin(wibox.container.place(d), 4, 2, 0, 0))
         do
           local txt = wibox.widget.textbox()
           txt:set_text(string.format("%d \194\183 %s", tag.n, tag.name))
@@ -325,7 +306,7 @@ M.create = function(cfg)
   instance._start_prompt = function(self)
     if self._confirming then
       local submitted = {false}
-      local function _19_(input)
+      local function _21_(input)
         submitted[1] = true
         local cbs = self._confirm_cb
         self._confirming = false
@@ -343,7 +324,7 @@ M.create = function(cfg)
         end
         return self:_start_prompt()
       end
-      local function _23_()
+      local function _25_()
         if not submitted[1] then
           local cbs = self._confirm_cb
           self._confirming = false
@@ -357,15 +338,15 @@ M.create = function(cfg)
           return nil
         end
       end
-      return awful.prompt.run({prompt = "[y/n] ", textbox = self._prompt_box, history_path = nil, exe_callback = _19_, done_callback = _23_})
+      return awful.prompt.run({prompt = "[y/n] ", textbox = self._prompt_box, history_path = nil, exe_callback = _21_, done_callback = _25_})
     else
       local submitted = {false}
       local max_scroll
-      local function _26_()
+      local function _28_()
         return math.max(0, (#instance._messages - VISIBLE_LINES))
       end
-      max_scroll = _26_
-      local function _27_(input)
+      max_scroll = _28_
+      local function _29_(input)
         submitted[1] = true
         if ((input == nil) or input:match("^%s*$")) then
           return self:_start_prompt()
@@ -377,14 +358,14 @@ M.create = function(cfg)
           return self:_start_prompt()
         end
       end
-      local function _29_()
+      local function _31_()
         if not submitted[1] then
           return self:hide()
         else
           return nil
         end
       end
-      local function _31_(_mod, key, _event)
+      local function _33_(_mod, key, _event)
         if (key == "Escape") then
           return self:hide()
         elseif (key == "Prior") then
@@ -397,17 +378,17 @@ M.create = function(cfg)
           return nil
         end
       end
-      return awful.prompt.run({prompt = default_prompt(self), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _27_, done_callback = _29_, keypressed_callback = _31_})
+      return awful.prompt.run({prompt = default_prompt(self), textbox = self._prompt_box, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _29_, done_callback = _31_, keypressed_callback = _33_})
     end
   end
-  local function _34_(_input)
+  local function _36_(_input)
     return nil
   end
-  instance._on_input_cb = _34_
-  local function _35_()
+  instance._on_input_cb = _36_
+  local function _37_()
     return nil
   end
-  instance._on_clear_cb = _35_
+  instance._on_clear_cb = _37_
   return instance
 end
 M._colors = colors

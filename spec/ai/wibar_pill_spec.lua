@@ -31,11 +31,12 @@ describe("vimado.ai.wibar_pill", function()
     saved = {
       wibox = package.loaded["wibox"], gears = package.loaded["gears"],
       beautiful = package.loaded["beautiful"], pill = package.loaded["vimado.ai.wibar_pill"],
-      ai = package.loaded["vimado.ai"], awesome = _G.awesome,
+      ai = package.loaded["vimado.ai"], awesome = _G.awesome, screen = _G.screen,
     }
     bus = new_bus()
     textboxes, timers, stopped = {}, {}, 0
     _G.awesome = bus
+    _G.screen = { { dpi = 96 } }
 
     local function widget() return { emit_signal = function() end } end
     package.loaded["wibox"] = {
@@ -59,6 +60,7 @@ describe("vimado.ai.wibar_pill", function()
       end } },
       container = {
         margin = function(w) return w end,
+        place = function(w) return w end,
         background = function(w)
           local b = { signals = {}, child = w }
           function b:connect_signal(n, fn) self.signals[n] = fn end
@@ -82,7 +84,7 @@ describe("vimado.ai.wibar_pill", function()
     package.loaded["wibox"], package.loaded["gears"] = saved.wibox, saved.gears
     package.loaded["beautiful"], package.loaded["vimado.ai"] = saved.beautiful, saved.ai
     package.loaded["vimado.ai.wibar_pill"] = saved.pill
-    _G.awesome = saved.awesome
+    _G.awesome, _G.screen = saved.awesome, saved.screen
   end)
 
   -- the textbox holding the "vimado AI" words
@@ -151,6 +153,20 @@ describe("vimado.ai.wibar_pill", function()
 
     bus.emit_signal("vimado::ai_thinking", false)
     assert.is_true(stopped >= 1)
+  end)
+
+  it("the dot is the state's colour: ready, thinking, its pulse (#396)", function()
+    local p = pill_mod.create({}, { fg = "#b488e8", ready = "#5cc2b3",
+      wibar_dot = "#aa0000", wibar_pulse = "#00aa00", animate = true })
+    local dot = p.child.children[1]
+    bus.emit_signal("vimado::ai_thinking", true)
+    assert.equals("#aa0000", dot.color)
+    timers[1].args.callback()
+    assert.equals("#00aa00", dot.color)
+    timers[1].args.callback()
+    assert.equals("#aa0000", dot.color)
+    bus.emit_signal("vimado::ai_thinking", false)
+    assert.equals("#5cc2b3", dot.color)
   end)
 
   it("destroy() disconnects and stops the pulse", function()

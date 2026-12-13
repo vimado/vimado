@@ -3,6 +3,7 @@
 (import-macros {: push!} :vimado.ai.macros)
 (local awful (require :awful))
 (local gears (require :gears))
+(local draw (require :vimado.draw))
 
 (local M {})
 
@@ -61,8 +62,10 @@
       (: :gsub ">" "&gt;")))
 
 (fn make-avatar [C role]
-  (let [avatar (wibox.widget.base.make_widget)]
-    (fn avatar.draw [_ _context cr w h]
+  (draw.canvas
+    {:name  "vimado.ai.avatar"
+     :size  (fn [] (values 20 20))
+     :paint (fn [_ cr w h]
       (let [cx (/ w 2)
             cy (/ h 2)]
         (if (= role :user)
@@ -97,9 +100,7 @@
             (do
               (: cr :arc cx cy 9 0 (* 2 math.pi))
               (set-source cr C.error_fg)
-              (: cr :fill)))))
-    (fn avatar.fit [_ _ _ _] (values 20 20))
-    avatar))
+              (: cr :fill)))))}))
 
 (fn make-message-widget [C role text]
   (if (= role :code)
@@ -120,7 +121,8 @@
             (= role :error)
             (: label :set_markup (markup C.error_fg (tostring text)))
             (: label :set_text (tostring text)))
-        (: row :add (wibox.container.margin avatar 4 4 2 2))
+        ;; place centres it on somewm too, where Clay sets an image at the top
+        (: row :add (wibox.container.margin (wibox.container.place avatar) 4 4 2 2))
         (: row :add (wibox.container.margin label 0 4 2 2))
         row)))
 
@@ -153,13 +155,8 @@
                    :forced_height 1}))
   (local sep (hrule))
 
-  (local status-dot (wibox.widget.base.make_widget))
-  (set status-dot._color (or (. C :ai :ready) "#5CC2B3"))
-  (fn status-dot.draw [self _context cr w h]
-    (: cr :arc (/ w 2) (/ h 2) 4 0 (* 2 math.pi))
-    (set-source cr self._color)
-    (: cr :fill))
-  (fn status-dot.fit [_ _ _ _] (values 8 8))
+  (local status-dot
+    (draw.dot {:name "vimado.ai.status" :size 8 :color (or (. C :ai :ready) "#5CC2B3")}))
 
   (local sparkle-label (wibox.widget.textbox))
   (: sparkle-label :set_markup
@@ -182,7 +179,7 @@
   (: close-btn :set_text "\u{00d7}")
 
   (local header-left (wibox.layout.fixed.horizontal))
-  (: header-left :add (wibox.container.margin status-dot 8 4 3 3))
+  (: header-left :add (wibox.container.margin (wibox.container.place status-dot) 8 4 3 3))
   (: header-left :add (wibox.container.margin sparkle-label 0 4 0 0))
   (: header-left :add title-label)
 
@@ -267,8 +264,7 @@
     (if enabled
         (do
           (render-hint "thinking")
-          (set status-dot._color (or (. C :ai :fg) "#B488E8"))
-          (status-dot:emit_signal "widget::redraw_needed")
+          (set status-dot.color (or (. C :ai :fg) "#B488E8"))
           (set self._wibox.border_color (or (. C :ai :border) C.border))
           (set dot-frame 1)
           (: thinking-dots-label :set_text ".  ")
@@ -289,8 +285,7 @@
           (when think-timer (think-timer:stop))
           (set think-timer nil)
           (render-hint "ready")
-          (set status-dot._color (or (. C :ai :ready) "#5CC2B3"))
-          (status-dot:emit_signal "widget::redraw_needed")
+          (set status-dot.color (or (. C :ai :ready) "#5CC2B3"))
           (set self._wibox.border_color C.border)))
     (rebuild-chat))
 
@@ -309,15 +304,10 @@
         (: tag-strip :add (wibox.container.margin lbl 8 8 2 2)))
       (each [_ tag (ipairs tag-list)]
         (let [chip  (wibox.layout.fixed.horizontal)
-              d     (wibox.widget.base.make_widget)
               color (or (and (. C :ai :tag_colors) (. (. C :ai :tag_colors) tag.color))
-                        "#F5A524")]
-          (fn d.draw [_ _context cr w h]
-            (: cr :arc (/ w 2) (/ h 2) 2.5 0 (* 2 math.pi))
-            (set-source cr color)
-            (: cr :fill))
-          (fn d.fit [_ _ _ _] (values 5 5))
-          (: chip :add (wibox.container.margin d 4 2 0 0))
+                        "#F5A524")
+              d     (draw.dot {:name "vimado.ai.tag" :size 5 :color color})]
+          (: chip :add (wibox.container.margin (wibox.container.place d) 4 2 0 0))
           (let [txt (wibox.widget.textbox)]
             (: txt :set_text (string.format "%d \u{00b7} %s" tag.n tag.name))
             (: chip :add txt))
