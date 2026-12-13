@@ -185,16 +185,12 @@ sidebar_kept() {
   [[ -n $box ]] || return 1
   x=${box%%,*} y=${box#*,} w=${box##* }
   y=${y%% *}
-  # a gradient bg (forest themes) is a shape node over the whole bar that
-  # Clay's hit test stops at: press over a solid one
-  ev 'local g = screen[1].mygutter vimado_gutter_bg = g.bg g.bg = "#000000" return "ok"' >/dev/null
-  sleep 0.5
   # (eval takes one line)
   r="local m = require('vimado.clientmenu') local open, hit = m.open, {}
     m.open = function(c) hit[#hit + 1] = c.name end
     local g = screen[1].mygutter local d = g._drawable.drawable
     for _, px in ipairs({ $((x + 5)), $((x + w + 2)) }) do d:emit_signal('button::press', px - g.x, $((y + 5)) - g.y, 2, {}) end
-    m.open = open g.bg = vimado_gutter_bg return table.concat(hit, ',')"
+    m.open = open return table.concat(hit, ',')"
   r=$(ev "${r//$'\n'/ }")
   if [[ $r != vimado-probe ]]; then
     echo "a press on the cell and one past it opened: '$r'"

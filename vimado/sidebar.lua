@@ -823,8 +823,8 @@ local function build(s, mode, visible)
   if stops then
     local len = horiz and palette.metrics.aux_height or palette.metrics.sidebar_width
     -- the edge sits against the screen edge: left for the side bar, bottom for the portrait one
-    bar.bg = gears.color{ type = "linear", from = horiz and { 0, len } or { 0, 0 },
-      to = horiz and { 0, 0 } or { len, 0 }, stops = stops }
+    draw.bg(bar, { type = "linear", from = horiz and { 0, len } or { 0, 0 },
+      to = horiz and { 0, 0 } or { len, 0 }, stops = stops }, palette.role.aux_bg)
   end
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
