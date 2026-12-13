@@ -86,12 +86,23 @@ lesson() {
   fi
   # under xvfb a key sent right after startup is sometimes lost: retry
   # mod+; until normal mode is logged; a lesson in insert mode then leaves it
-  local try
+  local try entered=0
   for try in 1 2 3 4 5; do
     xdotool key super+semicolon
-    wait_log "$log" "^vimado: modal: enter normal" 1 && break
+    if wait_log "$log" "^vimado: modal: enter normal" 1; then
+      entered=1
+      break
+    fi
   done
-  ((try < 5)) || fail "$name: mod+; never reached vimado"
+  ((entered)) || fail "$name: mod+; never reached vimado (${try} tries)"
+  # heads=1: two screens, every lesson window on the primary one
+  if [[ -n ${heads:-} ]]; then
+    local where
+    where=$(awesome-client 'local off = 0
+      for _, c in ipairs(client.get()) do if c.screen ~= screen.primary then off = off + 1 end end
+      return screen.count() .. " screens, " .. off .. " off the primary"')
+    if [[ $where == *'"2 screens, 0 off the primary"'* ]]; then ok "$name: words on the primary"; else fail "$name: $where"; fi
+  fi
   local steps
   steps=$(lua5.3 "$root/spec/tutor/integration/keys.lua" "$id")
   local lid=${steps#lesson }
@@ -170,7 +181,7 @@ else
   DISPLAY=:$(tr -d '\n' <"$dfile")
   export DISPLAY
   xdotool mousemove 1400 300
-  lesson 1 "lesson 1 on two heads"
+  heads=1 lesson 1 "lesson 1 on two heads"
 fi
 
 echo "$fails failed"
