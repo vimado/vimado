@@ -181,8 +181,9 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 test-integration-tutor:  ## replay every vimado tutor lesson's solution in awesome under xvfb
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
 
-test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX)
+test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX)
 	SOMEWM_PREFIX="$(SOMEWM_PREFIX)" bash spec/somewm/run.sh
+	SOMEWM_PREFIX="$(SOMEWM_PREFIX)" bash spec/somewm/mcp.sh
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh
