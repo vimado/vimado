@@ -76,6 +76,28 @@ describe("compat.preferred_size", function()
   end)
 end)
 
+describe("compat.fit", function()
+  it("calls fit_widget without a parent on awesome", function()
+    local base = { no_parent_I_know_what_I_am_doing = {} }
+    function base.fit_widget(parent, ctx, w, width, height)
+      assert.are.equal(base.no_parent_I_know_what_I_am_doing, parent)
+      return w, ctx, width, height
+    end
+    with_module("wibox.widget.base", base, function()
+      as(false, function()
+        assert.are.same({ "w", "ctx", 10, 20 }, { compat.fit("ctx", "w", 10, 20) })
+      end)
+    end)
+  end)
+  it("walks the tree with vimado.measure on somewm", function()
+    with_module("vimado.measure", function(ctx, w, width, height) return ctx, w, width, height end, function()
+      as(true, function()
+        assert.are.same({ "ctx", "w", 10, 20 }, { compat.fit("ctx", "w", 10, 20) })
+      end)
+    end)
+  end)
+end)
+
 describe("compat.client_rules", function()
   it("sets awful.rules.rules on awesome", function()
     local awful = { rules = {} }
