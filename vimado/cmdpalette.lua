@@ -6,6 +6,7 @@ local wibox = require("wibox")
 local gears = require("gears")
 local naughty = require("naughty")
 local compat = require("vimado.compat")
+local draw = require("vimado.draw")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
@@ -279,33 +280,15 @@ local function query_text(on)
   return "<span size='larger'>" .. query_markup(state.line, on) .. "</span>"
 end
 
--- the query box, one line high: its columns come from the width it gets
--- (a mono "0" in the query's size), and a change redraws the slice before
--- the box paints
-local function one_line(box)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  local function cell(ctx)
-    if not (state and state.query_px) then
-      local probe = text("<span size='larger'>" .. ("0"):rep(10) .. "</span>")
-      local pw, ph = compat.fit(ctx, probe, math.huge, math.huge)
-      if not state then return pw / 10, ph end
-      state.query_px = { pw / 10, ph }
-    end
-    return state.query_px[1], state.query_px[2]
+-- the query's columns: the room the search row leaves it, in mono "0"s of
+-- the query's size (measured once per open); -> cols, line height
+local function query_cell(ctx, room)
+  if not state.query_px then
+    local probe = text("<span size='larger'>" .. ("0"):rep(10) .. "</span>")
+    local pw, ph = compat.fit(ctx, probe, math.huge, math.huge)
+    state.query_px = { pw / 10, ph }
   end
-  function w:fit(ctx, width)
-    local _, h = cell(ctx)
-    return width, h
-  end
-  function w:layout(ctx, width, height)
-    local cols = math.max(1, math.floor(width / cell(ctx)))
-    if state and state.query_box == box and cols ~= state.query_cols then
-      state.query_cols = cols
-      box.markup = query_text(state.caret_on ~= false)
-    end
-    return { wibox.widget.base.place_widget_at(box, 0, 0, width, height) }
-  end
-  return w
+  return math.max(1, math.floor(room / state.query_px[1])), state.query_px[2]
 end
 
 -- wm-blink: 1s step-end, half on, half off; a key shows it again (render)
@@ -331,23 +314,34 @@ local function search(query)
   local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
   -- an empty query in normal mode still shows its block
   local shown = query ~= "" or (state and state.normal ~= nil)
+  local prompt = wibox.widget{
+    { text(span(palette.role.accent_fg, ">"), palette.fonts.mono),
+      left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
+    bg = ink.current().color, widget = wibox.container.background,
+  }
+  local hint_w = wibox.widget{ text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
+    left = palette.px(12), right = palette.px(12), widget = wibox.container.margin }
+  -- the query box gets what the align leaves between the prompt and the hint
+  -- (inside the 6px shadow and its own 10px margins): its columns come from
+  -- that, as Clay offers no width to ask at layout time
+  local ctx = { screen = popup.screen, dpi = popup.screen.dpi }
+  local fit = function(w) return (compat.fit(ctx, w, math.huge, math.huge)) end
+  local cols, line_h = query_cell(ctx,
+    popup.width - palette.px(6) - fit(prompt) - fit(hint_w) - palette.px(20))
+  state.query_cols = cols
   local body = shown and query_markup(state.line, true) or span(palette.role.fg_4, hint)
   local box = text("<span size='larger'>" .. body .. "</span>")
+  box.forced_height = line_h
   if state then
     state.query_box = shown and box or nil
     if shown then blink() elseif state.blink and state.blink.started then state.blink:stop() end
   end
   return wibox.widget{
     {
-      {
-        { text(span(palette.role.accent_fg, ">"), palette.fonts.mono),
-          left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
-        bg = ink.current().color, widget = wibox.container.background,
-      },
-      { one_line(box),
+      prompt,
+      { box,
         left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
-      { text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
-        left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
+      hint_w,
       layout = wibox.layout.align.horizontal,
     },
     bg = palette.role.surface_1,
@@ -355,18 +349,11 @@ local function search(query)
   }
 end
 
+-- a solid 1.5px rule, or a dashed 1px one in a 7px box (the body's group
+-- break); as wide as the frame (the popup less the 6px shadow)
 local function rule(color, dashed)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit(_, width) return width, dashed and 7 or 1.5 end
-  function w:draw(_, cr, width)
-    cr:set_source(gears.color(color))
-    cr:set_line_width(dashed and 1 or 1.5)
-    if dashed then cr:set_dash({ 3, 3 }, 1, 0) end
-    local y = dashed and 3.5 or 0.75
-    cr:move_to(0, y); cr:line_to(width, y)
-    cr:stroke()
-  end
-  return w
+  return draw.rule{ color = color, line = dashed and 1 or 1.5, height = dashed and 7 or 1.5,
+    dash = dashed and { 3, 3 } or nil, offset = 1, span = popup.width - palette.px(6) }
 end
 
 local function title(g)
