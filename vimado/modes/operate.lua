@@ -26,7 +26,7 @@ M.registers = registers.new()
 local held = setmetatable({}, { __mode = "k" })
 
 client.connect_signal(compat.signal("unmanage"), function(c)
-  M.registers:forget(c.window)
+  M.registers:forget(compat.client_id(c))
   held[c] = nil
 end)
 -- a held client can't light its tag or be jumped to by gu
@@ -44,12 +44,12 @@ local function activate(c)
 end
 
 local function by_window(id)
-  for _, c in ipairs(client.get()) do if c.window == id then return c end end
+  for _, c in ipairs(client.get()) do if compat.client_id(c) == id then return c end end
 end
 
 local function ids_of(list)
   local out = {}
-  for i, c in ipairs(list) do out[i] = c.window end
+  for i, c in ipairs(list) do out[i] = compat.client_id(c) end
   return out
 end
 
@@ -76,7 +76,7 @@ end
 local function settle(s)
   for c in pairs(held) do
     if not c.valid then held[c] = nil
-    elseif not M.registers:holds(c.window) then unhide(c) end
+    elseif not M.registers:holds(compat.client_id(c)) then unhide(c) end
   end
   for _, t in ipairs(s.valid and s.tags or {}) do t:emit_signal("property::urgent") end
 end
@@ -108,7 +108,7 @@ local function state_of(s, clients)
   for _, c in ipairs(clients) do
     local tags = {}
     for i, t in ipairs(c:tags()) do tags[i] = tostring(t) end
-    parts[#parts + 1] = ("%d:%s:%s:%s"):format(c.window, tostring(c.screen), table.concat(tags, ","),
+    parts[#parts + 1] = ("%d:%s:%s:%s"):format(compat.client_id(c), tostring(c.screen), table.concat(tags, ","),
       tostring(held[c] or false))
   end
   return table.concat(parts, ";")
@@ -303,7 +303,7 @@ local function put_lines(s, cur, where, e)
     if c.screen ~= s then
       c:move_to_screen(s)
       c:tags(ts)
-    elseif e.cut[c.window] then
+    elseif e.cut[compat.client_id(c)] then
       local tags = held[c] and {} or c:tags()
       for _, t in ipairs(ts) do tags = retag(tags, {}, t) end
       c:tags(tags)
@@ -337,7 +337,7 @@ local function put(s, cur, where, register)
       c:move_to_screen(s)
       c:tags({ t })
       moved[#moved + 1] = c
-    elseif e.cut[c.window] then
+    elseif e.cut[compat.client_id(c)] then
       -- a held client's tags are the lines it was cut from: it left them all
       c:tags(retag(held[c] and {} or c:tags(), {}, t))
       moved[#moved + 1] = c
@@ -405,7 +405,7 @@ end
 local function place(s, doc, cur, by_id, how)
   local c = by_id[how.id] or by_window(how.id)
   if not (c and c.valid) then return nil end
-  local plan = placement.put(doc, cur, how.kind, c.window)
+  local plan = placement.put(doc, cur, how.kind, compat.client_id(c))
   local undo, changed = checkpoint(s, { c })
   local t = plan.insert and liner.insert(s, plan.line, { ink = liner.ink(s.tags[cur.line]) }) or s.tags[plan.line]
   if not t then return nil end

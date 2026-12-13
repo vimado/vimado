@@ -183,7 +183,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
         if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky or c.vimado_scratch) then
           for _, ct in ipairs(c:tags()) do
             local l = words[ct] or {}
-            l[#l + 1] = { id = c.window, class = c.class, c = c, label = label_of(c),
+            l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
               letter = show_marks and c.vimado_mark and c.vimado_mark:sub(1, 1) or nil, agent = c.vimado_agent,
               urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen }
             words[ct] = l
@@ -594,7 +594,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono),
             fold and text_w((chevron or "") .. label, palette.fonts.mono) or 0)
           local focus = client.focus
-          local row = minimap.row(list, focus and focus.window, cap)
+          local row = minimap.row(list, focus and compat.client_id(focus), cap)
           local key = table.concat({ minimap.key(row), label, num_w, fg, tostring(fill), tostring(stripe),
             accent.color, para.last and "p" or "", fold and "z" or "" }, "\1")
           -- targets before the key check: the key knows a client by its XID,
