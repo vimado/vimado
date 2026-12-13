@@ -1,7 +1,7 @@
 -- vimado/pictograms.lua — 28x28 outline pictograms for the layout switcher,
 -- keyed by AwesomeWM layout .name. Pure data: { "rect", x, y, w, h } and
 -- { "poly", x1, y1, x2, y2, ... } in a 28-unit box, stroked, never filled.
--- The same in both skins: all ten are the design system's SVGs
+-- The same in both skins: ten are the design system's SVGs (bsp is vimado's)
 -- (components/LayoutSwitcher), on one grid: 2-unit margin and gaps, halves of 11.
 local P = {}
 
@@ -38,6 +38,12 @@ P.shapes = {
   spiral = {
     { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 }, { "rect", 22, 15, 4, 11 },
     { "rect", 15, 21, 5, 5 }, { "rect", 15, 15, 5, 4 },
+  },
+  -- vimado's own (#17), not in the design's set: 5 clients, both halves split,
+  -- the bottom right one again (a tree, which spiral and dwindle never draw)
+  bsp = {
+    { "rect", 2, 2, 11, 11 }, { "rect", 2, 15, 11, 11 }, { "rect", 15, 2, 11, 11 },
+    { "rect", 15, 15, 5, 11 }, { "rect", 22, 15, 4, 11 },
   },
   dwindle = {
     { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 }, { "rect", 15, 15, 4, 11 },

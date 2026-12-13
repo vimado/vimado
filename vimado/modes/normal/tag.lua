@@ -24,6 +24,7 @@ M.LAYOUTS = {
   f = { "floating", "floating" },
   a = { "fair", "fair" },
   h = { "fair.horizontal", "fair, rows" },
+  s = { "bsp", "bsp, split the focused" },
   m = { "max", "max" },
   u = { "max.fullscreen", "fullscreen layout" },
   g = { "magnifier", "magnifier" },

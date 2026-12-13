@@ -106,6 +106,7 @@ function M.setup(opts)
   end
 
   awful.layout.layouts = layouts.list
+  require("vimado.layouts.bsp").setup()
 
   local modkey = config.modkey
   local terminal = config.terminal

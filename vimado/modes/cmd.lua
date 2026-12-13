@@ -117,6 +117,7 @@ end
 function M.tag_layout(name)
   local t, l = tag(), awful.layout.suit
   for part in name:gmatch("[^.]+") do l = l and l[part] end
+  l = l or require("vimado.layouts").by_name[name]  -- vimado's own: bsp (#17)
   if t and l then t.layout = l end
 end
 -- d steps of 1 px at 96 dpi, scaled by the DPI only (the gap isn't chrome text)

@@ -90,9 +90,9 @@ S.WALL_MODES = { pattern = true, panel = true, full = true }
 
 -- a line's layout: awesome's names (vimado.layouts maps them to suits)
 S.LAYOUTS = { tile = true, tileleft = true, tilebottom = true, fair = true,
-              fairh = true, spiral = true, dwindle = true, max = true }
+              fairh = true, bsp = true, spiral = true, dwindle = true, max = true }
 -- the mockup's names, rejected with the awesome one rather than aliased
-S.RENAMED = { master = "tile", bsp = "fairh", ["cols-2"] = "fair", mono = "max" }
+S.RENAMED = { master = "tile", ["cols-2"] = "fair", mono = "max" }
 
 -- a new line tiles, master on top of the stack on portrait screens (t: a
 -- table that may carry its own layout)
