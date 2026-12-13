@@ -10,7 +10,8 @@
 # client's titlebars (#392), the power dialog, the titlebar foot and the
 # sysmon cells (#394), the sidebar's minimap cells and player (#393); the
 # palette, its pick list and the desk menu (#395), the mark bubble and the
-# keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients (#414).
+# keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
+# (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -35,13 +36,19 @@ root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
 export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
+# vimado AI against the integration tests' mock Ollama, on a free port
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+ai="ai = { ollama = { host = \"127.0.0.1\", port = $port, model = \"mock\" } }"
+python3 "$root/spec/ai/integration/mock_ollama.py" "$port" >/dev/null &
+mock=$!
 # the manga tasklist shows from one task on, for the wibar check below; the
 # keyhint panel opens on its key, for the chrome checks (#412)
-echo 'return { wibar = { tasklist_min = 0 }, keyhint = { show = "key" } }' >"$VIMADO_CONFIG"
+echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
   somewm-client test stop --name "$name" >/dev/null 2>&1 || true
+  kill "$mock" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -194,6 +201,33 @@ sidebar_kept() {
     function h(l) { match(l, /box [0-9]+,[0-9]+ [0-9]+x[0-9]+/); l = substr(l, RSTART, RLENGTH); sub(/.*x/, "", l); return l + 0 }
     END { exit !(b && t && h(b) > 0 && h(b) == h(t)) }' <<<"$tree"
 }
+# vimado AI draws through vimado/draw (#396): the chat open with every message
+# role, auto-tags and thinking; no refused vimado.ai widget, the chat wibox holds
+# its status dot, three avatars and a tag dot as images, and the bar pill's
+# 5 px dot is an image centred in the top bar
+ai_kept() {
+  local r
+  # (eval takes one line)
+  r='local ok, err = pcall(function() local c = package.loaded["vimado.ai"]._chat
+    c:show() c:add_message("user", "hi") c:add_message("assistant", "hello")
+    c:add_message("error", "refused") c:add_message("code", "x = 1")
+    c:set_tags({ { n = 1, name = "web", color = 2, ai_managed = true } }) c:set_thinking(true) end)
+    return ok and "ok" or tostring(err)'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == ok ]] || { echo "chat: $r"; return 1; }
+  sleep 1
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(ai|draw)' "$log" || return 1
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+    / WIBOX .* converted:/ && match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= 5 { chat = 1 }
+    / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0; next }
+    / WIBAR / { bar = 0 }
+    bar && / image image 5x5 / { match($0, /box [0-9]+,[0-9]+/); y = substr($0, RSTART + 4, RLENGTH - 4); sub(/.*,/, "", y)
+      d = y - (bar - 5) / 2; if (d * d <= 1) pill = 1 }
+    END { exit !(chat && pill) }' || return 1
+  ev 'package.loaded["vimado.ai"]._chat:set_thinking(false) package.loaded["vimado.ai"]._chat:hide() return "ok"' >/dev/null
+}
+ai_kept || die "Clay left part of the manga vimado AI chat or bar pill out"
+echo "ok   the manga vimado AI chat and bar pill pass Clay"
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
   die "somewm-client test run"
 wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no task"
@@ -300,7 +334,7 @@ echo "ok   the manga tasklist folds into +$folded past $shown tasks"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
-echo 'return { theme = "nahui-forest", mcp = {} }' >"$VIMADO_CONFIG"
+echo "return { theme = \"nahui-forest\", mcp = {}, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 log=$tmp/somewm-test/$name/log
 somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
@@ -330,6 +364,9 @@ grep -E 'wibox\.clay: [^ ]*vimado\.(ui|lineicon|sysmon|power)' "$tmp/manga.log" 
 grep -q 'text "c[-0-9]' < <(SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree) ||
   die "Clay drew no folded cpu cell"
 echo "ok   the sysmon cells pass Clay"
+
+ai_kept || die "Clay left part of the nahui vimado AI chat or bar pill out"
+echo "ok   the nahui vimado AI chat and bar pill pass Clay"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"
