@@ -8,7 +8,7 @@
 # refuses (somewm draws no self-drawn widget), for the widget-port epic;
 # reboots under a nahui theme to check both skins' wibars (#391), a real
 # client's titlebars (#392), the power dialog, the titlebar foot and the
-# sysmon cells (#394).
+# sysmon cells (#394), and the sidebar's minimap cells and player (#393).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -137,6 +137,8 @@ r=$(ev "${probe//$'\n'/ }")
 [[ $r == ok ]] || die "vimado.draw primitives: $r"
 sleep 1
 grep -q 'wibox\.clay: vimado\.draw' "$log" && die "Clay left a vimado.draw primitive out"
+# it sits over the gutter's top corner, where Clay's hit test finds it first
+ev 'vimado_draw_probe.visible = false return "ok"' >/dev/null
 echo "ok   vimado.draw primitives pass Clay"
 
 # the wibar draws through vimado/draw (#391): Clay keeps the whole bar, the manga
@@ -154,6 +156,39 @@ titlebars_kept() {
     awk -v min="$1" '/ TITLEBAR .* converted:/ { n++; if (match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= min) ok++ }
       END { exit !(n && ok == n) }'
 }
+# the sidebar draws through vimado/draw (#393): no refused cells or player
+# stack; the probe client's minimap cell is an image in the solved tree, and a
+# middle-click on it (Clay's hit test, then minimap.hit) opens that client's
+# action list, recorded here, while one past the row opens none; the player
+# stack's bar is as tall as its track
+sidebar_kept() {
+  local tree box x y w r
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(sidebar|player)' "$log" || return 1
+  tree=$(SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree)
+  box=$(awk 'c && / image image / { match($0, /box [0-9]+,[0-9]+ [0-9]+x/); print substr($0, RSTART + 4, RLENGTH - 5); exit }
+    { c = $0 ~ /^ *[0-9a-f]+ +cells / }' <<<"$tree")
+  [[ -n $box ]] || return 1
+  x=${box%%,*} y=${box#*,} w=${box##* }
+  y=${y%% *}
+  # a gradient bg (forest themes) is a shape node over the whole bar that
+  # Clay's hit test stops at: press over a solid one
+  ev 'local g = screen[1].mygutter vimado_gutter_bg = g.bg g.bg = "#000000" return "ok"' >/dev/null
+  sleep 0.5
+  # (eval takes one line)
+  r="local m = require('vimado.clientmenu') local open, hit = m.open, {}
+    m.open = function(c) hit[#hit + 1] = c.name end
+    local g = screen[1].mygutter local d = g._drawable.drawable
+    for _, px in ipairs({ $((x + 5)), $((x + w + 2)) }) do d:emit_signal('button::press', px - g.x, $((y + 5)) - g.y, 2, {}) end
+    m.open = open g.bg = vimado_gutter_bg return table.concat(hit, ',')"
+  r=$(ev "${r//$'\n'/ }")
+  if [[ $r != vimado-probe ]]; then
+    echo "a press on the cell and one past it opened: '$r'"
+    return 1
+  fi
+  awk '/wibox\.container\.constraint / { t = $0 } /wibox\.widget\.progressbar transform 90 / { b = $0; exit }
+    function h(l) { match(l, /box [0-9]+,[0-9]+ [0-9]+x[0-9]+/); l = substr(l, RSTART, RLENGTH); sub(/.*x/, "", l); return l + 0 }
+    END { exit !(b && t && h(b) > 0 && h(b) == h(t)) }' <<<"$tree"
+}
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
   die "somewm-client test run"
 wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no task"
@@ -170,6 +205,8 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
 echo "ok   the manga wibar passes Clay"
 titlebars_kept 0 || die "Clay left part of the manga titlebars out"
 echo "ok   the manga titlebars pass Clay"
+sidebar_kept || die "Clay left part of the manga sidebar out"
+echo "ok   the manga sidebar passes Clay"
 # the power dialog (#394): the manga scrim's screentone a screen-sized image
 # under the dialog (a vimado.draw canvas; somewm draws no bgimage function)
 r=$(ev 'require("vimado.power").open() local g = screen[1].geometry return g.width .. "x" .. g.height')
@@ -197,6 +234,8 @@ wait_for '#client.get() == 1' || die "probe client never mapped (nahui)"
 sleep 1
 titlebars_kept 1 || die "Clay left part of the nahui titlebars out"
 echo "ok   the nahui titlebars pass Clay"
+sidebar_kept || die "Clay left part of the nahui sidebar out"
+echo "ok   the nahui sidebar passes Clay"
 # the nahui titlebar foot (#394): a floating client's foot holds the layout
 # pictogram (vimado.ui) and the floating glyph (vimado.lineicon) as images
 ev 'client.get()[1].floating = true return "ok"' >/dev/null
