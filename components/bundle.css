@@ -415,6 +415,17 @@
   --wm-menu-glyph-hot: inherit;
   --wm-menu-sep-m: 4px 0;
   --wm-titlebar-menu-fs: 12px;
+  /* #367: the decided [m] rows; nahui keeps these */
+  --wm-input-r: var(--wm-r-control);
+  --wm-dialog-w: 440px;
+  --wm-menu-w: 240px;
+  --wm-menu-minw: 0;
+  --wm-thumb-focus-bg: var(--wm-thumb-bg);
+  --wm-btn-danger-hover-bg: var(--wm-btn-danger-bg);
+  --wm-btn-danger-hover-fg: var(--wm-btn-danger-fg);
+  --wm-btn-ghost-hover-bg: transparent;
+  --wm-btn-ghost-hover-fg: var(--wm-btn-ghost-fg);
+  --wm-tool-dark-divider: var(--wm-tool-divider-color);
   --wm-deco-d: none;                       /* print marks, page mark, margin notes: manga only */
 }
 
@@ -817,6 +828,17 @@
   --wm-menu-glyph-hot: var(--accent);
   --wm-menu-sep-m: 5px 0;
   --wm-titlebar-menu-fs: 11px;
+  /* #367: the decided [m] rows, manga (t)ui's values */
+  --wm-input-r: 2px;
+  --wm-dialog-w: 460px;
+  --wm-menu-w: max-content;
+  --wm-menu-minw: 220px;
+  --wm-thumb-focus-bg: var(--accent);
+  --wm-btn-danger-hover-bg: var(--fg-1);
+  --wm-btn-danger-hover-fg: var(--bg);
+  --wm-btn-ghost-hover-bg: var(--fg-1);
+  --wm-btn-ghost-hover-fg: var(--bg);
+  --wm-tool-dark-divider: var(--fg-4);
   --wm-deco-d: block;
 }
 
@@ -1211,11 +1233,13 @@
 .wm-btn.primary:hover { background: var(--primary-hover); }
 .wm-btn.danger { background: var(--wm-btn-danger-bg); color: var(--wm-btn-danger-fg); border-color: var(--wm-btn-danger-border); }
 .wm-btn.ghost { background: transparent; border-color: var(--wm-btn-ghost-border); box-shadow: none; color: var(--wm-btn-ghost-fg); }
+.wm-btn.danger:hover { background: var(--wm-btn-danger-hover-bg); color: var(--wm-btn-danger-hover-fg); }
+.wm-btn.ghost:hover { background: var(--wm-btn-ghost-hover-bg); color: var(--wm-btn-ghost-hover-fg); }
 
 .wm-input {
   display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
   background: var(--wm-ctrl-bg);
-  border: var(--wm-bw) solid var(--wm-ctrl-border); border-radius: var(--wm-r-control);
+  border: var(--wm-bw) solid var(--wm-ctrl-border); border-radius: var(--wm-input-r);
   font-family: var(--wm-font-mono); font-size: 13px; color: var(--fg-1);
 }
 .wm-input.is-focus { border-color: var(--wm-input-focus-border); box-shadow: var(--wm-input-focus-glow); outline: var(--wm-input-focus-ring) dashed var(--focus-ring); outline-offset: 3px; }
@@ -1252,14 +1276,13 @@
 .wm-check.is-on::before { content: var(--wm-check-on); color: var(--accent); }
 
 .wm-menu {
-  width: 240px; padding: 4px 0;
+  width: var(--wm-menu-w); min-width: var(--wm-menu-minw); padding: 4px 0;
   background: var(--surface-4); border: var(--wm-bw) solid var(--border-strong); box-shadow: var(--wm-pop-shadow);
   font-family: var(--wm-font-ui); font-size: 13px; color: var(--fg-1);
 }
 .wm-menu-item { display: flex; align-items: center; gap: 10px; padding: var(--wm-menu-item-pad); }
-.wm-menu-item .key { margin-left: auto; font-family: var(--wm-font-mono); font-size: 10px; color: var(--fg-3); }
+.wm-menu-item .key { margin-left: auto; display: inline-flex; gap: 2px; }
 .wm-menu-item.is-active { background: var(--menu-active-bg); color: var(--menu-active-fg); }
-.wm-menu-item.is-active .key { color: inherit; }
 .wm-menu-item.is-active .wm-glyph { color: var(--wm-menu-glyph-hot); }
 .wm-menu-item.danger { color: var(--danger); }
 .wm-menu-item.danger .wm-glyph { color: inherit; }
@@ -1440,6 +1463,7 @@
 }
 .wm-toolbar.dark { background: var(--wibar-bg); color: var(--wibar-fg); border-color: var(--wibar-bg); }
 .wm-toolbar.dark .wm-toolbar-btn { color: var(--task-fg-normal); }
+.wm-toolbar.dark .wm-toolbar-divider { border-left-color: var(--wm-tool-dark-divider); }
 
 /* ── Statusbar ───────────────────────────────────────────────────── */
 .wm-statusbar {
@@ -1657,7 +1681,7 @@
 /* ── Select / combo / multi ─────────────────────────────────────── */
 .wm-select {
   position: relative; display: inline-flex; align-items: stretch; min-width: 220px; min-height: 32px;
-  background: var(--wm-ctrl-bg); border: var(--wm-bw) solid var(--wm-ctrl-border); border-radius: var(--wm-r-control);
+  background: var(--wm-ctrl-bg); border: var(--wm-bw) solid var(--wm-ctrl-border); border-radius: var(--wm-input-r);
   font-family: var(--wm-font-ui); font-weight: var(--wm-weight); font-size: 13px; color: var(--fg-1);
 }
 .wm-select-value { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1688,6 +1712,8 @@
 .wm-slider::-moz-range-track { height: var(--wm-slider-track-h); background: var(--wm-slider-track); border: var(--wm-slider-track-border); border-radius: var(--wm-r-pill); }
 .wm-slider::-webkit-slider-thumb { -webkit-appearance: none; width: var(--wm-thumb-w); height: var(--wm-thumb-h); margin-top: calc((var(--wm-slider-track-h) - var(--wm-thumb-h)) / 2 - 1px); background: var(--wm-thumb-bg); border-radius: var(--wm-thumb-r); box-shadow: var(--wm-thumb-shadow); border: 0; }
 .wm-slider::-moz-range-thumb { width: var(--wm-thumb-w); height: var(--wm-thumb-h); background: var(--wm-thumb-bg); border-radius: var(--wm-thumb-r); box-shadow: var(--wm-thumb-shadow); border: 0; }
+.wm-slider:focus-visible::-webkit-slider-thumb { background: var(--wm-thumb-focus-bg); }
+.wm-slider:focus-visible::-moz-range-thumb { background: var(--wm-thumb-focus-bg); }
 .wm-slider:focus-visible { outline: 2px var(--wm-ring-style) var(--focus-ring); outline-offset: var(--wm-ring-offset); }
 
 /* ── Radio ───────────────────────────────────────────────────────── */
@@ -1798,7 +1824,7 @@
 .wm-dialog-stage { position: relative; min-height: 300px; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 24px;
   background: radial-gradient(circle, var(--halftone-ink) 1.6px, transparent 1.9px) 0 0 / 6px 6px, linear-gradient(var(--wm-scrim), var(--wm-scrim)), var(--surface-1);
   border: var(--wm-bw) dashed var(--fg-4); }
-.wm-dialog { position: relative; z-index: 2; width: 440px; max-width: 100%; background: var(--surface-4); border: var(--wm-dialog-border); border-radius: var(--wm-dialog-r); box-shadow: var(--shadow-lg); transform: rotate(var(--wm-tilt)); overflow: hidden; }
+.wm-dialog { position: relative; z-index: 2; width: var(--wm-dialog-w); max-width: 100%; background: var(--surface-4); border: var(--wm-dialog-border); border-radius: var(--wm-dialog-r); box-shadow: var(--shadow-lg); transform: rotate(var(--wm-tilt)); overflow: hidden; }
 .wm-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; background: var(--wm-strip-bg); color: var(--wm-strip-fg); border-bottom: var(--wm-strip-rule);
   font-family: var(--wm-strip-font); font-size: 11px; font-weight: var(--wm-strip-weight); letter-spacing: var(--wm-strip-ls-wide); text-transform: var(--wm-strip-case); }
 .wm-dialog-head .x { color: var(--ctl-close-fg); font-family: var(--wm-font-mono); }
