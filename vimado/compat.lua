@@ -29,6 +29,15 @@ function C.notify(args)
   return naughty.notify(args)
 end
 
+-- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
+-- are Linux's (x86, arm)
+local SIGNUM = { SIGCONT = 18, SIGSTOP = 19 }
+
+function C.unix_signal(name)
+  if C.somewm then return SIGNUM[name] end
+  return awesome.unix_signal[name]
+end
+
 -- somewm's textbox has no get_preferred_size: lay the same text and font out
 -- on a fresh Pango layout (the textbox's own one is Clay's measurement cache).
 local function pango_size(tb, s)
