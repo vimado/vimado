@@ -133,7 +133,11 @@ xterms titled and drawn as a word (in figlet's big type when figlet is installed
 are tags. A panel states each step's goal, echoes your keys against a par, and explains a wrong
 move. Your own session is never touched: restart a lesson to reset it. `bin/vimado-tutor -l` lists
 the lessons: words (`h l 0 $ e w b`), lines (`j k G gg {n}G`), opening apps (`a A I o O`),
-operators (`x p P dd yy ciw`), counts, `.` and `u`.
+operators (`x p P dd yy ciw`), counts, `.` and `u`, visual mode (`v V`), finding and searching
+(`f ; , * /`), marks and the jumplist (`m '{a} '' ^O`), the `^W` keys, lines (`>{n} J >o t i`),
+paragraphs (`t p t a { }`), folds (`t z f t z o t z E :g//fold`), client mode (`z`), the palette
+(`:m0 :g//d :lua`) and, last, the [vanilla awesome](#coming-from-vanilla-awesome) traps drilled from
+insert mode. Set `VIMADO_TUTOR_FIGLET=0` for the large font even with figlet installed.
 
 ## Coming from vanilla awesome
 

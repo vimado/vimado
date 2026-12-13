@@ -26,7 +26,7 @@ MANGA_REF   ?= origin/docs/manga-tui-design
 BENCH_ARGS  ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp xephyr bench
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty check-gtk check-qt check-keys test  ## syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
@@ -174,6 +174,10 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 	xvfb-run -a bash spec/mcp/integration/run_dev.sh
 	xvfb-run -a bash spec/mcp/integration/run_dmenu.sh
 	xvfb-run -a -s "-screen 0 2048x768x24" bash spec/mcp/integration/run_multihead.sh
+
+# 1280x800: bin/vimado-tutor's size; the script adds a two-head Xephyr run
+test-integration-tutor:  ## replay every vimado tutor lesson's solution in awesome under xvfb
+	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh

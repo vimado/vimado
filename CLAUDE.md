@@ -116,8 +116,9 @@ fllowm is merged in (vimado AI, Fennel).
   New tools need a tier in `policy.lua`; `dev` ones are served only with `VIMADO_NESTED=1`. `bin/vimado-mcp` bridges stdio.
 - `vimado/freeze.lua` — freeze/thaw rules: protected comms, pid groups, kill argv (#169). Pure; `vimado/freezer.lua` signals (runtime).
 - `vimado/tutor.lua` — vimado tutor (#271, ADR 0018): lessons (setup, chained steps: goal, par, solution), goal check by
-  title, wrong-move explain. Pure; `vimado/tutorrun.lua` runs one under `VIMADO_TUTOR` (xterm words, panel wibox,
-  keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts it nested.
+  title (+ `test` predicates over inks, folds, client props), wrong-move explain. Pure; `vimado/tutorrun.lua` runs one
+  under `VIMADO_TUTOR` (xterm words, panel wibox, keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts
+  it nested; `make test-integration-tutor` replays every solution (#374).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
@@ -206,6 +207,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
 - `make test-integration-mcp` - vimado's MCP socket and tools in awesome under xvfb
+- `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
 - `make bench` - window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
 <!-- sync:commands:end -->

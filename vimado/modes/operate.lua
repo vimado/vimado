@@ -252,8 +252,11 @@ local function cut(s, doc, cur, by_id, r, register, change)
       cmd().insert(anchor and "a" or "I")
     end)
   elseif r.linewise then
-    -- the cut took its lines: the cursor goes where vim's dd leaves it (#375)
-    activate(by_id[operators.line_after(doc, r.lines)])
+    -- the cut took its lines: the cursor goes where vim's dd leaves it (#375),
+    -- on a line that may not be in view: show it first, activate needs that
+    local c = by_id[operators.line_after(doc, r.lines)]
+    if c and c.valid and c.first_tag and not c.first_tag.selected then c.first_tag:view_only() end
+    activate(c)
   else
     activate(by_id[operators.cursor_after(words, ids_of(list), cur.word)])
   end

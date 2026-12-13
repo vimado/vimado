@@ -75,20 +75,29 @@ drives a nested session from an agent.
 ### Tutor lessons
 
 vimado tutor (`bin/vimado-tutor`, ADR 0018) runs a lesson from `vimado/tutor.lua` in a nested session.
-A lesson is data: `setup` (lines of words, `[a-z]+`, unique), the `cursor` word, and `steps`.
-A step chains from the previous goal and holds:
+A lesson is data: `setup` (lines of words, `[a-z]+`, unique), the `cursor` word, and `steps`;
+optionally `classes` (`{ word = "Class" }`, for `f` and `*`) and `insert = true` (keys typed as
+globals, never `mod+;`). A step chains from the previous goal and holds:
 
 - `text`: the instructions; keys go in backticks (drawn in the accent);
 - `goal`: `{ cursor = word }` and/or `{ lines = { { words } } }`, where `"*"` is any window that
-  isn't a lesson word (an app the user opened). A goal without `lines` keeps the last `lines` named;
+  isn't a lesson word (an app the user opened). A goal without `lines` keeps the last `lines` named.
+  `test = function(view)` adds a predicate over `tutor.view`: per-line `inks` and `folds`, and
+  `props[word]` (`floating`, `maximized`, `fullscreen`, `ontop`, `mark`); `prop`, `inks` and
+  `folded` in `vimado/tutor.lua` build the usual ones;
 - `par` (keys), `hints` (shown from twice par on);
 - `solution`: the keys, and `calls`: the actions they must reach (`{ "motion", "w" }`,
-  `{ "operate", "cut" }`, `{ "insert", "a" }`, `{ "undo" }`).
+  `{ "operate", "cut" }`, `{ "insert", "a" }`, `{ "undo" }`; other actions as `{ name, first string
+  argument }`); in a lesson with `insert`, keys are globals as `vimado/bindings.lua` writes them (`mod+Shift+j`);
+- `input`, set with `input(step, text)`: text typed into the palette or pick list after the keys, then
+  Enter (par counts only the keys).
 
-`spec/tutor_spec.lua` feeds every `solution` through the live normal keytable and checks `calls`,
-so a rebinding fails `make check` until the lesson follows it; motion steps are also replayed
-over `vimado/document.lua` to their goal. Steps with operators need a running awesome: drive the lesson
-in `bin/vimado-tutor <id>` after changing it.
+`spec/tutor_spec.lua` feeds every `solution` through the live keytables (normal, then visual or
+client mode once a key enters them) and checks `calls`, so a rebinding fails `make check` until the
+lesson follows it; motion steps are also replayed over `vimado/document.lua` to their goal.
+`make test-integration-tutor` replays every lesson in awesome under xvfb (xdotool keys, the runner's
+own goal checks), and lesson 1 again without figlet (`VIMADO_TUTOR_FIGLET=0`) and on two heads; run
+it after changing a lesson, the runner or a key a lesson uses.
 
 ### Captures
 
@@ -147,6 +156,7 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
+| `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME) |
 <!-- sync:commands:end -->
