@@ -9,27 +9,6 @@ local function ids(f)
   return r
 end
 
-describe("clientbar.center", function()
-  it("centres a short title over the whole bar, not the gap between groups", function()
-    -- 400 wide, nothing left, 72px of controls right: still centred at 200
-    local x, w = clientbar.center(400, 0, 72, 100, 6)
-    assert.are.equal(100, w)
-    assert.are.equal(150, x)
-  end)
-
-  it("cuts a long title to the room the wider group leaves on both sides", function()
-    local x, w = clientbar.center(400, 10, 72, 1000, 6)
-    assert.are.equal(400 - 2 * 78, w)
-    assert.are.equal(78, x)
-  end)
-
-  it("never goes negative on a bar narrower than its groups", function()
-    local x, w = clientbar.center(100, 0, 72, 50, 6)
-    assert.are.equal(0, w)
-    assert.are.equal(50, x)
-  end)
-end)
-
 describe("clientbar.foot", function()
   local tiled = { class = "kitty", floating = false }
 

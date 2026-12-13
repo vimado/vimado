@@ -10,6 +10,16 @@ function G.dot(w, h, ring)
   return w / 2, h / 2, r
 end
 
+-- center(total, left, right, want, gap) -> x, width of the title in a bar
+-- `total` wide whose edge groups are `left` and `right` wide. The title is
+-- centred over the whole bar, so both sides keep the wider group's clearance
+-- (+ gap); a title wider than the room left is cut to it (ellipsized).
+function G.center(total, left, right, want, gap)
+  local side = math.max(left, right) + gap
+  local w = math.max(0, math.min(want, total - 2 * side))
+  return math.floor((total - w) / 2), w
+end
+
 -- a horizontal rule through the middle of an h-tall box -> y
 function G.rule_y(h) return h / 2 end
 
