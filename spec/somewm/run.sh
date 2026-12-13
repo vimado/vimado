@@ -8,7 +8,8 @@
 # refuses (somewm draws no self-drawn widget), for the widget-port epic;
 # reboots under a nahui theme to check both skins' wibars (#391), a real
 # client's titlebars (#392), the power dialog, the titlebar foot and the
-# sysmon cells (#394).
+# sysmon cells (#394); the palette, its pick list and the desk menu (#395),
+# the mark bubble and the keyhint panel (#412).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -33,8 +34,9 @@ root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
 export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
-# the manga tasklist shows from one task on, for the wibar check below
-echo 'return { wibar = { tasklist_min = 0 } }' >"$VIMADO_CONFIG"
+# the manga tasklist shows from one task on, for the wibar check below; the
+# keyhint panel opens on its key, for the chrome checks (#412)
+echo 'return { wibar = { tasklist_min = 0 }, keyhint = { show = "key" } }' >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -114,7 +116,9 @@ echo "ok   a real client: vimado's unmanage handlers ran"
 opened=0
 for call in 'require("vimado.cmdpalette").open()' 'require("vimado.deskmenu").show()' \
   'require("vimado.layoutswitcher").open()' 'require("vimado.power").open()' \
-  'require("vimado.osd").show("volume", 40, false)'; do
+  'require("vimado.osd").show("volume", 40, false)' \
+  'require("vimado.modes").enter("normal") awesome.emit_signal("vimado::keyhint", "key")' \
+  'awesome.emit_signal("vimado::modal", "state", { mode = "normal", pending = "'"\\'"'" })'; do
   r=$(ev "local ok, err = pcall(function() $call end) return ok and 'ok' or tostring(err)")
   if [[ $r == ok ]]; then
     opened=$((opened + 1))
@@ -180,6 +184,52 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
     END { exit !ok }' || die "Clay drew no screentone under the power dialog"
 ev 'require("vimado.power").hide() return "ok"' >/dev/null
 echo "ok   the power dialog passes Clay"
+# the palette and the desk menu draw through vimado/draw (#395), the mark
+# bubble and the keyhint panel measure through compat.fit (#412): each opens
+# without a Lua error (a signal handler's is only logged) and Clay refuses
+# none of them
+# $1: what to open (Lua); $2: what it is; $3: its module (vimado.$3); errors
+# count from the call on, refusals over the whole log (Clay warns once)
+chrome_kept() {
+  local r from
+  from=$(($(wc -l <"$log") + 1))
+  r=$(ev "local ok, err = pcall(function() $1 end) return ok and 'ok' or tostring(err)")
+  [[ $r == ok ]] || die "$2 raised: $r"
+  sleep 1
+  grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") && die "$2 logged a Lua error"
+  ! grep -E "wibox\\.clay: [^ ]*vimado\\.($3|draw)" "$log" || die "Clay left part of $2 out"
+}
+# $1: a text in the drawin; prints its images in the solved tree and how
+# many of them fit its width: "images inside"
+drawin_images() {
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+    awk -v t="text \"$1\"" '
+      function flush() { if (hit) print n + 0, k + 0; hit = n = k = 0 }
+      /^  [^ ]/ { flush(); p = match($0, /^  drawin screen [0-9]+ [0-9]+x/)
+        if (p) { w = substr($0, 1, RLENGTH - 1); sub(/.* /, "", w); w += 0 }; next }
+      p && index($0, t) { hit = 1 }
+      p && match($0, / image image [0-9]+x/) { n++; if (substr($0, RSTART + 13) + 0 <= w) k++ }
+      END { flush() }'
+}
+chrome_kept 'require("vimado.cmdpalette").open{ query = "o" }' "the palette" cmdpalette
+# its two frame rules, as wide as the frame
+read -r n k < <(drawin_images 'o▌')
+[[ ${n:-0} -ge 2 && $n == "$k" ]] || die "the palette's rules: $n images, $k inside its drawin"
+chrome_kept 'require("vimado.cmdpalette").open{ rows = { { label = "alpha" }, { label = "beta" } }, title = "pick", on_pick = function() end }' \
+  "the pick list" cmdpalette
+ev 'require("vimado.cmdpalette").hide() return "ok"' >/dev/null
+echo "ok   the palette and its pick list pass Clay"
+chrome_kept 'require("vimado.deskmenu").show()' "the desk menu" deskmenu
+# the notch and the dashed seps, none wider than the menu
+read -r n k < <(drawin_images 'open launcher')
+[[ ${n:-0} -ge 2 && $n == "$k" ]] || die "the desk menu's notch and seps: $n images, $k inside its drawin"
+ev 'require("vimado.deskmenu").hide() return "ok"' >/dev/null
+echo "ok   the desk menu passes Clay"
+chrome_kept 'awesome.emit_signal("vimado::modal", "state", { mode = "normal", pending = "'"\\'"'" })' "the mark bubble" markbubble
+echo "ok   the mark bubble passes Clay"
+chrome_kept 'require("vimado.modes").enter("normal") awesome.emit_signal("vimado::keyhint", "key")' "the keyhint panel" keyhint
+ev 'require("vimado.modes").exit() return "ok"' >/dev/null
+echo "ok   the keyhint panel passes Clay"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
