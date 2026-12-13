@@ -80,6 +80,9 @@
   the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
   sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
   field for it).
+- vimado AI's chat (status dot, message avatars, auto-tag dots) and bar pill draw through vimado/draw (#396): dots
+  are `dot`s, an avatar a `canvas`, and the pill measures its label with `compat.preferred_size`. awesome 4.3
+  draws the same; under somewm the chat and the pill draw whole in both skins, the dots centred in their rows.
 - The sidebar's minimap cells and player draw through vimado/draw (#393): the cells are a `canvas` whose labels paint
   through `label` (a new primitive: a one-line text in a canvas, which somewm's textbox can't draw), the rotated
   player a `row` as tall as its track. awesome 4.3 draws the same; under somewm the sidebar draws whole in both
