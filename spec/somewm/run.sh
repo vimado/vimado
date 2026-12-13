@@ -128,6 +128,12 @@ wait_for() {
   done
   return 1
 }
+# vimado AI toasts the mock's models at setup through compat.notify (#431):
+# somewm has no naughty.notify
+wait_for '(function() for _, n in ipairs(require("naughty").active) do if n.title == "vimado AI" then return true end end end)()' ||
+  die "no vimado AI models toast"
+grep -q 'vimado/ai/init\.lua' "$log" && die "vimado AI's toast raised"
+echo "ok   vimado AI toasts on naughty.notification"
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
   die "somewm-client test run"
 wait_for '#client.get() == 1' || die "probe client never mapped"
@@ -191,6 +197,14 @@ for call in 'require("vimado.cmdpalette").open()' 'require("vimado.deskmenu").sh
   fi
 done
 echo "ok   opened $opened on-demand chrome pieces"
+# a modal mode raises the bars over a fullscreen client only (#432): somewm
+# lays an ontop wibar outside the bars' flow, and the workarea loses its room
+bars_kept() {
+  local s='screen[1]'
+  wait_for "require('vimado.modes').info() ~= nil and not $s.mywibar.ontop and not $s.mygutter.ontop and $s.workarea.y == $s.mywibar.height and $s.workarea.x == $s.mygutter.width"
+}
+bars_kept || die "a mode raised the bars: $(ev 'local w = screen[1].workarea return tostring(screen[1].mywibar.ontop) .. " " .. w.x .. "," .. w.y')"
+echo "ok   the bars keep their room while a mode holds"
 
 # vimado/draw's primitives (#387) build and Clay keeps every one of them
 # (eval takes one line)
@@ -283,6 +297,16 @@ ai_kept() {
 # refuses none of vimado's widgets, the vimado one sits below the top wibar with
 # its accent star and title, and list_notifications holds both, active,
 # then closed once dismissed
+# the vimado toast, its accent star and title, sits below the top wibar in the
+# solved tree
+toast_below() {
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+    !bar && / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0 }
+    / NOTIFICATION screen / { match($0, /\+[0-9]+ converted/); y = substr($0, RSTART + 1) + 0; star = 0 }
+    /text "✦"/ { star = 1 }
+    /text " probe toast"/ && star && bar && y >= bar { ok = 1 }
+    END { exit !ok }'
+}
 toast_kept() {
   local r from
   from=$(($(wc -l <"$log") + 1))
@@ -293,15 +317,14 @@ toast_kept() {
   r=$(ev "${r//$'\n'/ }")
   [[ $r == ok ]] || { echo "notify: $r"; return 1; }
   notify-send -u critical "dbus probe" "from notify-send" || { echo "notify-send failed"; return 1; }
-  sleep 1
+  # Clay solves the toast after the eval: poll its tree (#432), then the log
+  for _ in $(seq 50); do
+    toast_below && break
+    sleep 0.1
+  done
+  toast_below || { echo "no toast with its star below the wibar"; return 1; }
   ! grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") || { echo "a Lua error"; return 1; }
   ! grep -E 'wibox\.clay: [^ ]*vimado\.(notifications|draw|ui)' "$log" || return 1
-  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
-    !bar && / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0 }
-    / NOTIFICATION screen / { match($0, /\+[0-9]+ converted/); y = substr($0, RSTART + 1) + 0; star = 0 }
-    /text "✦"/ { star = 1 }
-    /text " probe toast"/ && star && bar && y >= bar { ok = 1 }
-    END { exit !ok }' || { echo "no toast with its star below the wibar"; return 1; }
   # (eval takes one line)
   r='local t = require("vimado.mcp.tools.session")[1].handler({}).result.notifications local out = {}
     for _, e in ipairs(t) do if e.title == "probe toast" or e.title == "dbus probe" then
@@ -321,6 +344,12 @@ echo "ok   the manga vimado AI chat and bar pill pass Clay"
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
   die "somewm-client test run"
 wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no task"
+# over a fullscreen client they rise, and sink back with it (#328, #432)
+ev 'client.get()[1].fullscreen = true return "ok"' >/dev/null
+wait_for 'screen[1].mywibar.ontop and screen[1].mygutter.ontop' || die "a mode left the bars under a fullscreen client"
+ev 'client.get()[1].fullscreen = false return "ok"' >/dev/null
+bars_kept || die "the bars stayed raised after fullscreen"
+echo "ok   a mode raises the bars over a fullscreen client only"
 sleep 1
 wibar_kept || die "Clay left part of the manga wibar out"
 # Clay warns about a refused row only once it describes it: read the solved
@@ -495,8 +524,7 @@ restart_kept() {
   kill "${held[@]}" 2>/dev/null || true
   (($(grep -c 'hot-reload: complete' "$log" || true) > n)) || { echo "$2: no reload completed"; return 1; }
   wait_for 'package.loaded["vimado"] ~= nil and screen.count() >= 1' || { echo "$2: vimado not back"; return 1; }
-  # an error in an "exit" release names its module; vimado AI's naughty.notify
-  # raises on every somewm boot, reload or not
+  # an error in an "exit" release names its module
   ! grep -E 'outlived|blocked a callback|FATAL|error executing|vimado/(screensaver|reloader|dmenusrv|mediamode|mcp/server)\.lua' \
     < <(tail -n "+$from" "$log") || return 1
   r=$(mcp_session "$(mcp_req 1 list_windows)" | jq -r 'select(.id == 1) | .result.isError') || return 1
