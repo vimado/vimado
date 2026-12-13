@@ -124,7 +124,7 @@ function M.toggle(name)
     for _, p in ipairs(pending) do if p.key == key then return end end  -- already starting
     local pid, snid = spawn.spawn(scratch.command(e, label))
     if type(pid) ~= "number" then
-      require("naughty").notify({ title = "scratch " .. name, text = tostring(pid) })
+      require("vimado.compat").notify({ title = "scratch " .. name, text = tostring(pid) })
       return
     end
     local p = { key = key, entry = e, pid = pid, snid = snid, screen = s }

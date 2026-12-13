@@ -63,7 +63,7 @@ function M.resolve(config)
 end
 
 local function notify(text)
-  require("naughty").notify({ title = "vimado", text = text })
+  require("vimado.compat").notify({ title = "vimado", text = text })
 end
 
 -- a manual switch to word (day | night | light | dark | toggle): at once,

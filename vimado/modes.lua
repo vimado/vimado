@@ -410,7 +410,7 @@ function M.macro_record(letter)
   if cur then emit("state", M.info()) end
 end
 
-local function toast(text) require("naughty").notify{ title = "macro", text = text } end
+local function toast(text) require("vimado.compat").notify{ title = "macro", text = text } end
 
 -- the palette's opens so far, and is a launch armed? (both only when loaded:
 -- a replay never loads them, the keys it feeds do)
