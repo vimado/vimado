@@ -119,6 +119,12 @@ function C.swap_root_keys(old, new)
   root.keys = now
 end
 
+-- GTK's live settings come over XSETTINGS (xsettingsd) on X11; somewm is
+-- Wayland, where GTK reads gsettings (vimado.gtksync, #406)
+function C.xsettings()
+  return not C.somewm
+end
+
 -- somewm has no awful.rules: its client rules live in ruled.client
 function C.client_rules(rules)
   if C.somewm then return require("ruled.client").append_rules(rules) end
