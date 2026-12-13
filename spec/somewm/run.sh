@@ -17,7 +17,9 @@
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
-# by ZR and vimado_restart, somewm's in-place reload (#426); screens through
+# by ZR and vimado_restart, somewm's in-place reload (#426); the lock button runs
+# a stub swaylock (#404, spec/somewm/lock.sh); idle and DPMS by swayidle,
+# paused by a ScreenSaver inhibit (#403, spec/somewm/idle.sh); screens through
 # somewm's outputs and wlr-randr (#402, spec/somewm/screens.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
@@ -59,7 +61,18 @@ mock=$!
 # the MCP notification log needs list_notifications' private tier (#398); the
 # ported tools act and screen (#399)
 mcp='mcp = { allow = { "read", "act", "private", "screen" } }'
-echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
+# Clay warns once per class and property, so one textbox markup warning hides
+# the others: log every distinct one, and a multi-run label's markup (#397)
+runs_hook='local clay = require("wibox.clay")
+local ignore, seen = clay.ignore, {}
+function clay.ignore(w, p, what)
+  if what:find("more than one run", 1, true) and type(w) == "table" then
+    local m = tostring(w._private and w._private.markup)
+    if not seen[m] then seen[m] = true; print("vimado.runs: more than one run: " .. m) end
+  end
+  return ignore(w, p, what)
+end'
+printf '%s\n' "$runs_hook" "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -75,6 +88,10 @@ ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
 source "$root/spec/somewm/mcp.sh"
 # shellcheck source=spec/somewm/gtk.sh
 source "$root/spec/somewm/gtk.sh"
+# shellcheck source=spec/somewm/lock.sh
+source "$root/spec/somewm/lock.sh"
+# shellcheck source=spec/somewm/idle.sh
+source "$root/spec/somewm/idle.sh"
 # shellcheck source=spec/somewm/screens.sh
 source "$root/spec/somewm/screens.sh"
 
@@ -218,6 +235,7 @@ probe='local ok, err = pcall(function() local wibox, d = require("wibox"), requi
     d.rule{ color = "#000000", line = 1, height = 7, dash = { 3, 3 }, span = 40 },
     d.pictogram{ size = 14, unit = 28, paint = function(_, cr) cr:rectangle(2, 2, 24, 24); cr:stroke() end },
     d.spark{ n = 15, bar = 2, gap = 1, height = 12, color = "#000000", heights = function() return { 3, 12 } end },
+    d.runs{ markup = "<b>runs</b> <i>mixed</i>" },
     layout = wibox.layout.fixed.horizontal } } end) return ok and "ok" or tostring(err)'
 r=$(ev "${probe//$'\n'/ }")
 [[ $r == ok ]] || die "vimado.draw primitives: $r"
@@ -226,6 +244,17 @@ grep -q 'wibox\.clay: vimado\.draw' "$log" && die "Clay left a vimado.draw primi
 # it sits over the gutter's top corner, where Clay's hit test finds it first
 ev 'vimado_draw_probe.visible = false return "ok"' >/dev/null
 echo "ok   vimado.draw primitives pass Clay"
+# vimado.draw.runs (#397): `span` x `forced_height` with a span, else as wide as
+# the text, re-rastered on a new markup; nothing for an empty one
+r='local d = require("vimado.draw") local function wh(w) local p = w._private.default
+  return p and ("%dx%d"):format(p.width, p.height) or "none" end
+  local cut = d.runs{ markup = "<b>an artist</b> — a long title", span = 60, forced_height = 12 }
+  local nat = d.runs{ markup = "<b>a</b> b" } local w1 = nat._private.default.width
+  nat.markup = "<b>a</b> b c d e f" local w2 = nat._private.default.width
+  local empty = d.runs{} return wh(cut) .. " " .. tostring(w1 > 0 and w2 > w1) .. " " .. wh(empty)'
+r=$(ev "${r//$'\n'/ }")
+[[ $r == "60x12 true none" ]] || die "vimado.draw.runs sizes: $r"
+echo "ok   vimado.draw.runs sizes by span or text, re-rastered on a new markup"
 
 # the wibar draws through vimado/draw (#391): Clay keeps the whole bar, the manga
 # one with tasks in its row, then the nahui one (compass, tag marks, spark,
@@ -418,6 +447,8 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
     END { exit !ok }' || die "Clay drew no screentone under the power dialog"
 ev 'require("vimado.power").hide() return "ok"' >/dev/null
 echo "ok   the power dialog passes Clay"
+lock_kept || die "the lock button on somewm"
+echo "ok   the lock button runs swaylock in vimado's colours"
 # the palette and the desk menu draw through vimado/draw (#395), the mark
 # bubble and the keyhint panel measure through compat.fit (#412): each opens
 # without a Lua error (a signal handler's is only logged) and Clay refuses
@@ -507,11 +538,13 @@ echo "ok   the gutter fits the screen, its minimap ends in ${r##* }"
 # last on this boot: the toast checks above go by how long the boot has run
 gtk_kept || die "GTK theming on somewm"
 echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
+idle_kept || die "idle and DPMS on somewm"
+echo "ok   idle: one swayidle, no xset, a ScreenSaver inhibit pauses it"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
 # reload_on_save: the restart check below reloads with its monitors up (#426)
-echo "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 gtk_user_ini
 log=$tmp/somewm-test/$name/log
@@ -614,6 +647,13 @@ echo "ok   the restart keeps both client ids and their lines"
 restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
   vimado_restart || die "awesome.restart() by vimado_restart"
 echo "ok   vimado_restart reloads vimado in place, nothing outlived"
+idle_reloaded || die "swayidle across the reloads"
+echo "ok   idle: the reloads leave one swayidle"
+
+# a textbox's markup in two fonts draws in the first under Clay (#397)
+grep -h 'vimado\.runs: ' "$tmp/manga.log" "$log" &&
+  die "a textbox's markup has more than one run: build it with vimado.draw.runs"
+echo "ok   no textbox markup with more than one run"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"

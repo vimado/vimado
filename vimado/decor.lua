@@ -9,6 +9,7 @@ local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local states = require("vimado.states")
 local compat = require("vimado.compat")
+local draw = require("vimado.draw")
 
 local D = {}
 
@@ -69,10 +70,10 @@ local function build(s)
       width = dp(140), height = dp(44), bg = "#00000000", visible = true, type = "desktop" }
     w.input_passthrough = true
     w:setup{
-      {
+      draw.runs{
         markup = "<span font='"..palette.fonts.hand.."' foreground='"..palette.role.fg_3.."'>chapter 14</span>\n"..
                  "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_4.."'>p. 047 → 048</span>",
-        align = "right", widget = wibox.widget.textbox },
+        align = "right", screen = s },
       widget = wibox.container.background }
     d.wiboxes[#d.wiboxes + 1] = w
   end
@@ -87,7 +88,9 @@ local function build(s)
   bubble.input_passthrough = true
   -- two textboxes, not one with "\n": pango drops the small second line
   -- when it shares a layout with the tall Yusei line
-  local title = wibox.widget{ align = "center", widget = wibox.widget.textbox }
+  -- manga's SHIIN mixes two fonts (#397); nahui's one line is a textbox
+  local title = manga and draw.runs{ align = "center", screen = s }
+    or wibox.widget{ align = "center", widget = wibox.widget.textbox }
   local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
     markup = manga
       and "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_3.."'>nothing running here · mod+r to launch</span>"

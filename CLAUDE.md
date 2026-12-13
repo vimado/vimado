@@ -46,12 +46,13 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/xkb.lua` — keyboard layout groups from `xkb_get_group_names` (bar chip, `mod+i`). Pure.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
-- `vimado/idle.lua` — DPMS blank argv + `xset q` guard, logind idle hints -> suspend_after, critical-battery command (#141). Pure;
+- `vimado/idle.lua` — DPMS blank argv + `xset q` guard, somewm's swayidle argv (#403), logind idle hints -> suspend_after, critical-battery command (#141). Pure;
   `vimado/autosuspend.lua` polls loginctl (runtime).
 - `vimado/inhibit.lua` — org.freedesktop.ScreenSaver cookies, caller-vanished drop, restart file, nested-bus gate (#146, ADR 0019). Pure;
-  `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS, pauses them while inhibited (runtime).
+  `vimado/screensaver.lua` owns the name in awesome (lgi Gio), applies `xset s` / DPMS (somewm: runs swayidle, sets `awesome.idle_inhibit`), pauses them while inhibited (runtime).
 - `vimado/screenshot.lua` — Print keys: maim + xclip command, file path, toast (#140). Pure.
-- `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; lock button command (#88). Pure.
+- `vimado/lock.lua` — i3lock colour (`rrggbb`) for `vimado-xss-lock.service`; somewm's swaylock argv in vimado's colours
+  (#404); lock button command (#88). Pure.
 - `vimado/states.lua` — client border / tag urgent colours from state (focus, agent, urgent, marked). Pure.
 - `vimado/agent.lua` — MCP agent cell state machine, per-skin look, tooltip, refusal merging (#93). Pure;
   `vimado/mcp/ack.lua` drives it from the server's `vimado::mcp_*` signals (runtime).
@@ -122,7 +123,7 @@ fllowm is merged in (vimado AI, Fennel).
   under `VIMADO_TUTOR` (xterm words, panel wibox, keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts
   it nested; `make test-integration-tutor` replays every solution (#374).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
-- `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label; fit/draw on 4.3,
+- `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label, runs (markup in several fonts, #397); fit/draw on 4.3,
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
 - `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
