@@ -773,7 +773,6 @@ local function nahui_layout(s, undo)
   local pictograms = require("vimado.pictograms")
   local function upd()
     pict.shapes = pictograms.shapes[awful.layout.get(s).name] or {}
-    pict:emit_signal("widget::redraw_needed")
   end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)

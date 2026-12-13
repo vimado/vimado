@@ -212,7 +212,6 @@ local function foot(c, drag, shown)
       glyph.markup = span(role.fg_3, m.layout.glyph)
     else
       glyph.color, glyph.shapes = role.fg_3, pictograms.shapes[m.layout.name] or {}
-      glyph:emit_signal("widget::redraw_needed")
     end
     props:reset()
     for _, e in ipairs(m.props) do
