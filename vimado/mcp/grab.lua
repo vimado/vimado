@@ -19,8 +19,9 @@ function M.target_rect(args)
     return rect(s.mygutter)
   end
   if not args.id then return nil, "target window needs an id" end
+  local window_id = require("vimado.compat").window_id
   for _, c in ipairs(client.get()) do
-    if c.window == args.id then
+    if window_id(c) == args.id then
       if not c:isvisible() then return nil, "window " .. args.id .. " is not on a viewed tag" end
       return rect(c:geometry())  -- with vimado's border and titlebar
     end

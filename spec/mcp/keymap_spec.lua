@@ -25,6 +25,12 @@ describe("mcp.keymap", function()
     assert.are.same({}, out.conflicts)
   end)
 
+  it("reads the key of a somewm record, which has only keys (#389)", function()
+    local hotkeys = { { mod = { "Mod4" }, keys = { { "Return" } }, description = "terminal" } }
+    local out = keymap.list(hotkeys, objs({ "Mod4" }, "Return"), {}, IGNORE)
+    assert.are.same({ "Mod4+Return", "Return", "global" }, { out.keys[1].combo, out.keys[1].key, out.keys[1].scope })
+  end)
+
   it("adds the mode keys of a binding a keytable exports (ADR 0014)", function()
     local hotkeys = {
       { mod = { "Mod4" }, key = "j", description = "focus next", group = "client" },

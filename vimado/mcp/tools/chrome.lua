@@ -3,6 +3,7 @@
 -- the keybindings and the client rules. Thin handlers over pure modules
 -- (vimado.mcp.widgettree, vimado.widgets.watchers, vimado.mcp.keymap,
 -- vimado.mcp.rulesummary); this file only reaches into awesome's objects.
+local compat = require("vimado.compat")
 local schema = require("vimado.mcp.schema")
 local transport = require("vimado.mcp.transport")
 local widgettree = require("vimado.mcp.widgettree")
@@ -64,16 +65,16 @@ local function target(args)
     local c = client.focus
     if args.window then
       c = nil
-      for _, k in ipairs(client.get()) do if k.window == args.window then c = k end end
+      for _, k in ipairs(client.get()) do if compat.window_id(k) == args.window then c = k end end
       if not c then return nil, "no window with id " .. args.window end
     end
     if not c then return nil, "no focused window: pass window" end
     local pos = args.position or "top"
     local d = (require("vimado.titlebars").drawables[c] or {})[pos]
-    if not d then return nil, ("window %d has no vimado %s titlebar"):format(c.window, pos) end
+    if not d then return nil, ("window %d has no vimado %s titlebar"):format(compat.window_id(c), pos) end
     -- hidden = size 0 (awful.titlebar.hide): floating, titlebars_on_tiled, Motif hints
     local _, size = c["titlebar_" .. pos](c)
-    return d, rawget(d, "_by_id"), { bar = "titlebar", position = pos, window = c.window, screen = c.screen.index,
+    return d, rawget(d, "_by_id"), { bar = "titlebar", position = pos, window = compat.window_id(c), screen = c.screen.index,
                      visible = (size or 0) > 0 }
   end
   if args.screen and args.screen > screen.count() then return nil, "no screen " .. args.screen end
@@ -156,12 +157,12 @@ return {
     handler = function()
       local awful = require("awful")
       local client_keys = {}
-      for _, r in ipairs(awful.rules.rules) do
+      for _, r in ipairs(compat.rules()) do
         -- awful.rules allows a function value here; it needs a client to resolve
         local ks = r.properties and r.properties.keys
         for _, k in ipairs(type(ks) == "table" and ks or {}) do client_keys[#client_keys + 1] = k end
       end
-      return { ok = true, result = keymap.list(awful.key.hotkeys, root.keys(), client_keys,
+      return { ok = true, result = keymap.list(awful.key.hotkeys, compat.root_keys(), client_keys,
         awful.key.ignore_modifiers, require("vimado.bindings").installed) }
     end,
   },
@@ -172,7 +173,7 @@ return {
       .. "and whether it runs a callback.",
     inputSchema = schema.object({}),
     handler = function()
-      return { ok = true, result = { rules = rulesummary.summary(require("awful").rules.rules) } }
+      return { ok = true, result = { rules = rulesummary.summary(compat.rules()) } }
     end,
   },
 }

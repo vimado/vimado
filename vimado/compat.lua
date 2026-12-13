@@ -43,9 +43,34 @@ function C.preferred_size(tb, s)
 end
 
 -- somewm has no awful.rules: its client rules live in ruled.client
+local somewm_rules = {}
+
 function C.client_rules(rules)
-  if C.somewm then return require("ruled.client").append_rules(rules) end
+  if C.somewm then
+    somewm_rules = rules
+    return require("ruled.client").append_rules(rules)
+  end
   require("awful").rules.rules = rules
+end
+
+-- the rules vimado installed (list_keys, list_rules); ruled.client keeps its own
+function C.rules()
+  if C.somewm then return somewm_rules end
+  return require("awful").rules.rules
+end
+
+-- the installed global keys as capi keys (4.3's root.keys()); on somewm
+-- root.keys is a property holding the awful.key objects
+function C.root_keys()
+  if C.somewm then return root._keys() end
+  return root.keys()
+end
+
+-- the id MCP tools name a client by: its X window on awesome; on somewm a
+-- Wayland client's window is 0, so somewm's own client id (#389)
+function C.window_id(c)
+  if C.somewm then return c.id end
+  return c.window
 end
 
 -- one awful.wallpaper per screen (each is a desktop wibox); the caller finishes

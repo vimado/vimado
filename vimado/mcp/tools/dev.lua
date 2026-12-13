@@ -2,6 +2,7 @@
 -- testing vimado. Served only when config.mcp.allow names them AND awesome runs
 -- nested (VIMADO_NESTED=1, set by bin/test-xephyr.sh and the integration
 -- harness): see vimado.mcp.policy.allowed_set.
+local compat = require("vimado.compat")
 local schema = require("vimado.mcp.schema")
 local transport = require("vimado.mcp.transport")
 local settings = require("vimado.settings")
@@ -21,7 +22,7 @@ local KEY_GAP = 0.1      -- s between combos: focus and tag history settle
 -- the client keys a rule hands out (list_keys reads the same)
 local function rule_keys()
   local out = {}
-  for _, r in ipairs(require("awful").rules.rules) do
+  for _, r in ipairs(compat.rules()) do
     local ks = r.properties and r.properties.keys
     for _, k in ipairs(type(ks) == "table" and ks or {}) do out[#out + 1] = k end
   end
@@ -175,7 +176,7 @@ return {
       if args.urgent then c.urgent = true end
       local tags = {}
       for _, t in ipairs(c:tags()) do tags[#tags + 1] = t.name end
-      return { ok = true, result = { id = c.window, class = c.class, tags = tags,
+      return { ok = true, result = { id = compat.window_id(c), class = c.class, tags = tags,
         floating = c.floating, urgent = c.urgent or false } }
     end,
   },
@@ -202,7 +203,7 @@ return {
         end
         local combo, perr = keymap.parse(s, ignore)
         if not combo then return fail(perr) end
-        local recs, conflict = keymap.find(awful.key.hotkeys, combo, root.keys(), rule_keys(), ignore)
+        local recs, conflict = keymap.find(awful.key.hotkeys, combo, compat.root_keys(), rule_keys(), ignore)
         local c = client.focus
         local err = keymap.send_refusal(combo, recs, conflict, c ~= nil and c.vimado_test == true)
         if err then return fail(err) end
@@ -212,7 +213,7 @@ return {
         if rec.scope == "client" then
           key, target = key_object(c:keys(), combo, ignore), c
         else
-          key = key_object(root.keys(), combo, ignore)
+          key = key_object(compat.root_keys(), combo, ignore)
         end
         if not key then return fail(combo .. " is not installed here") end
         key:emit_signal("press", target)

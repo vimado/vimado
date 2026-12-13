@@ -3,6 +3,7 @@
 -- commands) are withheld without the private tier; shown, never more than
 -- 200 characters (untrusted: any program sets its own).
 -- Ported from AwesomeCPWM (MIT) tools/windows.lua.
+local compat = require("vimado.compat")
 local schema = require("vimado.mcp.schema")
 local transport = require("vimado.mcp.transport")
 local policy = require("vimado.mcp.policy")
@@ -16,7 +17,7 @@ local function describe(c, reveal)
   local tags = {}
   for _, t in ipairs(c:tags()) do tags[#tags + 1] = clip(t.name or "", 40) end
   return {
-    id = c.window, class = clip(c.class or "", 80),
+    id = compat.window_id(c), class = clip(c.class or "", 80),
     title = reveal and clip(c.name or "", TITLE_MAX) or nil,
     instance = clip(c.instance or "", 80), screen = c.screen and c.screen.index, tags = tags,
     focused = c == client.focus, floating = c.floating, minimized = c.minimized,
