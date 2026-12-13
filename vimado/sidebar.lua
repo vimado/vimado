@@ -144,8 +144,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
   for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "swapped", "property::screen",
       "property::minimized", "property::hidden", "property::sticky", "property::class",
       "property::vimado_scratch" }) do
-    client.connect_signal(sig, stale)
-    trash[#trash + 1] = function() client.disconnect_signal(sig, stale) end
+    client.connect_signal(compat.signal(sig), stale)
+    trash[#trash + 1] = function() client.disconnect_signal(compat.signal(sig), stale) end
   end
   -- a cell's label (minimap.labels, #275), kept per client: a browser
   -- retitles on every page, which costs one compare and repaints only when

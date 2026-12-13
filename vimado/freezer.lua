@@ -156,12 +156,12 @@ function M.setup()
   if path then os.remove(path) end
 
   -- a pid shared by several clients stays frozen until the last one goes
-  client.connect_signal("unmanage", function(c)
+  client.connect_signal(compat.signal("unmanage"), function(c)
     local pid = c.pid
     if pid and frozen[pid] and freeze.orphaned(client.get(), c) then M.thaw(pid) end
   end)
   -- a window of an already frozen process (a new one, or a re-managed one)
-  client.connect_signal("manage", function(c)
+  client.connect_signal(compat.signal("manage"), function(c)
     local pid = c.pid
     if pid and frozen[pid] and start_of(pid) == frozen[pid] then
       c.vimado_frozen = true
