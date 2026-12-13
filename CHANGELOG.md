@@ -80,6 +80,11 @@
   the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
   sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
   field for it).
+- The sidebar's minimap cells and player draw through vimado/draw (#393): the cells are a `canvas` whose labels paint
+  through `label` (a new primitive: a one-line text in a canvas, which somewm's textbox can't draw), the rotated
+  player a `row` as tall as its track. awesome 4.3 draws the same; under somewm the sidebar draws whole in both
+  skins and a click on a cell reaches its client, except over a forest theme's gradient gutter, which Clay's hit
+  test stops at.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
