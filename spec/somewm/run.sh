@@ -3,7 +3,8 @@
 # somewm-client's headless test host, a private D-Bus and XDG_RUNTIME_DIR, no
 # host display. Fails when vimado.setup errors or somewm falls back to another
 # config, or when vimado's manage / unmanage handlers miss a real client (a
-# GTK3 window, python-gobject; #388) or freeze / thaw it raises (#400); then opens the lazily built chrome and
+# GTK3 window, python-gobject; #388) or freeze / thaw it raises (#400), or the
+# digit-row fold and modal.key miss a de / fr layout (#401); then opens the lazily built chrome and
 # lists every widget Clay
 # refuses (somewm draws no self-drawn widget), for the widget-port epic;
 # reboots under a nahui theme to check both skins' wibars (#391), a real
@@ -149,6 +150,27 @@ ev 'client.get()[1]:kill() return "ok"' >/dev/null
 wait_for '#client.get() == 0' || die "probe client never closed"
 wait_for 'vimado_probe.unmanage > 0' || die "vimado's unmanage handlers did not run"
 echo "ok   a real client: vimado's unmanage handlers ran"
+
+# the digit-row fold and modal.key's level (#401) read the keymap somewm
+# compiles: on de mod+Shift+3 types section and mod+; is bound as
+# mod+Shift+comma, on fr mod+1 types ampersand and mod+; stays
+# $1: layout; $2: a keysym on the digit-row key of $3; $4: modal.key's key.
+# xkb::map_changed (which drops the fold) runs after the eval: poll.
+fold_follows() {
+  ev "require('awful.input').xkb_layout = '$1' return 'ok'" >/dev/null
+  wait_for "(function() local f = require('vimado.digitrow').fold() or {} return f['$2'] ~= nil and f['$2'] == f['$3'] end)()" || {
+    echo "no $1 fold"
+    return 1
+  }
+  wait_for "(function() for _, k in ipairs(root._keys()) do local m = table.concat(k.modifiers, '+') if k.key == '$4' and m:find('Mod4') and (m:find('Shift') ~= nil) == ('$4' == 'comma') then return true end end end)()" || {
+    echo "modal.key not on $4 under $1"
+    return 1
+  }
+}
+fold_follows de section 3 comma || die "the de digit row or modal.key"
+fold_follows fr ampersand 1 semicolon || die "the fr digit row or modal.key"
+ev 'require("awful.input").xkb_layout = "us" return "ok"' >/dev/null
+echo "ok   the digit-row fold and modal.key follow de and fr"
 
 # the chrome vimado builds on demand; an error here is port work, not a boot failure
 opened=0

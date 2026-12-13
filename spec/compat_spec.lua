@@ -46,6 +46,28 @@ describe("compat.unix_signal", function()
   end)
 end)
 
+describe("compat.swap_root_keys", function()
+  it("swaps key objects on 4.3 and awful.key entries of somewm's property", function()
+    local saved = rawget(_G, "root")
+    local a, b, c, d = {}, {}, {}, {}
+    local set
+    _G.root = { keys = function(k) if k then set = k end return { a, b, c } end }
+    as(false, function() compat.swap_root_keys({ b }, { d }) end)
+    assert.are.same({ a, c, d }, set)
+    local old, new = { b }, { d }
+    _G.root = { keys = { { a }, old, { c } } }
+    as(true, function() compat.swap_root_keys(old, new) end)
+    assert.are.same({ { a }, { c }, new }, _G.root.keys)
+    _G.root = saved
+  end)
+end)
+
+describe("compat.keymap", function()
+  it("is nil on 4.3: digitrow keeps Gdk", function()
+    as(false, function() assert.is_nil(compat.keymap()) end)
+  end)
+end)
+
 describe("compat.notify", function()
   local calls
   local naughty = {
