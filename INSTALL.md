@@ -10,6 +10,7 @@ package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
 | `awesome` 4.3 (Arch extra, Lua 5.3) | supported | the only build `make check` and the integration tests cover |
 | `awesome-git` (AUR, Lua 5.5) | best effort | starts and renders; known gaps listed in #221; fixes welcome, nothing tests it |
 | `awesome-luajit` (AUR) | unsupported | vimado needs Lua 5.3 (`//`, `utf8`, `math.type`, `table.unpack`); the package also breaks `awful.spawn` on current GLib |
+| [somewm](#somewm) v2.1.0 (Wayland, Lua 5.3) | best effort | built from source; `make test-somewm` covers it, not `make check` |
 
 ## install.sh
 
@@ -98,6 +99,54 @@ set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set 
 
 vimado then imports `SSH_ASKPASS` and `QT_QPA_PLATFORMTHEME` into the manager at startup, so units
 see what awesome sees even before the manager is reloaded. Log out and back in after editing it.
+
+## somewm
+
+[somewm](https://somewm.org) is awesome's Lua API as a Wayland compositor; vimado runs on it from the
+same checkout and `rc.lua` (`vimado/compat.lua` is the seam). What differs from X (lock, idle,
+screenshots, screens, GTK): [docs/THEMES.md](docs/THEMES.md#somewm-wayland).
+
+**Build** v2.1.0 from source: the AUR `somewm` is stale (1.4.7). vimado needs the Lua 5.3 build
+(`-Dlua_pkg=lua5.3`) and lgi 0.9.2 for Lua 5.3 (Arch `lua53-lgi`, Ubuntu `lua-lgi`); wlroots
+comes as a bundled meson wrap. Keep PAM and systemd on for a real session (the test prefix in
+[CONTRIBUTING.md](CONTRIBUTING.md#somewm) turns them off):
+
+```sh
+git clone --depth 1 -b v2.1.0 https://github.com/trip-zip/somewm ~/.cache/somewm-src
+cd ~/.cache/somewm-src
+meson setup build --prefix /usr/local -Dlua_pkg=lua5.3 --buildtype=release
+ninja -C build && sudo ninja -C build install
+```
+
+**Wayland tools** vimado uses there, instead of their X counterparts (`install.sh` lists the missing
+ones once `somewm` is on `PATH`):
+
+| tool | Arch / Ubuntu package | used for | replaces |
+|---|---|---|---|
+| swaylock | `swaylock` | lock button, lock on idle and suspend (#404) | xss-lock + i3lock |
+| swayidle | `swayidle` | idle lock, screen blank, idle hint for suspend (#403) | `xset s` / DPMS |
+| wl-copy | `wl-clipboard` | Print keys: copy the shot (#405); somewm takes the shot itself, no grim | maim + xclip |
+| wlr-randr | `wlr-randr` | arrange screens (#402), or kanshi / wdisplays | xrandr |
+| wtype | `wtype` | tests only: `make test-somewm` types modal keys with it | - |
+
+**Session**: `install.sh` writes a "vimado (somewm)" entry to
+`~/.local/share/wayland-sessions/vimado.desktop`, which runs `bin/vimado-somewm`. greetd (tuigreet
+`--sessions`) and ly can list that directory; GDM and SDDM read only
+`/usr/share/wayland-sessions`, so copy it there (install.sh prints the `sudo install` line). From a
+tty, run `bin/vimado-somewm` directly. It sets `XDG_SESSION_TYPE=wayland` and
+`XDG_CURRENT_DESKTOP=somewm` (somewm's portal config matches that name), sources the
+[session env](#session-env) file as `~/.xinitrc` does on X, uses the systemd user bus when the
+login left no `DBUS_SESSION_BUS_ADDRESS` (else `dbus-run-session`), and starts somewm on
+`~/.config/awesome/rc.lua` (somewm alone would try `~/.config/somewm/rc.lua` first).
+
+vimado then imports `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_CURRENT_DESKTOP` and the session bus
+into the systemd user manager and D-Bus activation and starts `vimado-session.target`, as on X. The
+X-only units (picom, xsettingsd, xss-lock, nm-applet) skip themselves on `WAYLAND_DISPLAY`; the
+polkit agent and udiskie run on either display.
+
+**Test** without a session: `make test-somewm SOMEWM_PREFIX=<prefix>` boots vimado on somewm's
+headless host (private bus, no host display); details in
+[CONTRIBUTING.md](CONTRIBUTING.md#somewm).
 
 ## DPI
 

@@ -127,8 +127,8 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 
 ## somewm
 
-vimado is an AwesomeWM 4.3 config; [somewm](https://somewm.org) (Wayland, awesome's Lua API) is
-being sized as a second backend (#216). `vimado/compat.lua` is the seam: on awesome each call is the
+vimado is an AwesomeWM 4.3 config; [somewm](https://somewm.org) (Wayland, awesome's Lua API) is its
+second, best-effort backend (#216; installing and starting it: [INSTALL.md](INSTALL.md#somewm)). `vimado/compat.lua` is the seam: on awesome each call is the
 4.3 one. `make test-somewm` boots vimado on somewm's headless test host (private bus, no host
 display), maps and closes a GTK3 client (python-gobject) to check vimado's manage / unmanage
 handlers, freezes and thaws it, switches to a de then an fr layout and checks the digit-row fold and
