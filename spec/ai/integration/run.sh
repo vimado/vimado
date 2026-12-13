@@ -130,6 +130,24 @@ awesome-client '
   && echo "TEST PASS: vimado.ai.ask opens the chat and round-trips" \
   || { echo "TEST FAIL: vimado.ai.ask did not open the chat or round-trip"; exit 1; }
 
+# #383: the chat body and input row must get height in the laid-out wibox; a
+# separator that fits to everything it is offered squeezed both to 0 px.
+awesome-client '
+  local chat = package.loaded["vimado.ai"]._chat
+  local h = {}
+  local function walk(n)
+    local _, _, _, hh = n:get_matrix_to_device():transform_rectangle(0, 0, n:get_size())
+    h[n:get_widget()] = hh
+    for _, ch in ipairs(n:get_children()) do walk(ch) end
+  end
+  walk(chat._wibox._drawable._widget_hierarchy)
+  local body, input = h[chat._chat_layout] or 0, h[chat._prompt_box] or 0
+  if body >= 20 and input >= 12 then return "PASS" end
+  return "FAIL: body=" .. body .. " input=" .. input
+' | tee /dev/stderr | grep -q "PASS" \
+  && echo "TEST PASS: chat body and input are laid out with height" \
+  || { echo "TEST FAIL: chat body or input has no height (#383)"; exit 1; }
+
 # Spawn an xterm inside AwesomeWM and verify it appears in the context snapshot.
 # This confirms that live client state is included in the system prompt sent to Ollama.
 # awful is not a global in awesome-client; require it explicitly.

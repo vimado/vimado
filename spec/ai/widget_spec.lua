@@ -28,3 +28,14 @@ describe("widget _colors()", function()
     assert.equals("#F5A524", C.border)
   end)
 end)
+
+describe("widget _colors() text on the chat surface (#383)", function()
+  it("takes fg from fg_normal, not fg_focus (vimado themes invert fg_focus to bg_normal)", function()
+    package.loaded["vimado.ai.widget"] = nil
+    local beautiful = require("beautiful")
+    beautiful.bg_normal, beautiful.fg_normal, beautiful.fg_focus = "#efe7d2", "#14110b", "#efe7d2"
+    local C = require("vimado.ai.widget")._colors()
+    assert.equals("#14110b", C.fg)
+    assert.are_not.equals(C.bg, C.fg)
+  end)
+end)

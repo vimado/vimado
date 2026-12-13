@@ -12,7 +12,9 @@
       (gears.debug.print_warning
         "vimado AI: beautiful not fully initialized — widget colors will use Nahui fallbacks"))
     {:bg           (or beautiful.bg_normal     "#1A1D21")
-     :fg           (or beautiful.fg_focus      "#F2EEE6")
+     ;; fg_normal: text on bg_normal; fg_focus is text on bg_focus, and vimado's
+     ;; themes invert it, so it matched bg and hid every message (#383)
+     :fg           (or beautiful.fg_normal     "#F2EEE6")
      :fg3          (or beautiful.fg_normal     "#7A7870")
      :user_fg      (or beautiful.bg_focus      "#F5A524")
      :assistant_fg (or beautiful.fg_normal     "#B4B0A8")
@@ -143,7 +145,13 @@
 
   (local prompt-box (wibox.widget.textbox))
   (local input-area (wibox.container.margin prompt-box 6 6 4 4))
-  (local sep (wibox.widget.separator))
+  ;; awesome 4.3's separator fits to all it is offered: in a fixed.vertical it
+  ;; takes the remaining height and squeezes the chat body to 0 px (#383)
+  (fn hrule []
+    (wibox.widget {:widget        wibox.widget.separator
+                   :orientation   :horizontal
+                   :forced_height 1}))
+  (local sep (hrule))
 
   (local status-dot (wibox.widget.base.make_widget))
   (set status-dot._color (or (. C :ai :ready) "#5CC2B3"))
@@ -209,7 +217,7 @@
 
   (local root-layout (wibox.layout.fixed.vertical))
   (: root-layout :add header-bar)
-  (: root-layout :add (wibox.widget.separator))
+  (: root-layout :add (hrule))
   (: root-layout :add chat-area)
   (: root-layout :add tag-strip)
   (: root-layout :add sep)
