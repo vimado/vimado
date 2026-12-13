@@ -70,7 +70,8 @@ function M.keys(cmd, shared)
   -- covers its keys (d{motion}, dd)
   ops.d.row, ops.x.row = "`d{motion}` / `dd` / `x`", "`d{motion}` / `dd` / `x`"
   ops.d.doc = "cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`); a line "
-    .. "left empty goes, so `dd` takes the line (on an empty line, just the line)"
+    .. "left empty goes, so `dd` takes the line (on an empty line, just the line); "
+    .. "after a linewise cut the cursor lands on the line that moved up into its place, or on the new last line, as in vim"
   ops.y.row, ops.y.doc = "`y{motion}` / `yy`", "copy clients: a put adds the line (tag) to them, so they show on both"
   ops.c.row, ops.c.doc = "`c{motion}` / `cc`", "change: cut, then launch an app into the gap (as `a`; leaves normal mode)"
   ops.p.row, ops.P.row = "`p` / `P`", "`p` / `P`"

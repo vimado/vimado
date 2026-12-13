@@ -341,7 +341,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `^W` `enter` | swap with the master (the master takes the focused client's place) |
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
 | `^W` `T` / `p` | move the client to the next screen / [pointer mode](#pointer-mode) |
-| `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`); a line left empty goes, so `dd` takes the line (on an empty line, just the line) |
+| `d{motion}` / `dd` / `x` | cut clients: they hide in a register, never closed (`3dw`, `dG`, `diw`, `dap`, `dic`); a line left empty goes, so `dd` takes the line (on an empty line, just the line); after a linewise cut the cursor lands on the line that moved up into its place, or on the new last line, as in vim |
 | `y{motion}` / `yy` | copy clients: a put adds the line (tag) to them, so they show on both |
 | `c{motion}` / `cc` | change: cut, then launch an app into the gap (as `a`; leaves normal mode) |
 | `p` / `P` | put after / before the focused client; a linewise cut or copy (`dd`, `yy`, `dj`, `dap`) comes back as new lines below / above the cursor line, with their names; `xp` swaps two |

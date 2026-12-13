@@ -104,6 +104,32 @@ function M.cursor_after(line, cut, cur)
   return nil
 end
 
+-- the word the cursor takes after a linewise cut took `lines` (indices) away
+-- (vim's dd, #375): on the line that moved up into the last cut one's place,
+-- else on the new last line; its last focused word, else its first. nil when
+-- no line with words is left
+function M.line_after(doc, lines)
+  local gone, lo, hi = set_of(lines), math.huge, 0
+  for _, i in ipairs(lines) do lo, hi = math.min(lo, i), math.max(hi, i) end
+  local function pick(i)
+    if gone[i] then return nil end
+    local list = document.words(doc, i)
+    if #list == 0 then return nil end
+    local last = doc.lines[i].last
+    for _, w in ipairs(list) do if w.id == last then return w.id end end
+    return list[1].id
+  end
+  for i = hi + 1, #doc.lines do
+    local id = pick(i)
+    if id then return id end
+  end
+  for i = math.min(lo, #doc.lines + 1) - 1, 1, -1 do
+    local id = pick(i)
+    if id then return id end
+  end
+  return nil
+end
+
 -- where c's insert goes after its cut: the word before the first cut one on
 -- `line` (the new client follows it: placement "a"), or nil for the line's
 -- first place ("I")

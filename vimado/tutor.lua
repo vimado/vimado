@@ -87,10 +87,10 @@ M.LESSONS = {
       step("`dd` cuts the whole line. Go down to sat and cut its line.",
         { lines = { { "a", "bad", "cat" }, { "on", "mat" } } }, 3, { "j", "d", "d" },
         { { "motion", "j" }, { "operate", "cut" } }, { "`j`, then `dd`" }),
-      step("After a line cut, `p` puts it back as a new line below the cursor's line. The cursor went up "
-        .. "to the line above the cut: go down to on mat and put sat under it.",
-        { lines = { { "a", "bad", "cat" }, { "on", "mat" }, { "sat" } } }, 2, { "j", "p" },
-        { { "motion", "j" }, { "operate", "put" } }, { "`j`, then `p`" }),
+      step("After a line cut the cursor sits on the line that moved up into its place, as in vim. "
+        .. "`p` puts the cut line back as a new line below the cursor's: put sat under on mat.",
+        { lines = { { "a", "bad", "cat" }, { "on", "mat" }, { "sat" } } }, 1, { "p" },
+        { { "operate", "put" } }),
       step("`yy` copies a line; a put shows the same windows on a second line. Copy sat's line "
         .. "and put the copy above it with `P`.",
         { lines = { { "a", "bad", "cat" }, { "on", "mat" }, { "sat" }, { "sat" } } }, 3, { "y", "y", "P" },

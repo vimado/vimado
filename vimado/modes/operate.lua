@@ -251,6 +251,9 @@ local function cut(s, doc, cur, by_id, r, register, change)
       require("vimado.modes").exit()
       cmd().insert(anchor and "a" or "I")
     end)
+  elseif r.linewise then
+    -- the cut took its lines: the cursor goes where vim's dd leaves it (#375)
+    activate(by_id[operators.line_after(doc, r.lines)])
   else
     activate(by_id[operators.cursor_after(words, ids_of(list), cur.word)])
   end
