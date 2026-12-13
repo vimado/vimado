@@ -14,6 +14,9 @@ M.MAX_CONNS = 4
 
 -- keep Gio objects referenced, or the GC closes them under us
 local live = { service = nil, conns = {} } -- luacheck: ignore 241
+-- every read and write takes it: cancelled on "exit", so the callbacks
+-- complete in somewm's drain instead of outliving its Lua state (#426)
+local cancel
 
 local function log(msg) io.stderr:write("vimado: dmenu: " .. msg .. "\n") end
 
@@ -26,7 +29,7 @@ end
 local function answer(GLib, conn, line)
   if live.conns[conn] == nil then return end
   live.conns[conn] = nil
-  conn:get_output_stream():write_bytes_async(GLib.Bytes(line), GLib.PRIORITY_DEFAULT, nil, function(src, res)
+  conn:get_output_stream():write_bytes_async(GLib.Bytes(line), GLib.PRIORITY_DEFAULT, cancel, function(src, res)
     pcall(src.write_bytes_finish, src, res)
     conn:close()
   end)
@@ -49,7 +52,7 @@ local function serve(GLib, conn)
   local input, parts, size = conn:get_input_stream(), {}, 0
   live.conns[conn] = true
   local function read()
-    input:read_bytes_async(CHUNK, GLib.PRIORITY_DEFAULT, nil, function(src, res)
+    input:read_bytes_async(CHUNK, GLib.PRIORITY_DEFAULT, cancel, function(src, res)
       local ok, bytes = pcall(src.read_bytes_finish, src, res)
       if not ok or not bytes then live.conns[conn] = nil; return conn:close() end
       local n = bytes:get_size()
@@ -87,6 +90,7 @@ function M.start()
   end
   os.remove(path)  -- a stale socket from a crash or restart
 
+  cancel = Gio.Cancellable()
   local service = Gio.SocketService()
   local ok, err = service:add_address(Gio.UnixSocketAddress.new(path),
     Gio.SocketType.STREAM, Gio.SocketProtocol.DEFAULT)
@@ -116,7 +120,9 @@ function M.start()
   live.service = service
 
   awesome.connect_signal("exit", function()
+    cancel:cancel()
     service:stop()
+    service:close()
     os.remove(path)
   end)
   return true

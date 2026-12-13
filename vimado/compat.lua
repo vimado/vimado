@@ -1,7 +1,8 @@
 -- vimado/compat.lua — the seam between awesome 4.3 and somewm (#216): the calls
 -- vimado.setup needs that somewm dropped. On awesome every function is the old
 -- call, looked up per call, so 4.3 behaviour is unchanged: vimado's naughty.notify
--- wrappers (vimado.notifications, vimado.mcp.notifylog) still see every toast.
+-- wrappers (vimado.notifications, vimado.mcp.notifylog) still see every toast; on
+-- somewm both hook naughty's object signals instead (#398).
 -- Requires stay inside the functions, so busted loads this without awesome.
 local C = {}
 
@@ -12,12 +13,29 @@ end
 
 C.somewm = C.detect(rawget(_G, "awesome"))
 
+-- somewm renamed the client signals manage / unmanage to request::manage /
+-- request::unmanage (#388); any other name passes through
+local RENAMED = { manage = "request::manage", unmanage = "request::unmanage" }
+
+function C.signal(name)
+  return C.somewm and RENAMED[name] or name
+end
+
 -- naughty.notify is gone on somewm; its naughty.notification takes the 4.3
 -- arguments (text, preset, old-style actions) as they are.
 function C.notify(args)
   local naughty = require("naughty")
   if C.somewm then return naughty.notification(args) end
   return naughty.notify(args)
+end
+
+-- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
+-- are Linux's (x86, arm)
+local SIGNUM = { SIGCONT = 18, SIGSTOP = 19 }
+
+function C.unix_signal(name)
+  if C.somewm then return SIGNUM[name] end
+  return awesome.unix_signal[name]
 end
 
 -- somewm's textbox has no get_preferred_size: lay the same text and font out
@@ -42,35 +60,149 @@ function C.preferred_size(tb, s)
   return tb:get_preferred_size(s)
 end
 
--- somewm has no awful.rules: its client rules live in ruled.client
-local somewm_rules = {}
+-- w's size within width x height (parent: the fitting widget, else none);
+-- somewm has no wibox.widget.base.fit_widget, vimado.measure walks the tree (#390)
+function C.fit(ctx, w, width, height, parent)
+  if C.somewm then return require("vimado.measure")(ctx, w, width, height) end
+  local base = require("wibox.widget.base")
+  return base.fit_widget(parent or base.no_parent_I_know_what_I_am_doing, ctx, w, width, height)
+end
 
-function C.client_rules(rules)
-  if C.somewm then
-    somewm_rules = rules
-    return require("ruled.client").append_rules(rules)
+-- somewm only: fn(box) after every solve of wb's drawin, box = the { x, y,
+-- width, height } Clay gave `widget` in it (nil while it has none). Clay offers
+-- a widget no width to plan against before it solves (#414); menubar reads its
+-- boxes the same way. Returns the disconnect.
+function C.on_solved(wb, widget, fn)
+  local d = wb._drawable
+  local function solved()
+    local occ = d._clay_wired and d._clay_wired[widget]
+    fn(occ and occ[1].element and occ[1].element.box)
   end
+  d.drawable:connect_signal("clay::solved", solved)
+  return function() d.drawable:disconnect_signal("clay::solved", solved) end
+end
+
+-- somewm only: its keymap as vimado.xkbmap.parse reads it, or nil. somewm has no
+-- keymap API (#401): compile the RMLVO it compiled its own from (awful.input's
+-- xkb_* settings; unset ones fall to XKB_DEFAULT_*, inherited) with xkbcli.
+-- Synchronous, no shell: a few ms, once per map change.
+function C.keymap()
+  if not C.somewm then return nil end
+  local input, xkbmap = require("awful.input"), require("vimado.xkbmap")
+  local names = {}
+  for _, f in ipairs(xkbmap.FIELDS) do names[f] = input["xkb_" .. f] end
+  local Gio = require("lgi").Gio
+  local ok, out = pcall(function()
+    local p = Gio.Subprocess.new(xkbmap.argv(names),
+      { Gio.SubprocessFlags.STDOUT_PIPE, Gio.SubprocessFlags.STDERR_SILENCE })
+    local text = p:communicate_utf8(nil, nil)  -- lgi: stdout, stderr
+    return p:get_successful() and text or nil
+  end)
+  return ok and xkbmap.parse(out) or nil
+end
+
+-- the root keys with `old` (what awful.key returned) replaced by `new` (or
+-- dropped, nil). 4.3: lists of key objects through root.keys(); somewm: its
+-- root.keys property, a list of awful.key (#401)
+function C.swap_root_keys(old, new)
+  if not C.somewm then
+    local gone, now = {}, {}
+    for _, k in ipairs(old or {}) do gone[k] = true end
+    for _, k in ipairs(root.keys()) do if not gone[k] then now[#now + 1] = k end end
+    for _, k in ipairs(new or {}) do now[#now + 1] = k end
+    root.keys(now)
+    return
+  end
+  local now = {}
+  for _, ak in ipairs(root.keys) do if ak ~= old then now[#now + 1] = ak end end
+  now[#now + 1] = new
+  root.keys = now
+end
+
+-- GTK's live settings come over XSETTINGS (xsettingsd) on X11; somewm is
+-- Wayland, where GTK reads gsettings (vimado.gtksync, #406)
+function C.xsettings()
+  return not C.somewm
+end
+
+-- somewm has no awful.rules: its client rules live in ruled.client
+function C.client_rules(rules)
+  if C.somewm then return require("ruled.client").append_rules(rules) end
   require("awful").rules.rules = rules
 end
 
--- the rules vimado installed (list_keys, list_rules); ruled.client keeps its own
+-- the client rules in order (list_rules, list_keys, #399)
 function C.rules()
-  if C.somewm then return somewm_rules end
+  if C.somewm then return require("ruled.client").rules end
   return require("awful").rules.rules
 end
 
--- the installed global keys as capi keys (4.3's root.keys()); on somewm
--- root.keys is a property holding the awful.key objects
-function C.root_keys()
-  if C.somewm then return root._keys() end
-  return root.keys()
-end
-
--- the id MCP tools name a client by: its X window on awesome; on somewm a
--- Wayland client's window is 0, so somewm's own client id (#389)
-function C.window_id(c)
+-- a client's id in vimado's MCP tools (#399): its X window on 4.3; somewm's
+-- client id there (a Wayland client's window is 0), as somewm-client prints it
+function C.client_id(c)
   if C.somewm then return c.id end
   return c.window
+end
+
+-- the root key objects (modifiers, key, press / release signals), as 4.3's
+-- root.keys() lists them; somewm's root.keys is a list of awful.key, each
+-- holding its key objects (#399)
+function C.root_keys()
+  if not C.somewm then return root.keys() end
+  local out = {}
+  for _, ak in ipairs(root.keys) do
+    for _, k in ipairs(ak) do out[#out + 1] = k end
+  end
+  return out
+end
+
+-- awful.key.hotkeys as 4.3 records them, one { mod, key, description, group }
+-- per key; somewm's record holds its keys as { { name }, ... } (#399)
+function C.hotkeys()
+  local hk = require("awful").key.hotkeys
+  if not C.somewm then return hk end
+  local out = {}
+  for _, r in ipairs(hk) do
+    for _, pair in ipairs(r.keys or { { r.key } }) do
+      out[#out + 1] = { mod = r.mod, key = pair[1], description = r.description, group = r.group }
+    end
+  end
+  return out
+end
+
+-- a widget's class name as 4.3 gives it (wibox.layout.align, vimado.draw):
+-- somewm's still has the install or checkout path in front (#399)
+function C.widget_name(name)
+  if not (C.somewm and name) then return name end
+  return (name:gsub("^.*%.share%.somewm%.", ""):gsub("^.*%.vimado%.", "vimado."))
+end
+
+-- an occurrence of somewm's Clay tree as a wibox.hierarchy node (get_widget,
+-- get_children, get_size, get_matrix_to_device), for vimado.mcp.widgettree;
+-- a refused widget has no element, so no box: size 0 at the origin
+local Node = {}
+Node.__index = Node
+function Node:get_widget() return self.item.widget end
+function Node:get_children()
+  local out = {}
+  for i, c in ipairs(self.item.children or {}) do out[i] = setmetatable({ item = c }, Node) end
+  return out
+end
+function Node:box() return self.item.element and self.item.element.box or { x = 0, y = 0, width = 0, height = 0 } end
+function Node:get_size() local b = self:box() return b.width, b.height end
+function Node:get_matrix_to_device()
+  local b = self:box()
+  return { transform_rectangle = function(_, x, y, w, h) return b.x + x, b.y + y, w, h end }
+end
+
+-- a wibox.drawable's widget hierarchy (vimado_widget_tree); nil until drawn.
+-- somewm has no wibox.hierarchy: its solved Clay tree, boxes in the
+-- drawable's own coordinates like 4.3's device ones (#399)
+function C.hierarchy(d)
+  if not C.somewm then return d._widget_hierarchy end
+  local tree = d._clay_tree
+  local occ = tree and tree.widgets[d._widget]
+  return occ and setmetatable({ item = occ[1] }, Node)
 end
 
 -- one awful.wallpaper per screen (each is a desktop wibox); the caller finishes

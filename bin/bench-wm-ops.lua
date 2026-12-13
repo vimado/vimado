@@ -13,6 +13,8 @@
 local awful = require("awful")
 local gears = require("gears")
 local GLib = require("lgi").GLib
+-- LuaJIT builds (awesome-luajit, #247) have 5.1's global unpack only
+local unpack = table.unpack or unpack -- luacheck: ignore 113
 
 local B = {}
 local DIR = assert(os.getenv("BENCH_DIR"), "BENCH_DIR unset")
@@ -220,7 +222,7 @@ local function run_op(name, n, warm, gap, phase, tail, k)
     -- j: the run number; kind / label: what this run waits for / records as
     local j = math.ceil(i / per)
     local kind, label = op[1], name
-    if op.pair then kind, label = table.unpack(op.pair[2 - i % 2]) end
+    if op.pair then kind, label = unpack(op.pair[2 - i % 2]) end
     local w0, c0 = now(), os.clock()
     local ok, err = pcall(op[2], i)
     if not ok then log(name .. ": " .. tostring(err)); return k() end

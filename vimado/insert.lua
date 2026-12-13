@@ -18,6 +18,7 @@ local awful = require("awful")
 local gears = require("gears")
 local document = require("vimado.document")
 local placement = require("vimado.placement")
+local compat = require("vimado.compat")
 
 local M = {}
 
@@ -29,7 +30,7 @@ local ancestors = require("vimado.spawn").ancestors
 -- outcome: "placed" (its client came) or "cancel" (the default)
 local function disarm(outcome)
   if not pending then return end
-  client.disconnect_signal("manage", on_manage)
+  client.disconnect_signal(compat.signal("manage"), on_manage)
   awesome.disconnect_signal("vimado::modal", on_modal)
   -- stop() raises on a timer that never started (cancelled before a pick)
   if pending.timer.started then pending.timer:stop() end
@@ -101,7 +102,7 @@ function M.launch(cmd, kind, start)
     disarm("placed")
     if p.target and s.valid then place(cmd, c, p) end
   end
-  client.connect_signal("manage", on_manage)
+  client.connect_signal(compat.signal("manage"), on_manage)
   start = start or require("vimado.launcher").open
   start{
     on_spawn = function(pid, snid, launcher)

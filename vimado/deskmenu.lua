@@ -1,6 +1,8 @@
 -- vimado/deskmenu.lua — right-click desktop menu (mockup app.jsx context menu,
 -- colors_and_type.css .mt-menu.context). Entries come from vimado.menus.
 local awful = require("awful")
+local compat = require("vimado.compat")
+local draw = require("vimado.draw")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -44,18 +46,10 @@ local function section(text)
   }
 end
 
--- 1px dashed ink_4 rule with 5px above/below (.menu-sep)
-local function sep()
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit(_, width) return width, palette.px(11) end
-  function w:draw(_, cr, width, height)
-    cr:set_source(gears.color(palette.role.border_subtle))
-    cr:set_line_width(1)
-    cr:set_dash({ 3, 3 }, 1, 0)
-    cr:move_to(0, height / 2); cr:line_to(width, height / 2)
-    cr:stroke()
-  end
-  return w
+-- 1px dashed ink_4 rule with 5px above/below (.menu-sep), `span` wide
+local function sep(span)
+  return draw.rule{ color = palette.role.border_subtle, line = 1, height = palette.px(11),
+    dash = { 3, 3 }, offset = 1, span = span }
 end
 
 local function row(it, prefix, accent)
@@ -93,48 +87,59 @@ local function row(it, prefix, accent)
 end
 
 -- speech-bubble notch: a 10px paper square turned 45deg on the frame's top
--- edge, 22px in, with ink on its two upper sides; drawn over the border
+-- edge, 22px in, with ink on its two upper sides; stacked over the border
 local function with_notch(child)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit(ctx, width, height)
-    local cw, ch = wibox.widget.base.fit_widget(self, ctx, child, width, height - NOTCH)
-    return cw, ch + NOTCH
-  end
-  function w:layout(_, width, height)
-    return { wibox.widget.base.place_widget_at(child, 0, NOTCH, width, height - NOTCH) }
-  end
-  function w:after_draw_children(_, cr)
-    cr:translate(palette.px(27), NOTCH - palette.px(2))
-    cr:scale(palette.metrics.chrome_scale, palette.metrics.chrome_scale)
-    cr:rotate(math.pi / 4)
-    cr:rectangle(-5, -5, 10, 10)
-    cr:set_source(gears.color(palette.role.bg))
-    cr:fill()
-    cr:move_to(-5, 5); cr:line_to(-5, -5); cr:line_to(5, -5)
-    cr:set_source(gears.color(palette.role.border_default))
-    cr:set_line_width(2)
-    cr:stroke()
-  end
-  return w
+  local notch = draw.canvas{ name = "vimado.deskmenu.notch",
+    size = function() return palette.px(40), NOTCH + palette.px(8) end,
+    paint = function(_, cr)
+      cr:translate(palette.px(27), NOTCH - palette.px(2))
+      cr:scale(palette.metrics.chrome_scale, palette.metrics.chrome_scale)
+      cr:rotate(math.pi / 4)
+      cr:rectangle(-5, -5, 10, 10)
+      cr:set_source(gears.color(palette.role.bg))
+      cr:fill()
+      cr:move_to(-5, 5); cr:line_to(-5, -5); cr:line_to(5, -5)
+      cr:set_source(gears.color(palette.role.border_default))
+      cr:set_line_width(2)
+      cr:stroke()
+    end }
+  return wibox.widget{
+    { child, top = NOTCH, widget = wibox.container.margin },
+    { notch, halign = "left", valign = "top", widget = wibox.container.place },
+    layout = wibox.layout.stack,
+  }
 end
 
+-- align rows claim whatever width fit() offers, so size the menu from the
+-- widest row's natural parts: 12+12 row margins, 2+2 border, 2 shadow
+local function natural_width(parts, ctx)
+  local fit = function(w) return (compat.fit(ctx, w, math.huge, math.huge)) end
+  local widest = 0
+  for _, p in ipairs(parts) do widest = math.max(widest, fit(p[1]) + fit(p[2])) end
+  return math.max(palette.px(220), widest + palette.px(24)) + palette.px(4) + palette.px(2)
+end
+
+-- -> the menu's width and widget; the rows are built first, as the seps'
+-- span (somewm) is the width they decide
 local function build(s)
   local accent = ink.current().color
-  local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
-  local parts = {}
+  local entries, parts = {}, {}
   local live = {}
   for i, t in ipairs(s.tags) do live[i] = { name = t.name } end
   for _, it in ipairs(menus.desk(live, config)) do
-    if it.section then list:add(section(it.section))
-    elseif it.sep then list:add(sep())
+    if it.section then entries[#entries + 1] = section(it.section)
+    elseif it.sep then entries[#entries + 1] = false
     else
       local prefix = it.prefix
       if it.action == "layout" then prefix = layouts.glyph(awful.layout.get(s)) end
       local r, p = row(it, prefix, accent)
-      list:add(r)
+      entries[#entries + 1] = r
       parts[#parts + 1] = p
     end
   end
+  local width = natural_width(parts, { screen = s, dpi = s.dpi })
+  local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
+  for _, e in ipairs(entries) do list:add(e or sep(width - palette.px(2))) end
   local frame = wibox.widget{
     {
       { list, top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin },
@@ -144,30 +149,17 @@ local function build(s)
     shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
   }
-  return with_notch(ui.hard_shadow(frame, palette.px(2))), parts
-end
-
--- align rows claim whatever width fit() offers, so size the menu from the
--- widest row's natural parts: 12+12 row margins, 2+2 border, 2 shadow
-local function natural_width(parts, ctx)
-  local fit = function(w)
-    return (wibox.widget.base.fit_widget(wibox.widget.base.no_parent_I_know_what_I_am_doing,
-      ctx, w, math.huge, math.huge))
-  end
-  local widest = 0
-  for _, p in ipairs(parts) do widest = math.max(widest, fit(p[1]) + fit(p[2])) end
-  return math.max(palette.px(220), widest + palette.px(24)) + palette.px(4) + palette.px(2)
+  return width, with_notch(ui.hard_shadow(frame, palette.px(2)))
 end
 
 function M.show()
   M.hide()
   local m = mouse.coords()
   local s = mouse.screen
-  local w, parts = build(s)
-  local ctx = { screen = s, dpi = s.dpi }
-  local width, height = wibox.widget.base.fit_widget(
-    wibox.widget.base.no_parent_I_know_what_I_am_doing,
-    ctx, w, natural_width(parts, ctx), s.workarea.height)
+  -- 4.3's fit gives the rows the width offered; somewm's measures them by
+  -- content (narrower than the seps' span): take the natural width on both
+  local width, w = build(s)
+  local _, height = compat.fit({ screen = s, dpi = s.dpi }, w, width, s.workarea.height)
   -- frame's top-left at the pointer (mockup), kept inside the workarea
   local wa = s.workarea
   local x = math.max(wa.x, math.min(m.x, wa.x + wa.width - width))

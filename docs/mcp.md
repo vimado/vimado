@@ -293,6 +293,16 @@ dir, and drives the socket through `bin/vimado-mcp`. The dev tier runs in Xephyr
 display (Xvfb can't change its screen size), so it needs `xorg-server-xephyr` too. The scripts
 also need `socat`, `jq`, `xterm` (the harness's window and `spawn_test_client`'s) and `xdotool`.
 
+### somewm
+
+On somewm (`CONTRIBUTING.md` "somewm") the tools answer through `vimado/compat.lua`: window ids
+are somewm's client ids (what `somewm-client` prints; a Wayland client has no X window),
+`vimado_widget_tree` reads Clay's solved tree (widget names and boxes as on 4.3), `list_rules` and
+`list_keys` read `ruled.client` and somewm's `awful.key`, and `screenshot` crops
+`root.content()`. `set_screen_size` refuses there (use `fake_screen` resize). `vimado_restart` is
+somewm's in-place reload: vimado releases its sockets, bus name and monitors on `exit` (#426), so
+the reload neither crashes nor warns. `make test-somewm` checks them (`spec/somewm/mcp.sh`).
+
 ### Adding a tool
 
 1. Logic in a pure module (no awful/wibox), with a busted spec; the tool is a thin handler in

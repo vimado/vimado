@@ -2,7 +2,7 @@
 (local gears   (require :gears))
 (import-macros {: push!} :vimado.ai.macros)
 (local awful   (require :awful))
-(local naughty (require :naughty))
+(local compat  (require :vimado.compat))
 (local json    (require :vimado.vendor.dkjson))
 (local config  (require :vimado.ai.config))
 (local history (require :vimado.ai.history))
@@ -29,7 +29,7 @@
         err (config.validate cfg)]
     (when err
       (gears.debug.print_warning (.. "vimado AI: " err))
-      (naughty.notify {:title "vimado AI error" :text err})
+      (compat.notify {:title "vimado AI error" :text err})
       (lua "return"))
     (let [hist-path (history.default_path)]
       (history.ensure_dir hist-path)
@@ -59,7 +59,7 @@
                      (gears.debug.print_warning (.. "vimado AI: " error-msg))
                      (: chat :add_message :error error-msg)
                      (when (not chat._visible)
-                       (naughty.notify {:title "vimado AI: Ollama error" :text error-msg})))))))
+                       (compat.notify {:title "vimado AI: Ollama error" :text error-msg})))))))
 
         (set chat._on_clear_cb
              (fn []
@@ -72,10 +72,10 @@
         (ollama.list_models cfg
                      (fn [models-text]
                        (: chat :add_message :assistant (.. "vimado AI — Available models:\n" models-text))
-                       (naughty.notify {:title "vimado AI" :text (.. "vimado AI — Available models:\n" models-text) :timeout 5}))
+                       (compat.notify {:title "vimado AI" :text (.. "vimado AI — Available models:\n" models-text) :timeout 5}))
                      (fn [err]
                        (: chat :add_message :assistant err)
-                       (naughty.notify {:title "vimado AI" :text err :timeout 5})))
+                       (compat.notify {:title "vimado AI" :text err :timeout 5})))
 
           (set M._chat chat)
           (awesome.emit_signal "vimado::ai_ready" chat)

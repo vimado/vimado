@@ -130,11 +130,17 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 vimado is an AwesomeWM 4.3 config; [somewm](https://somewm.org) (Wayland, awesome's Lua API) is
 being sized as a second backend (#216). `vimado/compat.lua` is the seam: on awesome each call is the
 4.3 one. `make test-somewm` boots vimado on somewm's headless test host (private bus, no host
-display), opens the on-demand chrome and lists the widgets Clay refuses, then
-(`spec/somewm/mcp.sh`) maps Wayland clients (kitty, `gtk3-demo` on `GDK_BACKEND=wayland`), runs MCP's
-read and act tools against them and types modal keys with `wtype` (somewm's `root.fake_input` does
-nothing on the headless host): normal mode, passthrough of a global to the grabber, nothing leaking to
-the client. It needs `kitty`, `gtk3-demo` (gtk3-demos), `wtype`, `socat`, `jq`; it is not part of
+display), maps and closes a GTK3 client (python-gobject) to check vimado's manage / unmanage
+handlers, freezes and thaws it, switches to a de then an fr layout and checks the digit-row fold and
+`modal.key`'s level follow (somewm has no keymap API: vimado compiles its RMLVO with `xkbcli`, from
+libxkbcommon; `libxkbcommon-tools` on Ubuntu; without it a `us` fold only) (somewm draws no dashed frozen border: clients stay rectangular,
+so only the frozen border colour and titlebar word show), checks that Clay draws both skins' top bars and a real client's titlebars whole (a second
+boot under nahui-forest), the power dialog's screentone, the nahui titlebar foot's glyphs, the sysmon cells, the sidebar's minimap cells (a press on one reaches its client) and player, the palette with its pick list, the desk menu, the mark bubble and the keyhint panel, and, with vimado AI on
+the integration tests' mock Ollama, its chat and bar pill; vimado's toasts and a D-Bus one, in the MCP notification log; the MCP tools ported to somewm's APIs (docs/mcp.md); opens the on-demand chrome and lists the widgets Clay refuses. Then `spec/somewm/clients.sh` maps Wayland clients (kitty,
+`gtk3-demo` on `GDK_BACKEND=wayland`), runs MCP's read and act tools against them and types modal keys
+with `wtype` (somewm's `root.fake_input` does nothing on the headless host): normal mode, passthrough of a
+global to the grabber, nothing leaking to the client; it needs `kitty`, `gtk3-demo` (gtk3-demos),
+`wtype`, `socat`, `jq`. None of it is part of
 `make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
 
 ```sh

@@ -13,7 +13,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
 - `vimado/gtk.lua` — GTK3 slot CSS (Adwaita + selector rules), libadwaita colours, settings.ini, xsettingsd conf;
-  `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (runtime).
+  `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (xsettingsd;
+  somewm: `gsettings`, #406) (runtime).
 - `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
   (`make gen-qt`). Pure. `vimado/qtsync.lua` writes them with the live ink (runtime, #137).
 - `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167), `ask`/`ai` (#31);
@@ -27,12 +28,12 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
 - `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for titlebar foot,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
-- `vimado/clientbar.lua` — what the titlebars draw (#321): the centred title's span, the foot's class / layout /
+- `vimado/clientbar.lua` — what the titlebars draw (#321): the foot's class / layout /
   `titlebar.props`-filtered glyphs, its repaint key. Pure; `vimado/titlebars.lua` draws both skins' bars.
 - `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
-  overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it.
+  overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
   `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebar foot).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
@@ -61,7 +62,7 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
   `vimado/linefold.lua` folds of lines (#231, ADR 0021): runs of one `t.vimado_fold` id, closed ones hidden (`t.hide`),
   j/k step, foldopen. Pure; `liner.folds` applies them, `t z` keys; `:g` is `lines.parse_global` + `rowsrc.global`.
-  `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one self-drawn widget.
+  `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one vimado/draw canvas (#393).
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
@@ -73,7 +74,8 @@ fllowm is merged in (vimado AI, Fennel).
   Operators (#191): `vimado/operators.lua` targets / put order, `vimado/registers.lua` (pure); `vimado/modes/operate.lua` applies them (runtime).
 - `vimado/bindings.lua` — the global keys (ADR 0014, 0016): every normal root key as `mod+<key>` (`derived`;
   `global = false` / a string opts out / overrides), part `globals()` key paths, other modes' string globals;
-  derive (`keys` overrides, clashes), `direct`, the passthrough index + digit-row fold (#214). Pure; `vimado/digitrow.lua` reads the fold and modal.key's shift level (#344) from the keymap (Gdk); `vimado/modes.lua` `run_once` feeds them.
+  derive (`keys` overrides, clashes), `direct`, the passthrough index + digit-row fold (#214). Pure; `vimado/digitrow.lua` reads the fold and modal.key's shift level (#344) from the keymap (Gdk); `vimado/modes.lua` `run_once` feeds them;
+  on somewm `vimado/xkbmap.lua` (pure) parses the keymap `compat.keymap` compiles with xkbcli (#401).
   A new global key is a keytable entry, never an `awful.key` in `vimado/init.lua`.
 - `vimado/dmenu.lua` — `bin/vimado-dmenu`'s wire format over `dmenu-<display>.sock`: header, rows, reply (#249). Pure;
   `vimado/dmenusrv.lua` serves it (Gio, async reads) into the palette's pick list (`free`, `lines`) (runtime).
@@ -120,7 +122,10 @@ fllowm is merged in (vimado AI, Fennel).
   under `VIMADO_TUTOR` (xterm words, panel wibox, keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts
   it nested; `make test-integration-tutor` replays every solution (#374).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
-- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`;
+- `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label; fit/draw on 4.3,
+  imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
+  A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
+- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), the MCP tools' `rules` / `client_id` / `root_keys` / `hotkeys` / `hierarchy` (#399);
   4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.

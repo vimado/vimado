@@ -449,7 +449,7 @@ function M.setup(opts)
     -- awful emits nothing on show / hide; a bare client's task carries its controls (#322)
     c:emit_signal("vimado::titlebar")
   end
-  client.connect_signal("manage", update_titlebar)
+  client.connect_signal(compat.signal("manage"), update_titlebar)
   client.connect_signal("property::floating", update_titlebar)
   client.connect_signal("property::requests_no_titlebar", update_titlebar)
   client.connect_signal("property::vimado_scratch", update_titlebar)
@@ -481,7 +481,7 @@ function M.setup(opts)
   end
 
   -- only floating clients get a titlebar by default
-  client.connect_signal("manage", function(c)
+  client.connect_signal(compat.signal("manage"), function(c)
     if awesome.startup and not c.size_hints.user_position
        and not c.size_hints.program_position then
       awful.placement.no_offscreen(c)

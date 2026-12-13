@@ -110,7 +110,7 @@ local function mark(pid, on)
   end
 end
 
-local function cont(pid) return awesome.kill(pid, awesome.unix_signal.SIGCONT) end
+local function cont(pid) return awesome.kill(pid, compat.unix_signal("SIGCONT")) end
 
 -- SIGCONT a pid we froze: not when it died or was reused since (start time)
 local function thaw_process(pid, start)
@@ -135,7 +135,7 @@ function M.toggle(c)
   local f = facts(c)
   local why = freeze.refusal(f)
   if why then return refuse(why) end
-  if not awesome.kill(pid, awesome.unix_signal.SIGSTOP) then return refuse("kill failed") end
+  if not awesome.kill(pid, compat.unix_signal("SIGSTOP")) then return refuse("kill failed") end
   frozen[pid] = f.start
   persist()
   mark(pid, true)
@@ -156,12 +156,12 @@ function M.setup()
   if path then os.remove(path) end
 
   -- a pid shared by several clients stays frozen until the last one goes
-  client.connect_signal("unmanage", function(c)
+  client.connect_signal(compat.signal("unmanage"), function(c)
     local pid = c.pid
     if pid and frozen[pid] and freeze.orphaned(client.get(), c) then M.thaw(pid) end
   end)
   -- a window of an already frozen process (a new one, or a re-managed one)
-  client.connect_signal("manage", function(c)
+  client.connect_signal(compat.signal("manage"), function(c)
     local pid = c.pid
     if pid and frozen[pid] and start_of(pid) == frozen[pid] then
       c.vimado_frozen = true
@@ -174,6 +174,9 @@ function M.setup()
     frozen = {}
     persist()
   end)
+  -- somewm has no awful.client.shape and reads no shape_bounding (clients stay
+  -- rectangular): no dashes there, the frozen colour and titlebar word remain
+  if compat.somewm then return end
   client.connect_signal("property::vimado_frozen", dash)
   -- awful.client.shape resets the bounding shape on resize: dash again after it
   for _, sig in ipairs({ "property::size", "property::border_width" }) do

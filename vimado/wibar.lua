@@ -22,6 +22,8 @@ local wibar_gradient = require("vimado.wibar_gradient")
 local tasklist = require("vimado.tasklist")
 local clientprops = require("vimado.clientprops")
 local lineicon = require("vimado.lineicon")
+local draw = require("vimado.draw")
+local compat = require("vimado.compat")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
 
@@ -172,9 +174,8 @@ end
 -- task. vimado/tasklist.lua plans it; this places it. `more` is not a child
 -- (awful resets the children on every update), only placed after them.
 local function task_layout(more)
-  local l = wibox.layout.fixed.horizontal()
   local min = palette.px(56)
-  function l:layout(ctx, width, height)
+  return draw.row{ layout = function(self, ctx, width, height)
     local base = wibox.widget.base
     local ws = self._private.widgets
     local nat, mins, focus = {}, {}, nil
@@ -200,8 +201,7 @@ local function task_layout(more)
       res[#res + 1] = base.place_widget_at(more, x, 0, math.min(more_w, width - x), height)
     end
     return res
-  end
-  return l
+  end }
 end
 
 -- the `+n` task: 10px task_fg_minimized; the live ink with the focused client folded
@@ -217,7 +217,7 @@ local function more_task()
   local shown
   function w.measure(ctx, n, height)
     probe.text = tasklist.more_text(n)
-    return (wibox.widget.base.fit_widget(w, ctx, probe, math.huge, height)) + palette.pad(16) + palette.dpx(1)
+    return (compat.fit(ctx, probe, math.huge, height, w)) + palette.pad(16) + palette.dpx(1)
   end
   function w.show(n, cursor)
     local key = n .. (cursor and "!" or "") .. ink.current().color
@@ -283,8 +283,65 @@ local function close_button(c, closing)
   return wibox.widget{ bg, valign = "center", widget = wibox.container.place }
 end
 
+-- somewm (#414): Clay offers the row no width to plan against and runs no
+-- :layout, so the plan runs on the tasklist's solved box (W.setup hooks
+-- `solved`): the shown tasks' caps made exact at their planned widths, the
+-- folded ones out of the row, `more` after them. Unchanged plans set nothing,
+-- so the solve they cause is the last.
+local function somewm_plan(s, more)
+  local min = palette.px(56)
+  local row, tasks, width = nil, {}, nil
+  local set = setmetatable({}, { __mode = "k" })
+  local function apply()
+    if not row then return end
+    local kids = tasks
+    if width then
+      local ctx, h = { screen = s, dpi = s.dpi }, palette.metrics.wibar_height
+      local nat, mins, focus = {}, {}, nil
+      for i, w in ipairs(tasks) do
+        -- the cap's content: measure leaves the constraint out
+        nat[i] = math.min(palette.metrics.task_max, (compat.fit(ctx, w, math.huge, h)))
+        mins[i] = math.max(min, w.vimado_floor and w.vimado_floor(ctx, h) or 0)
+        if w.vimado_focused then focus = i end
+      end
+      local p = tasklist.plan(nat, width, mins, more.measure(ctx, #tasks, h), focus)
+      kids = {}
+      for i = 1, p.shown do
+        local w = tasks[i]
+        if set[w] ~= p.widths[i] then
+          set[w] = p.widths[i]
+          w.strategy, w.width = "exact", p.widths[i]
+        end
+        kids[i] = w
+      end
+      local folded = {}
+      for i = p.shown + 1, #tasks do folded[#folded + 1] = tasks[i].vimado_client end
+      more.folded = folded
+      if p.hidden > 0 then
+        more.show(p.hidden, p.cursor)
+        kids[#kids + 1] = more
+      end
+    end
+    local old = row.children
+    local same = #kids == #old
+    for i = 1, #kids do same = same and kids[i] == old[i] end
+    if not same then row.children = kids end
+  end
+  return {
+    -- the update's task list (every task, in order) on the tasklist's row
+    set = function(w, list) row, tasks = w, list; apply() end,
+    -- compat.on_solved's box of the tasklist: the room between the groups;
+    -- every solve re-plans, as a task's text may have changed its width
+    solved = function(box)
+      width = box and box.width or width
+      apply()
+    end,
+  }
+end
+
 local function build_tasklist(s, undo)
   local more = more_task()
+  local plan = compat.somewm and somewm_plan(s, more)
   -- the close button's press reaches the task under it too: skip that one
   local closing = setmetatable({}, { __mode = "k" })
   local line_h = beautiful.get_font_height(palette.fonts.mono_sm)
@@ -309,6 +366,7 @@ local function build_tasklist(s, undo)
       local scratch = wibox.layout.fixed.horizontal()
       return function(w, ...)
         awful.widget.common.list_update(scratch, ...)
+        if plan then return plan.set(w, scratch.children) end
         local new, old = scratch.children, w.children
         local same = #new == #old
         for i = 1, #new do same = same and new[i] == old[i] end
@@ -363,9 +421,8 @@ local function build_tasklist(s, undo)
         local is_bare_now = false
         self.vimado_floor = function(ctx, h)
           if not is_bare_now then return 0 end
-          local fit = wibox.widget.base.fit_widget
-          return palette.pad(24) + palette.dpx(1) + palette.px(10)
-            + fit(self, ctx, one("icon_m"), math.huge, h) + fit(self, ctx, one("extras"), math.huge, h)
+          local function fit(w) return (compat.fit(ctx, w, math.huge, h, self)) end
+          return palette.pad(24) + palette.dpx(1) + palette.px(10) + fit(one("icon_m")) + fit(one("extras"))
         end
         local drawn
         self.render = function()
@@ -446,6 +503,7 @@ local function build_tasklist(s, undo)
     tag.disconnect_signal("property::selected", on_client_tag)
   end
   sync()
+  tl.vimado_plan = plan
   return tl
 end
 
@@ -517,7 +575,6 @@ local function agent_pulse(dot, on)
       pulse_dim = not pulse_dim
       for d in pairs(pulsing) do
         d.dim = pulse_dim
-        d:emit_signal("widget::redraw_needed")
       end
     end }
   elseif not next(pulsing) and pulse_timer then
@@ -552,29 +609,7 @@ local function agent_slot(undo)
     body = chip
   else
     -- 6px: filled, or a 1px ring inside it (listening); `dim` is the pulse's low phase
-    dot = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-    function dot:fit() return palette.px(6), palette.px(6) end
-    function dot:draw(_, cr, w, h)
-      local d = look.dot
-      if not d then return end
-      local r = math.min(w, h) / 2
-      if d.ring then
-        local lw = palette.dpx(1)
-        cr:set_source(gears.color(d.ring))
-        cr:set_line_width(lw)
-        cr:arc(w / 2, h / 2, r - lw / 2, 0, 2 * math.pi)
-        cr:stroke()
-      else
-        cr:set_source(gears.color(d.fill))
-        cr:arc(w / 2, h / 2, r, 0, 2 * math.pi)
-        if self.dim then  -- wm-pulse: 45% opacity at the low point
-          cr:clip()
-          cr:paint_with_alpha(0.45)
-        else
-          cr:fill()
-        end
-      end
-    end
+    dot = draw.dot{ size = palette.px(6), line = palette.dpx(1) }
     body = wibox.widget{ { dot, valign = "center", widget = wibox.container.place }, label,
       layout = wibox.layout.fixed.horizontal }
   end
@@ -610,7 +645,8 @@ local function agent_slot(undo)
         pulse = true
         agent_pulse(dot, true)
       end
-      dot:emit_signal("widget::redraw_needed")
+      local d = look.dot or {}
+      dot.ring, dot.color = d.ring or false, d.fill or false
     end
   end
   paint(ack.state())
@@ -706,12 +742,7 @@ end
 
 -- the nahui compass (Bar preview svg, 16-unit box): a filled hub, 8 spokes
 local function compass(col)
-  local size = palette.px(14)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit() return size, size end
-  function w:draw(_, cr)
-    cr:scale(size / 16, size / 16)
-    cr:set_source(gears.color(col))
+  return draw.pictogram{ size = palette.px(14), unit = 16, color = col, paint = function(_, cr)
     cr:arc(8, 8, 2.5, 0, 2 * math.pi)
     cr:fill()
     cr:set_line_width(1.4)
@@ -721,8 +752,7 @@ local function compass(col)
       cr:move_to(l[1], l[2]); cr:line_to(l[3], l[4])
     end
     cr:stroke()
-  end
-  return w
+  end }
 end
 
 local function nahui_launch(open_cb)
@@ -733,19 +763,14 @@ local function nahui_launch(open_cb)
 end
 
 -- the focused tag's 2px accent top bracket and the round 3px occupied dot
--- (.wm-tag.is-focus::before / .is-occupied::after), painted under the label
-local function tag_marks(bracket, occ)
-  local bh, d, up = palette.px(2), palette.px(3), palette.px(2)
-  return function(_, cr, w, h)
-    if bracket then
-      cr:set_source(gears.color(palette.role.accent))
-      cr:rectangle(0, 0, w, bh); cr:fill()
-    end
-    if occ then
-      cr:set_source(gears.color(palette.role.tag_occ))
-      cr:arc(w / 2, h - up - d / 2, d / 2, 0, 2 * math.pi); cr:fill()
-    end
-  end
+-- (.wm-tag.is-focus::before / .is-occupied::after), stacked over the label:
+-- the bracket a top margin's colour, the dot 2px up from the bottom centre
+local function tag_marks()
+  return {
+    { { id = "occ", widget = function() return draw.dot{ size = palette.px(3) } end },
+      bottom = palette.px(2), widget = wibox.container.margin },
+    valign = "bottom", halign = "center", widget = wibox.container.place,
+  }
 end
 
 local function nahui_taglist(s)
@@ -760,7 +785,7 @@ local function nahui_taglist(s)
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
     widget_template = {
-      {
+      { {
         {
           { {
               { id = "num", font = palette.fonts.shell, widget = wibox.widget.textbox },
@@ -771,6 +796,8 @@ local function nahui_taglist(s)
         },
         strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
       },
+      { tag_marks(), id = "bracket", top = palette.px(2), widget = wibox.container.margin },
+      layout = wibox.layout.stack },
       widget = wibox.container.background,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
@@ -788,7 +815,8 @@ local function nahui_taglist(s)
           one("name").markup = named and span(name_fg, esc(t.name)) or ""
           one("name").visible = named
           self.bg = bg
-          self.bgimage = tag_marks(t == aux.primary_tag(s), occ)
+          one("bracket").color = t == aux.primary_tag(s) and role.accent or nil
+          one("occ").color = occ and role.tag_occ or false
         end
         self.render()
       end,
@@ -804,7 +832,6 @@ local function nahui_layout(s, undo)
   local pictograms = require("vimado.pictograms")
   local function upd()
     pict.shapes = pictograms.shapes[awful.layout.get(s).name] or {}
-    pict:emit_signal("widget::redraw_needed")
   end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)
@@ -859,16 +886,12 @@ end
 local SPARK_N = 15
 local function spark(ring)
   local bw, gap, h = palette.px(2), palette.px(1), palette.px(12)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit() return SPARK_N * (bw + gap) - gap, h end
-  function w:draw(_, cr, _, hh)
-    cr:set_source(gears.color(palette.role.accent))
-    local hs = parse.spark_heights(ring, h)
-    local x0 = (SPARK_N - #hs) * (bw + gap)  -- newest on the right
-    for i, bh in ipairs(hs) do cr:rectangle(x0 + (i - 1) * (bw + gap), hh - bh, bw, bh) end
-    cr:fill()
-  end
-  return wibox.widget{ w, valign = "center", widget = wibox.container.place }
+  local w = draw.spark{ n = SPARK_N, bar = bw, gap = gap, height = h,
+    color = function() return palette.role.accent end,
+    heights = function() return parse.spark_heights(ring, h) end }
+  local p = wibox.widget{ w, valign = "center", widget = wibox.container.place }
+  p.redraw = function() w:redraw() end
+  return p
 end
 
 local function slurp(path)
@@ -945,7 +968,7 @@ local function nahui_widgets(s, undo)
         parse.spark_push(ring, pct, SPARK_N)
         cpu.show(span(role.accent, pct .. "%"), pct)
         -- folded: the sparkline isn't shown, so it needn't repaint
-        if not cpu.folded then sparkw:emit_signal("widget::redraw_needed") end
+        if not cpu.folded then sparkw.redraw() end
       end
     end
     local meminfo = slurp("/proc/meminfo") or ""
@@ -1049,8 +1072,8 @@ local function nahui_setup(s, opts, undo)
     local height = palette.metrics.wibar_height
     local function paint()
       local f = client.focus
-      s.mywibar.bg = (f and f.screen == s) and gears.color{
-        type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or role.wibar_bg
+      draw.bg(s.mywibar, (f and f.screen == s) and {
+        type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or nil, role.wibar_bg)
     end
     client.connect_signal("focus", paint)
     client.connect_signal("unfocus", paint)
@@ -1099,6 +1122,9 @@ function W.setup(s, opts)
     s.mytasklist,
     { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
+  if s.mytasklist.vimado_plan then
+    undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
+  end
   return s.mywibar
 end
 

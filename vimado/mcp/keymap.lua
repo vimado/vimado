@@ -42,12 +42,10 @@ function M.list(hotkeys, global, client, ignore, modal)
   local g, c = set_of(global, ignore), set_of(client, ignore)
   local keys, by = {}, {}
   for _, hk in ipairs(hotkeys or {}) do
-    -- somewm's records keep the key only in keys ({ { key, value } })
-    local key = hk.key or (hk.keys and hk.keys[1] and hk.keys[1][1])
-    local combo = M.combo(hk.mod, key, ignore)
+    local combo = M.combo(hk.mod, hk.key, ignore)
     local scope = g[combo] and c[combo] and "both" or g[combo] and "global"
       or c[combo] and "client" or "other"
-    keys[#keys + 1] = { combo = combo, mods = hk.mod or {}, key = key,
+    keys[#keys + 1] = { combo = combo, mods = hk.mod or {}, key = hk.key,
                         description = hk.description, group = hk.group, scope = scope,
                         modal = reach[combo .. "\0" .. tostring(hk.description)] }
     if scope ~= "other" then

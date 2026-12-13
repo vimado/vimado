@@ -1,166 +1,95 @@
-#!/usr/bin/env bash
-# spec/somewm/mcp.sh — vimado's MCP tools and modal keys under somewm with real
-# Wayland clients (make test-somewm runs it after run.sh, #389). The headless
-# test host as in run.sh; kitty and gtk3-demo (GDK_BACKEND=wayland) are the
-# clients; keys go by wtype (zwp_virtual_keyboard_v1): root.fake_input does
-# nothing on somewm's headless host. The X-only checks of
-# spec/mcp/integration (xdotool, xrandr, Xephyr heads, dmenu) stay there.
-set -euo pipefail
+# shellcheck shell=bash disable=SC2154 # log: spec/somewm/run.sh's
+# spec/somewm/mcp.sh — vimado's MCP tools on somewm's APIs (#399), sourced by
+# spec/somewm/run.sh (ev, log): mcp_kept runs once the probe client is up.
+# The ported tools answer through vimado's socket: window ids are somewm's
+# client ids, the widget tree is Clay's solved tree, the rules and keys come
+# from ruled.client and somewm's awful.key, the screenshot crops
+# root.content(). The dev tier needs a nested session, so its handlers run
+# in-process: send_keys, a screenshot_diff snapshot, and the X-only refusals.
 
-[[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
-unset DISPLAY WAYLAND_DISPLAY VIMADO_NESTED
-
-if [[ -n ${SOMEWM_PREFIX:-} ]]; then
-  export PATH=$SOMEWM_PREFIX/bin:$PATH
-fi
-for b in somewm somewm-client socat jq kitty gtk3-demo wtype; do
-  command -v "$b" >/dev/null || {
-    echo "ERROR: $b not found"
-    exit 2
+# $1: the requests (tools/call lines); prints their replies, one per line
+mcp_session() {
+  local sock
+  sock=$(compgen -G "${log%/log}/runtime/vimado/mcp-*.sock") || {
+    echo "no vimado MCP socket" >&2
+    return 1
   }
-done
-export SOMEWM_BINARY
-SOMEWM_BINARY=$(command -v somewm)
-
-root=$(pwd)
-tmp=$(mktemp -d)
-chmod 700 "$tmp"
-export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
-echo 'return { mcp = true, modal = true }' >"$VIMADO_CONFIG"
-name=vimado-mcp-$$
-log=$tmp/somewm-test/$name/log
-cleanup() {
-  somewm-client test stop --name "$name" >/dev/null 2>&1 || true
-  rm -rf "$tmp"
+  {
+    printf '%s\n' '{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"somewm"}}}' \
+      '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+    printf '%s\n' "$1"
+    sleep 2
+  } | timeout 10 socat - UNIX-CONNECT:"$sock" |
+    jq -c 'select(.id > 0)'
 }
-trap cleanup EXIT
+# $1: id, $2: tool, $3: arguments (JSON)
+mcp_req() { printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}' "$1" "$2" "${3:-{\}}"; }
 
-# shellcheck source=spec/mcp/integration/proto.sh
-source "$root/spec/mcp/integration/proto.sh"
+# $1: what, $2: got, $3: want
+mcp_eq() { [[ $2 == "$3" ]] || {
+  echo "$1: got '$2', want '$3'"
+  return 1
+}; }
 
-# eval's reply is "OK" then the value; eval runs only a chunk's first line,
-# so the lines are joined (no -- comments in chunks)
-ev() { somewm-client test eval --name "$name" "${1//$'\n'/ }" | sed -n 2p; }
-spawn() { somewm-client test run --name "$name" -- "$@" >/dev/null; }
+mcp_kept() {
+  local id out r bar
+  id=$(ev 'return client.get()[1].id')
+  bar=$(ev 'local b = screen[1].mywibar return b.width .. "x" .. b.height')
+  out=$(mcp_session "$(
+    mcp_req 1 list_windows
+    echo
+    mcp_req 2 focus_window "{\"id\":$id}"
+    echo
+    mcp_req 3 vimado_widget_tree '{"bar":"wibar"}'
+    echo
+    mcp_req 4 vimado_widget_tree '{"bar":"sidebar","id":"num"}'
+    echo
+    mcp_req 5 vimado_widget_tree "{\"bar\":\"titlebar\",\"window\":$id}"
+    echo
+    mcp_req 6 list_keys
+    echo
+    mcp_req 7 list_rules
+    echo
+    mcp_req 8 screenshot "{\"target\":\"window\",\"id\":$id}"
+    echo
+    mcp_req 9 screenshot '{"target":"wibar"}'
+  )") || return 1
+  # $1: id -> its reply's content: texts, an image as its type, " | " between
+  text() {
+    jq -r "select(.id == $1) | (if .result.isError then \"ERR \" else \"\" end)
+      + (.result.content | map(.text // (\"image \" + .mimeType)) | join(\" | \"))" <<<"$out"
+  }
+  mcp_eq "list_windows: the probe by somewm's client id" \
+    "$(text 1 | jq -c "[.windows[] | [.id, .class]]")" "[[$id,\"probe.py\"]]" || return 1
+  mcp_eq "focus_window by id" "$(text 2 | jq -c '[.id, .focused]')" "[$id,true]" || return 1
+  # widget names as 4.3 gives them; the root as tall as the bar
+  mcp_eq "vimado_widget_tree: the wibar" \
+    "$(text 3 | jq -c '[.root.name, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \
+    '["wibox.layout.align",true,true,false]' || return 1
+  mcp_eq "vimado_widget_tree: a sidebar subtree by id" \
+    "$(text 4 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]' || return 1
+  mcp_eq "vimado_widget_tree: the probe's titlebar" \
+    "$(text 5 | jq -c '[.window, .visible, .nodes > 1, .root.width > 0]')" "[$id,true,true,true]" || return 1
+  mcp_eq "list_keys: mod + the normal key, no conflicts" \
+    "$(text 6 | jq -c '[([.keys[] | select(.combo == "Mod4+j") | [.scope, .modal.mode]] | .[0]), .conflicts]')" \
+    '[["global","normal"],[]]' || return 1
+  mcp_eq "list_rules: the catch-all from ruled.client" \
+    "$(text 7 | jq -c '.rules[0] | [.properties.keys, .callback]')" '[[],false]' || return 1
+  r=$(text 8)
+  [[ $r == "image image/png | window "* ]] || {
+    echo "screenshot window: $r"
+    return 1
+  }
+  mcp_eq "screenshot: the wibar" "$(text 9)" "image image/png | wibar $bar" || return 1
 
-somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null || {
-  echo "FAIL somewm-client test start"
-  tail -n 40 "$log"
-  exit 1
+  # (eval takes one line)
+  r='local t = {} for _, x in ipairs(require("vimado.mcp.tools.dev")) do t[x.name] = x.handler end
+    local k = t.send_keys({ keys = { "Mod4+#10" } }) local d = t.screenshot_diff({ target = "wibar", save = "somewm" })
+    local s = t.set_screen_size({ width = 800, height = 600 })
+    return table.concat({ k.ok and k.result.sent[1].description or tostring(k.error),
+      d.ok and (d.result.saved .. " " .. d.result.size.width .. "x" .. d.result.size.height) or tostring(d.error),
+      tostring(s.error) }, "|")'
+  r=$(ev "${r//$'\n'/ }")
+  mcp_eq "the dev tools in-process" "$r" \
+    "view tag 1|snap/somewm $bar|set_screen_size is X only: on somewm use fake_screen resize"
 }
-
-# vimado's own runtime dir and display (Xwayland's), for bin/vimado-mcp only:
-# somewm-client keeps its test state under this shell's XDG_RUNTIME_DIR
-krun=$(ev 'return os.getenv("XDG_RUNTIME_DIR")')
-kdisplay=$(ev 'return os.getenv("DISPLAY")')
-msession() { XDG_RUNTIME_DIR=$krun DISPLAY=$kdisplay session "$@"; }
-sock=$(ev 'return (require("vimado.mcp.transport").socket_path(os.getenv))')
-for _ in $(seq 50); do
-  [[ -S $sock ]] && break
-  sleep 0.1
-done
-check "MCP socket at \$XDG_RUNTIME_DIR/vimado (display $kdisplay)" test -S "$sock"
-
-spawn env GDK_BACKEND=wayland gtk3-demo
-spawn kitty -e sleep 120
-for _ in $(seq 50); do
-  [[ $(ev 'return #client.get()') == 2 ]] && break
-  sleep 0.2
-done
-check "two Wayland clients map (kitty, gtk3-demo)" test "$(ev 'return #client.get()')" = 2
-
-read_session() {
-  req 2 tools/list
-  call 3 list_windows
-  call 4 list_tags
-  call 5 vimado_state
-  call 9 list_screens
-  call 43 list_keys
-  call 44 list_rules
-}
-msession read_session "$tmp/read.jsonl"
-eq "initialize: server is vimado" "$(r 1 | jq -r .result.serverInfo.name)" vimado
-eq "tools/list: read and act tiers" "$(r 2 | jq '.result.tools | length')" 24
-eq "list_windows: both clients, distinct ids" \
-  "$(text 3 | jq -c '[([.windows[].class] | sort), ([.windows[].id] | unique | length), all(.windows[]; .id >= 1)]')" \
-  '[["gtk3-demo","kitty"],2,true]'
-eq "list_tags: one line, red" "$(text 4 | jq -c '[(.tags | length), .tags[0].ink, .tags[0].clients]')" '[1,"red",2]'
-eq "vimado_state: theme, no mode" "$(text 5 | jq -c '[.theme, .modal]')" '["manga-kami",null]'
-eq "list_screens: one screen with the gutter" "$(text 9 | jq -c '[(.screens | length), .screens[0].gutter]')" '[1,true]'
-eq "list_keys: mod + the normal key" \
-  "$(text 43 | jq -c '[.keys[] | select(.description == "terminal") | .combo]')" '["Mod4+Return"]'
-eq "list_rules: vimado's rules" "$(text 44 | jq '.rules | length > 0')" true
-
-kid=$(text 3 | jq '.windows[] | select(.class == "kitty") | .id')
-act_session() {
-  call 10 add_tag '{"name":"two"}'
-  call 11 move_to_tag "{\"id\":$kid,\"tag\":2}"
-  call 12 view_tag '{"tag":2}'
-  call 13 focus_window "{\"id\":$kid}"
-  call 14 set_layout '{"layout":"max","tag":1}'
-  call 15 move_window "{\"id\":$kid,\"x\":100,\"y\":120}"
-  call 16 resize_window "{\"id\":$kid,\"width\":400,\"height\":300}"
-}
-msession act_session "$tmp/act.jsonl"
-eq "add_tag: line 2" "$(text 10 | jq -c '[.index, .label]')" '[2,"2 two"]'
-eq "move_to_tag: kitty on line 2" "$(text 11 | jq -c .tags)" '["two"]'
-eq "view_tag: line 2" "$(text 12 | jq .tag)" 2
-eq "focus_window: kitty focused" "$(text 13 | jq .focused)/$(ev 'return client.focus and client.focus.class')" true/kitty
-eq "set_layout: line 1 is max" "$(text 14 | jq -r .layout)/$(ev 'return screen[1].tags[1].layout.name')" max/max
-eq "move_window: floating at 100,120" "$(text 15 | jq -c '[.floating, .geometry.x, .geometry.y]')" '[true,100,120]'
-eq "resize_window: 400x300" "$(text 16 | jq -c '[.geometry.width, .geometry.height]')" '[400,300]'
-
-# ── modal keys (#389): typed by wtype into vimado's own Wayland display ──────
-kwayland=$(ev 'return os.getenv("WAYLAND_DISPLAY")')
-key() {
-  XDG_RUNTIME_DIR=$krun WAYLAND_DISPLAY=$kwayland wtype "$@"
-  sleep 0.4
-}
-mode() { ev 'local i = require("vimado.modes").info() return i and i.mode or "insert"'; }
-# a terminal that appends every line it reads to a file: what reached a client
-typed=$tmp/typed
-: >"$typed"
-# a script file: test run's argv does not keep a quoted sh -c program whole
-cat >"$tmp/reader" <<EOF
-#!/bin/sh
-while read -r l; do printf '%s\n' "\$l" >>"$typed"; done
-EOF
-chmod +x "$tmp/reader"
-spawn kitty --class reader "$tmp/reader"
-focus_reader() {
-  ev 'for _, c in ipairs(client.get()) do if c.class == "reader" then c:jump_to() end end return client.focus and client.focus.class'
-}
-for _ in $(seq 50); do
-  [[ $(focus_reader) == reader ]] && break
-  sleep 0.2
-done
-key ab -k Return
-eq "insert: keys reach the focused Wayland client" "$(cat "$typed")" ab
-
-# root key presses of mod+j (the capi keys behind root.keys) and the paths
-# vimado's grabber and run_once report (vimado::keys)
-ev '_G.vimado_rk, _G.vimado_kk = 0, 0
-for _, k in ipairs(root._keys()) do
-  if k.key == "j" and table.concat(k.modifiers, "+") == "Mod4" then
-    k:connect_signal("press", function() _G.vimado_rk = _G.vimado_rk + 1 end)
-  end
-end
-awesome.connect_signal("vimado::keys", function() _G.vimado_kk = _G.vimado_kk + 1 end)' >/dev/null
-counts() { ev 'return _G.vimado_rk .. " " .. _G.vimado_kk'; }
-key -M logo -k semicolon -m logo
-eq "mod+semicolon: normal mode" "$(mode)" normal
-modal_session() { call 50 vimado_state; }
-msession modal_session "$tmp/modal.jsonl"
-eq "vimado_state: the mode" "$(text 50 | jq -r .modal.mode)" normal
-key -M logo -k j -m logo
-eq "normal: mod+j goes to the grabber, not the root key (passthrough)" "$(counts)/$(mode)" "0 1/normal"
-key -k Escape
-# Escape is the grabber's too: vimado::keys again
-eq "Escape: back to insert" "$(counts)/$(mode)" "0 2/insert"
-key -M logo -k j -m logo
-eq "insert: mod+j is the root key" "$(counts)" "1 3"
-focus_reader >/dev/null
-key c -k Return
-eq "nothing typed in normal mode reached the client" "$(tail -n 1 "$typed")" c
-
-finish

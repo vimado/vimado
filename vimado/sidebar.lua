@@ -25,7 +25,7 @@ local linefold = require("vimado.linefold")
 local folder = require("vimado.folder")
 local ui = require("vimado.ui")
 local compat = require("vimado.compat")
-local Pango = require("lgi").Pango
+local draw = require("vimado.draw")
 
 local S = {}
 
@@ -144,8 +144,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
   for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "swapped", "property::screen",
       "property::minimized", "property::hidden", "property::sticky", "property::class",
       "property::vimado_scratch" }) do
-    client.connect_signal(sig, stale)
-    trash[#trash + 1] = function() client.disconnect_signal(sig, stale) end
+    client.connect_signal(compat.signal(sig), stale)
+    trash[#trash + 1] = function() client.disconnect_signal(compat.signal(sig), stale) end
   end
   -- a cell's label (minimap.labels, #275), kept per client: a browser
   -- retitles on every page, which costs one compare and repaints only when
@@ -253,15 +253,13 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- --wm-on-fg: manga's ink, nahui's accent-fg
   local function on_fg() return palette.skin == "nahui" and palette.role.accent_fg or palette.ink end
   local function label(font, valign)
-    return wibox.widget{ align = "center", valign = valign or "center",
-      font = font or palette.fonts.mono_xs, widget = wibox.widget.textbox }
+    return draw.label{ font = font or palette.fonts.mono_xs, valign = valign }
   end
   -- a line's cells as one self-drawn widget (#262): awesome 4.3's widget
   -- caches are weak, so every GC cycle dropped the fit of the ~5 widgets a
   -- cell took and the next change re-fitted them all. This one fits from the
   -- row's numbers, and a change that keeps its width only repaints it.
-  -- Self-drawn widgets are what somewm refuses (#216): the trade-off is
-  -- recorded on #262. .wm-aux-cell (#274): a shogi piece, an upright 17px
+  -- A vimado/draw canvas (#393): Clay keeps it on somewm as an image. .wm-aux-cell (#274): a shogi piece, an upright 17px
   -- pentagon with a 4px roof; plain at .75, the master a dot at the apex,
   -- a promotion (agent > urgent > marked) inks glyphs, outline and a solid
   -- roof, frozen dashes the outline, the cursor fills it with the accent.
@@ -303,32 +301,24 @@ local function build_taglist(s, mode, horiz, trash, bar)
     -- shorter than the fonts' line heights, so centred boxes would overlap)
     local text_top, small_top, big_top = label(nil, "top"), label(palette.fonts.mono_2xs, "top"), label(big_font, "top")
     local letter = label(mark_font)
-    local self = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
     local row, rects, fg, accent = { cells = {} }, { width = 0, height = 0 }, nil, nil
-    self.targets = {} -- the client each cell's click focuses
     -- the side bar's rows are as wide as the bar, so the widget keeps room
     -- for COLS cells: a cell more or less (a move) repaints, not re-lays out
-    -- the bar, unless it adds or drops a row. The portrait row is as wide as its cells
-    local reserve = horiz and 0 or minimap.COLS * cell_px + (minimap.COLS - 1) * gap_px
+    -- the bar, unless it adds or drops a row. The portrait row is as wide as its
+    -- cells, and so is every row on somewm: Clay solves the whole tree on a
+    -- change anyway, and an image can't shrink to the bar as a fit does
+    local reserve = (horiz or compat.somewm) and 0 or minimap.COLS * cell_px + (minimap.COLS - 1) * gap_px
     local function extent() return math.max(rects.width, reserve), math.max(rects.height, cell_px) end
-    function self:fit(_, width, height)
-      local w, h = extent()
-      return math.min(w, width), math.min(h, height)
-    end
-    local function label_at(tb, cr, context, str, x, y, w, h, col, alpha)
-      if tb.text ~= str then tb.text = str end
+    local function label_at(lb, cr, context, str, x, y, w, h, col, alpha)
       cr:save()
-      cr:translate(x, y)
       local r, g, b = gears.color.parse_color(col)
       cr:set_source_rgba(r, g, b, alpha or 1)
-      tb:draw(context, cr, w, h)
+      lb:draw(cr, context, str, x, y, w, h)
       cr:restore()
     end
     -- str with its baseline at y
-    local function label_on(tb, cr, context, str, x, y, w, col, alpha)
-      if tb.text ~= str then tb.text = str end
-      local base = tb._private.layout:get_baseline() / Pango.SCALE
-      label_at(tb, cr, context, str, x, y - base, w, y, col, alpha)
+    local function label_on(lb, cr, context, str, x, y, w, col, alpha)
+      label_at(lb, cr, context, str, x, y - lb:baseline(context, str), w, y, col, alpha)
     end
     local function fill(cr, col)
       cr:set_source(gears.color(col))
@@ -383,7 +373,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       cr:stroke()
       label_at(letter, cr, context, str, x, y, bw, bh, palette.role.aux_fg)
     end
-    function self:draw(context, cr, w)
+    local function paint(_, cr, w, _, context)
       for i, r in ipairs(rects) do
         local c = row.cells[i]
         cr:push_group()
@@ -411,6 +401,12 @@ local function build_taglist(s, mode, horiz, trash, bar)
         if c.letter then draw_letter(context, cr, rects[i], c.letter, w) end
       end
     end
+    local self = draw.canvas{ name = "vimado.sidebar.cells", screen = s, paint = paint,
+      size = function(width, height)
+        local w, h = extent()
+        return math.min(w, width), math.min(h, height)
+      end }
+    self.targets = {} -- the client each cell's click focuses
     -- the row to draw (vimado/minimap.row) in the line's fg and the accent
     function self:show(r, f, a)
       local more = 0
@@ -424,7 +420,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       -- vimado_widget_tree reads labels and initials, never a title (#275)
       rawset(self, "vimado_text", minimap.text(r))
       local new_w, new_h = extent()
-      self:emit_signal((new_w ~= old_w or new_h ~= old_h) and "widget::layout_changed" or "widget::redraw_needed")
+      if new_w ~= old_w or new_h ~= old_h then self:relayout() else self:redraw() end
       return rects.width
     end
     -- middle-click: a cell's action list, the +n cell's folded clients (#323)
@@ -789,16 +785,18 @@ local function build_player(mode, horiz, trash, pause)
     strategy = "max", height = palette.px(280), widget = wibox.container.constraint }
   local rprog = wibox.widget{ prog, direction = "east", widget = wibox.container.rotate }
   local thick, gap = palette.dpx(4), palette.dpx(3)
-  local stack = wibox.widget.base.make_widget(nil, "vimado.player.stack")
-  function stack:fit(ctx, width, height)
-    local tw, th = wibox.widget.base.fit_widget(self, ctx, rtrack, math.max(width - thick - gap, 0), height)
-    return tw + gap + thick, th
-  end
-  function stack:layout(ctx, width, height)
-    local tw = wibox.widget.base.fit_widget(self, ctx, rtrack, math.max(width - thick - gap, 0), height)
-    return { wibox.widget.base.place_widget_at(rtrack, 0, 0, tw, height),
-             wibox.widget.base.place_widget_at(rprog, tw + gap, 0, thick, height) }
-  end
+  -- as tall as the track, not the bar (which takes any height offered)
+  local stack = draw.row{ spacing = gap,
+    fit = function(self, ctx, width, height)
+      local tw, th = wibox.widget.base.fit_widget(self, ctx, rtrack, math.max(width - thick - gap, 0), height)
+      return tw + gap + thick, th
+    end,
+    layout = function(self, ctx, width, height)
+      local tw = wibox.widget.base.fit_widget(self, ctx, rtrack, math.max(width - thick - gap, 0), height)
+      return { wibox.widget.base.place_widget_at(rtrack, 0, 0, tw, height),
+               wibox.widget.base.place_widget_at(rprog, tw + gap, 0, thick, height) }
+    end }
+  stack:add(rtrack, rprog)
   local items = {
     { play, halign = "center", widget = wibox.container.place },
     { stack, halign = "center", widget = wibox.container.place },
@@ -825,8 +823,8 @@ local function build(s, mode, visible)
   if stops then
     local len = horiz and palette.metrics.aux_height or palette.metrics.sidebar_width
     -- the edge sits against the screen edge: left for the side bar, bottom for the portrait one
-    bar.bg = gears.color{ type = "linear", from = horiz and { 0, len } or { 0, 0 },
-      to = horiz and { 0, 0 } or { len, 0 }, stops = stops }
+    draw.bg(bar, { type = "linear", from = horiz and { 0, len } or { 0, 0 },
+      to = horiz and { 0, 0 } or { len, 0 }, stops = stops }, palette.role.aux_bg)
   end
 
   local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }

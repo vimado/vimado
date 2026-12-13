@@ -2,7 +2,6 @@
 -- testing vimado. Served only when config.mcp.allow names them AND awesome runs
 -- nested (VIMADO_NESTED=1, set by bin/test-xephyr.sh and the integration
 -- harness): see vimado.mcp.policy.allowed_set.
-local compat = require("vimado.compat")
 local schema = require("vimado.mcp.schema")
 local transport = require("vimado.mcp.transport")
 local settings = require("vimado.settings")
@@ -11,6 +10,7 @@ local keymap = require("vimado.mcp.keymap")
 local imgdiff = require("vimado.mcp.imgdiff")
 local grab = require("vimado.mcp.grab")
 local policy = require("vimado.mcp.policy")
+local compat = require("vimado.compat")
 
 local RESTART_KEYS = {}
 for k in pairs(settings.RESTART_KEYS) do RESTART_KEYS[#RESTART_KEYS + 1] = k end
@@ -84,6 +84,8 @@ return {
       height = { type = "integer", minimum = 160, maximum = 4320 },
     }, { "width", "height" }),
     handler = function(args)
+      -- rootless Xwayland lists no modes to switch to (#399)
+      if compat.somewm then return { ok = false, error = "set_screen_size is X only: on somewm use fake_screen resize" } end
       local size = ("%dx%d"):format(args.width, args.height)
       local r = coroutine.yield(function(done)
         local pid = require("awful").spawn.easy_async({ "xrandr", "-s", size }, function(_, err, _, code)
@@ -159,13 +161,13 @@ return {
         local pid, timer, on_manage
         local function finish(v)
           if not on_manage then return end
-          client.disconnect_signal("manage", on_manage)
+          client.disconnect_signal(compat.signal("manage"), on_manage)
           on_manage = nil
           if timer then timer:stop() end
           done(v)
         end
         on_manage = function(k) if k.pid == pid then finish(k) end end
-        client.connect_signal("manage", on_manage)
+        client.connect_signal(compat.signal("manage"), on_manage)
         pid = awful.spawn(argv, false)
         if type(pid) ~= "number" then return finish({ err = tostring(pid) }) end
         timer = gears.timer.start_new(SPAWN_TIMEOUT, function() finish({ err = "no window within 5 s" }) end)
@@ -176,7 +178,7 @@ return {
       if args.urgent then c.urgent = true end
       local tags = {}
       for _, t in ipairs(c:tags()) do tags[#tags + 1] = t.name end
-      return { ok = true, result = { id = compat.window_id(c), class = c.class, tags = tags,
+      return { ok = true, result = { id = compat.client_id(c), class = c.class, tags = tags,
         floating = c.floating, urgent = c.urgent or false } }
     end,
   },
@@ -203,7 +205,7 @@ return {
         end
         local combo, perr = keymap.parse(s, ignore)
         if not combo then return fail(perr) end
-        local recs, conflict = keymap.find(awful.key.hotkeys, combo, compat.root_keys(), rule_keys(), ignore)
+        local recs, conflict = keymap.find(compat.hotkeys(), combo, compat.root_keys(), rule_keys(), ignore)
         local c = client.focus
         local err = keymap.send_refusal(combo, recs, conflict, c ~= nil and c.vimado_test == true)
         if err then return fail(err) end
@@ -233,7 +235,7 @@ return {
       .. "must match. save alone just stores the snapshot. Shows the nested screen's pixels.",
     inputSchema = schema.object({
       target = { type = "string", enum = { "screen", "wibar", "sidebar", "window" } },
-      id = { type = "integer", minimum = 1, description = "X window id, for target window" },
+      id = { type = "integer", minimum = 1, description = "window id (list_windows), for target window" },
       screen = { type = "integer", minimum = 1 },
       baseline = { type = "string" },
       save = { type = "string", description = "store this capture as snap/<save>" },

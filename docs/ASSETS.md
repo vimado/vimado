@@ -130,6 +130,8 @@ failing it.
   starts dunst, mako or xfce4-notifyd from their service file on the first notification sent before
   awesome is up, or an XDG autostart entry does. Remove the autostart entry (or the daemon) and
   restart awesome; awesome queued for the name, so it also takes over once the other daemon exits.
+- **X only.** `vimado-picom.service` and `vimado-xsettingsd.service` don't start on a Wayland session
+  (somewm, [THEMES.md](THEMES.md#somewm-wayland)).
 - **picom.** Opt-in (`vimado-picom.service`); whether vimado should start it by default is open (#40).
   It adds real transparency in the shadow corners and tear-free redraws; vimado needs neither.
   vimado draws its own hard shadows (toasts, OSD, command palette, layout switcher) and paints the

@@ -65,7 +65,7 @@ local function toast(variant, mood, line, args)
   args.appname, args.vimado_toast, args.text = "agent", style, text
   args.bg, args.fg = style.body_bg, style.body_fg
   if skin ~= "manga" then args.font = palette.fonts.shell end
-  return require("naughty").notify(args)
+  return require("vimado.compat").notify(args)
 end
 
 local function danger_toast(name, out, args)

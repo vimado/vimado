@@ -2,8 +2,21 @@
 # spec/somewm/run.sh — boot vimado headless under somewm (make test-somewm, #216).
 # somewm-client's headless test host, a private D-Bus and XDG_RUNTIME_DIR, no
 # host display. Fails when vimado.setup errors or somewm falls back to another
-# config; then opens the lazily built chrome and lists every widget Clay
-# refuses (somewm draws no self-drawn widget), for the widget-port epic.
+# config, or when vimado's manage / unmanage handlers miss a real client (a
+# GTK3 window, python-gobject; #388) or freeze / thaw it raises (#400), or the
+# digit-row fold and modal.key miss a de / fr layout (#401); then opens the lazily built chrome and
+# lists every widget Clay
+# refuses (somewm draws no self-drawn widget), for the widget-port epic;
+# reboots under a nahui theme to check both skins' wibars (#391), a real
+# client's titlebars (#392), the power dialog, the titlebar foot and the
+# sysmon cells (#394), the sidebar's minimap cells and player (#393); the
+# palette, its pick list and the desk menu (#395), the mark bubble and the
+# keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
+# (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396); vimado's
+# toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
+# ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
+# gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
+# by ZR and vimado_restart, somewm's in-place reload (#426).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -21,6 +34,12 @@ for b in somewm somewm-client; do
     exit 2
   }
 done
+for b in socat jq; do # the MCP checks (spec/somewm/mcp.sh)
+  command -v "$b" >/dev/null || {
+    echo "ERROR: $b not found" >&2
+    exit 2
+  }
+done
 export SOMEWM_BINARY
 SOMEWM_BINARY=$(command -v somewm)
 
@@ -28,17 +47,32 @@ root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
 export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
-echo 'return {}' >"$VIMADO_CONFIG"
+# vimado AI against the integration tests' mock Ollama, on a free port
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+ai="ai = { ollama = { host = \"127.0.0.1\", port = $port, model = \"mock\" } }"
+python3 "$root/spec/ai/integration/mock_ollama.py" "$port" >/dev/null &
+mock=$!
+# the manga tasklist shows from one task on, for the wibar check below; the
+# keyhint panel opens on its key, for the chrome checks (#412)
+# the MCP notification log needs list_notifications' private tier (#398); the
+# ported tools act and screen (#399)
+mcp='mcp = { allow = { "read", "act", "private", "screen" } }'
+echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
   somewm-client test stop --name "$name" >/dev/null 2>&1 || true
+  kill "$mock" 2>/dev/null || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
 
 # eval's reply is "OK" then the value
 ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
+# shellcheck source=spec/somewm/mcp.sh
+source "$root/spec/somewm/mcp.sh"
+# shellcheck source=spec/somewm/gtk.sh
+source "$root/spec/somewm/gtk.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -59,11 +93,102 @@ state=$(ev 'return tostring(package.loaded["vimado"] ~= nil) .. " " .. screen.co
 grep -qE 'error executing|luaA_dofunction|stack traceback' "$log" && die "Lua error during setup"
 echo "ok   vimado.setup ran on ${state#* } screen(s), empty desktop"
 
+# a real client (#388): vimado's manage / unmanage handlers run on somewm's
+# request::manage / request::unmanage, counted through wrappers on what only
+# those handlers call: manage, liner routes the client to its line;
+# unmanage, operate drops it from the registers
+# eval takes one line
+probe=$(ev "$(
+  tr '\n' ' ' <<'LUA'
+local liner, reg = require("vimado.liner"), require("vimado.modes.operate").registers
+vimado_probe = { manage = 0, unmanage = 0 }
+local route = liner.route
+liner.route = function(c) vimado_probe.manage = vimado_probe.manage + 1; return route(c) end
+local forget = reg.forget
+reg.forget = function(self, id) vimado_probe.unmanage = vimado_probe.unmanage + 1; return forget(self, id) end
+return "ok"
+LUA
+)")
+[[ $probe == ok ]] || die "probe setup: $probe"
+cat >"$tmp/probe.py" <<'EOF'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+w = Gtk.Window(title="vimado-probe")
+w.connect("destroy", Gtk.main_quit)
+w.show_all()
+Gtk.main()
+EOF
+# $1: Lua condition; polls up to 5 s
+wait_for() {
+  local _
+  for _ in $(seq 50); do
+    [[ $(ev "return tostring($1)") == true ]] && return 0
+    sleep 0.1
+  done
+  return 1
+}
+# vimado AI toasts the mock's models at setup through compat.notify (#431):
+# somewm has no naughty.notify
+wait_for '(function() for _, n in ipairs(require("naughty").active) do if n.title == "vimado AI" then return true end end end)()' ||
+  die "no vimado AI models toast"
+grep -q 'vimado/ai/init\.lua' "$log" && die "vimado AI's toast raised"
+echo "ok   vimado AI toasts on naughty.notification"
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run"
+wait_for '#client.get() == 1' || die "probe client never mapped"
+wait_for 'vimado_probe.manage > 0' || die "vimado's manage handlers did not run"
+echo "ok   a real client: vimado's manage handlers ran"
+# freeze and thaw it (#400): SIGSTOP parks the GTK process and SIGCONT resumes
+# it, without a Lua error (somewm has no awful.client.shape for the dashes)
+pid=$(ev 'return client.get()[1].pid')
+# $1: expected vimado_frozen; $2: state letters /proc/<pid>/status may show
+toggle_kept() {
+  local from r
+  from=$(($(wc -l <"$log") + 1))
+  r=$(ev 'local ok, err = pcall(require("vimado.freezer").toggle, client.get()[1]) return ok and tostring(client.get()[1].vimado_frozen) or tostring(err)')
+  [[ $r == "$1" ]] || die "freezer toggle: $r"
+  sleep 0.5
+  grep -qE "^State:[[:space:]]+[$2]" "/proc/$pid/status" || die "probe pid $pid: $(grep ^State "/proc/$pid/status")"
+  grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") && die "freezer toggle logged a Lua error"
+  return 0
+}
+toggle_kept true T
+toggle_kept nil RS
+echo "ok   a real client: freeze and thaw"
+ev 'client.get()[1]:kill() return "ok"' >/dev/null
+wait_for '#client.get() == 0' || die "probe client never closed"
+wait_for 'vimado_probe.unmanage > 0' || die "vimado's unmanage handlers did not run"
+echo "ok   a real client: vimado's unmanage handlers ran"
+
+# the digit-row fold and modal.key's level (#401) read the keymap somewm
+# compiles: on de mod+Shift+3 types section and mod+; is bound as
+# mod+Shift+comma, on fr mod+1 types ampersand and mod+; stays
+# $1: layout; $2: a keysym on the digit-row key of $3; $4: modal.key's key.
+# xkb::map_changed (which drops the fold) runs after the eval: poll.
+fold_follows() {
+  ev "require('awful.input').xkb_layout = '$1' return 'ok'" >/dev/null
+  wait_for "(function() local f = require('vimado.digitrow').fold() or {} return f['$2'] ~= nil and f['$2'] == f['$3'] end)()" || {
+    echo "no $1 fold"
+    return 1
+  }
+  wait_for "(function() for _, k in ipairs(root._keys()) do local m = table.concat(k.modifiers, '+') if k.key == '$4' and m:find('Mod4') and (m:find('Shift') ~= nil) == ('$4' == 'comma') then return true end end end)()" || {
+    echo "modal.key not on $4 under $1"
+    return 1
+  }
+}
+fold_follows de section 3 comma || die "the de digit row or modal.key"
+fold_follows fr ampersand 1 semicolon || die "the fr digit row or modal.key"
+ev 'require("awful.input").xkb_layout = "us" return "ok"' >/dev/null
+echo "ok   the digit-row fold and modal.key follow de and fr"
+
 # the chrome vimado builds on demand; an error here is port work, not a boot failure
 opened=0
 for call in 'require("vimado.cmdpalette").open()' 'require("vimado.deskmenu").show()' \
   'require("vimado.layoutswitcher").open()' 'require("vimado.power").open()' \
-  'require("vimado.osd").show("volume", 40, false)'; do
+  'require("vimado.osd").show("volume", 40, false)' \
+  'require("vimado.modes").enter("normal") awesome.emit_signal("vimado::keyhint", "key")' \
+  'awesome.emit_signal("vimado::modal", "state", { mode = "normal", pending = "'"\\'"'" })'; do
   r=$(ev "local ok, err = pcall(function() $call end) return ok and 'ok' or tostring(err)")
   if [[ $r == ok ]]; then
     opened=$((opened + 1))
@@ -71,13 +196,356 @@ for call in 'require("vimado.cmdpalette").open()' 'require("vimado.deskmenu").sh
     echo "note $call: $r"
   fi
 done
-sleep 1
 echo "ok   opened $opened on-demand chrome pieces"
+# a modal mode raises the bars over a fullscreen client only (#432): somewm
+# lays an ontop wibar outside the bars' flow, and the workarea loses its room
+bars_kept() {
+  local s='screen[1]'
+  wait_for "require('vimado.modes').info() ~= nil and not $s.mywibar.ontop and not $s.mygutter.ontop and $s.workarea.y == $s.mywibar.height and $s.workarea.x == $s.mygutter.width"
+}
+bars_kept || die "a mode raised the bars: $(ev 'local w = screen[1].workarea return tostring(screen[1].mywibar.ontop) .. " " .. w.x .. "," .. w.y')"
+echo "ok   the bars keep their room while a mode holds"
+
+# vimado/draw's primitives (#387) build and Clay keeps every one of them
+# (eval takes one line)
+probe='local ok, err = pcall(function() local wibox, d = require("wibox"), require("vimado.draw")
+  _G.vimado_draw_probe = wibox{ width = 300, height = 40, visible = true, widget = wibox.widget{
+    d.box(wibox.widget.textbox("box"), 4, "#000000"), d.dot{ size = 6, line = 1, color = "#000000" },
+    d.rule{ color = "#000000", line = 1, height = 7, dash = { 3, 3 }, span = 40 },
+    d.pictogram{ size = 14, unit = 28, paint = function(_, cr) cr:rectangle(2, 2, 24, 24); cr:stroke() end },
+    d.spark{ n = 15, bar = 2, gap = 1, height = 12, color = "#000000", heights = function() return { 3, 12 } end },
+    layout = wibox.layout.fixed.horizontal } } end) return ok and "ok" or tostring(err)'
+r=$(ev "${probe//$'\n'/ }")
+[[ $r == ok ]] || die "vimado.draw primitives: $r"
+sleep 1
+grep -q 'wibox\.clay: vimado\.draw' "$log" && die "Clay left a vimado.draw primitive out"
+# it sits over the gutter's top corner, where Clay's hit test finds it first
+ev 'vimado_draw_probe.visible = false return "ok"' >/dev/null
+echo "ok   vimado.draw primitives pass Clay"
+
+# the wibar draws through vimado/draw (#391): Clay keeps the whole bar, the manga
+# one with tasks in its row, then the nahui one (compass, tag marks, spark,
+# agent dot) after a reboot under that theme
+wibar_kept() {
+  [[ -s $log ]] || die "no log at $log"
+  ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) draws itself' "$log"
+}
+# the titlebars draw through vimado/draw (#392): no refused centred title or
+# dot, and the top bar's solved node holds at least $1 images (nahui's dot)
+titlebars_kept() {
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(centred|draw)' "$log" || return 1
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+    awk -v min="$1" '/ TITLEBAR .* converted:/ { n++; if (match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= min) ok++ }
+      END { exit !(n && ok == n) }'
+}
+# the sidebar draws through vimado/draw (#393): no refused cells or player
+# stack; the probe client's minimap cell is an image in the solved tree, and a
+# middle-click on it (Clay's hit test, then minimap.hit) opens that client's
+# action list, recorded here, while one past the row opens none; the player
+# stack's bar is as tall as its track
+sidebar_kept() {
+  local tree box x y w r
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(sidebar|player)' "$log" || return 1
+  tree=$(SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree)
+  box=$(awk 'c && / image image / { match($0, /box [0-9]+,[0-9]+ [0-9]+x/); print substr($0, RSTART + 4, RLENGTH - 5); exit }
+    { c = $0 ~ /^ *[0-9a-f]+ +cells / }' <<<"$tree")
+  [[ -n $box ]] || return 1
+  x=${box%%,*} y=${box#*,} w=${box##* }
+  y=${y%% *}
+  # (eval takes one line)
+  r="local m = require('vimado.clientmenu') local open, hit = m.open, {}
+    m.open = function(c) hit[#hit + 1] = c.name end
+    local g = screen[1].mygutter local d = g._drawable.drawable
+    for _, px in ipairs({ $((x + 5)), $((x + w + 2)) }) do d:emit_signal('button::press', px - g.x, $((y + 5)) - g.y, 2, {}) end
+    m.open = open return table.concat(hit, ',')"
+  r=$(ev "${r//$'\n'/ }")
+  if [[ $r != vimado-probe ]]; then
+    echo "a press on the cell and one past it opened: '$r'"
+    return 1
+  fi
+  awk '/wibox\.container\.constraint / { t = $0 } /wibox\.widget\.progressbar transform 90 / { b = $0; exit }
+    function h(l) { match(l, /box [0-9]+,[0-9]+ [0-9]+x[0-9]+/); l = substr(l, RSTART, RLENGTH); sub(/.*x/, "", l); return l + 0 }
+    END { exit !(b && t && h(b) > 0 && h(b) == h(t)) }' <<<"$tree"
+}
+# vimado AI draws through vimado/draw (#396): the chat open with every message
+# role, auto-tags and thinking; no refused vimado.ai widget, the chat wibox holds
+# its status dot, three avatars and a tag dot as images, and the bar pill's
+# 5 px dot is an image centred in the top bar
+ai_kept() {
+  local r
+  # (eval takes one line)
+  r='local ok, err = pcall(function() local c = package.loaded["vimado.ai"]._chat
+    c:show() c:add_message("user", "hi") c:add_message("assistant", "hello")
+    c:add_message("error", "refused") c:add_message("code", "x = 1")
+    c:set_tags({ { n = 1, name = "web", color = 2, ai_managed = true } }) c:set_thinking(true) end)
+    return ok and "ok" or tostring(err)'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == ok ]] || { echo "chat: $r"; return 1; }
+  sleep 1
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(ai|draw)' "$log" || return 1
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+    / WIBOX .* converted:/ && match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= 5 { chat = 1 }
+    / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0; next }
+    / WIBAR / { bar = 0 }
+    bar && / image image 5x5 / { match($0, /box [0-9]+,[0-9]+/); y = substr($0, RSTART + 4, RLENGTH - 4); sub(/.*,/, "", y)
+      d = y - (bar - 5) / 2; if (d * d <= 1) pill = 1 }
+    END { exit !(chat && pill) }' || return 1
+  ev 'package.loaded["vimado.ai"]._chat:set_thinking(false) package.loaded["vimado.ai"]._chat:hide() return "ok"' >/dev/null
+}
+# vimado's toasts on naughty.notification (#398): a vimado AI toast with an
+# action and a critical D-Bus one (notify-send) raise no Lua error, Clay
+# refuses none of vimado's widgets, the vimado one sits below the top wibar with
+# its accent star and title, and list_notifications holds both, active,
+# then closed once dismissed
+# the vimado toast, its accent star and title, sits below the top wibar in the
+# solved tree
+toast_below() {
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+    !bar && / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0 }
+    / NOTIFICATION screen / { match($0, /\+[0-9]+ converted/); y = substr($0, RSTART + 1) + 0; star = 0 }
+    /text "✦"/ { star = 1 }
+    /text " probe toast"/ && star && bar && y >= bar { ok = 1 }
+    END { exit !ok }'
+}
+toast_kept() {
+  local r from
+  from=$(($(wc -l <"$log") + 1))
+  # (eval takes one line)
+  r='local ok, n = pcall(require("vimado.compat").notify, { appname = "vimado AI", title = "probe toast",
+    text = "moved 3 windows", timeout = 0, actions = { open = function() end } })
+    if not ok then return tostring(n) end vimado_toast_id = n.id return "ok"'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == ok ]] || { echo "notify: $r"; return 1; }
+  notify-send -u critical "dbus probe" "from notify-send" || { echo "notify-send failed"; return 1; }
+  # Clay solves the toast after the eval: poll its tree (#432), then the log
+  for _ in $(seq 50); do
+    toast_below && break
+    sleep 0.1
+  done
+  toast_below || { echo "no toast with its star below the wibar"; return 1; }
+  ! grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") || { echo "a Lua error"; return 1; }
+  ! grep -E 'wibox\.clay: [^ ]*vimado\.(notifications|draw|ui)' "$log" || return 1
+  # (eval takes one line)
+  r='local t = require("vimado.mcp.tools.session")[1].handler({}).result.notifications local out = {}
+    for _, e in ipairs(t) do if e.title == "probe toast" or e.title == "dbus probe" then
+    out[#out + 1] = table.concat({ e.app, e.preset, tostring(e.active), table.concat(e.actions or {}, "+") }, ":") end end
+    return table.concat(out, ",")'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == "notify-send:critical:true:,vimado AI:normal:true:open" ]] || { echo "list_notifications: $r"; return 1; }
+  r='require("naughty").destroy_all_notifications(nil, 2) local t = require("vimado.mcp.tools.session")[1].handler({}).result.notifications
+    for _, e in ipairs(t) do if e.id == vimado_toast_id then return tostring(e.active) .. ":" .. tostring(e.closed) end end return "missing"'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == "false:dismissed_by_user" ]] || { echo "after dismissing: $r"; return 1; }
+}
+toast_kept || die "the manga toasts or their MCP log"
+echo "ok   the manga toasts pass Clay and fill the MCP notification log"
+ai_kept || die "Clay left part of the manga vimado AI chat or bar pill out"
+echo "ok   the manga vimado AI chat and bar pill pass Clay"
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run"
+wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no task"
+# over a fullscreen client they rise, and sink back with it (#328, #432)
+ev 'client.get()[1].fullscreen = true return "ok"' >/dev/null
+wait_for 'screen[1].mywibar.ontop and screen[1].mygutter.ontop' || die "a mode left the bars under a fullscreen client"
+ev 'client.get()[1].fullscreen = false return "ok"' >/dev/null
+bars_kept || die "the bars stayed raised after fullscreen"
+echo "ok   a mode raises the bars over a fullscreen client only"
+sleep 1
+wibar_kept || die "Clay left part of the manga wibar out"
+# Clay warns about a refused row only once it describes it: read the solved
+# tree instead, where the tasklist node must have a child (the task row)
+# (a node's depth is the indent after its id)
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+  { match($0, /^ *[0-9a-f]+ +/); d = RLENGTH }
+  t { exit !(d > t) }
+  /awful\.widget\.tasklist/ { t = d }
+  END { if (!t) exit 1 }' || die "Clay drew no task row in the manga wibar"
+echo "ok   the manga wibar passes Clay"
+titlebars_kept 0 || die "Clay left part of the manga titlebars out"
+echo "ok   the manga titlebars pass Clay"
+sidebar_kept || die "Clay left part of the manga sidebar out"
+echo "ok   the manga sidebar passes Clay"
+mcp_kept || die "vimado's MCP tools on somewm"
+echo "ok   vimado's MCP tools answer on somewm's APIs"
+# the power dialog (#394): the manga scrim's screentone a screen-sized image
+# under the dialog (a vimado.draw canvas; somewm draws no bgimage function)
+r=$(ev 'require("vimado.power").open() local g = screen[1].geometry return g.width .. "x" .. g.height')
+sleep 1
+grep -q 'bgimage functions are not drawn' "$log" && die "the power dialog set a bgimage function"
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+  awk -v g="$r" 'p && $0 ~ "image image " g { ok = 1 } { p = $0 ~ "^ *drawin screen 1 " g "\\+0\\+0 converted:" }
+    END { exit !ok }' || die "Clay drew no screentone under the power dialog"
+ev 'require("vimado.power").hide() return "ok"' >/dev/null
+echo "ok   the power dialog passes Clay"
+# the palette and the desk menu draw through vimado/draw (#395), the mark
+# bubble and the keyhint panel measure through compat.fit (#412): each opens
+# without a Lua error (a signal handler's is only logged) and Clay refuses
+# none of them
+# $1: what to open (Lua); $2: what it is; $3: its module (vimado.$3); errors
+# count from the call on, refusals over the whole log (Clay warns once)
+chrome_kept() {
+  local r from
+  from=$(($(wc -l <"$log") + 1))
+  r=$(ev "local ok, err = pcall(function() $1 end) return ok and 'ok' or tostring(err)")
+  [[ $r == ok ]] || die "$2 raised: $r"
+  sleep 1
+  grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") && die "$2 logged a Lua error"
+  ! grep -E "wibox\\.clay: [^ ]*vimado\\.($3|draw)" "$log" || die "Clay left part of $2 out"
+}
+# $1: a text in the drawin; prints its images in the solved tree and how
+# many of them fit its width: "images inside"
+drawin_images() {
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+    awk -v t="text \"$1\"" '
+      function flush() { if (hit) print n + 0, k + 0; hit = n = k = 0 }
+      /^  [^ ]/ { flush(); p = match($0, /^  drawin screen [0-9]+ [0-9]+x/)
+        if (p) { w = substr($0, 1, RLENGTH - 1); sub(/.* /, "", w); w += 0 }; next }
+      p && index($0, t) { hit = 1 }
+      p && match($0, / image image [0-9]+x/) { n++; if (substr($0, RSTART + 13) + 0 <= w) k++ }
+      END { flush() }'
+}
+chrome_kept 'require("vimado.cmdpalette").open{ query = "o" }' "the palette" cmdpalette
+# its two frame rules, as wide as the frame
+read -r n k < <(drawin_images 'o▌')
+[[ ${n:-0} -ge 2 && $n == "$k" ]] || die "the palette's rules: $n images, $k inside its drawin"
+chrome_kept 'require("vimado.cmdpalette").open{ rows = { { label = "alpha" }, { label = "beta" } }, title = "pick", on_pick = function() end }' \
+  "the pick list" cmdpalette
+ev 'require("vimado.cmdpalette").hide() return "ok"' >/dev/null
+echo "ok   the palette and its pick list pass Clay"
+chrome_kept 'require("vimado.deskmenu").show()' "the desk menu" deskmenu
+# the notch and the dashed seps, none wider than the menu
+read -r n k < <(drawin_images 'open launcher')
+[[ ${n:-0} -ge 2 && $n == "$k" ]] || die "the desk menu's notch and seps: $n images, $k inside its drawin"
+ev 'require("vimado.deskmenu").hide() return "ok"' >/dev/null
+echo "ok   the desk menu passes Clay"
+chrome_kept 'awesome.emit_signal("vimado::modal", "state", { mode = "normal", pending = "'"\\'"'" })' "the mark bubble" markbubble
+echo "ok   the mark bubble passes Clay"
+chrome_kept 'require("vimado.modes").enter("normal") awesome.emit_signal("vimado::keyhint", "key")' "the keyhint panel" keyhint
+ev 'require("vimado.modes").exit() return "ok"' >/dev/null
+echo "ok   the keyhint panel passes Clay"
+# the manga tasklist's overflow plan (#414): with more tasks than the bar holds,
+# the row ends in the `+n` task and every task's solved box lies inside the
+# tasklist's (Clay solves the row without vimado's :layout; vimado plans on the box)
+cat >"$tmp/many.py" <<'EOF'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+for i in range(24):
+    Gtk.Window(title="vimado-overflow-%d-a-long-window-title" % i).show_all()
+Gtk.main()
+EOF
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/many.py" >/dev/null 2>&1 ||
+  die "somewm-client test run (overflow)"
+wait_for '#client.get() == 25' || die "the overflow clients never mapped"
+sleep 1
+# (eval takes one line)
+r='local s = screen[1] local tl = s.mytasklist local kids = tl._private.base_layout.children
+  local wired = s.mywibar._drawable._clay_wired
+  local function box(w) local o = wired[w] return o and o[1].element and o[1].element.box end
+  local t, last = box(tl), kids[#kids]
+  if not t then return "no tasklist box" end
+  if last.vimado_client then return "no +n task after " .. #kids .. " tasks" end
+  for i, w in ipairs(kids) do local b = box(w)
+    if not b or b.x < t.x or b.x + b.width > t.x + t.width then return "task " .. i .. " outside the tasklist" end end
+  return "ok " .. (#kids - 1) .. " " .. #last.folded'
+r=$(ev "${r//$'\n'/ }")
+read -r ok shown folded <<<"$r"
+[[ $ok == ok && $((shown + folded)) == 25 ]] || die "the manga tasklist overflow: $r"
+echo "ok   the manga tasklist folds into +$folded past $shown tasks"
+# last on this boot: the toast checks above go by how long the boot has run
+gtk_kept || die "GTK theming on somewm"
+echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
+# test stop removes the log: keep it for the listing below
+cp "$log" "$tmp/manga.log"
+somewm-client test stop --name "$name" >/dev/null
+# reload_on_save: the restart check below reloads with its monitors up (#426)
+echo "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
+name=$name-nahui
+gtk_user_ini
+log=$tmp/somewm-test/$name/log
+somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
+  die "somewm-client test start (nahui)"
+sleep 1
+gtk_user_kept || die "GTK theming with the user's settings.ini: $(cat "$tmp/gsettings.log")"
+echo "ok   GTK: the user's settings.ini goes to gsettings"
+wibar_kept || die "Clay left part of the nahui wibar out"
+echo "ok   the nahui wibar passes Clay"
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run (nahui)"
+wait_for '#client.get() == 1' || die "probe client never mapped (nahui)"
+sleep 1
+titlebars_kept 1 || die "Clay left part of the nahui titlebars out"
+echo "ok   the nahui titlebars pass Clay"
+sidebar_kept || die "Clay left part of the nahui sidebar out"
+echo "ok   the nahui sidebar passes Clay"
+# the nahui titlebar foot (#394): a floating client's foot holds the layout
+# pictogram (vimado.ui) and the floating glyph (vimado.lineicon) as images
+ev 'client.get()[1].floating = true return "ok"' >/dev/null
+sleep 1
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+  awk '/ TITLEBAR_BOTTOM .* converted:/ { n++; if (match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= 2) ok++ }
+    END { exit !(n && ok == n) }' || die "Clay left part of the nahui titlebar foot out"
+echo "ok   the nahui titlebar foot passes Clay"
+# the gutter's folded sysmon cells (#394) draw as their textboxes
+grep -E 'wibox\.clay: [^ ]*vimado\.(ui|lineicon|sysmon|power)' "$tmp/manga.log" "$log" &&
+  die "Clay left a ported widget out"
+grep -q 'text "c[-0-9]' < <(SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree) ||
+  die "Clay drew no folded cpu cell"
+echo "ok   the sysmon cells pass Clay"
+
+ai_kept || die "Clay left part of the nahui vimado AI chat or bar pill out"
+echo "ok   the nahui vimado AI chat and bar pill pass Clay"
+toast_kept || die "the nahui toasts or their MCP log"
+echo "ok   the nahui toasts pass Clay and fill the MCP notification log"
+
+# awesome.restart() is somewm's in-place reload (#426): by ZR, then by
+# vimado_restart, with an MCP agent and a dmenu client connected, vimado comes
+# back with its MCP socket, dmenu socket and ScreenSaver name, and the reload
+# finds nothing vimado left registered (no outlived GLib source or lgi callback)
+# $1: what restarts (Lua); $2: what it is
+restart_kept() {
+  local from n sock dm s held=() r _
+  from=$(($(wc -l <"$log") + 1))
+  n=$(grep -c 'hot-reload: complete' "$log" || true)
+  sock=$(compgen -G "${log%/log}/runtime/vimado/mcp-*.sock") || { echo "no MCP socket"; return 1; }
+  dm=$(compgen -G "${log%/log}/runtime/vimado/dmenu-*.sock") || { echo "no dmenu socket"; return 1; }
+  # each read pending in vimado until the reload: socat ends its sleep on exit
+  for s in "$sock" "$dm"; do
+    socat UNIX-CONNECT:"$s" EXEC:"sleep 30" >/dev/null 2>&1 &
+    held+=($!)
+  done
+  sleep 0.5
+  r=$(ev "local ok, err = pcall(function() $1 end) return ok and 'ok' or tostring(err)")
+  [[ $r == ok ]] || { echo "$2: $r"; kill "${held[@]}"; return 1; }
+  for _ in $(seq 100); do
+    (($(grep -c 'hot-reload: complete' "$log" || true) > n)) && break
+    sleep 0.1
+  done
+  kill "${held[@]}" 2>/dev/null || true
+  (($(grep -c 'hot-reload: complete' "$log" || true) > n)) || { echo "$2: no reload completed"; return 1; }
+  wait_for 'package.loaded["vimado"] ~= nil and screen.count() >= 1' || { echo "$2: vimado not back"; return 1; }
+  # an error in an "exit" release names its module
+  ! grep -E 'outlived|blocked a callback|FATAL|error executing|vimado/(screensaver|reloader|dmenusrv|mediamode|mcp/server)\.lua' \
+    < <(tail -n "+$from" "$log") || return 1
+  r=$(mcp_session "$(mcp_req 1 list_windows)" | jq -r 'select(.id == 1) | .result.isError') || return 1
+  [[ $r == false ]] || { echo "$2: list_windows after the reload: '$r'"; return 1; }
+  socat -u /dev/null UNIX-CONNECT:"$dm" || { echo "$2: the dmenu socket refuses"; return 1; }
+  r=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.NameHasOwner org.freedesktop.ScreenSaver)
+  [[ $r == "(true,)" ]] || { echo "$2: org.freedesktop.ScreenSaver unowned: $r"; return 1; }
+}
+restart_kept 'require("vimado.modes").enter("normal") require("vimado.modes").feed({ "Z", "R" }, "normal")' ZR ||
+  die "awesome.restart() by ZR"
+echo "ok   ZR reloads vimado in place: MCP, dmenu and ScreenSaver back, nothing outlived"
+# (eval takes one line)
+restart_kept 'for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "vimado_restart" then local r = x.handler({}) assert(r.ok, r.error) end end' \
+  vimado_restart || die "awesome.restart() by vimado_restart"
+echo "ok   vimado_restart reloads vimado in place, nothing outlived"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"
-grep -o 'wibox\.clay: .* left out of the tree' "$log" | sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' |
+grep -ho 'wibox\.clay: .* left out of the tree' "$tmp/manga.log" "$log" | sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' |
   sort -u || echo "(none)"
 echo "-- Clay: other warnings"
-grep -o 'wibox\.clay: .*' "$log" | grep -v 'left out of the tree' |
+grep -ho 'wibox\.clay: .*' "$tmp/manga.log" "$log" | grep -v 'left out of the tree' |
   sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' | sort -u || echo "(none)"

@@ -1,6 +1,6 @@
 local gears = require("gears")
 local awful = require("awful")
-local naughty = require("naughty")
+local compat = require("vimado.compat")
 local json = require("vimado.vendor.dkjson")
 local config = require("vimado.ai.config")
 local history = require("vimado.ai.history")
@@ -32,7 +32,7 @@ M.setup = function(user_cfg)
   local err = config.validate(cfg)
   if err then
     gears.debug.print_warning(("vimado AI: " .. err))
-    naughty.notify({title = "vimado AI error", text = err})
+    compat.notify({title = "vimado AI error", text = err})
     return
   else
   end
@@ -66,7 +66,7 @@ M.setup = function(user_cfg)
       gears.debug.print_warning(("vimado AI: " .. error_msg))
       chat:add_message("error", error_msg)
       if not chat._visible then
-        return naughty.notify({title = "vimado AI: Ollama error", text = error_msg})
+        return compat.notify({title = "vimado AI: Ollama error", text = error_msg})
       else
         return nil
       end
@@ -83,11 +83,11 @@ M.setup = function(user_cfg)
   chat._on_clear_cb = _11_
   local function _12_(models_text)
     chat:add_message("assistant", ("vimado AI \226\128\148 Available models:\n" .. models_text))
-    return naughty.notify({title = "vimado AI", text = ("vimado AI \226\128\148 Available models:\n" .. models_text), timeout = 5})
+    return compat.notify({title = "vimado AI", text = ("vimado AI \226\128\148 Available models:\n" .. models_text), timeout = 5})
   end
   local function _13_(err0)
     chat:add_message("assistant", err0)
-    return naughty.notify({title = "vimado AI", text = err0, timeout = 5})
+    return compat.notify({title = "vimado AI", text = err0, timeout = 5})
   end
   ollama.list_models(cfg, _12_, _13_)
   M._chat = chat

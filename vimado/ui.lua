@@ -7,28 +7,16 @@ local cairo = require("lgi").cairo
 local palette = require("vimado.palette")
 local pictograms = require("vimado.pictograms")
 local compat = require("vimado.compat")
+local draw = require("vimado.draw")
 
 local U = {}
 
--- hard offset shadow (CSS `box-shadow: Npx Npx 0 ink`): paints an ink block
--- shifted by `off` under the child. The wibox needs room for it, so the
--- corners it leaves show what's behind (pseudo-transparency without a
--- compositor: the wallpaper).
+-- hard offset shadow (CSS `box-shadow: Npx Npx 0 ink`): an ink block shifted
+-- by `off` under the child; vimado.draw paints it on either backend. The
+-- wibox needs room for it, so the corners it leaves show what's behind.
 function U.hard_shadow(child, off)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit(ctx, width, height)
-    local cw, ch = wibox.widget.base.fit_widget(self, ctx, child, width - off, height - off)
-    return cw + off, ch + off
-  end
-  function w:layout(_, width, height)
-    return { wibox.widget.base.place_widget_at(child, 0, 0, width - off, height - off) }
-  end
-  function w:draw(_, cr, width, height)
-    cr:set_source(gears.color(palette.role.fg_1))
-    cr:rectangle(off, off, width - off, height - off)
-    cr:fill()
-  end
-  return w
+  -- read at paint time, as before the port (palette.apply swaps the roles)
+  return draw.box(child, off, function() return palette.role.fg_1 end)
 end
 
 -- swap bg/fg on hover; `on_hover(hot)` lets callers recolor inner markup
@@ -94,25 +82,20 @@ end
 -- recolours per state: set .shapes (pictograms.shapes[name]) and .color.
 -- size: the box in px; line: stroke width in the 28-unit shape space.
 function U.pictogram(size, line)
-  local unit = pictograms.size
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  w.color, w.shapes = palette.ink_2, {}
-  function w:fit() return size, size end
-  function w:draw(_, cr)
-    cr:scale(size / unit, size / unit)
-    cr:set_source(gears.color(self.color))
-    cr:set_line_width(line)
-    for _, op in ipairs(self.shapes) do
-      if op[1] == "rect" then
-        cr:rectangle(op[2], op[3], op[4], op[5])
-      else
-        cr:move_to(op[2], op[3])
-        for i = 4, #op, 2 do cr:line_to(op[i], op[i + 1]) end
+  return draw.pictogram{ size = size, unit = pictograms.size, name = "vimado.ui.pictogram",
+    color = palette.ink_2, props = { shapes = {} },
+    paint = function(self, cr)
+      cr:set_line_width(line)
+      for _, op in ipairs(self.shapes) do
+        if op[1] == "rect" then
+          cr:rectangle(op[2], op[3], op[4], op[5])
+        else
+          cr:move_to(op[2], op[3])
+          for i = 4, #op, 2 do cr:line_to(op[i], op[i + 1]) end
+        end
+        cr:stroke()
       end
-      cr:stroke()
-    end
-  end
-  return w
+    end }
 end
 
 -- escape text for Pango markup

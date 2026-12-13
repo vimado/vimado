@@ -17,6 +17,7 @@ local gears = require("gears")
 local lines = require("vimado.lines")
 local linefold = require("vimado.linefold")
 local master = require("vimado.master")
+local compat = require("vimado.compat")
 
 local M = {}
 
@@ -491,7 +492,7 @@ function M.wire()
   wired = true
   client.connect_signal("untagged", function(_, t) M.mark(t); refresh_later(t.screen) end)
   client.connect_signal("tagged", function(_, t) refresh_later(t.screen) end)
-  client.connect_signal("unmanage", function(c)
+  client.connect_signal(compat.signal("unmanage"), function(c)
     for _, t in ipairs(c:tags()) do M.mark(t) end
     refresh_later(c.screen)
   end)
@@ -509,7 +510,7 @@ function M.wire()
   -- a launch a line rule matches goes to its line (#228); one with no rule
   -- lands on the cursor line, not on every viewed line (awful's default);
   -- tags an awful rule set, and a transient's (it follows its parent), stay
-  client.connect_signal("manage", function(c)
+  client.connect_signal(compat.signal("manage"), function(c)
     if awesome.startup then return restore(c) end
     if c.sticky or c.transient_for then return end
     -- scratchpad.lua's manage handler (connected first) has claimed its own

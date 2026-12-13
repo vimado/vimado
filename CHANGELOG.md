@@ -63,9 +63,50 @@
 - somewm boot (#216): `vimado/compat.lua` routes notify, text sizing, the wallpaper and client rules to
   somewm's APIs (awesome 4.3 unchanged), and `make test-somewm` boots vimado to an empty desktop on its
   headless host and lists the widgets Clay refuses. Widgets themselves are not ported yet.
-- somewm harness (#389): `make test-somewm` also maps Wayland clients (kitty, gtk3-demo), runs MCP's read
-  and act tools against them and types modal keys with `wtype`; MCP names somewm clients by somewm's
-  client id (`compat.window_id`) and reads keys and rules through `vimado/compat.lua`.
+- vimado/draw (#387, ADR 0023 A): the drawing layer vimado's self-drawn widgets port onto. Each primitive (canvas,
+  box, dot, rule, pictogram, spark) is a fit/draw widget on awesome 4.3, an imagebox over a surface vimado paints
+  or Clay containers on somewm. The hard shadow under the palette, desk menu, OSD, power dialog and toasts
+  draws through it; `make test-somewm` checks that Clay keeps every primitive.
+- The top bar draws through vimado/draw (#391): the tasklist row (`row`, a new primitive), the agent dot, the
+  nahui compass, tag marks and cpu sparkline. awesome 4.3 draws the same; under somewm both skins' bars
+  draw whole, but there the manga tasklist has no `+n` fold (Clay offers the row no width to plan against:
+  its tasks shrink, the overflow is cut). `make test-somewm` checks both skins' bars.
+- The titlebars draw through vimado/draw (#392): the centred title (`centred`, a new primitive) and nahui's focus
+  dot. awesome 4.3 draws the same; under somewm a real client's bars draw whole in both skins, but a title too
+  long for its room is cut at a word on its first line, with no ellipsis (Clay wraps every text at words).
+- The layout pictograms, line glyphs, sysmon values and the power scrim's screentone draw through vimado/draw (#394):
+  `pictogram` for the layout switcher's, bar's and titlebar foot's pictograms and the tasklist / foot glyphs, `text`
+  (a new primitive: a textbox that a new value only repaints, #255) for the gutter's cell values, a `canvas` under
+  the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
+  sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
+  field for it).
+- Under somewm the forest themes' gradient bars take clicks again (#420): Clay's hit test stops at a gradient
+  fill, so vimado/draw's `bg` paints the gutter's and the nahui top bar's gradient into an image there (the bar's
+  bgimage, which Clay hits through); minimap cells, tags and bar buttons answer clicks. awesome 4.3 keeps the
+  gradient bg and draws the same.
+- Toasts and the MCP notification log work under somewm (#398): a `request::display` handler builds vimado's toast
+  (head, meta, ✦ title, ☛ actions, frame and vimado/draw shadow) as a `naughty.layout.box`, inset below the wibar;
+  `list_notifications` fills from naughty's `added` / `destroyed` signals, D-Bus toasts included. Callers of
+  `naughty.notify` (agent toasts, macros, scratchpads, tutor, day/night) go through `compat.notify`. awesome 4.3
+  draws the same toasts, pixel for pixel; under somewm a coloured run is its own textbox (Clay draws one run per
+  textbox) and the head's letter spacing is not drawn.
+- vimado AI's chat (status dot, message avatars, auto-tag dots) and bar pill draw through vimado/draw (#396): dots
+  are `dot`s, an avatar a `canvas`, and the pill measures its label with `compat.preferred_size`. awesome 4.3
+  draws the same; under somewm the chat and the pill draw whole in both skins, the dots centred in their rows.
+- The sidebar's minimap cells and player draw through vimado/draw (#393): the cells are a `canvas` whose labels paint
+  through `label` (a new primitive: a one-line text in a canvas, which somewm's textbox can't draw), the rotated
+  player a `row` as tall as its track. awesome 4.3 draws the same; under somewm the sidebar draws whole in both
+  skins and a click on a cell reaches its client, except over a forest theme's gradient gutter, which Clay's hit
+  test stops at.
+- The command palette and the desk menu draw through vimado/draw (#395): their rules and the desk menu's dashed
+  separators are `rule`s (a new `offset` starts the dash pattern), the desk menu's notch a `canvas` stacked over
+  its frame, and the palette's query takes its columns from the measured search row instead of a layout of its
+  own. The mark bubble and the keyhint panel measure through `compat.fit` (#412). awesome 4.3 draws the same;
+  under somewm the palette (with its pick list), the desk menu, the mark bubble and the keyhint panel open and
+  draw whole.
+- somewm clients (#389): `make test-somewm` also runs `spec/somewm/clients.sh`: Wayland clients (kitty,
+  gtk3-demo), MCP's read and act tools against them, and modal keys typed with `wtype`, checking that a
+  global combo goes to a running mode's grabber (passthrough) and nothing typed in a mode reaches the client.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a
@@ -269,6 +310,10 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- On somewm, the command palette, desk menu and OSD open (#390): `compat.fit` sizes them with `vimado/measure.lua`,
+  a walk of the stock widgets, where somewm has no `wibox.widget.base.fit_widget`.
+- On somewm, vimado's client manage / unmanage handlers run (#388): `compat.signal` routes them to
+  somewm's `request::manage` / `request::unmanage`; `make test-somewm` maps and closes a real client.
 - The vimado AI chat shows its conversation again (#383): the separator under its header took the whole body,
   and its text was drawn in `fg_focus`, which vimado's themes set to the background colour.
 - A floating client no longer counts as the master (#355): the tasklist and bottom bar master glyph, a line's title and

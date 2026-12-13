@@ -24,6 +24,9 @@ local XML = [[<node><interface name="org.freedesktop.ScreenSaver">
 </interface></node>]]
 
 local st, started
+-- what serve() registered on the bus, released on "exit" (#426): somewm's
+-- hot reload closes the Lua state and a callback left behind crashes it
+local held
 
 local function warn(msg) gears.debug.print_warning("vimado.screensaver: " .. msg) end
 
@@ -124,13 +127,16 @@ local function serve()
     return nil
   end
   local info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[1]
+  held = { bus = bus, objects = {} }
   for _, p in ipairs(M.PATHS) do
-    if not bus:register_object(p, info, GObject.Closure(method_call)) then
+    local id = bus:register_object(p, info, GObject.Closure(method_call))
+    if not id or id == 0 then
       warn("can't register " .. p)
       return nil
     end
+    table.insert(held.objects, id)
   end
-  bus:signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+  held.subscription = bus:signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
     "/org/freedesktop/DBus", nil, Gio.DBusSignalFlags.NONE, function(_, _, _, _, _, p)
       local name, new = p[1], p[3]
       if new ~= "" or not inhibit.watches(st, name) then return end
@@ -138,9 +144,20 @@ local function serve()
       changed(flip, ("dropped %d cookie(s) of vanished %s"):format(n, name))
     end)
   -- no queueing and no replace: another owner (a desktop's power manager) wins
-  Gio.bus_own_name_on_connection(bus, M.NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, nil,
+  held.owner = Gio.bus_own_name_on_connection(bus, M.NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, nil,
     GObject.Closure(function() warn(M.NAME .. " is owned by another program; vimado doesn't inhibit") end))
   return bus
+end
+
+-- each release pcalled: "exit" must not throw; the shared bus is dropped,
+-- never closed (somewm's naughty/dbus.lua)
+local function release()
+  if not held then return end
+  local Gio = require("lgi").Gio
+  if held.owner then pcall(Gio.bus_unown_name, held.owner) end
+  if held.subscription then pcall(held.bus.signal_unsubscribe, held.bus, held.subscription) end
+  for _, id in ipairs(held.objects) do pcall(held.bus.unregister_object, held.bus, id) end
+  held = nil
 end
 
 function M.active() return st ~= nil and inhibit.active(st) end
@@ -152,7 +169,10 @@ function M.start()
   local bus = inhibit.may_own(os.getenv) and serve() or nil
   st = restore(bus)
   apply(true)
-  awesome.connect_signal("exit", function(restarting) if restarting then save() end end)
+  awesome.connect_signal("exit", function(restarting)
+    if restarting then save() end
+    release()
+  end)
 end
 
 return M

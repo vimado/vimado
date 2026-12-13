@@ -1,6 +1,5 @@
 -- vimado/mcp/tools/danger.lua — the `danger` tier: off unless config.mcp.allow
 -- names it. Closing a window can lose its unsaved work; spawn runs anything.
-local compat = require("vimado.compat")
 local schema = require("vimado.mcp.schema")
 
 return {
@@ -11,7 +10,7 @@ return {
     inputSchema = schema.object({ id = { type = "integer", minimum = 1 } }, { "id" }),
     handler = function(args)
       for _, c in ipairs(client.get()) do
-        if compat.window_id(c) == args.id then
+        if require("vimado.compat").client_id(c) == args.id then
           -- read before the kill: the agent toast names what closed
           local class, pid = require("vimado.mcp.transport").clip(c.class or "", 80), c.pid
           require("vimado.freezer").close(c)  -- a frozen app can't answer the close: thaw first

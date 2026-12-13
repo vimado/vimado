@@ -83,6 +83,13 @@ function M.start()
       gears.debug.print_warning(("vimado.reloader: can't watch %s: %s"):format(w.dir, tostring(err)))
     end
   end
+  -- a monitor's GLib source outlives somewm's in-place reload (#426) unless
+  -- the monitor is finalized: GLib destroys the source there, not on cancel
+  awesome.connect_signal("exit", function()
+    for _, mon in ipairs(monitors or {}) do mon:cancel() end
+    monitors = nil
+    collectgarbage()
+  end)
   return #monitors > 0
 end
 

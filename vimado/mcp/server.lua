@@ -23,6 +23,9 @@ function M.agents() return count end
 
 -- keep Gio objects referenced, or the GC closes them under us
 local live = { service = nil, conns = {} } -- luacheck: ignore 241
+-- every read and write takes it: cancelled on "exit", so the callbacks
+-- complete in somewm's drain instead of outliving its Lua state (#426)
+local cancel
 
 -- the socket file's owner: us, since we just created it
 local function own_uid(Gio, path)
@@ -51,7 +54,7 @@ local function serve(Gio, GLib, conn, opts, on_ready, on_close)
     writing = true
     local data = table.concat(queue)
     queue = {}
-    output:write_bytes_async(GLib.Bytes(data), GLib.PRIORITY_DEFAULT, nil, function(src, res)
+    output:write_bytes_async(GLib.Bytes(data), GLib.PRIORITY_DEFAULT, cancel, function(src, res)
       writing = false
       local n = src:write_bytes_finish(res)
       if not n or n < 0 then return close() end
@@ -76,7 +79,7 @@ local function serve(Gio, GLib, conn, opts, on_ready, on_close)
 
   session = opts.session(on_ready)
   local function read()
-    input:read_bytes_async(CHUNK, GLib.PRIORITY_DEFAULT, nil, function(src, res)
+    input:read_bytes_async(CHUNK, GLib.PRIORITY_DEFAULT, cancel, function(src, res)
       if closed then return end
       local bytes = src:read_bytes_finish(res)
       if not bytes or bytes:get_size() == 0 then return close() end
@@ -106,6 +109,7 @@ function M.start(opts)
   end
   os.remove(opts.path)  -- a stale socket from a crash or restart
 
+  cancel = Gio.Cancellable()
   local service = Gio.SocketService()
   local ok, err = service:add_address(Gio.UnixSocketAddress.new(opts.path),
     Gio.SocketType.STREAM, Gio.SocketProtocol.DEFAULT)
@@ -149,7 +153,9 @@ function M.start(opts)
   live.service = service
 
   awesome.connect_signal("exit", function()
+    cancel:cancel()
     service:stop()
+    service:close()
     os.remove(opts.path)
   end)
   return true

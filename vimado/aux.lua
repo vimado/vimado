@@ -47,12 +47,12 @@ function A.primary_tag(s)
   return s.manga_primary
 end
 
--- the client with window `id` (vimado.compat.window_id), or nil (reads the
--- client global at call time)
+-- the client with X window `id` (somewm: client id, vimado.compat.client_id),
+-- or nil (reads the client global at call time)
 function A.client_by_window(id)
-  local window_id = require("vimado.compat").window_id
+  local client_id = require("vimado.compat").client_id
   for _, c in ipairs(client.get()) do
-    if window_id(c) == id then return c end
+    if client_id(c) == id then return c end
   end
 end
 
