@@ -358,4 +358,38 @@ function D.spark(o)
     end }
 end
 
+-- bg(wb, spec, flat): a wibox's background, the gears.color gradient `spec`
+-- (in the wibox's px), or the colour `flat` when spec is nil. On 4.3 the
+-- gradient is the wibox's bg. somewm's Clay hit test stops at a pattern-filled
+-- node and skips everything under it (#420: no click reaches the bar's
+-- widgets), so there it is painted into a surface the wibox's size, set as
+-- its bgimage (Clay passes through that), over `flat`, again on a resize.
+local bg_state = setmetatable({}, { __mode = "k" })
+function D.bg(wb, spec, flat)
+  if not compat.somewm then
+    wb.bg = spec and require("gears").color(spec) or flat
+    return
+  end
+  local st = bg_state[wb]
+  if not st then
+    st = {}
+    bg_state[wb] = st
+    local function paint()
+      if not st.spec or wb.width <= 0 or wb.height <= 0 then wb.bgimage = nil; return end
+      local cairo = require("lgi").cairo
+      local surf = cairo.ImageSurface(cairo.Format.ARGB32, wb.width, wb.height)
+      local cr = cairo.Context(surf)
+      cr:set_source(require("gears").color(st.spec))
+      cr:paint()
+      wb.bgimage = surf
+    end
+    st.paint = paint
+    wb:connect_signal("property::width", paint)
+    wb:connect_signal("property::height", paint)
+  end
+  st.spec = spec
+  wb.bg = flat
+  st.paint()
+end
+
 return D
