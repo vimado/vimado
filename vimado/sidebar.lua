@@ -818,6 +818,28 @@ local function build(s, mode, visible)
     height = horiz and palette.metrics.aux_height or nil,
     bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
 
+  -- somewm's frame grows a screen's workarea past the screen when the tiled
+  -- clients' minimum heights overflow it (25 in a tile column), and a
+  -- stretched side bar grows along (#435): hold it to the top of its slot,
+  -- as tall as the room from there to the screen's bottom
+  if compat.somewm and not horiz then
+    local function fit_screen()
+      if not s.valid then return end
+      local g = s.geometry
+      local h = g.y + g.height - bar.y
+      if h > 0 and bar.height ~= h then bar.height = h end
+    end
+    bar.stretch = false
+    bar.align = "top"
+    bar.height = s.workarea.height
+    bar:connect_signal("property::y", fit_screen)
+    s:connect_signal("property::geometry", fit_screen)
+    trash[#trash + 1] = function()
+      bar:disconnect_signal("property::y", fit_screen)
+      s:disconnect_signal("property::geometry", fit_screen)
+    end
+  end
+
   -- forest themes: the screen-side edge takes the accent (vital's sidebar)
   local stops = wibar_gradient.stops(palette.role, "aux_bg")
   if stops then
