@@ -1072,8 +1072,8 @@ local function nahui_setup(s, opts, undo)
     local height = palette.metrics.wibar_height
     local function paint()
       local f = client.focus
-      s.mywibar.bg = (f and f.screen == s) and gears.color{
-        type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or role.wibar_bg
+      draw.bg(s.mywibar, (f and f.screen == s) and {
+        type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or nil, role.wibar_bg)
     end
     client.connect_signal("focus", paint)
     client.connect_signal("unfocus", paint)
