@@ -163,7 +163,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
 - Lines fold (#231): `t z f{motion}` folds the lines it covers, closed; a closed fold is one line to
-  `j` / `k`, `dd` and the bars (the gutter shows its range, `3›6`, and every window in it). Viewing a line
+  `j` / `k`, `dd` and the bars (the gutter shows its range, `3›6` (nahui `›3-6`), every window in it, and a folded page edge (manga) or band (nahui), #371). Viewing a line
   inside it opens it. The palette's `g/pat/fold` folds the lines a pattern matches. The monitoring
   widgets' `fold` knob is another thing.
 - A restart (`ZR`) keeps the lines: their order, names, layouts, master width and count, folds,

@@ -538,6 +538,18 @@ local function build_taglist(s, mode, horiz, trash, bar)
           self.widget = wibox.widget{ bg, band,
             layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
         end
+        -- a closed fold (#371): manga's folded page edge, a hairline and a 2px
+        -- gap over the row's own rule (which turns solid ink, the second line)
+        local fold_edge
+        if palette.skin ~= "nahui" then
+          fold_edge = wibox.widget{
+            { wibox.widget.textbox(), forced_height = not horiz and palette.px(2) or nil,
+              forced_width = horiz and palette.px(2) or nil, widget = wibox.container.background },
+            top = horiz and 0 or 1, left = horiz and 1 or 0, color = palette.role.aux_fg, visible = false,
+            widget = wibox.container.margin }
+          self.widget = wibox.widget{ bg, fold_edge,
+            layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+        end
         local hover = false
         local num, num_fg, box, stripe_w = one("num"), one("num_fg"), one("cells"), one("bar")
         -- the last render's look: a render that would draw the same touches
@@ -559,7 +571,14 @@ local function build_taglist(s, mode, horiz, trash, bar)
             end
             list = all
           end
-          local label = fold and linefold.label(fold.first, fold.last) or tostring(t.index)
+          -- its paragraph (#361): manga's ink rail where no state edge is, the
+          -- break under a paragraph's last line (manga a solid rule, nahui a band);
+          -- a closed fold's row takes its first line's ink, its last line's break
+          local marks = minimap.paragraph_marks(liner.inks(s))
+          local frow = fold and minimap.fold_row(palette.skin, fold.first, fold.last, marks)
+          local para = frow and frow.para or marks[t.index] or {}
+          local label = frow and frow.label or tostring(t.index)
+          local chevron = frow and frow.chevron
           local fg, fill, stripe
           if active then
             fg, fill, stripe = palette.role.aux_tag_fg_focus, palette.role.aux_tag_bg_focus, accent.color
@@ -570,22 +589,17 @@ local function build_taglist(s, mode, horiz, trash, bar)
           else
             fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
           end
-          -- its paragraph (#361): manga's ink rail where no state edge is, the
-          -- break under a paragraph's last line (manga a solid rule, nahui a band)
-          local marks = minimap.paragraph_marks(liner.inks(s))
-          local para = marks[t.index] or {}
-          -- a closed fold's row ends where its last line does: a break inside
-          -- it stays hidden, as the lines do (#231); its rail is the first line's
-          if fold then para = { ink = para.ink, last = (marks[fold.last] or {}).last } end
+          -- nahui's fold sits on a surface-1 band; a state fill wins (#371)
+          if fold and not fill and band then fill = palette.role.surface_1 end
           if not stripe and para.ink and palette.skin ~= "nahui" then stripe = palette.ansi[para.ink] end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
           local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono),
-            fold and text_w(label, palette.fonts.mono) or 0)
+            fold and text_w((chevron or "") .. label, palette.fonts.mono) or 0)
           local focus = client.focus
           local row = minimap.row(list, focus and focus.window, cap)
           local key = table.concat({ minimap.key(row), label, num_w, fg, tostring(fill), tostring(stripe),
-            accent.color, para.last and "p" or "" }, "\1")
+            accent.color, para.last and "p" or "", fold and "z" or "" }, "\1")
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
           -- every client, past the shown cells too: the +n cell's middle-click lists those
@@ -594,7 +608,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if key == last_key then return end
           last_key = key
 
-          num.text = label
+          if chevron then num.markup = span(palette.ink_3, chevron) .. esc(label) else num.text = label end
           if num.forced_width ~= num_w then num.forced_width = num_w end
           num_fg.fg = fg
           local cells_w = box:show(row, fg, accent.color)
@@ -611,7 +625,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
           else
             local rule = para.last and palette.dpx(1.5) or 1
             if horiz then self.right = rule else self.bottom = rule end
-            self.color = para.last and palette.role.aux_fg or row_rule
+            self.color = (para.last or fold) and palette.role.aux_fg or row_rule
+            fold_edge.visible = fold and true or false
           end
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)

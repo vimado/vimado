@@ -286,3 +286,29 @@ describe("minimap.paragraph_marks (#361)", function()
     }, minimap.paragraph_marks({ "red", "red", "blue", "red", "red" }))
   end)
 end)
+
+describe("minimap.fold_row (#371)", function()
+  local marks = minimap.paragraph_marks({ "red", "blue", "blue", "blue", "red" })
+
+  it("numbers manga's fold by its range", function()
+    local r = minimap.fold_row("manga", 3, 6, {})
+    assert.equal("3›6", r.label)
+    assert.is_nil(r.chevron)
+  end)
+
+  it("puts nahui's chevron before a dashed range", function()
+    local r = minimap.fold_row("nahui", 3, 6, {})
+    assert.equal("3-6", r.label)
+    assert.equal("›", r.chevron)
+  end)
+
+  it("takes the first line's ink and the last line's break", function()
+    assert.same({ ink = "blue", last = true }, minimap.fold_row("manga", 2, 4, marks).para)
+    -- the break after line 1 falls inside the fold: hidden
+    assert.same({ ink = "red" }, minimap.fold_row("nahui", 1, 3, marks).para)
+  end)
+
+  it("marks nothing in a one-paragraph document", function()
+    assert.same({}, minimap.fold_row("manga", 1, 2, minimap.paragraph_marks({ "red", "red" })).para)
+  end)
+end)
