@@ -8,7 +8,7 @@ local function colors()
     gears.debug.print_warning("vimado AI: beautiful not fully initialized \226\128\148 widget colors will use Nahui fallbacks")
   else
   end
-  return {bg = (beautiful.bg_normal or "#1A1D21"), fg = (beautiful.fg_focus or "#F2EEE6"), fg3 = (beautiful.fg_normal or "#7A7870"), user_fg = (beautiful.bg_focus or "#F5A524"), assistant_fg = (beautiful.fg_normal or "#B4B0A8"), error_fg = (beautiful.border_urgent or "#E26D6D"), border = (beautiful.border_focus or "#F5A524"), code_bg = (beautiful.bg_minimize or "#141619"), ai = (beautiful.ai or {fg = "#B488E8", hover = "#C9A4F5", ready = "#5CC2B3", soft = "rgba(180,136,232,0.12)", surface = "rgba(180,136,232,0.06)", border = "rgba(180,136,232,0.22)", thinking = "#B488E8", thinking_soft = "rgba(180,136,232,0.14)", ready_soft = "rgba(92,194,179,0.14)", tag_colors = {"#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8"}})}
+  return {bg = (beautiful.bg_normal or "#1A1D21"), fg = (beautiful.fg_normal or "#F2EEE6"), fg3 = (beautiful.fg_normal or "#7A7870"), user_fg = (beautiful.bg_focus or "#F5A524"), assistant_fg = (beautiful.fg_normal or "#B4B0A8"), error_fg = (beautiful.border_urgent or "#E26D6D"), border = (beautiful.border_focus or "#F5A524"), code_bg = (beautiful.bg_minimize or "#141619"), ai = (beautiful.ai or {fg = "#B488E8", hover = "#C9A4F5", ready = "#5CC2B3", soft = "rgba(180,136,232,0.12)", surface = "rgba(180,136,232,0.06)", border = "rgba(180,136,232,0.22)", thinking = "#B488E8", thinking_soft = "rgba(180,136,232,0.14)", ready_soft = "rgba(92,194,179,0.14)", tag_colors = {"#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8"}})}
 end
 local function set_source(cr, color)
   local rh, gh, bh = color:match("^#(%x%x)(%x%x)(%x%x)$")
@@ -114,7 +114,10 @@ M.create = function(cfg)
   local chat_area = wibox.container.constraint(wibox.container.margin(chat_layout, 4, 4, 4, 4), "exact", cfg.widget.width, (cfg.widget.height - 60))
   local prompt_box = wibox.widget.textbox()
   local input_area = wibox.container.margin(prompt_box, 6, 6, 4, 4)
-  local sep = wibox.widget.separator()
+  local function hrule()
+    return wibox.widget({widget = wibox.widget.separator, orientation = "horizontal", forced_height = 1})
+  end
+  local sep = hrule()
   local status_dot = wibox.widget.base.make_widget()
   status_dot._color = (C.ai.ready or "#5CC2B3")
   status_dot.draw = function(self, _context, cr, w, h)
@@ -171,7 +174,7 @@ M.create = function(cfg)
   local tag_strip = wibox.layout.fixed.horizontal()
   local root_layout = wibox.layout.fixed.vertical()
   root_layout:add(header_bar)
-  root_layout:add(wibox.widget.separator())
+  root_layout:add(hrule())
   root_layout:add(chat_area)
   root_layout:add(tag_strip)
   root_layout:add(sep)
