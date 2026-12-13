@@ -11,6 +11,7 @@ local keymap = require("vimado.mcp.keymap")
 local rulesummary = require("vimado.mcp.rulesummary")
 local policy = require("vimado.mcp.policy")
 local config = require("vimado.config")
+local compat = require("vimado.compat")
 
 local MAX_OUTPUT = 400
 
@@ -40,7 +41,7 @@ end
 local function describe(w)
   local p = rawget(w, "_private") or {}
   -- vimado_private: vimado marks the widgets that paint a window title or the track
-  local d = { name = rawget(w, "widget_name"), by_id = p.by_id or rawget(w, "_by_id"),
+  local d = { name = compat.widget_name(rawget(w, "widget_name")), by_id = p.by_id or rawget(w, "_by_id"),
               private = rawget(w, "vimado_private") }
   if p.layout and w.get_text then d.text, d.font = w:get_text(), font_of(p.layout) end
   -- a self-drawn widget's words (the minimap's cells: labels and initials, #275)
@@ -51,7 +52,7 @@ end
 
 local function geometry(g) return { x = g.x, y = g.y, width = g.width, height = g.height } end
 
--- args -> drawable (with ._widget_hierarchy), its wibox's id map, the
+-- args -> drawable (its hierarchy: compat.hierarchy), its wibox's id map, the
 -- reply's header fields; or nil, error
 local function target(args)
   -- a stray argument would otherwise return another bar's tree without saying so
@@ -64,16 +65,16 @@ local function target(args)
     local c = client.focus
     if args.window then
       c = nil
-      for _, k in ipairs(client.get()) do if k.window == args.window then c = k end end
+      for _, k in ipairs(client.get()) do if compat.client_id(k) == args.window then c = k end end
       if not c then return nil, "no window with id " .. args.window end
     end
     if not c then return nil, "no focused window: pass window" end
     local pos = args.position or "top"
     local d = (require("vimado.titlebars").drawables[c] or {})[pos]
-    if not d then return nil, ("window %d has no vimado %s titlebar"):format(c.window, pos) end
+    if not d then return nil, ("window %d has no vimado %s titlebar"):format(compat.client_id(c), pos) end
     -- hidden = size 0 (awful.titlebar.hide): floating, titlebars_on_tiled, Motif hints
     local _, size = c["titlebar_" .. pos](c)
-    return d, rawget(d, "_by_id"), { bar = "titlebar", position = pos, window = c.window, screen = c.screen.index,
+    return d, rawget(d, "_by_id"), { bar = "titlebar", position = pos, window = compat.client_id(c), screen = c.screen.index,
                      visible = (size or 0) > 0 }
   end
   if args.screen and args.screen > screen.count() then return nil, "no screen " .. args.screen end
@@ -98,14 +99,14 @@ return {
     inputSchema = schema.object({
       bar = { type = "string", enum = { "wibar", "sidebar", "titlebar" } },
       screen = { type = "integer", minimum = 1 },
-      window = { type = "integer", minimum = 1, description = "X window id, for bar titlebar" },
+      window = { type = "integer", minimum = 1, description = "window id (list_windows), for bar titlebar" },
       position = { type = "string", enum = { "top", "bottom" }, description = "for bar titlebar" },
       id = { type = "string" },
     }, { "bar" }),
     handler = function(args)
       local drawable, by_id, out = target(args)
       if not drawable then return { ok = false, error = by_id } end
-      local hier = drawable._widget_hierarchy  -- wibox.drawable private, 4.3
+      local hier = compat.hierarchy(drawable)
       -- a titlebar hidden since manage has size 0, so no surface: never drawn
       if not hier and out.visible == false then
         out.nodes, out.truncated = 0, false
@@ -156,12 +157,12 @@ return {
     handler = function()
       local awful = require("awful")
       local client_keys = {}
-      for _, r in ipairs(awful.rules.rules) do
+      for _, r in ipairs(compat.rules()) do
         -- awful.rules allows a function value here; it needs a client to resolve
         local ks = r.properties and r.properties.keys
         for _, k in ipairs(type(ks) == "table" and ks or {}) do client_keys[#client_keys + 1] = k end
       end
-      return { ok = true, result = keymap.list(awful.key.hotkeys, root.keys(), client_keys,
+      return { ok = true, result = keymap.list(compat.hotkeys(), compat.root_keys(), client_keys,
         awful.key.ignore_modifiers, require("vimado.bindings").installed) }
     end,
   },
@@ -172,7 +173,7 @@ return {
       .. "and whether it runs a callback.",
     inputSchema = schema.object({}),
     handler = function()
-      return { ok = true, result = { rules = rulesummary.summary(require("awful").rules.rules) } }
+      return { ok = true, result = { rules = rulesummary.summary(compat.rules()) } }
     end,
   },
 }

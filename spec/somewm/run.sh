@@ -13,7 +13,8 @@
 # palette, its pick list and the desk menu (#395), the mark bubble and the
 # keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
 # (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396); vimado's
-# toasts and a D-Bus one, in the MCP notification log (#398).
+# toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
+# ported to somewm's APIs (#399, spec/somewm/mcp.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -31,6 +32,12 @@ for b in somewm somewm-client; do
     exit 2
   }
 done
+for b in socat jq; do # the MCP checks (spec/somewm/mcp.sh)
+  command -v "$b" >/dev/null || {
+    echo "ERROR: $b not found" >&2
+    exit 2
+  }
+done
 export SOMEWM_BINARY
 SOMEWM_BINARY=$(command -v somewm)
 
@@ -45,8 +52,9 @@ python3 "$root/spec/ai/integration/mock_ollama.py" "$port" >/dev/null &
 mock=$!
 # the manga tasklist shows from one task on, for the wibar check below; the
 # keyhint panel opens on its key, for the chrome checks (#412)
-# the MCP notification log needs list_notifications' private tier (#398)
-mcp='mcp = { allow = { "read", "private" } }'
+# the MCP notification log needs list_notifications' private tier (#398); the
+# ported tools act and screen (#399)
+mcp='mcp = { allow = { "read", "act", "private", "screen" } }'
 echo "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
@@ -59,6 +67,8 @@ trap cleanup EXIT
 
 # eval's reply is "OK" then the value
 ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
+# shellcheck source=spec/somewm/mcp.sh
+source "$root/spec/somewm/mcp.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -322,6 +332,8 @@ titlebars_kept 0 || die "Clay left part of the manga titlebars out"
 echo "ok   the manga titlebars pass Clay"
 sidebar_kept || die "Clay left part of the manga sidebar out"
 echo "ok   the manga sidebar passes Clay"
+mcp_kept || die "vimado's MCP tools on somewm"
+echo "ok   vimado's MCP tools answer on somewm's APIs"
 # the power dialog (#394): the manga scrim's screentone a screen-sized image
 # under the dialog (a vimado.draw canvas; somewm draws no bgimage function)
 r=$(ev 'require("vimado.power").open() local g = screen[1].geometry return g.width .. "x" .. g.height')
