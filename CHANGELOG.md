@@ -263,6 +263,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- The vimado AI chat shows its conversation again (#383): the separator under its header took the whole body,
+  and its text was drawn in `fg_focus`, which vimado's themes set to the background colour.
 - A floating client no longer counts as the master (#355): the tasklist and bottom bar master glyph, a line's title and
   `mod+Ctrl+Return` use the tiled master (`vimado/master.lua`), as the titlebar foot already did.
 - GTK 3 tree views (check and radio cells, e.g. file lists) take a new tag ink live too (#150).
