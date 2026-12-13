@@ -112,6 +112,24 @@ awesome-client '
   && echo "TEST PASS: prompt input round-trip" \
   || { echo "TEST FAIL: prompt input round-trip did not produce expected response"; exit 1; }
 
+# The palette's ask / ai row (#31) calls vimado.ai.ask: it opens a hidden chat
+# and sends the text as if typed.
+awesome-client 'local ai = package.loaded["vimado.ai"]; ai._chat:hide(); ai.ask("asked from the palette")' \
+  || { echo "TEST FAIL: could not call vimado.ai.ask"; exit 1; }
+sleep 1
+awesome-client '
+  local chat = package.loaded["vimado.ai"]._chat
+  local msgs = chat._messages
+  local q, last = msgs[#msgs - 1], msgs[#msgs]
+  if chat._visible and q and q.role == "user" and q.text == "asked from the palette"
+      and last and last.role == "assistant" and last.text:find("2 clients") then
+    return "PASS: ask opened the chat and got a reply"
+  end
+  return "FAIL: visible=" .. tostring(chat._visible) .. " last=" .. (last and (last.role .. ": " .. tostring(last.text)) or "none")
+' | grep -q "PASS" \
+  && echo "TEST PASS: vimado.ai.ask opens the chat and round-trips" \
+  || { echo "TEST FAIL: vimado.ai.ask did not open the chat or round-trip"; exit 1; }
+
 # Spawn an xterm inside AwesomeWM and verify it appears in the context snapshot.
 # This confirms that live client state is included in the system prompt sent to Ollama.
 # awful is not a global in awesome-client; require it explicitly.

@@ -193,6 +193,23 @@ function M.lua(query, T)
   return { { title = T.pal_lua, items = { row } } }
 end
 
+-- "ask <q>" / "ai <q>" (#31): one row sending q to the vimado AI chat; a prefix
+-- without a question gets an inert hint row. nil for any other query. Not
+-- "/": on vim's command line that starts a search address (:/pat/).
+function M.ai(query, T)
+  local q = (query or ""):gsub("^%s+", "")
+  local rest = q:match("^ask%s(.*)$") or q:match("^ai%s(.*)$")
+  if not rest then return nil end
+  rest = trim(rest)
+  local row
+  if rest == "" then
+    row = { glyph = "✦", label = T.pal_ai_hint, keys = {}, ai = true }
+  else
+    row = { glyph = "✦", label = T.pal_ai_ask:format(rest), keys = {}, ai = true, op = { kind = "ai", text = rest } }
+  end
+  return { { title = T.pal_ai, items = { row } } }
+end
+
 -- "rename <name>" names the cursor line (ADR 0015). Bare "rename" clears a
 -- named line's name, else shows an inert hint row. `current` is the line's
 -- name ("" when unnamed; nil without a line: no row).

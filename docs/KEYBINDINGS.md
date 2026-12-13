@@ -223,6 +223,9 @@ lists the lines first, and `u` undoes the whole `:g`). **`lua <chunk>`** and **`
 turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
 `lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
 turns them off; nothing else in the palette evaluates typed text.
+With [vimado AI](ai.md) on, **`ask <question>`** or **`ai <question>`** turns the rows into one "ask vimado"
+row in the `ai` colour: `enter` opens the chat and sends the question. Not `/`: on vim's command line
+that starts a search address (`:/pat/`), and normal mode's `/` already searches the windows.
 
 The search box edits like vim's command line (`:help cmdline-editing`), readline where vim's key
 means nothing in a picker; the same keys work in the launcher, `/` and `t c`. Words split as

@@ -16,7 +16,7 @@ fllowm is merged in (vimado AI, Fennel).
   `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (runtime).
 - `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
   (`make gen-qt`). Pure. `vimado/qtsync.lua` writes them with the live ink (runtime, #137).
-- `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167);
+- `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167), `ask`/`ai` (#31);
   fuzzy `rank` with launch counts for pick lists and apps (#248). Pure.
 - `vimado/lineedit.lua` — vim command-line editing for one-line fields (the palette's query): `feed` -> state, action;
   UTF-8 word classes after vim's utf_class (#250); `view` scrolls a long line around its caret (#279). Pure.

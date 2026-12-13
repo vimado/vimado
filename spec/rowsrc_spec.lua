@@ -185,6 +185,40 @@ describe("rowsrc.lua (#270)", function()
   end)
 end)
 
+describe("rowsrc.ai (#31)", function()
+  local function row(q) return rowsrc.ai(q, T)[1].items[1] end
+
+  it("routes 'ask <q>' and 'ai <q>' to one vimado AI row", function()
+    for _, q in ipairs{ "ask what is open", "ai what is open", "  ask what is open  " } do
+      local g = rowsrc.ai(q, T)
+      assert.are.equal(1, #g, q)
+      assert.are.equal(T.pal_ai, g[1].title, q)
+      assert.are.same({ kind = "ai", text = "what is open" }, g[1].items[1].op, q)
+      assert.are.equal(T.pal_ai_ask:format("what is open"), g[1].items[1].label, q)
+      assert.is_true(g[1].items[1].ai, q)
+    end
+  end)
+
+  it("keeps the question's inner text", function()
+    assert.are.equal("move  firefox to 2", row("ai   move  firefox to 2").op.text)
+  end)
+
+  it("shows an inert hint for a prefix without a question", function()
+    for _, q in ipairs{ "ask ", "ai ", " ai   " } do
+      local r = row(q)
+      assert.is_nil(r.op, q)
+      assert.are.equal(T.pal_ai_hint, r.label, q)
+      assert.is_true(r.ai, q)
+    end
+  end)
+
+  it("leaves every other query to the other rows, '/' included (vim's search address)", function()
+    for _, q in ipairs{ "", "ask", "ai", "asking x", "aim x", "/move", "/ move", "lua x", "g/a/d", "rename ai x" } do
+      assert.is_nil(rowsrc.ai(q, T), q)
+    end
+  end)
+end)
+
 describe("rowsrc.line_move", function()
   it("offers a runnable row for ':m <address>' (#230)", function()
     local g = rowsrc.line_move("m0", 3, 5, T)
