@@ -118,8 +118,22 @@ for call in 'require("vimado.cmdpalette").open()' 'require("vimado.deskmenu").sh
     echo "note $call: $r"
   fi
 done
-sleep 1
 echo "ok   opened $opened on-demand chrome pieces"
+
+# vimado/draw's primitives (#387) build and Clay keeps every one of them
+# (eval takes one line)
+probe='local ok, err = pcall(function() local wibox, d = require("wibox"), require("vimado.draw")
+  _G.vimado_draw_probe = wibox{ width = 300, height = 40, visible = true, widget = wibox.widget{
+    d.box(wibox.widget.textbox("box"), 4, "#000000"), d.dot{ size = 6, line = 1, color = "#000000" },
+    d.rule{ color = "#000000", line = 1, height = 7, dash = { 3, 3 }, span = 40 },
+    d.pictogram{ size = 14, unit = 28, paint = function(_, cr) cr:rectangle(2, 2, 24, 24); cr:stroke() end },
+    d.spark{ n = 15, bar = 2, gap = 1, height = 12, color = "#000000", heights = function() return { 3, 12 } end },
+    layout = wibox.layout.fixed.horizontal } } end) return ok and "ok" or tostring(err)'
+r=$(ev "${probe//$'\n'/ }")
+[[ $r == ok ]] || die "vimado.draw primitives: $r"
+sleep 1
+grep -q 'wibox\.clay: vimado\.draw' "$log" && die "Clay left a vimado.draw primitive out"
+echo "ok   vimado.draw primitives pass Clay"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"

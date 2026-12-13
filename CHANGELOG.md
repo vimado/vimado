@@ -63,6 +63,10 @@
 - somewm boot (#216): `vimado/compat.lua` routes notify, text sizing, the wallpaper and client rules to
   somewm's APIs (awesome 4.3 unchanged), and `make test-somewm` boots vimado to an empty desktop on its
   headless host and lists the widgets Clay refuses. Widgets themselves are not ported yet.
+- vimado/draw (#387, ADR 0023 A): the drawing layer vimado's self-drawn widgets port onto. Each primitive (canvas,
+  box, dot, rule, pictogram, spark) is a fit/draw widget on awesome 4.3, an imagebox over a surface vimado paints
+  or Clay containers on somewm. The hard shadow under the palette, desk menu, OSD, power dialog and toasts
+  draws through it; `make test-somewm` checks that Clay keeps every primitive.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a

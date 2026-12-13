@@ -1,0 +1,186 @@
+-- vimado/draw.lua — the drawing layer under vimado's self-drawn widgets (#387,
+-- ADR 0023 A). On awesome 4.3 each primitive is a fit/draw widget that paints
+-- as vimado's widgets always have. somewm's Clay refuses a widget that draws
+-- itself, so there a primitive is an imagebox over a cairo surface vimado paints
+-- (re-rastered on every change), or Clay containers. Geometry lives in the pure
+-- vimado.drawgeom; hit tests stay with their callers' pure rects (vimado.minimap).
+-- A new self-drawn widget is a primitive here, never its own :draw.
+-- Requires stay inside the functions, as in vimado.compat.
+local compat = require("vimado.compat")
+local G = require("vimado.drawgeom")
+
+local D = {}
+
+local function color(c)
+  return require("gears").color(type(c) == "function" and c() or c)
+end
+
+-- properties: setting one repaints when it changes; read back as fields.
+-- false stands for unset (a nil default would leave no setter behind).
+local function add_props(w, props, state)
+  for k, v in pairs(props or {}) do
+    state[k] = v
+    rawset(w, "set_" .. k, function(self, val)
+      if state[k] == val then return end
+      state[k] = val
+      self:redraw()
+    end)
+    rawset(w, "get_" .. k, function() return state[k] end)
+  end
+end
+
+-- canvas{ size, paint, name, props, span }: the base primitive (a sized box
+-- that paints itself; the minimap's cell grid is one).
+--   size(width, height) -> w, h: the box for the space offered, as :fit
+--   paint(self, cr, w, h, ctx): ctx is awesome's draw context, nil on somewm
+--   props: { name = default }, repainting properties (w.color = ...); false
+--     for unset
+--   span: somewm only, the width offered there (Clay offers no width to a
+--     surface); a size that fills the width needs it
+-- :redraw() after a change inside the box, :relayout() when its size changed.
+function D.canvas(o)
+  local wibox = require("wibox")
+  local state = {}
+  if not compat.somewm then
+    local w = wibox.widget.base.make_widget(nil, o.name, { enable_properties = true })
+    function w:fit(_, width, height) return o.size(width, height) end
+    function w:draw(ctx, cr, width, height) o.paint(self, cr, width, height, ctx) end
+    function w:redraw() self:emit_signal("widget::redraw_needed") end
+    function w:relayout() self:emit_signal("widget::layout_changed") end
+    add_props(w, o.props, state)
+    return w
+  end
+  local cairo = require("lgi").cairo
+  local w = wibox.widget.imagebox(nil, false)
+  -- Clay's warnings name a widget by it
+  rawset(w, "widget_name", o.name or "vimado.draw.canvas")
+  local function raster(self)
+    local width, height = o.size(o.span or math.huge, math.huge)
+    if width == math.huge or height == math.huge then
+      error((o.name or "vimado.draw canvas") .. ": fills the width; give it a span on somewm", 2)
+    end
+    if width <= 0 or height <= 0 then self.image = nil; return end
+    local surf = cairo.ImageSurface(cairo.Format.ARGB32, math.ceil(width), math.ceil(height))
+    o.paint(self, cairo.Context(surf), width, height, nil)
+    self.image = surf
+  end
+  rawset(w, "redraw", raster)
+  rawset(w, "relayout", raster)
+  add_props(w, o.props, state)
+  raster(w)
+  return w
+end
+
+-- box(child, off, color): the hard offset shadow (CSS `box-shadow: Npx Npx 0
+-- ink`), an ink block shifted by `off` under the child. The corners it leaves
+-- show what's behind (pseudo-transparency without a compositor). `ink` a
+-- colour or a function read at every paint (at build time on somewm).
+function D.box(child, off, ink)
+  local wibox = require("wibox")
+  if compat.somewm then
+    -- the L of ink right of and under the child, as two sized bars (Clay
+    -- drops an empty box in a stack, and a margin's colour paints the
+    -- corners); a bar's other side grows along the child
+    local function bar(w, h)
+      return wibox.widget{ wibox.widget.textbox(), forced_width = w, forced_height = h,
+        bg = type(ink) == "function" and ink() or ink, widget = wibox.container.background }
+    end
+    return wibox.widget{
+      { child, { bar(off, nil), top = off, widget = wibox.container.margin },
+        layout = wibox.layout.fixed.horizontal },
+      { bar(nil, off), left = off, widget = wibox.container.margin },
+      layout = wibox.layout.fixed.vertical,
+    }
+  end
+  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
+  function w:fit(ctx, width, height)
+    local cw, ch = compat.fit(ctx, child, width - off, height - off, self)
+    return cw + off, ch + off
+  end
+  function w:layout(_, width, height)
+    return { wibox.widget.base.place_widget_at(child, 0, 0, width - off, height - off) }
+  end
+  function w:draw(_, cr, width, height)
+    cr:set_source(color(ink))
+    cr:rectangle(off, off, width - off, height - off)
+    cr:fill()
+  end
+  return w
+end
+
+-- dot{ size, line, name }: a round dot, size x size. Properties: `color` fills
+-- it, else `ring` strokes a `line`-wide ring inside it; `dim` paints the fill
+-- at 45% (the bar's pulse). Nothing is drawn while both are unset.
+function D.dot(o)
+  return D.canvas{ name = o.name or "vimado.draw.dot",
+    props = { color = o.color or false, ring = o.ring or false, dim = false },
+    size = function() return o.size, o.size end,
+    paint = function(self, cr, w, h)
+      if self.ring then
+        local cx, cy, r = G.dot(w, h, o.line)
+        cr:set_source(color(self.ring))
+        cr:set_line_width(o.line)
+        cr:arc(cx, cy, r, 0, 2 * math.pi)
+        cr:stroke()
+      elseif self.color then
+        local cx, cy, r = G.dot(w, h)
+        cr:set_source(color(self.color))
+        cr:arc(cx, cy, r, 0, 2 * math.pi)
+        if self.dim then
+          cr:clip()
+          cr:paint_with_alpha(0.45)
+        else
+          cr:fill()
+        end
+      end
+    end }
+end
+
+-- rule{ color, line, height, dash, span }: a horizontal rule through the
+-- middle of a `height`-tall box as wide as offered; `dash` a cairo dash list.
+function D.rule(o)
+  return D.canvas{ name = o.name or "vimado.draw.rule", span = o.span,
+    size = function(width) return width, o.height end,
+    paint = function(_, cr, w, h)
+      cr:set_source(color(o.color))
+      cr:set_line_width(o.line)
+      if o.dash then cr:set_dash(o.dash, 0) end
+      local y = G.rule_y(h)
+      cr:move_to(0, y); cr:line_to(w, y)
+      cr:stroke()
+    end }
+end
+
+-- pictogram{ size, unit, paint, props, name }: a `unit`-square drawing fitted
+-- into a size x size box; paint(self, cr) draws in unit space with the
+-- source already set to the `color` property.
+function D.pictogram(o)
+  local props = { color = o.color or false }
+  for k, v in pairs(o.props or {}) do props[k] = v end
+  return D.canvas{ name = o.name or "vimado.draw.pictogram", props = props,
+    size = function() return o.size, o.size end,
+    paint = function(self, cr, w, h)
+      local tx, ty, s = G.unit_fit(w, h, o.unit)
+      cr:translate(tx, ty)
+      cr:scale(s, s)
+      cr:set_source(color(self.color))
+      o.paint(self, cr)
+    end }
+end
+
+-- spark{ n, bar, gap, height, color, heights }: a sparkline of n slots;
+-- heights() -> bar heights, oldest first; color a colour or a function read
+-- at every paint (the live accent).
+function D.spark(o)
+  return D.canvas{ name = o.name or "vimado.draw.spark",
+    size = function() return G.spark_width(o.n, o.bar, o.gap), o.height end,
+    paint = function(_, cr, _, h)
+      cr:set_source(color(o.color))
+      for _, b in ipairs(G.spark_bars(o.heights(), o.n, o.bar, o.gap, h)) do
+        cr:rectangle(b[1], b[2], b[3], b[4])
+      end
+      cr:fill()
+    end }
+end
+
+return D
