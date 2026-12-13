@@ -1,7 +1,8 @@
 -- vimado/compat.lua — the seam between awesome 4.3 and somewm (#216): the calls
 -- vimado.setup needs that somewm dropped. On awesome every function is the old
 -- call, looked up per call, so 4.3 behaviour is unchanged: vimado's naughty.notify
--- wrappers (vimado.notifications, vimado.mcp.notifylog) still see every toast.
+-- wrappers (vimado.notifications, vimado.mcp.notifylog) still see every toast; on
+-- somewm both hook naughty's object signals instead (#398).
 -- Requires stay inside the functions, so busted loads this without awesome.
 local C = {}
 
