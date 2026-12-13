@@ -210,7 +210,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
 - `make test-integration-mcp` - vimado's MCP socket and tools in awesome under xvfb
 - `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
-- `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX; not in check)
+- `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
 - `make bench` - window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
 <!-- sync:commands:end -->

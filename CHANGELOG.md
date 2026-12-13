@@ -63,6 +63,9 @@
 - somewm boot (#216): `vimado/compat.lua` routes notify, text sizing, the wallpaper and client rules to
   somewm's APIs (awesome 4.3 unchanged), and `make test-somewm` boots vimado to an empty desktop on its
   headless host and lists the widgets Clay refuses. Widgets themselves are not ported yet.
+- somewm harness (#389): `make test-somewm` also maps Wayland clients (kitty, gtk3-demo), runs MCP's read
+  and act tools against them and types modal keys with `wtype`; MCP names somewm clients by somewm's
+  client id (`compat.window_id`) and reads keys and rules through `vimado/compat.lua`.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a

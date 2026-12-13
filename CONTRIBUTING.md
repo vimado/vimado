@@ -130,7 +130,11 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 vimado is an AwesomeWM 4.3 config; [somewm](https://somewm.org) (Wayland, awesome's Lua API) is
 being sized as a second backend (#216). `vimado/compat.lua` is the seam: on awesome each call is the
 4.3 one. `make test-somewm` boots vimado on somewm's headless test host (private bus, no host
-display), opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
+display), opens the on-demand chrome and lists the widgets Clay refuses, then
+(`spec/somewm/mcp.sh`) maps Wayland clients (kitty, `gtk3-demo` on `GDK_BACKEND=wayland`), runs MCP's
+read and act tools against them and types modal keys with `wtype` (somewm's `root.fake_input` does
+nothing on the headless host): normal mode, passthrough of a global to the grabber, nothing leaking to
+the client. It needs `kitty`, `gtk3-demo` (gtk3-demos), `wtype`, `socat`, `jq`; it is not part of
 `make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
 
 ```sh
@@ -174,7 +178,7 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
-| `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX) |
+| `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME) |
 <!-- sync:commands:end -->
