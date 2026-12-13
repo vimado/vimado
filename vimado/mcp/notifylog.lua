@@ -42,6 +42,8 @@ end
 -- in memory when no tool may serve them.
 function M.install(allow)
   if installed or not policy.allowed_set(allow).list_notifications then return end
+  -- somewm has no naughty.notify to wrap; the log stays empty there (#216)
+  if require("vimado.compat").somewm then return end
   installed = true
   local naughty = require("naughty")
   local ring = notifyring.default

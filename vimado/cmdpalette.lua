@@ -5,6 +5,7 @@ local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
 local naughty = require("naughty")
+local compat = require("vimado.compat")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
@@ -122,7 +123,7 @@ local function run_lua(op)
   local fn, err = load(op.chunk, "=vimado:lua", "t")
   local res = fn and table.pack(pcall(fn))
   if not (res and res[1]) then
-    naughty.notify{ preset = naughty.config.presets.critical, title = T.pal_lua_error,
+    compat.notify{ preset = naughty.config.presets.critical, title = T.pal_lua_error,
       text = gears.string.xml_escape(tostring(err or res[2])) }
     return
   end
@@ -131,7 +132,7 @@ local function run_lua(op)
   for i = 2, math.max(res.n, 2) do out[#out + 1] = gears.debug.dump_return(res[i], nil, 1) end
   local lines = gears.string.split(table.concat(out, "\n"), "\n")
   if #lines > LUA_LINES then lines = { table.unpack(lines, 1, LUA_LINES) }; lines[#lines + 1] = "…" end
-  naughty.notify{ title = T.pal_lua_result, text = gears.string.xml_escape(table.concat(lines, "\n")) }
+  compat.notify{ title = T.pal_lua_result, text = gears.string.xml_escape(table.concat(lines, "\n")) }
 end
 
 -- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
@@ -163,7 +164,7 @@ local function run_op(op)
     -- pkill exits 1 when nothing matched (the process ended meanwhile)
     awful.spawn.easy_async(op.argv, function(_, _, _, code)
       if code == 1 then
-        naughty.notify{ title = "pkill", text = T.pal_kill_none:format(op.name) }
+        compat.notify{ title = "pkill", text = T.pal_kill_none:format(op.name) }
       end
     end)
   elseif op.kind == "rename" then

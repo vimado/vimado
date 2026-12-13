@@ -6,11 +6,12 @@
 local awful = require("awful")
 local gears = require("gears")
 local naughty = require("naughty")
+local compat = require("vimado.compat")
 
 local M = {}
 
 local function toast(title, text)
-  naughty.notify{ preset = naughty.config.presets.critical, title = title, text = text }
+  compat.notify{ preset = naughty.config.presets.critical, title = title, text = text }
 end
 
 -- action, ctx (modal's: key, keys, count, captures, label; a global's:

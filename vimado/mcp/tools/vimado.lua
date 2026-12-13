@@ -173,6 +173,7 @@ return {
       local n, err = notifyargs.build(args)
       if not n then return { ok = false, error = err } end
       local naughty = require("naughty")
+      local compat = require("vimado.compat")
       local icon = n.icon and require("awful.util").geticonpath(n.icon, { "png", "svg" },
         notifyargs.ICON_DIRS, 48)
       local actions
@@ -182,7 +183,7 @@ return {
           require("vimado.mcp.log").audit(("vimado_notify: action %d clicked"):format(i))
         end
       end
-      local shown = naughty.notify{ appname = n.appname, title = n.title, text = n.text,
+      local shown = compat.notify{ appname = n.appname, title = n.title, text = n.text,
         preset = naughty.config.presets[n.preset], timeout = n.timeout, actions = actions, icon = icon }
       local found  -- only when an icon was asked for
       if n.icon then found = icon ~= nil end

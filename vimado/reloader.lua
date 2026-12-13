@@ -4,6 +4,7 @@
 -- a file monitor holds. Decisions live in vimado/reload.lua (pure).
 local gears = require("gears")
 local naughty = require("naughty")
+local compat = require("vimado.compat")
 local lgi = require("lgi")
 local Gio, GLib = lgi.Gio, lgi.GLib
 local config = require("vimado.config")
@@ -42,7 +43,7 @@ local function settle(path)
   elseif action == "refuse" then
     -- this content has had its toast; only a further change speaks again
     last = body
-    naughty.notify{ preset = naughty.config.presets.critical,
+    compat.notify{ preset = naughty.config.presets.critical,
       title = "vimado: config.lua not reloaded", text = err }
   end
 end

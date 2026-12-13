@@ -6,6 +6,7 @@ local awful     = require("awful")
 require("awful.autofocus")
 local beautiful = require("beautiful")
 local naughty   = require("naughty")
+local compat    = require("vimado.compat")
 require("awful.hotkeys_popup.keys")
 
 local config    = require("vimado.config")
@@ -72,7 +73,7 @@ function M.setup(opts)
     require("vimado.mcp.notifylog").install(config.mcp.allow)
   end
   if awesome.startup_errors then
-    naughty.notify{ preset = naughty.config.presets.critical,
+    compat.notify{ preset = naughty.config.presets.critical,
       title = "vimado · startup error", text = awesome.startup_errors }
   end
   do
@@ -80,7 +81,7 @@ function M.setup(opts)
     awesome.connect_signal("debug::error", function(err)
       if in_error then return end
       in_error = true
-      naughty.notify{ preset = naughty.config.presets.critical,
+      compat.notify{ preset = naughty.config.presets.critical,
         title = "vimado · runtime error", text = tostring(err) }
       in_error = false
     end)
@@ -96,12 +97,12 @@ function M.setup(opts)
   require("vimado.folder").setup()
 
   if warning then
-    naughty.notify{ preset = naughty.config.presets.critical,
+    compat.notify{ preset = naughty.config.presets.critical,
       title = "vimado · config", text = warning }
   end
 
   if config.show_toast then
-    naughty.notify{ title = "vimado", text = "ink loaded · mod+r to launch",
+    compat.notify{ title = "vimado", text = "ink loaded · mod+r to launch",
       timeout = 4 }
   end
 
@@ -396,7 +397,7 @@ function M.setup(opts)
   ))
 
   -- ── rules ────────────────────────────────────────────────────────────────
-  awful.rules.rules = {
+  compat.client_rules{
     { rule = {}, properties = {
         border_width = beautiful.border_width,
         border_color = beautiful.border_normal,

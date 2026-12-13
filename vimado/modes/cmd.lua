@@ -667,6 +667,7 @@ end
 -- path; screenshot_cmd replaces the region variant
 function M.screenshot(variant)
   local naughty = require("naughty")
+  local compat = require("vimado.compat")
   local config = require("vimado.config")
   if variant == "region" and config.screenshot_cmd then
     return awful.spawn.with_shell(config.screenshot_cmd)
@@ -676,7 +677,7 @@ function M.screenshot(variant)
   if variant == "window" then
     window = client.focus and client.focus.window
     if not window then
-      naughty.notify{ title = "screenshot", text = "no focused window" }
+      compat.notify{ title = "screenshot", text = "no focused window" }
       return
     end
   end
@@ -686,14 +687,14 @@ function M.screenshot(variant)
   if f then f:close() end
   local ok, dir = pcall(shot.dir, os.getenv("XDG_PICTURES_DIR"), home, userdirs)
   if not ok then
-    naughty.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
+    compat.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
     return
   end
   local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))
   awful.spawn.easy_async_with_shell(shot.command(variant, path, window), function(_, err, _, code)
     local t = shot.toast(code, err, path)
     if not t then return end
-    naughty.notify{ title = t.title, text = t.text,
+    compat.notify{ title = t.title, text = t.text,
       preset = t.critical and naughty.config.presets.critical or nil }
   end)
 end

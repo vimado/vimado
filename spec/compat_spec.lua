@@ -1,0 +1,112 @@
+local compat = require("vimado.compat")
+
+-- run fn with package.loaded[name] = mod, restoring it after
+local function with_module(name, mod, fn)
+  local saved = package.loaded[name]
+  package.loaded[name] = mod
+  local ok, err = pcall(fn)
+  package.loaded[name] = saved
+  assert(ok, err)
+end
+
+-- run fn as backend somewm (true) or awesome (false)
+local function as(somewm, fn)
+  local saved = compat.somewm
+  compat.somewm = somewm
+  local ok, err = pcall(fn)
+  compat.somewm = saved
+  assert(ok, err)
+end
+
+describe("compat.detect", function()
+  it("knows somewm by awesome.release", function()
+    assert.is_true(compat.detect({ release = "somewm" }))
+  end)
+  it("takes anything else for awesome", function()
+    assert.is_false(compat.detect({ release = "Human after all" }))
+    assert.is_false(compat.detect({}))
+    assert.is_false(compat.detect(nil))
+  end)
+  it("is awesome under busted (no awesome global)", function()
+    assert.is_false(compat.somewm)
+  end)
+end)
+
+describe("compat.notify", function()
+  local calls
+  local naughty = {
+    notify = function(a) calls[#calls + 1] = { "notify", a }; return "n43" end,
+    notification = function(a) calls[#calls + 1] = { "notification", a }; return "nsw" end,
+  }
+  before_each(function() calls = {} end)
+
+  it("calls naughty.notify on awesome, looked up per call (vimado's wrappers see it)", function()
+    with_module("naughty", naughty, function()
+      as(false, function()
+        local args = { title = "t", text = "x" }
+        assert.are.equal("n43", compat.notify(args))
+        local orig = naughty.notify
+        naughty.notify = function(a) calls[#calls + 1] = { "wrapped", a }; return orig(a) end
+        compat.notify(args)
+        naughty.notify = orig
+        assert.are.same({ "notify", "wrapped", "notify" },
+          { calls[1][1], calls[2][1], calls[3][1] })
+        assert.are.equal(args, calls[1][2])
+      end)
+    end)
+  end)
+  it("hands somewm's naughty.notification the 4.3 args as they are", function()
+    with_module("naughty", naughty, function()
+      as(true, function()
+        local args = { title = "t", text = "x", preset = {} }
+        assert.are.equal("nsw", compat.notify(args))
+        assert.are.equal("notification", calls[1][1])
+        assert.are.equal(args, calls[1][2])
+      end)
+    end)
+  end)
+end)
+
+describe("compat.preferred_size", function()
+  it("asks the textbox on awesome", function()
+    as(false, function()
+      local tb = { get_preferred_size = function(_, s) return 12, s end }
+      assert.are.same({ 12, "s" }, { compat.preferred_size(tb, "s") })
+    end)
+  end)
+end)
+
+describe("compat.client_rules", function()
+  it("sets awful.rules.rules on awesome", function()
+    local awful = { rules = {} }
+    with_module("awful", awful, function()
+      as(false, function()
+        local rules = { { rule = {} } }
+        compat.client_rules(rules)
+        assert.are.equal(rules, awful.rules.rules)
+      end)
+    end)
+  end)
+  it("appends to ruled.client on somewm", function()
+    local got
+    with_module("ruled.client", { append_rules = function(r) got = r end }, function()
+      as(true, function()
+        local rules = { { rule = {} } }
+        compat.client_rules(rules)
+        assert.are.equal(rules, got)
+      end)
+    end)
+  end)
+end)
+
+describe("compat.wallpaper", function()
+  it("is gears.wallpaper.maximized on awesome", function()
+    local got
+    with_module("gears", { wallpaper = { maximized = function(surf, s) got = { surf, s } end } }, function()
+      as(false, function()
+        compat.wallpaper("surf", "s")
+        assert.are.same({ "surf", "s" }, got)
+      end)
+    end)
+  end)
+end)

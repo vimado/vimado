@@ -4,7 +4,7 @@
 -- names, start a role's app. The files are read when normal mode opens, not
 -- per key press. The roles carry the user's `launch` knob (#266); a desktop
 -- ID it names that isn't installed warns once the first app scan lands.
--- Runtime: requires awful, naughty.
+-- Runtime: requires awful, vimado.compat.
 local mimeapps = require("vimado.mimeapps")
 local roles = require("vimado.launchroles")
 
@@ -47,8 +47,8 @@ function M.relabel()
 end
 
 local function toast(text)
-  local naughty = require("naughty")
-  naughty.notify{ title = "launch", text = text }
+  local compat = require("vimado.compat")
+  compat.notify{ title = "launch", text = text }
 end
 
 -- the `launch` knob's desktop IDs that aren't installed (or hide): settings

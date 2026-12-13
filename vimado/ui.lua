@@ -6,6 +6,7 @@ local gears = require("gears")
 local cairo = require("lgi").cairo
 local palette = require("vimado.palette")
 local pictograms = require("vimado.pictograms")
+local compat = require("vimado.compat")
 
 local U = {}
 
@@ -64,7 +65,7 @@ end
 function U.set_caps(tb, markup, spacing)
   tb.markup = "<span letter_spacing='" .. (spacing or 1400) .. "'>" .. markup .. "</span>"
   tb.forced_width = nil
-  local w = tb:get_preferred_size(awful.screen.focused())
+  local w = compat.preferred_size(tb, awful.screen.focused())
   tb.forced_width = w + math.ceil(#tb.text * 1.5)
 end
 

@@ -6,6 +6,7 @@
 -- MCP agent's in `agent`. args.vimado_toast (vimado.agent.toast_style + head) draws
 -- the design's smaller Toast instead: a head strip and a line, no meta or title.
 local naughty = require("naughty")
+local compat = require("vimado.compat")
 local beautiful = require("beautiful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -172,14 +173,18 @@ function N.setup()
   naughty.config.presets.low.fg           = palette.role.fg_3
   naughty.config.presets.low.border_color = palette.role.border_subtle
 
-  local notify = naughty.notify
-  naughty.notify = function(args)
-    local n = notify(args)
-    if n and n.box and n.textbox then  -- nil when rejected or no screen
-      local ok, err = pcall(restyle, n, args)
-      if not ok then io.stderr:write("vimado.notifications: ", tostring(err), "\n") end
+  -- somewm has no naughty.notify (nor n.box) to restyle: its toasts stay stock
+  -- until the widget port (#216)
+  if not compat.somewm then
+    local notify = naughty.notify
+    naughty.notify = function(args)
+      local n = notify(args)
+      if n and n.box and n.textbox then  -- nil when rejected or no screen
+        local ok, err = pcall(restyle, n, args)
+        if not ok then io.stderr:write("vimado.notifications: ", tostring(err), "\n") end
+      end
+      return n
     end
-    return n
   end
 
   N.check_owner()
@@ -209,7 +214,7 @@ function N.check_owner(done)
     local msg = owner.describe(owner_state, warn)
     if msg then
       gears.debug.print_warning("vimado.notifications: " .. msg)
-      naughty.notify{ preset = naughty.config.presets.critical,
+      compat.notify{ preset = naughty.config.presets.critical,
         title = "vimado · notifications", text = msg }
     elseif owner_state.status == "unknown" and warn ~= false then
       unknown(owner_state.error)
