@@ -180,6 +180,9 @@ local function run_op(op)
   elseif op.kind == "lua" then
     -- after the grabber is gone, so a chunk may grab the keyboard itself
     gears.timer.delayed_call(run_lua, op)
+  elseif op.kind == "ai" then
+    -- after the grabber is gone: the chat's prompt grabs the keyboard
+    gears.timer.delayed_call(function() require("vimado.ai").ask(op.text) end)
   end
 end
 
@@ -380,13 +383,29 @@ end
 
 -- .launcher-item: glyph, label · hint, keycaps; .is-active inverts,
 -- .danger is accent, the active danger row fills with accent
+-- a vimado AI row (#31, .ai-row) paints in `ai`, never the accent: its glyph,
+-- a wm-ai-badge, and when active ai-surface with an `ai` left rule
+local function ai_badge()
+  return wibox.widget{
+    { caps(span(palette.role.ai_fg, "AI"), palette.fonts.mono_xs),
+      left = palette.px(5), right = palette.px(5), top = palette.px(1), bottom = palette.px(1),
+      widget = wibox.container.margin },
+    bg = palette.role.ai, widget = wibox.container.background,
+  }
+end
+
 local function item(it, active, index)
   local accent = ink.current().color
   local bg = active and (it.danger and accent or palette.role.row_active_bg) or palette.role.bg
   local fg = active and palette.role.row_active_fg or (it.danger and accent or palette.role.fg_1)
   local glyph_c = active and palette.role.row_active_fg or accent
   local hint_c = active and palette.role.row_active_fg or palette.role.fg_3
+  if it.ai then
+    bg = active and palette.role.ai_surface or palette.role.bg
+    fg, glyph_c, hint_c = palette.role.fg_1, palette.role.ai, palette.role.fg_3
+  end
   local keys = wibox.widget{ spacing = palette.px(3), layout = wibox.layout.fixed.horizontal }
+  if it.ai then keys:add(ai_badge()) end
   for _, k in ipairs(it.keys or {}) do keys:add(ui.kbd(k)) end
   local label = span(fg, it.label) .. (it.hint and span(hint_c, " · " .. it.hint) or "")
   local w = wibox.widget{
@@ -407,6 +426,12 @@ local function item(it, active, index)
     },
     bg = bg, widget = wibox.container.background,
   }
+  if it.ai then
+    -- 2px past the frame's border, which paints over the rows' first 2px; the
+    -- rule takes its width off the row's left padding, so the text doesn't move
+    w.widget.left = palette.px(8)
+    w = wibox.widget{ w, left = palette.px(4), color = active and palette.role.ai or bg, widget = wibox.container.margin }
+  end
   w:connect_signal("mouse::enter", function()
     if state and state.sel ~= index then state.sel = index; M.render() end
   end)
@@ -509,12 +534,14 @@ function M.render(keep)
   if not (state and popup) then return end
   -- the dynamic rows follow the static ones, so the first row stays harmless
   local groups = {}
-  -- :lua / := (#270): one Lua row instead of every other row, in the plain
-  -- palette only (a pick list or a mode's palette keeps its query as text)
-  local lua = not (state.rows or state.confirm or state.mode or state.pick) and config.palette.lua
-    and rowsrc.lua(state.query, strings())
-  if lua then
-    groups = lua
+  -- :lua / := (#270) and ask / ai (#31, with vimado AI on): one row instead of
+  -- every other row, in the plain palette only (a pick list or a mode's
+  -- palette keeps its query as text)
+  local plain = not (state.rows or state.confirm or state.mode or state.pick)
+  local only = plain and (config.palette.lua and rowsrc.lua(state.query, strings())
+    or config.ai and rowsrc.ai(state.query, strings()))
+  if only then
+    groups = only
   elseif state.rows then
     local items = picks()
     if #items > 0 then groups[1] = { title = state.title, items = items } end
@@ -529,7 +556,7 @@ function M.render(keep)
     for _, g in ipairs(commands) do groups[#groups + 1] = g end
     if loose then groups[#groups + 1] = loose end
   end
-  if not lua then
+  if not only then
     for _, g in ipairs(dynamic()) do groups[#groups + 1] = g end
   end
   local all = flat(groups)

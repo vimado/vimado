@@ -15,6 +15,14 @@
 (fn M.toggle []
   (when M._chat (: M._chat :toggle)))
 
+;; the palette's ask / ai row (#31): open the chat, send `text` as if typed
+(fn M.ask [text]
+  (if M._chat
+      (do
+        (when (not M._chat._visible) (: M._chat :show))
+        (M._chat._on_input_cb text))
+      (gears.debug.print_warning "vimado AI: ask before setup, dropped")))
+
 (fn M.setup [user-cfg]
   (local user-cfg (or user-cfg {}))
   (let [cfg (config.merge user-cfg)

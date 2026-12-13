@@ -71,6 +71,9 @@ S.strings = {
     pal_lua_hint     = "lua <chunk> · = <expr>",
     pal_lua_error    = "lua error. (×_×)",
     pal_lua_result   = "lua",
+    pal_ai           = "vimado ai",  -- ask / ai (#31)
+    pal_ai_ask       = "ask vimado: %s",
+    pal_ai_hint      = "ask <question> · ai <question>",
     prop_master      = "master",  -- client property labels (#320)
     prop_floating    = "floating",
     prop_sticky      = "sticky",
@@ -134,6 +137,9 @@ S.strings = {
     pal_lua_hint     = "Lua <chunk> · = <expr>",
     pal_lua_error    = "Lua error",
     pal_lua_result   = "Lua",
+    pal_ai           = "vimado AI",
+    pal_ai_ask       = "Ask vimado: %s",
+    pal_ai_hint      = "ask <question> · ai <question>",
     prop_master      = "Master",
     prop_floating    = "Floating",
     prop_sticky      = "Sticky",
