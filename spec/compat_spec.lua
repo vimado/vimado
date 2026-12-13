@@ -32,6 +32,25 @@ describe("compat.detect", function()
   end)
 end)
 
+describe("compat.destroy", function()
+  it("calls naughty.destroy on 4.3", function()
+    local got
+    local n = {}
+    with_module("naughty", { destroy = function(x) got = x end }, function()
+      as(false, function() compat.destroy(n) end)
+    end)
+    assert.are.equal(n, got)
+  end)
+  it("calls the notification's destroy on somewm", function()
+    local got
+    local n = { destroy = function(self) got = self end }
+    with_module("naughty", {}, function()
+      as(true, function() compat.destroy(n) end)
+    end)
+    assert.are.equal(n, got)
+  end)
+end)
+
 describe("compat.unix_signal", function()
   it("reads awesome's table on 4.3 and has Linux's numbers on somewm", function()
     local saved = rawget(_G, "awesome")

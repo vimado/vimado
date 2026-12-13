@@ -307,6 +307,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- On somewm, vimado AI's simple prompt (`widget.type = "simple"`) toasts and closes its questions through
+  `vimado.compat` instead of the dropped `naughty.notify` / `naughty.destroy` (#434).
 - On somewm, the command palette, desk menu and OSD open (#390): `compat.fit` sizes them with `vimado/measure.lua`,
   a walk of the stock widgets, where somewm has no `wibox.widget.base.fit_widget`.
 - On somewm, vimado's client manage / unmanage handlers run (#388): `compat.signal` routes them to

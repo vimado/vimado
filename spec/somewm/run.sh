@@ -12,7 +12,8 @@
 # sysmon cells (#394), the sidebar's minimap cells and player (#393); the
 # palette, its pick list and the desk menu (#395), the mark bubble and the
 # keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
-# (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396); vimado's
+# (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396) and the
+# simple prompt's toasts and questions (#434); vimado's
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
@@ -337,6 +338,38 @@ toast_kept() {
   r=$(ev "${r//$'\n'/ }")
   [[ $r == "false:dismissed_by_user" ]] || { echo "after dismissing: $r"; return 1; }
 }
+# the simple prompt widget toasts and drops its question through vimado.compat
+# (#434): a real awful.prompt, answered by injected keys; a question replaced,
+# answered and escaped leaves no toast of it behind
+prompt_kept() {
+  local r
+  # vimado_asked: the questions on screen; vimado_key: one key to the keygrabber
+  r='vimado_asked = function() local t = {} for _, n in ipairs(require("naughty").active) do
+      if n.message:match("^probe%?") then t[#t + 1] = n.message end end return table.concat(t, ",") end
+    vimado_key = function(k) _keygrabber.inject(k, true) _keygrabber.inject(k, false) end
+    vimado_answers = {}
+    local ok, err = pcall(function()
+      vimado_prompt = require("vimado.ai.prompt_widget").create(require("vimado.ai.config").merge({}))
+      vimado_prompt:add_message("assistant", "hello") vimado_prompt:set_loading(true)
+      vimado_prompt:prompt_confirm("probe? 1") vimado_prompt:prompt_confirm("probe? 2",
+        function() table.insert(vimado_answers, "yes") end, function() table.insert(vimado_answers, "no") end)
+    end)
+    return ok and vimado_asked() or tostring(err)'
+  r=$(ev "${r//$'\n'/ }")
+  [[ $r == "probe? 2" ]] || { echo "asked twice: $r"; return 1; }
+  ev 'vimado_key("y") vimado_key("Return") return "ok"' >/dev/null
+  wait_for 'vimado_asked() == "" and vimado_answers[#vimado_answers] == "yes"' ||
+    { echo "submitted: $(ev 'return vimado_asked() .. " / " .. table.concat(vimado_answers, ",")')"; return 1; }
+  # answering restarts the input prompt; Escape ends it before the next question
+  ev 'vimado_key("Escape") return "ok"' >/dev/null
+  wait_for 'not vimado_prompt._prompting' || { echo "Escape left the input prompt"; return 1; }
+  r=$(ev 'vimado_answers = {} vimado_prompt:prompt_confirm("probe? 3", nil, function() table.insert(vimado_answers, "no") end) return vimado_asked()')
+  [[ $r == "probe? 3" ]] || { echo "asked again: $r"; return 1; }
+  ev 'vimado_key("Escape") return "ok"' >/dev/null
+  wait_for 'vimado_asked() == "" and vimado_answers[1] == "no"' || { echo "escaped: $(ev 'return vimado_asked()')"; return 1; }
+  ev 'vimado_key("Escape") require("naughty").destroy_all_notifications(nil, 2) return "ok"' >/dev/null
+  wait_for 'not vimado_prompt._prompting' || { echo "the prompt still holds the keyboard"; return 1; }
+}
 toast_kept || die "the manga toasts or their MCP log"
 echo "ok   the manga toasts pass Clay and fill the MCP notification log"
 ai_kept || die "Clay left part of the manga vimado AI chat or bar pill out"
@@ -367,6 +400,9 @@ sidebar_kept || die "Clay left part of the manga sidebar out"
 echo "ok   the manga sidebar passes Clay"
 mcp_kept || die "vimado's MCP tools on somewm"
 echo "ok   vimado's MCP tools answer on somewm's APIs"
+# after the bar checks: its last Escape can leave the mode they rely on
+prompt_kept || die "the simple prompt widget on somewm"
+echo "ok   the simple prompt widget toasts, asks and drops its question"
 # the power dialog (#394): the manga scrim's screentone a screen-sized image
 # under the dialog (a vimado.draw canvas; somewm draws no bgimage function)
 r=$(ev 'require("vimado.power").open() local g = screen[1].geometry return g.width .. "x" .. g.height')

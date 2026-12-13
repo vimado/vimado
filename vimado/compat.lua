@@ -29,6 +29,12 @@ function C.notify(args)
   return naughty.notify(args)
 end
 
+-- somewm has no naughty.destroy: a notification destroys itself
+function C.destroy(n)
+  if C.somewm then return n:destroy() end
+  return require("naughty").destroy(n)
+end
+
 -- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
 -- are Linux's (x86, arm)
 local SIGNUM = { SIGCONT = 18, SIGSTOP = 19 }
