@@ -130,7 +130,8 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 vimado is an AwesomeWM 4.3 config; [somewm](https://somewm.org) (Wayland, awesome's Lua API) is
 being sized as a second backend (#216). `vimado/compat.lua` is the seam: on awesome each call is the
 4.3 one. `make test-somewm` boots vimado on somewm's headless test host (private bus, no host
-display), opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
+display), maps and closes a GTK3 client (python-gobject) to check vimado's manage / unmanage
+handlers, opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
 `make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
 
 ```sh
