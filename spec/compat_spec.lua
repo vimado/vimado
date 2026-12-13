@@ -46,16 +46,18 @@ describe("compat.unix_signal", function()
   end)
 end)
 
-describe("compat.root_keys", function()
-  it("calls root.keys on 4.3 and the capi root._keys on somewm", function()
+describe("compat.swap_root_keys", function()
+  it("swaps key objects on 4.3 and awful.key entries of somewm's property", function()
     local saved = rawget(_G, "root")
-    local calls = {}
-    _G.root = { keys = function(k) calls[#calls + 1] = { "keys", k }; return "old" end,
-                _keys = function(k) calls[#calls + 1] = { "_keys", k }; return "capi" end }
-    local list = {}
-    as(false, function() assert.are.equal("old", compat.root_keys()) end)
-    as(true, function() assert.are.equal("capi", compat.root_keys(list)) end)
-    assert.are.same({ { "keys" }, { "_keys", list } }, calls)
+    local a, b, c, d = {}, {}, {}, {}
+    local set
+    _G.root = { keys = function(k) if k then set = k end return { a, b, c } end }
+    as(false, function() compat.swap_root_keys({ b }, { d }) end)
+    assert.are.same({ a, c, d }, set)
+    local old, new = { b }, { d }
+    _G.root = { keys = { { a }, old, { c } } }
+    as(true, function() compat.swap_root_keys(old, new) end)
+    assert.are.same({ { a }, { c }, new }, _G.root.keys)
     _G.root = saved
   end)
 end)

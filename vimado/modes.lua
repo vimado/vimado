@@ -544,7 +544,18 @@ function M.entry_key(combo, mode, taken, at)
     end
   end
   return awful.key(mods, key, function() M.enter(mode) end,
-    { description = "enter " .. mode .. " mode", group = "modal" })
+    { description = "enter " .. mode .. " mode", group = "modal", vimado_entry = mode })
+end
+
+-- every awful.key adds a hotkeys record (somewm clones its data, so it is
+-- found by vimado_entry): keep `mode`'s newest, or none when unbound
+local function prune_entry_records(mode, keep)
+  local hk = awful.key.hotkeys
+  for i = #hk, 1, -1 do
+    if hk[i].vimado_entry == mode then
+      if keep then keep = false else table.remove(hk, i) end
+    end
+  end
 end
 
 -- entry_key, bound again whenever the layout changes (setxkbmap): ; moves
@@ -552,14 +563,10 @@ end
 function M.follow_layout(keys, combo, mode, taken)
   local function id(ks) return ks and keymap.combo(ks[1].modifiers, ks[1].key) end
   digitrow.on_keys_changed(function()
-    local compat = require("vimado.compat")
     local new = M.entry_key(combo, mode, taken)
+    prune_entry_records(mode, new ~= nil)
     if id(new) == id(keys) then return end
-    local old, now = {}, {}
-    for _, k in ipairs(keys or {}) do old[k] = true end
-    for _, k in ipairs(compat.root_keys()) do if not old[k] then now[#now + 1] = k end end
-    for _, k in ipairs(new or {}) do now[#now + 1] = k end
-    compat.root_keys(now)
+    require("vimado.compat").swap_root_keys(keys, new)
     keys = new
   end)
 end

@@ -101,12 +101,22 @@ function C.keymap()
   return ok and xkbmap.parse(out) or nil
 end
 
--- root.keys() as a getter / setter of capi key lists: somewm made it a
--- property whose getter hands back a plain table once set; root._keys is the
--- capi call underneath
-function C.root_keys(keys)
-  if C.somewm then return root._keys(keys) end
-  return root.keys(keys)
+-- the root keys with `old` (what awful.key returned) replaced by `new` (or
+-- dropped, nil). 4.3: lists of key objects through root.keys(); somewm: its
+-- root.keys property, a list of awful.key (#401)
+function C.swap_root_keys(old, new)
+  if not C.somewm then
+    local gone, now = {}, {}
+    for _, k in ipairs(old or {}) do gone[k] = true end
+    for _, k in ipairs(root.keys()) do if not gone[k] then now[#now + 1] = k end end
+    for _, k in ipairs(new or {}) do now[#now + 1] = k end
+    root.keys(now)
+    return
+  end
+  local now = {}
+  for _, ak in ipairs(root.keys) do if ak ~= old then now[#now + 1] = ak end end
+  now[#now + 1] = new
+  root.keys = now
 end
 
 -- somewm has no awful.rules: its client rules live in ruled.client

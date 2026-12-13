@@ -333,6 +333,39 @@ describe("modes (#156)", function()
     end)
   end)
 
+  describe("follow_layout (#344, #401)", function()
+    it("rebinds the entry key as the layout moves ; and keeps one hotkeys record", function()
+      local digitrow, saved_root = require("vimado.digitrow"), _G.root
+      local changed, at
+      digitrow.on_keys_changed = function(fn) changed = fn; return true end
+      digitrow.levels = function() return at end
+      local hotkeys = {}
+      package.loaded["awful"].key.hotkeys = hotkeys
+      local new_key = getmetatable(package.loaded["awful"].key).__call
+      getmetatable(package.loaded["awful"].key).__call = function(self, mods, key, fn, data)
+        hotkeys[#hotkeys + 1] = data
+        return new_key(self, mods, key, fn, data)
+      end
+      local other = { modifiers = { "Mod4" }, key = "p" }
+      local keys = { other }
+      _G.root = { keys = function(k) if k then keys = k end return keys end }
+      local enter = modes.entry_key("Mod4+semicolon", "normal", {})
+      keys[#keys + 1] = enter[1]
+      modes.follow_layout(enter, "Mod4+semicolon", "normal", {})
+      at = { { level = 1, base = "comma" } }
+      changed()
+      assert.are.equal(other, keys[1])
+      assert.are.same({ "comma", 1 }, { keys[2].key, #keys - 1 })
+      at = nil
+      changed()
+      changed()
+      assert.are.same({ "semicolon", 1 }, { keys[2].key, #keys - 1 })
+      assert.are.equal(1, #hotkeys)
+      _G.root = saved_root
+      getmetatable(package.loaded["awful"].key).__call = new_key
+    end)
+  end)
+
   describe("global keys while a mode holds (ADR 0014)", function()
     local bindings = require("vimado.bindings")
     local ran
