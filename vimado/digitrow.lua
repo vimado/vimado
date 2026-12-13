@@ -1,7 +1,9 @@
 -- vimado/digitrow.lua — what the live keymap puts on the digit row, for the
 -- mode grabber's pass-through (#214), and on which level a keysym sits, for
 -- modal.key (#344). Runtime: reads the X keymap through Gdk 3 (lgi), the fold
--- cached until xkb reports a map or group change.
+-- cached until xkb reports a map or group change. On somewm Gdk would connect
+-- to the compositor it runs in and block (#216): vimado.compat compiles the
+-- keymap instead and vimado/xkbmap.lua reads it (#401).
 --
 -- awful.keygrabber (4.3) gives keysyms, the tag keys bind keycodes #10..#19:
 -- bindings.digit_fold turns the keycodes' keysyms in the active group back
@@ -9,17 +11,44 @@
 -- depend on) only a us layout folds, as before.
 
 local bindings = require("vimado.bindings")
+local compat = require("vimado.compat")
+local xkbmap = require("vimado.xkbmap")
 
 local M = {}
 
 local cache          -- the fold for the active group, until xkb changes
 local gdk            -- { Gdk, keymap } | false (no typelib)
+local km             -- somewm: xkbmap.parse's keymap | false (no xkbcli)
 local hooked = false
 
+local function drop() cache, km = nil, nil end
+
+local function hook()
+  if hooked then return end
+  hooked = true
+  awesome.connect_signal("xkb::map_changed", drop)
+  awesome.connect_signal("xkb::group_changed", drop)
+end
+
+-- somewm's keymap, compiled once per map change
+local function somewm_map()
+  hook()
+  if km == nil then km = compat.keymap() or false end
+  return km or nil
+end
+
+local function active_group()
+  return awesome.xkb_get_layout_group and awesome.xkb_get_layout_group() or 0
+end
+
+-- a keysym name's character, as somewm's keygrabber reports it
+local function char(name)
+  local _, c = awesome._get_key_name(name)
+  return c
+end
+
 local function lib()
-  -- somewm: Gdk would open a Wayland connection to the compositor it runs
-  -- inside and block on it (#216); fall back as without the typelib
-  if gdk == nil and require("vimado.compat").somewm then gdk = false end
+  if gdk == nil and compat.somewm then gdk = false end
   if gdk == nil then
     local ok, Gdk = pcall(function() return require("lgi").require("Gdk", "3.0") end)
     -- Gdk.init is a no-op once a display is open (vimado/mcp/grab.lua shares it)
@@ -48,9 +77,13 @@ local function us_layout()
 end
 
 local function build()
+  if compat.somewm then
+    local m = somewm_map()
+    if m then return bindings.digit_fold(xkbmap.syms(m, bindings.DIGIT_CODES, active_group(), char)) end
+  end
   local g = lib()
   if not g then return us_layout() and bindings.US_FOLD or nil end
-  local group = awesome.xkb_get_layout_group and awesome.xkb_get_layout_group() or 0
+  local group = active_group()
   local syms = {}
   for _, code in ipairs(bindings.DIGIT_CODES) do
     local out = {}
@@ -65,12 +98,7 @@ end
 
 -- the active group's fold ({ [sym] = digit }), or nil (no keymap, not us)
 function M.fold()
-  if not hooked then
-    hooked = true
-    local function drop() cache = nil end
-    awesome.connect_signal("xkb::map_changed", drop)
-    awesome.connect_signal("xkb::group_changed", drop)
-  end
+  hook()
   if cache == nil then cache = build() or false end
   return cache or nil
 end
@@ -80,7 +108,13 @@ end
 -- nil without the keymap. Group 0, not the active one: awesome matches root
 -- keys against the core map's first column. (Gdk's get_entries_for_keyval
 -- hands lgi a broken KeymapKey array, so the keycodes are scanned.)
+-- somewm matches against the active group's first level (input.c), so its
+-- group is the active one.
 function M.levels(name)
+  if compat.somewm then
+    local m = somewm_map()
+    return m and xkbmap.levels(m, name, active_group()) or nil
+  end
   local g = lib()
   if not g then return nil end
   local want = math.tointeger(g.Gdk.keyval_from_name(name))
@@ -98,8 +132,16 @@ end
 
 -- fn() after Gdk reads a new keymap (setxkbmap); false without the keymap.
 -- Gdk's own signal, not xkb::map_changed: awesome may emit that before Gdk
--- has the new map.
+-- has the new map. somewm: its xkb signals (map or group: levels follows the
+-- active group), after the keymap is dropped.
 function M.on_keys_changed(fn)
+  if compat.somewm then
+    if not somewm_map() then return false end
+    local function changed() drop(); fn() end
+    awesome.connect_signal("xkb::map_changed", changed)
+    awesome.connect_signal("xkb::group_changed", changed)
+    return true
+  end
   local g = lib()
   if not g then return false end
   g.keymap.on_keys_changed = function() fn() end
