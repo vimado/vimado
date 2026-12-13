@@ -5,6 +5,9 @@
 -- an accent border; notifications from vimado AI paint in the `ai` tokens, an
 -- MCP agent's in `agent`. args.vimado_toast (vimado.agent.toast_style + head) draws
 -- the design's smaller Toast instead: a head strip and a line, no meta or title.
+-- On awesome 4.3 each naughty.notify box is restyled after the fact; somewm has
+-- no naughty.notify, so a request::display handler builds the same toast
+-- (#398).
 local naughty = require("naughty")
 local compat = require("vimado.compat")
 local beautiful = require("beautiful")
@@ -28,21 +31,42 @@ local AI_APP = "vimado AI"
 local AGENT_APP = "agent"  -- vimado_notify and vimado/mcp/ack.lua
 local EXTRA  = 2 * BORDER + SHADOW
 
+-- somewm: Clay draws a textbox's markup as one run, so a line of differently
+-- coloured runs is a row of textboxes. part: { text, fg, bg }
+local function runs(font, parts)
+  local row = wibox.layout.fixed.horizontal()
+  for _, p in ipairs(parts) do
+    local tb = wibox.widget{ text = p.text, font = font, widget = wibox.widget.textbox }
+    row:add((p.fg or p.bg) and wibox.widget{ tb, fg = p.fg, bg = p.bg, widget = wibox.container.background } or tb)
+  end
+  return row
+end
+
 -- head: { head_bg, head_fg } over the default colours; with `head` (the text)
 -- it is a Toast's compact strip
 local function header(n, app, accent, head)
   local strip = head and head.head
-  local title = wibox.widget{
-    markup = strip and ui.esc(strip) or string.format(
-      '<span foreground="%s">●</span> <span letter_spacing="1400">NOTIFICATION · %s</span>',
-      accent, ui.esc(app:upper())),
-    font = strip and palette.skin ~= "manga" and palette.fonts.shell_xs or palette.fonts.mono_xs,
-    widget = wibox.widget.textbox,
-  }
+  local font = strip and palette.skin ~= "manga" and palette.fonts.shell_xs or palette.fonts.mono_xs
+  local title
+  if compat.somewm and not strip then
+    -- no letter_spacing there (Clay has no field for it)
+    title = runs(font, { { text = "●", fg = accent }, { text = " NOTIFICATION · " .. app:upper() } })
+  else
+    title = wibox.widget{
+      markup = strip and ui.esc(strip) or string.format(
+        '<span foreground="%s">●</span> <span letter_spacing="1400">NOTIFICATION · %s</span>',
+        accent, ui.esc(app:upper())),
+      font = font,
+      widget = wibox.widget.textbox,
+    }
+  end
   local close = wibox.widget{ text = "×", font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
-  close:buttons(gears.table.join(abutton({}, 1, nil, function()
-    naughty.destroy(n, naughty.notificationClosedReason.dismissedByUser)
-  end)))
+  -- somewm: a click anywhere on the box closes it (display below)
+  if not compat.somewm then
+    close:buttons(gears.table.join(abutton({}, 1, nil, function()
+      naughty.destroy(n, naughty.notificationClosedReason.dismissedByUser)
+    end)))
+  end
   return wibox.widget{
     {
       { nil, title, close, layout = wibox.layout.align.horizontal },
@@ -51,15 +75,24 @@ local function header(n, app, accent, head)
     },
     bg = head and head.head_bg or palette.role.primary, fg = head and head.head_fg or palette.role.primary_fg,
     widget = wibox.container.background,
-  }, title:get_height_for_width(WIDTH, n.screen) + palette.px(strip and 6 or 8)
+  }, not compat.somewm and title:get_height_for_width(WIDTH, n.screen) + palette.px(strip and 6 or 8) or nil
 end
 
 -- time · source; 4.3 naughty doesn't link a toast to its client, so no tag [n].
 -- tile: { glyph, fg, bg } icon tile before it (ai, agent)
 local function meta(n, app, bg, tile)
+  local line = string.format("%s · %s", os.date("%H:%M"), app:lower())
+  if compat.somewm then
+    local parts = { { text = line } }
+    if tile then table.insert(parts, 1, { text = " " .. tile.glyph .. " ", fg = tile.fg, bg = tile.bg }); parts[2].text = " " .. line end
+    return wibox.widget{
+      { runs(palette.fonts.mono_xs, parts), left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(2), widget = wibox.container.margin },
+      bg = bg, fg = palette.role.fg_3, widget = wibox.container.background,
+    }
+  end
   tile = tile and string.format('<span foreground="%s" background="%s"> %s </span> ', tile.fg, tile.bg, tile.glyph) or ""
   local tb = wibox.widget{
-    markup = tile .. ui.esc(string.format("%s · %s", os.date("%H:%M"), app:lower())),
+    markup = tile .. ui.esc(line),
     font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
   }
   return wibox.widget{
@@ -68,16 +101,17 @@ local function meta(n, app, bg, tile)
   }, tb:get_height_for_width(WIDTH, n.screen) + palette.px(6)
 end
 
--- 4.3 naughty has no widget template (request::display is 4.4+), so restyle
--- each box after notify() built it, then rerun its sizing.
-local function restyle(n, args)
+-- a toast's colours and parts from its notify args, on both backends. somewm's
+-- D-Bus side names the preset by args.urgency only; 4.3 never sets it.
+local function look(args)
   local accent = ink.current().color
+  local presets = naughty.config.presets
   -- the box's bg getter hands back a cairo pattern; resolve the preset's color
-  local preset = args.preset or naughty.config.presets.normal
+  local preset = args.preset or presets[args.urgency] or presets.normal
   local bg = args.bg or preset.bg or beautiful.notification_bg
   local app = args.appname or "awesome"
   local ai = app == AI_APP and beautiful.ai or nil
-  local critical = preset == naughty.config.presets.critical
+  local critical = preset == presets.critical
   -- the dot, ✦ and (critical) border take the tag accent; vimado AI takes `ai`
   local mark = ai and ai.fg or accent
   local edge = ai and ai.border or (critical and accent or palette.role.border_default)
@@ -94,10 +128,19 @@ local function restyle(n, args)
     head_style = { head_bg = palette.role.agent_soft, head_fg = palette.role.fg_1 }
     if palette.skin ~= "manga" then tile = { glyph = "⇄", fg = palette.role.fg_1, bg = palette.role.agent_soft } end
   end
-  local star = mark
-  local head, head_h = header(n, app, mark, head_style)
+  return { preset = preset, bg = bg, app = app, ai = ai, mark = mark, edge = edge, tile = tile,
+    toast = toast, head_style = head_style }
+end
+
+-- 4.3 naughty has no widget template (request::display is 4.4+), so restyle
+-- each box after notify() built it, then rerun its sizing.
+local function restyle(n, args)
+  local lk = look(args)
+  local bg, app, ai, edge, toast = lk.bg, lk.app, lk.ai, lk.edge, lk.toast
+  local star = lk.mark
+  local head, head_h = header(n, app, lk.mark, lk.head_style)
   local mline, meta_h
-  if toast then meta_h = 0 else mline, meta_h = meta(n, app, bg, tile) end
+  if toast then meta_h = 0 else mline, meta_h = meta(n, app, bg, lk.tile) end
 
   -- the ai primary action: the first action's ☛ link paints in `ai`. Read the
   -- layout before the box widget is replaced below.
@@ -144,6 +187,108 @@ local function restyle(n, args)
   naughty.replace_text(n, args.title, args.text or "")
 end
 
+-- 4.3 naughty's box text (its set_text) without the title: markup with <br>
+-- kept, else escaped, else plain
+local ESC = { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" }
+local function set_message(tb, text)
+  if tb:set_markup_silently((text:gsub("<br.->", "\n"))) then return end
+  if tb:set_markup_silently((text:gsub("[<>&]", ESC))) then return end
+  tb:set_text(text)
+end
+
+-- somewm: the toast restyle() makes of a 4.3 box, built whole for
+-- naughty.layout.box: head, meta, then 4.3's body (icon, text, ☛ actions) in
+-- the preset's colours, framed and shadowed (vimado/draw, via ui.hard_shadow)
+local function toast_widget(n, args, close)
+  local lk = look(args)
+  local defaults = naughty.config.defaults
+  local margin = args.margin or lk.preset.margin or defaults.margin
+  local font = args.font or lk.preset.font or defaults.font
+  local fg = args.fg or lk.preset.fg or beautiful.notification_fg
+  -- 4.3's one textbox, '<b>title\n</b>text', as an accent ✦ and the title
+  -- in a row over the message
+  local title, message = n.title or "", n.message or ""
+  local tb = wibox.layout.fixed.vertical()
+  if title ~= "" then
+    tb:add(runs(font, { { text = "✦", fg = lk.mark }, { text = " " .. title } }))
+  end
+  if message ~= "" then
+    local m = wibox.widget{ font = font, widget = wibox.widget.textbox }
+    set_message(m, message)
+    tb:add(m)
+  end
+  local row = wibox.layout.fixed.horizontal()
+  if n.icon then
+    local size = n.icon_size or beautiful.notification_icon_size
+    row:add(wibox.widget{
+      { image = n.icon, resize = size ~= nil, forced_width = size, forced_height = size,
+        widget = wibox.widget.imagebox },
+      margins = margin, widget = wibox.container.margin })
+  end
+  row:add(wibox.widget{ tb, margins = margin, widget = wibox.container.margin })
+  local content = wibox.layout.fixed.vertical(row)
+  -- the ai primary action: the first action's ☛ link paints in `ai`
+  for i, a in ipairs(n.actions or {}) do
+    local label = string.format("☛ <u>%s</u>", ui.esc(a.name or ""))
+    if i == 1 and lk.ai then label = string.format('<span foreground="%s">%s</span>', lk.ai.fg, label) end
+    local act = wibox.widget{
+      { markup = label, font = font, valign = "middle", widget = wibox.widget.textbox },
+      margins = margin, widget = wibox.container.margin }
+    act:buttons(gears.table.join(abutton({}, 1, nil, function() close(function() a:invoke(n) end) end)))
+    content:add(act)
+  end
+  local stack = wibox.layout.fixed.vertical((header(n, lk.app, lk.mark, lk.head_style)))
+  if not lk.toast then stack:add((meta(n, lk.app, lk.bg, lk.tile))) end
+  stack:add(wibox.widget{ content, bg = lk.bg, fg = fg, widget = wibox.container.background })
+  return ui.hard_shadow(wibox.widget{
+    { stack, width = WIDTH, strategy = "exact", widget = wibox.container.constraint },
+    margins = BORDER, color = lk.edge, widget = wibox.container.margin,
+  }, SHADOW)
+end
+
+-- somewm stacks the boxes from the output's corner, over the wibar and the
+-- gutter; 4.3 kept them in the workarea. naughty rewrites every box's
+-- attachment whenever one opens or closes, so inset them again after it.
+local boxes = setmetatable({}, { __mode = "k" })
+local function inset()
+  local pad = naughty.config.padding
+  for b in pairs(boxes) do
+    local a, s = b.drawin.attachment, b.screen
+    if type(a) == "table" and s and s.valid then
+      local g, wa = s.geometry, s.workarea
+      local x = a.x < 0 and -(pad + g.x + g.width - wa.x - wa.width) or a.x > 0 and pad + wa.x - g.x or 0
+      local y = a.y < 0 and -(pad + g.y + g.height - wa.y - wa.height) or a.y > 0 and pad + wa.y - g.y or 0
+      if a.x ~= x or a.y ~= y then
+        a.x, a.y = x, y
+        b.drawin.attachment = a
+      end
+    end
+  end
+end
+
+-- somewm's request::display: one naughty.layout.box per notification. A
+-- click anywhere closes it, an action's click runs that action instead; a
+-- failed build falls back to naughty's stock box, so the toast still shows.
+local function display(n, _, args)
+  local gone = false
+  -- naughty's finish() runs after this handler: inset once it has
+  n:connect_signal("destroyed", function() gone = true; gears.timer.delayed_call(inset) end)
+  local function close(run) if not gone then run() end end
+  local reasons = naughty.notification_closed_reason
+  local ok, w = pcall(toast_widget, n, args or {}, close)
+  if not ok then
+    io.stderr:write("vimado.notifications: ", tostring(w), "\n")
+    return naughty.layout.box{ notification = n }
+  end
+  local box = naughty.layout.box{ notification = n, widget_template = w, bg = "#00000000", border_width = 0 }
+  if not box then return end
+  boxes[box] = true
+  inset()
+  box:buttons(gears.table.join(
+    abutton({}, 1, nil, function() close(function() n:destroy(reasons.dismissed_by_user) end) end),
+    abutton({}, 3, nil, function() close(function() n:destroy(reasons.silent) end) end)))
+end
+
 function N.setup()
   naughty.config.padding = palette.px(14)
   naughty.config.spacing = palette.px(8)
@@ -173,9 +318,14 @@ function N.setup()
   naughty.config.presets.low.fg           = palette.role.fg_3
   naughty.config.presets.low.border_color = palette.role.border_subtle
 
-  -- somewm has no naughty.notify (nor n.box) to restyle: its toasts stay stock
-  -- until the widget port (#216)
-  if not compat.somewm then
+  if compat.somewm then
+    -- the box's column: as wide as the toast with its frame and shadow
+    beautiful.notification_width   = WIDTH + EXTRA
+    beautiful.notification_padding = naughty.config.padding
+    beautiful.notification_spacing = naughty.config.spacing
+    naughty.connect_signal("request::display", display)
+    screen.connect_signal("property::workarea", inset)
+  else
     local notify = naughty.notify
     naughty.notify = function(args)
       local n = notify(args)
