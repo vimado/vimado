@@ -168,6 +168,17 @@ function D.pictogram(o)
     end }
 end
 
+-- row{ layout }: a horizontal fixed layout whose children vimado places itself;
+-- layout(self, ctx, width, height) -> placements, as a layout's :layout (the
+-- tasklist's overflow plan). Clay offers a row no width to plan against
+-- (#391), so on somewm it is Clay's own fixed row: children shrink to fit,
+-- the overflow cut, and `layout` never runs.
+function D.row(o)
+  local l = require("wibox").layout.fixed.horizontal()
+  if not compat.somewm then l.layout = o.layout end
+  return l
+end
+
 -- spark{ n, bar, gap, height, color, heights }: a sparkline of n slots;
 -- heights() -> bar heights, oldest first; color a colour or a function read
 -- at every paint (the live accent).
