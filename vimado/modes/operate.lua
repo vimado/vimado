@@ -17,6 +17,7 @@ local liner = require("vimado.liner")
 local operators = require("vimado.operators")
 local placement = require("vimado.placement")
 local registers = require("vimado.registers")
+local compat = require("vimado.compat")
 
 local M = {}
 
@@ -24,7 +25,7 @@ local M = {}
 M.registers = registers.new()
 local held = setmetatable({}, { __mode = "k" })
 
-client.connect_signal("unmanage", function(c)
+client.connect_signal(compat.signal("unmanage"), function(c)
   M.registers:forget(c.window)
   held[c] = nil
 end)

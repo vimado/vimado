@@ -11,6 +11,7 @@ local aux = require("vimado.aux")
 local palette = require("vimado.palette")
 local scratch = require("vimado.scratch")
 local spawn = require("vimado.spawn")
+local compat = require("vimado.compat")
 
 local M = {}
 
@@ -89,8 +90,8 @@ end
 local function connect()
   if connected then return end
   connected = true
-  client.connect_signal("manage", on_manage)
-  client.connect_signal("unmanage", on_unmanage)
+  client.connect_signal(compat.signal("manage"), on_manage)
+  client.connect_signal(compat.signal("unmanage"), on_unmanage)
 end
 
 -- at startup, before clients are managed: vimado_scratch survives
