@@ -70,7 +70,7 @@ function M.keytable(fx)
       "XF86MonBrightnessUp", "XF86MonBrightnessDown" },
     { "`print` / `shift+print` / `mod+print`", "screenshot a region / the focused window / the screen: PNG saved "
       .. "to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, `user-dirs.dirs`, else `~/Pictures`), copied "
-      .. "to the clipboard, path toasted (maim + xclip); `screenshot_cmd` replaces the region one",
+      .. "to the clipboard, path toasted (maim + xclip; somewm: its own capture + wl-copy); `screenshot_cmd` replaces the region one",
       "Print", "Shift+Print", "Control+Print" },
   }
   for _, r in ipairs(ROWS) do

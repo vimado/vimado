@@ -293,3 +293,63 @@ describe("compat.hierarchy", function()
     as(true, function() assert.is_false(compat.xsettings()) end)
   end)
 end)
+
+describe("compat.screenshot (#405)", function()
+  -- run one shot with awful / gears faked: the commands spawned, what
+  -- awful.screenshot was asked for, what done got
+  local function shoot(somewm, variant, c)
+    local log = { spawned = {}, calls = {} }
+    local spawn = { easy_async_with_shell = function(cmd, cb)
+      log.spawned[#log.spawned + 1] = cmd
+      cb("", "err", "exit", 3)
+    end }
+    local awful = { screenshot = function(args)
+      log.args = args
+      local saved
+      return {
+        connect_signal = function(_, name, fn) if name == "file::saved" then saved = fn end end,
+        save = function() log.calls[#log.calls + 1] = "save" end,
+        -- the picker: the file is saved later, on release
+        refresh = function() log.calls[#log.calls + 1] = "refresh"; log.accept = saved end,
+      }
+    end }
+    local gears = { filesystem = { make_directories = function(d) log.dir = d end } }
+    with_module("awful.spawn", spawn, function()
+      with_module("awful", awful, function()
+        with_module("gears", gears, function()
+          as(somewm, function()
+            compat.screenshot(variant, "/p/a.png", c, function(code, err) log.done = { code, err } end)
+          end)
+        end)
+      end)
+    end)
+    return log
+  end
+  local shot = require("vimado.screenshot")
+
+  it("runs the maim command on 4.3, with the client's X window", function()
+    local log = shoot(false, "window", { window = 12 })
+    assert.are.same({ shot.command("window", "/p/a.png", 12) }, log.spawned)
+    assert.is_nil(log.args)
+    assert.are.same({ 3, "err" }, log.done)
+  end)
+  it("saves the screen with awful.screenshot on somewm, then copies", function()
+    local log = shoot(true, "full")
+    assert.are.equal("/p", log.dir)
+    assert.are.same({ file_path = "/p/a.png", interactive = false }, log.args)
+    assert.are.same({ "save" }, log.calls)
+    assert.are.same({ shot.copy("/p/a.png") }, log.spawned)
+    assert.are.same({ 3, "err" }, log.done)
+  end)
+  it("captures the client on somewm", function()
+    local c = { window = 0 }
+    assert.are.equal(c, shoot(true, "window", c).args.client)
+  end)
+  it("copies a region only once the picker saved it", function()
+    local log = shoot(true, "region")
+    assert.is_true(log.args.interactive)
+    assert.are.same({ "refresh" }, log.calls)
+    assert.are.same({}, log.spawned)
+    assert.is_nil(log.done)
+  end)
+end)

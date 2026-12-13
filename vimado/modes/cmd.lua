@@ -673,10 +673,10 @@ function M.screenshot(variant)
     return awful.spawn.with_shell(config.screenshot_cmd)
   end
   local shot = require("vimado.screenshot")
-  local window
+  local c
   if variant == "window" then
-    window = client.focus and client.focus.window
-    if not window then
+    c = client.focus
+    if not c then
       compat.notify{ title = "screenshot", text = "no focused window" }
       return
     end
@@ -691,8 +691,8 @@ function M.screenshot(variant)
     return
   end
   local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))
-  awful.spawn.easy_async_with_shell(shot.command(variant, path, window), function(_, err, _, code)
-    local t = shot.toast(code, err, path)
+  compat.screenshot(variant, path, c, function(code, err)
+    local t = shot.toast(code, err, path, compat.somewm)
     if not t then return end
     compat.notify{ title = t.title, text = t.text,
       preset = t.critical and naughty.config.presets.critical or nil }

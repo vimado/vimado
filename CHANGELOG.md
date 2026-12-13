@@ -60,6 +60,9 @@
   there is no alias. (#20)
 
 ### Added
+- somewm screenshots (#405): the Print keys capture with somewm's `awful.screenshot` (its own region
+  picker: drag to select, `Escape` or right-click cancels) and copy with `wl-copy`. Needs `wl-clipboard`
+  there. awesome 4.3 is unchanged.
 - somewm lock (#404): the power menu's lock runs swaylock in the theme's colours (`vimado/lock.lua`
   `argv`), and `vimado-xss-lock.service` stays off on a Wayland session. Needs `swaylock` there. awesome
   4.3 is unchanged.

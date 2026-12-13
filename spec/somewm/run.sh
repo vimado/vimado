@@ -18,7 +18,8 @@
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
 # by ZR and vimado_restart, somewm's in-place reload (#426); the lock button runs
-# a stub swaylock (#404, spec/somewm/lock.sh).
+# a stub swaylock (#404, spec/somewm/lock.sh); the Print keys save real PNGs and
+# pipe them to a stub wl-copy (#405, spec/somewm/screenshot.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -88,6 +89,8 @@ source "$root/spec/somewm/mcp.sh"
 source "$root/spec/somewm/gtk.sh"
 # shellcheck source=spec/somewm/lock.sh
 source "$root/spec/somewm/lock.sh"
+# shellcheck source=spec/somewm/screenshot.sh
+source "$root/spec/somewm/screenshot.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -171,6 +174,11 @@ toggle_kept() {
 toggle_kept true T
 toggle_kept nil RS
 echo "ok   a real client: freeze and thaw"
+screenshot_kept window || die "shift+Print"
+screenshot_kept full || die "mod+Print"
+screenshot_kept region || die "Print"
+grep -qE 'error executing|stack traceback' "$log" && die "a screenshot logged a Lua error"
+echo "ok   the Print keys save, copy (stub wl-copy) and toast; Escape cancels"
 ev 'client.get()[1]:kill() return "ok"' >/dev/null
 wait_for '#client.get() == 0' || die "probe client never closed"
 wait_for 'vimado_probe.unmanage > 0' || die "vimado's unmanage handlers did not run"

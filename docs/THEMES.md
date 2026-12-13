@@ -115,6 +115,10 @@ rest (an `image`, a font).
 | wrong password | `danger` |
 | cleared, caps lock | `warn` |
 
+**Screenshots**: the Print keys use somewm's `awful.screenshot` and `wl-copy` (wl-clipboard). The
+region picker covers the screen under the pointer: drag to select, `Escape` or right-click cancels (a
+click without a drag takes nothing, where maim takes the window under it).
+
 **Compositor effects**: what vimado used of picom, and where it comes from on somewm.
 
 | effect | vimado on X | on somewm |

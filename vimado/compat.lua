@@ -136,6 +136,28 @@ function C.xsettings()
   return not C.somewm
 end
 
+-- a Print key's shot of `variant` to `path` (c: the client for "window"), then
+-- done(code, stderr) as awful.spawn reports them. somewm has no X to maim: its
+-- awful.screenshot captures (the region picker is its own, so no slurp) and
+-- wl-copy takes the file (#405). A cancelled picker never calls done.
+function C.screenshot(variant, path, c, done)
+  local shot, spawn = require("vimado.screenshot"), require("awful.spawn")
+  local function run(cmd)
+    spawn.easy_async_with_shell(cmd, function(_, err, _, code) done(code, err) end)
+  end
+  if not C.somewm then return run(shot.command(variant, path, c and c.window)) end
+  require("gears").filesystem.make_directories(path:match("^(.*)/"))
+  local pick = variant == "region"
+  local o = require("awful").screenshot({ file_path = path, interactive = pick,
+    client = variant == "window" and c or nil })
+  if not pick then
+    o:save()
+    return run(shot.copy(path))
+  end
+  o:connect_signal("file::saved", function() run(shot.copy(path)) end)
+  o:refresh()
+end
+
 -- somewm has no awful.rules: its client rules live in ruled.client
 function C.client_rules(rules)
   if C.somewm then return require("ruled.client").append_rules(rules) end
