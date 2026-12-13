@@ -21,7 +21,9 @@ local s, lesson, index, panel, text
 local state = "setup"  -- setup | step | done
 local step_i, keys, echo, start_view, hint, scores = 1, 0, {}, nil, nil, {}
 
+-- VIMADO_TUTOR_FIGLET=0 draws the words in the large font even with figlet
 local function has_figlet()
+  if os.getenv("VIMADO_TUTOR_FIGLET") == "0" then return false end
   for dir in (os.getenv("PATH") or ""):gmatch("[^:]+") do
     local f = io.open(dir .. "/figlet", "r")
     if f then f:close(); return true end
@@ -29,7 +31,25 @@ local function has_figlet()
   return false
 end
 
-local function view() return tutor.view(require("vimado.modes.cmd").snapshot(s)) end
+-- progress on stderr (awesome's log): make test-integration-tutor waits on it
+local function log(msg) io.stderr:write("vimado: tutor: ", lesson.id, " ", msg, "\n") end
+
+-- the client state goals may test (tutor.view props), by window id
+local function props(by_id)
+  local out = {}
+  for id, c in pairs(by_id) do
+    if c.valid then
+      out[id] = { floating = c.floating, maximized = c.maximized, fullscreen = c.fullscreen,
+                  ontop = c.ontop, mark = c.vimado_mark }
+    end
+  end
+  return out
+end
+
+local function view()
+  local doc, cur, by_id = require("vimado.modes.cmd").snapshot(s)
+  return tutor.view(doc, cur, props(by_id))
+end
 
 -- `keys` in the lesson text show in the accent
 local function rich(str)
@@ -104,8 +124,9 @@ local function check()
   local st = lesson.steps[step_i]
   if tutor.check(lesson, step_i, v) then
     scores[step_i] = { keys = keys, par = st.par, text = tutor.score(keys, st.par) }
+    log(("step %d done (%d keys)"):format(step_i, keys))
     step_i = step_i + 1
-    if step_i > #lesson.steps then state = "done"; return draw() end
+    if step_i > #lesson.steps then state = "done"; log("done"); return draw() end
     return begin_step()
   end
   hint = tutor.explain(start_view, v, tutor.words(lesson))
@@ -166,7 +187,8 @@ local function setup(done)
   local function nxt()
     i = i + 1
     if i > #queue then return finish() end
-    awful.spawn(tutor.argv(queue[i], figlet), false)
+    -- on the tutor's screen, not the focused one (multi-head)
+    awful.spawn(tutor.argv(queue[i], figlet, (lesson.classes or {})[queue[i]]), { screen = s, tag = s.tags[1] })
   end
   client.connect_signal("manage", function(c)
     if finished or state ~= "setup" then return end
@@ -204,16 +226,19 @@ function M.start(id)
     draw()
     recheck()
   end)
-  awesome.connect_signal("vimado::modal", recheck)
-  awesome.connect_signal("vimado::lines", recheck)
+  for _, sig in ipairs({ "vimado::modal", "vimado::lines", "vimado::folds", "vimado::paragraphs" }) do
+    awesome.connect_signal(sig, recheck)
+  end
   for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "focus", "swapped",
-      "property::minimized", "property::hidden" }) do
+      "property::minimized", "property::hidden", "property::floating", "property::maximized",
+      "property::fullscreen", "property::ontop", "property::vimado_mark" }) do
     client.connect_signal(sig, recheck)
   end
   -- after startup: the first line exists and awesome manages new windows
   gears.timer.delayed_call(function()
     setup(function()
       state = "step"
+      log("ready")
       begin_step()
     end)
   end)

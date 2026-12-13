@@ -150,9 +150,11 @@ function M.expected(lesson, i)
 end
 
 -- a vimado/document snapshot -> { lines = { {titles} } (empty lines and hidden
--- words dropped), cursor = title or nil }
-function M.view(doc, cur)
-  local lines, cursor = {}, nil
+-- words dropped), cursor = title or nil, inks = { ink }, folds = { { id, closed } | false }
+-- (both per kept line), props = { title = { floating, ... } } }; props: the
+-- runner's client state by window id (tutorrun), the document has none
+function M.view(doc, cur, props)
+  local lines, cursor, inks, folds, by_title = {}, nil, {}, {}, {}
   for i, line in ipairs(doc.lines) do
     local titles = {}
     for _, w in ipairs(line.words) do
@@ -160,10 +162,15 @@ function M.view(doc, cur)
         titles[#titles + 1] = w.name or ""
         if cur and i == cur.line and w.id == cur.word then cursor = w.name end
       end
+      if props and props[w.id] and w.name then by_title[w.name] = props[w.id] end
     end
-    if #titles > 0 then lines[#lines + 1] = titles end
+    if #titles > 0 then
+      lines[#lines + 1] = titles
+      inks[#lines] = line.ink or false
+      folds[#lines] = line.fold and { id = line.fold, closed = line.closed and true or false } or false
+    end
   end
-  return { lines = lines, cursor = cursor }
+  return { lines = lines, cursor = cursor, inks = inks, folds = folds, props = by_title }
 end
 
 local function same_lines(want, got, words)
@@ -188,6 +195,7 @@ end
 function M.check(lesson, i, v)
   local goal = lesson.steps[i].goal
   if not same_lines(M.expected(lesson, i), v.lines, M.words(lesson)) then return false end
+  if goal.test and not goal.test(v) then return false end
   return goal.cursor == nil or goal.cursor == v.cursor
 end
 
@@ -246,13 +254,15 @@ function M.hint(st, keys)
 end
 
 -- a lesson word's xterm argv: the word in figlet's big type when figlet is
--- installed, else in a large font. Words are [a-z]+ (spec), safe in sh -c.
-function M.argv(word, figlet)
-  if figlet then
-    return { "xterm", "-T", word, "-e", "sh", "-c", "figlet " .. word .. "; exec sleep infinity" }
-  end
-  return { "xterm", "-T", word, "-fa", "Monospace", "-fs", "40", "-e", "sh", "-c",
-           "printf '\\n  %s' " .. word .. "; exec sleep infinity" }
+-- installed, else in a large font; class: its WM_CLASS class (lesson.classes,
+-- for `f` and `*`), else XTerm's. Words are [a-z]+ (spec), safe in sh -c.
+function M.argv(word, figlet, class)
+  local argv = { "xterm", "-T", word }
+  if class then argv[#argv + 1] = "-class"; argv[#argv + 1] = class end
+  local tail = figlet and { "-e", "sh", "-c", "figlet " .. word .. "; exec sleep infinity" }
+    or { "-fa", "Monospace", "-fs", "40", "-e", "sh", "-c", "printf '\\n  %s' " .. word .. "; exec sleep infinity" }
+  for _, a in ipairs(tail) do argv[#argv + 1] = a end
+  return argv
 end
 
 return M

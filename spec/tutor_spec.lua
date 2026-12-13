@@ -40,7 +40,7 @@ describe("vimado tutor lessons", function()
       for i, st in ipairs(l.steps) do
         local name = l.id .. " step " .. i
         assert.is_string(st.text, name)
-        assert.truthy(st.goal.lines or st.goal.cursor, name .. ": empty goal")
+        assert.truthy(st.goal.lines or st.goal.cursor or st.goal.test, name .. ": empty goal")
         assert.is_true(#st.solution > 0, name)
         assert.is_true(#st.solution <= st.par, name .. ": solution over par")
         if st.goal.cursor then assert.is_true(seen[st.goal.cursor], name .. ": cursor word") end
@@ -72,8 +72,30 @@ describe("vimado tutor checker", function()
       { words = {} },
       { words = { { id = 3, name = "jumps" }, { id = 4, name = "pin", sticky = true } } },
     } }
-    assert.are.same({ lines = { { "the" }, { "jumps" } }, cursor = "jumps" }, tutor.view(doc, { line = 3, word = 3 }))
+    local v = tutor.view(doc, { line = 3, word = 3 })
+    assert.are.same({ { "the" }, { "jumps" } }, v.lines)
+    assert.are.equal("jumps", v.cursor)
     assert.is_nil(tutor.view(doc, { line = 2 }).cursor)
+  end)
+
+  it("views inks, folds and the runner's props per kept line, by title", function()
+    local doc = { lines = {
+      { words = { { id = 1, name = "the" } }, ink = "red", fold = 3, closed = true },
+      { words = {}, ink = "red" },
+      { words = { { id = 2, name = "fox" } }, ink = "blue" },
+    } }
+    local v = tutor.view(doc, nil, { [2] = { floating = true, mark = "a" } })
+    assert.are.same({ "red", "blue" }, v.inks)
+    assert.are.same({ { id = 3, closed = true }, false }, v.folds)
+    assert.are.same({ fox = { floating = true, mark = "a" } }, v.props)
+  end)
+
+  it("tests a goal's predicate on top of the lines", function()
+    local l = { setup = { { "the" } }, steps = { { goal = { test = function(v) return v.props.the.ontop end } } } }
+    local lines = { { "the" } }
+    assert.is_true(tutor.check(l, 1, { lines = lines, props = { the = { ontop = true } } }))
+    assert.is_false(tutor.check(l, 1, { lines = lines, props = { the = { ontop = false } } }))
+    assert.is_false(tutor.check(l, 1, { lines = { { "the" }, { "x" } }, props = { the = { ontop = true } } }))
   end)
 
   it("checks the cursor and keeps the lines a motion step must not change", function()
@@ -123,6 +145,7 @@ describe("vimado tutor checker", function()
     local p = tutor.argv("fox", false)
     assert.truthy(table.concat(p, " "):find("-fs 40", 1, true))
     assert.truthy(p[#p]:find("fox; exec sleep", 1, true))
+    assert.are.same({ "-T", "fox", "-class", "Mammal" }, { table.unpack(tutor.argv("fox", true, "Mammal"), 2, 5) })
   end)
 end)
 
