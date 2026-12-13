@@ -234,6 +234,42 @@ function D.centred(o)
   return w
 end
 
+-- text{ textbox, height, natural, name }: a textbox in a box of its own that
+-- a new text only repaints: as wide as offered, or with `natural` as wide as
+-- its text, laid out again only when that width changes (a textbox in a bar
+-- lays the whole bar out again on every change, #255). get_text and
+-- _private.layout read through to the textbox (vimado_widget_tree). The canvas
+-- can't hold it on somewm (no draw context to paint a textbox into a
+-- surface): there it is the textbox itself, `height` tall, as Clay solves the
+-- whole tree on a change anyway.
+function D.text(o)
+  local tb, height = o.textbox, o.height
+  if compat.somewm then
+    tb.forced_height = height
+    return tb
+  end
+  local base = require("wibox.widget.base")
+  local w = base.make_widget(nil, o.name or "vimado.draw.text")
+  local ctx, last
+  local function measure(c) return (compat.fit(c, tb, math.huge, height, w)) end
+  function w:fit(c, width)
+    if not o.natural then return width, height end
+    ctx = c
+    last = measure(c)
+    return last, height
+  end
+  function w:draw(c, cr, width, h) tb:draw(c, cr, width, h) end
+  function w:get_text() return tb:get_text() end
+  w._private.layout = tb._private.layout
+  tb:connect_signal("widget::redraw_needed", function() w:emit_signal("widget::redraw_needed") end)
+  if o.natural then
+    tb:connect_signal("widget::layout_changed", function()
+      if not ctx or measure(ctx) ~= last then w:emit_signal("widget::layout_changed") end
+    end)
+  end
+  return w
+end
+
 -- spark{ n, bar, gap, height, color, heights }: a sparkline of n slots;
 -- heights() -> bar heights, oldest first; color a colour or a function read
 -- at every paint (the live accent).

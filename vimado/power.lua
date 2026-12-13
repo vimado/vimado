@@ -7,6 +7,7 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
+local draw = require("vimado.draw")
 
 local P = {}
 local backdrop, grabber
@@ -115,8 +116,9 @@ end
 
 -- the manga scrim's screentone (.wm-ht.h30): 1.2px halftone-ink dots on a
 -- 7px grid at 60%, as one repeated tile (a dot per 7px over a 4K screen is
--- ~170k arcs). Built once per open: bgimage runs on every redraw (hovers).
-local function screentone()
+-- ~170k arcs), painted as a vimado.draw canvas the size of the scrim g, under
+-- the dialog.
+local function screentone(g)
   local cairo = require("lgi").cairo
   local step = palette.dpx(7)
   local tile = cairo.ImageSurface.create(cairo.Format.ARGB32, step, step)
@@ -127,10 +129,12 @@ local function screentone()
   tc:fill()
   local pat = cairo.Pattern.create_for_surface(tile)
   pat:set_extend(cairo.Extend.REPEAT)
-  return function(_, cr)
-    cr:set_source(pat)
-    cr:paint()
-  end
+  return draw.canvas{ name = "vimado.power.screentone",
+    size = function() return g.width, g.height end,
+    paint = function(_, cr)
+      cr:set_source(pat)
+      cr:paint()
+    end }
 end
 
 function P.open()
@@ -142,10 +146,10 @@ function P.open()
     ontop = true, visible = true, type = "splash",
     -- components/Session scrim: manga a 40% ink wash under screentone,
     -- nahui 45% black
-    bg = manga and palette.role.fg_1 .. "66" or palette.scrim_nahui,
-    bgimage = manga and screentone() or nil }
+    bg = manga and palette.role.fg_1 .. "66" or palette.scrim_nahui }
   local d = dialog()
-  backdrop:setup{ d, widget = wibox.container.place }
+  local centred = wibox.widget{ d, widget = wibox.container.place }
+  backdrop.widget = manga and wibox.widget{ screentone(g), centred, layout = wibox.layout.stack } or centred
   -- presses reach every widget under the pointer, the backdrop included:
   -- flag presses on the dialog so only a click outside it closes
   local inside = false

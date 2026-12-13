@@ -6,8 +6,9 @@
 # GTK3 window, python-gobject; #388); then opens the lazily built chrome and
 # lists every widget Clay
 # refuses (somewm draws no self-drawn widget), for the widget-port epic;
-# reboots under a nahui theme to check both skins' wibars (#391) and a real
-# client's titlebars (#392).
+# reboots under a nahui theme to check both skins' wibars (#391), a real
+# client's titlebars (#392), the power dialog, the titlebar foot and the
+# sysmon cells (#394).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -169,6 +170,16 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
 echo "ok   the manga wibar passes Clay"
 titlebars_kept 0 || die "Clay left part of the manga titlebars out"
 echo "ok   the manga titlebars pass Clay"
+# the power dialog (#394): the manga scrim's screentone a screen-sized image
+# under the dialog (a vimado.draw canvas; somewm draws no bgimage function)
+r=$(ev 'require("vimado.power").open() local g = screen[1].geometry return g.width .. "x" .. g.height')
+sleep 1
+grep -q 'bgimage functions are not drawn' "$log" && die "the power dialog set a bgimage function"
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+  awk -v g="$r" 'p && $0 ~ "image image " g { ok = 1 } { p = $0 ~ "^ *drawin screen 1 " g "\\+0\\+0 converted:" }
+    END { exit !ok }' || die "Clay drew no screentone under the power dialog"
+ev 'require("vimado.power").hide() return "ok"' >/dev/null
+echo "ok   the power dialog passes Clay"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
@@ -186,6 +197,20 @@ wait_for '#client.get() == 1' || die "probe client never mapped (nahui)"
 sleep 1
 titlebars_kept 1 || die "Clay left part of the nahui titlebars out"
 echo "ok   the nahui titlebars pass Clay"
+# the nahui titlebar foot (#394): a floating client's foot holds the layout
+# pictogram (vimado.ui) and the floating glyph (vimado.lineicon) as images
+ev 'client.get()[1].floating = true return "ok"' >/dev/null
+sleep 1
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+  awk '/ TITLEBAR_BOTTOM .* converted:/ { n++; if (match($0, /[0-9]+ images/) && substr($0, RSTART) + 0 >= 2) ok++ }
+    END { exit !(n && ok == n) }' || die "Clay left part of the nahui titlebar foot out"
+echo "ok   the nahui titlebar foot passes Clay"
+# the gutter's folded sysmon cells (#394) draw as their textboxes
+grep -E 'wibox\.clay: [^ ]*vimado\.(ui|lineicon|sysmon|power)' "$tmp/manga.log" "$log" &&
+  die "Clay left a ported widget out"
+grep -q 'text "c[-0-9]' < <(SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree) ||
+  die "Clay drew no folded cpu cell"
+echo "ok   the sysmon cells pass Clay"
 
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"

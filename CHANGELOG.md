@@ -74,6 +74,12 @@
 - The titlebars draw through vimado/draw (#392): the centred title (`centred`, a new primitive) and nahui's focus
   dot. awesome 4.3 draws the same; under somewm a real client's bars draw whole in both skins, but a title too
   long for its room is cut at a word on its first line, with no ellipsis (Clay wraps every text at words).
+- The layout pictograms, line glyphs, sysmon values and the power scrim's screentone draw through vimado/draw (#394):
+  `pictogram` for the layout switcher's, bar's and titlebar foot's pictograms and the tasklist / foot glyphs, `text`
+  (a new primitive: a textbox that a new value only repaints, #255) for the gutter's cell values, a `canvas` under
+  the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
+  sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
+  field for it).
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a

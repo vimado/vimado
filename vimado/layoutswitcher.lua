@@ -39,7 +39,6 @@ local function paint(w, item)
   cell.shape_border_color = selected and ink.current().color or "#00000000"
   local pict = w:get_children_by_id("pict_role")[1]
   pict.shapes, pict.color = pictograms.shapes[item.layout.name] or {}, fg
-  pict:emit_signal("widget::redraw_needed")
   -- the awesome name as the spec has it: fairv reads `fair`; the id is private
   -- because awful.widget.common overwrites text_role with the raw name
   w:get_children_by_id("label_role")[1].markup = ("<span color='%s'>%s</span>")
