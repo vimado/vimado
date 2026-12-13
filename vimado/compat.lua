@@ -95,10 +95,18 @@ function C.keymap()
   local ok, out = pcall(function()
     local p = Gio.Subprocess.new(xkbmap.argv(names),
       { Gio.SubprocessFlags.STDOUT_PIPE, Gio.SubprocessFlags.STDERR_SILENCE })
-    local _, text = p:communicate_utf8(nil, nil)
+    local text = p:communicate_utf8(nil, nil)  -- lgi: stdout, stderr
     return p:get_successful() and text or nil
   end)
   return ok and xkbmap.parse(out) or nil
+end
+
+-- root.keys() as a getter / setter of capi key lists: somewm made it a
+-- property whose getter hands back a plain table once set; root._keys is the
+-- capi call underneath
+function C.root_keys(keys)
+  if C.somewm then return root._keys(keys) end
+  return root.keys(keys)
 end
 
 -- somewm has no awful.rules: its client rules live in ruled.client

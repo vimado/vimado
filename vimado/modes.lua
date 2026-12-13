@@ -552,13 +552,14 @@ end
 function M.follow_layout(keys, combo, mode, taken)
   local function id(ks) return ks and keymap.combo(ks[1].modifiers, ks[1].key) end
   digitrow.on_keys_changed(function()
+    local compat = require("vimado.compat")
     local new = M.entry_key(combo, mode, taken)
     if id(new) == id(keys) then return end
     local old, now = {}, {}
     for _, k in ipairs(keys or {}) do old[k] = true end
-    for _, k in ipairs(root.keys()) do if not old[k] then now[#now + 1] = k end end
+    for _, k in ipairs(compat.root_keys()) do if not old[k] then now[#now + 1] = k end end
     for _, k in ipairs(new or {}) do now[#now + 1] = k end
-    root.keys(now)
+    compat.root_keys(now)
     keys = new
   end)
 end

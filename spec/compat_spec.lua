@@ -46,6 +46,26 @@ describe("compat.unix_signal", function()
   end)
 end)
 
+describe("compat.root_keys", function()
+  it("calls root.keys on 4.3 and the capi root._keys on somewm", function()
+    local saved = rawget(_G, "root")
+    local calls = {}
+    _G.root = { keys = function(k) calls[#calls + 1] = { "keys", k }; return "old" end,
+                _keys = function(k) calls[#calls + 1] = { "_keys", k }; return "capi" end }
+    local list = {}
+    as(false, function() assert.are.equal("old", compat.root_keys()) end)
+    as(true, function() assert.are.equal("capi", compat.root_keys(list)) end)
+    assert.are.same({ { "keys" }, { "_keys", list } }, calls)
+    _G.root = saved
+  end)
+end)
+
+describe("compat.keymap", function()
+  it("is nil on 4.3: digitrow keeps Gdk", function()
+    as(false, function() assert.is_nil(compat.keymap()) end)
+  end)
+end)
+
 describe("compat.notify", function()
   local calls
   local naughty = {
