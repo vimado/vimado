@@ -80,6 +80,10 @@
   the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
   sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
   field for it).
+- Under somewm the forest themes' gradient bars take clicks again (#420): Clay's hit test stops at a gradient
+  fill, so vimado/draw's `bg` paints the gutter's and the nahui top bar's gradient into an image there (the bar's
+  bgimage, which Clay hits through); minimap cells, tags and bar buttons answer clicks. awesome 4.3 keeps the
+  gradient bg and draws the same.
 - Toasts and the MCP notification log work under somewm (#398): a `request::display` handler builds vimado's toast
   (head, meta, ✦ title, ☛ actions, frame and vimado/draw shadow) as a `naughty.layout.box`, inset below the wibar;
   `list_notifications` fills from naughty's `added` / `destroyed` signals, D-Bus toasts included. Callers of
