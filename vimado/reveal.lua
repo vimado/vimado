@@ -77,6 +77,16 @@ function R.look(zen, revealed, own)
   return own and revealed, true, false
 end
 
+-- whether a bar look raises really rises: (up, struts) from look, somewm,
+-- fullscreen (a client fills the bar's screen). somewm lays an ontop wibar
+-- outside the bars' flow, so its workarea loses the bar's room (#432): there
+-- a bar that keeps its struts rises only over a fullscreen client, the one
+-- case it is for
+function R.raise(up, struts, somewm, fullscreen)
+  if somewm and struts and not fullscreen then return false end
+  return up
+end
+
 -- one bar: (active, saved, ontop) -> ontop, saved. Active raises it and keeps
 -- the bar's own value from the first raise; inactive puts that value back
 function R.bar(active, saved, ontop)

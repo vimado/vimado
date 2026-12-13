@@ -7,6 +7,7 @@
 -- over the clients (no struts: the clients keep the room) until it ends.
 local gears = require("gears")
 local wibox = require("wibox")
+local compat = require("vimado.compat")
 local config = require("vimado.config")
 local palette = require("vimado.palette")
 local reveal = require("vimado.reveal")
@@ -20,6 +21,14 @@ local zeroed = setmetatable({}, { __mode = "k" })  -- bar -> its struts are held
 local guarded = setmetatable({}, { __mode = "k" })
 local queued = false
 local wired = false
+
+-- whether a client fills s (reveal.raise: only those raise a bar on somewm)
+local function fullscreen(s)
+  for _, c in ipairs(s.clients) do
+    if c.fullscreen then return true end
+  end
+  return false
+end
 
 local function raise_modal() return type(config.modal) == "table" and config.modal.reveal == true end
 
@@ -79,9 +88,11 @@ local function apply()
     local zen = zenmode.on(s)
     if not zen then reveal.release(st, "edge", s.index) end
     local shown = reveal.revealed(st, s.index, zen, raise)
+    local full = compat.somewm and fullscreen(s)
     for _, b in ipairs(bars(s)) do
       local bar = b.bar
       local visible, up, struts = reveal.look(zen, shown, b.own)
+      up = reveal.raise(up, struts, compat.somewm, full)
       local ontop
       ontop, saved[bar] = reveal.bar(up, saved[bar], bar.ontop)
       if bar.ontop ~= ontop then bar.ontop = ontop end
@@ -140,6 +151,8 @@ function M.setup()
   awesome.connect_signal("manga::aux_toggled", queue)
   -- the gutter is rebuilt (a new bar) when the geometry crosses a breakpoint
   screen.connect_signal("property::geometry", queue)
+  -- somewm raises a bar only over a fullscreen client (reveal.raise)
+  if compat.somewm then client.connect_signal("property::fullscreen", queue) end
   queue()
 end
 
