@@ -120,6 +120,9 @@ fllowm is merged in (vimado AI, Fennel).
   under `VIMADO_TUTOR` (xterm words, panel wibox, keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts
   it nested; `make test-integration-tutor` replays every solution (#374).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
+- `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark; fit/draw on 4.3,
+  imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
+  A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
 - `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`;
   4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
