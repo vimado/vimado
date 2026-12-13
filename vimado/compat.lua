@@ -12,6 +12,14 @@ end
 
 C.somewm = C.detect(rawget(_G, "awesome"))
 
+-- somewm renamed the client signals manage / unmanage to request::manage /
+-- request::unmanage (#388); any other name passes through
+local RENAMED = { manage = "request::manage", unmanage = "request::unmanage" }
+
+function C.signal(name)
+  return C.somewm and RENAMED[name] or name
+end
+
 -- naughty.notify is gone on somewm; its naughty.notification takes the 4.3
 -- arguments (text, preset, old-style actions) as they are.
 function C.notify(args)

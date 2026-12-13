@@ -2,7 +2,9 @@
 # spec/somewm/run.sh — boot vimado headless under somewm (make test-somewm, #216).
 # somewm-client's headless test host, a private D-Bus and XDG_RUNTIME_DIR, no
 # host display. Fails when vimado.setup errors or somewm falls back to another
-# config; then opens the lazily built chrome and lists every widget Clay
+# config, or when vimado's manage / unmanage handlers miss a real client (a
+# GTK3 window, python-gobject; #388); then opens the lazily built chrome and
+# lists every widget Clay
 # refuses (somewm draws no self-drawn widget), for the widget-port epic.
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
@@ -58,6 +60,51 @@ state=$(ev 'return tostring(package.loaded["vimado"] ~= nil) .. " " .. screen.co
 [[ $state == "true "* && ${state#* } -ge 1 ]] || die "vimado not loaded (state: $state)"
 grep -qE 'error executing|luaA_dofunction|stack traceback' "$log" && die "Lua error during setup"
 echo "ok   vimado.setup ran on ${state#* } screen(s), empty desktop"
+
+# a real client (#388): vimado's manage / unmanage handlers run on somewm's
+# request::manage / request::unmanage, counted through wrappers on what only
+# those handlers call: manage, liner routes the client to its line;
+# unmanage, operate drops it from the registers
+# eval takes one line
+probe=$(ev "$(
+  tr '\n' ' ' <<'LUA'
+local liner, reg = require("vimado.liner"), require("vimado.modes.operate").registers
+vimado_probe = { manage = 0, unmanage = 0 }
+local route = liner.route
+liner.route = function(c) vimado_probe.manage = vimado_probe.manage + 1; return route(c) end
+local forget = reg.forget
+reg.forget = function(self, id) vimado_probe.unmanage = vimado_probe.unmanage + 1; return forget(self, id) end
+return "ok"
+LUA
+)")
+[[ $probe == ok ]] || die "probe setup: $probe"
+cat >"$tmp/probe.py" <<'EOF'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+w = Gtk.Window(title="vimado-probe")
+w.connect("destroy", Gtk.main_quit)
+w.show_all()
+Gtk.main()
+EOF
+# $1: Lua condition; polls up to 5 s
+wait_for() {
+  local _
+  for _ in $(seq 50); do
+    [[ $(ev "return tostring($1)") == true ]] && return 0
+    sleep 0.1
+  done
+  return 1
+}
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run"
+wait_for '#client.get() == 1' || die "probe client never mapped"
+wait_for 'vimado_probe.manage > 0' || die "vimado's manage handlers did not run"
+echo "ok   a real client: vimado's manage handlers ran"
+ev 'client.get()[1]:kill() return "ok"' >/dev/null
+wait_for '#client.get() == 0' || die "probe client never closed"
+wait_for 'vimado_probe.unmanage > 0' || die "vimado's unmanage handlers did not run"
+echo "ok   a real client: vimado's unmanage handlers ran"
 
 # the chrome vimado builds on demand; an error here is port work, not a boot failure
 opened=0

@@ -270,6 +270,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- On somewm, vimado's client manage / unmanage handlers run (#388): `compat.signal` routes them to
+  somewm's `request::manage` / `request::unmanage`; `make test-somewm` maps and closes a real client.
 - The vimado AI chat shows its conversation again (#383): the separator under its header took the whole body,
   and its text was drawn in `fg_focus`, which vimado's themes set to the background colour.
 - A floating client no longer counts as the master (#355): the tasklist and bottom bar master glyph, a line's title and

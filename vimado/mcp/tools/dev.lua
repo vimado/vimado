@@ -10,6 +10,7 @@ local keymap = require("vimado.mcp.keymap")
 local imgdiff = require("vimado.mcp.imgdiff")
 local grab = require("vimado.mcp.grab")
 local policy = require("vimado.mcp.policy")
+local compat = require("vimado.compat")
 
 local RESTART_KEYS = {}
 for k in pairs(settings.RESTART_KEYS) do RESTART_KEYS[#RESTART_KEYS + 1] = k end
@@ -158,13 +159,13 @@ return {
         local pid, timer, on_manage
         local function finish(v)
           if not on_manage then return end
-          client.disconnect_signal("manage", on_manage)
+          client.disconnect_signal(compat.signal("manage"), on_manage)
           on_manage = nil
           if timer then timer:stop() end
           done(v)
         end
         on_manage = function(k) if k.pid == pid then finish(k) end end
-        client.connect_signal("manage", on_manage)
+        client.connect_signal(compat.signal("manage"), on_manage)
         pid = awful.spawn(argv, false)
         if type(pid) ~= "number" then return finish({ err = tostring(pid) }) end
         timer = gears.timer.start_new(SPAWN_TIMEOUT, function() finish({ err = "no window within 5 s" }) end)

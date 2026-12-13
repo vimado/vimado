@@ -11,6 +11,7 @@ local lines = require("vimado.lines")
 local marks = require("vimado.marks")
 local master = require("vimado.master")
 local modal = require("vimado.modal")
+local compat = require("vimado.compat")
 
 local M = {}
 
@@ -238,7 +239,7 @@ end
 -- ── the document (#190) ─────────────────────────────────────────────────
 
 local jumps = jumplist.new()
-client.connect_signal("unmanage", function(c) jumps:forget(c.window) end)
+client.connect_signal(compat.signal("unmanage"), function(c) jumps:forget(c.window) end)
 -- lines came or went (vimado/liner, ADR 0015): jumps past them move along
 awesome.connect_signal("vimado::lines", function(s, at, delta) jumps:shift(s, at, delta) end)
 -- a line moved (t i, #219): jumps on it go with it
@@ -346,7 +347,7 @@ local function paint_mark(c)
   c.vimado_mark = letters ~= "" and letters or nil
 end
 
-client.connect_signal("unmanage", function(c) marked:forget(c.window) end)
+client.connect_signal(compat.signal("unmanage"), function(c) marked:forget(c.window) end)
 
 -- m{a}: mark the focused client; the letter leaves its old client
 function M.mark_set(letter)
@@ -667,7 +668,6 @@ end
 -- path; screenshot_cmd replaces the region variant
 function M.screenshot(variant)
   local naughty = require("naughty")
-  local compat = require("vimado.compat")
   local config = require("vimado.config")
   if variant == "region" and config.screenshot_cmd then
     return awful.spawn.with_shell(config.screenshot_cmd)

@@ -11,6 +11,7 @@ local palette = require("vimado.palette")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
 local tutor = require("vimado.tutor")
+local compat = require("vimado.compat")
 
 local M = {}
 
@@ -190,7 +191,7 @@ local function setup(done)
     -- on the tutor's screen, not the focused one (multi-head)
     awful.spawn(tutor.argv(queue[i], figlet, (lesson.classes or {})[queue[i]]), { screen = s, tag = s.tags[1] })
   end
-  client.connect_signal("manage", function(c)
+  client.connect_signal(compat.signal("manage"), function(c)
     if finished or state ~= "setup" then return end
     local w = queue[i]
     if w and c.name == w and not by_name[w] then
@@ -232,7 +233,7 @@ function M.start(id)
   for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "focus", "swapped",
       "property::minimized", "property::hidden", "property::floating", "property::maximized",
       "property::fullscreen", "property::ontop", "property::vimado_mark" }) do
-    client.connect_signal(sig, recheck)
+    client.connect_signal(compat.signal(sig), recheck)
   end
   -- after startup: the first line exists and awesome manages new windows
   gears.timer.delayed_call(function()

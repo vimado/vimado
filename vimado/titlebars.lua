@@ -23,6 +23,7 @@ local lineicon = require("vimado.lineicon")
 local pictograms = require("vimado.pictograms")
 local markbubble = require("vimado.markbubble")
 local density = require("vimado.density")
+local compat = require("vimado.compat")
 
 local TB = {}
 
@@ -326,7 +327,7 @@ function TB.setup()
     -- the top bar's controls and the foot's master glyph follow the line's ink
     local function on_ink() paint_top(); one() end
     ink.subscribe(on_ink)
-    c:connect_signal("unmanage", function() ink.unsubscribe(on_ink); arranged[c] = nil; zen_swap[c] = nil end)
+    c:connect_signal(compat.signal("unmanage"), function() ink.unsubscribe(on_ink); arranged[c] = nil; zen_swap[c] = nil end)
 
     local role = palette.role
     local top = awful.titlebar(c, { size = size, bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
