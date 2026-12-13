@@ -22,6 +22,7 @@ local wibar_gradient = require("vimado.wibar_gradient")
 local tasklist = require("vimado.tasklist")
 local clientprops = require("vimado.clientprops")
 local lineicon = require("vimado.lineicon")
+local draw = require("vimado.draw")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
 
@@ -172,9 +173,8 @@ end
 -- task. vimado/tasklist.lua plans it; this places it. `more` is not a child
 -- (awful resets the children on every update), only placed after them.
 local function task_layout(more)
-  local l = wibox.layout.fixed.horizontal()
   local min = palette.px(56)
-  function l:layout(ctx, width, height)
+  return draw.row{ layout = function(self, ctx, width, height)
     local base = wibox.widget.base
     local ws = self._private.widgets
     local nat, mins, focus = {}, {}, nil
@@ -200,8 +200,7 @@ local function task_layout(more)
       res[#res + 1] = base.place_widget_at(more, x, 0, math.min(more_w, width - x), height)
     end
     return res
-  end
-  return l
+  end }
 end
 
 -- the `+n` task: 10px task_fg_minimized; the live ink with the focused client folded
@@ -517,7 +516,6 @@ local function agent_pulse(dot, on)
       pulse_dim = not pulse_dim
       for d in pairs(pulsing) do
         d.dim = pulse_dim
-        d:emit_signal("widget::redraw_needed")
       end
     end }
   elseif not next(pulsing) and pulse_timer then
@@ -552,29 +550,7 @@ local function agent_slot(undo)
     body = chip
   else
     -- 6px: filled, or a 1px ring inside it (listening); `dim` is the pulse's low phase
-    dot = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-    function dot:fit() return palette.px(6), palette.px(6) end
-    function dot:draw(_, cr, w, h)
-      local d = look.dot
-      if not d then return end
-      local r = math.min(w, h) / 2
-      if d.ring then
-        local lw = palette.dpx(1)
-        cr:set_source(gears.color(d.ring))
-        cr:set_line_width(lw)
-        cr:arc(w / 2, h / 2, r - lw / 2, 0, 2 * math.pi)
-        cr:stroke()
-      else
-        cr:set_source(gears.color(d.fill))
-        cr:arc(w / 2, h / 2, r, 0, 2 * math.pi)
-        if self.dim then  -- wm-pulse: 45% opacity at the low point
-          cr:clip()
-          cr:paint_with_alpha(0.45)
-        else
-          cr:fill()
-        end
-      end
-    end
+    dot = draw.dot{ size = palette.px(6), line = palette.dpx(1) }
     body = wibox.widget{ { dot, valign = "center", widget = wibox.container.place }, label,
       layout = wibox.layout.fixed.horizontal }
   end
@@ -610,7 +586,8 @@ local function agent_slot(undo)
         pulse = true
         agent_pulse(dot, true)
       end
-      dot:emit_signal("widget::redraw_needed")
+      local d = look.dot or {}
+      dot.ring, dot.color = d.ring or false, d.fill or false
     end
   end
   paint(ack.state())
@@ -706,12 +683,7 @@ end
 
 -- the nahui compass (Bar preview svg, 16-unit box): a filled hub, 8 spokes
 local function compass(col)
-  local size = palette.px(14)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit() return size, size end
-  function w:draw(_, cr)
-    cr:scale(size / 16, size / 16)
-    cr:set_source(gears.color(col))
+  return draw.pictogram{ size = palette.px(14), unit = 16, color = col, paint = function(_, cr)
     cr:arc(8, 8, 2.5, 0, 2 * math.pi)
     cr:fill()
     cr:set_line_width(1.4)
@@ -721,8 +693,7 @@ local function compass(col)
       cr:move_to(l[1], l[2]); cr:line_to(l[3], l[4])
     end
     cr:stroke()
-  end
-  return w
+  end }
 end
 
 local function nahui_launch(open_cb)
@@ -733,19 +704,14 @@ local function nahui_launch(open_cb)
 end
 
 -- the focused tag's 2px accent top bracket and the round 3px occupied dot
--- (.wm-tag.is-focus::before / .is-occupied::after), painted under the label
-local function tag_marks(bracket, occ)
-  local bh, d, up = palette.px(2), palette.px(3), palette.px(2)
-  return function(_, cr, w, h)
-    if bracket then
-      cr:set_source(gears.color(palette.role.accent))
-      cr:rectangle(0, 0, w, bh); cr:fill()
-    end
-    if occ then
-      cr:set_source(gears.color(palette.role.tag_occ))
-      cr:arc(w / 2, h - up - d / 2, d / 2, 0, 2 * math.pi); cr:fill()
-    end
-  end
+-- (.wm-tag.is-focus::before / .is-occupied::after), stacked over the label:
+-- the bracket a top margin's colour, the dot 2px up from the bottom centre
+local function tag_marks()
+  return {
+    { { id = "occ", widget = function() return draw.dot{ size = palette.px(3) } end },
+      bottom = palette.px(2), widget = wibox.container.margin },
+    valign = "bottom", halign = "center", widget = wibox.container.place,
+  }
 end
 
 local function nahui_taglist(s)
@@ -760,7 +726,7 @@ local function nahui_taglist(s)
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
     widget_template = {
-      {
+      { {
         {
           { {
               { id = "num", font = palette.fonts.shell, widget = wibox.widget.textbox },
@@ -771,6 +737,8 @@ local function nahui_taglist(s)
         },
         strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
       },
+      { tag_marks(), id = "bracket", top = palette.px(2), widget = wibox.container.margin },
+      layout = wibox.layout.stack },
       widget = wibox.container.background,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
@@ -788,7 +756,8 @@ local function nahui_taglist(s)
           one("name").markup = named and span(name_fg, esc(t.name)) or ""
           one("name").visible = named
           self.bg = bg
-          self.bgimage = tag_marks(t == aux.primary_tag(s), occ)
+          one("bracket").color = t == aux.primary_tag(s) and role.accent or nil
+          one("occ").color = occ and role.tag_occ or false
         end
         self.render()
       end,
@@ -859,16 +828,12 @@ end
 local SPARK_N = 15
 local function spark(ring)
   local bw, gap, h = palette.px(2), palette.px(1), palette.px(12)
-  local w = wibox.widget.base.make_widget(nil, nil, { enable_properties = true })
-  function w:fit() return SPARK_N * (bw + gap) - gap, h end
-  function w:draw(_, cr, _, hh)
-    cr:set_source(gears.color(palette.role.accent))
-    local hs = parse.spark_heights(ring, h)
-    local x0 = (SPARK_N - #hs) * (bw + gap)  -- newest on the right
-    for i, bh in ipairs(hs) do cr:rectangle(x0 + (i - 1) * (bw + gap), hh - bh, bw, bh) end
-    cr:fill()
-  end
-  return wibox.widget{ w, valign = "center", widget = wibox.container.place }
+  local w = draw.spark{ n = SPARK_N, bar = bw, gap = gap, height = h,
+    color = function() return palette.role.accent end,
+    heights = function() return parse.spark_heights(ring, h) end }
+  local p = wibox.widget{ w, valign = "center", widget = wibox.container.place }
+  p.redraw = function() w:redraw() end
+  return p
 end
 
 local function slurp(path)
@@ -945,7 +910,7 @@ local function nahui_widgets(s, undo)
         parse.spark_push(ring, pct, SPARK_N)
         cpu.show(span(role.accent, pct .. "%"), pct)
         -- folded: the sparkline isn't shown, so it needn't repaint
-        if not cpu.folded then sparkw:emit_signal("widget::redraw_needed") end
+        if not cpu.folded then sparkw.redraw() end
       end
     end
     local meminfo = slurp("/proc/meminfo") or ""

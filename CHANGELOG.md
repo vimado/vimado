@@ -67,6 +67,10 @@
   box, dot, rule, pictogram, spark) is a fit/draw widget on awesome 4.3, an imagebox over a surface vimado paints
   or Clay containers on somewm. The hard shadow under the palette, desk menu, OSD, power dialog and toasts
   draws through it; `make test-somewm` checks that Clay keeps every primitive.
+- The top bar draws through vimado/draw (#391): the tasklist row (`row`, a new primitive), the agent dot, the
+  nahui compass, tag marks and cpu sparkline. awesome 4.3 draws the same; under somewm both skins' bars
+  draw whole, but there the manga tasklist has no `+n` fold (Clay offers the row no width to plan against:
+  its tasks shrink, the overflow is cut). `make test-somewm` checks both skins' bars.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a

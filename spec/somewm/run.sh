@@ -5,7 +5,8 @@
 # config, or when vimado's manage / unmanage handlers miss a real client (a
 # GTK3 window, python-gobject; #388); then opens the lazily built chrome and
 # lists every widget Clay
-# refuses (somewm draws no self-drawn widget), for the widget-port epic.
+# refuses (somewm draws no self-drawn widget), for the widget-port epic;
+# reboots under a nahui theme to check both skins' wibars (#391).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -30,7 +31,8 @@ root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
 export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
-echo 'return {}' >"$VIMADO_CONFIG"
+# the manga tasklist shows from one task on, for the wibar check below
+echo 'return { wibar = { tasklist_min = 0 } }' >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -135,10 +137,43 @@ sleep 1
 grep -q 'wibox\.clay: vimado\.draw' "$log" && die "Clay left a vimado.draw primitive out"
 echo "ok   vimado.draw primitives pass Clay"
 
+# the wibar draws through vimado/draw (#391): Clay keeps the whole bar, the manga
+# one with tasks in its row, then the nahui one (compass, tag marks, spark,
+# agent dot) after a reboot under that theme
+wibar_kept() {
+  [[ -s $log ]] || die "no log at $log"
+  ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) draws itself' "$log"
+}
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
+  die "somewm-client test run"
+wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no task"
+sleep 1
+wibar_kept || die "Clay left part of the manga wibar out"
+# Clay warns about a refused row only once it describes it: read the solved
+# tree instead, where the tasklist node must have a child (the task row)
+# (a node's depth is the indent after its id)
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+  { match($0, /^ *[0-9a-f]+ +/); d = RLENGTH }
+  t { exit !(d > t) }
+  /awful\.widget\.tasklist/ { t = d }
+  END { if (!t) exit 1 }' || die "Clay drew no task row in the manga wibar"
+echo "ok   the manga wibar passes Clay"
+# test stop removes the log: keep it for the listing below
+cp "$log" "$tmp/manga.log"
+somewm-client test stop --name "$name" >/dev/null
+echo 'return { theme = "nahui-forest", mcp = {} }' >"$VIMADO_CONFIG"
+name=$name-nahui
+log=$tmp/somewm-test/$name/log
+somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
+  die "somewm-client test start (nahui)"
+sleep 1
+wibar_kept || die "Clay left part of the nahui wibar out"
+echo "ok   the nahui wibar passes Clay"
+
 # Clay warns once per widget class; strip somewm's install path from the names
 echo "-- Clay: refused widgets (left out of the tree)"
-grep -o 'wibox\.clay: .* left out of the tree' "$log" | sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' |
+grep -ho 'wibox\.clay: .* left out of the tree' "$tmp/manga.log" "$log" | sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' |
   sort -u || echo "(none)"
 echo "-- Clay: other warnings"
-grep -o 'wibox\.clay: .*' "$log" | grep -v 'left out of the tree' |
+grep -ho 'wibox\.clay: .*' "$tmp/manga.log" "$log" | grep -v 'left out of the tree' |
   sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' | sort -u || echo "(none)"
