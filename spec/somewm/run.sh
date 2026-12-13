@@ -10,7 +10,7 @@
 # client's titlebars (#392), the power dialog, the titlebar foot and the
 # sysmon cells (#394), the sidebar's minimap cells and player (#393); the
 # palette, its pick list and the desk menu (#395), the mark bubble and the
-# keyhint panel (#412).
+# keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients (#414).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -268,6 +268,35 @@ echo "ok   the mark bubble passes Clay"
 chrome_kept 'require("vimado.modes").enter("normal") awesome.emit_signal("vimado::keyhint", "key")' "the keyhint panel" keyhint
 ev 'require("vimado.modes").exit() return "ok"' >/dev/null
 echo "ok   the keyhint panel passes Clay"
+# the manga tasklist's overflow plan (#414): with more tasks than the bar holds,
+# the row ends in the `+n` task and every task's solved box lies inside the
+# tasklist's (Clay solves the row without vimado's :layout; vimado plans on the box)
+cat >"$tmp/many.py" <<'EOF'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+for i in range(24):
+    Gtk.Window(title="vimado-overflow-%d-a-long-window-title" % i).show_all()
+Gtk.main()
+EOF
+NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/many.py" >/dev/null 2>&1 ||
+  die "somewm-client test run (overflow)"
+wait_for '#client.get() == 25' || die "the overflow clients never mapped"
+sleep 1
+# (eval takes one line)
+r='local s = screen[1] local tl = s.mytasklist local kids = tl._private.base_layout.children
+  local wired = s.mywibar._drawable._clay_wired
+  local function box(w) local o = wired[w] return o and o[1].element and o[1].element.box end
+  local t, last = box(tl), kids[#kids]
+  if not t then return "no tasklist box" end
+  if last.vimado_client then return "no +n task after " .. #kids .. " tasks" end
+  for i, w in ipairs(kids) do local b = box(w)
+    if not b or b.x < t.x or b.x + b.width > t.x + t.width then return "task " .. i .. " outside the tasklist" end end
+  return "ok " .. (#kids - 1) .. " " .. #last.folded'
+r=$(ev "${r//$'\n'/ }")
+read -r ok shown folded <<<"$r"
+[[ $ok == ok && $((shown + folded)) == 25 ]] || die "the manga tasklist overflow: $r"
+echo "ok   the manga tasklist folds into +$folded past $shown tasks"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null

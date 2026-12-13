@@ -23,6 +23,7 @@ local tasklist = require("vimado.tasklist")
 local clientprops = require("vimado.clientprops")
 local lineicon = require("vimado.lineicon")
 local draw = require("vimado.draw")
+local compat = require("vimado.compat")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
 
@@ -216,7 +217,7 @@ local function more_task()
   local shown
   function w.measure(ctx, n, height)
     probe.text = tasklist.more_text(n)
-    return (wibox.widget.base.fit_widget(w, ctx, probe, math.huge, height)) + palette.pad(16) + palette.dpx(1)
+    return (compat.fit(ctx, probe, math.huge, height, w)) + palette.pad(16) + palette.dpx(1)
   end
   function w.show(n, cursor)
     local key = n .. (cursor and "!" or "") .. ink.current().color
@@ -282,8 +283,65 @@ local function close_button(c, closing)
   return wibox.widget{ bg, valign = "center", widget = wibox.container.place }
 end
 
+-- somewm (#414): Clay offers the row no width to plan against and runs no
+-- :layout, so the plan runs on the tasklist's solved box (W.setup hooks
+-- `solved`): the shown tasks' caps made exact at their planned widths, the
+-- folded ones out of the row, `more` after them. Unchanged plans set nothing,
+-- so the solve they cause is the last.
+local function somewm_plan(s, more)
+  local min = palette.px(56)
+  local row, tasks, width = nil, {}, nil
+  local set = setmetatable({}, { __mode = "k" })
+  local function apply()
+    if not row then return end
+    local kids = tasks
+    if width then
+      local ctx, h = { screen = s, dpi = s.dpi }, palette.metrics.wibar_height
+      local nat, mins, focus = {}, {}, nil
+      for i, w in ipairs(tasks) do
+        -- the cap's content: measure leaves the constraint out
+        nat[i] = math.min(palette.metrics.task_max, (compat.fit(ctx, w, math.huge, h)))
+        mins[i] = math.max(min, w.vimado_floor and w.vimado_floor(ctx, h) or 0)
+        if w.vimado_focused then focus = i end
+      end
+      local p = tasklist.plan(nat, width, mins, more.measure(ctx, #tasks, h), focus)
+      kids = {}
+      for i = 1, p.shown do
+        local w = tasks[i]
+        if set[w] ~= p.widths[i] then
+          set[w] = p.widths[i]
+          w.strategy, w.width = "exact", p.widths[i]
+        end
+        kids[i] = w
+      end
+      local folded = {}
+      for i = p.shown + 1, #tasks do folded[#folded + 1] = tasks[i].vimado_client end
+      more.folded = folded
+      if p.hidden > 0 then
+        more.show(p.hidden, p.cursor)
+        kids[#kids + 1] = more
+      end
+    end
+    local old = row.children
+    local same = #kids == #old
+    for i = 1, #kids do same = same and kids[i] == old[i] end
+    if not same then row.children = kids end
+  end
+  return {
+    -- the update's task list (every task, in order) on the tasklist's row
+    set = function(w, list) row, tasks = w, list; apply() end,
+    -- compat.on_solved's box of the tasklist: the room between the groups;
+    -- every solve re-plans, as a task's text may have changed its width
+    solved = function(box)
+      width = box and box.width or width
+      apply()
+    end,
+  }
+end
+
 local function build_tasklist(s, undo)
   local more = more_task()
+  local plan = compat.somewm and somewm_plan(s, more)
   -- the close button's press reaches the task under it too: skip that one
   local closing = setmetatable({}, { __mode = "k" })
   local line_h = beautiful.get_font_height(palette.fonts.mono_sm)
@@ -308,6 +366,7 @@ local function build_tasklist(s, undo)
       local scratch = wibox.layout.fixed.horizontal()
       return function(w, ...)
         awful.widget.common.list_update(scratch, ...)
+        if plan then return plan.set(w, scratch.children) end
         local new, old = scratch.children, w.children
         local same = #new == #old
         for i = 1, #new do same = same and new[i] == old[i] end
@@ -362,9 +421,8 @@ local function build_tasklist(s, undo)
         local is_bare_now = false
         self.vimado_floor = function(ctx, h)
           if not is_bare_now then return 0 end
-          local fit = wibox.widget.base.fit_widget
-          return palette.pad(24) + palette.dpx(1) + palette.px(10)
-            + fit(self, ctx, one("icon_m"), math.huge, h) + fit(self, ctx, one("extras"), math.huge, h)
+          local function fit(w) return (compat.fit(ctx, w, math.huge, h, self)) end
+          return palette.pad(24) + palette.dpx(1) + palette.px(10) + fit(one("icon_m")) + fit(one("extras"))
         end
         local drawn
         self.render = function()
@@ -445,6 +503,7 @@ local function build_tasklist(s, undo)
     tag.disconnect_signal("property::selected", on_client_tag)
   end
   sync()
+  tl.vimado_plan = plan
   return tl
 end
 
@@ -1063,6 +1122,9 @@ function W.setup(s, opts)
     s.mytasklist,
     { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
+  if s.mytasklist.vimado_plan then
+    undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
+  end
   return s.mywibar
 end
 

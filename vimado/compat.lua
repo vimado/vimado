@@ -58,6 +58,20 @@ function C.fit(ctx, w, width, height, parent)
   return base.fit_widget(parent or base.no_parent_I_know_what_I_am_doing, ctx, w, width, height)
 end
 
+-- somewm only: fn(box) after every solve of wb's drawin, box = the { x, y,
+-- width, height } Clay gave `widget` in it (nil while it has none). Clay offers
+-- a widget no width to plan against before it solves (#414); menubar reads its
+-- boxes the same way. Returns the disconnect.
+function C.on_solved(wb, widget, fn)
+  local d = wb._drawable
+  local function solved()
+    local occ = d._clay_wired and d._clay_wired[widget]
+    fn(occ and occ[1].element and occ[1].element.box)
+  end
+  d.drawable:connect_signal("clay::solved", solved)
+  return function() d.drawable:disconnect_signal("clay::solved", solved) end
+end
+
 -- somewm has no awful.rules: its client rules live in ruled.client
 function C.client_rules(rules)
   if C.somewm then return require("ruled.client").append_rules(rules) end
