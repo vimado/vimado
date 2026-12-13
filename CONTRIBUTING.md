@@ -136,7 +136,11 @@ handlers, freezes and thaws it, switches to a de then an fr layout and checks th
 libxkbcommon; `libxkbcommon-tools` on Ubuntu; without it a `us` fold only) (somewm draws no dashed frozen border: clients stay rectangular,
 so only the frozen border colour and titlebar word show), checks that Clay draws both skins' top bars and a real client's titlebars whole (a second
 boot under nahui-forest), the power dialog's screentone, the nahui titlebar foot's glyphs, the sysmon cells, the sidebar's minimap cells (a press on one reaches its client) and player, the palette with its pick list, the desk menu, the mark bubble and the keyhint panel, and, with vimado AI on
-the integration tests' mock Ollama, its chat and bar pill; two clients' distinct ids (`compat.client_id`: somewm's `c.id`, kept by its in-place reload) and their lines across `awesome.restart()`; vimado's toasts and a D-Bus one, in the MCP notification log; the MCP tools ported to somewm's APIs (docs/mcp.md); opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
+the integration tests' mock Ollama, its chat and bar pill; two clients' distinct ids (`compat.client_id`: somewm's `c.id`, kept by its in-place reload) and their lines across `awesome.restart()`; vimado's toasts and a D-Bus one, in the MCP notification log; the MCP tools ported to somewm's APIs (docs/mcp.md); opens the on-demand chrome and lists the widgets Clay refuses. Then `spec/somewm/clients.sh` maps Wayland clients (kitty,
+`gtk3-demo` on `GDK_BACKEND=wayland`), runs MCP's read and act tools against them and types modal keys
+with `wtype` (somewm's `root.fake_input` does nothing on the headless host): normal mode, passthrough of a
+global to the grabber, nothing leaking to the client; it needs `kitty`, `gtk3-demo` (gtk3-demos),
+`wtype`, `socat`, `jq`. None of it is part of
 `make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
 
 ```sh
@@ -180,7 +184,7 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
-| `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX) |
+| `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME) |
 <!-- sync:commands:end -->
