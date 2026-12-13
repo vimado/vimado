@@ -5,14 +5,17 @@ local tutor = require("vimado.tutor")
 local modal = require("vimado.modal")
 local normal = require("vimado.modes.normal")
 local document = require("vimado.document")
+local visualmode = require("vimado.visualmode")
+local clientmode = require("vimado.clientmode")
+local bindings = require("vimado.bindings")
 
 -- view lines -> a vimado/document snapshot (ids are titles), cursor
-local function doc_of(lines, cursor)
+local function doc_of(lines, cursor, classes)
   local doc, cur = { lines = {} }, nil
   for i, l in ipairs(lines) do
     local words = {}
     for j, t in ipairs(l) do
-      words[j] = { id = t, name = t, class = "XTerm" }
+      words[j] = { id = t, name = t, class = classes and classes[t] or "XTerm" }
       if t == cursor then cur = { line = i, word = t } end
     end
     doc.lines[i] = { words = words }
@@ -149,51 +152,83 @@ describe("vimado tutor checker", function()
   end)
 end)
 
-describe("vimado tutor solutions through the normal keytable", function()
-  -- every step's keys, fed as vimado/modes.lua does; the cmd stub records the
-  -- actions and moves a document cursor for motions, so motion steps are
-  -- replayed to their goal (operators need a running awesome: follow-up)
+describe("vimado tutor solutions through the keytables", function()
+  -- every step's keys, fed as vimado/modes.lua does: normal's keytable, visual's
+  -- and client mode's once their key enters them, a lesson in insert mode's
+  -- globals (mod + the key, vimado/bindings.lua) as run_once feeds them. The
+  -- stubs record the actions ({ name, first string arg }) and move a document
+  -- cursor for motions, so motion steps are replayed to their goal until a
+  -- step changes what the stub can't model; make test-integration-tutor
+  -- replays every step in awesome.
   for _, lesson in ipairs(tutor.LESSONS) do
     it(lesson.id, function()
       local calls = {}
-      local doc, cur = doc_of(lesson.setup, lesson.cursor)
-      local replay = true  -- until an operator step changes the lines
-      local cmd = setmetatable({
+      local doc, cur = doc_of(lesson.setup, lesson.cursor, lesson.classes)
+      local replay = true
+      local enter  -- the mode an action entered
+      local function record(name, a)
+        calls[#calls + 1] = type(a) == "string" and { name, a } or { name }
+      end
+      local function recorder(t)
+        return setmetatable(t, { __index = function(_, name) return function(a) record(name, a) end end })
+      end
+      local cmd = recorder({
         motion = function(name, count, arg)
-          calls[#calls + 1] = { "motion", name }
+          record("motion", name)
           if replay then cur = document.motions[name](doc, cur, count, arg) or cur end
         end,
         operate = function(op)
-          calls[#calls + 1] = { "operate", op }
-          return function() calls[#calls + 1] = { "undo" } end
+          record("operate", op)
+          return function() record("undo") end
         end,
-        insert = function(kind) calls[#calls + 1] = { "insert", kind } end,
         repeat_change = function()
-          calls[#calls + 1] = { "repeat_change" }
-          return function() calls[#calls + 1] = { "undo" } end
+          record("repeat_change")
+          return function() record("undo") end
         end,
-      }, { __index = function(_, name)
-        return function() calls[#calls + 1] = { name } end
-      end })
+        visual = function(k) record("visual", k); enter = "visual" end,
+        client_mode = function() record("client_mode"); enter = "client" end,
+      })
       local kt = normal.keytable(cmd)
+      local modes = {
+        visual = visualmode.keytable({
+          motion = cmd.motion, object = cmd.motion, toggle = function() end, kind = function() end,
+          operate = function(op) return cmd.operate(op) end,
+        }, {}),
+        client = clientmode.keytable(recorder({})),
+      }
+      local globals = {}
+      for _, e in ipairs(bindings.derived(kt)) do globals[e.global] = e.keys end
       local st = modal.start(kt, { name = "normal" })
       for i, step in ipairs(lesson.steps) do
         local name = lesson.id .. " step " .. i
         calls = {}
         for _, k in ipairs(step.solution) do
-          if not st.active then st = modal.start(kt, { name = "normal", undo = st.undo }) end
-          local mods, key = modal.split(k)
-          local actions
-          st, actions = modal.feed(st, mods, key, "press")
-          assert.is_falsy(st.miss, name .. ": " .. k .. " is unbound")
-          for _, a in ipairs(actions) do
-            if a.kind == "run" then st = modal.record(st, a.fn(a.ctx))
-            elseif a.kind == "undo" then a.fn() end
+          local path = { k }
+          if k:match("^mod%+") then
+            path = assert(globals[k], name .. ": no global " .. k)
+            st = modal.start(kt, { name = "normal", undo = st.undo, once = true })
+          elseif not st.active then
+            st = modal.start(kt, { name = "normal", undo = st.undo })
+          end
+          for _, p in ipairs(path) do
+            local mods, key = modal.split(p)
+            local actions
+            st, actions = modal.feed(st, mods, key, "press")
+            assert.is_falsy(st.miss, name .. ": " .. k .. " is unbound")
+            for _, a in ipairs(actions) do
+              if a.kind == "run" then st = modal.record(st, a.fn(a.ctx))
+              elseif a.kind == "undo" then a.fn() end
+            end
+            if enter then
+              st, enter = modal.start(modes[enter], { name = enter, undo = st.undo }), nil
+            end
           end
         end
-        assert.are.equal("", modal.pending(st), name .. ": keys left pending")
+        -- a once-run (mod+w x) exits with its path still in the state
+        assert.are.equal("", st.active and modal.pending(st) or "", name .. ": keys left pending")
         assert.are.same(step.calls, calls, name)
-        if step.goal.lines then replay = false end
+        -- the stub models motions only: stop at a step that did anything else
+        for _, c in ipairs(calls) do if c[1] ~= "motion" then replay = false end end
         if replay and step.goal.cursor then
           local v = tutor.view(doc, cur)
           v.lines = tutor.expected(lesson, i)
