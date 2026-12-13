@@ -27,7 +27,7 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
 - `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for titlebar foot,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
-- `vimado/clientbar.lua` — what the titlebars draw (#321): the centred title's span, the foot's class / layout /
+- `vimado/clientbar.lua` — what the titlebars draw (#321): the foot's class / layout /
   `titlebar.props`-filtered glyphs, its repaint key. Pure; `vimado/titlebars.lua` draws both skins' bars.
 - `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
@@ -120,7 +120,7 @@ fllowm is merged in (vimado AI, Fennel).
   under `VIMADO_TUTOR` (xterm words, panel wibox, keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts
   it nested; `make test-integration-tutor` replays every solution (#374).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
-- `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row; fit/draw on 4.3,
+- `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred; fit/draw on 4.3,
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
 - `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390);
