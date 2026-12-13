@@ -50,6 +50,11 @@ local function pango_size(tb, s)
   local lgi = require("lgi")
   local Pango, PangoCairo = lgi.Pango, lgi.PangoCairo
   local src = tb._private.layout
+  -- vimado.draw.runs: an image already the text's size
+  if not src then
+    local d = tb._private.default
+    return d and d.width or 0, d and d.height or 0
+  end
   local ctx = PangoCairo.font_map_get_default():create_context()
   local dpi = s and s.dpi or require("beautiful.xresources").get_dpi(s)
   PangoCairo.context_set_resolution(ctx, dpi)

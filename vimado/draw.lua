@@ -343,6 +343,77 @@ function D.text(o)
   return w
 end
 
+-- runs{ markup, font, align, valign, ellipsize, wrap, forced_height, fg,
+-- span, screen, name }: a label whose markup mixes fonts, sizes or weights
+-- (#397). On 4.3 it is the textbox those fields make (fg, span, screen and
+-- name dropped). somewm's Clay draws a textbox's markup in its first font, so
+-- there a canvas paints it with Pango at the screen's dpi, re-rastered when
+-- `markup` changes: as wide as its text, or `span` px (a number, or a
+-- function read at every raster) where it wraps, ellipsizes and aligns;
+-- `forced_height` cuts it to that height (one ellipsized line); text outside
+-- a span is in `fg` (default the theme's fg_normal), as a textbox inherits.
+-- Single-run labels stay textboxes, which Clay draws itself.
+function D.runs(o)
+  local wibox = require("wibox")
+  if not compat.somewm then
+    local args = { widget = wibox.widget.textbox }
+    for k, v in pairs(o) do
+      if k ~= "fg" and k ~= "span" and k ~= "screen" and k ~= "name" then args[k] = v end
+    end
+    return wibox.widget(args)
+  end
+  local lgi = require("lgi")
+  local Pango, PangoCairo = lgi.Pango, lgi.PangoCairo
+  local beautiful = require("beautiful")
+  local pctx = PangoCairo.font_map_get_default():create_context()
+  local layout = Pango.Layout.new(pctx)
+  layout:set_font_description(beautiful.get_font(o.font))
+  -- a textbox's defaults
+  layout:set_wrap((o.wrap or "word_char"):upper())
+  layout:set_ellipsize((o.ellipsize or "end"):upper())
+  layout:set_alignment((o.align or "left"):upper())
+  local current = o.markup or ""
+  layout:set_markup(current, -1)
+  local dpi
+  local function units(px) return Pango.units_from_double(px) end
+  local function size()
+    local s = o.screen and o.screen.valid and o.screen or screen.primary
+    if dpi ~= s.dpi then
+      dpi = s.dpi
+      PangoCairo.context_set_resolution(pctx, dpi)
+      layout:context_changed()
+    end
+    local span = type(o.span) == "function" and o.span() or o.span
+    layout.width = span and units(span) or -1
+    layout.height = o.forced_height and units(o.forced_height) or -1
+    local _, logical = layout:get_pixel_extents()
+    -- as wide as the text: align its lines within the widest
+    if not span then layout.width = units(logical.width) end
+    if current == "" then return 0, 0 end
+    return span or logical.width, o.forced_height or logical.height
+  end
+  local w = D.canvas{ name = o.name or "vimado.draw.runs", screen = o.screen,
+    size = size,
+    paint = function(_, cr)
+      cr:set_source(color(o.fg or beautiful.fg_normal))
+      PangoCairo.update_layout(cr, layout)
+      cr:move_to(0, 0)
+      PangoCairo.show_layout(cr, layout)
+    end }
+  -- the image within the box Clay gives it, as the textbox's text
+  w.halign, w.valign = o.align or "left", o.valign or "center"
+  rawset(w, "set_markup", function(self, m)
+    m = m or ""
+    if m == current then return end
+    current = m
+    layout:set_markup(m, -1)
+    self:redraw()
+  end)
+  rawset(w, "get_markup", function() return current end)
+  rawset(w, "get_text", function() return layout:get_text() end)
+  return w
+end
+
 -- spark{ n, bar, gap, height, color, heights }: a sparkline of n slots;
 -- heights() -> bar heights, oldest first; color a colour or a function read
 -- at every paint (the live accent).
