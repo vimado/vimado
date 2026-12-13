@@ -82,6 +82,43 @@ function C.on_solved(wb, widget, fn)
   return function() d.drawable:disconnect_signal("clay::solved", solved) end
 end
 
+-- somewm only: its keymap as vimado.xkbmap.parse reads it, or nil. somewm has no
+-- keymap API (#401): compile the RMLVO it compiled its own from (awful.input's
+-- xkb_* settings; unset ones fall to XKB_DEFAULT_*, inherited) with xkbcli.
+-- Synchronous, no shell: a few ms, once per map change.
+function C.keymap()
+  if not C.somewm then return nil end
+  local input, xkbmap = require("awful.input"), require("vimado.xkbmap")
+  local names = {}
+  for _, f in ipairs(xkbmap.FIELDS) do names[f] = input["xkb_" .. f] end
+  local Gio = require("lgi").Gio
+  local ok, out = pcall(function()
+    local p = Gio.Subprocess.new(xkbmap.argv(names),
+      { Gio.SubprocessFlags.STDOUT_PIPE, Gio.SubprocessFlags.STDERR_SILENCE })
+    local text = p:communicate_utf8(nil, nil)  -- lgi: stdout, stderr
+    return p:get_successful() and text or nil
+  end)
+  return ok and xkbmap.parse(out) or nil
+end
+
+-- the root keys with `old` (what awful.key returned) replaced by `new` (or
+-- dropped, nil). 4.3: lists of key objects through root.keys(); somewm: its
+-- root.keys property, a list of awful.key (#401)
+function C.swap_root_keys(old, new)
+  if not C.somewm then
+    local gone, now = {}, {}
+    for _, k in ipairs(old or {}) do gone[k] = true end
+    for _, k in ipairs(root.keys()) do if not gone[k] then now[#now + 1] = k end end
+    for _, k in ipairs(new or {}) do now[#now + 1] = k end
+    root.keys(now)
+    return
+  end
+  local now = {}
+  for _, ak in ipairs(root.keys) do if ak ~= old then now[#now + 1] = ak end end
+  now[#now + 1] = new
+  root.keys = now
+end
+
 -- somewm has no awful.rules: its client rules live in ruled.client
 function C.client_rules(rules)
   if C.somewm then return require("ruled.client").append_rules(rules) end
