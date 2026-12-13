@@ -11,6 +11,29 @@ command -v somewm >/dev/null 2>&1 || {
   echo "vimado-somewm: somewm not found on PATH (INSTALL.md#somewm)" >&2
   exit 127
 }
+
+# vimado needs Lua 5.3+ (//): on an older one somewm comes up as an empty screen
+# with only a pointer (#447). somewm's own report first; ldd only when it has
+# none, as it also lists what dependencies link.
+lua_too_old() {
+  local info libs
+  # a build too old to report its Lua falls through to ldd
+  info=$(somewm --version 2>/dev/null) || info=""
+  if [[ $info =~ \*\*Lua:\*\*[^$'\n']*compiled:\ Lua\ 5\.([0-9]+) ]]; then
+    ((BASH_REMATCH[1] < 3))
+    return
+  fi
+  if ! libs=$(ldd "$(command -v somewm)" 2>/dev/null); then
+    echo "vimado-somewm: cannot tell which Lua somewm uses (no ldd?), starting anyway" >&2
+    return 1
+  fi
+  [[ ! $libs =~ liblua(5\.[34]|\.so\.5\.[34]) && $libs =~ (libluajit|liblua5\.1|liblua\.so\.5\.1) ]]
+}
+if lua_too_old; then
+  echo "vimado-somewm: $(command -v somewm) is built on LuaJIT or Lua older than 5.3, which cannot run vimado." >&2
+  echo "vimado-somewm: rebuild somewm with -Dlua_pkg=lua5.3 (INSTALL.md#somewm)" >&2
+  exit 1
+fi
 RC="${XDG_CONFIG_HOME:-$HOME/.config}/awesome/rc.lua"
 [[ -f "$RC" ]] || {
   echo "vimado-somewm: $RC not found: run install.sh" >&2

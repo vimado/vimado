@@ -1,0 +1,100 @@
+-- bin/vimado-somewm refuses a somewm built on a Lua that cannot parse vimado (#447).
+-- somewm and ldd are stubs in a PATH of their own: no somewm needed.
+
+local function sh(cmd)
+  local p = assert(io.popen(cmd))
+  local out = p:read("*a")
+  p:close()
+  return out
+end
+
+local function write(path, body)
+  local f = assert(io.open(path, "w"))
+  f:write(body)
+  f:close()
+end
+
+local function lines(...) return table.concat({ ... }, "\n") .. "\n" end
+
+describe("bin/vimado-somewm Lua check", function()
+  local dir, bash
+
+  setup(function()
+    bash = sh("command -v bash"):gsub("%s+$", "")
+    dir = sh("mktemp -d"):gsub("%s+$", "")
+    sh(("mkdir -p '%s/awesome' && touch '%s/awesome/rc.lua'"):format(dir, dir))
+  end)
+
+  teardown(function() sh(("rm -r '%s'"):format(dir)) end)
+
+  -- version: `somewm --version`'s Lua line, nil for a somewm that prints none;
+  -- libs: what the stub ldd lists, nil for no ldd at all
+  local function run(version, libs)
+    sh(("rm -f '%s/somewm' '%s/ldd'"):format(dir, dir))
+    write(dir .. "/somewm", lines("#!/bin/sh",
+      'if [ "$1" = --version ]; then',
+      version and ("  echo '**Lua:** " .. version .. "'") or "  exit 1",
+      "else echo STARTED; fi"))
+    if libs then
+      local body = { "#!/bin/sh" }
+      for _, lib in ipairs(libs) do
+        body[#body + 1] = ("echo '\t%s => /usr/lib/%s (0x0)'"):format(lib, lib)
+      end
+      write(dir .. "/ldd", lines((table.unpack or unpack)(body)))
+    end
+    sh(("chmod +x '%s'/*"):format(dir))
+    local out = sh(("env -i PATH='%s' XDG_CONFIG_HOME='%s' DBUS_SESSION_BUS_ADDRESS=x "
+      .. "'%s' bin/vimado-somewm 2>&1; echo \"rc=$?\""):format(dir, dir, bash))
+    return out, tonumber(out:match("rc=(%d+)"))
+  end
+
+  local function refused(out, code)
+    assert.are.equal(1, code, out)
+    assert.is_nil(out:find("STARTED", 1, true))
+    assert.truthy(out:find("-Dlua_pkg=lua5.3", 1, true))
+    assert.truthy(out:find("INSTALL.md#somewm", 1, true))
+  end
+
+  local function started(out, code)
+    assert.are.equal(0, code, out)
+    assert.truthy(out:find("STARTED", 1, true))
+  end
+
+  describe("by ldd, when somewm prints no Lua version", function()
+    it("refuses LuaJIT", function()
+      refused(run(nil, { "libluajit-5.1.so.2" }))
+    end)
+
+    it("refuses Lua 5.1, under either soname", function()
+      refused(run(nil, { "liblua5.1.so.5.1" }))
+      refused(run(nil, { "liblua.so.5.1" }))
+    end)
+
+    it("starts a 5.3 or 5.4 build", function()
+      started(run(nil, { "liblua5.3.so.5.3" }))
+      started(run(nil, { "liblua.so.5.4" }))
+    end)
+
+    it("starts a 5.3 build whose dependencies pull in LuaJIT", function()
+      started(run(nil, { "liblua5.3.so.5.3", "libluajit-5.1.so.2" }))
+    end)
+
+    it("warns and starts without ldd", function()
+      local out, code = run(nil, nil)
+      started(out, code)
+      assert.truthy(out:find("cannot tell", 1, true))
+    end)
+  end)
+
+  describe("by somewm --version", function()
+    it("refuses LuaJIT and Lua 5.1, whatever ldd says", function()
+      refused(run("LuaJIT 2.1.0 (compiled: Lua 5.1.4)", { "liblua5.3.so.5.3" }))
+      refused(run("Lua 5.1 (compiled: Lua 5.1.5)", nil))
+    end)
+
+    it("starts 5.3 and 5.4, whatever ldd says", function()
+      started(run("Lua 5.3 (compiled: Lua 5.3.6)", { "libluajit-5.1.so.2" }))
+      started(run("Lua 5.4 (compiled: Lua 5.4.7)", nil))
+    end)
+  end)
+end)

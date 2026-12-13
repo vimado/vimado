@@ -148,6 +148,27 @@ polkit agent and udiskie run on either display.
 headless host (private bus, no host display); details in
 [CONTRIBUTING.md](CONTRIBUTING.md#somewm).
 
+### Troubleshooting: empty screen
+
+**Symptom:** only a pointer, and the log says `no working Lua config found` after
+`vimado/lines.lua:99: unexpected symbol near '/'`.
+
+**Cause:** somewm is built on LuaJIT or Lua 5.1, which cannot parse vimado's `//`: the AUR `somewm`
+package, or a meson build without `-Dlua_pkg=lua5.3` (autodetect prefers LuaJIT). `vimado-somewm`
+refuses to start such a build.
+
+**Check** which binary runs and what it is built on:
+
+```sh
+command -v somewm
+somewm --version | grep Lua                # good: compiled: Lua 5.3.x
+ldd "$(command -v somewm)" | grep -i lua   # bad: libluajit, liblua5.1
+```
+
+**Fix:** remove the AUR package if installed, then rebuild as under **Build** above; for an existing
+`build` directory use `meson setup --wipe build ...`, or it keeps the old Lua. Afterwards
+`command -v somewm` must resolve to `/usr/local/bin/somewm`: an older binary earlier on `PATH` wins.
+
 ## DPI
 
 vimado has no DPI knob: it reads the session's (`Xft.dpi`, else the X server's) and scales its px
