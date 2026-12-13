@@ -310,6 +310,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- On somewm, vimado AI's simple prompt (`widget.type = "simple"`) toasts and closes its questions through
+  `vimado.compat` instead of the dropped `naughty.notify` / `naughty.destroy` (#434).
 - On somewm, clients no longer share one id (#409): `c.window` is 0 there, so the jumplist, marks, registers,
   the document's words, bsp's leaves, the lines kept across `awesome.restart()` and vimado AI mixed every client
   up. They key on `compat.client_id` (somewm's `c.id`, which its in-place reload keeps; the X window on awesome

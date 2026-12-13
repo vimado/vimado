@@ -2,10 +2,7 @@
 (local wibox (require :wibox))
 (local awful (require :awful))
 (local gears (require :gears))
-(local naughty (require :naughty))
-
-(fn get-naughty []
-  (or _G.naughty (require :naughty)))
+(local compat (require :vimado.compat))
 
 ;; the ai ink from theme.lua's theme.ai, as the bar pill reads it; nil before
 ;; beautiful.init (fllowm's cfg.theme_ai: vimado's config.merge never kept it)
@@ -34,16 +31,16 @@
           ai-fg     (?. (theme-ai) :fg)
           use-ai    (and (= role :assistant) ai-fg)]
       (if use-ai
-          ((. (get-naughty) :notify)
+          (compat.notify
             {:title title :text (tostring text) :urgency urgency
              :border_color ai-fg})
-          ((. (get-naughty) :notify)
+          (compat.notify
             {:title title :text (tostring text) :urgency urgency}))))
 
   (fn instance.set_loading [self is-loading]
     (set self._loading is-loading)
     (when is-loading
-      ((. (get-naughty) :notify) {:title "vimado AI" :text "thinking…"})))
+      (compat.notify {:title "vimado AI" :text "thinking…"})))
 
   (fn instance.clear [_self] nil)
   (fn instance.hide [_self] nil)
@@ -57,10 +54,10 @@
 
   (fn instance.prompt_confirm [self question on-yes on-no]
     (when self._confirm_notif
-      ((. (get-naughty) :destroy) self._confirm_notif)
+      (compat.destroy self._confirm_notif)
       (set self._confirm_notif nil))
     (set self._confirm_notif
-         ((. (get-naughty) :notify) {:title "vimado AI" :text question :timeout 0}))
+         (compat.notify {:title "vimado AI" :text question :timeout 0}))
     (set self._confirming true)
     (var submitted false)
     (awful.prompt.run
@@ -72,7 +69,7 @@
                         (let [notif self._confirm_notif]
                           (set self._confirming    false)
                           (set self._confirm_notif nil)
-                          (when notif ((. (get-naughty) :destroy) notif))
+                          (when notif (compat.destroy notif))
                           (if (or (= (: input :lower) "y")
                                   (= (: input :lower) "yes"))
                               (when on-yes (on-yes))
@@ -83,7 +80,7 @@
                           (let [notif self._confirm_notif]
                             (set self._confirming    false)
                             (set self._confirm_notif nil)
-                            (when notif ((. (get-naughty) :destroy) notif))
+                            (when notif (compat.destroy notif))
                             (when on-no (on-no))
                             (: self :_start_prompt))))}))
 

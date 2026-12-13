@@ -1,10 +1,7 @@
 local wibox = require("wibox")
 local awful = require("awful")
 local gears = require("gears")
-local naughty = require("naughty")
-local function get_naughty()
-  return (_G.naughty or require("naughty"))
-end
+local compat = require("vimado.compat")
 local function theme_ai()
   return require("beautiful").ai
 end
@@ -52,15 +49,15 @@ M.create = function(cfg)
     end
     local use_ai = ((role == "assistant") and ai_fg)
     if use_ai then
-      return get_naughty().notify({title = title, text = tostring(text), urgency = urgency, border_color = ai_fg})
+      return compat.notify({title = title, text = tostring(text), urgency = urgency, border_color = ai_fg})
     else
-      return get_naughty().notify({title = title, text = tostring(text), urgency = urgency})
+      return compat.notify({title = title, text = tostring(text), urgency = urgency})
     end
   end
   instance.set_loading = function(self, is_loading)
     self._loading = is_loading
     if is_loading then
-      return get_naughty().notify({title = "vimado AI", text = "thinking\226\128\166"})
+      return compat.notify({title = "vimado AI", text = "thinking\226\128\166"})
     else
       return nil
     end
@@ -83,11 +80,11 @@ M.create = function(cfg)
   end
   instance.prompt_confirm = function(self, question, on_yes, on_no)
     if self._confirm_notif then
-      get_naughty().destroy(self._confirm_notif)
+      compat.destroy(self._confirm_notif)
       self._confirm_notif = nil
     else
     end
-    self._confirm_notif = get_naughty().notify({title = "vimado AI", text = question, timeout = 0})
+    self._confirm_notif = compat.notify({title = "vimado AI", text = question, timeout = 0})
     self._confirming = true
     local submitted = false
     local function _11_(input)
@@ -96,7 +93,7 @@ M.create = function(cfg)
       self._confirming = false
       self._confirm_notif = nil
       if notif then
-        get_naughty().destroy(notif)
+        compat.destroy(notif)
       else
       end
       if ((input:lower() == "y") or (input:lower() == "yes")) then
@@ -118,7 +115,7 @@ M.create = function(cfg)
         self._confirming = false
         self._confirm_notif = nil
         if notif then
-          get_naughty().destroy(notif)
+          compat.destroy(notif)
         else
         end
         if on_no then

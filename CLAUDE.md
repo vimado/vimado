@@ -125,7 +125,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label; fit/draw on 4.3,
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
-- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
+- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
   4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.

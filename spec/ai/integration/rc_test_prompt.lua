@@ -7,7 +7,6 @@ pcall(require, "luarocks.loader")
 
 awful     = require("awful")     -- global: actions.lua references awful as a global
 beautiful = require("beautiful") -- global: actions.lua (set_beautiful) references beautiful as a global
-naughty   = require("naughty")   -- global: prompt_widget.lua accesses naughty as _G.naughty
 local wibox = require("wibox")
 local gears = require("gears")
 
@@ -22,7 +21,6 @@ end)
 -- Load vimado AI with simple widget type, pointing at mock Ollama on port 19999
 local vimado_ai = require("vimado.ai")
 local fl = vimado_ai.setup({
-  keybinding = { "Mod4", "g" },
   widget     = { type = "simple" },
   ollama = {
     host  = "127.0.0.1",
@@ -30,6 +28,9 @@ local fl = vimado_ai.setup({
     model = "mock",
   },
 })
+
+-- vimado's keytables bind the chat key (#213), and this config has no vimado
+root.keys(awful.key({ "Mod4" }, "g", vimado_ai.toggle))
 
 -- Embed fl.textbox in a wibar so awful.prompt.run can grab keyboard input.
 -- The textbox must be visible/attached to display the prompt cursor and accept keys.

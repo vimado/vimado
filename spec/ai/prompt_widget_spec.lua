@@ -3,6 +3,16 @@ require("spec.helpers.awesome_mock")
 local prompt_widget = require("vimado.ai.prompt_widget")
 
 describe("prompt_widget", function()
+  -- compat requires naughty per call: forward that to the _G.naughty a test sets
+  local saved_naughty
+  before_each(function()
+    saved_naughty = package.loaded["naughty"]
+    package.loaded["naughty"] = setmetatable({}, {
+      __index = function(_, k) return _G.naughty[k] end,
+    })
+  end)
+  after_each(function() package.loaded["naughty"] = saved_naughty end)
+
   local function make_cfg()
     return require("vimado.ai.config").merge({})
   end
@@ -397,6 +407,60 @@ describe("prompt_widget", function()
         "show() must set _prompting=true so the prompt is active")
       assert.equals(1, call_count,
         "awful.prompt.run must be called exactly once on a fresh show()")
+    end)
+  end)
+
+  describe("on somewm (#434)", function()
+    local compat = require("vimado.compat")
+    local saved_loaded, saved_global, saved_prompt_run
+    local sent, destroyed, prompts
+
+    before_each(function()
+      saved_loaded, saved_global = package.loaded["naughty"], _G.naughty
+      saved_prompt_run = awful.prompt.run
+      sent, destroyed, prompts = {}, 0, {}
+      -- somewm: no naughty.notify, no naughty.destroy
+      _G.naughty = {
+        notification = function(t)
+          sent[#sent+1] = t
+          return { destroy = function() destroyed = destroyed + 1 end }
+        end,
+      }
+      package.loaded["naughty"] = _G.naughty
+      awful.prompt.run = function(args) prompts[#prompts+1] = args end
+      compat.somewm = true
+      package.loaded["vimado.ai.prompt_widget"] = nil
+    end)
+
+    after_each(function()
+      compat.somewm = false
+      package.loaded["naughty"], _G.naughty = saved_loaded, saved_global
+      awful.prompt.run = saved_prompt_run
+      package.loaded["vimado.ai.prompt_widget"] = nil
+    end)
+
+    local function create()
+      return require("vimado.ai.prompt_widget").create(make_cfg())
+    end
+
+    it("toasts messages and loading through naughty.notification", function()
+      local inst = create()
+      inst:add_message("assistant", "hello")
+      inst:set_loading(true)
+      assert.equals(2, #sent)
+    end)
+
+    it("destroys the question on submit, Escape and a second question", function()
+      local inst = create()
+      inst:prompt_confirm("First?")
+      inst:prompt_confirm("Second?")
+      assert.equals(1, destroyed)
+      prompts[#prompts].exe_callback("y")
+      assert.equals(2, destroyed)
+      inst._prompting = false
+      inst:prompt_confirm("Third?")
+      prompts[#prompts].done_callback()
+      assert.equals(3, destroyed)
     end)
   end)
 end)
