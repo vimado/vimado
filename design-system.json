@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-13T03:45:28Z",
+    "at": "2026-12-13T03:47:00Z",
     "via": "Claude Code",
-    "note": "vimado #367: decided [m] rows on the manga side: Input/Select 2px corner, Dialog 460px, Menu content width (min 220px) with Kbd keycap shortcuts, accent slider thumb on focus, danger/ghost button hover, dark Toolbar divider fg-4; Menu shortcuts are Kbd keycaps in both skins; kept divergences noted in the card READMEs; otherwise nahui unchanged"
+    "note": "vimado #371: Gutter closed line fold: manga a folded page edge (doubled hairline, the second the solid break at a paragraph end), nahui a surface-1 band and a chevron before the range"
   }
 }
