@@ -4,7 +4,7 @@ Date: 2026-12-12
 
 ## Status
 
-Proposed (#216). Not decided: the human picks an option before the widget-port epic starts.
+Accepted (2026-12-13, #387): option A. Epic #386 carries it out.
 
 ## Context
 
@@ -52,10 +52,27 @@ from Clay containers. `init.lua` picks one at setup.
 
 ## Decision
 
-Open. To decide: is somewm a second backend kept alongside 4.3 (favours A), or 4.3's successor (favours B)? And
-is a re-rastered surface acceptable for the minimap and bar sparklines?
+Option A, one tree with a drawing layer. somewm is a second backend kept alongside awesome 4.3, not its
+successor: every feature lands once, and `make test-somewm` keeps both honest. A re-rastered surface is
+acceptable for the minimap and the bar sparklines.
 
 ## Consequences
 
-To be written once an option is chosen. Either way, the session daemons (xrandr, xset DPMS, xsettingsd, picom,
-xss-lock + i3lock, maim + xclip, Xephyr) get Wayland issues of their own, as #216 lists.
+- `vimado/draw.lua` holds the primitives (#387): `canvas` (a sized box that paints itself; the minimap's cell
+  grid is one), `box` (the hard shadow), `dot`, `rule`, `pictogram` and `spark`. On 4.3 each is the `fit`/`draw`
+  widget it replaces and paints the same pixels. On somewm a painted primitive is an `imagebox` over an ARGB
+  surface that vimado paints and re-rasters on `:redraw()`; `box` is Clay containers (two sized ink bars in
+  fixed layouts: Clay drops an empty box in a stack, and a margin colour paints the corners).
+- Geometry stays pure (`vimado/drawgeom.lua`, `vimado/minimap.lua`'s `rects`/`hit`), so hit testing on a surface
+  needs no backend code. A canvas's `paint` gets no awesome draw context on somewm: a primitive that draws
+  text (the minimap, sysmon) lays it out with Pango itself when it ports.
+- Clay offers no width to a surface, so a primitive that fills the width it is given (`rule`) takes a `span`
+  on somewm. Surfaces are painted at 1x: output scale on somewm is open until a HiDPI Wayland output needs it.
+- Rule for new chrome: a self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`/`:layout`;
+  Clay-describable containers come first, a surface only where containers cannot draw it. `make test-somewm`
+  fails when Clay leaves a `vimado.draw` widget out.
+- The widget ports are their own issues (#391-#396), each moving its callers onto the layer; containers built
+  on `wibox.widget.base.fit_widget` wait on #390. The session daemons (xrandr, xset DPMS, xsettingsd, picom,
+  xss-lock + i3lock, maim + xclip) get Wayland issues of their own (#401-#407).
+- Cost: some 4.3 widgets get a level of indirection, and a surface primitive re-rasters a whole widget on any
+  change (the minimap on a focus move, the sparkline every 2 s).
