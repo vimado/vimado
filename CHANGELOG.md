@@ -80,6 +80,12 @@
   the power dialog for the screentone. awesome 4.3 draws the same; under somewm the nahui titlebar foot, the
   sysmon cells and the power dialog draw whole, but a folded cell's letter spacing is not drawn (Clay has no
   field for it).
+- The command palette and the desk menu draw through vimado/draw (#395): their rules and the desk menu's dashed
+  separators are `rule`s (a new `offset` starts the dash pattern), the desk menu's notch a `canvas` stacked over
+  its frame, and the palette's query takes its columns from the measured search row instead of a layout of its
+  own. The mark bubble and the keyhint panel measure through `compat.fit` (#412). awesome 4.3 draws the same;
+  under somewm the palette (with its pick list), the desk menu, the mark bubble and the keyhint panel open and
+  draw whole.
 - Paragraphs with ink (#229, ADR 0020): a run of adjacent lines in one ink is a paragraph. `t p` starts one at
   the cursor line in a fresh ink (on a paragraph's first line it joins the one above), `t a{ink}` inks it, new lines
   join the cursor's paragraph, and viewing a line takes its paragraph's ink as the accent. `{` / `}` go to a

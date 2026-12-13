@@ -132,7 +132,7 @@ being sized as a second backend (#216). `vimado/compat.lua` is the seam: on awes
 4.3 one. `make test-somewm` boots vimado on somewm's headless test host (private bus, no host
 display), maps and closes a GTK3 client (python-gobject) to check vimado's manage / unmanage
 handlers, checks that Clay draws both skins' top bars and a real client's titlebars whole (a second
-boot under nahui-forest), the power dialog's screentone, the nahui titlebar foot's glyphs and the sysmon cells, opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
+boot under nahui-forest), the power dialog's screentone, the nahui titlebar foot's glyphs, the sysmon cells, the palette with its pick list, the desk menu, the mark bubble and the keyhint panel, opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
 `make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
 
 ```sh
