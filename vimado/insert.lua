@@ -65,7 +65,7 @@ local function place(cmd, c, p)
   local doc, _, by_id = cmd.snapshot(s)
   local order = {}
   for _, w in ipairs(document.words(doc, target.line)) do order[#order + 1] = w.id end
-  for _, id in ipairs(placement.swaps(order, c.window, target.after)) do
+  for _, id in ipairs(placement.swaps(order, compat.client_id(c), target.after)) do
     if by_id[id] then c:swap(by_id[id]) end
   end
   c:emit_signal("request::activate", "vimado.insert", { raise = true })
@@ -126,7 +126,7 @@ function M.launch(cmd, kind, start)
       if pending ~= p then return end
       disarm("placed")
       if not s.valid then return end
-      local undo = cmd.operate("place", { kind = kind, id = c.window, copy = copy or nil })
+      local undo = cmd.operate("place", { kind = kind, id = compat.client_id(c), copy = copy or nil })
       if undo then require("vimado.modes").record_undo(undo) end
     end,
   }

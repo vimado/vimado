@@ -2,6 +2,7 @@
 (local gears (require :gears))
 (import-macros {: push! : with-file} :vimado.ai.macros)
 (local beautiful (require :beautiful))
+(local compat (require :vimado.compat))
 (local json (require :vimado.vendor.dkjson))
 (local history (require :vimado.ai.history))
 
@@ -28,7 +29,7 @@
       (each [_ t (ipairs (: c :tags))]
         (push! tags t.name))
       (push! snap.clients
-             {:id c.window :name c.name :class c.class :instance c.instance
+             {:id (compat.client_id c) :name c.name :class c.class :instance c.instance
               :pid c.pid :tags tags
               :screen (and c.screen c.screen.index)
               :minimized  (= c.minimized true)

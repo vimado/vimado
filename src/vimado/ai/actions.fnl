@@ -2,11 +2,12 @@
 (local M {})
 (local awful (require :awful))
 (local beautiful (require :beautiful))
+(local compat (require :vimado.compat))
 
 (fn find-clients [params]
   (if params.window
       (icollect [_ c (ipairs (client.get))]
-        (when (= c.window params.window) c))
+        (when (= (compat.client_id c) params.window) c))
       (or params.class params.name)
       (icollect [_ c (ipairs (client.get))]
         ;; LLMs rarely get WM_CLASS casing right ("xterm" vs "XTerm")
