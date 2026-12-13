@@ -83,7 +83,7 @@ local function require_tag(name_or_index)
 end
 local function resolve_layout(name)
   local suit = awful.layout.suit
-  local layout_map = {tile = suit.tile, tileleft = suit.tile.left, tilebottom = suit.tile.bottom, floating = suit.floating, max = suit.max, spiral = suit.spiral, dwindle = suit.spiral.dwindle, fair = suit.fair, fairh = suit.fair.horizontal}
+  local layout_map = {tile = suit.tile, tileleft = suit.tile.left, tilebottom = suit.tile.bottom, floating = suit.floating, max = suit.max, spiral = suit.spiral, dwindle = suit.spiral.dwindle, fair = suit.fair, fairh = suit.fair.horizontal, bsp = require("vimado.layouts.bsp")}
   return (layout_map[tostring(name):lower()] or error(("unknown layout: " .. tostring(name)), 0))
 end
 local function _11_(params)

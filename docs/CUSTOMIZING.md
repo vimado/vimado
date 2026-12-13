@@ -155,11 +155,11 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 - `max_lines = 20` — lines per screen, 1..100; only a guard against runaway growth: past it a new
   line is refused with a toast.
 - A new line takes `tile`, or `tilebottom` on a portrait screen (read when the line is made). The
-  layout names are awesome's: `tile, tileleft, tilebottom, fair, fairh, spiral, dwindle, max`
+  layout names are awesome's: `tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
-  `spiral.dwindle`). `mod+space` cycles them in that order (plus `fullscreen` and `floating`)
-  and shows a switcher popup while `mod` is held. The bar's layout cell shows manga's labels:
-  `tile` reads `MASTER`, `max` reads `MONO`, `fairh` reads `BSP`. Layout and master width stay per line.
+  `spiral.dwindle`; `bsp` is vimado's own, see [BSP](#bsp)). `mod+space` cycles them in that order (plus
+  `fullscreen` and `floating`) and shows a switcher popup while `mod` is held. The bar's layout cell shows
+  manga's labels: `tile` reads `MASTER`, `max` reads `MONO`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
 - Lines fold (#231): `t z f{motion}` folds the lines it covers, closed; a closed fold is one line to
@@ -453,10 +453,17 @@ so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } 
 - The `awful.key` descriptions didn't change, so palette searches and MCP `send_keys` combos still
   match.
 
-## Real BSP
-Built-in `fairh` (`fair.horizontal`) stands in for manga's `bsp`. For true binary space partitioning, install
-[bling](https://github.com/blingcorp/bling) or [machi](https://github.com/xinhaoyuan/layout-machi)
-and swap `layouts.by_name.fairh` in `vimado/layouts.lua`.
+## BSP
+`bsp` is binary space partitioning, bspwm style, vimado's own layout (`vimado/bsp.lua`; neither bling nor machi
+ships an automatic one). Set it with `t l s`, `mod+space`, `layout = "bsp"` or MCP `set_layout`.
+- A new window splits the line's last focused window along its longer side; the new one goes right or below,
+  each half the space.
+- The first split follows the line's master width (`<C-w>` keys, kept across restarts); inner splits halve.
+- A closed, minimized, floated or moved-away window gives its space to its sibling; one coming back splits
+  the focused window again.
+- Swaps (`swap.byidx`, `swap.bydirection`) exchange two windows' places. Directional focus moves are
+  geometric; index moves and the document's words walk the line's client order, not the tree.
+- Lines viewed alongside share the selected line's tree. A restart (`ZR`) rebuilds the tree from client order.
 
 ## Colors
 Colors come from the vimado design system's `tokens.json` (orphan branch `docs/vimado-design`), generated into

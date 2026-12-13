@@ -96,7 +96,7 @@ return {
   {
     name = "set_layout",
     description = "Set the layout of a tag (default: the screen's active tag). Names are "
-      .. "awesome's: tile, tileleft, tilebottom, fair (columns), fairh (rows), spiral, "
+      .. "awesome's: tile, tileleft, tilebottom, fair (columns), fairh (rows), bsp (splits the focused), spiral, "
       .. "dwindle, max. A new line takes tile (tilebottom on a portrait screen).",
     inputSchema = schema.object({ layout = { type = "string", enum = layout_names() }, tag = TAG, screen = SCREEN },
       { "layout" }),

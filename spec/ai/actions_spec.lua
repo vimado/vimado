@@ -213,7 +213,7 @@ describe("set_layout", function()
   local suit_name = {
     tile = "tile", tileleft = "tileleft", tilebottom = "tilebottom",
     floating = "floating", max = "max", spiral = "spiral", dwindle = "dwindle",
-    fair = "fair", fairh = "fairh",
+    fair = "fair", fairh = "fairh", bsp = "bsp",
   }
   for name, want in pairs(suit_name) do
     it("sets " .. name, function()
@@ -225,8 +225,8 @@ describe("set_layout", function()
   it("errors on an unknown layout and leaves the tag alone", function()
     local t = setup_tags()
     assert.has_error(function()
-      actions.find("set_layout").execute({ tag = "1", layout = "bsp" })
-    end, "unknown layout: bsp")
+      actions.find("set_layout").execute({ tag = "1", layout = "nope" })
+    end, "unknown layout: nope")
     assert.equals("tile", t.layout.name)
   end)
   describe("through vimado.liner (ADR 0015)", function()
@@ -270,7 +270,7 @@ describe("set_layout", function()
   it("create_tag propagates the unknown-layout error", function()
     setup_tags()
     assert.has_error(function()
-      actions.find("create_tag").execute({ name = "x", layout = "bsp" })
-    end, "unknown layout: bsp")
+      actions.find("create_tag").execute({ name = "x", layout = "nope" })
+    end, "unknown layout: nope")
   end)
 end)

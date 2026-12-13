@@ -59,6 +59,12 @@ describe("vimado.pictograms", function()
       pictograms.shapes.dwindle)
   end)
 
+  it("draws bsp as a tree: both halves split, then the bottom right", function()
+    assert.same({ { "rect", 2, 2, 11, 11 }, { "rect", 2, 15, 11, 11 }, { "rect", 15, 2, 11, 11 },
+                  { "rect", 15, 15, 5, 11 }, { "rect", 22, 15, 4, 11 } },
+      pictograms.shapes.bsp)
+  end)
+
   -- stroked, never filled: draw order is invisible, so compare the drawn sets
   it("draws no two layouts alike", function()
     local function key(ops)

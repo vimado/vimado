@@ -56,7 +56,8 @@
                     :spiral suit.spiral
                     :dwindle suit.spiral.dwindle
                     :fair suit.fair
-                    :fairh suit.fair.horizontal}]
+                    :fairh suit.fair.horizontal
+                    :bsp (require :vimado.layouts.bsp)}]
     ;; fail fast: a typo must not silently become tile
     (or (. layout-map (: (tostring name) :lower))
         (error (.. "unknown layout: " (tostring name)) 0))))

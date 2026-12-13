@@ -35,6 +35,8 @@ fllowm is merged in (vimado AI, Fennel).
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it.
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
   `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebar foot).
+- `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
+  `vimado/layouts/bsp.lua` is the awesome layout (tree per tag, `swapped` signal).
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
