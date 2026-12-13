@@ -1,5 +1,6 @@
 -- vimado/mcp/session.lua — session_state's commands and parsers: vimado's user
--- units (systemctl show), Xft.dpi (xrdb) and the RandR outputs (xrandr).
+-- units (systemctl show), Xft.dpi (xrdb) and the RandR outputs (xrandr; on
+-- somewm wlr-randr, #402).
 -- The tool runs the commands as argv, async; these turn their stdout into
 -- tables. Pure: no AwesomeWM requires.
 local transport = require("vimado.mcp.transport")
@@ -18,6 +19,9 @@ M.XRDB = { "xrdb", "-query" }
 -- --current: the server's cached state; --query re-probes every output
 -- (EDID, DDC), which is slow and can fire hotplug events awesome rebuilds on
 M.XRANDR = { "xrandr", "--current" }
+-- somewm's outputs through wlr-output-management: the Lua output objects
+-- list no modes for headless and nested outputs
+M.WLR_RANDR = { "wlr-randr", "--json" }
 
 -- the unit files in a directory listing (systemd/user/), sorted
 function M.unit_names(files)
@@ -88,6 +92,42 @@ function M.parse_xrandr(stdout)
         if rates:match("[%d.]+[%* ]%+") then cur.preferred = mode end
       end
     end
+  end
+  return out
+end
+
+-- wlr-randr --json -> parse_xrandr's shape: the layout's size and each head
+-- (all connected): enabled, primary (named by the caller: Wayland has no
+-- primary output), logical geometry (mode / scale, turned by the transform),
+-- mm, current and preferred mode, rate, scale and transform
+local QUARTER = { ["90"] = true, ["270"] = true, ["flipped-90"] = true, ["flipped-270"] = true }
+
+function M.parse_wlr_randr(stdout, primary)
+  local heads = require("vimado.vendor.dkjson").decode(stdout)
+  if type(heads) ~= "table" then return { error = "wlr-randr: not JSON" } end
+  local out = { outputs = {}, width = 0, height = 0 }
+  for _, h in ipairs(heads) do
+    local o = { name = h.name, connected = true, enabled = h.enabled == true, primary = h.name == primary,
+      scale = h.scale, transform = h.transform }
+    local size = h.physical_size
+    if size and size.width > 0 and size.height > 0 then o.mm = { width = size.width, height = size.height } end
+    for _, m in ipairs(h.modes or {}) do
+      local mode = ("%dx%d"):format(m.width, m.height)
+      if m.preferred then o.preferred = mode end
+      if m.current then
+        o.mode = mode
+        -- a custom mode (headless, nested) has no rate
+        if m.refresh and m.refresh > 0 then o.rate = m.refresh end
+        if o.enabled then
+          local w, hh = math.floor(m.width / h.scale + 0.5), math.floor(m.height / h.scale + 0.5)
+          if QUARTER[h.transform] then w, hh = hh, w end
+          o.geometry = { width = w, height = hh, x = h.position.x, y = h.position.y }
+          out.width = math.max(out.width, o.geometry.x + w)
+          out.height = math.max(out.height, o.geometry.y + hh)
+        end
+      end
+    end
+    out.outputs[#out.outputs + 1] = o
   end
   return out
 end

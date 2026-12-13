@@ -5,7 +5,8 @@
 # client ids, the widget tree is Clay's solved tree, the rules and keys come
 # from ruled.client and somewm's awful.key, the screenshot crops
 # root.content(). The dev tier needs a nested session, so its handlers run
-# in-process: send_keys, a screenshot_diff snapshot, and the X-only refusals.
+# in-process: send_keys and a screenshot_diff snapshot (set_screen_size and
+# fake_screen: spec/somewm/screens.sh).
 
 # $1: the requests (tools/call lines); prints their replies, one per line
 mcp_session() {
@@ -85,11 +86,9 @@ mcp_kept() {
   # (eval takes one line)
   r='local t = {} for _, x in ipairs(require("vimado.mcp.tools.dev")) do t[x.name] = x.handler end
     local k = t.send_keys({ keys = { "Mod4+#10" } }) local d = t.screenshot_diff({ target = "wibar", save = "somewm" })
-    local s = t.set_screen_size({ width = 800, height = 600 })
     return table.concat({ k.ok and k.result.sent[1].description or tostring(k.error),
-      d.ok and (d.result.saved .. " " .. d.result.size.width .. "x" .. d.result.size.height) or tostring(d.error),
-      tostring(s.error) }, "|")'
+      d.ok and (d.result.saved .. " " .. d.result.size.width .. "x" .. d.result.size.height) or tostring(d.error) }, "|")'
   r=$(ev "${r//$'\n'/ }")
   mcp_eq "the dev tools in-process" "$r" \
-    "view tag 1|snap/somewm $bar|set_screen_size is X only: on somewm use fake_screen resize"
+    "view tag 1|snap/somewm $bar"
 }
