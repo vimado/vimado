@@ -103,6 +103,38 @@ describe("operators.cursor_after", function()
   end)
 end)
 
+describe("operators.line_after (#375)", function()
+  local doc = doc_of({ { "a1" }, { "b1", "b2" }, { "c1" }, {}, { "d1" } })
+
+  it("dd lands on the line that moved up into the cut one's place", function()
+    assert.are.equal("b1", operators.line_after(doc, { 1 }))
+    assert.are.equal("c1", operators.line_after(doc, { 2 }))
+  end)
+
+  it("dd on the last line lands on the new last line", function()
+    assert.are.equal("c1", operators.line_after(doc_of({ { "a1" }, { "b1" }, { "c1" }, { "d1" } }), { 4 }))
+    assert.are.equal("c1", operators.line_after(doc, { 5 }))
+  end)
+
+  it("2dd / dj take the line after the whole range, or the last line before it", function()
+    assert.are.equal("c1", operators.line_after(doc, { 1, 2 }))
+    assert.are.equal("d1", operators.line_after(doc, { 2, 3 }))
+    assert.are.equal("c1", operators.line_after(doc, { 4, 5 }))
+  end)
+
+  it("skips empty lines, and is nil when nothing is left", function()
+    assert.are.equal("d1", operators.line_after(doc, { 3 }))
+    assert.is_nil(operators.line_after(doc_of({ { "a1" }, { "b1" } }), { 1, 2 }))
+  end)
+
+  it("takes the line's last focused word, else its first", function()
+    local d = doc_of({ { "a1" }, { "b1", "b2" } })
+    assert.are.equal("b1", operators.line_after(d, { 1 }))
+    d.lines[2].last = "b2"
+    assert.are.equal("b2", operators.line_after(d, { 1 }))
+  end)
+end)
+
 describe("operators.change_anchor", function()
   it("is the word before the cut, nil at the line's start", function()
     local line = { "a", "b", "c", "d" }
