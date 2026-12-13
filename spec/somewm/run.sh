@@ -3,7 +3,7 @@
 # somewm-client's headless test host, a private D-Bus and XDG_RUNTIME_DIR, no
 # host display. Fails when vimado.setup errors or somewm falls back to another
 # config, or when vimado's manage / unmanage handlers miss a real client (a
-# GTK3 window, python-gobject; #388); then opens the lazily built chrome and
+# GTK3 window, python-gobject; #388) or freeze / thaw it raises (#400); then opens the lazily built chrome and
 # lists every widget Clay
 # refuses (somewm draws no self-drawn widget), for the widget-port epic;
 # reboots under a nahui theme to check both skins' wibars (#391), a real
@@ -128,6 +128,23 @@ NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" 
 wait_for '#client.get() == 1' || die "probe client never mapped"
 wait_for 'vimado_probe.manage > 0' || die "vimado's manage handlers did not run"
 echo "ok   a real client: vimado's manage handlers ran"
+# freeze and thaw it (#400): SIGSTOP parks the GTK process and SIGCONT resumes
+# it, without a Lua error (somewm has no awful.client.shape for the dashes)
+pid=$(ev 'return client.get()[1].pid')
+# $1: expected vimado_frozen; $2: state letters /proc/<pid>/status may show
+toggle_kept() {
+  local from r
+  from=$(($(wc -l <"$log") + 1))
+  r=$(ev 'local ok, err = pcall(require("vimado.freezer").toggle, client.get()[1]) return ok and tostring(client.get()[1].vimado_frozen) or tostring(err)')
+  [[ $r == "$1" ]] || die "freezer toggle: $r"
+  sleep 0.5
+  grep -qE "^State:[[:space:]]+[$2]" "/proc/$pid/status" || die "probe pid $pid: $(grep ^State "/proc/$pid/status")"
+  grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") && die "freezer toggle logged a Lua error"
+  return 0
+}
+toggle_kept true T
+toggle_kept nil RS
+echo "ok   a real client: freeze and thaw"
 ev 'client.get()[1]:kill() return "ok"' >/dev/null
 wait_for '#client.get() == 0' || die "probe client never closed"
 wait_for 'vimado_probe.unmanage > 0' || die "vimado's unmanage handlers did not run"

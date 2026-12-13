@@ -32,6 +32,20 @@ describe("compat.detect", function()
   end)
 end)
 
+describe("compat.unix_signal", function()
+  it("reads awesome's table on 4.3 and has Linux's numbers on somewm", function()
+    local saved = rawget(_G, "awesome")
+    _G.awesome = { unix_signal = { SIGSTOP = 99 } }
+    as(false, function() assert.are.equal(99, compat.unix_signal("SIGSTOP")) end)
+    _G.awesome = {}
+    as(true, function()
+      assert.are.equal(19, compat.unix_signal("SIGSTOP"))
+      assert.are.equal(18, compat.unix_signal("SIGCONT"))
+    end)
+    _G.awesome = saved
+  end)
+end)
+
 describe("compat.notify", function()
   local calls
   local naughty = {
