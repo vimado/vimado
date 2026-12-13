@@ -18,8 +18,9 @@ command -v systemctl >/dev/null 2>&1 || exit 0
 systemctl --user show-environment >/dev/null 2>&1 || exit 0
 
 # toolkit vars come from environment.d/90-vimado.conf via ~/.xinitrc (#136):
-# importing them keeps the manager equal to awesome without a daemon-reload
-VARS=(DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SSH_ASKPASS QT_QPA_PLATFORMTHEME)
+# importing them keeps the manager equal to awesome without a daemon-reload.
+# WAYLAND_DISPLAY (somewm) keeps the X-only units off (#406).
+VARS=(DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SSH_ASKPASS QT_QPA_PLATFORMTHEME)
 ENVFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/vimado/session.env"
 
 case "${1:-}" in
@@ -51,7 +52,7 @@ VIMADO_XSS_LOCK_ARGS=${XDG_SESSION_ID:+--session=$XDG_SESSION_ID}"
     ;;
   stop)
     systemctl --user stop vimado-session.target
-    systemctl --user unset-environment DISPLAY XAUTHORITY
+    systemctl --user unset-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY
     ;;
   *) usage ;;
 esac

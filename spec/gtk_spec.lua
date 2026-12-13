@@ -153,6 +153,41 @@ describe("gtk", function()
     assert.are.same({ "vimado-b", "vimado-a", "vimado-b", "vimado-a" }, seen)
   end)
 
+  it("maps the settings to gsettings for somewm", function()
+    local function keys(argvs)
+      local out = {}
+      for _, a in ipairs(argvs) do
+        assert.are.equal("gsettings", a[1])
+        assert.are.equal("org.gnome.desktop.interface", a[3])
+        out[#out + 1] = a[2] == "reset" and ("reset " .. a[4]) or (a[4] .. "=" .. a[5])
+      end
+      return out
+    end
+    assert.are.same({ "color-scheme=prefer-dark", "gtk-theme=vimado-b", "font-name=Inter 10" },
+      keys(gtk.gsettings({ dark = true, slot = "vimado-b" })))
+    assert.are.same({ "color-scheme=prefer-light", "gtk-theme=vimado-a", "font-name=Inter 10", "cursor-theme=Bibata" },
+      keys(gtk.gsettings({ dark = false, slot = "vimado-a", cursor = "Bibata" })))
+    -- an empty XCURSOR_THEME is none
+    assert.are.equal(3, #gtk.gsettings({ dark = false, slot = "vimado-a", cursor = "" }))
+  end)
+
+  it("hands gsettings the user's own settings.ini instead", function()
+    local ini = "[Settings]\ngtk-theme-name = Materia\r\ngtk-font-name=Cantarell 11\n"
+      .. "gtk-icon-theme-name=Papirus\ngtk-cursor-theme-name=Bibata\n"
+    local function values(o)
+      local out = {}
+      for _, a in ipairs(gtk.gsettings(o)) do out[#out + 1] = a[2] .. " " .. a[4] .. " " .. (a[5] or "") end
+      return out
+    end
+    assert.are.same({ "set color-scheme prefer-dark", "set gtk-theme Materia", "set font-name Cantarell 11",
+      "set icon-theme Papirus", "set cursor-theme Bibata" },
+      values({ dark = true, slot = "vimado-b", user = ini, cursor = "Adwaita" }))
+    -- keys their file leaves out: vimado's own values are undone, only if it set them
+    assert.are.same({ "set color-scheme prefer-light", "reset gtk-theme ", "reset font-name " },
+      values({ dark = false, user = "[Settings]\n", served = "vimado-a" }))
+    assert.are.same({ "set color-scheme prefer-light" }, values({ dark = false, user = "[Settings]\n" }))
+  end)
+
   it("runs nested only with all three XDG dirs pointed away", function()
     local function env(t) return function(k) return t[k] end end
     local home = { HOME = "/home/u", XDG_RUNTIME_DIR = "/run/user/1001" }
