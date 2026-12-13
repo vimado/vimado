@@ -7,6 +7,8 @@ Description=Screen locker on lock-session and suspend (xss-lock + i3lock)
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=DISPLAY
+# somewm locks with swaylock (vimado/lock.lua); i3lock would only cover Xwayland
+ConditionEnvironment=!WAYLAND_DISPLAY
 ConditionPathExists=/usr/bin/xss-lock
 ConditionPathExists=/usr/bin/i3lock
 
