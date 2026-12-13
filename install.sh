@@ -154,12 +154,18 @@ STACK=(
   "qt6ct|Qt apps follow the theme and ink (opt-in: qt = true, see docs/CUSTOMIZING.md#qt)|qt6ct|qt6ct|optional"
   "inotifywait|dev: test-xephyr.sh -w restarts the nested awesome on edits|inotify-tools|inotify-tools|optional"
   "nvidia-smi|gpu widget|nvidia-utils|nvidia-utils-<driver version>|optional"
+  # somewm (Wayland) only: checked when somewm is on PATH (INSTALL.md#somewm)
+  "swaylock|somewm: screen locker|swaylock|swaylock|somewm"
+  "swayidle|somewm: idle lock, blank, suspend|swayidle|swayidle|somewm"
+  "wl-copy|somewm: Print keys: copy the shot|wl-clipboard|wl-clipboard|somewm"
+  "wlr-randr|somewm: arrange screens|wlr-randr|wlr-randr|somewm"
 )
 stack_missing() {
   local -a paths
   local row name check role arch ubuntu tier p found
   for row in "${STACK[@]}"; do
     IFS='|' read -r check role arch ubuntu tier <<<"$row"
+    [[ "$tier" != somewm ]] || command -v somewm >/dev/null 2>&1 || continue
     name="${check%%=*}"
     found=0
     if [[ "$check" == *=* ]]; then
@@ -262,6 +268,26 @@ else
   echo "  optional: systemctl --user enable vimado-picom.service vimado-nm-applet.service"
 fi
 
+# 8. somewm session entry: display managers list ~/.local/share/wayland-sessions
+# only sometimes (greetd's tuigreet with --sessions, ly); GDM and SDDM read the
+# system dir, which takes root, so that copy is printed, not run. TryExec hides
+# the entry while somewm is not installed.
+WLDIR="${XDG_DATA_HOME:-$HOME/.local/share}/wayland-sessions"
+mkdir -p "$WLDIR"
+cat >"$WLDIR/vimado.desktop" <<DESKTOP
+[Desktop Entry]
+Name=vimado (somewm)
+Comment=vimado on somewm, the Wayland AwesomeWM
+Exec=$SRC/bin/vimado-somewm
+TryExec=somewm
+Type=Application
+DesktopNames=somewm
+DESKTOP
+echo "somewm session entry: $WLDIR/vimado.desktop"
+if [[ ! -e /usr/share/wayland-sessions/vimado.desktop ]] && command -v somewm >/dev/null 2>&1; then
+  echo "  for GDM/SDDM: sudo install -Dm644 $WLDIR/vimado.desktop /usr/share/wayland-sessions/vimado.desktop"
+fi
+
 # user config, so printed rather than run
 if command -v thunar >/dev/null 2>&1; then
   echo "open folders from apps in thunar: xdg-mime default thunar.desktop inode/directory"
@@ -274,6 +300,6 @@ fi
 
 cat <<'EOF'
 
-vimado installed. Log out and pick "awesome", or reload with mod+ctrl+r.
+vimado installed. Log out and pick "awesome" (or "vimado (somewm)"), or reload with mod+ctrl+r.
 Customize in ~/.config/vimado/config.lua (see docs/CUSTOMIZING.md).
 EOF

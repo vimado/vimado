@@ -2,7 +2,9 @@
 Description=Removable media automounter (udiskie)
 PartOf=graphical-session.target
 After=graphical-session.target
-ConditionEnvironment=DISPLAY
+# X or Wayland (somewm without Xwayland has no DISPLAY)
+ConditionEnvironment=|DISPLAY
+ConditionEnvironment=|WAYLAND_DISPLAY
 ConditionPathExists=/usr/bin/udiskie
 
 [Service]
