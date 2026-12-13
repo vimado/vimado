@@ -14,7 +14,8 @@
 # keyhint panel (#412); the manga tasklist's overflow (+n) with 25 clients
 # (#414); with vimado AI on a mock Ollama, its chat and bar pill (#396); vimado's
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
-# ported to somewm's APIs (#399, spec/somewm/mcp.sh).
+# ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
+# gsettings, without xsettingsd (#406, spec/somewm/gtk.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -69,6 +70,8 @@ trap cleanup EXIT
 ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
 # shellcheck source=spec/somewm/mcp.sh
 source "$root/spec/somewm/mcp.sh"
+# shellcheck source=spec/somewm/gtk.sh
+source "$root/spec/somewm/gtk.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -419,15 +422,21 @@ r=$(ev "${r//$'\n'/ }")
 read -r ok shown folded <<<"$r"
 [[ $ok == ok && $((shown + folded)) == 25 ]] || die "the manga tasklist overflow: $r"
 echo "ok   the manga tasklist folds into +$folded past $shown tasks"
+# last on this boot: the toast checks above go by how long the boot has run
+gtk_kept || die "GTK theming on somewm"
+echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
 echo "return { theme = \"nahui-forest\", $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
+gtk_user_ini
 log=$tmp/somewm-test/$name/log
 somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
   die "somewm-client test start (nahui)"
 sleep 1
+gtk_user_kept || die "GTK theming with the user's settings.ini: $(cat "$tmp/gsettings.log")"
+echo "ok   GTK: the user's settings.ini goes to gsettings"
 wibar_kept || die "Clay left part of the nahui wibar out"
 echo "ok   the nahui wibar passes Clay"
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||

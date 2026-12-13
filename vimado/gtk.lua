@@ -275,6 +275,35 @@ function G.xsettings(slot)
   }, "\n") .. "\n"
 end
 
+-- somewm (Wayland) has no XSETTINGS daemon: the gsettings calls that carry the
+-- same settings to GTK (#406), over settings.ini's. o: dark; slot, the vimado
+-- theme to serve; cursor, vimado having no cursor theme of its own
+-- (XCURSOR_THEME). user: a gtk-3.0/settings.ini the user wrote, whose values
+-- go instead; `served` (vimado set the theme and font before) resets those it
+-- leaves out.
+function G.gsettings(o)
+  local iface = "org.gnome.desktop.interface"
+  local want = { theme = o.slot, font = palette.fonts.gtk, cursor = o.cursor }
+  if o.user then
+    local function ini(key)
+      return ("\n" .. o.user):match("\n[ \t]*gtk%-" .. key:gsub("%-", "%%-") .. "[ \t]*=[ \t]*([^\r\n]-)[ \t\r]*%f[\r\n%z]")
+    end
+    want = { theme = ini("theme-name"), font = ini("font-name"), icon = ini("icon-theme-name"),
+             cursor = ini("cursor-theme-name") }
+  end
+  local out = { require("vimado.daynight").gsettings_argv(o.dark) }
+  for _, k in ipairs({ { "theme", "gtk-theme" }, { "font", "font-name" },
+                       { "icon", "icon-theme" }, { "cursor", "cursor-theme" } }) do
+    local value = want[k[1]]
+    if value and value ~= "" then
+      out[#out + 1] = { "gsettings", "set", iface, k[2], value }
+    elseif o.user and o.served and (k[1] == "theme" or k[1] == "font") then
+      out[#out + 1] = { "gsettings", "reset", iface, k[2] }
+    end
+  end
+  return out
+end
+
 -- the slot an xsettingsd config text serves, or nil
 function G.slot_of(conf)
   local cur = conf and conf:match('\nNet/ThemeName "([^"]+)"')

@@ -268,4 +268,9 @@ describe("compat.hierarchy", function()
       assert.is_nil(compat.hierarchy({ _widget = root_w }))  -- not drawn yet
     end)
   end)
+
+  it("serves GTK over XSETTINGS on 4.3 only", function()
+    as(false, function() assert.is_true(compat.xsettings()) end)
+    as(true, function() assert.is_false(compat.xsettings()) end)
+  end)
 end)

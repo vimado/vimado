@@ -37,7 +37,7 @@ survives it, #225) and everything follows:
 | what | how |
 |---|---|
 | vimado's chrome | re-read on the restart |
-| GTK 3 | `settings.ini` and the xsettingsd slot, rewritten at start (`gtk`) |
+| GTK 3 | `settings.ini` and the xsettingsd slot (somewm: `gsettings`), rewritten at start (`gtk`) |
 | GTK 4 / libadwaita, Firefox, Chromium | `gsettings set org.gnome.desktop.interface color-scheme prefer-dark\|prefer-light`, served by `xdg-desktop-portal-gtk` as the portal's `org.freedesktop.appearance color-scheme` |
 | kitty | `vimado.conf` rewritten and reloaded (`kitty`); kitty's own auto themes aren't used, they would fight the include |
 | Qt | qt6ct's scheme rewritten (`qt`, opt-in) |
@@ -80,6 +80,35 @@ vimado keeps fixed times. For the sun, leave `at` out and let a tool call `bin/v
   then `systemctl --user restart xdg-desktop-portal` (Arch wiki: XDG Desktop Portal).
 - **Blueblack** (AUR; no geoclue, you give the location, sun times come from a web API): runs the
   scripts in its config directory at sunrise and sunset; give it the same two one-liners.
+
+## somewm (Wayland)
+
+somewm is its own compositor and has no XSETTINGS, so vimado needs neither xsettingsd nor picom there
+(both units are X only: `ConditionEnvironment=!WAYLAND_DISPLAY`).
+
+**GTK** (`gtk = true`): the CSS slots and `settings.ini` are written as on X, and the live settings
+go through `gsettings set org.gnome.desktop.interface`:
+
+| key | value |
+|---|---|
+| `gtk-theme` | `vimado-a` / `vimado-b`, flipped on every ink change |
+| `color-scheme` | `prefer-dark` / `prefer-light`, from the theme |
+| `font-name` | `Inter 10` |
+| `cursor-theme` | `$XCURSOR_THEME`, when set |
+| `icon-theme` | left to the system |
+
+With your own `gtk-3.0/settings.ini` (no vimado marker line), its `gtk-theme-name`, `gtk-font-name`,
+`gtk-icon-theme-name` and `gtk-cursor-theme-name` go to `gsettings` instead; a theme or font vimado
+had set and your file leaves out is reset to the schema's default.
+
+**Compositor effects**: what vimado used of picom, and where it comes from on somewm.
+
+| effect | vimado on X | on somewm |
+|---|---|---|
+| window opacity (client mode `-` / `=`, a scratchpad's `opacity`) | needs picom | somewm applies `c.opacity` itself |
+| hard shadows (toasts, OSD, palette, layout switcher) | drawn by vimado | drawn by vimado; somewm's own `shadow_*` stays unused |
+| their see-through shadow corners | pseudo-transparency, real with picom | real alpha |
+| rounded corners, blur | not used | not used |
 
 ## Tour
 

@@ -1,11 +1,13 @@
 # GTK settings for X11 apps (#41): Net/ThemeName, the vimado-a/vimado-b slot vimado
 # flips on every ink change, and the font. vimado writes the config before it
 # starts vimado-session.target and reloads this unit after each flip.
+# X only: on somewm (Wayland) vimado sets gsettings instead (#406).
 [Unit]
 Description=XSETTINGS daemon for GTK (xsettingsd)
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=DISPLAY
+ConditionEnvironment=!WAYLAND_DISPLAY
 ConditionPathExists=/usr/bin/xsettingsd
 ConditionPathExists=%t/vimado/xsettingsd.conf
 
