@@ -128,6 +128,12 @@ wait_for() {
   done
   return 1
 }
+# vimado AI toasts the mock's models at setup through compat.notify (#431):
+# somewm has no naughty.notify
+wait_for '(function() for _, n in ipairs(require("naughty").active) do if n.title == "vimado AI" then return true end end end)()' ||
+  die "no vimado AI models toast"
+grep -q 'vimado/ai/init\.lua' "$log" && die "vimado AI's toast raised"
+echo "ok   vimado AI toasts on naughty.notification"
 NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" >/dev/null 2>&1 ||
   die "somewm-client test run"
 wait_for '#client.get() == 1' || die "probe client never mapped"
@@ -518,8 +524,7 @@ restart_kept() {
   kill "${held[@]}" 2>/dev/null || true
   (($(grep -c 'hot-reload: complete' "$log" || true) > n)) || { echo "$2: no reload completed"; return 1; }
   wait_for 'package.loaded["vimado"] ~= nil and screen.count() >= 1' || { echo "$2: vimado not back"; return 1; }
-  # an error in an "exit" release names its module; vimado AI's naughty.notify
-  # raises on every somewm boot, reload or not
+  # an error in an "exit" release names its module
   ! grep -E 'outlived|blocked a callback|FATAL|error executing|vimado/(screensaver|reloader|dmenusrv|mediamode|mcp/server)\.lua' \
     < <(tail -n "+$from" "$log") || return 1
   r=$(mcp_session "$(mcp_req 1 list_windows)" | jq -r 'select(.id == 1) | .result.isError') || return 1

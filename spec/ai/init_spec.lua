@@ -117,6 +117,36 @@ describe("on_error notification", function()
 
     assert.equals(0, #notified)
   end)
+
+  it("toasts through naughty.notification on somewm (#431)", function()
+    local notified = {}
+    _G.naughty = { notification = function(t) notified[#notified+1] = t end }
+    local loaded = package.loaded["naughty"]
+    package.loaded["naughty"] = _G.naughty  -- compat requires it per call
+    local compat = require("vimado.compat")
+    compat.somewm = true
+    local captured_on_error
+    local ollama = require("vimado.ai.ollama")
+    local orig_send = ollama.send
+    ollama.send = function(_, _, _, on_error) captured_on_error = on_error end
+    local widget = require("vimado.ai.widget")
+    local orig_create = widget.create
+    widget.create = function()
+      return { _visible = false, set_loading = function() end, add_message = function() end }
+    end
+    package.loaded["vimado.ai.init"] = nil
+    local ok, err = pcall(function()
+      require("vimado.ai.init").setup({ widget = { type = "full" } })
+      require("vimado.ai.init")._chat._on_input_cb("test input")
+      captured_on_error("ollama: empty response")
+    end)
+    compat.somewm = false
+    package.loaded["naughty"] = loaded
+    ollama.send = orig_send
+    widget.create = orig_create
+    assert.is_true(ok, err)
+    assert.equals("vimado AI: Ollama error", notified[#notified].title)
+  end)
 end)
 
 describe("chat key", function()
