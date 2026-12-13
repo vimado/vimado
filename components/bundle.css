@@ -2828,6 +2828,26 @@
 [data-theme^="nahui"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-para-end::after {
   top: 0; bottom: 0; left: calc(100% + 1px); right: auto; width: 4px; height: auto; border-bottom: 0; border-right: 1px solid var(--aux-rule);
 }
+/* a closed line fold (#371, #231): its first line's row, numbered by its range, every window in it.
+   manga: a folded page edge, two 1px aux-fg hairlines 2px apart (the second is the solid break
+   at a paragraph end); nahui: a surface-1 band and a fg-3 chevron before the range (3-6). */
+[data-theme^="manga"] .wm-aux-line.is-fold { border-bottom: 1px solid var(--aux-fg); margin-bottom: 3px; }
+[data-theme^="manga"] .wm-aux-line.is-fold::after {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 3px); height: 1px;
+  background: var(--aux-fg); pointer-events: none;
+}
+[data-theme^="manga"] .wm-aux-line.is-fold.is-para-end { margin-bottom: calc(2px + var(--wm-aux-hair)); }
+[data-theme^="manga"] .wm-aux-line.is-fold.is-para-end::after { height: var(--wm-aux-hair); }
+[data-theme^="nahui"] .wm-aux-line.is-fold:not(.is-focus):not(.is-selected) { background: var(--surface-1); }
+[data-theme^="nahui"] .wm-aux-line.is-fold > .num::before { content: "\203A"; color: var(--fg-3); }
+.wm-desktop[data-aux="bottom"][data-theme^="manga"] .wm-aux-line.is-fold,
+[data-theme^="manga"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-fold { border-bottom: 0; border-right: 1px solid var(--aux-fg); margin-bottom: 0; margin-right: 3px; }
+.wm-desktop[data-aux="bottom"][data-theme^="manga"] .wm-aux-line.is-fold::after,
+[data-theme^="manga"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-fold::after { top: 0; bottom: 0; left: calc(100% + 3px); right: auto; width: 1px; height: auto; }
+.wm-desktop[data-aux="bottom"][data-theme^="manga"] .wm-aux-line.is-fold.is-para-end,
+[data-theme^="manga"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-fold.is-para-end { margin-right: calc(2px + var(--wm-aux-hair)); }
+.wm-desktop[data-aux="bottom"][data-theme^="manga"] .wm-aux-line.is-fold.is-para-end::after,
+[data-theme^="manga"] .wm-desktop[data-aux="bottom"] .wm-aux-line.is-fold.is-para-end::after { width: var(--wm-aux-hair); }
 .wm-aux-cell.is-big { font-size: 13px; line-height: 10px; }
 .wm-aux-cell.is-big > small { line-height: 3px; }
 .wm-aux-cell > .mark {
