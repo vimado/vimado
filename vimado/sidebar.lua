@@ -24,6 +24,7 @@ local fold = require("vimado.fold")
 local linefold = require("vimado.linefold")
 local folder = require("vimado.folder")
 local ui = require("vimado.ui")
+local compat = require("vimado.compat")
 local Pango = require("lgi").Pango
 
 local S = {}
@@ -222,7 +223,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
     if not measured[k] then
       measure.font = font
       measure.markup = esc(text)
-      measured[k] = (measure:get_preferred_size(s))
+      measured[k] = (compat.preferred_size(measure, s))
     end
     return measured[k]
   end

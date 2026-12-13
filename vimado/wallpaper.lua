@@ -9,6 +9,7 @@ local GdkPixbuf = lgi.GdkPixbuf
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local aux = require("vimado.aux")
+local compat = require("vimado.compat")
 
 local W = {}
 
@@ -441,7 +442,7 @@ function W.set(s, ink_state, sfx_text, stamp, wall)
   local jp = config.wallpaper_sfx_jp[text]
   local accent = (ink_state and ink_state.color) or palette.ansi.red
   local surf = render(geo.width, geo.height, accent, text, jp, stamp, wall or { mode = "pattern" })
-  gears.wallpaper.maximized(surf, s)
+  compat.wallpaper(surf, s)
   surf:finish()
 end
 

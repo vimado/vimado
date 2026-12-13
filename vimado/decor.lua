@@ -8,6 +8,7 @@ local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local states = require("vimado.states")
+local compat = require("vimado.compat")
 
 local D = {}
 
@@ -108,8 +109,8 @@ local function build(s)
   bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
     margins = palette.dpx(14), widget = wibox.container.margin }
   -- size to the rendered text: font metrics, DPI and density change both extents
-  local tw1, th1 = title:get_preferred_size(s)
-  local tw2, th2 = hint:get_preferred_size(s)
+  local tw1, th1 = compat.preferred_size(title, s)
+  local tw2, th2 = compat.preferred_size(hint, s)
   bubble.width = math.ceil(math.max(tw1, tw2)) + palette.dpx(28)
   bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
   bubble.height = th1 + th2 + palette.dpx(28)

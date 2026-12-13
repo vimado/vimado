@@ -125,6 +125,23 @@ under 200 MiB, so a peak far above that is a leak worth chasing (#305 was a sign
 layout switcher press, which the keys and profile phases repeat hundreds of times).
 Don't edit `bin/` while it runs: bash reads the script as it goes.
 
+## somewm
+
+vimado is an AwesomeWM 4.3 config; [somewm](https://somewm.org) (Wayland, awesome's Lua API) is
+being sized as a second backend (#216). `vimado/compat.lua` is the seam: on awesome each call is the
+4.3 one. `make test-somewm` boots vimado on somewm's headless test host (private bus, no host
+display), opens the on-demand chrome and lists the widgets Clay refuses; it is not part of
+`make check`. Build somewm v2.1.0 into a throwaway prefix (wlroots comes as a bundled meson wrap):
+
+```sh
+git clone --depth 1 -b v2.1.0 https://github.com/trip-zip/somewm ~/.cache/somewm-src
+cd ~/.cache/somewm-src
+meson setup build --prefix ~/.cache/somewm -Dlua_pkg=lua5.3 -Dpam=disabled -Dsystemd=disabled --buildtype=release
+ninja -C build install && rm -rf build
+```
+
+then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
+
 <!-- sync:commands:start -->
 ## Make targets
 
@@ -157,6 +174,7 @@ Don't edit `bin/` while it runs: bash reads the script as it goes.
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
+| `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME) |
 <!-- sync:commands:end -->
@@ -176,6 +194,7 @@ Defaults live in the Makefile. To override per machine, copy
 | `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
 | `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |
 | `BENCH_ARGS` | empty | flags for `bin/bench-wm-ops.sh` (`make bench`), e.g. `-w vimado -p warm,keys` |
+| `SOMEWM_PREFIX` | empty | somewm install prefix for `make test-somewm`; empty uses `PATH` |
 
 ## Design sources
 

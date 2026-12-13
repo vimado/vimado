@@ -54,6 +54,7 @@ end
 
 local function toast(b, will_act)
   local naughty = require("naughty")
+  local compat = require("vimado.compat")
   local palette = require("vimado.palette")
   local text = require("vimado.skin").text
   local critical = b.level == "critical"
@@ -62,7 +63,7 @@ local function toast(b, will_act)
     local verb = text(palette.skin, "verb_" .. config.power.critical_action)
     body = body .. " " .. text(palette.skin, "battery_action"):format(verb)
   end
-  naughty.notify{
+  compat.notify{
     preset = critical and naughty.config.presets.critical or naughty.config.presets.normal,
     appname = "battery", title = text(palette.skin, "battery"), text = body,
   }

@@ -5,7 +5,7 @@
 -- from the pids saved in $XDG_RUNTIME_DIR/vimado/frozen. Runtime; the rules
 -- are vimado.freeze.
 local gears = require("gears")
-local naughty = require("naughty")
+local compat = require("vimado.compat")
 local freeze = require("vimado.freeze")
 local states = require("vimado.states")
 local skin = require("vimado.skin")
@@ -72,7 +72,7 @@ local function facts(c)
 end
 
 local function refuse(why)
-  naughty.notify{ title = "vimado", text = skin.text(palette.skin, "freeze_refused"):format(why) }
+  compat.notify{ title = "vimado", text = skin.text(palette.skin, "freeze_refused"):format(why) }
 end
 
 -- the dashed border cuts a hole in the bounding shape; without it the client

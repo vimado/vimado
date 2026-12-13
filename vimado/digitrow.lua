@@ -17,6 +17,9 @@ local gdk            -- { Gdk, keymap } | false (no typelib)
 local hooked = false
 
 local function lib()
+  -- somewm: Gdk would open a Wayland connection to the compositor it runs
+  -- inside and block on it (#216); fall back as without the typelib
+  if gdk == nil and require("vimado.compat").somewm then gdk = false end
   if gdk == nil then
     local ok, Gdk = pcall(function() return require("lgi").require("Gdk", "3.0") end)
     -- Gdk.init is a no-op once a display is open (vimado/mcp/grab.lua shares it)

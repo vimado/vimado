@@ -15,6 +15,7 @@ local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
 local ink = require("vimado.ink")
+local compat = require("vimado.compat")
 local config = require("vimado.config")
 local ui = require("vimado.ui")
 local modehint = require("vimado.modehint")
@@ -79,7 +80,7 @@ end
 -- spans wrapped into rows no wider than room (#329), measured with probe
 local function wrapped(spans, room, probe, s)
   local sep = span(palette.ink_4, "   ·   ")
-  local function width(m) probe.markup = m; return (probe:get_preferred_size(s)) end
+  local function width(m) probe.markup = m; return (compat.preferred_size(probe, s)) end
   local widths = {}
   for i, m in ipairs(spans) do widths[i] = width(m) end
   local lines = {}
@@ -197,7 +198,7 @@ function K.setup(s)
 
   local function place()
     local wa = s.workarea  -- already clear of the gutter (left column / bottom row)
-    local w, h = tb:get_preferred_size(s)
+    local w, h = compat.preferred_size(tb, s)
     w = w + palette.px(28)
     bar.width = w
     -- one row keeps the bar's height; more rows add their text height (#329)
