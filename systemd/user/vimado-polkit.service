@@ -2,12 +2,14 @@
 Description=polkit authentication agent (polkit-gnome)
 PartOf=graphical-session.target
 After=graphical-session.target
-ConditionEnvironment=DISPLAY
 # Arch | Debian/Ubuntu (policykit-1-gnome)
 ConditionPathExists=|/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 ConditionPathExists=|/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1
 
 [Service]
+# X or Wayland (somewm without Xwayland has no DISPLAY); not a triggering
+# ConditionEnvironment=|: it would join the paths' OR above
+ExecCondition=/usr/bin/sh -c 'test -n "$${DISPLAY}$${WAYLAND_DISPLAY}"'
 # env resolves the binary in this PATH: whichever distro path exists
 ExecStart=/usr/bin/env PATH=/usr/lib/polkit-gnome:/usr/lib/policykit-1-gnome polkit-gnome-authentication-agent-1
 Restart=on-failure

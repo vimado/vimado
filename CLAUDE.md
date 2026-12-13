@@ -132,6 +132,7 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
   `vimado-session.target` (no-op with `VIMADO_SESSION=0`; Xephyr/capture set it, `test-xephyr.sh -s` opts in).
+  `bin/vimado-somewm` starts somewm on the rc (session env, bus); install.sh's wayland-sessions entry runs it (#407).
 
 ## Naming
 - Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**

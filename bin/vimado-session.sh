@@ -20,7 +20,14 @@ systemctl --user show-environment >/dev/null 2>&1 || exit 0
 # toolkit vars come from environment.d/90-vimado.conf via ~/.xinitrc (#136):
 # importing them keeps the manager equal to awesome without a daemon-reload.
 # WAYLAND_DISPLAY (somewm) keeps the X-only units off (#406).
-VARS=(DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SSH_ASKPASS QT_QPA_PLATFORMTHEME)
+VARS=(DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
+  SSH_ASKPASS QT_QPA_PLATFORMTHEME)
+# somewm started by hand (not bin/vimado-somewm) inherits a tty's session type:
+# portals and toolkits in the units read these (#407)
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  export XDG_SESSION_TYPE=wayland
+  export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-somewm}"
+fi
 ENVFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/vimado/session.env"
 
 case "${1:-}" in
@@ -52,7 +59,7 @@ VIMADO_XSS_LOCK_ARGS=${XDG_SESSION_ID:+--session=$XDG_SESSION_ID}"
     ;;
   stop)
     systemctl --user stop vimado-session.target
-    systemctl --user unset-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY
+    systemctl --user unset-environment DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
     ;;
   *) usage ;;
 esac

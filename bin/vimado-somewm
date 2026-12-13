@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# vimado-somewm — start vimado on somewm (Wayland), from a display manager's
+# wayland-sessions entry (install.sh writes it) or from a tty.
+#   vimado-somewm [somewm args...]
+# Loads ~/.config/awesome/rc.lua (install.sh's stub) by -c: somewm would try
+# ~/.config/somewm/rc.lua first. bin/vimado-session.sh then hands this env to
+# the systemd user manager (#407).
+set -euo pipefail
+
+command -v somewm >/dev/null 2>&1 || {
+  echo "vimado-somewm: somewm not found on PATH (INSTALL.md#somewm)" >&2
+  exit 127
+}
+RC="${XDG_CONFIG_HOME:-$HOME/.config}/awesome/rc.lua"
+[[ -f "$RC" ]] || {
+  echo "vimado-somewm: $RC not found: run install.sh" >&2
+  exit 1
+}
+
+# a tty login says XDG_SESSION_TYPE=tty and no desktop; portals pick
+# somewm's (UseIn=somewm) by XDG_CURRENT_DESKTOP
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-somewm}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-somewm}"
+
+# the toolkit vars, as ~/.xinitrc sources them under X (INSTALL.md#session-env)
+ENVD="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"
+if [[ -r "$ENVD" ]]; then
+  set -a
+  # shellcheck disable=SC1090 # the user's file
+  . "$ENVD"
+  set +a
+fi
+
+# the systemd user bus when the login left no address; else a bus of our own
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  bus="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
+  if [[ -S "$bus" ]]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$bus"
+  elif command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- somewm -c "$RC" "$@"
+  fi
+fi
+exec somewm -c "$RC" "$@"
