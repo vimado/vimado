@@ -24,9 +24,11 @@ CARDS = git ls-tree -r --name-only "$(1):components" | grep -E '^[^/]+/(README\.
 MANGA_REF   ?= origin/docs/manga-tui-design
 # flags for bin/bench-wm-ops.sh (make bench); AWESOME=path in the env picks the build
 BENCH_ARGS  ?=
+# somewm install prefix for make test-somewm (bin/somewm, bin/somewm-client); empty uses PATH
+SOMEWM_PREFIX ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor xephyr bench
+.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty check-gtk check-qt check-keys test  ## syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
@@ -178,6 +180,9 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 # 1280x800: bin/vimado-tutor's size; the script adds a two-head Xephyr run
 test-integration-tutor:  ## replay every vimado tutor lesson's solution in awesome under xvfb
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
+
+test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX)
+	SOMEWM_PREFIX="$(SOMEWM_PREFIX)" bash spec/somewm/run.sh
 
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh

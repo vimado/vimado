@@ -120,6 +120,8 @@ fllowm is merged in (vimado AI, Fennel).
   under `VIMADO_TUTOR` (xterm words, panel wibox, keys via `vimado::keys` from `vimado/modes.lua`); `bin/vimado-tutor` starts
   it nested; `make test-integration-tutor` replays every solution (#374).
 - `vimado/contrast.lua` — WCAG contrast for role fg/bg pairs. Pure.
+- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `preferred_size`, `wallpaper`, `client_rules`;
+  4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
@@ -208,6 +210,7 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
 - `make test-integration-mcp` - vimado's MCP socket and tools in awesome under xvfb
 - `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
+- `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
 - `make bench` - window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
 <!-- sync:commands:end -->
