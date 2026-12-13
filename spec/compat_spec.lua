@@ -164,3 +164,86 @@ describe("compat.signal", function()
     as(true, function() assert.equal("tagged", compat.signal("tagged")) end)
   end)
 end)
+
+describe("compat.rules", function()
+  it("reads awful.rules.rules on awesome, ruled.client's on somewm", function()
+    local old, new = { "a" }, { "s" }
+    with_module("awful", { rules = { rules = old } }, function()
+      with_module("ruled.client", { rules = new }, function()
+        as(false, function() assert.are.equal(old, compat.rules()) end)
+        as(true, function() assert.are.equal(new, compat.rules()) end)
+      end)
+    end)
+  end)
+end)
+
+describe("compat.client_id", function()
+  it("is the X window on awesome, somewm's client id there", function()
+    local c = { window = 0, id = 7 }
+    as(false, function() assert.equal(0, compat.client_id(c)) end)
+    as(true, function() assert.equal(7, compat.client_id(c)) end)
+  end)
+end)
+
+describe("compat.root_keys", function()
+  it("flattens somewm's awful.key list into its key objects", function()
+    local k1, k2, k3 = { key = "j" }, { key = "j" }, { key = "k" }
+    local saved = rawget(_G, "root")
+    _G.root = { keys = { { k1, k2 }, { k3 } } }
+    local ok, err = pcall(as, true, function() assert.same({ k1, k2, k3 }, compat.root_keys()) end)
+    _G.root = saved
+    assert(ok, err)
+  end)
+end)
+
+describe("compat.hotkeys", function()
+  it("gives somewm's records one key each, as 4.3 records them", function()
+    local mod = { "Mod4" }
+    local hk = { { mod = mod, keys = { { "#10" }, { "#11" } }, description = "view", group = "tag" } }
+    with_module("awful", { key = { hotkeys = hk } }, function()
+      as(false, function() assert.are.equal(hk, compat.hotkeys()) end)
+      as(true, function()
+        assert.same({ { mod = mod, key = "#10", description = "view", group = "tag" },
+                      { mod = mod, key = "#11", description = "view", group = "tag" } }, compat.hotkeys())
+      end)
+    end)
+  end)
+end)
+
+describe("compat.widget_name", function()
+  it("drops somewm's install or checkout path", function()
+    as(true, function()
+      assert.equal("wibox.layout.align", compat.widget_name("@.home.x..cache.p.share.somewm.wibox.layout.align"))
+      assert.equal("vimado.draw", compat.widget_name("@.home.x.dev.vimado.vimado.draw"))
+      assert.is_nil(compat.widget_name(nil))
+    end)
+    as(false, function() assert.equal("a.share.somewm.b", compat.widget_name("a.share.somewm.b")) end)
+  end)
+end)
+
+describe("compat.hierarchy", function()
+  it("is the drawable's hierarchy on awesome", function()
+    local h = {}
+    as(false, function() assert.are.equal(h, compat.hierarchy({ _widget_hierarchy = h })) end)
+  end)
+  it("walks somewm's solved Clay tree as hierarchy nodes", function()
+    local root_w, kid_w, refused_w = {}, {}, {}
+    local kid = { widget = kid_w, element = { box = { x = 4, y = 2, width = 10, height = 6 } } }
+    local refused = { widget = refused_w }
+    local item = { widget = root_w, element = { box = { x = 0, y = 0, width = 40, height = 10 } },
+                   children = { kid, refused } }
+    local d = { _widget = root_w, _clay_tree = { widgets = { [root_w] = { item } } } }
+    as(true, function()
+      local h = compat.hierarchy(d)
+      assert.are.equal(root_w, h:get_widget())
+      local kids = h:get_children()
+      assert.equal(2, #kids)
+      assert.are.equal(kid_w, kids[1]:get_widget())
+      assert.same({ 10, 6 }, { kids[1]:get_size() })
+      assert.same({ 5, 3, 10, 6 }, { kids[1]:get_matrix_to_device():transform_rectangle(1, 1, 10, 6) })
+      assert.same({ 0, 0 }, { kids[2]:get_size() })
+      assert.same({}, kids[1]:get_children())
+      assert.is_nil(compat.hierarchy({ _widget = root_w }))  -- not drawn yet
+    end)
+  end)
+end)

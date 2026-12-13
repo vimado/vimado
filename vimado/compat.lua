@@ -88,6 +88,80 @@ function C.client_rules(rules)
   require("awful").rules.rules = rules
 end
 
+-- the client rules in order (list_rules, list_keys, #399)
+function C.rules()
+  if C.somewm then return require("ruled.client").rules end
+  return require("awful").rules.rules
+end
+
+-- a client's id in vimado's MCP tools (#399): its X window on 4.3; somewm's
+-- client id there (a Wayland client's window is 0), as somewm-client prints it
+function C.client_id(c)
+  if C.somewm then return c.id end
+  return c.window
+end
+
+-- the root key objects (modifiers, key, press / release signals), as 4.3's
+-- root.keys() lists them; somewm's root.keys is a list of awful.key, each
+-- holding its key objects (#399)
+function C.root_keys()
+  if not C.somewm then return root.keys() end
+  local out = {}
+  for _, ak in ipairs(root.keys) do
+    for _, k in ipairs(ak) do out[#out + 1] = k end
+  end
+  return out
+end
+
+-- awful.key.hotkeys as 4.3 records them, one { mod, key, description, group }
+-- per key; somewm's record holds its keys as { { name }, ... } (#399)
+function C.hotkeys()
+  local hk = require("awful").key.hotkeys
+  if not C.somewm then return hk end
+  local out = {}
+  for _, r in ipairs(hk) do
+    for _, pair in ipairs(r.keys or { { r.key } }) do
+      out[#out + 1] = { mod = r.mod, key = pair[1], description = r.description, group = r.group }
+    end
+  end
+  return out
+end
+
+-- a widget's class name as 4.3 gives it (wibox.layout.align, vimado.draw):
+-- somewm's still has the install or checkout path in front (#399)
+function C.widget_name(name)
+  if not (C.somewm and name) then return name end
+  return (name:gsub("^.*%.share%.somewm%.", ""):gsub("^.*%.vimado%.", "vimado."))
+end
+
+-- an occurrence of somewm's Clay tree as a wibox.hierarchy node (get_widget,
+-- get_children, get_size, get_matrix_to_device), for vimado.mcp.widgettree;
+-- a refused widget has no element, so no box: size 0 at the origin
+local Node = {}
+Node.__index = Node
+function Node:get_widget() return self.item.widget end
+function Node:get_children()
+  local out = {}
+  for i, c in ipairs(self.item.children or {}) do out[i] = setmetatable({ item = c }, Node) end
+  return out
+end
+function Node:box() return self.item.element and self.item.element.box or { x = 0, y = 0, width = 0, height = 0 } end
+function Node:get_size() local b = self:box() return b.width, b.height end
+function Node:get_matrix_to_device()
+  local b = self:box()
+  return { transform_rectangle = function(_, x, y, w, h) return b.x + x, b.y + y, w, h end }
+end
+
+-- a wibox.drawable's widget hierarchy (vimado_widget_tree); nil until drawn.
+-- somewm has no wibox.hierarchy: its solved Clay tree, boxes in the
+-- drawable's own coordinates like 4.3's device ones (#399)
+function C.hierarchy(d)
+  if not C.somewm then return d._widget_hierarchy end
+  local tree = d._clay_tree
+  local occ = tree and tree.widgets[d._widget]
+  return occ and setmetatable({ item = occ[1] }, Node)
+end
+
 -- one awful.wallpaper per screen (each is a desktop wibox); the caller finishes
 -- its surface right after, so somewm keeps a copy
 local walls = setmetatable({}, { __mode = "k" })
