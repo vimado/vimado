@@ -63,8 +63,8 @@ end
 
 local ENOENT = 2
 
--- xrandr's stderr minus Xephyr's harmless gamma noise
-local function xrandr_error(err)
+-- xrandr's (or wlr-randr's) stderr minus Xephyr's harmless gamma noise
+local function randr_error(err)
   local lines = {}
   for l in tostring(err or ""):gmatch("[^\n]+") do
     if not l:find("gamma", 1, true) then lines[#lines + 1] = l end
@@ -72,31 +72,80 @@ local function xrandr_error(err)
   return transport.clip(table.concat(lines, "; "), 300)
 end
 
+-- run a randr argv from a handler (yields): nil, or the error to report
+local function randr(argv)
+  local r = coroutine.yield(function(done)
+    local pid = require("awful").spawn.easy_async(argv, function(_, err, _, code)
+      done({ code = code, err = err })
+    end)
+    -- not started (not installed): the callback never runs, so answer now
+    if type(pid) ~= "number" then done({ code = -1, err = tostring(pid) }) end
+  end)
+  if r.code ~= 0 then return ("%s failed: %s"):format(table.concat(argv, " "), randr_error(r.err)) end
+end
+
+-- fake_screen on somewm, through real headless outputs (#402): its
+-- screen.fake_remove leaves the removed screen's wiboxes raising "invalid
+-- object" on every later Clay commit (v2.1.0, its stock rc too), while an
+-- output turned off goes the way an unplugged monitor does
+local function somewm_screen(args)
+  if args.action == "add" then
+    -- somewm's test hook: a headless output, on the headless or multi backend
+    local ok, name = pcall(awesome._test_add_output, args.width, args.height)
+    if not ok or type(name) ~= "string" then
+      return { ok = false, error = "somewm can't add a headless output here: " .. tostring(name) }
+    end
+    local o = output.get_by_name(name)
+    -- a placed output makes wlroots re-place the auto-placed ones: pin
+    -- the others where they are, so only the new screen moves
+    for other in output do
+      if other ~= o and other.enabled and other.screen then
+        local g = other.screen.geometry
+        other.position = { x = g.x, y = g.y }
+      end
+    end
+    o.position = { x = args.x, y = args.y }
+    return { ok = true, result = { screen = o.screen.index, count = screen.count() } }
+  end
+  local s = screen[args.screen]
+  local name = s.outputs[1] and s.outputs[1].name
+  if not name then return { ok = false, error = ("screen %d has no output"):format(args.screen) } end
+  if args.action == "resize" then
+    local err = randr({ "wlr-randr", "--output", name, "--custom-mode", ("%dx%d"):format(args.width, args.height),
+      "--pos", ("%d,%d"):format(args.x, args.y) })
+    if err then return { ok = false, error = err } end
+    return { ok = true, result = { screen = s.index, count = screen.count() } }
+  end
+  output.get_by_name(name).enabled = false
+  return { ok = true, result = { count = screen.count() } }
+end
+
 return {
   {
     name = "set_screen_size",
-    description = "Resize the nested X screen (xrandr -s), to test the bars' breakpoints and "
-      .. "orientation. The size must be a mode the server lists (Xephyr: 1600x1200, 1280x1024, "
-      .. "1024x768, 800x600, 480x640...); the error names the problem otherwise. Read the new "
-      .. "geometry back with list_screens.",
+    description = "Resize the nested screen, to test the bars' breakpoints and orientation. On X "
+      .. "xrandr -s: the size must be a mode the server lists (Xephyr: 1600x1200, 1280x1024, "
+      .. "1024x768, 800x600, 480x640...); the error names the problem otherwise. On somewm "
+      .. "wlr-randr gives the primary screen's output a custom mode of that size (any size; "
+      .. "the screen is the mode over the output's scale). Read the new geometry back with "
+      .. "list_screens.",
     inputSchema = schema.object({
       width = { type = "integer", minimum = 160, maximum = 7680 },
       height = { type = "integer", minimum = 160, maximum = 4320 },
     }, { "width", "height" }),
     handler = function(args)
-      -- rootless Xwayland lists no modes to switch to (#399)
-      if compat.somewm then return { ok = false, error = "set_screen_size is X only: on somewm use fake_screen resize" } end
       local size = ("%dx%d"):format(args.width, args.height)
-      local r = coroutine.yield(function(done)
-        local pid = require("awful").spawn.easy_async({ "xrandr", "-s", size }, function(_, err, _, code)
-          done({ code = code, err = err })
-        end)
-        -- not started (no xrandr): the callback never runs, so answer now
-        if type(pid) ~= "number" then done({ code = -1, err = tostring(pid) }) end
-      end)
-      if r.code ~= 0 then
-        return { ok = false, error = ("xrandr -s %s failed: %s"):format(size, xrandr_error(r.err)) }
+      local argv = { "xrandr", "-s", size }
+      if compat.somewm then
+        -- somewm's output.mode takes only a listed mode, and headless or
+        -- nested outputs list none (#399, #402): a custom mode, through
+        -- wlr-output-management
+        local o = screen.primary.outputs[1]
+        if not o then return { ok = false, error = "the primary screen has no output" } end
+        argv = { "wlr-randr", "--output", o.name, "--custom-mode", size }
       end
+      local err = randr(argv)
+      if err then return { ok = false, error = err } end
       return { ok = true, result = { width = args.width, height = args.height } }
     end,
   },  {
@@ -328,9 +377,11 @@ return {
   },
   {
     name = "fake_screen",
-    description = "Add, remove or resize a screen (awesome's screen.fake_add / fake_remove / "
-      .. "fake_resize), to test multi-head and screen add/remove in a nested session. Sticks only "
-      .. "without RandR (bin/test-xephyr.sh -m): with RandR, awesome rescans and undoes it. The "
+    description = "Add, remove or resize a screen, to test multi-head and screen add/remove in a "
+      .. "nested session. On X awesome's screen.fake_add / fake_remove / fake_resize; it sticks "
+      .. "only without RandR (bin/test-xephyr.sh -m): with RandR, awesome rescans and undoes it. "
+      .. "On somewm real outputs: add a headless output (headless or multi backend only), remove "
+      .. "turns its output off, resize gives it a custom mode and position (wlr-randr). The "
       .. "last screen is never removed. Read the result back with list_screens.",
     inputSchema = schema.object({
       action = { type = "string", enum = { "add", "remove", "resize" } },
@@ -345,18 +396,23 @@ return {
       if geo and not (args.x and args.y and args.width and args.height) then
         return { ok = false, error = args.action .. " needs x, y, width and height" }
       end
+      if args.action ~= "add" then
+        if not args.screen then return { ok = false, error = args.action .. " needs screen" } end
+        if args.screen > screen.count() then return { ok = false, error = "no screen " .. args.screen } end
+        if args.action == "remove" and screen.count() == 1 then
+          return { ok = false, error = "won't remove the last screen" }
+        end
+      end
+      if compat.somewm then return somewm_screen(args) end
       if args.action == "add" then
         local s = screen.fake_add(args.x, args.y, args.width, args.height)
         return { ok = true, result = { screen = s.index, count = screen.count() } }
       end
-      if not args.screen then return { ok = false, error = args.action .. " needs screen" } end
-      if args.screen > screen.count() then return { ok = false, error = "no screen " .. args.screen } end
       local s = screen[args.screen]
       if args.action == "resize" then
         s:fake_resize(args.x, args.y, args.width, args.height)
         return { ok = true, result = { screen = s.index, count = screen.count() } }
       end
-      if screen.count() == 1 then return { ok = false, error = "won't remove the last screen" } end
       s:fake_remove()
       return { ok = true, result = { count = screen.count() } }
     end,

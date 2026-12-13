@@ -266,6 +266,36 @@ describe("mcp read tools", function()
       res.result.xrandr.outputs[1].primary })
   end)
 
+  it("session_state on somewm: wlr-randr's outputs, the primary screen's marked (#402)", function()
+    local saved_l, saved_a, compat = package.loaded.lgi, package.loaded.awful, require("vimado.compat")
+    package.loaded.lgi = { Gio = { FileQueryInfoFlags = {}, File = { new_for_path = function()
+      return { enumerate_children = function() return nil end }
+    end } } }
+    local argvs = {}
+    package.loaded.awful = { spawn = { easy_async = function(argv, cb)
+      argvs[#argvs + 1] = argv
+      if argv[1] == "wlr-randr" then
+        cb('[{"name":"HEADLESS-1","enabled":true,"modes":[{"width":1280,"height":720,"refresh":0,'
+          .. '"preferred":false,"current":true}],"position":{"x":0,"y":0},"transform":"normal","scale":1}]', "", "exit", 0)
+      else
+        cb("", "", "exit", 0)
+      end
+      return 1
+    end } }
+    compat.somewm = true
+    _G.screen.primary.outputs = { { name = "HEADLESS-1" } }
+    local co = coroutine.wrap(function() return run("session_state") end)
+    local res
+    co()(function(r) res = co(r) end)
+    package.loaded.lgi, package.loaded.awful, compat.somewm = saved_l, saved_a, false
+    _G.screen.primary.outputs = nil
+    assert.are.same({ "wlr-randr", "--json" }, argvs[#argvs])
+    assert.is_nil(res.result.xrandr)
+    assert.are.same({ 1280, "HEADLESS-1", true, { width = 1280, height = 720, x = 0, y = 0 } },
+      { res.result.wlr_randr.width, res.result.wlr_randr.outputs[1].name, res.result.wlr_randr.outputs[1].primary,
+        res.result.wlr_randr.outputs[1].geometry })
+  end)
+
   it("vimado_widget_tree refuses a bar that isn't there", function()
     local res = run("vimado_widget_tree", { bar = "wibar", screen = 1 })  -- the stub has no wibar
     assert.are.same({ false, "screen 1 has no wibar" }, { res.ok, res.error })

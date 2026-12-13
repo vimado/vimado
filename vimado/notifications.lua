@@ -270,9 +270,15 @@ end
 -- click anywhere closes it, an action's click runs that action instead; a
 -- failed build falls back to naughty's stock box, so the toast still shows.
 local function display(n, _, args)
-  local gone = false
-  -- naughty's finish() runs after this handler: inset once it has
-  n:connect_signal("destroyed", function() gone = true; gears.timer.delayed_call(inset) end)
+  local gone, box = false, nil
+  -- naughty's finish() runs after this handler: inset once it has. Drop the
+  -- box now: a weak key outlives its finalized drawin by one GC cycle (Lua
+  -- 5.3), and inset would index that drawin (#402)
+  n:connect_signal("destroyed", function()
+    gone = true
+    if box then boxes[box] = nil end
+    gears.timer.delayed_call(inset)
+  end)
   local function close(run) if not gone then run() end end
   local reasons = naughty.notification_closed_reason
   local ok, w = pcall(toast_widget, n, args or {}, close)
@@ -280,7 +286,7 @@ local function display(n, _, args)
     io.stderr:write("vimado.notifications: ", tostring(w), "\n")
     return naughty.layout.box{ notification = n }
   end
-  local box = naughty.layout.box{ notification = n, widget_template = w, bg = "#00000000", border_width = 0 }
+  box = naughty.layout.box{ notification = n, widget_template = w, bg = "#00000000", border_width = 0 }
   if not box then return end
   boxes[box] = true
   inset()

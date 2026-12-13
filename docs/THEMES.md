@@ -119,6 +119,12 @@ rest (an `image`, a font).
 region picker covers the screen under the pointer: drag to select, `Escape` or right-click cancels (a
 click without a drag takes nothing, where maim takes the window under it).
 
+**Screens**: somewm owns the outputs, so there is no `xrandr` (or arandr) there. Arrange them with
+any wlr-output-management client (`wlr-randr`, kanshi, wdisplays) or somewm's `output` objects;
+vimado follows an output turned on, off or resized as on X (its bars and gutter per screen).
+In a test session, `wlr-randr --output HEADLESS-1 --custom-mode WxH` resizes the headless screen
+(the MCP dev tools `set_screen_size` and `fake_screen` do it for an agent, [mcp.md](mcp.md)).
+
 **Compositor effects**: what vimado used of picom, and where it comes from on somewm.
 
 | effect | vimado on X | on somewm |
