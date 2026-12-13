@@ -17,7 +17,8 @@
 # toasts and a D-Bus one, in the MCP notification log (#398); the MCP tools
 # ported to somewm's APIs (#399, spec/somewm/mcp.sh); GTK theming through
 # gsettings, without xsettingsd (#406, spec/somewm/gtk.sh); awesome.restart()
-# by ZR and vimado_restart, somewm's in-place reload (#426).
+# by ZR and vimado_restart, somewm's in-place reload (#426); the lock button runs
+# a stub swaylock (#404, spec/somewm/lock.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -74,6 +75,8 @@ ev() { somewm-client test eval --name "$name" "$1" | sed -n 2p; }
 source "$root/spec/somewm/mcp.sh"
 # shellcheck source=spec/somewm/gtk.sh
 source "$root/spec/somewm/gtk.sh"
+# shellcheck source=spec/somewm/lock.sh
+source "$root/spec/somewm/lock.sh"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -413,6 +416,8 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
     END { exit !ok }' || die "Clay drew no screentone under the power dialog"
 ev 'require("vimado.power").hide() return "ok"' >/dev/null
 echo "ok   the power dialog passes Clay"
+lock_kept || die "the lock button on somewm"
+echo "ok   the lock button runs swaylock in vimado's colours"
 # the palette and the desk menu draw through vimado/draw (#395), the mark
 # bubble and the keyhint panel measure through compat.fit (#412): each opens
 # without a Lua error (a signal handler's is only logged) and Clay refuses

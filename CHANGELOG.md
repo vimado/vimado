@@ -60,6 +60,9 @@
   there is no alias. (#20)
 
 ### Added
+- somewm lock (#404): the power menu's lock runs swaylock in the theme's colours (`vimado/lock.lua`
+  `argv`), and `vimado-xss-lock.service` stays off on a Wayland session. Needs `swaylock` there. awesome
+  4.3 is unchanged.
 - somewm boot (#216): `vimado/compat.lua` routes notify, text sizing, the wallpaper and client rules to
   somewm's APIs (awesome 4.3 unchanged), and `make test-somewm` boots vimado to an empty desktop on its
   headless host and lists the widgets Clay refuses. Widgets themselves are not ported yet.

@@ -62,7 +62,7 @@ local function dialog()
   local foot = wibox.widget{
     button("cancel", false, function() end),
     button("lock", false, spawn(require("vimado.lock").command(config.power.lock,
-      os.getenv("XDG_SESSION_ID"), config.theme))),
+      os.getenv("XDG_SESSION_ID"), config.theme, require("vimado.compat").somewm))),
     button("suspend", false, spawn(config.power.suspend)),
     button("logout", false, function() awesome.quit() end),
     button("reboot", false, spawn(config.power.reboot)),
