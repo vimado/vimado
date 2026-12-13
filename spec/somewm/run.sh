@@ -452,6 +452,17 @@ r=$(ev "${r//$'\n'/ }")
 read -r ok shown folded <<<"$r"
 [[ $ok == ok && $((shown + folded)) == 25 ]] || die "the manga tasklist overflow: $r"
 echo "ok   the manga tasklist folds into +$folded past $shown tasks"
+# the gutter fits the screen with those 25 clients (#435): somewm's frame grows
+# the workarea past the screen for a tile column of them, and a stretched side
+# bar grew along; the minimap's +n caps the line's cells
+r='local s = screen[1] local g, geo = s.mygutter, s.geometry
+  if g.y + g.height > geo.y + geo.height then return "gutter " .. g.y .. "+" .. g.height .. " past the screen " .. geo.height end
+  for w in pairs(g._drawable._clay_wired) do
+    if rawget(w, "widget_name") == "vimado.sidebar.cells" and (w.vimado_text or ""):match("%+%d+%*?$") then return "ok " .. w.vimado_text end end
+  return "no +n cell in the gutter"'
+r=$(ev "${r//$'\n'/ }")
+[[ $r == ok* ]] || die "the gutter with 25 clients: $r"
+echo "ok   the gutter fits the screen, its minimap ends in ${r##* }"
 # last on this boot: the toast checks above go by how long the boot has run
 gtk_kept || die "GTK theming on somewm"
 echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
