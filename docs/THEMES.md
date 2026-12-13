@@ -41,7 +41,7 @@ survives it, #225) and everything follows:
 | GTK 4 / libadwaita, Firefox, Chromium | `gsettings set org.gnome.desktop.interface color-scheme prefer-dark\|prefer-light`, served by `xdg-desktop-portal-gtk` as the portal's `org.freedesktop.appearance color-scheme` |
 | kitty | `vimado.conf` rewritten and reloaded (`kitty`); kitty's own auto themes aren't used, they would fight the include |
 | Qt | qt6ct's scheme rewritten (`qt`, opt-in) |
-| the lock screen | i3lock's colour |
+| the lock screen | i3lock's colour (somewm: swaylock's options) |
 
 Switching by hand: **`Zt`** (`mod+shift+z t`), the **day/night theme** row in the desk menu and the
 palette, or `bin/vimado-theme day|night|light|dark|toggle` from a shell (`-d :N` for another display).
@@ -100,6 +100,20 @@ go through `gsettings set org.gnome.desktop.interface`:
 With your own `gtk-3.0/settings.ini` (no vimado marker line), its `gtk-theme-name`, `gtk-font-name`,
 `gtk-icon-theme-name` and `gtk-cursor-theme-name` go to `gsettings` instead; a theme or font vimado
 had set and your file leaves out is reset to the schema's default.
+
+**Lock screen**: swaylock instead of `vimado-xss-lock.service` (X only). The power menu's lock runs it
+directly while `power.lock` is the default, with or without a logind session. Its colours come from
+the theme (`vimado/lock.lua`); they override `~/.config/swaylock/config`, which still applies for the
+rest (an `image`, a font).
+
+| swaylock | token |
+|---|---|
+| background, lines, separators | `surface_0` |
+| indicator inside / ring / text | `surface_1` / `border_strong` / `fg_1` |
+| key press / backspace highlight | `accent` / `danger` |
+| verifying | `info` |
+| wrong password | `danger` |
+| cleared, caps lock | `warn` |
 
 **Compositor effects**: what vimado used of picom, and where it comes from on somewm.
 
