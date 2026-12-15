@@ -57,15 +57,25 @@ local function section(text)
   }
 end
 
--- 1px dashed ink_4 rule with 5px above/below (.menu-sep), `span` wide
+-- the menu's ground: manga's paper, nahui's raised surface-4
+local function ground()
+  return palette.skin == "nahui" and palette.role.surface_4 or palette.role.bg
+end
+
+-- 1px rule with 5px above/below (.menu-sep), `span` wide: manga's dashed
+-- ink_4, nahui's solid hairline on surface-4
 local function sep(span)
+  if palette.skin == "nahui" then
+    local role = palette.role  -- border_raised is derived in palette.apply, not a token
+    return draw.rule{ color = role.border_raised, line = 1, height = palette.px(11), span = span }
+  end
   return draw.rule{ color = palette.role.border_subtle, line = 1, height = palette.px(11),
     dash = { 3, 3 }, offset = 1, span = span }
 end
 
 local function row(it, prefix, accent)
   local base = it.danger and palette.role.danger or palette.role.fg_1
-  local normal = { bg = palette.role.bg, fg = base }
+  local normal = { bg = ground(), fg = base }
   local hot = { bg = it.danger and palette.role.danger or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
   local pre = wibox.widget{ forced_width = palette.px(14), font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function paint_prefix(h)
@@ -127,6 +137,8 @@ local function natural_width(parts, ctx)
   local fit = function(w) return (compat.fit(ctx, w, math.huge, math.huge)) end
   local widest = 0
   for _, p in ipairs(parts) do widest = math.max(widest, fit(p[1]) + fit(p[2])) end
+  -- nahui: 240px (Menu/README.md) is a floor, not a cap: a fixed width cut the keycaps of long chords
+  if palette.skin == "nahui" then return math.max(palette.px(240), widest + palette.px(24)) + palette.px(2) end
   return math.max(palette.px(220), widest + palette.px(24)) + palette.px(4) + palette.px(2)
 end
 
@@ -151,15 +163,22 @@ local function build(s)
   local width = natural_width(parts, { screen = s, dpi = s.dpi })
   local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
   for _, e in ipairs(entries) do list:add(e or sep(width - palette.px(2))) end
+  local nahui = palette.skin == "nahui"
+  local role = palette.role
   local frame = wibox.widget{
     {
       { list, top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin },
-      strategy = "min", width = palette.px(220), widget = wibox.container.constraint,
+      strategy = "min", width = nahui and palette.px(240) or palette.px(220),
+      widget = wibox.container.constraint,
     },
-    bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
+    bg = ground(), fg = palette.role.fg_1,
+    shape = gears.shape.rectangle,
+    shape_border_width = nahui and palette.px(1) or palette.px(2),
+    shape_border_color = nahui and role.border_raised or palette.role.border_default,
     widget = wibox.container.background,
   }
+  -- nahui: flat, no speech-bubble notch and no hard shadow (Menu/README.md)
+  if nahui then return width, frame end
   return width, with_notch(ui.hard_shadow(frame, palette.px(2)))
 end
 
@@ -174,7 +193,8 @@ function M.show()
   -- frame's top-left at the pointer (mockup), kept inside the workarea
   local wa = s.workarea
   local x = math.max(wa.x, math.min(m.x, wa.x + wa.width - width))
-  local y = math.max(wa.y, math.min(m.y - NOTCH, wa.y + wa.height - height))
+  local top = palette.skin == "nahui" and 0 or NOTCH
+  local y = math.max(wa.y, math.min(m.y - top, wa.y + wa.height - height))
   popup = wibox{ screen = s, x = x, y = y, width = width, height = height,
     ontop = true, visible = true, type = "popup_menu", bg = "#00000000", widget = w }
   grabber = awful.keygrabber.run(function(_, key, event)
