@@ -4,7 +4,9 @@
 # awesome on the checkout's rc.lua, assertions, and MCP sessions through
 # bin/vimado-mcp. Callers re-exec under dbus-run-session first.
 
-for b in socat jq xterm xdotool; do
+AWESOME=${AWESOME:-awesome} # the build under test, e.g. one on LuaJIT
+
+for b in "$AWESOME" socat jq xterm xdotool; do
   command -v "$b" >/dev/null || {
     echo "ERROR: $b not found"
     exit 1
@@ -34,7 +36,7 @@ quiet() { ! grep -q "$1" "$log"; }
 # start_vimado CONFIG_LUA: awesome with that user config, plus one xterm
 start_vimado() {
   printf '%s\n' "$1" >"$VIMADO_CONFIG"
-  awesome -c "$root/rc.lua" >"$log" 2>&1 &
+  "$AWESOME" -c "$root/rc.lua" >"$log" 2>&1 &
   pids+=($!)
   awesome_pid=$!
   for _ in $(seq 100); do

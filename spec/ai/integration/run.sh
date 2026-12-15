@@ -14,7 +14,9 @@ AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test.lua"
 # $(pwd)/?.lua  — finds vimado AI in the project root (not installed)
 # luarocks path — finds dkjson (and any other user-installed rocks)
 # ;; at the end  — keeps awesome's own built-in search paths
-LUA_VER=$(awesome --version 2>&1 | grep -oP 'running with Lua \K[0-9]+\.[0-9]+') || true
+AWESOME=${AWESOME:-awesome}   # the build under test, e.g. one on LuaJIT
+# the first Lua x.y it names: "Compiled against Lua 5.1.4 (running with LuaJIT 2.1...)" loads 5.1 rocks
+LUA_VER=$("$AWESOME" --version 2>&1 | grep -oP -m 1 'Compiled against Lua \K[0-9]+\.[0-9]+') || true
 LR_PATH=$(luarocks --lua-version "${LUA_VER:-5.3}" path --lr-path 2>/dev/null) || true
 export LUA_PATH="$(pwd)/?.lua;$(pwd)/?/init.lua;${LR_PATH};;"
 
@@ -44,7 +46,7 @@ sleep 0.5
 
 # Start AwesomeWM. $DISPLAY is already set by the outer xvfb-run in the Makefile.
 AWESOME_LOG=$(mktemp)
-awesome --config "$AWESOME_CONF" 2>"$AWESOME_LOG" &
+"$AWESOME" --config "$AWESOME_CONF" 2>"$AWESOME_LOG" &
 AWESOME_PID=$!
 
 # Poll until awesome has finished loading the config and answers over D-Bus (up to 10 s).

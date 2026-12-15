@@ -138,7 +138,7 @@ fllowm is merged in (vimado AI).
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
 - `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `ignore_wallpaper` (an opaque bar skips the wallpaper repaint, #525), `defer_draw` (a hidden client's titlebars, #524), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
-  4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
+  `unix_streams` (the GLib name 4.3's awful.spawn lost, #454); 4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
@@ -212,8 +212,8 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
-- `make check-luajit` - `syntax-luajit` + `lint-luajit` + `test-luajit`: what blocks vimado on LuaJIT (ADR 0024, #449); fails until
-  the port lands (not in check)
+- `make check-luajit` - `syntax-luajit` + `lint-luajit` + `test-luajit`: the LuaJIT gate (ADR 0024, #449; not in check);
+  `AWESOME=path` picks the build for `test-integration*`, `xephyr`, `bench`
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
 - `make check-assets` - fail if a tokens.json font is neither in fonts/ nor in docs/ASSETS.md (not in check)
