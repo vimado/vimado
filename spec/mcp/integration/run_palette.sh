@@ -21,11 +21,14 @@ app() { printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n' "$2" "$3"
 app marker "Marker App" "touch $tmp/app.ran"
 app bulk "Rename Files In Bulk" "touch $tmp/bulk.ran"
 app ghost "Ghost App" "$tmp/bin/ghost"
-cp "$(command -v sleep)" "$tmp/bin/vimadovictim"
-"$tmp/bin/vimadovictim" 300 &
+# a name and a port per run: the kill row is a pkill by name over all of the
+# user's processes, another session's copy of this script included (#537)
+victim_name=vimav$$ # comm holds 15 characters
+cp "$(command -v sleep)" "$tmp/bin/$victim_name"
+"$tmp/bin/$victim_name" 300 &
 victim=$!
 pids+=("$victim")
-port=19507
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 MOCK_RESPONSE='{"type":"answer","text":"pong"}' python3 "$root/spec/ai/integration/mock_ollama.py" "$port" >/dev/null &
 pids+=($!)
 
@@ -133,7 +136,7 @@ enter "open launcher" type:marker Return
 check "launcher: launched" wait_file "$tmp/app.ran"
 enter "ghost app"
 check "app: a program that can't start toasts" grep -q 'vimado · launch: .*ghost' <(toasts)
-enter "kill vimadovic"
+enter "kill $victim_name"
 check "kill: the first Enter only asks" kill -0 "$victim"
 sleep 0.3
 xdotool key Return
