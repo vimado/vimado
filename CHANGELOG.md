@@ -60,6 +60,8 @@
   there is no alias. (#20)
 
 ### Added
+- LuaJIT gate (#450): `make check-luajit` (`syntax-luajit`, `lint-luajit`, `test-luajit`) lists what keeps vimado off
+  LuaJIT. It fails until the port (#449) lands and is not part of `make check` yet.
 - Wallpaper rotation takes `recursive = true` (#460): images in subfolders, symlinked ones included, join the
   rotation; hidden files and folders are skipped. Off by default.
 - somewm screenshots (#405): the Print keys capture with somewm's `awful.screenshot` (its own region

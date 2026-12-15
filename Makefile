@@ -7,6 +7,10 @@
 LUA         ?= /usr/bin/lua5.3
 LUA_VERSION ?= 5.3
 
+# the LuaJIT gate (check-luajit); BUSTED_ARGS goes to busted in test-luajit
+LUAJIT      ?= luajit
+BUSTED_ARGS ?=
+
 FENNEL         ?= fennel
 
 FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
@@ -28,7 +32,7 @@ BENCH_ARGS  ?=
 SOMEWM_PREFIX ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-compiled check-kitty check-gtk check-qt check-keys test  ## syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
@@ -45,6 +49,23 @@ syntax:  ## parse every Lua file with Lua 5.3 (awesome's runtime)
 # fatal; exit 2+ = errors: fatal
 lint:  ## luacheck the shell (vimado/, rc.lua, theme.lua)
 	@luacheck vimado rc.lua theme.lua; rc=$$?; [ $$rc -le 1 ]
+
+# Not part of check until the LuaJIT port lands (#449): each target fails and lists what
+# blocks vimado there. -k: one failing must not hide the others' lists.
+check-luajit:  ## the LuaJIT gate: syntax-luajit, lint-luajit and test-luajit, all run (fails until the port lands)
+	@$(MAKE) --no-print-directory -k syntax-luajit lint-luajit test-luajit
+
+syntax-luajit:  ## parse every Lua file with LuaJIT, listing each line it refuses
+	@[ -n "$(LUA_FILES)" ] || { echo "syntax-luajit: no Lua files listed (git ls-files failed?)" >&2; exit 1; }
+	@$(LUAJIT) bin/syntax-luajit.lua $(LUA_FILES)
+
+# 113/143 = undefined global/field; unlike lint, a warning is fatal. vimado/ai is in here
+# (it runs there too), vimado/luacompat.lua is the one place allowed to probe for them.
+lint-luajit:  ## luacheck for globals and fields LuaJIT lacks (table.unpack, utf8, math.type...)
+	@luacheck $(LUA_FILES) --std luajit --only 113 143 --exclude-files vimado/vendor vimado/luacompat.lua --formatter plain
+
+test-luajit:  ## busted specs under LuaJIT, failures grouped by cause (needs lua51-busted; BUSTED_ARGS)
+	@$(LUAJIT) bin/test-luajit.lua $(BUSTED_ARGS)
 
 compile-fennel:  ## compile src/vimado/ai/*.fnl to vimado/ai/*.lua
 	@command -v $(FENNEL) >/dev/null 2>&1 || { \
