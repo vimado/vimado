@@ -740,7 +740,8 @@ local function mode_slot(undo)
   local modechip, modes = require("vimado.modechip"), require("vimado.modes")
   local role, manga = palette.role, palette.skin == "manga"
   local text = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
-  local pending = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox() }
+  local pending = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local pending_box
   local body, rule, chip, name
   if manga then
     rule = wibox.widget{ wibox.widget.textbox(), forced_width = palette.px(3), widget = wibox.container.background }
@@ -753,8 +754,11 @@ local function mode_slot(undo)
     -- name alone (bundle.css:2734,2742); the pending keys sit beside it, unruled
     name = wibox.widget{ { text, valign = "center", widget = wibox.container.place },
       bottom = palette.dpx(2), widget = wibox.container.margin }
-    body = wibox.widget{ name, { pending, valign = "center", widget = wibox.container.place },
-      spacing = palette.px(6), layout = wibox.layout.fixed.horizontal }
+    -- the gap is the pending box's own left margin: a fixed layout's spacing
+    -- would stay after the name with nothing beside it
+    pending_box = wibox.widget{ { pending, valign = "center", widget = wibox.container.place },
+      widget = wibox.container.margin }
+    body = wibox.widget{ name, pending_box, layout = wibox.layout.fixed.horizontal }
   end
   local cell = wibox.widget{
     manga and { body, valign = "center", widget = wibox.container.place } or body,
@@ -772,6 +776,7 @@ local function mode_slot(undo)
     else
       text.markup = m
       pending.markup = st.pending and span(st.pending_fg, esc(st.pending)) or ""
+      pending_box.left = st.pending and palette.px(6) or 0
       name.color = st.color
     end
   end
