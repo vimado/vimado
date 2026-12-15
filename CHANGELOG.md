@@ -60,6 +60,8 @@
   there is no alias. (#20)
 
 ### Added
+- Wallpaper rotation takes `recursive = true` (#460): images in subfolders, symlinked ones included, join the
+  rotation; hidden files and folders are skipped. Off by default.
 - somewm screenshots (#405): the Print keys capture with somewm's `awful.screenshot` (its own region
   picker: drag to select, `Escape` or right-click cancels) and copy with `wl-copy`. Needs `wl-clipboard`
   there. awesome 4.3 is unchanged.

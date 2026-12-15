@@ -28,12 +28,12 @@ end
 local function advance(s, st)
   st.gen = st.gen + 1
   local gen, dir = st.gen, st.dir
-  awful.spawn.easy_async({ "find", "-L", dir, "-maxdepth", "1", "-type", "f" },
+  local recursive = st.recursive
+  awful.spawn.easy_async(wallrotate.find_argv(dir, recursive),
     function(out, err, _, code)
       if state[s] ~= st or st.gen ~= gen then return end
-      if code ~= 0 then return warn(dir, (err:gsub("%s+$", ""))) end
-      local list = wallrotate.images(out)
-      if #list == 0 then return warn(dir, "no images") end
+      local list, msg = wallrotate.listing(out, err, code, recursive)
+      if not list then return warn(dir, msg) end
       local next_img = wallrotate.pick(list, st.order, st.current, math.random)
       if next_img == st.current then return end
       st.current = next_img
@@ -70,7 +70,7 @@ function M.apply(s, wall, repaint)
       s:connect_signal("removed", function() M.stop(s) end)
     end
   end
-  st.repaint, st.order = repaint, spec.order
+  st.repaint, st.order, st.recursive = repaint, spec.order, spec.recursive
   if st.key ~= key then
     local moved = st.dir ~= dir
     st.key, st.dir = key, dir
