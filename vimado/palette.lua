@@ -21,6 +21,17 @@ local function blend(hex, base, a)
 end
 P.blend = blend
 
+-- a translucent token of theme `name` laid over `ground` (#rrggbb), as a browser
+-- composites it; tokens.lua keeps the rgba (its resolved hex is blended over bg,
+-- which hides a hairline on a raised surface, #481). Opaque tokens come back as is.
+function P.over(name, token, ground)
+  local t = P.themes[name]
+  local c = require("vimado.tokens").rgba[name]
+  c = c and c[token]
+  if not c then return t[token] end
+  return blend(string.format("#%02x%02x%02x", c[1], c[2], c[3]), ground, c[4])
+end
+
 -- ~18% accent over paper (the .ink-accent-soft wash)
 P.SOFT = 0.18
 local function soften()
@@ -50,6 +61,8 @@ function P.apply(name)
   if not t then error("vimado.palette: unknown theme '" .. tostring(name) .. "'", 2) end
   P.role = {}
   for k, v in pairs(t) do P.role[k] = v end
+  -- border-strong as the hairline on surface-4 (OSD, toasts, layout switcher, tooltip)
+  P.role.border_raised = P.over(name, "border_strong", t.surface_4)
   for field, role in pairs(SURFACE) do P[field] = t[role] end
   P.ansi = {}
   for k in pairs(ANSI) do P.ansi[k] = t["ansi_" .. k] end

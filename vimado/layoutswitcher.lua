@@ -90,7 +90,7 @@ local function show(s)
     screen = s, ontop = true, visible = true, type = "dialog",
     placement = awful.placement.centered,
     bg = palette.paper_2, fg = palette.ink_2,
-    border_width = bw, border_color = palette.role.border_strong,
+    border_width = bw, border_color = palette.over(palette.theme, "border_strong", palette.paper_2),
     shape = gears.shape.rectangle,
     widget = { grid, margins = palette.px(8), widget = wibox.container.margin },
   }

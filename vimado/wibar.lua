@@ -703,7 +703,7 @@ local function agent_slot(undo)
   local tip = awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end,
     font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
     bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
-    border_color = manga and role.fg_1 or role.border_strong, border_width = palette.dpx(1),
+    border_color = manga and role.fg_1 or role.border_raised, border_width = palette.dpx(1),
     margin_leftright = palette.px(9), margin_topbottom = palette.px(4) }
   undo[#undo + 1] = function()
     tip:remove_from_object(cell)

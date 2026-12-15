@@ -76,4 +76,36 @@ describe("palette px helpers", function()
     assert.are.equal(20, palette.dpx(10))
     assert.are.equal(math.floor(10 * 22 / 14 * 2 + 0.5), palette.pad(10))
   end)
+
+  describe("over (#481)", function()
+    local saved = palette.theme
+    after_each(function() palette.apply(saved) end)
+
+    it("blends a translucent token over the given ground, not the theme bg", function()
+      -- rgba(255,245,230,.18) on nahui-midnight surface-4 #363c44
+      assert.are.equal("#5a5d61", palette.over("nahui-midnight", "border_strong", "#363c44"))
+      assert.are_not.equal(palette.themes["nahui-midnight"].border_strong, palette.over("nahui-midnight", "border_strong", "#363c44"))
+    end)
+
+    it("returns an opaque token unchanged (manga)", function()
+      assert.are.equal(palette.themes["manga-kami"].border_strong, palette.over("manga-kami", "border_strong", "#123456"))
+    end)
+
+    it("border_raised is border-strong over surface-4 in every theme", function()
+      for id, t in pairs(palette.themes) do
+        palette.apply(id)
+        assert.are.equal(palette.over(id, "border_strong", t.surface_4), palette.role.border_raised, id)
+      end
+    end)
+
+    it("shows an edge on surface-4 in the dark nahui themes", function()
+      local contrast = require("vimado.contrast")
+      for _, id in ipairs({ "nahui-midnight", "nahui-forest" }) do
+        palette.apply(id)
+        local old = contrast.ratio(palette.themes[id].border_strong, palette.themes[id].surface_4)
+        local new = contrast.ratio(palette.role.border_raised, palette.themes[id].surface_4)
+        assert.is_true(new > old, id)
+      end
+    end)
+  end)
 end)

@@ -171,7 +171,7 @@ describe("agent.toast_line", function()
 end)
 
 describe("agent.toast_style", function()
-  local r = { danger = "#d", danger_soft = "#ds", fg_1 = "#f1", fg_2 = "#f2", surface_4 = "#s4", border_strong = "#b",
+  local r = { danger = "#d", danger_soft = "#ds", fg_1 = "#f1", fg_2 = "#f2", surface_4 = "#s4", border_raised = "#b",
               accent = "#a", accent_fg = "#af" }
   it("paints a danger call in danger, in both skins", function()
     for _, skin in ipairs({ "manga", "nahui" }) do
