@@ -70,7 +70,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
     local ok, on = pcall(function() return t.activated end)
     return ok and on
   end
-  local resize -- below: the bar's width from `widths`
+  local resize, settle -- below: the bar's width from `widths`
+  local flushing = false
   local function drop(t)
     if not t.activated then
       cells[t], dirty[t], widths[t] = nil, nil, nil
@@ -84,10 +85,13 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local function flush()
     pending = false
     if dead then return end
+    flushing = true -- protected: an error in a render must not leave it set
     for t in pairs(dirty) do
       dirty[t] = nil
-      if alive(t) and cells[t] then cells[t]() end
+      if alive(t) and cells[t] then gears.protected_call(cells[t]) end
     end
+    flushing = false
+    settle()
   end
   -- signals come in bursts (a retag, a swap): one repaint per pass, of the
   -- lines they touch; render() itself skips a line that looks the same
@@ -229,23 +233,29 @@ local function build_taglist(s, mode, horiz, trash, bar)
     return measured[k]
   end
 
+  local function fit_width()
+    if dead or horiz then return end
+    local w = palette.metrics.sidebar_width
+    for t, n in pairs(widths) do if alive(t) and t.screen == s then w = math.max(w, n) end end
+    -- 4.3's attached placement puts a plain width change back: detach,
+    -- resize, then re-attach (set_position), which also moves the struts
+    if bar.width ~= w then
+      if bar.detach_callback then bar.detach_callback(); bar.detach_callback = nil end
+      bar.width = w
+      bar.position = "left"
+    end
+  end
   local resizing = false
   function resize()
     if dead or horiz or resizing then return end
     resizing = true
-    gears.timer.delayed_call(function()
-      resizing = false
-      if dead then return end
-      local w = palette.metrics.sidebar_width
-      for t, n in pairs(widths) do if alive(t) and t.screen == s then w = math.max(w, n) end end
-      -- 4.3's attached placement puts a plain width change back: detach,
-      -- resize, then re-attach (set_position), which also moves the struts
-      if bar.width ~= w then
-        if bar.detach_callback then bar.detach_callback(); bar.detach_callback = nil end
-        bar.width = w
-        bar.position = "left"
-      end
-    end)
+    -- a flush runs it at its end, ahead of the redraw its renders queued:
+    -- the bar is laid out and drawn once, at its new width (#545)
+    if flushing then return end
+    gears.timer.delayed_call(function() resizing = false; fit_width() end)
+  end
+  function settle()
+    if resizing then resizing = false; fit_width() end
   end
   -- a line moved to another screen (the `t` leader) leaves this bar's widths
   tag.connect_signal("property::screen", resize)
@@ -255,6 +265,35 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local function on_fg() return palette.skin == "nahui" and palette.role.accent_fg or palette.ink end
   local function label(font, valign)
     return draw.label{ font = font or palette.fonts.mono_xs, valign = valign }
+  end
+  local function label_at(lb, cr, context, str, x, y, w, h, col, alpha)
+    cr:save()
+    local r, g, b = gears.color.parse_color(col)
+    cr:set_source_rgba(r, g, b, alpha or 1)
+    lb:draw(cr, context, str, x, y, w, h)
+    cr:restore()
+  end
+  -- the line number (.num) as one canvas: a recolour or a new number only
+  -- repaints it, and the line stays few widgets deep (below). It heads the
+  -- first row of a wrapped line (.is-wrap); the portrait bar centres it
+  local function num_widget()
+    local lb = draw.label{ font = palette.fonts.mono, markup = true }
+    local markup, fg, num_w = "", palette.ink, 0
+    local self = draw.canvas{ name = "vimado.sidebar.num", screen = s,
+      size = function(width, height)
+        return math.min(num_w, width), math.min(horiz and palette.metrics.aux_height - 2 or cell_px, height)
+      end,
+      paint = function(_, cr, w, h, context)
+        label_at(lb, cr, context, markup, 0, horiz and math.max(0, (h - cell_px) / 2) or 0, w, cell_px, fg)
+      end }
+    -- str: the number as vimado_widget_tree reads it; m: as Pango markup
+    function self:show(str, m, w, f)
+      local grown = w ~= num_w
+      markup, num_w, fg = m, w, f
+      rawset(self, "vimado_text", str)
+      if grown then self:relayout() else self:redraw() end
+    end
+    return self
   end
   -- a line's cells as one self-drawn widget (#262): awesome 4.3's widget
   -- caches are weak, so every GC cycle dropped the fit of the ~5 widgets a
@@ -310,13 +349,6 @@ local function build_taglist(s, mode, horiz, trash, bar)
     -- change anyway, and an image can't shrink to the bar as a fit does
     local reserve = (horiz or compat.somewm) and 0 or minimap.COLS * cell_px + (minimap.COLS - 1) * gap_px
     local function extent() return math.max(rects.width, reserve), math.max(rects.height, cell_px) end
-    local function label_at(lb, cr, context, str, x, y, w, h, col, alpha)
-      cr:save()
-      local r, g, b = gears.color.parse_color(col)
-      cr:set_source_rgba(r, g, b, alpha or 1)
-      lb:draw(cr, context, str, x, y, w, h)
-      cr:restore()
-    end
     -- str with its baseline at y
     local function label_on(lb, cr, context, str, x, y, w, col, alpha)
       label_at(lb, cr, context, str, x, y - lb:baseline(context, str), w, y, col, alpha)
@@ -475,6 +507,20 @@ local function build_taglist(s, mode, horiz, trash, bar)
     return l
   end
 
+  -- the state bar (a margin's colour paints it: no widget of its own): 3px
+  -- left of the row's padding. The portrait bar has it along the bottom, over
+  -- the row, so there it is a box in a stack (align, not place: a filling
+  -- place claims the whole bar height in fit())
+  local bar_px = palette.dpx(3)
+  local function with_bar(row)
+    if not horiz then return { row, id = "bar", left = bar_px, widget = wibox.container.margin } end
+    return { row,
+      { nil, nil,
+        { wibox.widget.textbox(), id = "bar", forced_height = bar_px, widget = wibox.container.background },
+        layout = wibox.layout.align.vertical },
+      layout = wibox.layout.stack }
+  end
+
   return awful.widget.taglist{
     screen = s,
     filter = awful.widget.taglist.filter.all,
@@ -484,72 +530,56 @@ local function build_taglist(s, mode, horiz, trash, bar)
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = lines_layout,
+    -- few widgets per line: a line that wraps moves every line below it, and
+    -- 4.3 lays out and draws each widget of a moved line again (#545)
     widget_template = {
       {
-        {
+        with_bar{
           { -- the line number, then its cells (.wm-aux-line > .num, .wm-aux-cell)
-            -- the number's colour on a background: a recolour only repaints
-            -- top-aligned: on a two-row line it heads the first row (.is-wrap)
-            { { { id = "num", align = "center", font = palette.fonts.mono,
-                  forced_height = cell_px, widget = wibox.widget.textbox },
-                id = "num_fg", widget = wibox.container.background },
-              valign = horiz and "center" or "top", widget = wibox.container.place },
+            { id = "num", widget = num_widget },
             { id = "cells", widget = cells_widget },
             spacing = gap_px,
             layout = wibox.layout.fixed.horizontal,
           },
           id = "pad",
-          top = pad_v, bottom = pad_v, left = pad_l, right = pad_r,
+          top = pad_v, bottom = pad_v, left = horiz and pad_l or pad_l - bar_px, right = pad_r,
           widget = wibox.container.margin,
         },
-        -- state bar: inset 3px left (vertical) / bottom (horizontal). align,
-        -- not place: a filling place claims the whole bar height in fit()
-        horiz and {
-          nil, nil,
-          { wibox.widget.textbox(), id = "bar", forced_height = palette.dpx(3), widget = wibox.container.background },
-          layout = wibox.layout.align.vertical,
-        } or {
-          { wibox.widget.textbox(), id = "bar", forced_width = palette.dpx(3), widget = wibox.container.background },
-          layout = wibox.layout.align.horizontal,
-        },
-        layout = wibox.layout.stack,
+        id = "bg", widget = wibox.container.background, -- hover / active fills
       },
       id = "cell",
       bottom = horiz and 0 or 1, right = horiz and 1 or 0,
       color = row_rule, widget = wibox.container.margin,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
-        local bg = wibox.widget{ widget = wibox.container.background }
-        -- re-parent the stack under a background we control (hover/active fills)
-        local stack = self.widget
-        bg.widget = stack
-        self.widget = bg
-        -- paragraphs (#361): nahui's 4px blank-line band (surface-1, a hairline
-        -- each side: its own, then the line's rule) under a paragraph's last line
-        local band
+        local bg = one("bg")
+        -- under the line, in the tree only while it shows
+        local under
         if palette.skin == "nahui" then
-          band = wibox.widget{
+          -- paragraphs (#361): nahui's 4px blank-line band (surface-1, a hairline
+          -- each side: its own, then the line's rule) under a paragraph's last line
+          under = wibox.widget{
             { wibox.widget.textbox(), bg = palette.role.surface_1, widget = wibox.container.background },
-            top = horiz and 0 or 1, left = horiz and 1 or 0, color = palette.role.aux_rule, visible = false,
+            top = horiz and 0 or 1, left = horiz and 1 or 0, color = palette.role.aux_rule,
             forced_height = not horiz and palette.px(4) + 1 or nil, forced_width = horiz and palette.px(4) + 1 or nil,
             widget = wibox.container.margin }
-          self.widget = wibox.widget{ bg, band,
-            layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-        end
-        -- a closed fold (#371): manga's folded page edge, a hairline and a 2px
-        -- gap over the row's own rule (which turns solid ink, the second line)
-        local fold_edge
-        if palette.skin ~= "nahui" then
-          fold_edge = wibox.widget{
+        else
+          -- a closed fold (#371): manga's folded page edge, a hairline and a 2px
+          -- gap over the row's own rule (which turns solid ink, the second line)
+          under = wibox.widget{
             { wibox.widget.textbox(), forced_height = not horiz and palette.px(2) or nil,
               forced_width = horiz and palette.px(2) or nil, widget = wibox.container.background },
-            top = horiz and 0 or 1, left = horiz and 1 or 0, color = palette.role.aux_fg, visible = false,
+            top = horiz and 0 or 1, left = horiz and 1 or 0, color = palette.role.aux_fg,
             widget = wibox.container.margin }
-          self.widget = wibox.widget{ bg, fold_edge,
-            layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+        end
+        local bg_under = wibox.widget{ bg, under,
+          layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+        local function show_under(on)
+          local w = on and bg_under or bg
+          if self.widget ~= w then self.widget = w end
         end
         local hover = false
-        local num, num_fg, box, stripe_w = one("num"), one("num_fg"), one("cells"), one("bar")
+        local num, box, stripe_w = one("num"), one("cells"), one("bar")
         -- the last render's look: a render that would draw the same touches
         -- no widget, so nothing is redrawn (#253)
         local last_key
@@ -588,8 +618,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
             fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
           end
           -- nahui's fold sits on a surface-1 band; a state fill wins (#371)
-          if fold and not fill and band then fill = palette.role.surface_1 end
-          if not stripe and para.ink and palette.skin ~= "nahui" then stripe = palette.ansi[para.ink] end
+          if fold and not fill and nahui then fill = palette.role.surface_1 end
+          if not stripe and para.ink and not nahui then stripe = palette.ansi[para.ink] end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
           local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono),
@@ -606,9 +636,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if key == last_key then return end
           last_key = key
 
-          if chevron then num.markup = span(palette.ink_3, chevron) .. esc(label) else num.text = label end
-          if num.forced_width ~= num_w then num.forced_width = num_w end
-          num_fg.fg = fg
+          num:show((chevron or "") .. label, (chevron and span(palette.ink_3, chevron) or "") .. esc(label), num_w, fg)
           local cells_w = box:show(row, fg, accent.color)
           local w = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = { cells_w },
             cell_gap = gap_px, pad_r = pad_r, edge = edge }
@@ -617,14 +645,12 @@ local function build_taglist(s, mode, horiz, trash, bar)
             resize()
           end
           bg.bg = fill
-          stripe_w.bg = stripe
-          if band then
-            band.visible = para.last or false
-          else
+          stripe_w[horiz and "bg" or "color"] = stripe
+          show_under(nahui and para.last or not nahui and fold)
+          if not nahui then
             local rule = para.last and palette.dpx(1.5) or 1
             if horiz then self.right = rule else self.bottom = rule end
             self.color = (para.last or fold) and palette.role.aux_fg or row_rule
-            fold_edge.visible = fold and true or false
           end
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
