@@ -59,8 +59,9 @@ VIMADO_XSS_LOCK_ARGS=${XDG_SESSION_ID:+--session=$XDG_SESSION_ID}"
         umask 077
         printf '%s\n' "$new" >"$ENVFILE"
       )
-      # xss-lock reads the colour at start: a theme change restarts it
-      systemctl --user try-restart vimado-xss-lock.service
+      # xss-lock reads the colour at start: a theme change restarts it. No unit
+      # (`systemctl disable` removes install.sh's link) must not end the session
+      systemctl --user try-restart vimado-xss-lock.service || true
     fi
     systemctl --user start --no-block vimado-session.target
     if [[ -n "${3:-}" ]]; then

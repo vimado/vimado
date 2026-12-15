@@ -325,6 +325,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- `vimado-session.target` starts at login after `systemctl --user disable vimado-xss-lock.service`, which removes the
+  linked unit: the missing unit ended `bin/vimado-session.sh` (#458).
 - A hidden scratchpad (by its key or `hide_on_unfocus`) stays hidden across `awesome.restart()` (#476).
 - Shell strings spawned through `vimado/spawn.lua` (user keys' `run`, `launcher_cmd`) no longer raise on somewm,
   which has no `awful.util` (#458).
