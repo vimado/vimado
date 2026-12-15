@@ -60,6 +60,8 @@ local function redraw(manual)
           widget = wibox.widget.textbox },
         fg = role.fg_1, widget = wibox.container.background },
       forced_width = p.w, forced_height = p.h, bg = role.surface_4,
+      -- 4.3's background container strokes the border only around a shape
+      shape = require("gears.shape").rectangle,
       shape_border_width = px(1), shape_border_color = role.mode_pointer,
       widget = wibox.container.background,
     }, { x = p.x, y = p.y })
