@@ -1,0 +1,12 @@
+# The user's XDG autostart entries (~/.config/autostart, /etc/xdg/autostart),
+# which systemd-xdg-autostart-generator(8) turns into units (#458).
+# Apart from vimado-session.target, which every awesome restart starts again:
+# bin/vimado-session.sh starts this one on a session's first start only.
+# Off: systemctl --user mask xdg-desktop-autostart.target (not this one:
+# install.sh's link is where the mask would go)
+[Unit]
+Description=vimado XDG autostart applications
+Documentation=https://github.com/vimado/vimado/blob/main/INSTALL.md#autostart
+PartOf=graphical-session.target
+After=graphical-session.target
+Wants=xdg-desktop-autostart.target

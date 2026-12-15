@@ -199,6 +199,14 @@ describe("settings.validate", function()
     assert.matches("'line_rules' must be a table", check{ line_rules = "web" }, 1, true)
   end)
 
+  it("takes autostart, a list of commands (#458)", function()
+    assert.are.same({}, defaults.autostart)
+    assert.is_nil(check{ autostart = { "kwalletd6", { "nextcloud", "--background" } } })
+    assert.matches("'autostart[1]' must be", check{ autostart = { 3 } }, 1, true)
+    assert.matches("'autostart' must be a table", check{ autostart = "nextcloud" }, 1, true)
+    assert.is_nil(settings.RESTART_KEYS.autostart)  -- it runs commands
+  end)
+
   it("takes a fold flag per monitoring widget (#326)", function()
     assert.is_true(defaults.fold.cpu)
     assert.is_nil(check{ fold = { cpu = false } })

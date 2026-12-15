@@ -96,6 +96,17 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   the session keeps running on the old config. Saving the same bytes, or deleting the file, restarts
   nothing. It watches the file's directory (and a symlink target's), so editors that save by renaming a
   temp file over it work. The document (lines, marks, jumplist) survives the restart (#225).
+- `autostart` (default `{}`) — your own commands, run once per session (#458). Each entry is a shell string or
+  an argv list; a command with arguments as an argv needs its own braces:
+  ```lua
+  autostart = { "/usr/lib/pam_kwallet_init", { "nextcloud", "--background" }, "sleep 5 && syncthing-gtk" }
+  ```
+  They run in awesome's environment when vimado first starts, not on a restart (`ZR`), so an entry you add
+  runs at the next login. A marker in `$XDG_RUNTIME_DIR/vimado/` tells the two apart; without a runtime dir
+  vimado warns and runs none. A program that isn't found shows a toast and the others still run (a shell
+  string's own errors go to awesome's stderr). vimado doesn't stop them on quit: apps end with the display,
+  but run a daemon as a `.desktop` entry or a systemd unit instead. XDG autostart entries need no knob:
+  [INSTALL.md](../INSTALL.md#autostart). A nested session with `VIMADO_SESSION=0` runs none.
 - `keyhint` (default `false`) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the

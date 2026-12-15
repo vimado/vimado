@@ -41,9 +41,11 @@ RC="${XDG_CONFIG_HOME:-$HOME/.config}/awesome/rc.lua"
 }
 
 # a tty login says XDG_SESSION_TYPE=tty and no desktop; portals pick
-# somewm's (UseIn=somewm) by XDG_CURRENT_DESKTOP
+# somewm's (UseIn=somewm) by XDG_CURRENT_DESKTOP; vimado follows it, for
+# autostart entries (#458, as bin/vimado-session.sh)
 export XDG_SESSION_TYPE=wayland
 export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-somewm}"
+[[ ":$XDG_CURRENT_DESKTOP:" == *:vimado:* ]] || XDG_CURRENT_DESKTOP+=:vimado
 export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-somewm}"
 
 # the toolkit vars, as ~/.xinitrc sources them under X (INSTALL.md#session-env)

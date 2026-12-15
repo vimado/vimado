@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # vimado-session.sh — hand the X session to the systemd user manager, so the
 # units in systemd/user/ (polkit agent, xss-lock, ...) start with vimado.
-#   vimado-session.sh start [rrggbb]   import env, start vimado-session.target
-#   vimado-session.sh stop             stop it (awesome quit, not restart)
+#   vimado-session.sh start [rrggbb] [autostart]
+#                          import env, start vimado-session.target; autostart (the
+#                          session's first start, #458): the XDG autostart apps too
+#   vimado-session.sh stop   stop them (awesome quit, not restart)
 # Spawned by vimado/init.lua. A no-op (exit 0) without a systemd user manager,
 # or with VIMADO_SESSION=0: a nested vimado (Xephyr) must not point the real
 # session's manager at its display.
 set -euo pipefail
 
 usage() {
-  echo "usage: vimado-session.sh start [rrggbb] | stop" >&2
+  echo "usage: vimado-session.sh start [rrggbb] [autostart] | stop" >&2
   exit 2
 }
 
@@ -28,12 +30,17 @@ if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
   export XDG_SESSION_TYPE=wayland
   export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-somewm}"
 fi
+# autostart entries may name vimado (OnlyShowIn=vimado;), after the window manager:
+# portals go by the first entry that has a config (#458)
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-awesome}"
+[[ ":$XDG_CURRENT_DESKTOP:" == *:vimado:* ]] || XDG_CURRENT_DESKTOP+=:vimado
 ENVFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/vimado/session.env"
 
 case "${1:-}" in
   start)
     color="${2:-}"
     [[ -z "$color" || "$color" =~ ^[0-9a-fA-F]{6}$ ]] || usage
+    [[ -z "${3:-}" || "$3" == autostart ]] || usage
     set_vars=()
     for v in "${VARS[@]}"; do [[ -n "${!v:-}" ]] && set_vars+=("$v"); done
     # dbus-update-activation-environment feeds D-Bus-activated services. On a
@@ -56,6 +63,14 @@ VIMADO_XSS_LOCK_ARGS=${XDG_SESSION_ID:+--session=$XDG_SESSION_ID}"
       systemctl --user try-restart vimado-xss-lock.service
     fi
     systemctl --user start --no-block vimado-session.target
+    if [[ -n "${3:-}" ]]; then
+      # a vimado that died without `stop` left both active under a lingering
+      # manager, and starting an active target starts nothing. Apps still
+      # running are PartOf= the session, not of these: they stay, once.
+      # A failure is an install.sh not run again: systemctl says so, go on
+      systemctl --user stop vimado-autostart.target xdg-desktop-autostart.target || true
+      systemctl --user start --no-block vimado-autostart.target || true
+    fi
     ;;
   stop)
     systemctl --user stop vimado-session.target

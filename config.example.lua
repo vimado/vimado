@@ -20,6 +20,7 @@ return {
   -- show_toast = false,
   -- warn_notify_owner = false,
   -- reload_on_save = true,  -- restart awesome when this file is saved and validates
+  -- autostart = { "kwalletd6", { "nextcloud", "--background" } },  -- once per session, not on a restart (#458)
   -- power    = { lock = "slock" },  -- or { idle = 300 }: lock after 5 min idle (0 = never)
   -- power    = { blank = 600, suspend_after = 1800, critical_action = "hibernate" },  -- #141
   -- max_lines = 20,                                  -- lines (tags) per screen; they come and go (ADR 0015)

@@ -200,7 +200,11 @@ function M.setup(opts)
   -- the installed apps for the palette: async (Gio), so the first open has them
   require("vimado.appscan").refresh()
   local session = config.root .. "bin/vimado-session.sh"
-  awful.spawn({ session, "start", require("vimado.lock").color(config.theme) }, false)
+  -- the user's apps, XDG autostart entries and the `autostart` commands: on
+  -- the session's first start only (#458), and never in a nested session
+  local first = os.getenv("VIMADO_SESSION") ~= "0" and require("vimado.spawn").first_start()
+  awful.spawn({ session, "start", require("vimado.lock").color(config.theme), first and "autostart" or nil }, false)
+  if first then require("vimado.spawn").autostart(config.autostart) end
   awesome.connect_signal("exit", function(restarting)
     if not restarting then awful.spawn({ session, "stop" }, false) end
   end)
