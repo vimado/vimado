@@ -44,6 +44,7 @@ local SURFACE = {
 -- switch theme in place: P.role is the theme's resolved role tokens; the
 -- surface/ink/ANSI fields follow it, P.skin its skin. Call once at startup, before anything
 -- reads colors (beautiful.init, ink.set).
+local set_fonts -- below: the font roles of a skin
 function P.apply(name)
   local t = P.themes[name]
   if not t then error("vimado.palette: unknown theme '" .. tostring(name) .. "'", 2) end
@@ -55,8 +56,8 @@ function P.apply(name)
   soften()
   P.theme = name
   P.skin = skin.of(name)
+  set_fonts(P.skin)
 end
-P.apply("manga-kami")
 
 -- type families (Pango names). Weights folded into the names.
 -- nahui's modal scrim (components/Session): 45% black, the same in both themes
@@ -74,33 +75,60 @@ P.ai_fallback = {
   },
 }
 
-P.fonts = {
-  -- Yusei Magic backs Iosevka for CJK glyphs it lacks (layout glyph 田), so
-  -- they don't depend on whichever CJK font the system happens to have.
-  mono    = "Iosevka Charon,Yusei Magic Bold 9",   -- body / UI
-  mono_sm = "Iosevka Charon,Yusei Magic Bold 8",
-  mono_xs = "Iosevka Charon,Yusei Magic Bold 7.5", -- 10px: side bar values
-  mono_2xs = "Iosevka Charon,Yusei Magic Bold 6",  -- 8px: side bar labels
-  title   = "Darumadrop One 14",       -- wordmark / headings
-  sfx     = "Permanent Marker 80",     -- big wallpaper onomatopoeia
-  jp      = "Yusei Magic 24",          -- kana
-  hand    = "Caveat Brush 13",         -- margin notes
-  gtk     = "Inter 10",                -- GTK apps (vimado/gtk.lua): a UI face, not the chrome's mono
-  -- nahui shell (fllowm bar): JetBrains Mono 400, design px * 0.75 = pt
-  shell     = "JetBrains Mono 9",      -- 12px: bar text, tag numerals
-  shell_sm  = "JetBrains Mono 8.25",   -- 11px: widget values, key hint
-  shell_xs  = "JetBrains Mono 7.5",    -- 10px: tag names
-  shell_2xs = "JetBrains Mono 6.75",   -- 9px: widget labels
+-- Roles resolve per skin in P.apply (#477): modules read palette.fonts.<role>, never the skin.
+--   mono*  the mono face: bar, gutter, OSD, mode chip, pills, launcher, palette
+--   ui*    the UI face: toasts, tooltips, AI chat, beautiful.font (manga: the same as mono*)
+-- Weights are folded into the names; only the vendored 400s exist (docs/ASSETS.md).
+local COMMON = {
+  sfx  = "Permanent Marker 80",     -- big wallpaper onomatopoeia
+  jp   = "Yusei Magic 24",          -- kana
+  gtk  = "Inter 10",                -- GTK apps (vimado/gtk.lua): a UI face, not the chrome's mono
+}
+-- Yusei Magic backs Iosevka for CJK glyphs it lacks (layout glyph 田), so
+-- they don't depend on whichever CJK font the system happens to have.
+local function iosevka(pt) return "Iosevka Charon,Yusei Magic Bold " .. pt end
+local FONTS = {
+  manga = {
+    mono = iosevka(9), mono_sm = iosevka(8), mono_xs = iosevka(7.5), mono_2xs = iosevka(6),
+    ui = iosevka(9), ui_sm = iosevka(8), ui_xs = iosevka(7.5),
+    title = "Darumadrop One 14",     -- wordmark / headings
+    hand  = "Caveat Brush 13",       -- margin notes
+  },
+  -- nahui: design px * 0.75 = pt
+  nahui = {
+    mono = "JetBrains Mono 9", mono_sm = "JetBrains Mono 8.25",
+    mono_xs = "JetBrains Mono 7.5", mono_2xs = "JetBrains Mono 6.75",
+    ui = "Inter Tight 9", ui_sm = "Inter Tight 8.25", ui_xs = "Inter Tight 7.5",
+    title = "Inter Tight 14",
+    hand  = "Inter Tight 13",
+  },
+}
+-- the bar and titlebars' nahui mono, kept under its own names in both skins
+local SHELL = {
+  shell = "JetBrains Mono 9", shell_sm = "JetBrains Mono 8.25",
+  shell_xs = "JetBrains Mono 7.5", shell_2xs = "JetBrains Mono 6.75",
 }
 
--- chrome (UI) font sizes follow the density: re-derive the mono_* families from
--- their normal size, so repeated calls don't compound. Fonts are Pango strings.
-local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "shell", "shell_sm", "shell_xs", "shell_2xs" }
-local base_fonts = {}
-for _, k in ipairs(CHROME) do base_fonts[k] = P.fonts[k] end
+P.fonts = {}
+-- chrome (UI) font sizes follow the density: re-derive from the skin's normal
+-- size, so repeated calls don't compound. Fonts are Pango strings.
+local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_sm", "ui_xs",
+                 "shell", "shell_sm", "shell_xs", "shell_2xs" }
+local base_fonts, font_scale = {}, 1
+set_fonts = function(skin_id)
+  local f = P.fonts
+  for k in pairs(f) do f[k] = nil end
+  for _, t in ipairs({ COMMON, SHELL, FONTS[skin_id] or FONTS.manga }) do
+    for k, v in pairs(t) do f[k] = v end
+  end
+  for _, k in ipairs(CHROME) do base_fonts[k] = f[k] end
+  P.scale_fonts(font_scale)
+end
 function P.scale_fonts(factor)
+  font_scale = factor
   for _, k in ipairs(CHROME) do P.fonts[k] = density.scale_font(base_fonts[k], factor) end
 end
+P.apply("manga-kami")
 
 -- normal density to start with; vimado.setup merges the chosen density over it
 -- in place (vimado/density.lua), so readers need no density-specific path.

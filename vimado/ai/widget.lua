@@ -118,7 +118,7 @@ local function message_row(C, role, text)
   local words = label()
   words.wrap = "word"
   if role == "code" then
-    words:set_markup(('<span font_desc="monospace 9" background="%s">%s</span>'):format(C.code_bg, esc(text)))
+    words:set_markup(('<span font_desc="%s" background="%s">%s</span>'):format(palette.fonts.mono, C.code_bg, esc(text)))
     return pad(words, 4, 4, 2, 2)
   end
   words:set_markup(role == "error" and colored(C.error_fg, text) or esc(text))
@@ -141,8 +141,8 @@ Chat.__index = Chat
 
 function Chat:_render_hint(state)
   local kb = self._cfg.keybinding
-  self._hint:set_markup(("<span font_desc='monospace 9' foreground='%s'>%s+%s · %s</span>"):format(
-    self._colors.fg3, kb[1], kb[2], state))
+  self._hint:set_markup(("<span font_desc='%s' foreground='%s'>%s+%s · %s</span>"):format(
+    palette.fonts.mono, self._colors.fg3, kb[1], kb[2], state))
 end
 
 function Chat:_render_log()
