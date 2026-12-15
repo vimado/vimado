@@ -187,7 +187,7 @@ S.strings = {
     ai_error_title  = "vimado ai error",
     ai_ollama_title = "vimado ai: ollama error",
     ai_thinking     = "thinking...",
-    ai_placeholder  = "window ops, apps, tags…",
+    ai_placeholder  = "window ops, apps, lines…",
     ai_send         = "»",
   },
   nahui = {
@@ -357,7 +357,7 @@ S.strings = {
     ai_error_title  = "vimado AI error",
     ai_ollama_title = "vimado AI: Ollama error",
     ai_thinking     = "Thinking",
-    ai_placeholder  = "Window ops, launch apps, manage tags…",
+    ai_placeholder  = "Window ops, launch apps, manage lines…",
     ai_send         = "→",
   },
 }
