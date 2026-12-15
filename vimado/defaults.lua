@@ -118,8 +118,8 @@ return {
   zen = { on = false, scope = "global", titlebar = "top", size = 14 },
 
   -- the docs `help` (palette) and Zh open (#509), in a `terminal`: viewer is any pager or
-  -- markdown viewer, "glow -p" or "mdcat %s | less -R" style (%s places the file; without it
-  -- the path comes last). Unset: $PAGER, else "less -R"
+  -- markdown viewer, "glow -p" or "mdcat %s" (%s places the file; without it
+  -- the path comes last; no shell runs, so no pipes: wrap one in a script). Unset: $PAGER, else "less -R"
   docs = {},
 
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than

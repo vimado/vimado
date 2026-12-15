@@ -104,9 +104,12 @@ local function dynamic()
   local cur = aux.primary_tag(s)
   -- :g (#231) matches the document's lines: a snapshot only for its queries
   local doc = require("vimado.lines").parse_global(state.query) and require("vimado.modes.cmd").snapshot(s)
+  -- the docs: only for a `help` query (seven io.open calls)
+  local helping = require("vimado.help").parse(state.query)
+  local cmd = helping and require("vimado.modes.cmd")
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
     current_line = cur and cur.index, lines = #s.tags, user = user, doc_lines = doc and doc.lines,
-    docs = require("vimado.modes.cmd").docs(), read = require("vimado.modes.cmd").read_doc },
+    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc },
     state.query, strings())
 end
 

@@ -165,7 +165,7 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 - `docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
   `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES and mcp (and MIGRATING once it
   exists) from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
-  e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`). Unset: `$PAGER`, else
+  e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`); no shell runs, so a pipe needs a script of your own. Unset: `$PAGER`, else
   `less -R`. A section (`help customizing scratch`) opens a `less` viewer at the shortest heading holding
   those words; other viewers open the top.
 - Lid, power and sleep keys stay with logind (`HandleLidSwitch`, `HandlePowerKey`,
