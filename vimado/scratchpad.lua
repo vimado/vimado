@@ -30,6 +30,8 @@ local queued = false
 -- a persisted awful property reads "" on every other client, so it can't be
 -- the vimado_scratch field itself (the word filters test that for truth)
 local PERSIST = "vimado_scratch_key"
+-- c.hidden, which awesome.restart() drops (#476)
+local HIDDEN = "vimado_scratch_hidden"
 
 local function entry_of(name)
   local e = (require("vimado.config").scratch or {})[name]
@@ -76,6 +78,7 @@ local function on_manage(c)
   local kept = awful.client.property.get(c, PERSIST)
   if kept and kept ~= "" then
     c.vimado_scratch, instances[kept] = kept, c
+    if awful.client.property.get(c, HIDDEN) then c.hidden = true end
     -- one focused across the restart gets no focus signal as a scratch
     gears.timer.delayed_call(function()
       if c.valid and client.focus == c then armed[c] = true end
@@ -121,19 +124,26 @@ local function on_focus(c)
   gears.timer.delayed_call(check)
 end
 
+-- kept as it changes, whoever changes it
+local function on_hidden(c)
+  if c.vimado_scratch then awful.client.property.set(c, HIDDEN, c.hidden) end
+end
+
 local function connect()
   if connected then return end
   connected = true
   client.connect_signal(compat.signal("manage"), on_manage)
   client.connect_signal(compat.signal("unmanage"), on_unmanage)
   client.connect_signal("focus", on_focus)
+  client.connect_signal("property::hidden", on_hidden)
 end
 
--- at startup, before clients are managed: vimado_scratch survives
--- awesome.restart() as an X property, so the last run's scratch windows
--- stay scratch (and off the words)
+-- at startup, before clients are managed: vimado_scratch and hidden survive
+-- awesome.restart() as X properties, so the last run's scratch windows
+-- stay scratch (and off the words), and the hidden ones stay hidden
 function M.init()
   awful.client.property.persist(PERSIST, "string")
+  awful.client.property.persist(HIDDEN, "boolean")
   connect()
 end
 

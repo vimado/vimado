@@ -405,7 +405,7 @@ scratch = {
   file picker it opened) or on no window (vimado's popups, the palette), and when it moves to another
   screen while a mode holds. A scratchpad that hasn't had the focus since it was shown stays.
 - A scratchpad floats, stays off the taskbar and is never a word: motions, operators, the minimap
-  and line titles skip it. It keeps being one across a restart.
+  and line titles skip it. It keeps being one across a restart, and a hidden one stays hidden.
 - vimado claims the window the spawn maps (its pid, a child of it or its startup id) within 10 s. Apps
   that hand off to a running process (kitty `--single-instance`, Firefox, Electron) or detach map
   under another pid: give them a `class` (kitty `--class`) so the window is claimed by WM_CLASS.
