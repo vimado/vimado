@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local dmenu = require("vimado.dmenu")
 
 local function req(head, body) return "vimado-dmenu 1\n" .. head .. "\n" .. body end

@@ -10,6 +10,7 @@
 -- XF86 volume / brightness (the host's, through vimado/osd), the XF86 player
 -- keys (aliases of space n p) and Print (#140). From mod+M (a once-run) the
 -- mode stays until 1.5 s pass without a key, so j / k can repeat.
+local luacompat = require("vimado.luacompat")
 local media = require("vimado.media")
 
 local M = {}
@@ -118,7 +119,7 @@ local function read_all(argv, cb)
     -- because a GError may still surface as a raise
     local read, out = pcall(p.communicate_finish, p, res)
     -- lgi hands the status back as a float (0.0)
-    local code = p:get_if_exited() and math.tointeger(p:get_exit_status()) or -1
+    local code = p:get_if_exited() and luacompat.tointeger(p:get_exit_status()) or -1
     cb(read and out and out:get_data() or "", code)
   end)
 end

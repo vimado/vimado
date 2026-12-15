@@ -4,6 +4,7 @@
 -- #226), sys widgets and a rotated player. The column grows by cells only.
 -- On portrait screens it becomes a bottom row (vimado.aux decides). Zb
 -- toggles it; the top wibar then lists all tags instead of the viewed ones.
+local luacompat = require("vimado.luacompat")
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -433,7 +434,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       elseif i <= #row.cells then
         require("vimado.clientmenu").open(self.targets[i])
       else
-        require("vimado.clientmenu").open_folded({ table.unpack(self.targets, i) })
+        require("vimado.clientmenu").open_folded({ luacompat.unpack(self.targets, i) })
       end
     end)
     return self
@@ -455,7 +456,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           local keep = {}
           for i = 1, n do keep[i] = old[i] end
           reset(self)
-          if n > 0 then add(self, table.unpack(keep)) end
+          if n > 0 then add(self, luacompat.unpack(keep)) end
         end
       end)
     end
@@ -467,7 +468,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
         local keep = {}
         for i = 1, n - 1 do keep[i] = old[i] end
         reset(self)
-        if #keep > 0 then add(self, table.unpack(keep)) end
+        if #keep > 0 then add(self, luacompat.unpack(keep)) end
       end
       add(self, w)
     end

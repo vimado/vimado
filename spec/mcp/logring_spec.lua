@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local logring = require("vimado.mcp.logring")
 
 describe("mcp log ring", function()

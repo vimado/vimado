@@ -12,6 +12,7 @@
 -- | { kind = "lua", chunk, show } | { kind = "global", cmd, register?, lines } (#231).
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
+local utf8 = require("vimado.luacompat").utf8
 local lines = require("vimado.lines")
 
 local M = {}

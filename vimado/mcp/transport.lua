@@ -2,6 +2,7 @@
 -- on: where the socket lives, newline framing, and clipping the untrusted
 -- strings (window titles, classes) a result carries.
 -- Pure: no AwesomeWM requires.
+local utf8 = require("vimado.luacompat").utf8
 local M = {}
 
 M.MAX_LINE = 1024 * 1024

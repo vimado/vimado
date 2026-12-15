@@ -3,6 +3,7 @@
 -- without finding awesome's stderr. Subscribers get each new line (MCP
 -- logging notifications). Text is clipped: errors can quote window titles.
 -- Pure: no AwesomeWM requires.
+local luacompat = require("vimado.luacompat")
 local transport = require("vimado.mcp.transport")
 
 local M = {}
@@ -61,7 +62,7 @@ function Ring:tail(opts)
     if RANK[e.level] >= min then out[#out + 1] = e end
   end
   local n = opts.lines
-  if n and #out > n then out = { table.unpack(out, #out - n + 1) } end
+  if n and #out > n then out = { luacompat.unpack(out, #out - n + 1) } end
   return out
 end
 

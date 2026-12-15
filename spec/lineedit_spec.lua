@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local lineedit = require("vimado.lineedit")
 
 -- "ab|c": the text with the caret at "|"

@@ -1,6 +1,7 @@
 -- vimado/tasklist.lua — the manga bar tasklist's labels and overflow (#322,
 -- design Tasklist). Pure: no awful/wibox/gears/beautiful; vimado/wibar.lua
 -- measures the tasks and places what plan() returns.
+local utf8 = require("vimado.luacompat").utf8
 local M = {}
 
 local ELLIPSIS = "\u{2026}"

@@ -39,6 +39,8 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
   `vimado/layouts/bsp.lua` is the awesome layout (tree per tag, `swapped` signal).
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.
+- `vimado/luacompat.lua` — 5.3 / LuaJIT seam (#451): `unpack`, `pack`, `utf8` (pure subset when missing), `math_type` / `tointeger` / `is_integer`;
+  pure modules take these from it, never `table.unpack`, `utf8.*` or `math.type` directly. Pure.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
 - `vimado/widgets/watchers.lua` — polling cells' last runs (vimado_widgets_state); new cells `add` + `report`. Pure.

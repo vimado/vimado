@@ -4,6 +4,7 @@
 -- goes, on awesome exit and restart, and, after a crash, at the next setup()
 -- from the pids saved in $XDG_RUNTIME_DIR/vimado/frozen. Runtime; the rules
 -- are vimado.freeze.
+local luacompat = require("vimado.luacompat")
 local gears = require("gears")
 local compat = require("vimado.compat")
 local freeze = require("vimado.freeze")
@@ -53,7 +54,7 @@ end
 local function facts(c)
   if not own.pid then
     local stat = read("/proc/self/stat") or ""
-    own.pid = math.tointeger(tonumber(stat:match("^(%d+)")))
+    own.pid = luacompat.tointeger(tonumber(stat:match("^(%d+)")))
     own.uid = freeze.parse_uid(read("/proc/self/status"))
     own.ns = link("/proc/self/ns/pid")
     own.hostname = (read("/proc/sys/kernel/hostname") or ""):gsub("%s+$", "")
@@ -61,7 +62,7 @@ local function facts(c)
   local pid = c.pid
   local f = { pid = pid, own_pid = own.pid, machine = c.machine, hostname = own.hostname,
     own_uid = own.uid, own_ns = own.ns }
-  if math.type(pid) == "integer" and pid > 1 then
+  if luacompat.math_type(pid) == "integer" and pid > 1 then
     local comm = read(("/proc/%d/comm"):format(pid))
     f.comm = comm and comm:gsub("%s+$", "")
     f.uid = freeze.parse_uid(read(("/proc/%d/status"):format(pid)))

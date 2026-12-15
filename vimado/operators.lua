@@ -8,6 +8,7 @@
 --   { line = true, count = n }             dd / yy / cc: n lines from the cursor's
 --   { ids = { id, ... }, lines = { i, ... }, linewise = bool }
 --                                          a selection taken as it is (#160's visual mode)
+local luacompat = require("vimado.luacompat")
 local document = require("vimado.document")
 local linefold = require("vimado.linefold")
 
@@ -190,7 +191,7 @@ end
 -- screen's client order; the other ids keep their places) ->
 -- { { a, b }, ... } to apply in turn as a:swap(b)
 function M.swaps(list, want)
-  local cur, wanted = { table.unpack(list) }, set_of(want)
+  local cur, wanted = { luacompat.unpack(list) }, set_of(want)
   local slots = {}
   for i, id in ipairs(cur) do if wanted[id] then slots[#slots + 1] = i end end
   local out = {}

@@ -18,6 +18,7 @@
 -- into "- (vim's small delete register), both also "", as entries with a
 -- `text` and no ids; C-r and p put that text. They leave "1 .. "9 alone, so
 -- a text cut never orphans a client.
+local luacompat = require("vimado.luacompat")
 local M = {}
 M.__index = M
 
@@ -53,7 +54,7 @@ function M:store(entry, name)
   end
   for _, id in ipairs(entry.ids or {}) do add(id, entry.op == "cut") end
   for _, g in ipairs(entry.lines or {}) do
-    groups[#groups + 1] = { ids = { table.unpack(g.ids) }, name = g.name, pinned = g.pinned, ink = g.ink }
+    groups[#groups + 1] = { ids = { luacompat.unpack(g.ids) }, name = g.name, pinned = g.pinned, ink = g.ink }
   end
   if e.linewise and #groups > 0 then e.lines = groups end
   if name and name ~= '"' then

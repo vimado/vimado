@@ -1,6 +1,7 @@
 -- vimado/freeze.lua — freeze/thaw a client's process (#169): what may be
 -- signalled, which clients share it, the /proc parsers. Pure; vimado/freezer.lua
 -- reads /proc and signals. SIGSTOP parks a heavy app without closing it.
+local luacompat = require("vimado.luacompat")
 local F = {}
 
 -- comm names (as /proc/<pid>/comm prints them: 15 chars at most): the last line
@@ -26,7 +27,7 @@ for _, name in ipairs(F.PROTECTED) do protected[name:sub(1, 15)] = true end
 -- outright: kill(0) and kill(-1) signal whole groups, and 1 is init.
 function F.refusal(f)
   local pid = f.pid
-  if math.type(pid) ~= "integer" or pid <= 1 then return "no pid" end
+  if luacompat.math_type(pid) ~= "integer" or pid <= 1 then return "no pid" end
   if pid == f.own_pid then return "awesome itself" end
   if f.machine and f.machine ~= "" and not F.same_host(f.machine, f.hostname) then
     return "client of another host"
@@ -56,12 +57,12 @@ function F.parse_start(stat)
     n = n + 1
     if n == 20 then v = field break end  -- rest starts at field 3 (state)
   end
-  return math.tointeger(tonumber(v))
+  return luacompat.tointeger(tonumber(v))
 end
 
 -- /proc/<pid>/status -> real uid
 function F.parse_uid(status)
-  return math.tointeger(tonumber(tostring(status or ""):match("\nUid:%s*(%d+)")
+  return luacompat.tointeger(tonumber(tostring(status or ""):match("\nUid:%s*(%d+)")
     or tostring(status or ""):match("^Uid:%s*(%d+)")))
 end
 
@@ -98,7 +99,7 @@ end
 function F.parse_state(text)
   local out = {}
   for a, b in tostring(text or ""):gmatch("(%d+) (%d+)") do
-    local pid, start = math.tointeger(tonumber(a)), math.tointeger(tonumber(b))
+    local pid, start = luacompat.tointeger(tonumber(a)), luacompat.tointeger(tonumber(b))
     if pid and pid > 1 and start then out[pid] = start end
   end
   return out

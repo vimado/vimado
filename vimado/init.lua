@@ -1,6 +1,7 @@
 -- vimado/init.lua — the library entry point. A whole rc.lua can be:
 --   require("vimado").setup{ terminal = "foot", theme = "night" }
 -- opts override ~/.config/vimado/config.lua, which overrides vimado/defaults.lua.
+local luacompat = require("vimado.luacompat")
 local gears     = require("gears")
 local awful     = require("awful")
 require("awful.autofocus")
@@ -305,8 +306,8 @@ function M.setup(opts)
     end, { description = b.description, group = b.group })
     table.insert(b.client and ckeys or gkeys, k)
   end
-  local globalkeys = gears.table.join(table.unpack(gkeys))
-  local clientkeys = gears.table.join(table.unpack(ckeys))
+  local globalkeys = gears.table.join(luacompat.unpack(gkeys))
+  local clientkeys = gears.table.join(luacompat.unpack(ckeys))
 
   local clientbuttons = gears.table.join(
     awful.button({}, 1, function(c)

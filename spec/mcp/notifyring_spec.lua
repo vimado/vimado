@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local notifyring = require("vimado.mcp.notifyring")
 
 local function shown() return true end

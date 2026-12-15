@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local widgettree = require("vimado.mcp.widgettree")
 
 -- a wibox.hierarchy stand-in: widget, size, device offset, children

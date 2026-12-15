@@ -1,6 +1,7 @@
 -- vimado/mcp/modalstate.lua — the modal layer's state for vimado_state (#163).
 -- Pure: vimado.modes.info() holds the current keytable, which holds functions,
 -- so it goes out as vimado.modal.help's rows. Read tier, no key injection.
+local luacompat = require("vimado.luacompat")
 local M = {}
 
 -- the installed bindings (vimado.bindings.installed) by mode + key path
@@ -22,7 +23,7 @@ function M.project(info, help, installed)
   local rows = info.table and help(info.table) or {}
   local combos = by_path(installed)
   for _, r in ipairs(rows) do
-    local path = { table.unpack(info.keys or {}) }
+    local path = { luacompat.unpack(info.keys or {}) }
     path[#path + 1] = r.key
     r.global = combos[(info.mode or "") .. "\0" .. table.concat(path, "\0")]
   end
