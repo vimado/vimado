@@ -46,7 +46,7 @@ end
 -- it is a Toast's compact strip
 local function header(n, app, accent, head)
   local strip = head and head.head
-  local font = strip and palette.skin ~= "manga" and palette.fonts.shell_xs or palette.fonts.mono_xs
+  local font = palette.fonts.mono_xs
   local title
   if compat.somewm and not strip then
     -- no letter_spacing there (Clay has no field for it)
@@ -60,7 +60,7 @@ local function header(n, app, accent, head)
       widget = wibox.widget.textbox,
     }
   end
-  local close = wibox.widget{ text = "×", font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local close = wibox.widget{ text = "×", font = palette.fonts.ui_xs, widget = wibox.widget.textbox }
   -- somewm: a click anywhere on the box closes it (display below)
   if not compat.somewm then
     close:buttons(gears.table.join(abutton({}, 1, nil, function()
@@ -86,14 +86,14 @@ local function meta(n, app, bg, tile)
     local parts = { { text = line } }
     if tile then table.insert(parts, 1, { text = " " .. tile.glyph .. " ", fg = tile.fg, bg = tile.bg }); parts[2].text = " " .. line end
     return wibox.widget{
-      { runs(palette.fonts.mono_xs, parts), left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(2), widget = wibox.container.margin },
+      { runs(palette.fonts.ui_xs, parts), left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(2), widget = wibox.container.margin },
       bg = bg, fg = palette.role.fg_3, widget = wibox.container.background,
     }
   end
   tile = tile and string.format('<span foreground="%s" background="%s"> %s </span> ', tile.fg, tile.bg, tile.glyph) or ""
   local tb = wibox.widget{
     markup = tile .. ui.esc(line),
-    font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
+    font = palette.fonts.ui_xs, widget = wibox.widget.textbox,
   }
   return wibox.widget{
     { tb, left = palette.px(10), right = palette.px(10), top = palette.px(4), bottom = palette.px(2), widget = wibox.container.margin },
@@ -303,13 +303,13 @@ function N.setup()
   naughty.config.defaults.width        = WIDTH
   naughty.config.defaults.border_width = 0
   naughty.config.defaults.position     = "top_right"
-  naughty.config.defaults.font         = palette.fonts.mono
+  naughty.config.defaults.font         = palette.fonts.ui
 
   beautiful.notification_bg           = palette.role.bg
   beautiful.notification_fg           = palette.role.fg_1
   beautiful.notification_border_color = palette.role.border_default
   beautiful.notification_border_width = 0
-  beautiful.notification_font         = palette.fonts.mono
+  beautiful.notification_font         = palette.fonts.ui
 
   naughty.config.presets.normal.bg           = palette.role.bg
   naughty.config.presets.normal.fg           = palette.role.fg_1
