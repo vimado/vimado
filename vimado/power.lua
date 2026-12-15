@@ -7,6 +7,7 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local ui = require("vimado.ui")
+local skin = require("vimado.skin")
 local draw = require("vimado.draw")
 
 local P = {}
@@ -17,17 +18,24 @@ function P.hide()
   if backdrop then backdrop.visible = false; backdrop = nil end
 end
 
+-- the last action: manga's primary block, nahui's danger (Session/README.md)
 local function button(label, primary, action)
-  local normal = primary and { bg = palette.role.primary, fg = palette.role.primary_fg }
-                          or { bg = palette.role.bg, fg = palette.role.fg_1 }
-  local hot = primary and { bg = palette.role.primary_hover, fg = palette.role.primary_fg }
-                       or { bg = palette.role.menu_active_bg, fg = palette.role.menu_active_fg }
+  local role, nahui = palette.role, palette.skin == "nahui"
+  local ground = nahui and role.surface_4 or role.bg
+  local normal = primary and (nahui and { bg = role.danger, fg = role.accent_fg }
+                                     or { bg = role.primary, fg = role.primary_fg })
+                          or { bg = ground, fg = role.fg_1 }
+  local hot = primary and (nahui and { bg = role.danger, fg = role.accent_fg }
+                                  or { bg = role.primary_hover, fg = role.primary_fg })
+                       or { bg = role.menu_active_bg, fg = role.menu_active_fg }
   local bgw = wibox.widget{
     {
-      { text = label, font = palette.fonts.mono, widget = wibox.widget.textbox },
-      left = palette.px(12), right = palette.px(12), top = palette.px(5), bottom = palette.px(5), widget = wibox.container.margin,
+      { text = label, font = nahui and palette.fonts.ui or palette.fonts.mono, widget = wibox.widget.textbox },
+      left = palette.px(nahui and 9 or 12), right = palette.px(nahui and 9 or 12), top = palette.px(5), bottom = palette.px(5), widget = wibox.container.margin,
     },
-    shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle,
+    shape_border_width = nahui and palette.px(1) or palette.px(2),
+    shape_border_color = nahui and (primary and role.danger or role.border_raised) or role.border_default,
     widget = wibox.container.background,
   }
   ui.hover(bgw, normal, hot)
@@ -35,11 +43,13 @@ local function button(label, primary, action)
     P.hide()
     action()
   end)))
-  return ui.hard_shadow(bgw, palette.px(2))
+  return nahui and bgw or ui.hard_shadow(bgw, palette.px(2))
 end
 
--- real session facts instead of the mockup's training-run copy (chrome only)
+-- real session facts instead of the mockup's training-run copy (chrome only);
+-- nahui names what the action closes (Session/README.md)
 local function summary()
+  local T = skin.t
   local n, tags = 0, {}
   for _, c in ipairs(client.get()) do
     n = n + 1
@@ -47,71 +57,100 @@ local function summary()
   end
   local m = 0
   for _ in pairs(tags) do m = m + 1 end
-  if n == 0 then return "nothing open. the desk is clean." end
-  return string.format("you have <b>%d window%s</b> open on <b>%d tag%s</b>.",
-    n, n == 1 and "" or "s", m, m == 1 and "" or "s")
+  if n == 0 then return T("power_empty") end
+  return string.format(T("power_open"),
+    string.format(T(n == 1 and "power_win_1" or "power_win_n"), n),
+    string.format(T(m == 1 and "power_tag_1" or "power_tag_n"), m))
 end
 
 local function dialog()
+  local T, role = skin.t, palette.role
+  local nahui = palette.skin == "nahui"
+  -- manga: accent on the ink head. nahui: the head is surface-4, so the accent shows
   local accent = ink.current().color
-  local close = wibox.widget{ markup = "<span foreground='" .. accent .. "'>×</span>",
-    font = palette.fonts.mono, widget = wibox.widget.textbox }
+  local close = wibox.widget{ markup = "<span size='large' foreground='" .. accent .. "'>×</span>",
+    font = nahui and palette.fonts.ui or palette.fonts.mono, widget = wibox.widget.textbox }
   close:buttons(gears.table.join(awful.button({}, 1, P.hide)))
 
   local function spawn(cmd) return function() awful.spawn.with_shell(cmd) end end
   local foot = wibox.widget{
-    button("cancel", false, function() end),
-    button("lock", false, spawn(require("vimado.lock").command(config.power.lock,
+    button(T("power_cancel"), false, function() end),
+    button(T("power_lock"), false, spawn(require("vimado.lock").command(config.power.lock,
       os.getenv("XDG_SESSION_ID"), config.theme, require("vimado.compat").somewm))),
-    button("suspend", false, spawn(config.power.suspend)),
-    button("logout", false, function() awesome.quit() end),
-    button("reboot", false, spawn(config.power.reboot)),
-    button("shutdown", true, spawn(config.power.shutdown)),
-    spacing = palette.px(8), layout = wibox.layout.fixed.horizontal,
+    button(T("power_suspend"), false, spawn(config.power.suspend)),
+    button(T("power_logout"), false, function() awesome.quit() end),
+    button(T("power_reboot"), false, spawn(config.power.reboot)),
+    button(T("power_shutdown"), true, spawn(config.power.shutdown)),
+    spacing = palette.px(nahui and 6 or 8), layout = wibox.layout.fixed.horizontal,
   }
+
+  local head_label = nahui
+    and { markup = "<span foreground='" .. role.fg_3 .. "'>" .. T("power_head") .. "</span>",
+          font = palette.fonts.ui_sm, widget = wibox.widget.textbox }
+    or { markup = "<span letter_spacing='1400'>" .. T("power_head"):upper() .. "</span>",
+         font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
+  local body
+  if nahui then
+    -- Dialog/README.md: Inter Tight 600 title in sentence case, no kaomoji or quote
+    body = {
+      { markup = "<span font_weight='600'>" .. T("power_title") .. "</span>",
+        font = palette.fonts.title, widget = wibox.widget.textbox },
+      draw.runs{ markup = summary(), font = palette.fonts.ui, fg = role.fg_2 },
+      spacing = palette.px(8), layout = wibox.layout.fixed.vertical,
+    }
+  else
+    body = {
+      -- Pango size steps scale the palette fonts to the mockup's 22px / 28px
+      { markup = "<span size='xx-large' foreground='" .. role.fg_3 .. "'>(￣ヘ￣)</span>",
+        font = palette.fonts.mono, widget = wibox.widget.textbox },
+      { markup = "<span size='x-large'>" .. T("power_title") .. "</span>", font = palette.fonts.title, widget = wibox.widget.textbox },
+      draw.runs{ markup = summary(), font = palette.fonts.mono, fg = role.fg_1 },
+      { markup = "<span size='large' foreground='" .. role.fg_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
+        font = palette.fonts.hand, widget = wibox.widget.textbox },
+      spacing = palette.px(6), layout = wibox.layout.fixed.vertical,
+    }
+  end
+  local body_widget = wibox.widget(body)
 
   local box = wibox.widget{
     {
-      -- head: ink bar, uppercase tracked label, accent ×
+      -- head: manga an ink bar with the tracked label, nahui a plain row; accent ×
       {
         {
           nil,
-          { markup = "<span letter_spacing='1400'>POWER · SESSION</span>", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+          head_label,
           close,
           layout = wibox.layout.align.horizontal,
         },
         left = palette.px(14), right = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
       },
-      bg = palette.role.primary, fg = palette.role.primary_fg, widget = wibox.container.background,
+      bg = nahui and role.surface_4 or role.primary, fg = nahui and role.fg_3 or role.primary_fg,
+      widget = wibox.container.background,
     },
     {
-      {
-        -- Pango size steps scale the palette fonts to the mockup's 22px / 28px
-        { markup = "<span size='xx-large' foreground='" .. palette.role.fg_3 .. "'>(￣ヘ￣)</span>",
-          font = palette.fonts.mono, widget = wibox.widget.textbox },
-        { markup = "<span size='x-large'>really, clock out?</span>", font = palette.fonts.title, widget = wibox.widget.textbox },
-        draw.runs{ markup = summary(), font = palette.fonts.mono, fg = palette.role.fg_1 },
-        { markup = "<span size='large' foreground='" .. palette.role.fg_3 .. "'>\"it'll all be here tomorrow.\" — probably</span>",
-          font = palette.fonts.hand, widget = wibox.widget.textbox },
-        spacing = palette.px(6), layout = wibox.layout.fixed.vertical,
-      },
+      body_widget,
       left = palette.px(22), right = palette.px(22), top = palette.px(18), bottom = palette.px(14), widget = wibox.container.margin,
     },
-    -- 1.5px ink rule above the footer
-    { wibox.widget.textbox(), forced_height = palette.px(2), bg = palette.role.border_default, widget = wibox.container.background },
+    -- manga: 1.5px ink rule above the footer; nahui: a hairline
+    { wibox.widget.textbox(), forced_height = nahui and palette.px(1) or palette.px(2),
+      bg = nahui and role.border_raised or role.border_default, widget = wibox.container.background },
     {
       { nil, nil, foot, expand = "inside", layout = wibox.layout.align.horizontal },
-      left = palette.px(16), right = palette.px(16), top = palette.px(10), bottom = palette.px(12), widget = wibox.container.margin,
+      left = palette.px(nahui and 12 or 16), right = palette.px(nahui and 12 or 16), top = palette.px(10), bottom = palette.px(12), widget = wibox.container.margin,
     },
     layout = wibox.layout.fixed.vertical,
   }
 
+  -- manga 460px (--wm-dialog-w), nahui 440px (Dialog/README.md)
   local framed = wibox.widget{
-    box, forced_width = palette.px(460), bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = palette.px(3), shape_border_color = palette.role.border_default,
+    box, forced_width = palette.px(nahui and 440 or 460),
+    bg = nahui and role.surface_4 or role.bg, fg = role.fg_1,
+    shape = gears.shape.rectangle,
+    shape_border_width = nahui and palette.px(1) or palette.px(3),
+    shape_border_color = nahui and role.border_raised or role.border_default,
     widget = wibox.container.background,
   }
-  return ui.hard_shadow(framed, palette.px(6))
+  return nahui and framed or ui.hard_shadow(framed, palette.px(6))
 end
 
 -- the manga scrim's screentone (.wm-ht.h30): 1.2px halftone-ink dots on a
