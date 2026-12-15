@@ -3,7 +3,7 @@
 -- vimado/scratchpad.lua spawns, claims, shows and hides them.
 --
 -- entry = { key, cmd, class?, instance?, placement?, width?, height?,
---           sticky?, ontop?, opacity?, per_line? }
+--           sticky?, ontop?, opacity?, per_line?, hide_on_unfocus? }
 --   key        the letter after the scratch leader (vimado/modes/normal/scratch.lua)
 --   cmd        string, spawned without a shell (awesome.spawn's argv parse);
 --              %line expands to the line's label
@@ -12,18 +12,20 @@
 --   placement  "top" | "center" | "bottom"; width / height a fraction of the
 --              workarea (<= 1) or 96-dpi px (> 1)
 --   per_line   one instance per line, keyed by its label (title, else number)
+--   hide_on_unfocus  hide it when another client takes the focus (#459)
 local placement = require("vimado.placement")
 
 local M = {}
 
 M.PLACEMENTS = { top = true, center = true, bottom = true }
 
-M.DEFAULTS = { placement = "top", width = 1, height = 0.4, sticky = true, ontop = true, per_line = false }
+M.DEFAULTS = { placement = "top", width = 1, height = 0.4, sticky = true, ontop = true, per_line = false,
+               hide_on_unfocus = true }
 
 local FIELDS = {
   key = "string", cmd = "string", class = "string", instance = "string", placement = "string",
   width = "number", height = "number", sticky = "boolean", ontop = "boolean", opacity = "number",
-  per_line = "boolean",
+  per_line = "boolean", hide_on_unfocus = "boolean",
 }
 
 local function sorted(t)
@@ -141,6 +143,19 @@ function M.geometry(e, wa, px, bw)
     y = wa.y
   end
   return { x = x, y = y, width = math.max(1, w - 2 * bw), height = math.max(1, h - 2 * bw) }
+end
+
+-- does focus now on `to` (nil: no client, as under vimado's popups) hide the
+-- scratch client c? mode: a modal mode holds. Its transients keep it, and so
+-- does a mode that took the focus to another screen.
+function M.hides(e, c, to, mode)
+  if not e.hide_on_unfocus or c.hidden or c.minimized or not to then return false end
+  if mode and to.screen ~= c.screen then return false end
+  while to do
+    if to == c then return false end
+    to = to.transient_for
+  end
+  return true
 end
 
 -- what a toggle does with the instance's client state: nil (none) ->

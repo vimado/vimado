@@ -1,6 +1,7 @@
 -- vimado/scratchpad.lua — scratchpads (#287) at runtime: toggle(name) spawns
 -- the entry's window, shows and focuses it on the focused screen, or hides
--- it when it is shown and focused there. A claimed client carries
+-- it when it is shown and focused there, or (hide_on_unfocus, #459) when
+-- another client takes the focus from it. A claimed client carries
 -- c.vimado_scratch (its instance key): the document snapshot, the minimap,
 -- operators and line titles skip it, so it is never a word. Rules live in
 -- vimado/scratch.lua (pure).
@@ -22,6 +23,10 @@ M.WINDOW = 10
 local instances = {}  -- instance key -> client
 local pending = {}    -- { key, entry, pid?, snid?, timer }
 local connected = false
+-- scratch clients that have had the focus since they were last shown: only
+-- those hide on unfocus, so one still waiting for it (spawn, restart) stays
+local armed = setmetatable({}, { __mode = "k" })
+local queued = false
 -- a persisted awful property reads "" on every other client, so it can't be
 -- the vimado_scratch field itself (the word filters test that for truth)
 local PERSIST = "vimado_scratch_key"
@@ -43,6 +48,8 @@ local function show(c, e, s)
   c.hidden, c.minimized = false, false
   place(c, e, s)
   c:emit_signal("request::activate", "vimado.scratch", { raise = true })
+  -- already focused (shown on another screen): no focus signal comes
+  if client.focus == c then armed[c] = true end
 end
 
 local function drop(p)
@@ -69,6 +76,10 @@ local function on_manage(c)
   local kept = awful.client.property.get(c, PERSIST)
   if kept and kept ~= "" then
     c.vimado_scratch, instances[kept] = kept, c
+    -- one focused across the restart gets no focus signal as a scratch
+    gears.timer.delayed_call(function()
+      if c.valid and client.focus == c then armed[c] = true end
+    end)
     return
   end
   for _, p in ipairs(pending) do
@@ -87,11 +98,35 @@ local function on_unmanage(c)
   if c.vimado_scratch and instances[c.vimado_scratch] == c then instances[c.vimado_scratch] = nil end
 end
 
+local function hide(c)
+  armed[c] = nil
+  c.hidden = true
+end
+
+-- on the next main loop turn, against the focus as it is then: a focus that
+-- only flickered away is back by now
+local function check()
+  queued = false
+  local to, mode = client.focus, require("vimado.modes").info() ~= nil
+  for key, c in pairs(instances) do
+    local e = c.valid and armed[c] and entry_of(key:match("^[^@]+"))
+    if e and scratch.hides(e, c, to, mode) then hide(c) end
+  end
+end
+
+local function on_focus(c)
+  if c.vimado_scratch then armed[c] = true end
+  if queued or not next(armed) then return end
+  queued = true
+  gears.timer.delayed_call(check)
+end
+
 local function connect()
   if connected then return end
   connected = true
   client.connect_signal(compat.signal("manage"), on_manage)
   client.connect_signal(compat.signal("unmanage"), on_unmanage)
+  client.connect_signal("focus", on_focus)
 end
 
 -- at startup, before clients are managed: vimado_scratch survives
@@ -117,7 +152,7 @@ function M.toggle(name)
                      focused = client.focus == c, here = c.screen == s }
   local what = scratch.action(st)
   if what == "hide" then
-    c.hidden = true
+    hide(c)
   elseif what == "show" then
     show(c, e, s)
   else
