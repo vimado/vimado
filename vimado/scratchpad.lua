@@ -61,14 +61,19 @@ local function drop(p)
   end
 end
 
+-- what a claim sets on the window, and a restart sets again
+local function apply(c, e)
+  c.floating, c.ontop, c.sticky, c.skip_taskbar = true, e.ontop, e.sticky, true
+  if e.opacity then c.opacity = e.opacity end
+end
+
 local function adopt(c, p, s)
   local e = p.entry
   instances[p.key] = c
   -- the field the word filters read, and PERSIST to keep it across
   -- awesome.restart()
   c.vimado_scratch = p.key
-  c.floating, c.ontop, c.sticky, c.skip_taskbar = true, e.ontop, e.sticky, true
-  if e.opacity then c.opacity = e.opacity end
+  apply(c, e)
   awful.client.property.set(c, PERSIST, p.key)
   c:emit_signal("property::vimado_scratch")
   show(c, e, s.valid and s or c.screen)
@@ -79,9 +84,9 @@ local function on_manage(c)
   local kept = awful.client.property.get(c, PERSIST)
   if kept and kept ~= "" then
     c.vimado_scratch, instances[kept] = kept, c
-    -- awesome.restart() keeps floating but not ontop / sticky
+    -- awesome.restart() keeps floating but not ontop / sticky / opacity
     local e = entry_of(kept:match("^[^@]*"))
-    if e then c.floating, c.ontop, c.sticky = true, e.ontop, e.sticky end
+    if e then apply(c, e) end
     if awful.client.property.get(c, HIDDEN) then c.hidden = true end
     -- one focused across the restart gets no focus signal as a scratch
     gears.timer.delayed_call(function()
