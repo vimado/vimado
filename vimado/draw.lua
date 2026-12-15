@@ -191,7 +191,8 @@ function D.row(o)
   return l
 end
 
--- label{ font, align, valign }: a one-line text a canvas paints (a minimap
+-- label{ font, align, valign, markup }: a one-line text (Pango markup with
+-- `markup`, its own colours over the source) a canvas paints (a minimap
 -- cell's labels), in the source already set. :draw(cr, ctx, text, x, y, w, h)
 -- in the x, y, w, h box (ellipsized), :baseline(ctx, text) -> px under the
 -- box's top. On 4.3 a textbox's own draw, ctx the canvas's draw context;
@@ -204,7 +205,8 @@ function D.label(o)
   if not compat.somewm then
     local wibox = require("wibox")
     local tb = wibox.widget{ align = align, valign = valign, font = o.font, widget = wibox.widget.textbox }
-    local function set(text) if tb.text ~= text then tb.text = text end end
+    local prop = o.markup and "markup" or "text"
+    local function set(text) if tb[prop] ~= text then tb[prop] = text end end
     return {
       draw = function(_, cr, ctx, text, x, y, w, h)
         set(text)
@@ -233,7 +235,9 @@ function D.label(o)
       PangoCairo.context_set_resolution(pctx, dpi)
       layout:context_changed()
     end
-    if last ~= text then last = text; layout:set_text(text, -1) end
+    if last == text then return end
+    last = text
+    if o.markup then layout:set_markup(text, -1) else layout:set_text(text, -1) end
   end
   return {
     draw = function(_, cr, ctx, text, x, y, w, h)
