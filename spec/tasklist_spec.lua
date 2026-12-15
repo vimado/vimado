@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local tasklist = require("vimado.tasklist")
 
 local function sum(t)

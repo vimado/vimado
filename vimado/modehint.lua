@@ -3,6 +3,7 @@
 -- components/Keyhint, Modal).
 -- Labels come from the keytable (vimado/modal.help). An entry without a label
 -- is left out: the hint lists what it can name. Pure: no AwesomeWM requires.
+local luacompat = require("vimado.luacompat")
 local modal = require("vimado.modal")
 local linenormal = require("vimado.linenormal")
 
@@ -79,12 +80,12 @@ function M.leaves(kt, opts)
   local out = {}
   local function walk(t, path, seen, raw)
     for _, h in ipairs(labelled(t)) do
-      local keys = { table.unpack(path) }
+      local keys = { luacompat.unpack(path) }
       keys[#keys + 1] = shown(h.key)
       local name = raw and pressed(h.key)
       local rawp = nil
       if name then
-        rawp = { table.unpack(raw) }
+        rawp = { luacompat.unpack(raw) }
         rawp[#rawp + 1] = name
       end
       local sub = h.sub and sub_of(t[h.key])

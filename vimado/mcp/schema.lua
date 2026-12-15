@@ -1,6 +1,7 @@
 -- vimado/mcp/schema.lua — the JSON Schema subset vimado's MCP tools use: build
 -- inputSchemas and check tool arguments against them before a handler runs.
 -- Pure: no AwesomeWM requires.
+local utf8 = require("vimado.luacompat").utf8
 local M = {}
 
 -- dkjson encodes an empty table as []: mark maps that must stay {}

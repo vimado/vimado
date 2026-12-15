@@ -3,6 +3,7 @@
 -- client's half-close) and the one-line reply. The rows are data: nothing a
 -- client sends is ever run as Lua.
 -- Pure: no AwesomeWM requires.
+local luacompat = require("vimado.luacompat")
 local transport = require("vimado.mcp.transport")
 
 local M = {}
@@ -36,7 +37,7 @@ function M.parse(data)
       if k == "prompt" and v ~= "" then
         req.prompt = transport.clip(v, M.MAX_LABEL)
       elseif k == "lines" and v ~= "" then
-        local n = math.tointeger(tonumber(v))
+        local n = luacompat.tointeger(tonumber(v))
         if not n or n < 0 then return nil, "lines must be a count" end
         if n > 0 then req.lines = n end
       end

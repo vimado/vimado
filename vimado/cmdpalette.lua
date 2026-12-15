@@ -1,6 +1,7 @@
 -- vimado/cmdpalette.lua — mod+: command palette (mockup launcher.jsx Palette,
 -- styles.css .awm-palette): the launcher's search box, centred, over the
 -- apps, the desk menu's commands and every keybinding. Rows: vimado.menus.
+local luacompat = require("vimado.luacompat")
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -122,7 +123,7 @@ local LUA_LINES = 30
 local function run_lua(op)
   local T = strings()
   local fn, err = load(op.chunk, "=vimado:lua", "t")
-  local res = fn and table.pack(pcall(fn))
+  local res = fn and luacompat.pack(pcall(fn))
   if not (res and res[1]) then
     compat.notify{ preset = naughty.config.presets.critical, title = T.pal_lua_error,
       text = gears.string.xml_escape(tostring(err or res[2])) }
@@ -132,7 +133,7 @@ local function run_lua(op)
   local out = {}
   for i = 2, math.max(res.n, 2) do out[#out + 1] = gears.debug.dump_return(res[i], nil, 1) end
   local lines = gears.string.split(table.concat(out, "\n"), "\n")
-  if #lines > LUA_LINES then lines = { table.unpack(lines, 1, LUA_LINES) }; lines[#lines + 1] = "…" end
+  if #lines > LUA_LINES then lines = { luacompat.unpack(lines, 1, LUA_LINES) }; lines[#lines + 1] = "…" end
   compat.notify{ title = T.pal_lua_result, text = gears.string.xml_escape(table.concat(lines, "\n")) }
 end
 
@@ -536,7 +537,7 @@ function M.render(keep)
   elseif not state.confirm then
     local secs = state.sections
     local app_sec = secs[1] and secs[1].title == "applications" and secs[1] or nil
-    if app_sec then secs = { table.unpack(secs, 2) } end
+    if app_sec then secs = { luacompat.unpack(secs, 2) } end
     local commands = menus.filter(secs, state.query)
     for _, g in ipairs(app_groups(app_sec, #commands > 0)) do groups[#groups + 1] = g end
     -- loose app matches come after the commands (app_groups marks them)
@@ -623,7 +624,7 @@ end
 local function normal_info()
   local st = state.normal
   return { mode = linenormal.MODE, mode_label = st.stack[1].label, label = st.label, pending = modal.pending(st),
-           count = st.count, keys = { table.unpack(st.path) }, table = st.table, once = false }
+           count = st.count, keys = { luacompat.unpack(st.path) }, table = st.table, once = false }
 end
 
 -- back to editing; the chip shows the mode under the palette again, if any

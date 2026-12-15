@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local settings = require("vimado.settings")
 local config = require("vimado.config")
 local palette = require("vimado.palette")

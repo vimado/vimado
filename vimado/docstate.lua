@@ -18,6 +18,7 @@
 -- place, so only that process reads it back. A file left behind (the new
 -- rc.lua erred before reading it, a test display killed mid-restart) is
 -- refused by the next awesome on that display, which reuses window ids.
+local luacompat = require("vimado.luacompat")
 local json = require("vimado.vendor.dkjson")
 
 local M = {}
@@ -68,7 +69,7 @@ local function valid_line(l)
   if l.closed ~= nil and type(l.closed) ~= "boolean" then return false end
   if type(l.windows) ~= "table" then return false end
   for _, id in ipairs(l.windows) do
-    if math.type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
+    if luacompat.math_type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
   end
   return true
 end

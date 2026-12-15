@@ -8,6 +8,7 @@
 -- The list is cached: get() never waits. refresh() rescans (a palette open)
 -- only when a dir changed or the last scan is old, and reports only a
 -- changed list. Launch counts live in menubar's own menu_count_file.
+local luacompat = require("vimado.luacompat")
 local apps = require("vimado.apps")
 
 local M = {}
@@ -154,7 +155,7 @@ function M.launch(a, cmd)
     -- awful.spawn has no cwd: env -C (coreutils >= 8.28) execs in place, so the pid stays the app's
     local ok, argv = pcall(require("lgi").GLib.shell_parse_argv, cmd)
     if not ok or not argv then return "vimado.appscan: can't parse " .. cmd end
-    pid, snid = spawn({ "env", "-C", a.path, table.unpack(argv) })
+    pid, snid = spawn({ "env", "-C", a.path, luacompat.unpack(argv) })
   else
     pid, snid = spawn(cmd)
   end

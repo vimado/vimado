@@ -13,6 +13,7 @@
 --              workarea (<= 1) or 96-dpi px (> 1)
 --   per_line   one instance per line, keyed by its label (title, else number)
 --   hide_on_unfocus  hide it when another client takes the focus (#459)
+local utf8 = require("vimado.luacompat").utf8
 local placement = require("vimado.placement")
 
 local M = {}

@@ -14,6 +14,8 @@
 -- global: X modifier names + a keysym, `mod` standing for modkey. Ids are the
 -- awful.key descriptions send_keys, the palette and list_keys key on.
 -- Pure: no AwesomeWM requires (vimado/init.lua makes the awful.keys).
+local luacompat = require("vimado.luacompat")
+local utf8 = luacompat.utf8
 local settings = require("vimado.settings")
 local keymap = require("vimado.mcp.keymap")
 local modal = require("vimado.modal")
@@ -103,7 +105,7 @@ function M.collect(kt, mode)
   local function walk(t, path, seen)
     for _, k in ipairs(sorted(t)) do
       local e = t[k]
-      local keys = { table.unpack(path) }
+      local keys = { luacompat.unpack(path) }
       keys[#keys + 1] = k
       if is_spec(e) and type(e.global) == "string" then
         out[#out + 1] = { id = e.description or e.label, global = e.global, fn = e[1], group = e.group,
@@ -177,7 +179,7 @@ function M.feed_path(st, keys)
       if a.ctx and a.ctx.enters then enters, count = a.ctx.enters, a.ctx.count end
     end
     if enters then
-      local rest = { table.unpack(keys, i + 1) }
+      local rest = { luacompat.unpack(keys, i + 1) }
       if count and #rest > 0 then
         local digits = {}
         for d in tostring(count):gmatch("%d") do digits[#digits + 1] = d end
@@ -318,7 +320,7 @@ function M.user_merge(kt, frag, mode, runner, reserved)
     for k in pairs(from) do if k ~= "label" and k ~= "global" then keys[#keys + 1] = k end end
     table.sort(keys)
     for _, k in ipairs(keys) do
-      local v, p = from[k], { table.unpack(path) }
+      local v, p = from[k], { luacompat.unpack(path) }
       p[#p + 1] = k
       local shown, have = table.concat(p, " "), into[k]
       local function skip(why)

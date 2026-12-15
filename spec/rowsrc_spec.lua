@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local rowsrc = require("vimado.rowsrc")
 local skin = require("vimado.skin")
 

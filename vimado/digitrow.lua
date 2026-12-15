@@ -10,6 +10,8 @@
 -- into digits. Without the Gdk 3.0 typelib (gtk3, which awesome doesn't
 -- depend on) only a us layout folds, as before.
 
+local luacompat = require("vimado.luacompat")
+local utf8 = luacompat.utf8
 local bindings = require("vimado.bindings")
 local compat = require("vimado.compat")
 local xkbmap = require("vimado.xkbmap")
@@ -62,7 +64,7 @@ end
 -- the strings the keygrabber may report for a keyval: its character and its
 -- keysym name ("§", "section")
 local function names(Gdk, kv, out)
-  kv = math.tointeger(kv)
+  kv = luacompat.tointeger(kv)
   if not kv or kv == 0 then return end
   local u = Gdk.keyval_to_unicode(kv)
   if u and u > 0 then out[#out + 1] = utf8.char(u) end
@@ -117,13 +119,13 @@ function M.levels(name)
   end
   local g = lib()
   if not g then return nil end
-  local want = math.tointeger(g.Gdk.keyval_from_name(name))
+  local want = luacompat.tointeger(g.Gdk.keyval_from_name(name))
   if not want or want == 0 then return nil end
   local out = {}
   for code = 8, 255 do
-    local base = math.tointeger(g.keymap:translate_keyboard_state(code, {}, 0))
+    local base = luacompat.tointeger(g.keymap:translate_keyboard_state(code, {}, 0))
     for level, state in ipairs({ {}, { SHIFT_MASK = true } }) do
-      local kv = level == 1 and base or math.tointeger(g.keymap:translate_keyboard_state(code, state, 0))
+      local kv = level == 1 and base or luacompat.tointeger(g.keymap:translate_keyboard_state(code, state, 0))
       if kv == want then out[#out + 1] = { level = level - 1, base = g.Gdk.keyval_name(base) } end
     end
   end

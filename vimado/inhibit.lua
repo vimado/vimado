@@ -6,6 +6,7 @@
 --
 -- state = { next = cookie to try next, cookies = { [cookie] = { sender =
 --   unique bus name, app = string, reason = string } } }
+local luacompat = require("vimado.luacompat")
 local json = require("vimado.vendor.dkjson")
 
 local M = {}
@@ -78,7 +79,7 @@ function M.encode(st, pid)
 end
 
 local function valid(h)
-  return type(h) == "table" and math.type(h.cookie) == "integer" and h.cookie >= 1 and h.cookie <= M.MAX
+  return type(h) == "table" and luacompat.math_type(h.cookie) == "integer" and h.cookie >= 1 and h.cookie <= M.MAX
     and type(h.sender) == "string"
     and (h.app == nil or type(h.app) == "string") and (h.reason == nil or type(h.reason) == "string")
 end
@@ -99,7 +100,7 @@ function M.decode(text, pid)
     st.cookies[h.cookie] = { sender = h.sender, app = h.app or "", reason = h.reason or "" }
     if h.cookie > top then top = h.cookie end
   end
-  local n = math.tointeger(t.next)
+  local n = luacompat.tointeger(t.next)
   st.next = (n and n >= 1 and n <= M.MAX) and n or (top >= M.MAX and 1 or top + 1)
   return st
 end

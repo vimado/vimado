@@ -5,6 +5,7 @@
 -- cell in the last. Pure: vimado/sidebar.lua
 -- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
+local utf8 = require("vimado.luacompat").utf8
 local lineedit = require("vimado.lineedit")
 local lines = require("vimado.lines")
 local linefold = require("vimado.linefold")

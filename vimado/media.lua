@@ -1,6 +1,7 @@
 -- vimado/media.lua — shell commands for the media keys and the widgets that share
 -- them: volume (pamixer, amixer fallback), player (mpc, playerctl fallback),
 -- brightness (brightnessctl). Pure: no AwesomeWM requires.
+local utf8 = require("vimado.luacompat").utf8
 local M = {}
 
 M.STEP = 5  -- percent per volume / brightness key press
