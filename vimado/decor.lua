@@ -108,7 +108,7 @@ local function build(s)
         "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
     else
       -- .msg: UI face, 600 13px (9.75pt), fg-1
-      title.markup = "<span font='Inter Tight 9.75' font_weight='600' foreground='"..palette.role.fg_1.."'>"..
+      title.markup = "<span font='"..palette.fonts.ui_md.."' font_weight='600' foreground='"..palette.role.fg_1.."'>"..
         gears.string.xml_escape(require("vimado.skin").text("nahui", "empty")).."</span>"
     end
   end
@@ -120,10 +120,8 @@ local function build(s)
   -- size to the rendered text: font metrics, DPI and density change both extents
   local tw1, th1 = compat.preferred_size(title, s)
   local tw2, th2 = compat.preferred_size(hint, s)
-  bubble.width = math.ceil(math.max(tw1, tw2)) + palette.dpx(28)
-  bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
   local th0 = art and art.forced_height or 0
-  bubble.width = math.max(bubble.width, art_h + palette.dpx(28))
+  bubble.width = math.max(math.ceil(math.max(tw1, tw2)), art and art_h or 0) + palette.dpx(28)
   bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
   bubble.height = th0 + th1 + th2 + palette.dpx(28)
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
