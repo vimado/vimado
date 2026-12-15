@@ -6,11 +6,12 @@ local M = {}
 
 local watchers = {}  -- pid -> fn(reason, code)
 
--- cmd: string or argv; shell: run it with awful.util.shell -c (no startup
+-- cmd: string or argv; shell: run it with $SHELL -c (no startup
 -- notification, as awful.spawn.with_shell). -> pid, snid | error string
 function M.spawn(cmd, shell)
   if not cmd or cmd == "" then return "Error: No command to execute" end
-  if shell then cmd = { require("awful.util").shell, "-c", cmd } end
+  -- awful.util.shell's value; somewm has no awful.util
+  if shell then cmd = { os.getenv("SHELL") or "/bin/sh", "-c", cmd } end
   local box = {}
   local pid, snid = awesome.spawn(cmd, not shell, false, false, false, function(reason, code)
     local fn = box.pid and watchers[box.pid]

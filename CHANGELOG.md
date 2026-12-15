@@ -321,6 +321,8 @@
 
 ### Fixed
 - A hidden scratchpad (by its key or `hide_on_unfocus`) stays hidden across `awesome.restart()` (#476).
+- Shell strings spawned through `vimado/spawn.lua` (user keys' `run`, `launcher_cmd`) no longer raise on somewm,
+  which has no `awful.util` (#458).
 - On somewm, vimado AI's simple prompt (`widget.type = "simple"`) toasts and closes its questions through
   `vimado.compat` instead of the dropped `naughty.notify` / `naughty.destroy` (#434).
 - On somewm, clients no longer share one id (#409): `c.window` is 0 there, so the jumplist, marks, registers,
