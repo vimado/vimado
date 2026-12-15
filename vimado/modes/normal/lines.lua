@@ -5,12 +5,13 @@
 -- instead: mod+n is {n}G, mod+shift+n is >{n}, mod+ctrl+n is t{n}. They
 -- bind keycodes (#10..#18), so they hold on any layout. The ids stay the
 -- 0014 ones ("view tag 3"): send_keys and the keys knob use them. Pure.
+local luacompat = require("vimado.luacompat")
 local M = {}
 
 function M.keys(cmd)
   local function call(name, label, ...)
-    local args = table.pack(...)
-    return { function() cmd[name](table.unpack(args, 1, args.n)) end, label = label }
+    local args = luacompat.pack(...)
+    return { function() cmd[name](luacompat.unpack(args, 1, args.n)) end, label = label }
   end
   local move = {
     label = "move to line",

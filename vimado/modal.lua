@@ -38,6 +38,7 @@
 -- only when nothing is pending. A root Escape binding runs only from the root.
 -- vimado/modes.lua never hands Escape to a global key (mod+Escape included), so
 -- this always holds in a running mode (ADR 0014).
+local utf8 = require("vimado.luacompat").utf8
 local M = {}
 
 -- an action's undo closures kept per state; the oldest fall off

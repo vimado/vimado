@@ -1,3 +1,4 @@
+local utf8 = require("vimado.luacompat").utf8
 local watchers = require("vimado.widgets.watchers")
 
 describe("widgets.watchers", function()

@@ -9,6 +9,7 @@
 -- #229 adds the line's paragraph: t p starts one here (or joins it to the one
 -- above), t a{ink} inks it. #231 adds t z, vim's fold keys over lines
 -- (vimado/linefold; root z is client mode). Pure.
+local luacompat = require("vimado.luacompat")
 local normal = require("vimado.modes.normal")
 
 local M = {}
@@ -36,8 +37,8 @@ M.LAYOUTS = {
 
 function M.keys(cmd, shared)
   local function call(name, label, ...)
-    local args = table.pack(...)
-    return { function() cmd[name](table.unpack(args, 1, args.n)) end, label = label }
+    local args = luacompat.pack(...)
+    return { function() cmd[name](luacompat.unpack(args, 1, args.n)) end, label = label }
   end
   local function gap(sign, label)
     return { function(ctx) cmd.tag_gap(sign * (ctx.count or 1)) end, label = label }
@@ -129,9 +130,9 @@ function M.keys(cmd, shared)
     table.insert(TILE[letter] and tile or plain, layouts[letter])
   end
   row("`t l` + `f` `a` `h` `m` `u` `g`", "layout: floating / fair / fair rows / max / fullscreen / magnifier",
-    table.unpack(plain))
+    luacompat.unpack(plain))
   row("`t l` + `l` `r` `b` `t`", "tile, the letter names the master's side: left / right / bottom / top",
-    table.unpack(tile))
+    luacompat.unpack(tile))
   t["/"].doc = "toggle the master fill policy (expand / master width)"
   row("`t g i` / `t g d`", "gap +1 / −1 px at 96 dpi, scaled by the DPI (`3tgi`: +3)", t.g.i, t.g.d)
   t.s.doc = "move the tag to the next screen and follow it (multi-head)"
@@ -162,13 +163,13 @@ function M.keys(cmd, shared)
   local inks = {}
   for i, e in ipairs(M.INKS) do inks[i] = t.a[e[1]] end
   row("`t a` + `r` `g` `y` `b` `m` `c` `w` `k`", "ink the paragraph red / green / yellow / blue / magenta / cyan / "
-    .. "white / black (a neighbour's ink joins the two)", table.unpack(inks))
+    .. "white / black (a neighbour's ink joins the two)", luacompat.unpack(inks))
   local view, move = {}, {}
   for i = 1, 9 do
     view[i], move[i] = t[tostring(i)], t.i[tostring(i)]
   end
-  row("`t 1` … `t 9`", "view line n alongside this one", table.unpack(view))
-  row("`t i` + `1` … `9`", "move the line to line n (vim's `:m`; past the end: last)", table.unpack(move))
+  row("`t 1` … `t 9`", "view line n alongside this one", luacompat.unpack(view))
+  row("`t i` + `1` … `9`", "move the line to line n (vim's `:m`; past the end: last)", luacompat.unpack(move))
   return kt
 end
 

@@ -12,6 +12,7 @@
 --   { register = name }    C-r {name}: insert() that register's text
 --   "normal"               C-f: edit the line in normal mode (vimado/linenormal.lua, #251)
 --   "pass"                 not an editing key (the caller's: C-n, Up, ...)
+local utf8 = require("vimado.luacompat").utf8
 local M = {}
 
 function M.new(text, cursor)

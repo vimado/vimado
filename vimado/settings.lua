@@ -1,5 +1,6 @@
 -- vimado/settings.lua — resolve the live config: defaults < user file < setup opts.
 -- Pure: no AwesomeWM requires.
+local luacompat = require("vimado.luacompat")
 local defaults = require("vimado.defaults")
 local clientprops = require("vimado.clientprops")
 local palette = require("vimado.palette")
@@ -110,7 +111,7 @@ function S.minimap(over, cfg)
       return ("unknown key 'minimap.%s' (one of: %s)"):format(k, one_of(defaults.minimap))
     end
   end
-  if math.type(cfg.rows) ~= "integer" or cfg.rows < 1 then
+  if luacompat.math_type(cfg.rows) ~= "integer" or cfg.rows < 1 then
     return "'minimap.rows' must be a whole number of rows, 1 or more"
   end
   if type(cfg.marks) ~= "boolean" then return "'minimap.marks' must be true or false" end
@@ -203,7 +204,7 @@ local function check_node(t, mode, path, modkey)
   if #keys == 0 then return ("%s: a sub-state needs at least one key"):format(where) end
   table.sort(keys)
   for _, k in ipairs(keys) do
-    local p = { table.unpack(path) }
+    local p = { luacompat.unpack(path) }
     p[#p + 1] = k
     err = check_node(t[k], mode, p, modkey)
     if err then return err end

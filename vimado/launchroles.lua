@@ -2,6 +2,7 @@
 -- everyday app, resolved to the user's default (vimado/mimeapps.lua) or a
 -- vimado knob. The user `launch` knob (#266) adds, overrides or drops letters
 -- (M.check, M.roles). Pure.
+local utf8 = require("vimado.luacompat").utf8
 local mimeapps = require("vimado.mimeapps")
 
 local M = {}

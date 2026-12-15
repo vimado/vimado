@@ -18,6 +18,8 @@
 -- with the block on a char, and the undo of what was typed since normal mode
 -- was left, or nil. Counts go before the operator (3dw; d3w is not, as in
 -- vimado's modal layer).
+local luacompat = require("vimado.luacompat")
+local utf8 = luacompat.utf8
 local lineedit = require("vimado.lineedit")
 local modal = require("vimado.modal")
 
@@ -108,7 +110,7 @@ local FINDS = { f = { 1, 0, true }, F = { -1, 0, false }, t = { 1, -1, true }, T
 local REVERSE = { f = "F", F = "f", t = "T", T = "t" }
 
 local function find_motion(v, kind, ch, count, again)
-  local dir, back, incl = table.unpack(FINDS[kind])
+  local dir, back, incl = luacompat.unpack(FINDS[kind])
   -- ; after t / T doesn't stick on the char next to the block (vim's cpo
   -- without ;): the search starts as if the block were one char on
   local skip = (again and back ~= 0) and 2 or 1
@@ -245,7 +247,7 @@ local function compute(ed, st, keys, count)
     return { text = text, cursor = block_at(text, lineedit.index(lineedit.chars(text), at + #all)), change = true }
   end
   if OPS[k] then
-    local rest = { table.unpack(keys, 2) }
+    local rest = { luacompat.unpack(keys, 2) }
     local a, b
     if rest[1] == k then
       a, b = 1, n                                    -- dd cc yy: the whole line
