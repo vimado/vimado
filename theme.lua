@@ -76,6 +76,15 @@ theme.ai = {
   wibar_fg = role.wibar_fg,
   wibar_dot = role.wibar_ai_dot, wibar_pulse = role.wibar_ai_pulse,
   animate = palette.skin == "nahui",
+  -- the chat's card (components/AIChat): surface-2 window, a surface-3 head (manga:
+  -- an ink head), hairline rules, the user's avatar in accent (the card's one
+  -- accent, never a frame or caret), square chips in manga
+  window = role.surface_2, rule = role.border_subtle, fg2 = role.fg_2, fg3 = role.fg_3,
+  head_bg = palette.skin == "nahui" and role.surface_3 or role.fg_1,
+  head_fg = palette.skin == "nahui" and role.fg_1 or role.bg,
+  user_bg = palette.skin == "nahui" and role.accent_soft or role.accent,
+  user_fg = palette.skin == "nahui" and role.accent or role.bg,
+  chip_round = palette.skin == "nahui",
   tag_colors = { role.tag_color_1, role.tag_color_2, role.tag_color_3,
                  role.tag_color_4, role.tag_color_5, role.tag_color_6 },
 }

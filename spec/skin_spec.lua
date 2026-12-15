@@ -30,8 +30,8 @@ describe("skin", function()
   it("speaks nahui in sentence case, without kaomoji", function()
     assert.matches("^%u", skin.strings.nahui.empty)
     for k, s in pairs(skin.strings.nahui) do
-      -- kaomoji are non-ASCII; nahui's only non-ASCII marks are » and ·
-      local bare = s:gsub("»", ""):gsub("·", "")
+      -- kaomoji are non-ASCII; nahui's only non-ASCII marks are », →, … and ·
+      local bare = s:gsub("»", ""):gsub("→", ""):gsub("…", ""):gsub("·", "")
       assert.is_nil(bare:find("[\128-\255]"), k)
     end
   end)

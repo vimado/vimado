@@ -5,7 +5,8 @@ local gears = require("gears")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
 local inks = require("vimado.ai.inks")
-local px = require("vimado.palette").px
+local palette = require("vimado.palette")
+local px = palette.px
 
 local M = {}
 
@@ -30,19 +31,21 @@ function M.create(chat, theme_ai)
   -- ai-ink underline: ai_surface / ai_soft are dark there and would hide the word.
   local function markup(words)
     local line = hovered and (" underline='single' underline_color='%s'"):format(ai.fg) or ""
-    return ("<span font_desc='monospace 11' foreground='%s'%s>%s</span>"):format(ai.wibar_fg, line, words)
+    return ("<span font_desc='%s' foreground='%s'%s>%s</span>"):format(palette.fonts.mono_xs, ai.wibar_fg, line, words)
   end
   local function render() label:set_markup(markup(text)) end
   render()
 
-  -- reserve the wider label's width, so the right-hand wibar block does not
-  -- jitter when manga swaps in the words
-  local probe, widest = wibox.widget.textbox(), 0
-  for _, words in ipairs({ IDLE, THINKING }) do
-    probe:set_markup(markup(words))
-    widest = math.max(widest, (compat.preferred_size(probe, screen[1])))
+  -- only manga swaps in the words: reserve the wider label's width there, so the
+  -- right-hand wibar block does not jitter. nahui never shows them (#495).
+  if not animate then
+    local probe, widest = wibox.widget.textbox(), 0
+    for _, words in ipairs({ IDLE, THINKING }) do
+      probe:set_markup(markup(words))
+      widest = math.max(widest, (compat.preferred_size(probe, screen[1])))
+    end
+    label.forced_width = widest
   end
-  label.forced_width = widest
 
   local margin = wibox.container.margin
   local row = wibox.layout.fixed.horizontal()
@@ -50,7 +53,13 @@ function M.create(chat, theme_ai)
   row:add(margin(wibox.container.place(dot), 0, px(4), 0, 0))
   row:add(margin(sparkle, 0, px(4), 0, 0))
   row:add(label)
-  local pill = wibox.container.background(margin(row, px(10), px(10), 0, 0))
+  -- .wm-ai-pill: a 1px ai-border rule on its left, then 8px padding
+  local rule = wibox.container.background(wibox.widget.textbox(), ai.border)
+  rule.forced_width = px(1)
+  local box = wibox.layout.fixed.horizontal()
+  box:add(rule)
+  box:add(margin(row, px(8), px(8), 0, 0))
+  local pill = wibox.container.background(box)
 
   local function hover(on)
     hovered = on
