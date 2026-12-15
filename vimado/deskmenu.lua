@@ -64,12 +64,12 @@ local function sep(span)
 end
 
 local function row(it, prefix, accent)
-  local base = it.danger and accent or palette.role.fg_1
+  local base = it.danger and palette.role.danger or palette.role.fg_1
   local normal = { bg = palette.role.bg, fg = base }
-  local hot = { bg = it.danger and accent or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
+  local hot = { bg = it.danger and palette.role.danger or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
   local pre = wibox.widget{ forced_width = palette.px(14), font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function paint_prefix(h)
-    local c = it.danger and (h and palette.role.accent_fg or accent) or (h and accent or palette.role.fg_3)
+    local c = it.danger and (h and palette.role.accent_fg or palette.role.danger) or (h and accent or palette.role.fg_3)
     pre.markup = "<span foreground='" .. c .. "'>" .. ui.esc(prefix or "") .. "</span>"
   end
   local keys = wibox.widget{ spacing = palette.px(2), layout = wibox.layout.fixed.horizontal }
