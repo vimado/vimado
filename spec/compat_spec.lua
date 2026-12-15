@@ -353,3 +353,43 @@ describe("compat.screenshot (#405)", function()
     assert.is_nil(log.done)
   end)
 end)
+
+describe("compat.ignore_wallpaper", function()
+  -- wibox.drawable's shape: the wallpaper handler and _inform_visible call
+  -- d:_do_complete_repaint(), set_bg / set_fg self._do_complete_repaint()
+  local function bar(translucent)
+    local d = { n = 0, _redraw_on_move = translucent }
+    d._do_complete_repaint = function() d.n = d.n + 1 end
+    d._inform_visible = function(self, v) if v then self:_do_complete_repaint() end end
+    return { _drawable = d }, d
+  end
+  it("skips an opaque bar's repaint on a wallpaper change", function()
+    local wb, d = bar(false)
+    as(false, function() compat.ignore_wallpaper(wb) end)
+    d:_do_complete_repaint()
+    assert.equal(0, d.n)
+  end)
+  it("still repaints when shown, when its colours are set, and after both", function()
+    local wb, d = bar(false)
+    as(false, function() compat.ignore_wallpaper(wb) end)
+    d:_inform_visible(true)
+    assert.equal(1, d.n)
+    d._do_complete_repaint()
+    assert.equal(2, d.n)
+    d:_do_complete_repaint()
+    assert.equal(2, d.n)
+  end)
+  it("repaints a translucent bar, also when it turns so later", function()
+    local wb, d = bar(false)
+    as(false, function() compat.ignore_wallpaper(wb) end)
+    d._redraw_on_move = true
+    d:_do_complete_repaint()
+    assert.equal(1, d.n)
+  end)
+  it("leaves somewm's drawable alone", function()
+    local wb, d = bar(false)
+    local before = d._do_complete_repaint
+    as(true, function() compat.ignore_wallpaper(wb) end)
+    assert.equal(before, d._do_complete_repaint)
+  end)
+end)
