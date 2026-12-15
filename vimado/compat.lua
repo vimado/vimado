@@ -93,6 +93,29 @@ function C.on_solved(wb, widget, fn)
   return function() d.drawable:disconnect_signal("clay::solved", solved) end
 end
 
+-- 4.3 repaints every visible drawable whole on "wallpaper_changed", for the
+-- pseudo-transparency under a translucent background; vimado changes the
+-- wallpaper when a line's ink differs, and an opaque bar shows none of it
+-- (#525). wb: a wibox, or a titlebar's drawable (#524).
+-- The wallpaper handler and _inform_visible look _do_complete_repaint up on the
+-- drawable and pass it as self; the latter must still repaint (redraws were
+-- dropped while hidden), and so must set_bg / set_fg, which pass nothing.
+-- _redraw_on_move: set_bg's own "the background is not opaque" flag.
+function C.ignore_wallpaper(wb)
+  if C.somewm then return end
+  local d = wb._drawable or wb
+  local repaint, inform, showing = d._do_complete_repaint, d._inform_visible, false
+  function d._inform_visible(self, visible)
+    showing = true
+    inform(self, visible)
+    showing = false
+  end
+  function d._do_complete_repaint(self)
+    if self and not showing and not d._redraw_on_move then return end
+    repaint()
+  end
+end
+
 -- somewm only: its keymap as vimado.xkbmap.parse reads it, or nil. somewm has no
 -- keymap API (#401): compile the RMLVO it compiled its own from (awful.input's
 -- xkb_* settings; unset ones fall to XKB_DEFAULT_*, inherited) with xkbcli.

@@ -3,6 +3,7 @@
 -- Watches directories, not the file: an editor's rename-on-save swaps the inode
 -- a file monitor holds. Decisions live in vimado/reload.lua (pure).
 local gears = require("gears")
+local T = require("vimado.skin").t
 local naughty = require("naughty")
 local compat = require("vimado.compat")
 local lgi = require("lgi")
@@ -44,7 +45,7 @@ local function settle(path)
     -- this content has had its toast; only a further change speaks again
     last = body
     compat.notify{ preset = naughty.config.presets.critical,
-      title = "vimado: config.lua not reloaded", text = err }
+      title = T("t_reload_refused"), text = err }
   end
 end
 

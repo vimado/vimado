@@ -1,5 +1,6 @@
 -- spec/ai/init_spec.lua
 require("spec.helpers.awesome_mock")
+local skin = require("vimado.skin")
 
 describe("on_error notification", function()
   it("calls naughty.notify when widget is hidden", function()
@@ -60,7 +61,7 @@ describe("on_error notification", function()
 
     -- naughty.notify should have been called once
     assert.equals(1, #notified)
-    assert.equals("vimado AI: Ollama error", notified[1].title)
+    assert.equals(skin.text("manga", "ai_ollama_title"), notified[1].title)
     assert.equals("ollama: empty response", notified[1].text)
   end)
 
@@ -145,7 +146,7 @@ describe("on_error notification", function()
     ollama.send = orig_send
     widget.create = orig_create
     assert.is_true(ok, err)
-    assert.equals("vimado AI: Ollama error", notified[#notified].title)
+    assert.equals(skin.text("manga", "ai_ollama_title"), notified[#notified].title)
   end)
 end)
 

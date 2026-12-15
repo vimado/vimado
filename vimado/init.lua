@@ -2,6 +2,7 @@
 --   require("vimado").setup{ terminal = "foot", theme = "night" }
 -- opts override ~/.config/vimado/config.lua, which overrides vimado/defaults.lua.
 local luacompat = require("vimado.luacompat")
+local T = require("vimado.skin").t
 local gears     = require("gears")
 local awful     = require("awful")
 require("awful.autofocus")
@@ -75,7 +76,7 @@ function M.setup(opts)
   end
   if awesome.startup_errors then
     compat.notify{ preset = naughty.config.presets.critical,
-      title = "vimado · startup error", text = awesome.startup_errors }
+      title = T("t_startup_error"), text = awesome.startup_errors }
   end
   do
     local in_error = false
@@ -83,7 +84,7 @@ function M.setup(opts)
       if in_error then return end
       in_error = true
       compat.notify{ preset = naughty.config.presets.critical,
-        title = "vimado · runtime error", text = tostring(err) }
+        title = T("t_runtime_error"), text = tostring(err) }
       in_error = false
     end)
   end
@@ -100,11 +101,11 @@ function M.setup(opts)
 
   if warning then
     compat.notify{ preset = naughty.config.presets.critical,
-      title = "vimado · config", text = warning }
+      title = T("t_config"), text = warning }
   end
 
   if config.show_toast then
-    compat.notify{ title = "vimado", text = "ink loaded · mod+r to launch",
+    compat.notify{ title = "vimado", text = T("toast_ready"),
       timeout = 4 }
   end
 

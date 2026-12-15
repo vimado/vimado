@@ -2,6 +2,7 @@
 -- predefined actions or Lua after a confirm. vimado.setup loads it only when
 -- config.ai is set. Runtime.
 local gears = require("gears")
+local T = require("vimado.skin").t
 local awful = require("awful")
 local compat = require("vimado.compat")
 local json = require("vimado.vendor.dkjson")
@@ -51,7 +52,7 @@ end
 
 function Reply:confirm(question, on_yes)
   self.chat:prompt_confirm(question, on_yes, function()
-    self.chat:add_message("assistant", "Cancelled.")
+    self.chat:add_message("assistant", T("ai_cancelled"))
   end)
 end
 
@@ -76,7 +77,7 @@ function HANDLERS.action(reply, envelope)
     local params = envelope.params or {}
     local ok, err = pcall(action.execute, params)
     if not ok then return reply:fail(tostring(err)) end
-    reply.chat:add_message("assistant", "Done.")
+    reply.chat:add_message("assistant", T("ai_done"))
     reply:record(json.encode({ type = "action", name = envelope.name, params = params }), true)
   end)
 end
@@ -87,11 +88,11 @@ function HANDLERS.lua(reply, envelope)
   reply:confirm("EXECUTE the Lua code shown above?", function()
     local fn, load_err = load(code, "vimado_ai_lua", "t", exec_env())
     if not fn then
-      return reply.chat:add_message("error", "Lua syntax error: " .. tostring(load_err))
+      return reply.chat:add_message("error", T("ai_lua_syntax"):format(tostring(load_err)))
     end
     local ok, err = pcall(fn)
-    if not ok then return reply:fail("Lua runtime error: " .. tostring(err), tostring(err)) end
-    reply.chat:add_message("assistant", "Lua executed.")
+    if not ok then return reply:fail(T("ai_lua_runtime"):format(tostring(err)), tostring(err)) end
+    reply.chat:add_message("assistant", T("ai_lua_done"))
     reply:record("Executed: " .. code, true)
   end)
 end
@@ -113,7 +114,7 @@ function M.setup(user_cfg)
   local err = config.validate(cfg)
   if err then
     gears.debug.print_warning("vimado AI: " .. err)
-    compat.notify({ title = "vimado AI error", text = err })
+    compat.notify({ title = T("ai_error_title"), text = err })
     return
   end
 
@@ -123,7 +124,7 @@ function M.setup(user_cfg)
   local chat = require(cfg.widget.type == "full" and "vimado.ai.widget" or "vimado.ai.prompt_widget").create(cfg)
 
   function chat._on_input_cb(input)
-    if chat._loading then return chat:add_message("error", "still thinking...") end
+    if chat._loading then return chat:add_message("error", T("ai_busy")) end
     chat:add_message("user", input)
     local msgs = context.build_messages(cfg, actions.descriptions(), hist, input)
     hist[#hist + 1] = { role = "user", content = input, ts = os.time() }
@@ -137,7 +138,7 @@ function M.setup(user_cfg)
       -- errors are not persisted to history; keep a trace in the log
       gears.debug.print_warning("vimado AI: " .. msg)
       chat:add_message("error", msg)
-      if not chat._visible then compat.notify({ title = "vimado AI: Ollama error", text = msg }) end
+      if not chat._visible then compat.notify({ title = T("ai_ollama_title"), text = msg }) end
     end)
   end
 
@@ -145,7 +146,7 @@ function M.setup(user_cfg)
     history.archive(path)
     hist = {}
     chat:clear()
-    chat:add_message("assistant", "Session cleared.")
+    chat:add_message("assistant", T("ai_cleared"))
   end
 
   local function greet(text)

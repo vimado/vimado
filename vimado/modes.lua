@@ -55,6 +55,7 @@
 --
 -- Runtime module: nothing grabs or connects until setup() / enter().
 local awful = require("awful")
+local T = require("vimado.skin").t
 local gears = require("gears")
 local modal = require("vimado.modal")
 local bindings = require("vimado.bindings")
@@ -161,7 +162,7 @@ local function apply(st, actions)
     if a.kind == "exit" then leave(a.to); return end
     local ok, ret = protected(a.fn, a.ctx)
     if play and play.feeding and not play.failed and (not ok or ret == modal.FAIL) then
-      play.failed = ok and "it did nothing" or "it failed"
+      play.failed = T(ok and "macro_why_nothing" or "macro_why_failed")
     end
     if run ~= id then return end
     if ok and a.kind == "run" then cur = modal.record(cur, ret) end
@@ -417,7 +418,7 @@ function M.macro_record(letter)
   if cur then emit("state", M.info()) end
 end
 
-local function toast(text) require("vimado.compat").notify{ title = "macro", text = text } end
+local function toast(text) require("vimado.compat").notify{ title = T("t_macro"), text = text } end
 
 -- the palette's opens so far, and is a launch armed? (both only when loaded:
 -- a replay never loads them, the keys it feeds do)
@@ -438,7 +439,7 @@ local function finish(err)
   play = nil
   if on_launch then awesome.disconnect_signal("vimado::launch", on_launch); on_launch = nil end
   if err then
-    local line = ("@%s stopped at step %d (%s): %s"):format(p.reg, macros.step(p.p), modal.display(p.key or "?"), err)
+    local line = T("macro_stopped"):format(p.reg, macros.step(p.p), modal.display(p.key or "?"), err)
     log("macro " .. line)
     toast(line)
   end
@@ -459,7 +460,7 @@ local function feed_one(name)
     if b and not modal.binds(cur, name) then return pass(b) end
   end
   local st, acts = modal.feed(cur, mods, key, "press")
-  if st.miss then play.failed = "nothing is bound to it" end
+  if st.miss then play.failed = T("macro_why_unbound") end
   apply(st, acts)
 end
 
@@ -473,7 +474,7 @@ local function wait()
     on_launch = nil
     if not play then return end
     play.waiting = false
-    if outcome ~= "placed" then return finish("the launch was cancelled") end
+    if outcome ~= "placed" then return finish(T("macro_why_launch")) end
     gears.timer.delayed_call(step)
   end
   awesome.connect_signal("vimado::launch", on_launch)
@@ -484,7 +485,7 @@ function step()
     local name, err = macros.next(play.p)
     if not name then return finish(err) end
     play.key = name
-    if not cur and not M.enter("normal") then return finish("the keyboard is grabbed") end
+    if not cur and not M.enter("normal") then return finish(T("macro_why_grabbed")) end
     local opens = palette_opens()
     play.feeding = true
     feed_one(name)
@@ -492,7 +493,7 @@ function step()
     play.feeding = false
     if play.failed then return finish(play.failed) end
     if palette_opens() ~= opens then
-      return finish("palette input isn't recorded; go on from here by hand")
+      return finish(T("macro_why_palette"))
     end
     if launch_busy() then return wait() end
   end
@@ -504,7 +505,7 @@ function M.macro_play(letter, count)
   local reg = macros.resolve(store, letter)
   local keys = macros.get(store, reg)
   if not keys then
-    toast(letter == "@" and "no macro replayed yet" or ("@%s is empty"):format(tostring(letter)))
+    toast(letter == "@" and T("macro_none") or T("macro_empty"):format(tostring(letter)))
     return modal.FAIL
   end
   store = macros.played(store, reg)

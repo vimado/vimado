@@ -1,6 +1,7 @@
 -- vimado/ai/prompt_widget.lua — the "simple" chat: an awful.prompt in a textbox
 -- the user's rc.lua places, replies as toasts (docs/ai.md). Runtime.
 local wibox = require("wibox")
+local T = require("vimado.skin").t
 local compat = require("vimado.compat")
 local prompt = require("vimado.ai.prompt")
 
@@ -26,7 +27,7 @@ end
 
 function Prompt:set_loading(loading)
   self._loading = loading
-  if loading then compat.notify({ title = "vimado AI", text = "thinking…" }) end
+  if loading then compat.notify({ title = "vimado AI", text = T("ai_thinking") }) end
 end
 
 -- nothing to clear or hide: the replies were toasts, the textbox is the user's

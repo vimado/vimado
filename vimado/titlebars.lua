@@ -358,6 +358,7 @@ function TB.setup()
       fg_focus = role.titlebar_fg_focus, fg_normal = role.titlebar_fg })
     TB.drawables[c].top = top
     flushes[1] = compat.defer_draw(top, shown)
+    compat.ignore_wallpaper(top)
     local top_slot = wibox.container.margin(top_widget)
     top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
 
@@ -367,6 +368,7 @@ function TB.setup()
       local bottom = awful.titlebar(c, { position = "bottom", size = foot_size or 0, bg_focus = foot_bg, bg_normal = foot_bg })
       TB.drawables[c].bottom = bottom
       flushes[2] = compat.defer_draw(bottom, shown)
+      compat.ignore_wallpaper(bottom)
       foot_slot = wibox.container.margin(foot_widget)
       bottom:setup{ foot_slot, layout = wibox.layout.flex.horizontal }
     end

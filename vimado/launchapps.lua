@@ -6,6 +6,7 @@
 -- ID it names that isn't installed warns once the first app scan lands.
 -- Runtime: requires awful, vimado.compat.
 local mimeapps = require("vimado.mimeapps")
+local T = require("vimado.skin").t
 local roles = require("vimado.launchroles")
 
 local M = {}
@@ -48,7 +49,7 @@ end
 
 local function toast(text)
   local compat = require("vimado.compat")
-  compat.notify{ title = "launch", text = text }
+  compat.notify{ title = T("t_launch"), text = text }
 end
 
 -- the `launch` knob's desktop IDs that aren't installed (or hide): settings
@@ -62,7 +63,7 @@ local function warn_missing()
     end
   end
   if #ids == 0 then return end
-  local text = "not installed (or NoDisplay): " .. table.concat(ids, ", ")
+  local text = T("launch_missing"):format(table.concat(ids, ", "))
   io.stderr:write("vimado: launch: " .. text .. "\n")
   toast(text)
 end
@@ -88,7 +89,7 @@ end
 function M.start(key, opts)
   opts = opts or {}
   local role = roles.by_key(list())[key]
-  local r = role and roles.resolve(role, context()) or { missing = "no role on " .. tostring(key) }
+  local r = role and roles.resolve(role, context()) or { missing = T("launch_no_role"):format(tostring(key)) }
   local pid, snid
   if r.missing then
     toast(("%s: %s"):format(role and role.name or key, r.missing))
@@ -98,7 +99,7 @@ function M.start(key, opts)
     pid, snid = require("vimado.spawn").spawn(r.cmd, r.shell)
   end
   if type(pid) ~= "number" then
-    if not r.missing then toast(("%s: %s failed: %s"):format(role.name or key, r.name, tostring(pid))) end
+    if not r.missing then toast(T("launch_failed"):format(role.name or key, r.name, tostring(pid))) end
     if opts.on_cancel then opts.on_cancel() end
     return
   end

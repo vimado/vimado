@@ -3,6 +3,7 @@
 -- by vimado itself in both skins. vimado spawns the pick, so it knows the pid for
 -- the insert keys' placement. config.launcher_cmd (e.g. rofi) replaces it.
 local config = require("vimado.config")
+local T = require("vimado.skin").t
 local palette = require("vimado.palette")
 local skin = require("vimado.skin")
 local apps = require("vimado.apps")
@@ -33,7 +34,7 @@ function L.open(opts)
   end
   cmdpalette.open{
     rows = rows(),
-    title = "applications", placeholder = "run a program", key = "mod+r", note = "shift+enter in a terminal",
+    title = T("menu_apps"), placeholder = T("launcher_ph"), key = "mod+r", note = T("launcher_note"),
     windows = opts.on_window ~= nil,
     on_pick = function(row, _, alt)
       if row.op and row.op.kind == "place" then

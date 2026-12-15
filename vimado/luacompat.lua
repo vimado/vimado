@@ -28,6 +28,14 @@ end
 --- true for a number with an integral value (5.3: integer subtype; LuaJIT: any integral double)
 function M.is_integer(x) return M.math_type(x) == "integer" end
 
+--- floor division, 5.3's `a // b` for LuaJIT: floors toward -inf; a float operand gives a float
+--- (5.3), otherwise an integer. Beyond 2^53 the quotient is inexact (a / b is a double).
+function M.idiv(a, b)
+  local q = math.floor(a / b)
+  if math.type and (math.type(a) == "float" or math.type(b) == "float") then return q + 0.0 end
+  return q
+end
+
 ---- utf8 --------------------------------------------------------------------
 
 local function build_utf8()

@@ -3,8 +3,10 @@
 -- vimado/deskmenu.lua and vimado/cmdpalette.lua.
 -- Entries: { section = "..." } | { sep = true } |
 --          { prefix, label, keys = {...}, action, arg?, danger? }
+local unpack = require("vimado.luacompat").unpack
 local modehint = require("vimado.modehint")
 local lines = require("vimado.lines")
+local T = require("vimado.skin").t
 
 local M = {}
 
@@ -13,31 +15,31 @@ local M = {}
 -- the palette passes neither (rowsrc lists the lines, apps lists Files).
 -- a day/night theme pair's toggle (#286): only with a pair, so the stock
 -- menu stays as designed
-local DAYNIGHT = { prefix = "◐", label = "day/night theme", keys = { "mod", "shift", "z", "t" }, action = "daynight" }
+local function daynight() return { prefix = "◐", label = T("menu_daynight"), keys = { "mod", "shift", "z", "t" }, action = "daynight" } end
 
 function M.desk(lines_, cfg)
   local items = {
-    { section = "awesome wm" },
-    { prefix = "▣", label = "open launcher",   keys = { "mod", "r" },        action = "launcher" },
-    { prefix = ">", label = "command palette", keys = { "mod", ":" },        action = "palette" },
+    { section = T("menu_wm") },
+    { prefix = "▣", label = T("menu_launcher"),   keys = { "mod", "r" },        action = "launcher" },
+    { prefix = ">", label = T("menu_palette"), keys = { "mod", ":" },        action = "palette" },
     -- prefix filled in at open time with the live layout glyph
-    { prefix = nil, label = "cycle layout",    keys = { "mod", "spc" },      action = "layout" },
-    { prefix = "↻", label = "restart awesome", keys = { "mod", "shift", "z", "R" }, action = "restart" },
+    { prefix = nil, label = T("menu_layout"),    keys = { "mod", "spc" },      action = "layout" },
+    { prefix = "↻", label = T("menu_restart"), keys = { "mod", "shift", "z", "R" }, action = "restart" },
   }
-  if cfg and cfg.theme_pair then items[#items + 1] = DAYNIGHT end
-  items[#items + 1] = { prefix = "✎", label = "open vimado config", keys = { "mod", "shift", "z", "c" }, action = "config" }
+  if cfg and cfg.theme_pair then items[#items + 1] = daynight() end
+  items[#items + 1] = { prefix = "✎", label = T("menu_config"), keys = { "mod", "shift", "z", "c" }, action = "config" }
   items[#items + 1] = { sep = true }
-  items[#items + 1] = { section = "lines" }
+  items[#items + 1] = { section = T("menu_lines") }
   for i, t in ipairs(lines_ or {}) do
     items[#items + 1] = { prefix = tostring(i), label = lines.label(i, t.name),
       keys = i <= 9 and { "mod", tostring(i) } or {}, action = "tag", arg = i }
   end
   items[#items + 1] = { sep = true }
   if cfg and cfg.file_manager then
-    items[#items + 1] = { prefix = "▢", label = "Files", keys = {}, action = "spawn",
+    items[#items + 1] = { prefix = "▢", label = T("menu_files"), keys = {}, action = "spawn",
       arg = cfg.file_manager }
   end
-  items[#items + 1] = { prefix = "⏻", label = "logout / shutdown", keys = {},
+  items[#items + 1] = { prefix = "⏻", label = T("menu_power"), keys = {},
     action = "power", danger = true }
   return items
 end
@@ -78,7 +80,7 @@ function M.pinned(cfg)
       arg = cfg.terminal, pinned = true },
     { glyph = "▢", label = "Editor", hint = cfg.editor, keys = {}, action = "spawn",
       arg = cfg.terminal .. " -e " .. cfg.editor, pinned = true },
-    { glyph = "◐", label = "Files", hint = cfg.file_manager, keys = {}, action = "spawn",
+    { glyph = "◐", label = T("menu_files"), hint = cfg.file_manager, keys = {}, action = "spawn",
       arg = cfg.file_manager, pinned = true },
   }
 end
@@ -125,7 +127,7 @@ function M.keys(hotkeys, modkey)
         hint = hk.group, keys = keys, hotkey = i }
       local one
       if n > 0 and cap:match("^%d$") then
-        one = { glyph = row.glyph, label = row.label, hint = row.hint, keys = { table.unpack(keys) }, hotkey = i }
+        one = { glyph = row.glyph, label = row.label, hint = row.hint, keys = { unpack(keys) }, hotkey = i }
         one.keys[#one.keys + 1] = cap
         row.label, row.hotkey, row.each = label, nil, {}
         keys[#keys + 1] = "1..9"
@@ -168,13 +170,13 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   end
   -- :tutor (#271): a lesson in a nested vimado, never inside a lesson's own
   if not tutoring and cfg.root then
-    table.insert(wm, #wm, { glyph = "?", label = "vimado tutor", keys = {}, action = "tutor",
+    table.insert(wm, #wm, { glyph = "?", label = T("menu_tutor"), keys = {}, action = "tutor",
       arg = { cfg.root .. "bin/vimado-tutor" } })
   end
   return {
-    { title = "applications", note = "mod+r", items = apps },
-    { title = "awesome wm", note = "right-click root", items = wm },
-    { title = "keybindings", note = "Zs", items = M.keys(hotkeys, modkey) },
+    { title = T("menu_apps"), note = "mod+r", items = apps },
+    { title = T("menu_wm"), note = T("menu_wm_note"), items = wm },
+    { title = T("menu_keys"), note = "Zs", items = M.keys(hotkeys, modkey) },
   }
 end
 
