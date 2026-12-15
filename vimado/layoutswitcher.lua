@@ -34,12 +34,13 @@ end
 local function paint(w, item)
   local selected = awful.layout.get(item.screen) == item.layout
   local nahui = palette.skin == "nahui"
-  local sel_fg = nahui and palette.role.accent or palette.paper
-  local sel_bg = nahui and palette.role.accent_soft or palette.ink
+  local cur = ink.current()
+  local sel_fg = nahui and cur.color or palette.paper
+  local sel_bg = nahui and cur.soft or palette.ink
   local fg = selected and sel_fg or palette.ink_2
   local cell = w:get_children_by_id("cell_role")[1]
   cell.bg = selected and sel_bg or nil
-  cell.shape_border_color = selected and ink.current().color or "#00000000"
+  cell.shape_border_color = selected and cur.color or "#00000000"
   local pict = w:get_children_by_id("pict_role")[1]
   pict.shapes, pict.color = pictograms.shapes[item.layout.name] or {}, fg
   -- the awesome name as the spec has it: fairv reads `fair`; the id is private
