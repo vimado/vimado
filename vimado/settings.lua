@@ -711,8 +711,9 @@ function S.key_combo(s, modkey)
 end
 
 -- the wallpaper: { mode, image (absolute path or nil), rotate (a table value's
--- wallrotate.spec, #289) }. A plain path may still be a directory: the runtime
--- stats it. Per-tag overrides went with the fixed tags (ADR 0015).
+-- wallrotate.spec, #289), stock (the image is vimado's bundled manga art, not the
+-- user's: nahui shows its own theme picture instead, #491) }. A plain path may
+-- still be a directory: the runtime stats it. Per-tag overrides went with the fixed tags (ADR 0015).
 function S.wallpaper(cfg, home)
   local mode = cfg.wallpaper_mode
   local image = cfg.wallpaper_images[mode]
@@ -720,8 +721,9 @@ function S.wallpaper(cfg, home)
   if type(image) == "table" then
     return { mode = mode, rotate = wallrotate.spec(image, home, cfg.root) }
   end
+  local stock = image ~= nil and image == defaults.wallpaper_images[mode]
   if image then image = wallrotate.resolve(image, home, cfg.root) end
-  return { mode = mode, image = image }
+  return { mode = mode, image = image, stock = stock or nil }
 end
 
 -- keys an MCP agent may change in a running session (vimado_config_apply): the

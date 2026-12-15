@@ -467,8 +467,15 @@ describe("settings.wallpaper", function()
   }, { root = "/opt/vimado/" })
 
   it("uses the screen default, resolving relative paths against root", function()
-    assert.are.same({ mode = "panel", image = "/opt/vimado/wallpapers/cat-warrior.svg" },
+    assert.are.same({ mode = "panel", image = "/opt/vimado/wallpapers/cat-warrior.svg", stock = true },
       settings.wallpaper(cfg, "/home/k"))
+  end)
+
+  it("marks the bundled image stock, a user's own not", function()
+    local full = settings.merge(cfg, { wallpaper_mode = "full" })
+    assert.is_nil(settings.wallpaper(full, "/home/k").stock)
+    local own = settings.merge(cfg, { wallpaper_images = { panel = "~/p.png" } })
+    assert.is_nil(settings.wallpaper(own, "/home/k").stock)
   end)
 
   it("expands ~ and drops the image for the pattern", function()
