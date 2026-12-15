@@ -606,6 +606,14 @@ local function kbd_slot(undo)
   return cell
 end
 
+-- 1px section rule on the left / right of w (wm-bar-sep)
+local function rule_l(w, col)
+  return wibox.widget{ w, left = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
+end
+local function rule_r(w, col)
+  return wibox.widget{ w, right = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
+end
+
 -- one timer for every screen's agent dot: they dim and light together, and
 -- it runs only while a dot is pulsing
 local pulsing, pulse_timer, pulse_dim = {}, nil, false
@@ -704,12 +712,23 @@ local function agent_slot(undo)
     font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
     bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
     border_color = manga and role.fg_1 or role.border_raised, border_width = palette.dpx(1),
+    shape = (not manga) and function(cr, w, h) gears.shape.rounded_rect(cr, w, h, palette.dpx(4)) end or nil,
     margin_leftright = palette.px(9), margin_topbottom = palette.px(4) }
   undo[#undo + 1] = function()
     tip:remove_from_object(cell)
     tip.visible = false
   end
-  return cell
+  if manga then return cell end
+  -- .wm-tooltip-tip sits 8px off its trigger: keep the tip clear of the bar's edge
+  local gap = palette.px(8)
+  tip:get_wibox():connect_signal("property::y", function(w)
+    local bar = w.screen and w.screen.mywibar
+    if not (w.visible and bar) then return end
+    local floor = bar.y + bar.height + gap
+    if w.y < floor and w.y >= bar.y then w.y = floor end
+  end)
+  -- .wm-agent: border-left wm-bar-sep
+  return rule_l(cell)
 end
 
 -- modal mode chip, right after the layout cell (design: components/Modal, #159).
@@ -769,14 +788,6 @@ end
 -- launch mark · tags · layout glyph · Mod+r hint | focused title |
 -- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
 -- toggle cell (not in the design; Zb still flips the taglist).
--- 1px section rule on the left / right of w (wm-bar-sep)
-local function rule_l(w, col)
-  return wibox.widget{ w, left = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
-end
-local function rule_r(w, col)
-  return wibox.widget{ w, right = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
-end
-
 -- a cell at least the bar's height wide, content centred (min-width: bar h)
 local function square(w)
   return wibox.widget{ { w, halign = "center", valign = "center", widget = wibox.container.place },
@@ -802,7 +813,7 @@ local function nahui_launch(open_cb)
   local bg = wibox.widget{ square(compass(palette.role.launch_fg)),
     bg = palette.role.launch_bg, widget = wibox.container.background }
   bg:buttons(gears.table.join(awful.button({}, 1, function() open_cb() end)))
-  return rule_r(bg)
+  return rule_r(bg), bg
 end
 
 -- the focused tag's 2px accent top bracket and the round 3px occupied dot
@@ -834,7 +845,7 @@ local function nahui_taglist(s)
           { {
               { id = "num", font = palette.fonts.shell, widget = wibox.widget.textbox },
               { id = "name", font = palette.fonts.shell_xs, widget = wibox.widget.textbox },
-              spacing = palette.px(5), layout = wibox.layout.fixed.horizontal },
+              id = "label", spacing = palette.px(5), layout = wibox.layout.fixed.horizontal },
             halign = "center", widget = wibox.container.place },
           left = palette.pad(7), right = palette.pad(7), widget = wibox.container.margin,
         },
@@ -864,6 +875,8 @@ local function nahui_taglist(s)
           one("num").markup = span(num_fg, t.index)
           one("name").markup = named and span(name_fg, esc(t.name)) or ""
           one("name").visible = named
+          -- the gap is for the name: without one the numeral stays centred
+          one("label").spacing = named and palette.px(5) or 0
           self.bg = bg
           one("bracket").color = primary and role.accent or nil
           one("occ").color = occ and role.tag_occ or false
@@ -966,10 +979,10 @@ local function nahui_widgets(s, undo)
     local val = wibox.widget{ font = palette.fonts.shell_sm, markup = span(role.fg_1, "--"), widget = wibox.widget.textbox }
     local row = wibox.widget{ spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
     local pad = wibox.widget{ row, widget = wibox.container.margin }
-    local o = { id = id, w = pad, open = span(role.fg_1, "--"), text = "--", alert = false }
+    local o = { id = id, w = pad, open = span(role.fg_1, "--"), text = "--", alert = false, alert_fg = role.accent }
     function o.paint()
       if o.folded then
-        local m = span(o.alert and role.accent or role.fg_1, esc(fold.short(o.text)))
+        local m = span(o.alert and o.alert_fg or role.fg_1, esc(fold.short(o.text)))
         if m ~= o.shown then val.markup, o.shown = m, m end
       elseif o.open ~= o.shown then
         val.markup, o.shown = o.open, o.open
@@ -1024,7 +1037,11 @@ local function nahui_widgets(s, undo)
     local meminfo = slurp("/proc/meminfo") or ""
     local used = parse.meminfo_used(meminfo)
     local mpct = parse.meminfo_pct(meminfo)
-    if used then mem.show(span(role.fg_1, used), mpct or "--", (mpct or 0) > 70) end
+    if used then
+      -- .wm-widget.is-alert .val: accent, folded or not
+      local hot = (mpct or 0) > 70
+      mem.show(span(hot and role.accent or role.fg_1, used), mpct or "--", hot)
+    end
     local iface = parse.default_iface(slurp("/proc/net/route") or "")
     local rx, tx = parse.net_bytes(iface and slurp("/proc/net/dev") or "", iface)
     local t = GLib.get_monotonic_time() / 1e6
@@ -1048,6 +1065,7 @@ local function nahui_widgets(s, undo)
   local battery = require("vimado.widgets.battery")
   if battery.start() then
     local bat = cell("bat")
+    bat.alert_fg = role.danger  -- folded too: the low value is danger, never the accent
     local function paint(b)
       local low = b.level ~= "ok"
       bat.show(span(low and role.danger or role.fg_1, (b.charging and "+" or "") .. b.pct .. "%"),
@@ -1092,7 +1110,13 @@ local function nahui_widgets(s, undo)
   return rule_l(cells)
 end
 
--- plain clock (.wm-clock): "Thu, Oct 22 ·" then the time, no fill block
+-- --wibar-pad per density (tokens.json 8px; bundle.css touch 14px, tv 22px):
+-- palette.pad scales from bar_pad's 14 and would give 8 at touch
+local CLOCK_PAD = { normal = 8, touch = 14, tv = 22 }
+local function clock_pad() return palette.dpx(CLOCK_PAD[palette.metrics.density] or CLOCK_PAD.normal) end
+
+-- plain clock (.wm-clock): "Thu, Oct 22 ·" then the time, no fill block.
+-- Returns the cell and its background box (the edge gradient repaints it).
 local function nahui_clock(undo)
   local role = palette.role
   local day = wibox.widget{ font = palette.fonts.shell, widget = wibox.widget.textbox }
@@ -1104,10 +1128,11 @@ local function nahui_clock(undo)
   end
   local timer = gears.timer{ timeout = 15, autostart = true, call_now = true, callback = tick }
   undo[#undo + 1] = function() timer:stop() end
-  return rule_l(wibox.widget{
+  local bgw = wibox.widget{
     { { day, time, spacing = palette.px(8), layout = wibox.layout.fixed.horizontal },
-      left = palette.pad(8), right = palette.pad(8), widget = wibox.container.margin },
-    bg = role.clock_bg, widget = wibox.container.background })
+      left = clock_pad(), right = clock_pad(), widget = wibox.container.margin },
+    bg = role.clock_bg, widget = wibox.container.background }
+  return rule_l(bgw), bgw
 end
 
 local function nahui_setup(s, opts, undo)
@@ -1117,13 +1142,22 @@ local function nahui_setup(s, opts, undo)
     height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
   -- forest themes: the bar's top edge takes the accent while a client on this
   -- screen has focus (vital's taskbar); flat wibar_bg otherwise
+  local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
+  local clock, clock_bg = nahui_clock(undo)
   local stops = wibar_gradient.stops(role)
   if stops then
     local height = palette.metrics.wibar_height
+    local function grad(st, flat)
+      return st and { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = st } or flat
+    end
+    -- the launch and clock cells have opaque grounds of their own: the edge runs over them too
+    local cells = { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } }
+    for _, c in ipairs(cells) do c[3] = wibar_gradient.stops(role, c[2]) end
     local function paint()
       local f = client.focus
-      draw.bg(s.mywibar, (f and f.screen == s) and {
-        type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or nil, role.wibar_bg)
+      local on = f and f.screen == s
+      draw.bg(s.mywibar, on and grad(stops) or nil, role.wibar_bg)
+      for _, c in ipairs(cells) do c[1].bg = on and c[3] and grad(c[3]) or role[c[2]] end
     end
     client.connect_signal("focus", paint)
     client.connect_signal("unfocus", paint)
@@ -1139,12 +1173,12 @@ local function nahui_setup(s, opts, undo)
   s.mywibar:setup{
     { -- 1px wibar-border rule along the bottom, inside the bar height
       layout = wibox.layout.align.horizontal,
-      { nahui_launch(opts.on_launcher or function() end), rule_r(s.mytaglist),
+      { launch, rule_r(s.mytaglist),
         nahui_layout(s, undo), mode_slot(undo), layout = wibox.layout.fixed.horizontal },
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       { nahui_hint(), nahui_title(s, undo), layout = wibox.layout.align.horizontal },
-      { nahui_widgets(s, undo), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), nahui_clock(undo),
+      { nahui_widgets(s, undo), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
         layout = wibox.layout.fixed.horizontal },
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
