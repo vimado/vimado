@@ -98,6 +98,42 @@ local function aux_toggle(undo)
   return sep(bg)
 end
 
+-- an awful list's update_function that sets the children only when the list
+-- changed. common.list_update resets the layout on every update (the taglist's
+-- on each focus), which relays out and repaints the bar: fill a scratch one.
+local function keep_children(set)
+  local scratch = wibox.layout.fixed.horizontal()
+  return function(w, ...)
+    awful.widget.common.list_update(scratch, ...)
+    local new = scratch.children
+    if set then return set(w, new) end
+    local old = w.children
+    local same = #new == #old
+    for i = 1, #new do same = same and new[i] == old[i] end
+    if not same then w.children = new end
+  end
+end
+
+-- A tag switch queues, in order: the list updates, the arrange, autofocus. The
+-- lists then dirtied the bar before the focus moved and again after it: two
+-- relayouts and redraws per switch. Queue them one delayed call further, still
+-- in the same refresh, so they run once on the settled state. awful calls
+-- w[name] for every update. 4.3 only: measured on its delayed-call runner.
+local function settle(w, name)
+  if compat.somewm then return w end
+  local now, queued = w[name .. "_now"], false
+  local function run()
+    queued = false
+    now()
+  end
+  w[name] = function()
+    if queued then return end
+    queued = true
+    gears.timer.delayed_call(gears.timer.delayed_call, run)
+  end
+  return w
+end
+
 local function build_taglist(s, undo)
   local cells = {}
   local function repaint() for _, f in ipairs(cells) do f() end end
@@ -112,6 +148,7 @@ local function build_taglist(s, undo)
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
+    update_function = keep_children(),
     widget_template = {
       {
         {
@@ -132,7 +169,7 @@ local function build_taglist(s, undo)
       id = "fill", widget = wibox.container.background,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
-        local hover = false
+        local hover, drawn = false, nil
         self.render = function()
           local accent = ink.current().color
           local active = t == aux.primary_tag(s)
@@ -154,9 +191,14 @@ local function build_taglist(s, undo)
             num = span(occ and palette.role.tag_fg_occupied or palette.role.tag_fg_empty, t.index)
             fill, tpad = hover and palette.ink_2 or palette.ink, palette.pad(7)
           end
+          local dot = (occ and not sel and not urgent) and accent or nil
+          -- container setters repaint on an unchanged value too
+          local key = table.concat({ num, fill, tpad, dot or "" }, "\0")
+          if key == drawn then return end
+          drawn = key
           one("label").markup = num
           one("pad").left, one("pad").right = tpad, tpad
-          one("occ").bg = (occ and not sel and not urgent) and accent or nil
+          one("occ").bg = dot
           self.bg = fill
         end
         self:connect_signal("mouse::enter", function() hover = true; self.render() end)
@@ -359,20 +401,8 @@ local function build_tasklist(s, undo)
     -- middle-click: the client's action list (#323)
     awful.button({}, 2, function(c) require("vimado.clientmenu").open(c) end)),
     layout = task_layout(more),
-    -- awful resets the layout on every update; fill a scratch one and hand the
-    -- children over only when the list changed, so a title change repaints
-    -- its task alone instead of relaying out the bar
-    update_function = (function()
-      local scratch = wibox.layout.fixed.horizontal()
-      return function(w, ...)
-        awful.widget.common.list_update(scratch, ...)
-        if plan then return plan.set(w, scratch.children) end
-        local new, old = scratch.children, w.children
-        local same = #new == #old
-        for i = 1, #new do same = same and new[i] == old[i] end
-        if not same then w.children = new end
-      end
-    end)(),
+    -- a title change repaints its task alone instead of relaying out the bar
+    update_function = keep_children(plan and plan.set),
     widget_template = {
       {
         {
@@ -424,7 +454,7 @@ local function build_tasklist(s, undo)
           local function fit(w) return (compat.fit(ctx, w, math.huge, h, self)) end
           return palette.pad(24) + palette.dpx(1) + palette.px(10) + fit(one("icon_m")) + fit(one("extras"))
         end
-        local drawn
+        local drawn, props_drawn
         self.render = function()
           local f = c == client.focus
           local accent = ink.current().color
@@ -447,7 +477,9 @@ local function build_tasklist(s, undo)
           -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
           rawset(name, "vimado_private", not f or nil)
           markbubble.set(self, c.vimado_mark)
-          fill_props(props, list, accent)
+          local props_key = #ids > 0 and table.concat(ids, ",") .. accent or ""
+          if props_key ~= (props_drawn or "") then fill_props(props, list, accent) end
+          props_drawn = props_key
           local close = one("close")
           if is_bare and #close.children == 0 then close:add(close_button(c, closing))
           elseif not is_bare and #close.children > 0 then close:reset() end
@@ -455,7 +487,7 @@ local function build_tasklist(s, undo)
           one("fill").bg = f and palette.role.task_bg_focus or nil
           -- 2px accent underline on the focused task (.wm-task.is-focus)
           one("line").bottom = f and palette.dpx(2) or 0
-          one("line").color = accent
+          if f then one("line").color = accent end -- no edge to paint without focus
           self.vimado_focused = f
         end
         self.render()
@@ -472,6 +504,17 @@ local function build_tasklist(s, undo)
       if awful.widget.tasklist.filter.currenttags(c, s) then mins[#mins + 1] = c.minimized and true or false end
     end
     tl.visible = aux.tasklist_shown(config.wibar.tasklist_min, mins)
+  end
+  -- once per pass: between a switch's two property::selected no tag is viewed,
+  -- and syncing there hid and showed the list, a relayout of the bar each time
+  local queued = false
+  local function queue_sync()
+    if queued then return end
+    queued = true
+    gears.timer.delayed_call(function()
+      queued = false
+      if s.valid then sync() end
+    end)
   end
   -- what a task draws that awful's tasklist doesn't watch: the letter marks
   -- (#164), the class, and a bare client's glyphs and titlebar (#322)
@@ -493,10 +536,10 @@ local function build_tasklist(s, undo)
   end
   local sigs = { "tagged", "untagged", "property::minimized", "property::hidden" }
   -- no screen check: on a screen move c.screen is already the new one when "untagged" fires
-  local function on_client() sync() end
+  local function on_client() queue_sync() end
   for _, name in ipairs(sigs) do client.connect_signal(name, on_client) end
-  local function on_client_tag(t) if t.screen == s then sync() end end
-  s:connect_signal("tag::history::update", sync)
+  local function on_client_tag(t) if t.screen == s then queue_sync() end end
+  s:connect_signal("tag::history::update", queue_sync)
   tag.connect_signal("property::selected", on_client_tag)
   undo[#undo + 1] = function()
     for _, name in ipairs(sigs) do client.disconnect_signal(name, on_client) end
@@ -784,6 +827,7 @@ local function nahui_taglist(s)
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
     layout = { spacing = 0, layout = wibox.layout.fixed.horizontal },
+    update_function = keep_children(),
     widget_template = {
       { {
         {
@@ -801,9 +845,15 @@ local function nahui_taglist(s)
       widget = wibox.container.background,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
+        local drawn
         self.render = function()
           local occ = states.tag_occupied(t)
           local urgent = not t.selected and states.tag_urgent(t)
+          local primary = t == aux.primary_tag(s)
+          local key = table.concat({ t.index, t.name or "", tostring(t.selected), tostring(occ),
+            tostring(urgent), tostring(primary) }, "\0")
+          if key == drawn then return end
+          drawn = key
           local fg, bg, num_fg
           if t.selected then fg, bg = role.tag_fg_focus, role.tag_bg_focus; num_fg = fg
           elseif urgent then fg, bg = role.tag_fg_urgent, role.danger_soft; num_fg = fg
@@ -815,7 +865,7 @@ local function nahui_taglist(s)
           one("name").markup = named and span(name_fg, esc(t.name)) or ""
           one("name").visible = named
           self.bg = bg
-          one("bracket").color = t == aux.primary_tag(s) and role.accent or nil
+          one("bracket").color = primary and role.accent or nil
           one("occ").color = occ and role.tag_occ or false
         end
         self.render()
@@ -1062,7 +1112,7 @@ end
 
 local function nahui_setup(s, opts, undo)
   local role = palette.role
-  s.mytaglist = nahui_taglist(s)
+  s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
   -- forest themes: the bar's top edge takes the accent while a client on this
@@ -1099,6 +1149,7 @@ local function nahui_setup(s, opts, undo)
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
   }
+  compat.ignore_wallpaper(s.mywibar)
   return s.mywibar
 end
 
@@ -1108,8 +1159,8 @@ function W.setup(s, opts)
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
   if palette.skin == "nahui" then return nahui_setup(s, opts, undo) end
-  s.mytaglist  = build_taglist(s, undo)
-  s.mytasklist = build_tasklist(s, undo)
+  s.mytaglist  = settle(build_taglist(s, undo), "_do_taglist_update")
+  s.mytasklist = settle(build_tasklist(s, undo), "_do_tasklist_update")
 
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = palette.role.wibar_bg, fg = palette.role.wibar_fg }
@@ -1122,6 +1173,7 @@ function W.setup(s, opts)
     s.mytasklist,
     { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
+  compat.ignore_wallpaper(s.mywibar)
   if s.mytasklist.vimado_plan then
     undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
   end
