@@ -58,37 +58,37 @@ function M.dedupe(entries)
   return out
 end
 
--- freedesktop categories -> the Launcher card's glyph and word, most specific
--- first: an entry lists main and additional categories in any order
+-- freedesktop categories -> the Launcher card's glyph, word and nahui pictogram
+-- (vimado/lineicons id), most specific first: an entry lists main and additional categories in any order
 local KINDS = {
-  { "TerminalEmulator", "▣", "shell" },
-  { "WebBrowser",       "◇", "web" },
-  { "FileManager",      "◐", "files" },
-  { "Monitor",          "⌬", "sysinfo" },
-  { "TextEditor",       "▢", "editor" },
-  { "IDE",              "▢", "editor" },
-  { "AudioVideo",       "✦", "media" },
-  { "Audio",            "✦", "media" },
-  { "Video",            "✦", "media" },
-  { "Graphics",         "◇", "graphics" },
-  { "Network",          "◇", "net" },
-  { "Development",      "▢", "dev" },
-  { "Office",           "▢", "office" },
-  { "Science",          "▣", "science" },
-  { "Education",        "▣", "science" },
-  { "Game",             "✦", "games" },
-  { "Settings",         "⌬", "settings" },
-  { "System",           "⌬", "system" },
-  { "Utility",          "›", "utility" },
+  { "TerminalEmulator", "▣", "shell", "terminal" },
+  { "WebBrowser",       "◇", "web", "browser" },
+  { "FileManager",      "◐", "files", "files" },
+  { "Monitor",          "⌬", "sysinfo", "monitor" },
+  { "TextEditor",       "▢", "editor", "editor" },
+  { "IDE",              "▢", "editor", "editor" },
+  { "AudioVideo",       "✦", "media", "music" },
+  { "Audio",            "✦", "media", "music" },
+  { "Video",            "✦", "media", "music" },
+  { "Graphics",         "◇", "graphics", "app" },
+  { "Network",          "◇", "net", "browser" },
+  { "Development",      "▢", "dev", "editor" },
+  { "Office",           "▢", "office", "notes" },
+  { "Science",          "▣", "science", "terminal" },
+  { "Education",        "▣", "science", "notes" },
+  { "Game",             "✦", "games", "app" },
+  { "Settings",         "⌬", "settings", "settings" },
+  { "System",           "⌬", "system", "settings" },
+  { "Utility",          "›", "utility", "app" },
 }
 
 function M.kind(categories)
   local has = {}
   for _, c in ipairs(categories or {}) do has[c] = true end
   for _, k in ipairs(KINDS) do
-    if has[k[1]] then return k[2], k[3] end
+    if has[k[1]] then return k[2], k[3], k[4] end
   end
-  return "›", "app"
+  return "›", "app", "app"
 end
 
 -- the command a pick runs: row.arg, or with alt (Shift+Enter) wrapped in
@@ -116,12 +116,12 @@ function M.rows(list, hint, counts)
   counts = counts or {}
   local out = {}
   for _, a in ipairs(list or {}) do
-    local glyph, word = M.kind(a.categories)
+    local glyph, word, icon = M.kind(a.categories)
     -- a GenericName that repeats the name (Bulk Rename) says nothing: the word
     local generic = a.generic ~= "" and a.generic ~= a.name and a.generic or nil
     local search = { word, a.generic or "" }
     for _, k in ipairs(a.keywords or {}) do search[#search + 1] = k end
-    out[#out + 1] = { glyph = glyph, label = a.name, hint = hint == "generic" and generic or word,
+    out[#out + 1] = { glyph = glyph, icon = icon, label = a.name, hint = hint == "generic" and generic or word,
       keys = {}, action = "spawn", arg = a.cmdline, app = a, search = table.concat(search, " "),
       count = counts[M.count_key(a)] or counts[a.name] or 0 }
   end
