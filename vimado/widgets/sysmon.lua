@@ -37,17 +37,17 @@ function M.cell(label, horizontal)
     or draw.text{ textbox = both, height = palette.px(9), natural = true, name = "vimado.sysmon.folded" }
   local pad = wibox.widget{ open_inner, widget = wibox.container.margin }
   local w = wibox.widget{ pad,
-    -- 1px dashed ink_4 rule under (or right of) each cell
+    -- 1px aux-rule rule (dashed in manga) under (or right of) each cell
     bottom = horizontal and 0 or 1, right = horizontal and 1 or 0,
-    color = ui.dash(palette.ink_4, horizontal), widget = wibox.container.margin }
+    color = ui.rule(palette.role.aux_rule, horizontal), widget = wibox.container.margin }
 
   local c = { folded = false, text = "--", alert = false }
   local function paint()
-    local col = c.alert and ink.current().color or palette.ink
+    local col = c.alert and ink.current().color or palette.role.aux_fg
     if c.folded then
       -- alerts colour the value only, never the letter
       -- the letter hugs its value: "n23K" (16px at 8px) must fit half the 32px column
-      both.markup = "<span letter_spacing='-1024' foreground='"..palette.ink_3.."'>"
+      both.markup = "<span letter_spacing='-1024' foreground='"..palette.role.aux_label.."'>"
         ..fold.label(label, true).."</span><span letter_spacing='-320' foreground='"..col.."'>"..fold.short(c.text).."</span>"
     else
       val.markup = "<span foreground='"..col.."'>"..c.text.."</span>"
@@ -61,7 +61,7 @@ function M.cell(label, horizontal)
   end
   function c.fold(folded)
     c.folded = folded
-    lbl.markup = "<span foreground='"..palette.ink_3.."'>"..fold.label(label, false).."</span>"
+    lbl.markup = "<span foreground='"..palette.role.aux_label.."'>"..fold.label(label, false).."</span>"
     pad.widget = folded and folded_inner or open_inner
     if horizontal then
       pad.top, pad.bottom, pad.left, pad.right = 0, 0, folded and 4 or 8, folded and 4 or 8
