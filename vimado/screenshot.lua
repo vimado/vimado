@@ -3,6 +3,7 @@
 -- saves a PNG and xclip copies that file; on somewm awful.screenshot saves it and
 -- wl-copy copies it (#405; vimado.compat picks). Pure: no AwesomeWM requires.
 local S = {}
+local T = require("vimado.skin").t
 
 local function q(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 
@@ -58,14 +59,14 @@ end
 -- the toast for a finished command: { title, text, critical? }, nil to stay quiet
 -- (Esc in the region picker is not an error)
 function S.toast(code, stderr, path, somewm)
-  if code == 0 then return { title = "screenshot", text = path } end
+  if code == 0 then return { title = T("t_screenshot"), text = path } end
   if (stderr or ""):find("cancelled", 1, true) then return nil end
   if code == 127 then
     local missing = somewm and "wl-copy" or "maim or xclip"
-    return { title = "screenshot failed", text = missing .. " not installed", critical = true }
+    return { title = T("t_shot_failed"), text = T("shot_missing"):format(missing), critical = true }
   end
   local text = (stderr or "") ~= "" and stderr or ("exit " .. tostring(code))
-  return { title = "screenshot failed", text = text, critical = true }
+  return { title = T("t_shot_failed"), text = text, critical = true }
 end
 
 return S

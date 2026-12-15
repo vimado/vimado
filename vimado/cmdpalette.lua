@@ -2,6 +2,7 @@
 -- styles.css .awm-palette): the launcher's search box, centred, over the
 -- apps, the desk menu's commands and every keybinding. Rows: vimado.menus.
 local luacompat = require("vimado.luacompat")
+local skin_t = require("vimado.skin").t
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -332,8 +333,8 @@ end
 -- (mod+: since ADR 0016: : in normal mode; ? scoped to a mode)
 local function search(query)
   local scoped = state and state.mode
-  local hint = state and (state.placeholder or (state.rows and "search " .. state.title))
-    or (scoped and "a key of this mode" or "run a program · a command · a keybinding")
+  local hint = state and (state.placeholder or (state.rows and skin_t("pal_search"):format(state.title)))
+    or (scoped and skin_t("pal_hint_mode") or skin_t("pal_hint_all"))
   local key_hint = state and state.rows and (state.key or "") or (scoped and "?" or "mod+:")
   -- an empty query in normal mode still shows its block
   local shown = query ~= "" or (state and state.normal ~= nil)
@@ -476,7 +477,7 @@ local function body(groups)
   end
   if n == 0 then
     list:add(wibox.widget{
-      text(span(palette.role.fg_3, 'shiin. nothing matches "' .. state.query .. '". シーン'),
+      text(span(palette.role.fg_3, skin_t("pal_nomatch"):format(state.query)),
         palette.fonts.mono_sm),
       halign = "center", widget = wibox.container.place,
     })
@@ -511,7 +512,7 @@ local function app_groups(sec, commands)
   local items, loose = rowsrc.split_apps(sec.items, state.query, commands, TOP_APPS)
   local out = {}
   if #items > 0 then out[1] = { title = sec.title, note = sec.note, items = items } end
-  if #loose > 0 then out[#out + 1] = { title = "more " .. sec.title, items = loose, loose = true } end
+  if #loose > 0 then out[#out + 1] = { title = skin_t("pal_more"):format(sec.title), items = loose, loose = true } end
   return out
 end
 

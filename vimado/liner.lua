@@ -13,6 +13,7 @@
 -- t.vimado_fold / t.vimado_fold_closed: the line's fold (#231, vimado/linefold); the
 -- lines a closed fold hides set awful's t.hide, so the taglists skip them.
 local awful = require("awful")
+local T = require("vimado.skin").t
 local gears = require("gears")
 local lines = require("vimado.lines")
 local linefold = require("vimado.linefold")
@@ -147,8 +148,8 @@ end
 
 -- a toast: the line cap was reached (vimado has no beep)
 local function refuse(s)
-  require("naughty").notify { screen = s, title = "lines",
-    text = ("%d lines is the cap (max_lines)"):format(config().max_lines) }
+  require("naughty").notify { screen = s, title = T("t_lines"),
+    text = T("lines_cap"):format(config().max_lines) }
 end
 
 -- make an empty line at index `at` on s (1 .. #s.tags + 1) -> the tag, or nil
@@ -265,8 +266,8 @@ end
 function M.pin(t)
   if not (t and t.activated) then return nil end
   t.vimado_pinned = not t.vimado_pinned or nil
-  require("naughty").notify { screen = t.screen, title = "lines",
-    text = ("line %d %s"):format(t.index, t.vimado_pinned and "pinned" or "unpinned") }
+  require("naughty").notify { screen = t.screen, title = T("t_lines"),
+    text = T(t.vimado_pinned and "line_pinned" or "line_unpinned"):format(t.index) }
   -- unpinned and already empty: volatility takes it now
   if not t.vimado_pinned and not holds(t) then M.mark(t) end
   return t.vimado_pinned == true

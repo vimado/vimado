@@ -4,6 +4,7 @@
 -- vimado/clientactions.lua; every action is a vimado/modes/cmd.lua command.
 -- Runtime: awful is required inside functions only.
 local actions = require("vimado.clientactions")
+local skin = require("vimado.skin")
 
 local M = {}
 
@@ -17,8 +18,8 @@ local function pick_line(c)
   local names = {}
   for i, t in ipairs(c.screen.tags) do names[i] = liner.title(t) end
   local cur = c.first_tag and c.first_tag.index
-  palette().open{ rows = actions.line_rows(names, cur), title = actions.title(c) .. " to line",
-    placeholder = "move to line", on_pick = function(row)
+  palette().open{ rows = actions.line_rows(names, cur), title = skin.t("act_title_line"):format(actions.title(c)),
+    placeholder = skin.t("act_line_ph"), on_pick = function(row)
       if c.valid then cmd().move_to_tag(row.line, c) end
     end }
 end
@@ -47,7 +48,7 @@ function M.open(c)
   if not (c and c.valid and config.client_actions) then return end
   local rows = actions.rows(c, config.client_actions,
     { modal = config.modal and true or false, line = c.first_tag and c.first_tag.index })
-  palette().open{ rows = rows, title = actions.title(c), placeholder = "client action",
+  palette().open{ rows = rows, title = actions.title(c), placeholder = skin.t("act_ph"),
     on_pick = function(row)
       if c.valid then RUN[row.id](c) end
     end }
@@ -61,7 +62,7 @@ function M.open_folded(clients)
   end
   if #live == 0 then return end
   if #live == 1 then return M.open(live[1]) end
-  palette().open{ rows = actions.folded_rows(live), title = "folded", placeholder = "client",
+  palette().open{ rows = actions.folded_rows(live), title = skin.t("act_folded"), placeholder = skin.t("act_client_ph"),
     on_pick = function(row)
       require("gears").timer.delayed_call(M.open, live[row.client])
     end }

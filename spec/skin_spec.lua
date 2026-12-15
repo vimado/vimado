@@ -37,7 +37,30 @@ describe("skin", function()
   end)
 
   it("speaks manga in lowercase", function()
-    for k, s in pairs(skin.strings.manga) do assert.are.equal(s:lower(), s, k) end
+    for k, s in pairs(skin.strings.manga) do
+      -- file names and the desktop-entry key are literal, not copy
+      local bare = s:gsub("docs/[%w_./]+", ""):gsub("NoDisplay", "")
+      assert.are.equal(bare:lower(), bare, k)
+    end
+  end)
+
+  it("reads the active skin through t() (#478)", function()
+    skin.use("nahui")
+    assert.are.equal(skin.strings.nahui.pal_nomatch, skin.t("pal_nomatch"))
+    skin.use("manga")
+    assert.are.equal(skin.strings.manga.pal_nomatch, skin.t("pal_nomatch"))
+  end)
+
+  it("keeps format specifiers in step across the skins (#478)", function()
+    local function specs(s)
+      local out = {}
+      for sp in s:gmatch("%%[%-%d%.]*[sdq]") do out[#out + 1] = sp end
+      table.sort(out)
+      return table.concat(out, " ")
+    end
+    for k, m in pairs(skin.strings.manga) do
+      assert.are.equal(specs(m), specs(skin.strings.nahui[k]), k)
+    end
   end)
 
   it("has a verb for every power.critical_action (#141)", function()

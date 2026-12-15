@@ -29,6 +29,7 @@
 -- The keytable builder is pure and takes the effects (the spec feeds it a
 -- recorder); awful is required inside functions only.
 local M = {}
+local T = require("vimado.skin").t
 
 M.STEP = 20  -- px at 96 dpi, scaled with palette.px
 M.MIN = 60   -- px: the smallest a resize makes a floating client
@@ -174,7 +175,7 @@ function M.effects(cmd)
     info = with_client(function(c)
       -- titles are the program's text: escape them for naughty's markup
       local text = require("gears").string.xml_escape(M.info_text(c))
-      require("naughty").notify({ title = "client", text = text, screen = c.screen })
+      require("naughty").notify({ title = T("t_client"), text = text, screen = c.screen })
     end),
   }
 end

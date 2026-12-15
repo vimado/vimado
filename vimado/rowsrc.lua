@@ -66,13 +66,13 @@ function M.windows(data, query, T)
       items[#items + 1] = { glyph = "▢", label = c.name ~= "" and c.name or (c.class or "?"),
         hint = c.class, keys = keys, op = { kind = "jump", client = c.ref } }
     end
-    out[#out + 1] = { title = T.pal_windows, note = "enter jumps", items = items }
+    out[#out + 1] = { title = T.pal_windows, note = T.pal_note_jump, items = items }
   end
   local tags = {}
   for _, t in ipairs(data.tags or {}) do
     local label = lines.label(t.index, t.name)
     if has(label, lower(q)) then
-      tags[#tags + 1] = { glyph = "#", label = label, hint = "line " .. t.index,
+      tags[#tags + 1] = { glyph = "#", label = label, hint = T.pal_line_hint:format(t.index),
         keys = t.index <= 9 and { "mod", tostring(t.index) } or {}, op = { kind = "view", tag = t.ref } }
     end
   end
@@ -101,7 +101,7 @@ function M.insert_windows(data, query, T, focus)
     if it.op.client == focus then last = row else items[#items + 1] = row end
   end
   items[#items + 1] = last
-  return { { title = sec.title, note = "enter moves · shift+enter copies", items = items } }
+  return { { title = sec.title, note = T.pal_note_move, items = items } }
 end
 
 -- `ps -eo comm=` output -> { { name, count } } sorted by name. Lines with
@@ -141,7 +141,7 @@ function M.kill(procs, query, T, user)
   end
   for _, r in ipairs(rest) do pre[#pre + 1] = r end
   if #pre == 0 then return {} end
-  return { { title = T.pal_procs, note = "enter asks first", items = pre } }
+  return { { title = T.pal_procs, note = T.pal_note_ask, items = pre } }
 end
 
 -- pkill reads its pattern as an extended regex: escape every metacharacter so
@@ -154,7 +154,7 @@ end
 -- escaped), this user's processes (-u), "--" so a name can't read as an option.
 function M.confirm(op, T, user)
   local label = op.count > 1 and T.pal_kill_n:format(op.name, op.count) or T.pal_kill_1:format(op.name)
-  return { { title = T.pal_procs, note = "esc cancels", items = {
+  return { { title = T.pal_procs, note = T.pal_note_cancel, items = {
     { glyph = "×", label = label, hint = T.pal_confirm, keys = {}, danger = true,
       op = { kind = "kill", name = op.name,
         argv = { "pkill", "-x", "-u", user, "--", M.ere_escape(op.name) } } },

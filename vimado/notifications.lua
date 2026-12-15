@@ -9,6 +9,7 @@
 -- no naughty.notify, so a request::display handler builds the same toast
 -- (#398).
 local naughty = require("naughty")
+local T = require("vimado.skin").t
 local compat = require("vimado.compat")
 local beautiful = require("beautiful")
 local wibox = require("wibox")
@@ -371,7 +372,7 @@ function N.check_owner(done)
     if msg then
       gears.debug.print_warning("vimado.notifications: " .. msg)
       compat.notify{ preset = naughty.config.presets.critical,
-        title = "vimado · notifications", text = msg }
+        title = T("t_notifications"), text = msg }
     elseif owner_state.status == "unknown" and warn ~= false then
       unknown(owner_state.error)
     end

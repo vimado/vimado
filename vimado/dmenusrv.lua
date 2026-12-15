@@ -5,6 +5,7 @@
 -- stdin never blocks the WM. Dir 0700, socket 0600, peer uid checked.
 -- Runtime module: lgi only, nothing built at require time.
 local dmenu = require("vimado.dmenu")
+local T = require("vimado.skin").t
 
 local M = {}
 
@@ -39,7 +40,7 @@ local function show(GLib, conn, req)
   local cmdpalette = require("vimado.cmdpalette")
   -- opening hides the palette before: a request it held answers cancel
   cmdpalette.open{ rows = req.rows, title = req.prompt or "dmenu", placeholder = req.prompt,
-    lines = req.lines, free = true, note = "enter picks · shift+enter the text",
+    lines = req.lines, free = true, note = T("dmenu_note"),
     on_pick = function(row, query, alt)
       answer(GLib, conn, dmenu.reply_ok(dmenu.pick_text(row, query, alt)))
     end,
