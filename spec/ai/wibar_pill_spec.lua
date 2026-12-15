@@ -90,7 +90,7 @@ describe("vimado.ai.wibar_pill", function()
   -- the textbox holding the "vimado AI" words
   local function label()
     for _, t in ipairs(textboxes) do
-      if t.markup:find("vimado AI", 1, true) and t.forced_width then return t end
+      if t.markup:find("vimado AI", 1, true) then return t end
     end
   end
 
@@ -133,7 +133,7 @@ describe("vimado.ai.wibar_pill", function()
     pill_mod.create({}, { fg = "#a23f7c", animate = false })
     local l = label()
     local width = l.forced_width
-    assert.is_truthy(l.markup:find("monospace 11", 1, true))
+    assert.is_truthy(l.markup:find(require("vimado.palette").fonts.mono_xs, 1, true))
     assert.equals(#"vimado AI thinking", width)
 
     bus.emit_signal("vimado::ai_thinking", true)
@@ -150,6 +150,8 @@ describe("vimado.ai.wibar_pill", function()
     bus.emit_signal("vimado::ai_thinking", true)
     assert.equals(1, #timers)
     assert.is_nil(label().markup:find("thinking", 1, true))
+    -- no room reserved for words nahui never shows (#495)
+    assert.is_nil(label().forced_width)
 
     bus.emit_signal("vimado::ai_thinking", false)
     assert.is_true(stopped >= 1)
@@ -158,7 +160,7 @@ describe("vimado.ai.wibar_pill", function()
   it("the dot is the state's colour: ready, thinking, its pulse (#396)", function()
     local p = pill_mod.create({}, { fg = "#b488e8", ready = "#5cc2b3",
       wibar_dot = "#aa0000", wibar_pulse = "#00aa00", animate = true })
-    local dot = p.child.children[1]
+    local dot = p.child.children[2].children[1] -- box: rule, row
     bus.emit_signal("vimado::ai_thinking", true)
     assert.equals("#aa0000", dot.color)
     timers[1].args.callback()

@@ -187,6 +187,8 @@ S.strings = {
     ai_error_title  = "vimado ai error",
     ai_ollama_title = "vimado ai: ollama error",
     ai_thinking     = "thinking...",
+    ai_placeholder  = "window ops, apps, lines…",
+    ai_send         = "»",
     -- power dialog (#488)
     power_head      = "power · session",
     power_title     = "really, clock out?",
@@ -370,6 +372,8 @@ S.strings = {
     ai_error_title  = "vimado AI error",
     ai_ollama_title = "vimado AI: Ollama error",
     ai_thinking     = "Thinking",
+    ai_placeholder  = "Window ops, launch apps, manage lines…",
+    ai_send         = "→",
     -- power dialog (#488)
     power_head      = "Session",
     power_title     = "End your session?",

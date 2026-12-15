@@ -84,7 +84,10 @@ P.ai_fallback = {
   error_fg = "#E26D6D", border = "#F5A524", code_bg = "#141619",
   ai = {
     fg = "#B488E8", ready = "#5CC2B3", wibar_fg = "#F2EEE6",
-    soft = "#2D2A39", surface = "#23232D", border = "#3C354D",
+    soft = "#2D2A39", surface = "#23232D", border = "#3C354D", on_ai = "#0E1012",
+    -- the card's chat: surface-2 window, surface-3 head, rules, text, the user's avatar
+    window = "#22262B", head_bg = "#2B3036", head_fg = "#F2EEE6", rule = "#1C1E1F",
+    fg2 = "#B8B4AA", user_bg = "#2E2515", user_fg = "#F5A524", chip_round = true,
     tag_colors = { "#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8" },
   },
 }
