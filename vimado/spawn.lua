@@ -6,11 +6,12 @@ local M = {}
 
 local watchers = {}  -- pid -> fn(reason, code)
 
--- cmd: string or argv; shell: run it with awful.util.shell -c (no startup
+-- cmd: string or argv; shell: run it with $SHELL -c (no startup
 -- notification, as awful.spawn.with_shell). -> pid, snid | error string
 function M.spawn(cmd, shell)
   if not cmd or cmd == "" then return "Error: No command to execute" end
-  if shell then cmd = { require("awful.util").shell, "-c", cmd } end
+  -- awful.util.shell's value; somewm has no awful.util
+  if shell then cmd = { os.getenv("SHELL") or "/bin/sh", "-c", cmd } end
   local box = {}
   local pid, snid = awesome.spawn(cmd, not shell, false, false, false, function(reason, code)
     local fn = box.pid and watchers[box.pid]
@@ -40,6 +41,40 @@ function M.ancestors(pid)
     out[#out + 1] = pid
   end
   return out
+end
+
+-- is this the session's first start, not a restart (vimado/autostart.lua)? Asks
+-- once: it leaves the marker that makes the next answer no. A marker that can't
+-- be kept is a no too: starting nothing beats starting it all on every restart.
+function M.first_start()
+  local autostart, idle = require("vimado.autostart"), require("vimado.idle")
+  local f = io.open("/proc/self/stat", "r")
+  local id = autostart.id(f and f:read("a"))
+  if f then f:close() end
+  local path = autostart.path(os.getenv)
+  if id and not autostart.fresh(idle.read_state(path), id) then return false end
+  if id and path then
+    require("gears").filesystem.make_directories((path:gsub("/[^/]*$", "")))
+    idle.write_state(path, id)
+    if idle.read_state(path) == id then return true end
+  end
+  require("gears").debug.print_warning("vimado: autostart: can't keep a marker in $XDG_RUNTIME_DIR/vimado: nothing started")
+  return false
+end
+
+-- config.autostart: a string by the shell, an argv as it is. One that can't
+-- start is toasted, the others still run.
+function M.autostart(list)
+  local failed = {}
+  for _, cmd in ipairs(list) do
+    local pid = M.spawn(cmd, type(cmd) == "string")
+    if type(pid) ~= "number" then failed[#failed + 1] = tostring(pid) end
+  end
+  if #failed == 0 then return end
+  local text = table.concat(failed, "\n")
+  require("gears").debug.print_warning("vimado: autostart: " .. text)
+  require("vimado.compat").notify{ preset = require("naughty").config.presets.critical,
+    title = "vimado · autostart", text = text }
 end
 
 return M

@@ -100,6 +100,7 @@ failing it.
 | Unit | Runs | Enabled by `install.sh` |
 |------|------|-------------------------|
 | `vimado-session.target` | binds `graphical-session.target` while vimado runs | started by vimado, not enabled |
+| `vimado-autostart.target` | your XDG autostart entries, on the session's first start ([INSTALL.md](../INSTALL.md#autostart)) | started by vimado, not enabled |
 | `vimado-polkit.service` | polkit-gnome authentication agent | yes |
 | `vimado-xss-lock.service` | `xss-lock --transfer-sleep-lock -- i3lock`, coloured from the theme | yes |
 | `vimado-udiskie.service` | `udiskie --notify` | yes |
@@ -113,12 +114,17 @@ failing it.
   (`systemctl --user import-environment`, which works on any bus, plus
   `dbus-update-activation-environment --systemd` for D-Bus activation when it is installed),
   writes i3lock's colour (the theme's surface-0) and xss-lock's `--session=$XDG_SESSION_ID` (a service is in no logind session) to `$XDG_RUNTIME_DIR/vimado/session.env` and
-  starts `vimado-session.target`. Quitting awesome stops it, which stops the daemons. Without a
+  starts `vimado-session.target`, and on the first start also `vimado-autostart.target`. The manager's
+  `XDG_CURRENT_DESKTOP` gets `vimado` appended (`awesome:vimado` when nothing set it, `somewm:vimado` on
+  somewm), which autostart entries match on; awesome's own is left alone on X. Quitting awesome stops it, which stops the daemons. Without a
   systemd user manager the script does nothing. `VIMADO_SESSION=0` turns it off (nested test
   sessions set this, so they leave the real session's manager alone; `bin/test-xephyr.sh -s` opts in).
 - **Enable/disable:** `systemctl --user enable --now vimado-picom.service`,
   `systemctl --user disable --now vimado-udiskie.service`. `install.sh --no-units` skips the units.
   `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
+- **XDG twins.** picom, nm-applet and the polkit agent may also ship an autostart entry. `install.sh` links
+  `systemd/user/xdg-twin.conf` as a drop-in on each (`app-picom@autostart.service.d/vimado.conf`), which skips
+  the entry when `XDG_CURRENT_DESKTOP` names vimado: the `vimado-*` unit is the one that runs.
 - **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
   the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
   The same listener locks after `power.idle` seconds (default 600, `0` = never), on the X

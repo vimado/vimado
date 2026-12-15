@@ -34,7 +34,7 @@ describe("bin/vimado-somewm Lua check", function()
     write(dir .. "/somewm", lines("#!/bin/sh",
       'if [ "$1" = --version ]; then',
       version and ("  echo '**Lua:** " .. version .. "'") or "  exit 1",
-      "else echo STARTED; fi"))
+      "else echo STARTED desktop=$XDG_CURRENT_DESKTOP; fi"))
     if libs then
       local body = { "#!/bin/sh" }
       for _, lib in ipairs(libs) do
@@ -96,5 +96,10 @@ describe("bin/vimado-somewm Lua check", function()
       started(run("Lua 5.3 (compiled: Lua 5.3.6)", { "libluajit-5.1.so.2" }))
       started(run("Lua 5.4 (compiled: Lua 5.4.7)", nil))
     end)
+  end)
+
+  it("names somewm, then vimado, as the desktop (#458)", function()
+    local out = run("Lua 5.3 (compiled: Lua 5.3.6)", nil)
+    assert.truthy(out:find("desktop=somewm:vimado\n", 1, true), out)
   end)
 end)

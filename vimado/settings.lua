@@ -15,6 +15,7 @@ local clientactions = require("vimado.clientactions")
 local fold = require("vimado.fold")
 local zen = require("vimado.zen")
 local lines = require("vimado.lines")
+local autostart = require("vimado.autostart")
 
 local S = {}
 
@@ -275,7 +276,7 @@ function S.validate(over, cfg)
     return "'max_lines' must be a whole number 1..100"
   end
   do
-    local err = lines.check_rules(cfg.line_rules)
+    local err = lines.check_rules(cfg.line_rules) or autostart.check(cfg.autostart)
     if err then return err end
   end
 

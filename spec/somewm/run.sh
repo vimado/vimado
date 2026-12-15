@@ -21,7 +21,9 @@
 # a stub swaylock (#404, spec/somewm/lock.sh); idle and DPMS by swayidle,
 # paused by a ScreenSaver inhibit (#403, spec/somewm/idle.sh); screens through
 # somewm's outputs and wlr-randr (#402, spec/somewm/screens.sh); the Print keys
-# save real PNGs and pipe them to a stub wl-copy (#405, spec/somewm/screenshot.sh).
+# save real PNGs and pipe them to a stub wl-copy (#405, spec/somewm/screenshot.sh);
+# the user's autostart apps start once, not again on a reload, and not at all
+# with VIMADO_SESSION=0 (#458, spec/somewm/autostart.sh).
 # SOMEWM_PREFIX: a somewm install prefix (bin/somewm, bin/somewm-client);
 # without it both come from PATH.
 set -euo pipefail
@@ -97,6 +99,9 @@ source "$root/spec/somewm/idle.sh"
 source "$root/spec/somewm/screens.sh"
 # shellcheck source=spec/somewm/screenshot.sh
 source "$root/spec/somewm/screenshot.sh"
+# shellcheck source=spec/somewm/autostart.sh
+source "$root/spec/somewm/autostart.sh"
+printf '%s\n' "$runs_hook" "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai, $autostart_knob }" >"$VIMADO_CONFIG"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -548,6 +553,9 @@ gtk_kept || die "GTK theming on somewm"
 echo "ok   GTK: gsettings and settings.ini, no xsettingsd"
 idle_kept || die "idle and DPMS on somewm"
 echo "ok   idle: one swayidle, no xset, a ScreenSaver inhibit pauses it"
+autostart_is ", 0" "VIMADO_SESSION=0" || die "autostart in a nested session"
+echo "ok   autostart: nothing with VIMADO_SESSION=0"
+
 # test stop removes the log: keep it for the listing below
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
@@ -670,3 +678,16 @@ grep -ho 'wibox\.clay: .* left out of the tree' "$tmp/manga.log" "$log" | sed -E
 echo "-- Clay: other warnings"
 grep -ho 'wibox\.clay: .*' "$tmp/manga.log" "$log" | grep -v 'left out of the tree' |
   sed -E 's/^wibox\.clay: //; s/[^ ]*\.share\.somewm\.//; s/[^ ]*\.vimado\./vimado./' | sort -u || echo "(none)"
+
+# a session of its own (VIMADO_SESSION=1, systemctl still the stub): the user's
+# autostart apps (#458). VIMADO_NESTED keeps it off the host's logind session
+somewm-client test stop --name "$name" >/dev/null
+name=$name-autostart
+log=$tmp/somewm-test/$name/log
+printf 'return { kitty = false, gtk = false, %s }\n' "$autostart_knob" >"$VIMADO_CONFIG"
+: >"$tmp/systemctl.log"
+VIMADO_SESSION=1 VIMADO_NESTED=1 somewm-client test start --host headless --name "$name" --config "$root/rc.lua" >/dev/null ||
+  die "somewm-client test start (autostart)"
+autostart_is "argv string, 1" "at start" || die "autostart on the first start"
+autostart_reloaded "argv string, 1" || die "autostart across a reload"
+echo "ok   autostart: each app once, none again on a reload"

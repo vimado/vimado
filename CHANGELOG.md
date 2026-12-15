@@ -64,6 +64,11 @@
   LuaJIT. It fails until the port (#449) lands and is not part of `make check` yet.
 - Wallpaper rotation takes `recursive = true` (#460): images in subfolders, symlinked ones included, join the
   rotation; hidden files and folders are skipped. Off by default.
+- Autostart (#458): XDG autostart entries (`~/.config/autostart`, `/etc/xdg/autostart`) start with the session
+  through the new `vimado-autostart.target` (re-run `install.sh` to link it), and the `autostart` knob runs your
+  own commands. Both start once per session, not again on a restart. On by default; opting out is in
+  INSTALL.md. picom, nm-applet and the polkit agent still come from vimado's own units, not their XDG entries. The user manager's `XDG_CURRENT_DESKTOP` now
+  ends in `:vimado`.
 - somewm screenshots (#405): the Print keys capture with somewm's `awful.screenshot` (its own region
   picker: drag to select, `Escape` or right-click cancels) and copy with `wl-copy`. Needs `wl-clipboard`
   there. awesome 4.3 is unchanged.
@@ -320,7 +325,11 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- `vimado-session.target` starts at login after `systemctl --user disable vimado-xss-lock.service`, which removes the
+  linked unit: the missing unit ended `bin/vimado-session.sh` (#458).
 - A hidden scratchpad (by its key or `hide_on_unfocus`) stays hidden across `awesome.restart()` (#476).
+- Shell strings spawned through `vimado/spawn.lua` (user keys' `run`, `launcher_cmd`) no longer raise on somewm,
+  which has no `awful.util` (#458).
 - On somewm, vimado AI's simple prompt (`widget.type = "simple"`) toasts and closes its questions through
   `vimado.compat` instead of the dropped `naughty.notify` / `naughty.destroy` (#434).
 - On somewm, clients no longer share one id (#409): `c.window` is 0 there, so the jumplist, marks, registers,

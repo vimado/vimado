@@ -84,6 +84,27 @@ Session daemons run as systemd user units, not from the WM: `install.sh` links
 A unit whose program is missing is skipped. `VIMADO_SESSION=0` turns the session start off (the
 nested test sessions set it). Details: [docs/ASSETS.md](docs/ASSETS.md#session-daemons).
 
+**Your own apps** start once per session, after vimado's units, and not again when awesome restarts:
+
+- **XDG autostart entries** (`~/.config/autostart/*.desktop`, `/etc/xdg/autostart`), which apps like
+  nextcloud install, start through systemd: vimado starts `vimado-autostart.target`, and
+  `systemd-xdg-autostart-generator(8)` turns each entry into an `app-<name>@autostart.service`, stopped
+  when you quit vimado. Re-run `install.sh` after an update to link the target
+  and the drop-ins below.
+  - One entry off: `cp /etc/xdg/autostart/<name>.desktop ~/.config/autostart/` and add `Hidden=true`
+    to the copy. All of them off: `systemctl --user mask xdg-desktop-autostart.target` (this holds
+    for every desktop you log in to).
+  - `OnlyShowIn=` / `NotShowIn=` match `vimado`, and `awesome` or `somewm`.
+  - The generator reads the entries at login: for a new one, log in again (with lingering enabled,
+    run `systemctl --user daemon-reload` first). It skips entries that set `X-systemd-skip` or
+    `X-GNOME-Autostart-Phase`; start those with the knob below.
+  - picom, nm-applet and the polkit agent come from vimado's units above, not from their entries:
+    `install.sh` links a drop-in that skips those under vimado (other desktops still start them). Enable
+    `vimado-picom.service` or `vimado-nm-applet.service` to have them.
+- **Plain commands** go in the [`autostart`](docs/CUSTOMIZING.md#core) list in `config.lua`.
+
+With `VIMADO_SESSION=0` neither starts.
+
 ## Session env
 
 Toolkit variables live in one file, `~/.config/environment.d/90-vimado.conf`, which `install.sh`
@@ -134,7 +155,7 @@ ones once `somewm` is on `PATH`):
 `--sessions`) and ly can list that directory; GDM and SDDM read only
 `/usr/share/wayland-sessions`, so copy it there (install.sh prints the `sudo install` line). From a
 tty, run `bin/vimado-somewm` directly. It sets `XDG_SESSION_TYPE=wayland` and
-`XDG_CURRENT_DESKTOP=somewm` (somewm's portal config matches that name), sources the
+`XDG_CURRENT_DESKTOP=somewm:vimado` (somewm's portal config matches the first name), sources the
 [session env](#session-env) file as `~/.xinitrc` does on X, uses the systemd user bus when the
 login left no `DBUS_SESSION_BUS_ADDRESS` (else `dbus-run-session`), and starts somewm on
 `~/.config/awesome/rc.lua` (somewm alone would try `~/.config/somewm/rc.lua` first).

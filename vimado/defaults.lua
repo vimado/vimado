@@ -97,6 +97,11 @@ return {
     critical_action = "suspend",
   },
 
+  -- your own commands, run once per session, not again on a restart (#458): a
+  -- list of shell strings or argv lists, e.g. { "kwalletd6", { "nextcloud", "--background" } }.
+  -- XDG autostart entries (.desktop) start by themselves: INSTALL.md#autostart
+  autostart = {},
+
   -- percent left, while discharging, at which the battery cell alerts and
   -- a toast shows (laptops only: no battery, no cell)
   battery = { low = 15, critical = 5 },

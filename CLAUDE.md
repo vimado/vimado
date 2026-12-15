@@ -82,6 +82,8 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/dmenusrv.lua` serves it (Gio, async reads) into the palette's pick list (`free`, `lines`) (runtime).
 - `vimado/macros.lua` — vim macros (#281): store, append, replay player with depth/key caps, restart file. Pure;
   `vimado/modes.lua` records and replays them (`vimado/modes/normal/macros.lua`: `q` / `@`), stops at `modal.FAIL` / `miss`.
+- `vimado/autostart.lua` — the `autostart` knob's check, the marker telling a session's first start from a restart (#458).
+  Pure; `vimado/spawn.lua` keeps the marker and runs the commands, `bin/vimado-session.sh` the XDG entries.
 - `vimado/mimeapps.lua` — XDG default apps (mimeapps.list, mimeinfo.cache) per MIME type (#265). Pure;
   `vimado/launchroles.lua` the launch substate's roles (`s`, `vimado/modes/normal/launch.lua`) and their resolve (pure);
   `vimado/launchapps.lua` relabels and starts them (runtime).
