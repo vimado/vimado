@@ -238,6 +238,22 @@ describe("token contrast, all themes (#69)", function()
   end)
 end)
 
+-- #490: the mark bubble and the marks list are text on surface_3. No theme may
+-- allowlist these pairs, so they are checked apart from the ratchet above.
+describe("mark bubble and marks list (#490)", function()
+  for id, t in pairs(tokens.themes) do
+    it(id .. ": text reaches 4.5:1 on surface_3", function()
+      local rows = {}
+      for _, r in ipairs(contrast.report(t, skin.of(id))) do rows[r.fg .. "/" .. r.bg] = r end
+      for _, fg in ipairs({ "fg_1", "fg_2" }) do
+        local r = rows[fg .. "/surface_3"]
+        assert.is_table(r, fg .. " on surface_3 is not in contrast.PAINTED")
+        assert.is_true(r.aa, ("%s %s on surface_3 is %.2f"):format(id, fg, r.ratio))
+      end
+    end)
+  end
+end)
+
 -- #158: the mode-* marks and task-mark are drawn as borders, rules and rings,
 -- never as text, so they need 3:1 (WCAG 1.4.11) on surface_0 in every nahui theme.
 -- Known gap at the source: nahui-paper's task-mark (the violet, 1px ring) is 2.42:1;

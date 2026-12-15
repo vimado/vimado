@@ -332,6 +332,8 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- The marks list (`'`) is readable in every theme (#490): `fg-1` text and `fg-2` line numbers on `surface-3`, 4.5:1 or
+  better, in a drawn `task-mark` ring. The mark bubble follows the design card: a bold `fg-1` letter, square in nahui too.
 - nahui type faces beyond the bar and titlebars (#477): `palette.fonts` resolves per skin in `palette.apply`; nahui's `mono*` roles are JetBrains Mono and the new `ui*` roles (toasts, `beautiful.font`) Inter Tight, manga is unchanged. Only the 400 weights are vendored.
 - Enter on every command palette row does what the row says (#507). The `modes` rows ran nothing: they run their key
   once in that mode. `view tag n` and its like list their keys to pick from. `next layout` from the palette no longer
