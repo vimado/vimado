@@ -251,9 +251,10 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   searches subfolders, symlinked ones included, and skips hidden ones; leave it off for a large
   tree such as `~/Pictures`, which would be walked on every tick. `Zw` shows the next image now. `wallpaper_ink_print` applies to each image.
 - `wallpaper_ink_print` — `true` (default) prints the image in ink: grayscale + contrast.
-- **nahui** themes draw none of the manga desk: `pattern` shows the theme's own gradient
-  (`wallpapers/nahui-midnight.svg`, `nahui-paper.svg`), `panel` and `full` both show the image
-  full bleed in its own colours. A 4% grain goes on top; there is no SFX, screentone, frame,
+- **nahui** themes draw none of the manga desk: `pattern` shows the theme's own picture
+  (`wallpapers/nahui-midnight.svg`, `nahui-paper.svg`); `panel` and `full` show your
+  `wallpaper_images` entry full bleed in its own colours, and the theme's picture while you set none
+  (the bundled manga art is never used). An image that doesn't load warns once and shows the theme's. A 4% grain goes on top; there is no SFX, screentone, frame,
   registration mark or margin note, and an empty tag reads "Nothing here yet."
 
 ## Wallpaper SFX

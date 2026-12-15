@@ -422,14 +422,23 @@ local function pattern_layer(w, h)
 end
 
 -- nahui (assets/Wallpapers, .wm-wall full + grain): the theme's gradient, or
--- the user's image in the full and panel modes, full bleed in its own colours
+-- the user's image in the full and panel modes (a bad path warns once), full bleed in its own colours
 -- under the 4% grain (0.6px dots on a 3px grid). No SFX, no screentone, no
 -- frame, no tag ink: the same picture on every tag.
 local function draw_nahui(cr, w, h, wall)
   cr:set_source_rgb(rgb(palette.role.bg)); cr:paint()
   local img
-  -- not wall_image(): that prints the image in ink (wallpaper_ink_print)
-  if wall.mode ~= "pattern" and wall.image then img = cover(wall.slot or wall.mode, wall.image, w, h, false) end
+  -- not wall_image(): that prints the image in ink (wallpaper_ink_print). The
+  -- bundled manga art is no nahui picture: without the user's own image the
+  -- theme's wallpaper shows in every mode (#491)
+  if wall.mode ~= "pattern" and wall.image and not wall.stock then
+    local err
+    img, err = cover(wall.slot or wall.mode, wall.image, w, h, false)
+    if not img and not warned[wall.image] then
+      warned[wall.image] = true
+      gears.debug.print_warning(("vimado: wallpaper %s: %s; using the theme's"):format(wall.image, err))
+    end
+  end
   if not img then
     local path = ("%swallpapers/%s.svg"):format(config.root, palette.theme)
     local err
@@ -504,7 +513,7 @@ local painted = setmetatable({}, { __mode = "k" })  -- screen -> { key, mode dra
 
 -- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper, unless
 -- what it shows is unchanged, and the corner stamp over it; stamp false: none.
--- wall: { mode, image, custom, tag, aux, zen, slot } (settings.wallpaper + tag index,
+-- wall: { mode, image, stock, custom, tag, aux, zen, slot } (settings.wallpaper + tag index,
 -- whether the gutter is shown, zen, wallcycle's cache slot); nil paints the pattern.
 function W.set(s, ink_state, sfx_text, stamp, wall)
   s = s or (screen and screen.primary) or (screen and screen[1])

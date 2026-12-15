@@ -24,7 +24,7 @@ describe("wallkey.key", function()
         { accent = "#00aa00" }, { text = "KIRA" }, { jp = "きら" }, { ink_print = false } }) do
       assert.are_not.equal(key(), key(o), next(o))
     end
-    for _, w in ipairs({ { mode = "full" }, { image = "/b" }, { slot = "rot:full:1" }, { aux = false }, { zen = true } }) do
+    for _, w in ipairs({ { mode = "full" }, { image = "/b" }, { slot = "rot:full:1" }, { stock = true }, { aux = false }, { zen = true } }) do
       assert.are_not.equal(key(), key(nil, w), next(w))
     end
   end)

@@ -11,7 +11,8 @@ local K = {}
 -- reads: one left out shows a stale wallpaper. Palette roles are no input,
 -- a theme changes only on restart.
 function K.key(o, wall)
-  local parts = { o.skin, o.x, o.y, o.w, o.h, o.root_w, o.root_h, wall.mode, wall.image or "", wall.slot or "" }
+  local parts = { o.skin, o.x, o.y, o.w, o.h, o.root_w, o.root_h, wall.mode, wall.image or "", wall.slot or "",
+    wall.stock and "stock" or "" }
   local function add(v) parts[#parts + 1] = tostring(v) end
   -- nahui paints its picture in its own colours, full bleed, with no words
   if o.skin ~= "nahui" then
