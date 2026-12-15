@@ -740,7 +740,9 @@ local function mode_slot(undo)
   local modechip, modes = require("vimado.modechip"), require("vimado.modes")
   local role, manga = palette.role, palette.skin == "manga"
   local text = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
-  local body, rule, chip
+  local pending = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local pending_box
+  local body, rule, chip, name
   if manga then
     rule = wibox.widget{ wibox.widget.textbox(), forced_width = palette.px(3), widget = wibox.container.background }
     local inset = wibox.widget{ text, left = palette.px(6), right = palette.px(6), widget = wibox.container.margin }
@@ -748,23 +750,34 @@ local function mode_slot(undo)
       forced_height = palette.px(18), widget = wibox.container.background }
     body = chip
   else
-    body = wibox.widget{ text, bottom = palette.dpx(2), widget = wibox.container.margin }
+    -- wm-mode .name: the 2px rule is the bottom of a bar-high box around the
+    -- name alone (bundle.css:2734,2742); the pending keys sit beside it, unruled
+    name = wibox.widget{ { text, valign = "center", widget = wibox.container.place },
+      bottom = palette.dpx(2), widget = wibox.container.margin }
+    -- the gap is the pending box's own left margin: a fixed layout's spacing
+    -- would stay after the name with nothing beside it
+    pending_box = wibox.widget{ { pending, valign = "center", widget = wibox.container.place },
+      widget = wibox.container.margin }
+    body = wibox.widget{ name, pending_box, layout = wibox.layout.fixed.horizontal }
   end
   local cell = wibox.widget{
-    { body, valign = "center", widget = wibox.container.place },
+    manga and { body, valign = "center", widget = wibox.container.place } or body,
     left = palette.pad(manga and 6 or 10), right = palette.pad(manga and 6 or 10), widget = wibox.container.margin }
   local function paint(info)
     local st = modechip.style(info, palette.skin, role)
     cell.visible = st ~= nil
     if not st then return end
     local m = span(st.name_fg, esc(st.word))
-    if st.pending then m = m .. span(st.pending_fg, " " .. esc(st.pending)) end
-    text.markup = m
     if manga then
+      if st.pending then m = m .. span(st.pending_fg, " " .. esc(st.pending)) end
+      text.markup = m
       chip.bg = st.bg
       rule.bg = st.rule
     else
-      body.color = st.color
+      text.markup = m
+      pending.markup = st.pending and span(st.pending_fg, esc(st.pending)) or ""
+      pending_box.left = st.pending and palette.px(6) or 0
+      name.color = st.color
     end
   end
   -- the macro recording (#281): shown in a mode's chip, alone in insert
