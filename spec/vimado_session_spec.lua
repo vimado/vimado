@@ -17,6 +17,24 @@ local function count(text, what)
   end
 end
 
+-- the drop-in on the XDG entries of apps vimado has a unit for
+describe("systemd/user/xdg-twin.conf", function()
+  it("skips the entry under vimado only", function()
+    local cmd
+    for line in io.lines("systemd/user/xdg-twin.conf") do cmd = cmd or line:match("^ExecCondition=(.+)$") end
+    cmd = assert(cmd):gsub("%$%$", "$")  -- systemd's escape
+    local function skipped(desktop)
+      return sh(("env -i XDG_CURRENT_DESKTOP='%s' %s; echo $?"):format(desktop, cmd)) == "1\n"
+    end
+    assert.is_true(skipped("awesome:vimado"))
+    assert.is_true(skipped("somewm:vimado"))
+    assert.is_true(skipped("vimado"))
+    assert.is_false(skipped("KDE"))
+    assert.is_false(skipped("vimadofoo"))
+    assert.is_false(skipped(""))
+  end)
+end)
+
 describe("bin/vimado-session.sh", function()
   local dir, stub
 

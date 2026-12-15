@@ -122,6 +122,9 @@ failing it.
 - **Enable/disable:** `systemctl --user enable --now vimado-picom.service`,
   `systemctl --user disable --now vimado-udiskie.service`. `install.sh --no-units` skips the units.
   `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
+- **XDG twins.** picom, nm-applet and the polkit agent may also ship an autostart entry. `install.sh` links
+  `systemd/user/xdg-twin.conf` as a drop-in on each (`app-picom@autostart.service.d/vimado.conf`), which skips
+  the entry when `XDG_CURRENT_DESKTOP` names vimado: the `vimado-*` unit is the one that runs.
 - **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
   the listener that runs i3lock. Without it, set `power.lock` in `config.lua` to a locker command.
   The same listener locks after `power.idle` seconds (default 600, `0` = never), on the X

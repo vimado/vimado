@@ -253,14 +253,22 @@ if [[ "$NOUNITS" -eq 1 ]]; then
 elif ! systemctl --user show-environment >/dev/null 2>&1; then
   echo "no systemd user manager: session units not installed (docs/ASSETS.md)"
 else
-  mkdir -p "$UNITDIR"
-  for f in "$SRC"/systemd/user/vimado-*; do
-    t="$UNITDIR/$(basename "$f")"
-    if [[ -L "$t" && "$(readlink "$t")" == */systemd/user/"$(basename "$f")" ]] || [[ ! -e "$t" && ! -L "$t" ]]; then
-      ln -sfn "$f" "$t"
+  # $1: a file of systemd/user/; $2: its link, replaced only if it is ours
+  link_unit() {
+    local f="$SRC/systemd/user/$1"
+    if [[ -L "$2" && "$(readlink "$2")" == */systemd/user/"$1" ]] || [[ ! -e "$2" && ! -L "$2" ]]; then
+      ln -sfn "$f" "$2"
     else
-      echo "kept $t (not ours)"
+      echo "kept $2 (not ours)"
     fi
+  }
+  mkdir -p "$UNITDIR"
+  for f in "$SRC"/systemd/user/vimado-*; do link_unit "$(basename "$f")" "$UNITDIR/$(basename "$f")"; done
+  # the .desktop names under /etc/xdg/autostart of the apps vimado has a unit for
+  for app in picom nm-applet polkit-gnome-authentication-agent-1; do
+    d="$UNITDIR/app-$(systemd-escape "$app")@autostart.service.d"
+    mkdir -p "$d"
+    link_unit xdg-twin.conf "$d/vimado.conf"
   done
   systemctl --user daemon-reload
   systemctl --user enable --quiet vimado-polkit.service vimado-xss-lock.service vimado-udiskie.service vimado-xsettingsd.service

@@ -66,8 +66,8 @@
   rotation; hidden files and folders are skipped. Off by default.
 - Autostart (#458): XDG autostart entries (`~/.config/autostart`, `/etc/xdg/autostart`) start with the session
   through the new `vimado-autostart.target` (re-run `install.sh` to link it), and the `autostart` knob runs your
-  own commands. Both start once per session, not again on a restart. On by default: an installed picom with
-  Arch's autostart entry now starts; opting out is in INSTALL.md. The user manager's `XDG_CURRENT_DESKTOP` now
+  own commands. Both start once per session, not again on a restart. On by default; opting out is in
+  INSTALL.md. picom, nm-applet and the polkit agent still come from vimado's own units, not their XDG entries. The user manager's `XDG_CURRENT_DESKTOP` now
   ends in `:vimado`.
 - somewm screenshots (#405): the Print keys capture with somewm's `awful.screenshot` (its own region
   picker: drag to select, `Escape` or right-click cancels) and copy with `wl-copy`. Needs `wl-clipboard`
