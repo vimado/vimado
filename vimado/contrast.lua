@@ -72,6 +72,8 @@ M.PAINTED = {
   { "mix(titlebar_fg_focus,titlebar_bg_focus,70)", "titlebar_bg_focus", "titlebar: focused path", "nahui" },
   { "fg_3", "titlebar_bg", "titlebar: Mod+N key", "nahui" },
   { "fg_3", "titlebar_bg_focus", "titlebar: focused Mod+N key", "nahui" },
+  { "wibar_fg", "wibar_bg", "keyhint: key", "nahui" },
+  { "fg_2", "wibar_bg", "keyhint: label (the card's task_fg_minimized is ~2:1)", "nahui" },
   { "fg_1", "surface_3", "mark bubble; marks list: letter, title" },
   { "fg_2", "surface_3", "marks list: line number, empty list" },
 }
