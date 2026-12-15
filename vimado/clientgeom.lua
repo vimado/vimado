@@ -2,6 +2,7 @@
 -- modes/client.moon): move a floating client, resize it. Pure: no AwesomeWM
 -- requires; vimado/clientmode.lua applies the result. Steps are pixels the
 -- caller scales (palette.px).
+local idiv = require("vimado.luacompat").idiv
 local M = {}
 
 local DIRS = {
@@ -42,9 +43,9 @@ function M.place(geo, area, n, bw)
   end
   local function at(start, span, size, i)
     local outer = size + 2 * bw
-    return start + ((span - outer) * i) // 2
+    return start + idiv((span - outer) * i, 2)
   end
-  local col, row = (n - 1) % 3, (n - 1) // 3
+  local col, row = (n - 1) % 3, idiv(n - 1, 3)
   return { x = at(area.x, area.width, geo.width, col), y = at(area.y, area.height, geo.height, row),
            width = geo.width, height = geo.height }
 end

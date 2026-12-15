@@ -4,6 +4,7 @@
 -- override a manual toggle keeps until that switch, and the color-scheme the
 -- portal reports. vimado/daynightsync.lua applies them (runtime).
 -- Pure: no AwesomeWM requires.
+local idiv = require("vimado.luacompat").idiv
 local M = {}
 
 M.MODES = { day = true, night = true }
@@ -81,7 +82,7 @@ function M.next_switch(at, now)
     for _, mode in ipairs({ "day", "night" }) do
       local s = M.clock(at[mode])
       local e = os.time({ year = t.year, month = t.month, day = t.day + day,
-        hour = s // 3600, min = s % 3600 // 60, sec = 0 })
+        hour = idiv(s, 3600), min = idiv(s % 3600, 60), sec = 0 })
       if e > now and (not best or e < best) then best = e end
     end
   end
@@ -135,7 +136,7 @@ end
 -- xprintidle's output (ms) -> whole seconds, or nil
 function M.parse_idle(out)
   local ms = tonumber((out or ""):match("^%s*(%d+)%s*$"))
-  return ms and ms // 1000 or nil
+  return ms and idiv(ms, 1000) or nil
 end
 
 function M.idle_ready(want, secs) return secs >= want end

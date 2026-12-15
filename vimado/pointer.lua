@@ -8,6 +8,7 @@
 -- The grid is one input-passthrough wibox over the screen, shaped to just its
 -- strokes and key pills: with no compositor there is no transparency, so the
 -- window is only the pixels it draws.
+local idiv = require("vimado.luacompat").idiv
 local grid = require("vimado.pointergrid")
 local palette = require("vimado.palette")
 
@@ -32,7 +33,7 @@ local PILL_W, PILL_H = 26, 20
 
 local function pill_rect(c)
   local w, h = px(PILL_W), px(PILL_H)
-  return { x = c.x - geo.x + (c.w - w) // 2, y = c.y - geo.y + (c.h - h) // 2, w = w, h = h, key = c.key }
+  return { x = c.x - geo.x + idiv(c.w - w, 2), y = c.y - geo.y + idiv(c.h - h, 2), w = w, h = h, key = c.key }
 end
 
 local function build()

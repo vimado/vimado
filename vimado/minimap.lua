@@ -5,7 +5,8 @@
 -- cell in the last. Pure: vimado/sidebar.lua
 -- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
-local utf8 = require("vimado.luacompat").utf8
+local luacompat = require("vimado.luacompat")
+local utf8, idiv = luacompat.utf8, luacompat.idiv
 local lineedit = require("vimado.lineedit")
 local lines = require("vimado.lines")
 local linefold = require("vimado.linefold")
@@ -138,7 +139,7 @@ function M.rects(row, t)
   local out = { width = 0, height = 0 }
   local function add(w, more)
     local i = #out
-    local x, y = (i % cols) * (t.cell + t.gap), (i // cols) * (t.cell + t.gap)
+    local x, y = (i % cols) * (t.cell + t.gap), idiv(i, cols) * (t.cell + t.gap)
     out[i + 1] = { x = x, y = y, w = w, h = t.cell, more = more }
     out.width, out.height = math.max(out.width, x + w), y + t.cell
   end
