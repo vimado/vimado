@@ -4,7 +4,7 @@ Date: 2026-10-22
 
 ## Status
 
-Accepted
+Superseded by [ADR 0025](0025-vimado-ai-in-lua.md) (2026-12-15)
 
 ## Context
 
