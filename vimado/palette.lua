@@ -107,7 +107,7 @@ local function iosevka(pt) return "Iosevka Charon,Yusei Magic Bold " .. pt end
 local FONTS = {
   manga = {
     mono = iosevka(9), mono_sm = iosevka(8), mono_xs = iosevka(7.5), mono_2xs = iosevka(6),
-    ui = iosevka(9), ui_sm = iosevka(8), ui_xs = iosevka(7.5),
+    ui = iosevka(9), ui_md = iosevka(9.75), ui_sm = iosevka(8), ui_xs = iosevka(7.5),
     title = "Darumadrop One 14",     -- wordmark / headings
     hand  = "Caveat Brush 13",       -- margin notes
   },
@@ -115,7 +115,7 @@ local FONTS = {
   nahui = {
     mono = "JetBrains Mono 9", mono_sm = "JetBrains Mono 8.25",
     mono_xs = "JetBrains Mono 7.5", mono_2xs = "JetBrains Mono 6.75",
-    ui = "Inter Tight 9", ui_sm = "Inter Tight 8.25", ui_xs = "Inter Tight 7.5",
+    ui = "Inter Tight 9", ui_md = "Inter Tight 9.75", ui_sm = "Inter Tight 8.25", ui_xs = "Inter Tight 7.5",
     title = "Inter Tight 14",
     hand  = "Inter Tight 13",
   },
@@ -129,7 +129,7 @@ local SHELL = {
 P.fonts = {}
 -- chrome (UI) font sizes follow the density: re-derive from the skin's normal
 -- size, so repeated calls don't compound. Fonts are Pango strings.
-local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_sm", "ui_xs",
+local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_md", "ui_sm", "ui_xs",
                  "shell", "shell_sm", "shell_xs", "shell_2xs" }
 local base_fonts, font_scale = {}, 1
 set_fonts = function(skin_id)

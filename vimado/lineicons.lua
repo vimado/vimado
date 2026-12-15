@@ -53,6 +53,11 @@ M.ICONS = {
   mode       = { "m9 6 6 6-6 6" },
   plus       = { "M12 5v14", "M5 12h14" },
   daynight   = { { ellipse = { 12, 12, 9 } }, "M12 3v18" },
+
+  -- EmptyState's inbox tray (components/EmptyState/preview.html). The design's
+  -- two arcs are flattened here: the parser has no arc command (r=2 corners)
+  empty      = { "M22 12h-6l-2 3h-4l-2-3H2",
+                 "M5.45 5.11 2 12v6l.27 1 .73.73 1 .27h16l1-.27.73-.73.27-1v-6l-3.45-6.89L16.76 4H7.24Z" },
 }
 
 local function tokens(d)
