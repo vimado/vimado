@@ -10,8 +10,9 @@ local watchers = require("vimado.widgets.watchers")
 
 local M = {}
 -- s: the timer and what vimado_widgets_state reports. vimado's own changes
--- (keys, buttons, OSD) re-read at once; this only catches other mixers
-local INTERVAL = 5
+-- (keys, buttons, OSD) re-read at once; this only catches other mixers, so
+-- it can be slow (#526; a pactl subscribe process would cost more idle than it saves)
+local INTERVAL = 15
 
 -- control -> update for each cell; the gutter rebuilds its cells and stops
 -- the old ones (dead), and pauses them while it is hidden
