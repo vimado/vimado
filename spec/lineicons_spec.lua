@@ -59,6 +59,34 @@ describe("lineicons.ops", function()
     end
   end)
 
+  it("keeps every icon inside the 24 grid", function()
+    for id in pairs(lineicons.ICONS) do
+      for _, op in ipairs(lineicons.ops(id)) do
+        if op.kind == "path" then
+          for _, p in ipairs(op.points) do
+            assert.is_true(p[1] >= 0 and p[1] <= 24 and p[2] >= 0 and p[2] <= 24, id)
+          end
+        elseif op.kind == "ellipse" then
+          assert.is_true(op.cx - op.rx >= 0 and op.cx + op.rx <= 24 and op.cy - op.ry >= 0 and op.cy + op.ry <= 24, id)
+        else
+          assert.are.equal("rect", op.kind)
+          assert.is_true(op.x + op.w <= 24 and op.y + op.h <= 24, id)
+        end
+      end
+    end
+  end)
+
+  it("has the design's 14 app pictograms", function()
+    for _, id in ipairs{ "terminal", "browser", "files", "editor", "mail", "monitor", "music", "notes", "settings",
+        "ai-chat", "ai-context", "ai-layout", "ai-prompt", "ai-tags" } do
+      assert.is_true(#lineicons.ops(id) > 0, id)
+    end
+  end)
+
+  it("turns ellipses into ellipse ops", function()
+    assert.are.same({ kind = "ellipse", cx = 12, cy = 12, rx = 4, ry = 9 }, lineicons.ops("browser")[3])
+  end)
+
   it("turns rects into rect ops", function()
     assert.are.same({ kind = "rect", x = 2, y = 4, w = 20, h = 16, r = 2 }, lineicons.ops("floating")[1])
   end)

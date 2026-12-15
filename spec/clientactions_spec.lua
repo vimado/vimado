@@ -84,12 +84,12 @@ describe("clientactions.line_rows", function()
     assert.are.same({
       { glyph = "1", label = "1 web", line = 1 },
       { glyph = "3", label = "3 mail", line = 3 },
-      { glyph = "+", label = "new line", line = 4 },
+      { glyph = "+", icon = "plus", label = "new line", line = 4 },
     }, rows)
   end)
 
   it("a lone line offers only a new one", function()
-    assert.are.same({ { glyph = "+", label = "new line", line = 2 } }, actions.line_rows({ "" }, 1))
+    assert.are.same({ { glyph = "+", icon = "plus", label = "new line", line = 2 } }, actions.line_rows({ "" }, 1))
   end)
 end)
 
@@ -111,8 +111,8 @@ describe("clientactions.folded_rows", function()
   it("one row per folded client, pointing back by index", function()
     local rows = actions.folded_rows({ { class = "kitty", name = "vim" }, { class = "Firefox", name = "Home" } })
     assert.are.same({
-      { glyph = "\u{25A2}", label = "kitty", hint = "vim", client = 1 },
-      { glyph = "\u{25A2}", label = "firefox", hint = "Home", client = 2 },
+      { glyph = "\u{25A2}", icon = "client", label = "kitty", hint = "vim", client = 1 },
+      { glyph = "\u{25A2}", icon = "client", label = "firefox", hint = "Home", client = 2 },
     }, rows)
   end)
 end)

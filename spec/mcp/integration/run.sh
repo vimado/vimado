@@ -311,6 +311,24 @@ session agent_session "$tmp/agent.jsonl"
 eq "agent cell: acting on an act call" "$(text 3 | jq -c '[.agent.state, .agent.verb]')" '["acting","move"]'
 eq "agent cell: connected once the hold ends" "$(text 4 | jq -c '[.agent.state, .agent.count]')" '["connected",1]'
 
+# a closed client must be collectable: LuaJIT has no ephemeron tables, so a weak-key
+# map whose value reaches its client keeps it, titlebar surfaces and all (#454)
+awesome-client 'vimado_probe = setmetatable({}, { __mode = "k" })
+  client.connect_signal("manage", function(c) vimado_probe[c] = true end)'
+for _ in 1 2 3; do
+  xterm -e sleep 60 &
+  pids+=($!)
+done
+sleep 2
+eq "closed clients: three opened" "$(awesome-client 'local n = 0
+  for c in pairs(vimado_probe) do n = n + 1; c:kill() end
+  return tostring(n)' | tr -dc 0-9)" 3
+sleep 1.5
+eq "closed clients: none kept after a full GC" "$(awesome-client 'for _ = 1, 4 do collectgarbage() end
+  local n = 0
+  for _ in pairs(vimado_probe) do n = n + 1 end
+  return tostring(n)' | tr -dc 0-9)" 0
+
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
 # 8 sessions finish the handshake (7 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)

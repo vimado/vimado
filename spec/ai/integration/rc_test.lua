@@ -17,6 +17,7 @@ screen.connect_signal("request::desktop_decoration", function(s)
 end)
 
 -- Load vimado AI pointing at mock Ollama on port 19999
+require("vimado.compat").unix_streams() -- vimado.setup does this; here vimado.ai runs alone
 local vimado_ai = require("vimado.ai")
 vimado_ai.setup({
   keybinding = { "Mod4", "g" },

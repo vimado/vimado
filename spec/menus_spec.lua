@@ -128,7 +128,7 @@ describe("menus.keys", function()
     assert.are.equal("move to tag n", rows[5].label)
     assert.are.same({ "mod", "shift", "1..9" }, rows[5].keys)
     assert.are.equal(2, #rows[4].each)
-    assert.are.same({ label = "view tag 2", hint = "tag", glyph = "#", keys = { "mod", "2" }, hotkey = 5 }, rows[4].each[2])
+    assert.are.same({ label = "view tag 2", hint = "tag", glyph = "#", icon = "line", keys = { "mod", "2" }, hotkey = 5 }, rows[4].each[2])
     assert.are.same({ "mod", "shift", "1" }, rows[5].each[1].keys)
   end)
 
@@ -383,4 +383,25 @@ describe("menus.modes key paths", function()
       assert.are.same({}, bad)
     end)
   end
+end)
+
+describe("row pictograms (#487)", function()
+  local lineicons = require("vimado.lineicons")
+  local function check(rows)
+    for _, r in ipairs(rows) do
+      if r.icon then assert.is_true(#lineicons.ops(r.icon) > 0, r.label) end
+    end
+  end
+  it("every icon a menu or palette row names is a lineicons id", function()
+    local cfg = { terminal = "kitty", editor = "nvim", file_manager = "thunar", theme_pair = true }
+    check(menus.desk({ { name = "a" } }, cfg))
+    check(menus.pinned(cfg))
+    check(menus.app_rows(cfg))
+    for _, sec in ipairs(menus.palette(cfg, {}, "Mod4", nil, false)) do check(sec.items) end
+  end)
+  it("keeps manga's text glyphs beside them", function()
+    for _, r in ipairs(menus.app_rows({ terminal = "kitty", editor = "nvim", file_manager = "thunar" })) do
+      assert.is_string(r.glyph)
+    end
+  end)
 end)

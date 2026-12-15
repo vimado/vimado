@@ -17,6 +17,7 @@
 # spec/mcp/integration/run_*.sh): it can't take the host's
 # org.freedesktop.Notifications, and awesome-client only reaches it. The address
 # is printed at startup; VIMADO_XEPHYR_BUS=host forces the host bus.
+# AWESOME (env): the awesome binary (default: awesome on PATH), e.g. a LuaJIT build.
 # Requires: xorg-server-xephyr (Xephyr) + awesome + dbus-run-session; -w: inotify-tools.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,6 +26,7 @@ DISP=":5"
 SESSION=0
 WATCH=0
 MULTI=0
+AWESOME="${AWESOME:-awesome}"
 RES=1280x800
 DPI=96
 
@@ -36,7 +38,7 @@ while getopts "d:r:D:mswh" opt; do
     m) MULTI=1 ;;
     s) SESSION=1 ;;
     w) WATCH=1 ;;
-    *) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
@@ -59,7 +61,7 @@ command -v Xephyr >/dev/null || { echo "install xorg-server-xephyr first"; exit 
 [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && { echo "display $DISP is in use; pick another with -d" >&2; exit 1; }
 
 echo "config syntax check..."
-awesome -k -c "$SRC/rc.lua"
+"$AWESOME" -k -c "$SRC/rc.lua"
 
 # set before launching anything; INT/TERM too, since bash skips EXIT traps on
 # untrapped signals and background jobs ignore Ctrl-C -> orphaned Xephyr.
@@ -86,7 +88,7 @@ sleep 1
 overlay_id=${DISP##*:}
 rm -f "${XDG_RUNTIME_DIR:-/nonexistent}/vimado/overlay-${overlay_id//[^[:alnum:]._-]/_}.json"
 # VIMADO_NESTED=1: a throwaway session, so MCP may serve the dev tier if allowed.
-(cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 exec awesome -c "$SRC/rc.lua") &
+(cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 exec "$AWESOME" -c "$SRC/rc.lua") &
 APID=$!
 
 # Restart = SIGHUP to our own awesome PID (documented in the awesome FAQ). Not

@@ -31,9 +31,12 @@ before changing `vimado/`.
 busted may run a newer Lua than awesome's 5.3, so a green spec doesn't prove 5.3 compatibility;
 `make syntax` does.
 
-LuaJIT is the coming Lua floor (ADR 0024 on `docs/adr`, epic #449). `make check-luajit` lists what still blocks it;
-it fails until the port lands and is not part of `make check` before that. `make test-luajit` groups failures by
-cause; for one entry per test: `make test-luajit BUSTED_ARGS="-o plainTerminal spec/x_spec.lua"`.
+LuaJIT is the coming Lua floor (ADR 0024 on `docs/adr`, epic #449). `make check-luajit` is its gate, not part of
+`make check` yet. `make test-luajit` groups failures by cause; for one entry per test:
+`make test-luajit BUSTED_ARGS="-o plainTerminal spec/x_spec.lua"`.
+
+`AWESOME=/path/to/awesome` picks the build for the `test-integration*` targets, `make xephyr` and `make bench`
+(default: `awesome` on PATH), e.g. a 4.3 built on LuaJIT: `AWESOME=~/awesome-luajit/bin/awesome make test-integration-mcp`.
 
 ### CI
 
@@ -165,7 +168,7 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
-| `make check-luajit` | `syntax-luajit lint-luajit test-luajit`, all run; fails and lists the blockers until #449 lands |
+| `make check-luajit` | `syntax-luajit lint-luajit test-luajit`, all run: the LuaJIT gate (not in `check`) |
 | `make syntax-luajit` | parse every tracked Lua file with LuaJIT, listing each line it refuses |
 | `make lint-luajit` | luacheck for globals and fields LuaJIT lacks (`table.unpack`, `utf8`, `math.type`...); warnings fail |
 | `make test-luajit` | busted under LuaJIT, failures grouped by cause (`BUSTED_ARGS`) |

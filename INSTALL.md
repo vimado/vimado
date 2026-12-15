@@ -7,9 +7,11 @@ package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
 
 | Build | Status | Notes |
 |---|---|---|
-| `awesome` 4.3 (Arch extra, Lua 5.3) | supported | the only build `make check` and the integration tests cover |
+| `awesome` 4.3 (Arch extra, Lua 5.3) | supported | the build `make check` and the integration tests run on by default |
 | `awesome-git` (AUR, Lua 5.5) | best effort | starts and renders; known gaps listed in #221; fixes welcome, nothing tests it |
-| `awesome-luajit` (AUR) | unsupported | vimado needs Lua 5.3 (`//`, `utf8`, `math.type`, `table.unpack`); the package also breaks `awful.spawn` on current GLib |
+| `awesome` 4.3 on LuaJIT 2.1 (own build) | best effort | `make check-luajit` and every integration suite pass (`AWESOME=`, [CONTRIBUTING.md](CONTRIBUTING.md#verify)); needs lgi for Lua 5.1 (Arch `lua51-lgi`). Unpatched 4.3 breaks `awful.spawn` on GLib without `Gio.UnixInputStream` (seen on 2.90); vimado aliases it at setup |
+| `awesome-luajit` (AUR, 4.3-3) | unsupported | orphaned; its PKGBUILD no longer configures: CMake 4 needs `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`, and `LUA_INCLUDE_DIR` must be `/usr/include/luajit-2.1` |
+| `awesome-luajit-git` (AUR) | untested | awesome master, which already has the GLib fix; expect the #221 gaps |
 | [somewm](#somewm) v2.1.0 (Wayland, Lua 5.3) | best effort | built from source; `make test-somewm` covers it, not `make check` |
 
 ## install.sh

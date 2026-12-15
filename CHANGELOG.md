@@ -61,7 +61,10 @@
 
 ### Added
 - LuaJIT gate (#450): `make check-luajit` (`syntax-luajit`, `lint-luajit`, `test-luajit`) lists what keeps vimado off
-  LuaJIT. It fails until the port (#449) lands and is not part of `make check` yet.
+  LuaJIT; not part of `make check` yet.
+- vimado runs on awesome 4.3 built on LuaJIT (#454): every integration suite passes there. `AWESOME=path` picks the
+  build for `make test-integration*` and `make xephyr`. An unpatched 4.3 whose `awful.spawn` breaks on current GLib
+  (`Gio.UnixInputStream` is gone) works too, on any Lua. Closed clients no longer stay in memory on LuaJIT.
 - Wallpaper rotation takes `recursive = true` (#460): images in subfolders, symlinked ones included, join the
   rotation; hidden files and folders are skipped. Off by default.
 - Autostart (#458): XDG autostart entries (`~/.config/autostart`, `/etc/xdg/autostart`) start with the session
