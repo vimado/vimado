@@ -71,7 +71,7 @@ describe("vimado.gauge", function()
     assert.equal(0, n.shadow)
     assert.equal(1, n.frame_w)
     assert.equal(palette.role.surface_4, n.bg)
-    assert.equal(palette.role.border_strong, n.frame)
+    assert.equal(palette.role.border_raised, n.frame)
     palette.apply("manga-kami")
   end)
 

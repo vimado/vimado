@@ -171,9 +171,9 @@ function A.toast_style(variant, skin, role)
   if variant == "danger" then
     style.edge, style.head_bg, style.head_fg, style.mood = role.danger, role.danger_soft, role.fg_1, role.danger
   elseif skin == "manga" then
-    style.edge, style.head_bg, style.head_fg = role.border_strong, role.accent, role.accent_fg
+    style.edge, style.head_bg, style.head_fg = role.border_raised, role.accent, role.accent_fg
   else
-    style.edge, style.head_bg, style.head_fg, style.mood = role.border_strong, role.surface_4, role.danger, role.danger
+    style.edge, style.head_bg, style.head_fg, style.mood = role.border_raised, role.surface_4, role.danger, role.danger
   end
   return style
 end

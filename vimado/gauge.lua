@@ -52,7 +52,7 @@ function G.style(skin, role)
   local f = STYLE[skin]
   if not f then error(("vimado.gauge: unknown skin %q"):format(tostring(skin)), 2) end
   local st = f(role)
-  st.fill_muted, st.frame, st.bg, st.name_fg, st.value_fg = role.fg_3, role.border_strong, role.surface_4, role.fg_1, role.fg_2
+  st.fill_muted, st.frame, st.bg, st.name_fg, st.value_fg = role.fg_3, role.border_raised, role.surface_4, role.fg_1, role.fg_2
   return st
 end
 
