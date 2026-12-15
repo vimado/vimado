@@ -124,6 +124,9 @@ local function look(args)
   -- accent amber, which the agent must never wear.
   if toast then
     edge = toast.edge
+  elseif ai then
+    -- the head band too: nahui's primary is the accent amber, never on an AI toast
+    head_style = { head_bg = ai.soft, head_fg = ai.fg }
   elseif app == AGENT_APP then
     mark, edge = palette.role.agent, palette.role.agent
     head_style = { head_bg = palette.role.agent_soft, head_fg = palette.role.fg_1 }

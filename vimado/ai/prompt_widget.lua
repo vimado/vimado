@@ -3,6 +3,7 @@
 local wibox = require("wibox")
 local T = require("vimado.skin").t
 local compat = require("vimado.compat")
+local toast = require("vimado.ai.toast")
 local prompt = require("vimado.ai.prompt")
 
 local M = {}
@@ -17,7 +18,7 @@ Prompt.__index = Prompt
 
 function Prompt:add_message(role, text)
   local ai = theme_ai()
-  compat.notify({
+  toast.notify({
     title = TITLES[role] or "vimado AI",
     text = tostring(text),
     urgency = role == "error" and "critical" or "normal",
@@ -27,7 +28,7 @@ end
 
 function Prompt:set_loading(loading)
   self._loading = loading
-  if loading then compat.notify({ title = "vimado AI", text = T("ai_thinking") }) end
+  if loading then toast.notify({ title = "vimado AI", text = T("ai_thinking") }) end
 end
 
 -- nothing to clear or hide: the replies were toasts, the textbox is the user's
@@ -48,7 +49,7 @@ end
 
 function Prompt:prompt_confirm(question, on_yes, on_no)
   self:_drop_question()
-  self._confirm_notif = compat.notify({ title = "vimado AI", text = question, timeout = 0 })
+  self._confirm_notif = toast.notify({ title = "vimado AI", text = question, timeout = 0 })
   self._confirming = true
   prompt.confirm(self, self.textbox, function(yes)
     self._confirming = false
