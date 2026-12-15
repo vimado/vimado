@@ -22,6 +22,19 @@ function M.spawn(cmd, shell)
   return pid, snid
 end
 
+-- a launch that didn't start says so (#507): nothing else would show
+function M.failed(err)
+  require("vimado.compat").notify{ preset = require("naughty").config.presets.critical,
+    title = "vimado · launch", text = require("gears").string.xml_escape(tostring(err)) }
+end
+
+-- M.spawn for a user's pick: toasts when the program can't start
+function M.run(cmd)
+  local pid, snid = M.spawn(cmd)
+  if type(pid) ~= "number" then M.failed(pid) end
+  return pid, snid
+end
+
 -- fn(reason, code) once `pid` (spawned through M.spawn) exits; nil fn drops
 -- it. The exit comes from the main loop, so watching right after the spawn
 -- can't miss it.

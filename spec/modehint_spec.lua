@@ -135,6 +135,14 @@ describe("modehint.leaves", function()
     for _, l in ipairs(modehint.leaves(kt)) do got[#got + 1] = table.concat(l.keys, " ") .. "=" .. l.label end
     assert.are.same({ "g g=first client", "g 0-9=view tag n", "h=focus left", "t .=wider master", "t l=next layout" }, got)
   end)
+  it("gives the keys before a pattern as prefix, the path otherwise (#507)", function()
+    local by = {}
+    for _, l in ipairs(modehint.leaves(kt)) do by[table.concat(l.keys, " ")] = l end
+    assert.are.same({ "g" }, by["g 0-9"].prefix)
+    assert.is_nil(by["g 0-9"].path)
+    assert.are.same({ "g", "g" }, by["g g"].path)
+    assert.is_nil(by["g g"].prefix)
+  end)
   it("survives a sub-state pointing back up", function()
     local root = { label = "r", a = { fn, label = "a" } }
     root.s = { label = "s", back = root, b = { fn, label = "b" } }

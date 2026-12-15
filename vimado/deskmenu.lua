@@ -29,7 +29,18 @@ local actions = {
   daynight = function() require("vimado.daynightsync").toggle() end,
   tag      = function(i) require("vimado.modes.cmd").view_tag(i) end,
   power    = function() power.open() end,
-  spawn    = function(cmd) awful.spawn(cmd) end,
+  spawn    = function(cmd) require("vimado.spawn").run(cmd) end,
+  -- the lesson runs nested; the script's missing-program line is all that shows
+  tutor    = function(cmd)
+    local failed = require("vimado.spawn").failed
+    local pid = awful.spawn.with_line_callback(cmd, { stderr = function(l)
+      if l:find("^vimado%-tutor needs") then failed(l) end
+    end })
+    if type(pid) ~= "number" then failed(pid) end
+  end,
+  -- the palette's rows alone: it closed, and ended the mode, before this
+  close    = function() M.hide() end,
+  menu     = function() M.show() end,
 }
 
 function M.hide()

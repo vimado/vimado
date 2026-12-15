@@ -361,6 +361,13 @@ function M.run_once(keys, ctx)
   m.undo = st.undo
 end
 
+-- run `keys` in mode `name` from insert, once: the palette's `modes` rows
+-- (#507). Keys that stop before a pattern leave the mode waiting for yours.
+function M.run_in(name, keys)
+  if name == "normal" then return M.run_once(keys) end
+  if M.enter(name, { once = true }) and #keys > 0 then M.feed(keys, name) end
+end
+
 -- put an undo on normal's stack from outside the modes: a change made after
 -- its key left the mode (the insert keys' picker, #282). Into the running
 -- state when that is normal's stack, so the mode's exit doesn't drop it.

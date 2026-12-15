@@ -403,9 +403,40 @@ function M.global(query, doc_lines, T)
   return { { title = T.pal_tags, items = { row } } }
 end
 
+-- is the query a command of its own (":m", ":g", "kill ...", "rename ...")?
+-- Then its rows are the only ones (vimado/cmdpalette.lua): an app matching the
+-- text ("Bulk Rename") must not take its Enter (#507). A bare "rename" is one
+-- on a named line alone (it clears the name; `current` as M.rename's), else it
+-- may be a search.
+function M.explicit(query, current)
+  local q = query or ""
+  if lines.parse_move(q) or lines.parse_global(q) then return true end
+  if q:match("^%s*kill%s") or q:match("^%s*rename%s") then return true end
+  return trim(q) == "rename" and (current or "") ~= ""
+end
+
+-- the index in `all` of `keep`, the selected row before a rebuild: the same
+-- table, else (the dynamic rows are made anew) the same label, glyph and
+-- target, else the same label and glyph; nil when it is gone. Labels repeat
+-- (two windows of one name, "undo" in three modes), so they come last.
+function M.find_row(all, keep)
+  local by_label
+  local op = keep.op or {}
+  for i, it in ipairs(all) do if it == keep then return i end end
+  for i, it in ipairs(all) do
+    if it.label == keep.label and it.glyph == keep.glyph then
+      local o = it.op or {}
+      if o.kind == op.kind and o.client == op.client and o.tag == op.tag and it.mode == keep.mode then return i end
+      by_label = by_label or i
+    end
+  end
+  return by_label
+end
+
 -- all dynamic sections for a query, in palette order. `ctx` = { windows =
 -- data, procs = list, current_tag = name, user = name }. The caller appends
--- them AFTER menus.filter's static rows (the first row stays a harmless one).
+-- them AFTER menus.filter's static rows (the first row stays a harmless one),
+-- which an explicit command drops (M.explicit).
 -- "rename ...", "kill ...", ":m" and ":g" are explicit commands: they hide the windows.
 -- ctx.current_line / ctx.lines: the cursor line's index and the screen's count;
 -- ctx.doc_lines: vimado/document's lines, for :g (#231).

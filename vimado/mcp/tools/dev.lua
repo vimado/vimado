@@ -240,7 +240,7 @@ return {
       .. "pick a window only while a spawn_test_client window has focus (checked before each "
       .. "combo). Refused: launchers, media, vimado AI, restart/quit, combos bound twice, and "
       .. "anything unlisted. Mod+Space leaves the layout "
-      .. "switcher up: vimado_ui layoutswitcher hide. Use xdotool -d :N for the X key path.",
+      .. "switcher up for a second. Use xdotool -d :N for the X key path.",
     inputSchema = schema.object({
       keys = { type = "array", maxItems = 10, items = { type = "string", minLength = 1 } },
     }, { "keys" }),
