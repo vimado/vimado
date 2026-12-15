@@ -26,16 +26,16 @@ fllowm is merged in (vimado AI, Fennel).
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/apps.lua` — installed apps (menubar's parsed .desktop entries) -> palette rows, launch counts (#248). Pure;
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
-- `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for titlebar foot,
+- `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for the titlebar,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
-- `vimado/clientbar.lua` — what the titlebars draw (#321): the foot's class / layout /
-  `titlebar.props`-filtered glyphs, its repaint key. Pure; `vimado/titlebars.lua` draws both skins' bars.
+- `vimado/clientbar.lua` — what the titlebars draw (#321, #522): the head's title and `titlebar.props`-filtered glyphs,
+  the opt-in foot's (`titlebar.foot`) class / layout / glyphs, their repaint keys, the sides. Pure; `vimado/titlebars.lua` draws both skins' bars.
 - `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
-  `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebar foot).
+  `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebars).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
   `vimado/layouts/bsp.lua` is the awesome layout (tree per tag, `swapped` signal).
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.

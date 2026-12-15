@@ -302,6 +302,9 @@
   scratchpad, agent). nahui gains the foot. `titlebar.props` (new knob, default all) picks which glyphs show.
 
 ### Changed
+- A client has one titlebar (#522): the property glyphs sit on the left of the top bar and the foot is gone, with its
+  class and layout (the top bar shows the layout). `titlebar.foot = true` brings the foot back, glyphs included. The
+  bar repaints only when its title, focus, ink or glyphs change, so a layout switch no longer redraws every client's.
 - The titlebar's `M` badge, its frozen word and the foot's `● master · <layout>` and title are gone: the foot's glyphs
   replace them. A maximized or fullscreen client no longer also shows the floating glyph. (#321)
 - The gutter's minimap no longer grows wide (#325): a line's cells wrap to 2 rows of 3, then five

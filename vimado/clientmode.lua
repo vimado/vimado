@@ -166,7 +166,8 @@ function M.effects(cmd)
     titlebar = with_client(function(c)
       local awful = require("awful")
       local config = require("vimado.config")
-      for _, pos in ipairs(require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)) do awful.titlebar.toggle(c, pos) end
+      local sides = require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)
+      for _, pos in ipairs(sides) do awful.titlebar.toggle(c, pos) end
       c:emit_signal("vimado::titlebar")
     end),
     rules = with_client(function(c) require("awful").rules.apply(c) end),
