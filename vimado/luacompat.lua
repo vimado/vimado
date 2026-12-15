@@ -44,6 +44,7 @@ local function build_utf8()
       0x80 + math.floor(cp / 0x40) % 0x40, 0x80 + cp % 0x40)
   end
 
+  -- stricter than 5.3's utf8 (which accepts surrogates and up to 2^31): both are invalid here, fine for vimado
   -- strict decode at byte i: codepoint, next byte index; nil when invalid (no overlongs,
   -- surrogates or > U+10FFFF, as 5.3's non-lax utf8)
   local function dec(s, i)
@@ -75,7 +76,7 @@ local function build_utf8()
     local out = {}
     for k = 1, select("#", ...) do
       local cp = select(k, ...)
-      if type(cp) ~= "number" or cp < 0 or cp > 0x7FFFFFFF or cp % 1 ~= 0 then
+      if type(cp) ~= "number" or cp < 0 or cp > 0x10FFFF or cp % 1 ~= 0 then
         error(("bad argument #%d to 'char' (value out of range)"):format(k), 2)
       end
       out[k] = enc(cp)
