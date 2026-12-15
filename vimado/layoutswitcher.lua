@@ -28,14 +28,17 @@ function L.hide()
   popup = nil
 end
 
--- selected = the layout the screen is on; nahui's sel roles (accent-soft /
--- accent) arrive with #32, manga's are the ink inversion. A cell keeps its
--- border width either way (transparent when not selected) so it doesn't jump.
+-- selected = the layout the screen is on: nahui paints it accent-soft with
+-- accent text, manga inverts ink and paper. A cell keeps its border width
+-- either way (transparent when not selected) so it doesn't jump.
 local function paint(w, item)
   local selected = awful.layout.get(item.screen) == item.layout
-  local fg = selected and palette.paper or palette.ink_2
+  local nahui = palette.skin == "nahui"
+  local sel_fg = nahui and palette.role.accent or palette.paper
+  local sel_bg = nahui and palette.role.accent_soft or palette.ink
+  local fg = selected and sel_fg or palette.ink_2
   local cell = w:get_children_by_id("cell_role")[1]
-  cell.bg = selected and palette.ink or nil
+  cell.bg = selected and sel_bg or nil
   cell.shape_border_color = selected and ink.current().color or "#00000000"
   local pict = w:get_children_by_id("pict_role")[1]
   pict.shapes, pict.color = pictograms.shapes[item.layout.name] or {}, fg
