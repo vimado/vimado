@@ -2754,8 +2754,8 @@
 
 /* ── #319 chrome refactor: titlebar + foot, property glyphs, tasklist, gutter, folded widgets, zen ──
    Cards: Client, PropGlyphs, Tasklist, Gutter, Widgets, Zen. Colours come from existing roles only. */
-[data-theme^="nahui"] { --wm-client-foot-d: flex; --wm-foot-h: 18px; --wm-foot-bg: var(--surface-0); --wm-foot-fs: 10px; --wm-task-min: 56px; --wm-zen-h: 14px; }
-[data-theme^="manga"] { --wm-foot-h: 20px; --wm-foot-bg: transparent; --wm-foot-fs: 11px; --wm-task-min: 56px; --wm-zen-h: 14px; }
+[data-theme^="nahui"] { --wm-client-foot-d: flex; --wm-foot-h: 18px; --wm-foot-bg: var(--surface-0); --wm-foot-fs: 10px; --wm-task-min: 56px; --wm-zen-h: 14px; --wm-head-prop-master: var(--accent); --wm-head-prop-agent: var(--agent); --wm-head-ctls-ml: 6px; }
+[data-theme^="manga"] { --wm-foot-h: 20px; --wm-foot-bg: transparent; --wm-foot-fs: 11px; --wm-task-min: 56px; --wm-zen-h: 14px; --wm-head-prop-master: var(--ctl-fg); --wm-head-prop-agent: var(--ctl-fg); --wm-head-ctls-ml: auto; }
 
 /* top bar: the client title centred over the whole bar; dot left, Mod+N / controls right */
 .wm-titlebar.is-centered { position: relative; }
@@ -2764,9 +2764,9 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; pointer-events: none;
 }
 .wm-titlebar.is-centered .wm-title-key { margin-left: auto; }
-.wm-titlebar.is-centered .wm-title-key ~ .wm-ctls { margin-left: 6px; }
+.wm-titlebar.is-centered .wm-title-key ~ .wm-ctls { margin-left: var(--wm-head-ctls-ml); } /* manga hides the key, and its auto margin with it */
 
-/* foot: class · layout, then the property glyphs (master first); never the name */
+/* opt-in foot (titlebar.foot, #522): class · layout, then the property glyphs (master first); never the name */
 .wm-client-foot { align-items: center; height: var(--wm-foot-h); padding: 0 10px; background: var(--wm-foot-bg); font-size: var(--wm-foot-fs); white-space: nowrap; }
 .wm-client-foot .wm-foot-class { color: var(--fg-2); text-transform: var(--wm-case-chrome); letter-spacing: var(--wm-ls-chrome); }
 .wm-client-foot .wm-foot-sep { color: var(--fg-4); }
@@ -2782,6 +2782,10 @@
 .wm-prop .wm-glyph svg { width: 11px; height: 11px; stroke-width: 1.75; }
 .wm-prop[data-prop="master"] { color: var(--accent); }
 .wm-prop[data-prop="agent"]  { color: var(--agent); }
+/* in the head (#522): the controls' ink; manga's accent and agent miss 3:1 on its titlebar-bg */
+.wm-titlebar .wm-prop { color: var(--ctl-fg); }
+.wm-titlebar .wm-prop[data-prop="master"] { color: var(--wm-head-prop-master); }
+.wm-titlebar .wm-prop[data-prop="agent"]  { color: var(--wm-head-prop-agent); }
 /* frozen and marked stay in the secondary ink: client-border-frozen (2.0:1 nahui) and client-border-marked (2.4:1 nahui-paper) miss 3:1 as icons */
 
 /* tasklist (#322): centred text, focused = class only, the rest shortened; min width, then +n */

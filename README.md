@@ -50,7 +50,7 @@ python3 tools/sync_manga.py ../manga-tui/tokens.json tokens.json           # reg
 ## Rules for building with it
 
 - **Write markup once.** Never fork a component per skin. If a skin needs to draw something different in the same place, add a `--wm-*` variable to both skin blocks. If it needs to draw something extra, use a slot.
-- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, centred title, `Mod+N` key and all five controls — and each skin shows its own subset: vimado shows dot · title · key and no buttons; the manga shell shows title · `– □ ×`. The foot (both skins) carries class · layout · property glyphs (see Client, PropGlyphs).
+- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, centred title, `Mod+N` key and all five controls — and each skin shows its own subset: vimado shows dot · title · key and no buttons; the manga shell shows title · `– □ ×`. The property glyphs sit on the left of a client's head; an opt-in foot carries class · layout · glyphs instead (see Client, PropGlyphs).
 - **Never use ancestor skin selectors** (`[data-theme^="manga"] .x`). They break nesting. Use a variable.
 - **Colour by role, not by hue.** Use `accent`, `primary`, `danger`, `client-border-focus`, `tag-bg-focus` and so on. Hex values and `ansi-*` belong only in terminal content and `data-ink` scopes.
 - **One accent per surface** in both skins. On the bar, accent appears only in the launch cell, the focused tag, the task rule and the clock day.
@@ -184,8 +184,8 @@ Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (
 | Middle | focused client title, centred; `Mod+r launcher` hint | tasklist, centred; the focused task shows its class on `ink-2` with the accent rule (see Tasklist) |
 | Right | widgets (CPU sparkline, mem, net) · tray · AI pill · plain clock | widgets · tray · clock on an `accent` block with an `ink` day badge |
 | Gutter (side wibar) | available, `surface-0` | on by default: minimap lines, folded cpu/mem/gpu/net/vol, stacked now playing |
-| Titlebar | 22px `surface-0`, focus dot, centred title, `Mod+N`; no buttons; 18px foot: class · layout · glyphs | `ink`, uppercase, centred title, `– □ ×`; foot: class · layout · `★` and glyphs |
-| Window | 2px border, amber on focus, 2px corner | 2.5px `ink`, hard shadow, `KITTY · 田 MASTER · ★` foot |
+| Titlebar | 22px `surface-0`, focus dot, property glyphs, centred title, `Mod+N`; no buttons; opt-in 18px foot: class · layout · glyphs | `ink`, uppercase, `★` and glyphs, centred title, `– □ ×`; opt-in foot: class · layout · glyphs |
+| Window | 2px border, amber on focus, 2px corner | 2.5px `ink`, hard shadow |
 | Accent per tag | — | `data-ink` on the desktop, per tag |
 | Key hints | bottom-centre strip when nothing is focused | — (available) |
 | Wallpaper | `full` + 4% grain (`wallpaper-midnight` / `-paper`) | `pattern` (screentone), `panel` (tilted koma, caption) or `full` (inked, screentone); per tag |
