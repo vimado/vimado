@@ -281,6 +281,41 @@ describe("rowsrc.rename", function()
   end)
 end)
 
+-- #507: "rename " listed the app "Bulk Rename" first, and Enter launched it
+describe("rowsrc.explicit", function()
+  it("is true for the commands with a row of their own", function()
+    for _, q in ipairs({ "rename x", "rename ", " rename x", "kill ssh", "kill ", "m0", "m$", "move 2", "g/x/d", "v/x/" }) do
+      assert.is_true(rowsrc.explicit(q, ""), q)
+    end
+  end)
+  it("leaves searches alone", function()
+    for _, q in ipairs({ "", "renamed", "kill", "killer", "m", "mpv", "move", "git", "2 " }) do
+      assert.is_false(rowsrc.explicit(q, "dev"), q)
+    end
+  end)
+  it("takes a bare rename only where it clears a name", function()
+    assert.is_true(rowsrc.explicit("rename", "dev"))
+    assert.is_false(rowsrc.explicit("rename", ""))
+    assert.is_false(rowsrc.explicit("rename", nil))
+  end)
+end)
+
+-- #507: a late ps or app scan re-renders; the selection must stay on its row
+describe("rowsrc.find_row", function()
+  local function win(ref) return { label = "zsh", glyph = "w", op = { kind = "jump", client = ref } } end
+  it("tells two windows of one name apart", function()
+    assert.are.equal(2, rowsrc.find_row({ win(1), win(2) }, win(2)))
+  end)
+  it("prefers the row itself over an equal label", function()
+    local a, b = { label = "undo", glyph = ">", hotkey = 1 }, { label = "undo", glyph = ">", mode = "normal" }
+    assert.are.equal(2, rowsrc.find_row({ a, b }, b))
+  end)
+  it("falls back to the label, then nil", function()
+    assert.are.equal(1, rowsrc.find_row({ win(1) }, win(9)))
+    assert.is_nil(rowsrc.find_row({ win(1) }, { label = "gone", glyph = "w" }))
+  end)
+end)
+
 describe("rowsrc.sections", function()
   local ctx = { current_tag = "dev", user = "gil", procs = rowsrc.parse_ps("awesome\nrename\n"),
     windows = { clients = { { name = "awesome notes", class = "x", ref = 1 } }, tags = {} } }

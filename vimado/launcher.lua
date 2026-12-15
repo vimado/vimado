@@ -46,6 +46,7 @@ function L.open(opts)
       local pid, snid
       if row.app then pid, snid = appscan.launch(row.app, cmd) else pid, snid = require("vimado.spawn").spawn(cmd) end
       if type(pid) ~= "number" then
+        require("vimado.spawn").failed(pid)
         if opts.on_cancel then opts.on_cancel() end
         return
       end

@@ -70,7 +70,8 @@ end
 -- every labelled leaf of a keytable, sub-states included, with the keys to
 -- press: { { keys = { "t", "." }, label = "wider master", path = { "t", "." },
 -- doc =, row =, entry = }, ... }. keys are shown as the hint shows them; path is
--- the keynames to feed (vimado/modes.lua feed), nil when a pattern is on the way;
+-- the keynames to feed (vimado/modes.lua feed), nil when a pattern is on the way:
+-- then prefix is the keynames before it ({} at the root), which leave the mode waiting for it;
 -- doc / row / entry are the entry's (entry nil for a pattern), for
 -- bin/gen-keys.lua (#272). opts.rows: a sub-state with a doc or row is one leaf
 -- (sub = true), not walked: its docs row covers its keys.
@@ -78,12 +79,13 @@ end
 function M.leaves(kt, opts)
   local rows = opts and opts.rows
   local out = {}
-  local function walk(t, path, seen, raw)
+  -- raw: the keynames so far; open: a pattern was met, so raw stops there
+  local function walk(t, path, seen, raw, open)
     for _, h in ipairs(labelled(t)) do
       local keys = { luacompat.unpack(path) }
       keys[#keys + 1] = shown(h.key)
-      local name = raw and pressed(h.key)
-      local rawp = nil
+      local name = not open and pressed(h.key)
+      local rawp = raw
       if name then
         rawp = { luacompat.unpack(raw) }
         rawp[#rawp + 1] = name
@@ -92,16 +94,17 @@ function M.leaves(kt, opts)
       if sub and not (rows and (h.doc or h.row)) then
         if not seen[sub] then
           seen[sub] = true
-          walk(sub, keys, seen, rawp)
+          walk(sub, keys, seen, rawp, not name)
           seen[sub] = nil
         end
       else
-        out[#out + 1] = { keys = keys, label = h.label, path = rawp, doc = h.doc, row = h.row,
+        out[#out + 1] = { keys = keys, label = h.label, path = name and rawp or nil, prefix = not name and rawp or nil,
+                          doc = h.doc, row = h.row,
                           entry = t[h.key], sub = h.sub or nil }
       end
     end
   end
-  walk(kt, {}, { [kt] = true }, {})
+  walk(kt, {}, { [kt] = true }, {}, false)
   return out
 end
 

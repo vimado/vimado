@@ -328,6 +328,11 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- Enter on every command palette row does what the row says (#507). The `modes` rows ran nothing: they run their key
+  once in that mode. `view tag n` and its like list their keys to pick from. `next layout` from the palette no longer
+  leaves the layout switcher up, holding the keyboard; `focus previous client` works with nothing focused; `rename `,
+  `kill `, `m <address>` and `g/pat/` are no longer outranked by an app that matches the text ("Bulk Rename"). A
+  program that can't start (palette, launcher, desk menu, terminal key) shows a toast instead of nothing.
 - `vimado-session.target` starts at login after `systemctl --user disable vimado-xss-lock.service`, which removes the
   linked unit: the missing unit ended `bin/vimado-session.sh` (#458).
 - A hidden scratchpad (by its key or `hide_on_unfocus`) stays hidden across `awesome.restart()` (#476).

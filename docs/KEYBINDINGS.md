@@ -204,7 +204,9 @@ command. `launcher_cmd` replaces it ([CUSTOMIZING.md](CUSTOMIZING.md)).
 **Command palette** (`mod+:`, or `:` in normal mode; `?` in a mode opens it on that mode's
 keys alone, as runnable rows, and a row runs as if typed, in the mode): type to filter by name, category or keys
 (`ctl` finds quit), `↑↓` to move, `enter` (or keypad enter) to run, `esc` / `ctrl+g` / `ctrl+c`
-to close. Rows like `mod+1..9` are reference only. **Applications** are the installed `.desktop`
+to close. Every row runs something: one that stands for several keys (`view tag n`) lists
+them to pick from, a `modes` row runs its key once in that mode, and one that takes a key of yours (`m {a-z}`)
+waits for it. A program that can't start says so in a toast. **Applications** are the installed `.desktop`
 apps (awesome's menubar scan of the XDG dirs, refreshed on open): the 7 most launched show before a
 query, a query searches them all, fuzzily (prefix, then word start, substring, GenericName / keywords,
 then the letters in order), more launched first within a match; launches count in awesome's

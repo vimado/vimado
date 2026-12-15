@@ -241,8 +241,8 @@ set awesome's environment.
   that open keys, `mod+w`, `mod+t`: a keygrabber `send_keys` can't reach), the changes (cut, put,
   join, undo, `.`), restart and quit,
   a combo bound twice, and any binding without a decision (a spec fails on those). What it doesn't test is the X keycode
-  path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space leaves the layout switcher
-  up (no Mod release comes): `vimado_ui layoutswitcher hide`.
+  path (grabs, modifier maps): use `xdotool -d :N` for that. Mod+Space shows the layout switcher
+  for a second (no Mod is held, so no release would close it).
 - `screenshot_diff {target, baseline?, save?}`: capture like `screenshot`, compare it with a
   baseline through `magick compare -metric AE -fuzz 3%` (ImageMagick 7, which `bin/capture-ui.sh`
   already needs) and return the changed fraction, plus the diff image when the session also grants

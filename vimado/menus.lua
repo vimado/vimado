@@ -110,8 +110,9 @@ local function keycap(key)
 end
 
 -- awful.key.hotkeys records ({ mod, key, description, group }) -> palette
--- rows. The per-tag bindings collapse to one inert "view tag n · mod 1..9"
--- row each; `hotkey` points back at the record so the runtime can run it.
+-- rows. The per-tag bindings collapse to one "view tag n · mod 1..9" row
+-- each, whose `each` holds their own rows: Enter lists them to pick n (#507).
+-- `hotkey` points back at the record so the runtime can run it.
 function M.keys(hotkeys, modkey)
   local rows, seen = {}, {}
   for i, hk in ipairs(hotkeys or {}) do
@@ -122,26 +123,31 @@ function M.keys(hotkeys, modkey)
       local label, n = hk.description:gsub("%f[%d]%d+%f[%D]", "n")
       local row = { glyph = GROUP_GLYPH[hk.group] or "›", label = hk.description,
         hint = hk.group, keys = keys, hotkey = i }
+      local one
       if n > 0 and cap:match("^%d$") then
-        row.label, row.hotkey = label, nil
+        one = { glyph = row.glyph, label = row.label, hint = row.hint, keys = { table.unpack(keys) }, hotkey = i }
+        one.keys[#one.keys + 1] = cap
+        row.label, row.hotkey, row.each = label, nil, {}
         keys[#keys + 1] = "1..9"
       else
         keys[#keys + 1] = cap
       end
       local id = row.label .. "|" .. table.concat(keys, "+")
-      if not seen[id] then seen[id] = true; rows[#rows + 1] = row end
+      if not seen[id] then seen[id] = row; rows[#rows + 1] = row end
+      if one and seen[id].each then table.insert(seen[id].each, one) end
     end
   end
-  -- mockup keys.txt lines that aren't awful.key bindings: reference only
-  rows[#rows + 1] = { glyph = "×", label = "close launcher, menus, power dialog", keys = { "esc" } }
-  rows[#rows + 1] = { glyph = "☰", label = "awesome menu", hint = "root", keys = { "right-click" } }
+  -- mockup keys.txt lines that aren't awful.key bindings: desk menu actions
+  rows[#rows + 1] = { glyph = "×", label = "close launcher, menus, power dialog", keys = { "esc" }, action = "close" }
+  rows[#rows + 1] = { glyph = "☰", label = "awesome menu", hint = "root", keys = { "right-click" },
+    action = "menu" }
   return rows
 end
 
 -- the command palette (mockup launcher.jsx Palette): applications, the desk
 -- menu's commands, every keybinding. Rows: { glyph, label, hint?, keys,
--- action?, arg?, hotkey?, danger? }; a row with neither action nor hotkey
--- is reference only. app_rows: the installed apps (vimado/apps.lua rows, #248),
+-- action?, arg?, hotkey?, each?, danger? }: every row does something on
+-- Enter (#507). app_rows: the installed apps (vimado/apps.lua rows, #248),
 -- after M.pinned; nil or empty (no scan yet) falls back to M.apps.
 -- tutoring: inside a vimado tutor lesson (VIMADO_TUTOR), which drops :tutor.
 function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
@@ -162,7 +168,7 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   end
   -- :tutor (#271): a lesson in a nested vimado, never inside a lesson's own
   if not tutoring and cfg.root then
-    table.insert(wm, #wm, { glyph = "?", label = "vimado tutor", keys = {}, action = "spawn",
+    table.insert(wm, #wm, { glyph = "?", label = "vimado tutor", keys = {}, action = "tutor",
       arg = { cfg.root .. "bin/vimado-tutor" } })
   end
   return {
@@ -172,14 +178,17 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   }
 end
 
--- the palette's modes section (#162): one inert reference row per labelled key
--- of each mode, sub-states flattened ("t ." under normal). modes: the list of
+-- the palette's modes section (#162): one row per labelled key of each mode,
+-- sub-states flattened ("t ." under normal). Enter runs the key in its mode
+-- (vimado/modes.lua run_in, #507): `mode` names it, `mode_keys` are the keys; a
+-- row that needs a key of yours (f{c}, m{a}) stops before it and waits. modes: the list of
 -- vimado/modes.lua modes(); note: the key that enters normal mode, or nil
 function M.modes(modes, note)
   local items = {}
   for _, m in ipairs(modes) do
     for _, leaf in ipairs(modehint.leaves(m.keytable)) do
-      items[#items + 1] = { glyph = "›", label = leaf.label, hint = m.label, keys = leaf.keys }
+      items[#items + 1] = { glyph = "›", label = leaf.label, hint = m.label, keys = leaf.keys,
+        mode = m.name, mode_keys = leaf.path or leaf.prefix }
     end
   end
   return { title = "modes", note = note, items = items }

@@ -189,6 +189,16 @@ local function run_op(op)
   end
 end
 
+-- hk: an awful.key.hotkeys record, c: the client that had focus
+local function run_hotkey(hk, c)
+  if not (hk and hk.press) then return end
+  -- a client binding needs one; vimado's globals of group "client" (mod+tab) don't
+  if hk.group == "client" and not hk.vimado_global and not c then return end
+  -- after the grabber is gone, so a launcher_cmd that grabs the keyboard
+  -- can; global key callbacks ignore the client argument
+  gears.timer.delayed_call(hk.press, c)
+end
+
 -- deskmenu requires this module, so resolve its actions lazily
 -- alt: Shift+Enter, passed to a pick list's on_pick (the launcher: in a terminal)
 local function run(it, alt)
@@ -201,6 +211,19 @@ local function run(it, alt)
     return on_pick(it, query, alt or false)
   end
   if it.op then return run_op(it.op) end
+  -- a `modes` section row (#507): its key, run once in its mode
+  if it.mode then
+    hide_for_run()
+    gears.timer.delayed_call(function() require("vimado.modes").run_in(it.mode, it.mode_keys) end)
+    return
+  end
+  -- "view tag n": a list of its keys to pick n from (#507)
+  if it.each then
+    hide_for_run()
+    gears.timer.delayed_call(M.open, { rows = it.each, title = it.label, key = "", placeholder = it.label,
+      on_pick = function(row) run_hotkey(awful.key.hotkeys[row.hotkey], c) end })
+    return
+  end
   -- a mode palette row (#220): its keys go to the mode, which still holds
   if it.mode_keys then
     local mode = state.mode.mode
@@ -210,20 +233,19 @@ local function run(it, alt)
   end
   hide_for_run()
   if it.action == "spawn" then
-    if it.app then appscan.launch(it.app) else awful.spawn(it.arg) end
+    local spawn = require("vimado.spawn")
+    if not it.app then spawn.run(it.arg) return end
+    local pid = appscan.launch(it.app)
+    if type(pid) ~= "number" then spawn.failed(pid) end
   elseif it.action then
     require("vimado.deskmenu").actions[it.action](it.arg)
   elseif it.hotkey then
-    local hk = awful.key.hotkeys[it.hotkey]
-    if not (hk and hk.press) then return end
-    if hk.group == "client" and not c then return end
-    -- after the grabber is gone, so a launcher_cmd that grabs the keyboard
-    -- can; global key callbacks ignore the client argument
-    gears.timer.delayed_call(hk.press, c)
+    run_hotkey(awful.key.hotkeys[it.hotkey], c)
   end
 end
 
-local function runnable(it) return (state and state.rows) or it.action or it.hotkey or it.op or it.mode_keys end
+local function runnable(it) return (state and state.rows) or it.action or it.hotkey or it.each or it.op
+  or it.mode_keys end
 
 local function flat(groups)
   local out = {}
@@ -517,8 +539,14 @@ function M.set_rows(rows)
   return true
 end
 
--- `keep`: an item to stay selected across the rebuild (matched by label and
--- glyph), for a re-render the user didn't cause
+-- the cursor line's name, "" when unnamed
+local function line_name()
+  local t = aux.primary_tag(state.screen)
+  return t and t.vimado_name or ""
+end
+
+-- `keep`: an item to stay selected across the rebuild (rowsrc.find_row), for a
+-- re-render the user didn't cause
 function M.render(keep)
   if not (state and popup) then return end
   -- the dynamic rows follow the static ones, so the first row stays harmless
@@ -534,7 +562,7 @@ function M.render(keep)
   elseif state.rows then
     local items = picks()
     if #items > 0 then groups[1] = { title = state.title, items = items } end
-  elseif not state.confirm then
+  elseif not state.confirm and not (plain and rowsrc.explicit(state.query, line_name())) then
     local secs = state.sections
     local app_sec = secs[1] and secs[1].title == "applications" and secs[1] or nil
     if app_sec then secs = { luacompat.unpack(secs, 2) } end
@@ -551,9 +579,7 @@ function M.render(keep)
   local all = flat(groups)
   local count = #all
   if keep then
-    for i, it in ipairs(all) do
-      if it.label == keep.label and it.glyph == keep.glyph then state.sel = i; break end
-    end
+    state.sel = rowsrc.find_row(all, keep) or state.sel
   end
   state.sel = math.max(1, math.min(state.sel, count))
   local frame = wibox.widget{
