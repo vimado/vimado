@@ -9,6 +9,7 @@ local gears = require("gears")
 local naughty = require("naughty")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local lineicon = require("vimado.lineicon")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
@@ -412,6 +413,14 @@ local function ai_badge()
   }
 end
 
+-- the glyph slot: nahui draws the row's line pictogram (#487), manga its text glyph
+local function glyph_slot(it, color)
+  if palette.skin == "nahui" and it.icon and not it.ai then
+    return lineicon.new(it.icon, color, palette.px(14))
+  end
+  return text(span(color, it.glyph or ""))
+end
+
 local function item(it, active, index)
   local accent = ink.current().color
   local bg = active and (it.danger and palette.role.danger or palette.role.row_active_bg) or palette.role.bg
@@ -429,7 +438,7 @@ local function item(it, active, index)
   local w = wibox.widget{
     {
       {
-        { text(span(glyph_c, it.glyph or "")), forced_width = palette.px(16), widget = wibox.container.place },
+        { glyph_slot(it, glyph_c), forced_width = palette.px(16), widget = wibox.container.place },
         {
           -- one line, ellipsized: align lays it out full height, place keeps it
           { { markup = label, font = palette.fonts.mono, ellipsize = "end", wrap = "char",

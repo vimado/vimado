@@ -15,19 +15,19 @@ local M = {}
 -- the palette passes neither (rowsrc lists the lines, apps lists Files).
 -- a day/night theme pair's toggle (#286): only with a pair, so the stock
 -- menu stays as designed
-local function daynight() return { prefix = "◐", label = T("menu_daynight"), keys = { "mod", "shift", "z", "t" }, action = "daynight" } end
+local function daynight() return { prefix = "◐", icon = "daynight", label = T("menu_daynight"), keys = { "mod", "shift", "z", "t" }, action = "daynight" } end
 
 function M.desk(lines_, cfg)
   local items = {
     { section = T("menu_wm") },
-    { prefix = "▣", label = T("menu_launcher"),   keys = { "mod", "r" },        action = "launcher" },
-    { prefix = ">", label = T("menu_palette"), keys = { "mod", ":" },        action = "palette" },
+    { prefix = "▣", icon = "terminal", label = T("menu_launcher"),   keys = { "mod", "r" },        action = "launcher" },
+    { prefix = ">", icon = "palette", label = T("menu_palette"), keys = { "mod", ":" },        action = "palette" },
     -- prefix filled in at open time with the live layout glyph
-    { prefix = nil, label = T("menu_layout"),    keys = { "mod", "spc" },      action = "layout" },
-    { prefix = "↻", label = T("menu_restart"), keys = { "mod", "shift", "z", "R" }, action = "restart" },
+    { prefix = nil, icon = "layout", label = T("menu_layout"),    keys = { "mod", "spc" },      action = "layout" },
+    { prefix = "↻", icon = "restart", label = T("menu_restart"), keys = { "mod", "shift", "z", "R" }, action = "restart" },
   }
   if cfg and cfg.theme_pair then items[#items + 1] = daynight() end
-  items[#items + 1] = { prefix = "✎", label = T("menu_config"), keys = { "mod", "shift", "z", "c" }, action = "config" }
+  items[#items + 1] = { prefix = "✎", icon = "editor", label = T("menu_config"), keys = { "mod", "shift", "z", "c" }, action = "config" }
   items[#items + 1] = { sep = true }
   items[#items + 1] = { section = T("menu_lines") }
   for i, t in ipairs(lines_ or {}) do
@@ -36,10 +36,10 @@ function M.desk(lines_, cfg)
   end
   items[#items + 1] = { sep = true }
   if cfg and cfg.file_manager then
-    items[#items + 1] = { prefix = "▢", label = T("menu_files"), keys = {}, action = "spawn",
+    items[#items + 1] = { prefix = "▢", icon = "files", label = T("menu_files"), keys = {}, action = "spawn",
       arg = cfg.file_manager }
   end
-  items[#items + 1] = { prefix = "⏻", label = T("menu_power"), keys = {},
+  items[#items + 1] = { prefix = "⏻", icon = "power", label = T("menu_power"), keys = {},
     action = "power", danger = true }
   return items
 end
@@ -51,13 +51,13 @@ end
 function M.apps(cfg)
   local term = cfg.terminal
   return {
-    { glyph = "▣", name = "jupyter", cat = "science", cmd = "jupyter-lab" },
-    { glyph = "◐", name = "kitty",   cat = "shell",   cmd = term, keys = { "mod", "enter" } },
-    { glyph = "▢", name = "Files",   cat = "files",   cmd = cfg.file_manager },
-    { glyph = "◇", name = "firefox", cat = "web",     cmd = "firefox" },
-    { glyph = "⌬", name = "btop",    cat = "system",  cmd = term .. " -e btop" },
-    { glyph = "▢", name = "neovim",  cat = "editor",  cmd = term .. " -e " .. cfg.editor },
-    { glyph = "✦", name = "ncmpcpp", cat = "media",   cmd = term .. " -e ncmpcpp" },
+    { glyph = "▣", icon = "terminal", name = "jupyter", cat = "science", cmd = "jupyter-lab" },
+    { glyph = "◐", icon = "terminal", name = "kitty",   cat = "shell",   cmd = term, keys = { "mod", "enter" } },
+    { glyph = "▢", icon = "files", name = "Files",   cat = "files",   cmd = cfg.file_manager },
+    { glyph = "◇", icon = "browser", name = "firefox", cat = "web",     cmd = "firefox" },
+    { glyph = "⌬", icon = "monitor", name = "btop",    cat = "system",  cmd = term .. " -e btop" },
+    { glyph = "▢", icon = "editor", name = "neovim",  cat = "editor",  cmd = term .. " -e " .. cfg.editor },
+    { glyph = "✦", icon = "music", name = "ncmpcpp", cat = "media",   cmd = term .. " -e ncmpcpp" },
   }
 end
 
@@ -76,11 +76,11 @@ end
 -- `app`: they aren't counted or ranked out of the first rows.
 function M.pinned(cfg)
   return {
-    { glyph = "▣", label = "Terminal", hint = cfg.terminal, keys = { "mod", "enter" }, action = "spawn",
+    { glyph = "▣", icon = "terminal", label = "Terminal", hint = cfg.terminal, keys = { "mod", "enter" }, action = "spawn",
       arg = cfg.terminal, pinned = true },
-    { glyph = "▢", label = "Editor", hint = cfg.editor, keys = {}, action = "spawn",
+    { glyph = "▢", icon = "editor", label = "Editor", hint = cfg.editor, keys = {}, action = "spawn",
       arg = cfg.terminal .. " -e " .. cfg.editor, pinned = true },
-    { glyph = "◐", label = T("menu_files"), hint = cfg.file_manager, keys = {}, action = "spawn",
+    { glyph = "◐", icon = "files", label = T("menu_files"), hint = cfg.file_manager, keys = {}, action = "spawn",
       arg = cfg.file_manager, pinned = true },
   }
 end
@@ -89,7 +89,7 @@ end
 function M.app_rows(cfg)
   local rows = {}
   for _, a in ipairs(M.apps(cfg)) do
-    rows[#rows + 1] = { glyph = a.glyph, label = a.name, hint = a.cat, keys = a.keys or {},
+    rows[#rows + 1] = { glyph = a.glyph, icon = a.icon, label = a.name, hint = a.cat, keys = a.keys or {},
       action = "spawn", arg = a.cmd }
   end
   return rows
@@ -103,6 +103,8 @@ local KEYS = { Return = "enter", space = "spc", Escape = "esc", Tab = "tab", Pri
   XF86MonBrightnessUp = "bri+", XF86MonBrightnessDown = "bri-" }
 local GROUP_GLYPH = { launcher = "▣", layout = "田", tag = "#", client = "▢", awesome = "↻",
   media = "✦" }
+local GROUP_ICON = { launcher = "terminal", layout = "layout", tag = "line", client = "client", awesome = "restart",
+  media = "music" }
 
 local function keycap(key)
   local code = tonumber(key:match("^#(%d+)$") or "")
@@ -123,11 +125,11 @@ function M.keys(hotkeys, modkey)
       for _, m in ipairs(hk.mod or {}) do keys[#keys + 1] = m == modkey and "mod" or MODS[m] or m:lower() end
       local cap = keycap(hk.key)
       local label, n = hk.description:gsub("%f[%d]%d+%f[%D]", "n")
-      local row = { glyph = GROUP_GLYPH[hk.group] or "›", label = hk.description,
+      local row = { glyph = GROUP_GLYPH[hk.group] or "›", icon = GROUP_ICON[hk.group] or "mode", label = hk.description,
         hint = hk.group, keys = keys, hotkey = i }
       local one
       if n > 0 and cap:match("^%d$") then
-        one = { glyph = row.glyph, label = row.label, hint = row.hint, keys = { unpack(keys) }, hotkey = i }
+        one = { glyph = row.glyph, icon = row.icon, label = row.label, hint = row.hint, keys = { unpack(keys) }, hotkey = i }
         one.keys[#one.keys + 1] = cap
         row.label, row.hotkey, row.each = label, nil, {}
         keys[#keys + 1] = "1..9"
@@ -140,8 +142,8 @@ function M.keys(hotkeys, modkey)
     end
   end
   -- mockup keys.txt lines that aren't awful.key bindings: desk menu actions
-  rows[#rows + 1] = { glyph = "×", label = "close launcher, menus, power dialog", keys = { "esc" }, action = "close" }
-  rows[#rows + 1] = { glyph = "☰", label = "awesome menu", hint = "root", keys = { "right-click" },
+  rows[#rows + 1] = { glyph = "×", icon = "close", label = "close launcher, menus, power dialog", keys = { "esc" }, action = "close" }
+  rows[#rows + 1] = { glyph = "☰", icon = "layout", label = "awesome menu", hint = "root", keys = { "right-click" },
     action = "menu" }
   return rows
 end
@@ -163,14 +165,14 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   local wm = {}
   for _, it in ipairs(M.desk(nil, { theme_pair = cfg.theme_pair })) do
     if it.label and it.action ~= "palette" then
-      local row = { glyph = it.prefix, label = it.label, keys = it.keys,
+      local row = { glyph = it.prefix, icon = it.icon, label = it.label, keys = it.keys,
         action = it.action, arg = it.arg, danger = it.danger }
       wm[#wm + 1] = row
     end
   end
   -- :tutor (#271): a lesson in a nested vimado, never inside a lesson's own
   if not tutoring and cfg.root then
-    table.insert(wm, #wm, { glyph = "?", label = T("menu_tutor"), keys = {}, action = "tutor",
+    table.insert(wm, #wm, { glyph = "?", icon = "palette", label = T("menu_tutor"), keys = {}, action = "tutor",
       arg = { cfg.root .. "bin/vimado-tutor" } })
   end
   return {
@@ -189,7 +191,7 @@ function M.modes(modes, note)
   local items = {}
   for _, m in ipairs(modes) do
     for _, leaf in ipairs(modehint.leaves(m.keytable)) do
-      items[#items + 1] = { glyph = "›", label = leaf.label, hint = m.label, keys = leaf.keys,
+      items[#items + 1] = { glyph = "›", icon = "mode", label = leaf.label, hint = m.label, keys = leaf.keys,
         mode = m.name, mode_keys = leaf.path or leaf.prefix }
     end
   end
@@ -204,7 +206,7 @@ function M.mode_rows(info)
   local items = {}
   for _, leaf in ipairs(modehint.leaves(info.table)) do
     if leaf.path then
-      items[#items + 1] = { glyph = "›", label = leaf.label, keys = leaf.keys, mode_keys = leaf.path }
+      items[#items + 1] = { glyph = "›", icon = "mode", label = leaf.label, keys = leaf.keys, mode_keys = leaf.path }
     end
   end
   local title = info.mode_label or info.mode
