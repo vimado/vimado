@@ -1,4 +1,4 @@
--- AUTO-GENERATED from src/vimado/ai/awesome-api.md. Do not edit.
+-- vimado/ai/spec.lua — the AwesomeWM API reference in the system prompt (Markdown). Pure data.
 return [[
 # AwesomeWM Lua API Mini-Spec (v4.3)
 

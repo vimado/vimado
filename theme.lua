@@ -65,7 +65,7 @@ theme.notification_margin       = 12
 theme.notification_font         = palette.fonts.mono
 
 -- vimado AI paints in `ai` (manga: magenta ink; nahui: violet), never the accent.
--- Read by src/vimado/ai via beautiful.ai. Manga holds the thinking pulse still.
+-- Read by vimado/ai via beautiful.ai. Manga holds the thinking pulse still.
 theme.ai = {
   fg = role.ai, hover = role.ai_hover, press = role.ai_press,
   soft = role.ai_soft, surface = role.ai_surface,
