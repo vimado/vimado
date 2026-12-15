@@ -117,6 +117,17 @@ function M.key(row)
   return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "")
 end
 
+-- a whole line's key (#527): its row and its look = { label, num_w, fg, fill?,
+-- stripe?, accent, last?, fold? }. The accent only inks the cursor's cell (or
+-- the +n holding it); a line without it draws the same under any accent, so a
+-- new ink leaves it alone (fill and stripe already carry their own colour)
+function M.line_key(row, look)
+  local lit = row.more_cursor
+  for _, c in ipairs(row.cells) do lit = lit or c.cursor end
+  return table.concat({ M.key(row), look.label, look.num_w, look.fg, look.fill or "", look.stripe or "",
+    lit and look.accent or "", look.last and "p" or "", look.fold and "z" or "" }, "\1")
+end
+
 -- a row as words for the MCP widget tree: "HA/f" (label/mark), "k" (an
 -- initial), "'a" after a marked one's (its letter), "*" after the cursor's,
 -- "+n" last. Labels and initials only: titles are private (#275)
