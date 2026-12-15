@@ -1,7 +1,8 @@
 -- vimado/wallpaper.lua — Cairo-rendered manga wallpaper.
 -- Modes (mockup .awm-desktop.wall-*): "pattern" paper + halftone, "panel" an
 -- image in one koma on the desk, "full" an image full bleed. The SFX word and
--- the corner stamp sit on top in every mode, restyled per mode.
+-- the corner stamp sit on top in every mode, restyled per mode. The stamp names
+-- the line: its own desktop wibox, so a tag switch leaves the surface alone (#524).
 local gears = require("gears")
 local lgi = require("lgi")
 local cairo = lgi.cairo
@@ -10,6 +11,8 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local aux = require("vimado.aux")
 local compat = require("vimado.compat")
+local wallkey = require("vimado.wallkey")
+local drawgeom = require("vimado.drawgeom")
 
 local W = {}
 
@@ -57,7 +60,7 @@ local function ink_print(img, w, h)
 end
 
 -- path cover-fitted (object-fit: cover) into a w x h surface; nil, err if it
--- doesn't load. Cached, since a tag switch repaints the wallpaper every time:
+-- doesn't load. Cached, since an ink change repaints the wallpaper:
 -- per (mode, path), at most one size per screen, so differently sized heads
 -- don't evict each other and resizes don't pile up screen-sized surfaces.
 -- Failures are cached too (a config change needs a restart anyway).
@@ -244,7 +247,7 @@ local function sfx_styles(mode, accent)
   }
 end
 
-local function draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, st)
+local function draw_sfx(cr, w, h, sfx_text, sfx_jp, st)
   -- big SFX word, bottom-right, rotated
   if sfx_text and sfx_text ~= "" then
     cr:save()
@@ -269,23 +272,88 @@ local function draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, st)
       cr:restore()
     end
   end
+end
 
-  -- corner stamp, top-left, accent ("DESK · <tag>", mockup .awm-wallpaper-sfx.corner);
-  -- false: none (zen, #331)
-  if stamp == false then return end
-  cr:save()
+-- ── corner stamp ────────────────────────────────────────────────────────────
+-- top-left, in the accent ("DESK · <tag>", mockup .awm-wallpaper-sfx.corner)
+
+local STAMP_SIZE, STAMP_TILT = 42, math.rad(15)
+local stamps = setmetatable({}, { __mode = "k" })  -- screen -> { box, canvas, key, ... }
+
+local function stamp_font(cr)
   cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
-  cr:set_font_size(42)
-  local label = stamp or "DESK"
-  local ext = cr:text_extents(label)
-  -- the -15deg tilt lifts the tail by adv*sin(15deg) above the baseline, plus
-  -- the ascent; size the drop to the label so long tag names clear the wibar
-  local tilt = 15 * math.pi / 180
-  local lift = ext.x_advance * math.sin(tilt) - ext.y_bearing * math.cos(tilt)
-  cr:translate(palette.metrics.sidebar_width + 28, palette.metrics.wibar_height + 12 + lift)
-  cr:rotate(-tilt)
-  ink_text(cr, label, st.corner)
-  cr:restore()
+  cr:set_font_size(STAMP_SIZE)
+end
+
+local function stamp_box(s)
+  local st = { w = 1, h = 1 }
+  st.canvas = require("vimado.draw").canvas{ name = "vimado.wallpaper.stamp", screen = s,
+    size = function() return st.w, st.h end,
+    paint = function(_, cr)
+      if not st.label then return end
+      cr:translate(st.x, st.y)
+      cr:rotate(-STAMP_TILT)
+      stamp_font(cr)
+      ink_text(cr, st.label, st.style)
+    end }
+  st.box = require("wibox"){ screen = s, width = 1, height = 1, bg = "#00000000",
+    visible = true, type = "desktop", widget = st.canvas }
+  st.box.input_passthrough = true
+  s:connect_signal("removed", function()
+    st.box.visible = false
+    stamps[s] = nil
+  end)
+  return st
+end
+
+-- create s's stamp box. Before the bars: drawins stack in the order they are
+-- mapped, and a stamp over the gutter would cover its edge. So it is never
+-- unmapped either (mapping again puts it on top): without a label it is an
+-- empty 1px box. nahui has no stamp.
+function W.setup(s)
+  if palette.skin ~= "nahui" and not stamps[s] then stamps[s] = stamp_box(s) end
+end
+
+-- label: the stamp's text; false: none (zen, #331)
+local function set_stamp(s, label, mode, accent)
+  local st = stamps[s]
+  if not st then return end
+  if not label then
+    if st.label then
+      st.key, st.label, st.w, st.h = nil, nil, 1, 1
+      st.box:geometry{ width = 1, height = 1 }
+      st.canvas:relayout()
+      st.canvas:redraw()
+    end
+    return
+  end
+  local geo = s.geometry
+  local key = table.concat({ label, mode, accent, geo.x, geo.y, geo.width, geo.height }, "\0")
+  if key ~= st.key then
+    st.key, st.label, st.style = key, label, sfx_styles(mode, accent).corner
+    local probe = cairo.ImageSurface.create(cairo.Format.A8, 1, 1)
+    local cr = cairo.Context(probe)
+    stamp_font(cr)
+    local ext = cr:text_extents(label)
+    probe:finish()
+    -- the tilt lifts the tail by adv*sin(15deg) above the baseline, plus the
+    -- ascent; size the drop to the label so long tag names clear the wibar
+    local lift = ext.x_advance * math.sin(STAMP_TILT) - ext.y_bearing * math.cos(STAMP_TILT)
+    local ox = palette.metrics.sidebar_width + 28
+    local oy = palette.metrics.wibar_height + 12 + lift
+    -- the stroke and the shadow reach past the glyphs
+    local pad = (st.style.stroke_width or 0) + (st.style.shadow_off or 0) + 1
+    local x1, y1, x2, y2 = drawgeom.tilted(ext.x_bearing - pad, ext.y_bearing - pad,
+      ext.x_bearing + ext.width + pad, ext.y_bearing + ext.height + pad, -STAMP_TILT)
+    local left, top = math.max(0, math.floor(ox + x1)), math.max(0, math.floor(oy + y1))
+    -- a long name ends at the screen's edge, not on the next head
+    st.w = math.max(1, math.min(math.ceil(ox + x2), geo.width) - left)
+    st.h = math.max(1, math.min(math.ceil(oy + y2), geo.height) - top)
+    st.x, st.y = ox - left, oy - top
+    st.box:geometry{ x = geo.x + left, y = geo.y + top, width = st.w, height = st.h }
+    st.canvas:relayout()
+    st.canvas:redraw()
+  end
 end
 
 -- ── render ──────────────────────────────────────────────────────────────────
@@ -325,7 +393,7 @@ local function wall_image(wall, box_w, box_h)
   return img
 end
 
--- The paper + halftone layer is the same for every tag switch, but costs about
+-- The paper + halftone layer is the same for every ink, but costs about
 -- w*h/9 rects and w*h/64 arcs: keep it as a surface per screen size (~33MB at
 -- 4K). The signature lists every role draw_pattern reads (bg, surface_3, fg_1): add
 -- any new one here. A theme switch (palette.apply) changes it, which drops
@@ -390,12 +458,13 @@ local function draw_nahui(cr, w, h, wall)
   tile:finish()
 end
 
-local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
+-- -> the surface, the mode drawn (an image that can't load falls back to the pattern)
+local function render(w, h, accent, sfx_text, sfx_jp, wall)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
   if palette.skin == "nahui" then
     draw_nahui(cr, w, h, wall)
-    return surf
+    return surf, wall.mode
   end
 
   local ax, ay, aw, ah = desk_area(w, h, wall.aux, wall.zen)
@@ -418,7 +487,7 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
     draw_panel(cr, img, kx, ky, kw, kh, caption)
   end
 
-  draw_sfx(cr, w, h, sfx_text, sfx_jp, stamp, sfx_styles(mode, accent))
+  draw_sfx(cr, w, h, sfx_text, sfx_jp, sfx_styles(mode, accent))
   -- manga frames the stage in a 3px ink border (components/Desktop); it shows
   -- in the screen-edge gap, over the wallpaper and the SFX. nahui is borderless
   if palette.skin == "manga" then
@@ -428,22 +497,36 @@ local function render(w, h, accent, sfx_text, sfx_jp, stamp, wall)
     cr:rectangle(ax + bw / 2, ay + bw / 2, aw - bw, ah - bw)
     cr:stroke()
   end
-  return surf
+  return surf, mode
 end
 
--- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper; stamp false: no corner stamp.
+local painted = setmetatable({}, { __mode = "k" })  -- screen -> { key, mode drawn }
+
+-- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper, unless
+-- what it shows is unchanged, and the corner stamp over it; stamp false: none.
 -- wall: { mode, image, custom, tag, aux, zen, slot } (settings.wallpaper + tag index,
 -- whether the gutter is shown, zen, wallcycle's cache slot); nil paints the pattern.
 function W.set(s, ink_state, sfx_text, stamp, wall)
   s = s or (screen and screen.primary) or (screen and screen[1])
   if not s then return end
+  wall = wall or { mode = "pattern" }
   local geo = s.geometry
   local text = sfx_text or config.wallpaper_sfx
   local jp = config.wallpaper_sfx_jp[text]
   local accent = (ink_state and ink_state.color) or palette.ansi.red
-  local surf = render(geo.width, geo.height, accent, text, jp, stamp, wall or { mode = "pattern" })
-  compat.wallpaper(surf, s)
-  surf:finish()
+  local root_w, root_h = root.size()
+  local key = wallkey.key({ skin = palette.skin, x = geo.x, y = geo.y, w = geo.width, h = geo.height,
+    root_w = root_w, root_h = root_h, accent = accent, text = text, jp = jp,
+    ink_print = config.wallpaper_ink_print }, wall)
+  local last = painted[s]
+  if not last or last.key ~= key then
+    local surf, mode = render(geo.width, geo.height, accent, text, jp, wall)
+    compat.wallpaper(surf, s)
+    surf:finish()
+    last = { key = key, mode = mode }
+    painted[s] = last
+  end
+  set_stamp(s, stamp ~= false and (stamp or "DESK"), last.mode, accent)
 end
 
 return W

@@ -105,6 +105,9 @@ fllowm is merged in (vimado AI).
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/wallrotate.lua` — wallpaper rotation (#289): knob validation, portrait dir, listing filter, pick order. Pure;
   `vimado/wallcycle.lua` lists dirs async (find) on a timer per screen (runtime).
+- `vimado/wallkey.lua` — what a wallpaper is painted from as one key: an unchanged one is never set again, since 4.3
+  repaints every drawable on it (#524). Pure; `vimado/wallpaper.lua` renders, its line stamp is a separate wibox.
+- `vimado/tagfocus.lua` — a tag switch focuses before the bars update, so they draw once (#524). Runtime.
 - `vimado/scratch.lua` — scratchpads (#287): entry validation, %line, per_line keys, claims, geometry. Pure;
   `vimado/scratchpad.lua` toggles them (runtime); `c.vimado_scratch` keeps them off the words.
 - `vimado/daynight.lua` — day/night theme pairs (#286): knob check, schedule, override file, color-scheme. Pure;
@@ -132,7 +135,7 @@ fllowm is merged in (vimado AI).
 - `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label, runs (markup in several fonts, #397); fit/draw on 4.3,
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
-- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
+- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `defer_draw` (a hidden client's titlebars, #524), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
   4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.

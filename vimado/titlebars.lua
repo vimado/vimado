@@ -339,20 +339,25 @@ function TB.setup()
       end
     end
     paint()
+    -- a client out of view repaints nothing (a tag switch unfocuses the one it
+    -- hides): the arrange that shows it paints, and flushes the held redraws
+    local function shown() return c.valid and c:isvisible() end
+    local flushes = {}
     arranged[c] = function(m, l)
       is_master, layout = m, l
       paint()
+      for _, flush in ipairs(flushes) do flush() end
     end
-    for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, function() if c.valid then paint() end end) end
-    -- manga's close control and the master glyph follow the line's ink; a
-    -- client out of view takes it with the arrange that shows it
-    local function on_ink() if c.valid and c:isvisible() then paint() end end
-    ink.subscribe(on_ink)
-    c:connect_signal(compat.signal("unmanage"), function() ink.unsubscribe(on_ink); arranged[c] = nil; zen_swap[c] = nil end)
+    local function on_change() if shown() then paint() end end
+    for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, on_change) end
+    -- manga's close control and the master glyph follow the line's ink
+    ink.subscribe(on_change)
+    c:connect_signal(compat.signal("unmanage"), function() ink.unsubscribe(on_change); arranged[c] = nil; zen_swap[c] = nil end)
 
     local top = awful.titlebar(c, { size = size, bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
       fg_focus = role.titlebar_fg_focus, fg_normal = role.titlebar_fg })
     TB.drawables[c].top = top
+    flushes[1] = compat.defer_draw(top, shown)
     local top_slot = wibox.container.margin(top_widget)
     top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
 
@@ -361,6 +366,7 @@ function TB.setup()
     if has_bottom then
       local bottom = awful.titlebar(c, { position = "bottom", size = foot_size or 0, bg_focus = foot_bg, bg_normal = foot_bg })
       TB.drawables[c].bottom = bottom
+      flushes[2] = compat.defer_draw(bottom, shown)
       foot_slot = wibox.container.margin(foot_widget)
       bottom:setup{ foot_slot, layout = wibox.layout.flex.horizontal }
     end

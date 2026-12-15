@@ -302,6 +302,10 @@
   scratchpad, agent). nahui gains the foot. `titlebar.props` (new knob, default all) picks which glyphs show.
 
 ### Changed
+- A tag switch repaints the top bar, the gutter and one titlebar once each, where every visible bar and all titlebars
+  used to repaint in full (#524): the wallpaper is set again only when it changes (its "DESK" stamp is a window of its
+  own now), hidden clients' titlebars wait until they are shown, and the new line's client gets the focus first.
+  A wallpaper another program sets (`feh`) now stays until vimado's own changes.
 - A client has one titlebar (#522): the property glyphs sit on the left of the top bar and the foot is gone, with its
   class and layout (the top bar shows the layout). `titlebar.foot = true` brings the foot back, glyphs included. The
   bar repaints only when its title, focus, ink or glyphs change, so a layout switch no longer redraws every client's.

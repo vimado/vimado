@@ -238,6 +238,22 @@ function C.hierarchy(d)
   return occ and setmetatable({ item = occ[1] }, Node)
 end
 
+-- hold drawable d's repaints while shown() is false: a 4.3 titlebar repaints in
+-- full on every focus, unfocus and wallpaper change, its client in view or not.
+-- -> flush(), which runs a held one; call it once shown. somewm draws through
+-- Clay and gets a no-op.
+function C.defer_draw(d, shown)
+  if C.somewm then return function() end end
+  local draw, held = d.draw, false
+  d.draw = function()
+    if shown() then return draw() end
+    held = true
+  end
+  return function()
+    if held and shown() then held = false; draw() end
+  end
+end
+
 -- one awful.wallpaper per screen (each is a desktop wibox); the caller finishes
 -- its surface right after, so somewm keeps a copy
 local walls = setmetatable({}, { __mode = "k" })
