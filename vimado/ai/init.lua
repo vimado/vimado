@@ -4,7 +4,7 @@
 local gears = require("gears")
 local T = require("vimado.skin").t
 local awful = require("awful")
-local compat = require("vimado.compat")
+local toast = require("vimado.ai.toast")
 local json = require("vimado.vendor.dkjson")
 local config = require("vimado.ai.config")
 local history = require("vimado.ai.history")
@@ -114,7 +114,7 @@ function M.setup(user_cfg)
   local err = config.validate(cfg)
   if err then
     gears.debug.print_warning("vimado AI: " .. err)
-    compat.notify({ title = T("ai_error_title"), text = err })
+    toast.notify({ title = T("ai_error_title"), text = err })
     return
   end
 
@@ -138,7 +138,7 @@ function M.setup(user_cfg)
       -- errors are not persisted to history; keep a trace in the log
       gears.debug.print_warning("vimado AI: " .. msg)
       chat:add_message("error", msg)
-      if not chat._visible then compat.notify({ title = T("ai_ollama_title"), text = msg }) end
+      if not chat._visible then toast.notify({ title = T("ai_ollama_title"), text = msg }) end
     end)
   end
 
@@ -151,7 +151,7 @@ function M.setup(user_cfg)
 
   local function greet(text)
     chat:add_message("assistant", text)
-    compat.notify({ title = "vimado AI", text = text, timeout = 5 })
+    toast.notify({ title = "vimado AI", text = text, timeout = 5 })
   end
   ollama.list_models(cfg, function(models)
     greet("vimado AI — Available models:\n" .. models)
