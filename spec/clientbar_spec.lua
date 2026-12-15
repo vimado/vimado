@@ -62,3 +62,56 @@ describe("clientbar.key", function()
     assert.are_not.equal(base, k({ class = "kitty", ontop = true }, true, "tile", true, "#ff0000"))
   end)
 end)
+
+describe("clientbar.head", function()
+  it("carries the title and the glyphs the knob shows, nothing per screen (#522)", function()
+    local c = { name = "~/dev", class = "kitty", marked = true, sticky = true }
+    local h = clientbar.head(c, true, "manga", clientbar.shown({ "marked", "master" }))
+    assert.are.equal("~/dev", h.title)
+    assert.are.same({ "master", "marked" }, ids(h))
+    assert.is_nil(h.layout)
+    assert.is_nil(h.class)
+  end)
+
+  it("has an empty title and no glyphs for a bare client", function()
+    assert.are.same({ title = "", props = {} }, clientbar.head({}, false, "nahui", ALL))
+  end)
+end)
+
+describe("clientbar.head_key", function()
+  local c = { name = "a" }
+  local function k(cl, m, f, a) return clientbar.head_key(clientbar.head(cl, m, "manga", ALL), f, a) end
+  local base = k(c, true, true, "#ff0000")
+
+  it("is stable for what the head does not draw", function()
+    assert.are.equal(base, k({ name = "a", class = "mpv" }, true, true, "#ff0000"))
+  end)
+
+  it("changes with title, focus, ink, master and properties", function()
+    assert.are_not.equal(base, k({ name = "b" }, true, true, "#ff0000"))
+    assert.are_not.equal(base, k(c, true, false, "#ff0000"))
+    assert.are_not.equal(base, k(c, true, true, "#00ff00"))
+    assert.are_not.equal(base, k(c, false, true, "#ff0000"))
+    assert.are_not.equal(base, k({ name = "a", ontop = true }, true, true, "#ff0000"))
+  end)
+end)
+
+describe("clientbar.split", function()
+  it("puts the glyphs in the head, or in the foot when there is one, never in both (#522)", function()
+    local head, foot = clientbar.split({ foot = false, props = { "master" } })
+    assert.are.same({ { master = true }, nil }, { head, foot })
+    head, foot = clientbar.split({ foot = true, props = { "master" } })
+    assert.are.same({ {}, { master = true } }, { head, foot })
+  end)
+end)
+
+describe("clientbar.positions", function()
+  it("is the head alone by default, with the zen strip on it", function()
+    assert.are.same({ "top" }, clientbar.positions(false, "top"))
+  end)
+
+  it("has a bottom bar for the foot, or for a zen strip at the bottom", function()
+    assert.are.same({ "top", "bottom" }, clientbar.positions(true, "top"))
+    assert.are.same({ "top", "bottom" }, clientbar.positions(false, "bottom"))
+  end)
+end)

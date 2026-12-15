@@ -1,12 +1,14 @@
--- vimado/titlebars.lua — client titlebars (design Client, #321). Both skins draw
--- a top bar with the client title centred over the whole bar and a foot with
--- class · layout and the property glyphs (vimado/clientprops.lua, master
--- first); the foot never repeats the title. What they draw comes from the
--- pure vimado/clientbar.lua.
+-- vimado/titlebars.lua — client titlebars (design Client, #321, #522). Both
+-- skins draw one bar, the head: the property glyphs (vimado/clientprops.lua,
+-- master first) on the left, the client title centred over the whole bar.
+-- `titlebar.foot` adds a foot with class · layout, and the glyphs move there;
+-- it never repeats the title. What they draw comes from the pure
+-- vimado/clientbar.lua; a bar repaints only when its key changes.
 --   manga: ink bar, uppercase title, – □ × controls (close in the live ink);
 --          a paper foot under a 2px ink rule, tracked caps.
---   nahui: 22px surface-0 bar, a 5px focus dot, the title, the Mod+N tag
---          key, no buttons; an 18px surface-0 foot, 11px line glyphs.
+--   nahui: 22px surface-0 bar, a 5px focus dot, the glyphs as 11px line
+--          pictograms, the title, the Mod+N tag key, no buttons; an 18px
+--          surface-0 foot.
 -- In zen mode (#331, design Zen) a client keeps one slim strip instead, at the
 -- top or the bottom (`zen.titlebar`): TB.zen swaps the bars' widgets, and
 -- vimado/init.lua's update_titlebar sizes them (vimado/zen.lua sizes).
@@ -28,7 +30,7 @@ local draw = require("vimado.draw")
 
 local TB = {}
 
--- client -> fn(is_master, layout): repaints its foot when what it draws changed
+-- client -> fn(is_master, layout): repaints its bars when what they draw changed
 local arranged = setmetatable({}, { __mode = "k" })
 -- client -> { top, bottom } wibox.drawables, for vimado_widget_tree: asking
 -- awful.titlebar again would re-apply the size
@@ -92,28 +94,58 @@ local function ctl(symbol, danger, action)
   return bgw, function() paint(hot) end
 end
 
--- ── top bars ────────────────────────────────────────────────────────────────
+-- ── property glyphs ─────────────────────────────────────────────────────────
 
--- manga: ink bar, the title in uppercase tracked mono, – □ × on the right.
--- Returns the bar's widget and its repaint (focus, name, ink).
+local function prop_widget(e, color)
+  if e.glyph then
+    return wibox.widget{ markup = span(color, e.glyph), font = palette.fonts.mono_sm,
+      widget = wibox.widget.textbox }
+  end
+  return wibox.widget{ lineicon.new(e.icon, color), valign = "center", widget = wibox.container.place }
+end
+
+local function prop_row()
+  return wibox.widget{ spacing = palette.dpx(5), layout = wibox.layout.fixed.horizontal }
+end
+
+-- fill a prop_row: master in `accent`, agent in `agent`, the rest `secondary`
+local function set_props(row, props, accent, agent, secondary)
+  row:reset()
+  for _, e in ipairs(props) do
+    row:add(prop_widget(e, e.ink == "accent" and accent or e.ink == "agent" and agent or secondary))
+  end
+end
+
+-- ── heads ───────────────────────────────────────────────────────────────────
+-- Each returns the bar's widget, its paint(head, focused, accent) (head: a
+-- clientbar.head()) and its height.
+
+-- manga: ink bar, the glyphs, the title in uppercase tracked mono, – □ × on
+-- the right
 local function manga_top(c, drag)
   local role = palette.role
   local title = title_box(palette.fonts.mono_sm)
   local min, rmin = ctl("–", false, function() c.minimized = true end)
   local max, rmax = ctl("□", false, function() c.maximized = not c.maximized; c:raise() end)
   local close, rclose = ctl("×", true, function() require("vimado.freezer").close(c) end)
-  local function paint()
-    local fg = c == client.focus and role.titlebar_fg_focus or role.titlebar_fg
+  local props = prop_row()
+  local bar
+  local function paint(h, focused)
+    local fg = focused and role.titlebar_fg_focus or role.titlebar_fg
     -- untracked: pango's letter_spacing is missing from the measured width,
     -- so a tracked title would ellipsize early
-    title.markup = span(fg, (c.name or ""):upper())
+    title.markup = span(fg, h.title:upper())
     rmin(); rmax(); rclose()
+    -- one ink for all: accent and agent miss 3:1 on the unfocused ink bar
+    set_props(props, h.props, role.ctl_fg, role.ctl_fg, role.ctl_fg)
+    bar:relayout(c.screen)
   end
   local right = wibox.widget{ min, max, close,
     { right = palette.dpx(6), widget = wibox.container.margin },
     layout = wibox.layout.fixed.horizontal }
-  local left = wibox.widget{ forced_width = palette.dpx(12), widget = wibox.container.margin }
-  return centred(left, title, right, palette.dpx(10), drag), paint, palette.px(26)
+  local left = wibox.widget{ props, left = palette.dpx(12), widget = wibox.container.margin }
+  bar = centred(left, title, right, palette.dpx(10), drag)
+  return bar, paint, palette.px(26)
 end
 
 -- .wm-titlebar text is weight-ui 500; only JetBrains Mono Regular is vendored,
@@ -128,17 +160,22 @@ local function nahui_dot()
   return wibox.widget{ dot, valign = "center", widget = wibox.container.place }, dot
 end
 
--- nahui: 5px focus dot, the title, the letter mark (#164) and the Mod+N tag
+-- nahui: 5px focus dot, the glyphs, the title, the letter mark (#164) and the Mod+N tag
 -- key; no buttons (the WM is keyboard-driven); a 1px border-subtle rule under it
 local function nahui_top(c, drag)
   local role = palette.role
   local dot_slot, dot = nahui_dot()
+  -- the gap to the dot is the row's own margin: a layout's spacing would
+  -- stay for an empty row, and the slot must take no width then
+  local props = prop_row()
+  local slot = wibox.widget{ props, widget = wibox.container.margin }
   local title = title_box(palette.fonts.shell_sm)
   local key = wibox.widget{ font = palette.fonts.shell_xs, widget = wibox.widget.textbox }
   -- .wm-title-key: the client's tag key (Mod+N), none when it has no tag
   -- letter mark (#164): nahui has no tasklist to carry it
   local mark = wibox.widget(markbubble.template())
-  local bar = centred(dot_slot, title, wibox.widget{
+  local left = wibox.widget{ dot_slot, slot, layout = wibox.layout.fixed.horizontal }
+  local bar = centred(left, title, wibox.widget{
       mark, { key, valign = "center", widget = wibox.container.place },
       spacing = palette.dpx(8), layout = wibox.layout.fixed.horizontal,
     }, palette.dpx(10), drag)
@@ -154,10 +191,12 @@ local function nahui_top(c, drag)
   c:connect_signal("property::vimado_mark", set_mark)
   c:connect_signal("tagged", set_key)
   c:connect_signal("untagged", set_key)
-  local function paint()
-    local f = c == client.focus
-    dot.color = f and role.accent or role.fg_4
-    title.markup = medium(f and role.titlebar_fg_focus or role.titlebar_fg, c.name or "")
+  local function paint(h, focused, accent)
+    dot.color = focused and role.accent or role.fg_4
+    title.markup = medium(focused and role.titlebar_fg_focus or role.titlebar_fg, h.title)
+    set_props(props, h.props, accent, role.agent, role.ctl_fg)
+    slot.left = #h.props > 0 and palette.dpx(10) or 0
+    bar:relayout(c.screen)
   end
   local w = wibox.widget{
     {
@@ -169,7 +208,7 @@ local function nahui_top(c, drag)
   return w, paint, palette.px(22)
 end
 
--- ── foot ────────────────────────────────────────────────────────────────────
+-- ── foot (opt-in) ───────────────────────────────────────────────────────────
 -- .wm-client-foot: class · layout glyph + label on the left, the property
 -- glyphs on the right. manga: paper under a 2px ink rule, tracked caps;
 -- nahui: surface-0 under a 1px border-subtle rule, 11px line pictograms.
@@ -182,7 +221,9 @@ local function prop_widget(e, color)
   return wibox.widget{ lineicon.new(e.icon, color), valign = "center", widget = wibox.container.place }
 end
 
-local function foot(c, drag, shown)
+-- returns the foot's widget, its paint(foot, focused, accent) (foot: a
+-- clientbar.foot()), its height and its background
+local function foot_bar(drag)
   local role = palette.role
   local manga = palette.skin == "manga"
   local font = manga and palette.fonts.mono_xs or palette.fonts.shell_xs
@@ -191,38 +232,24 @@ local function foot(c, drag, shown)
   -- the layout glyph slot: manga's text glyph, nahui the switcher's pictogram
   local glyph = manga and wibox.widget{ font = font, widget = wibox.widget.textbox }
     or ui.pictogram(palette.px(11), 2)
-  local props = wibox.widget{ spacing = palette.dpx(5), layout = wibox.layout.fixed.horizontal }
+  local props = prop_row()
   -- manga: tracked caps (set_caps widens the box for the trailing spacing)
   local function set(tb, markup)
     if manga then ui.set_caps(tb, markup, 820) else tb.markup = markup end
   end
   local function caps(s) return manga and s:upper() or s end
 
-  local last
-  local function paint(is_master, layout)
-    local f = c == client.focus
-    local accent = ink.current().color
-    local m = clientbar.foot(c, is_master, layout.name, palette.skin, shown)
-    local k = clientbar.key(m, f, accent)
-    if k == last then return end
-    last = k
-    set(text, span(f and role.fg_1 or role.fg_2, caps(m.class)) .. " " .. span(role.fg_4, "·"))
+  local function paint(m, focused, accent)
+    set(text, span(focused and role.fg_1 or role.fg_2, caps(m.class)) .. " " .. span(role.fg_4, "·"))
     set(label, span(role.fg_3, caps(m.layout.label)))
     if manga then
       glyph.markup = span(role.fg_3, m.layout.glyph)
     else
       glyph.color, glyph.shapes = role.fg_3, pictograms.shapes[m.layout.name] or {}
     end
-    props:reset()
-    for _, e in ipairs(m.props) do
-      local col = e.ink == "accent" and accent or e.ink == "agent" and role.agent or role.fg_3
-      props:add(prop_widget(e, col))
-    end
+    set_props(props, m.props, accent, role.agent, role.fg_3)
   end
 
-  local bar = awful.titlebar(c, { position = "bottom", size = manga and palette.px(20) or palette.px(18),
-    bg_focus = manga and palette.paper or role.surface_0, bg_normal = manga and palette.paper or role.surface_0 })
-  TB.drawables[c].bottom = bar
   local holder = wibox.widget{
     {
       {
@@ -242,9 +269,7 @@ local function foot(c, drag, shown)
     top = manga and palette.dpx(2) or palette.dpx(1), color = manga and palette.ink or role.border_subtle,
     buttons = drag, widget = wibox.container.margin,
   }
-  local slot = wibox.container.margin(holder)
-  bar:setup{ slot, layout = wibox.layout.flex.horizontal }
-  return paint, slot, holder
+  return holder, paint, manga and palette.px(20) or palette.px(18), manga and palette.paper or role.surface_0
 end
 
 -- ── zen strip ───────────────────────────────────────────────────────────────
@@ -273,48 +298,80 @@ end
 -- which may be a floating one (then no tiled client would get the glyph)
 local function master_of(s) return master.pick(awful.client.tiled(s)) end
 
--- repaint every foot on s: the master and layout are per screen, so they are
--- looked up once per pass, not per client
+-- repaint the bars of the clients in view on s whose key changed: the master
+-- and layout are per screen, so they are looked up once per pass, not per
+-- client. A client out of view keeps its last paint: it can't be the tiled
+-- master there, and the arrange that shows it refreshes it.
 local function refresh(s)
   local master = master_of(s)
   local layout = awful.layout.get(s)
   for c, fn in pairs(arranged) do
-    if c.valid and c.screen == s then fn(c == master, layout) end
+    if c.valid and c.screen == s and c:isvisible() then fn(c == master, layout) end
   end
 end
 
--- what the foot draws that no arrange pass announces (focus moves, flags)
-local FOOT_SIGNALS = { "focus", "unfocus", "property::class", "property::sticky", "property::ontop",
-  "property::maximized", "property::fullscreen", "property::marked", "property::vimado_frozen",
-  "property::vimado_scratch", "property::vimado_agent" }
+-- what the bars draw that no arrange pass announces
+local SIGNALS = { "focus", "unfocus", "property::name", "property::class", "property::sticky",
+  "property::ontop", "property::maximized", "property::fullscreen", "property::marked",
+  "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent" }
 
 function TB.setup()
-  local shown = clientbar.shown(config.titlebar.props)
+  local head_shown, foot_shown = clientbar.split(config.titlebar)
+  local has_bottom = #clientbar.positions(config.titlebar.foot, config.zen.titlebar) > 1
   local top_for = palette.skin == "nahui" and nahui_top or manga_top
   client.connect_signal("request::titlebars", function(c)
     TB.drawables[c] = {}
+    local role = palette.role
     local drag = drag_buttons(c)
     local top_widget, paint_top, size = top_for(c, drag)
-    paint_top()
-    for _, sig in ipairs{ "focus", "unfocus", "property::name" } do c:connect_signal(sig, paint_top) end
+    local foot_widget, paint_foot, foot_size, foot_bg
+    if foot_shown then foot_widget, paint_foot, foot_size, foot_bg = foot_bar(drag) end
 
-    local paint_foot, foot_slot, foot_widget = foot(c, drag, shown)
-    arranged[c] = paint_foot
-    local function one()
-      if c.valid then paint_foot(master_of(c.screen) == c, awful.layout.get(c.screen)) end
+    -- the last arrange pass's master and layout: only a pass changes them
+    local is_master, layout = false, awful.layout.get(c.screen)
+    local head_key, foot_key
+    local function paint()
+      local focused, accent = c == client.focus, ink.current().color
+      local h = clientbar.head(c, is_master, palette.skin, head_shown)
+      local k = clientbar.head_key(h, focused, accent)
+      if k ~= head_key then
+        head_key = k
+        paint_top(h, focused, accent)
+      end
+      if not paint_foot then return end
+      local f = clientbar.foot(c, is_master, layout.name, palette.skin, foot_shown)
+      k = clientbar.key(f, focused, accent)
+      if k ~= foot_key then
+        foot_key = k
+        paint_foot(f, focused, accent)
+      end
     end
-    for _, sig in ipairs(FOOT_SIGNALS) do c:connect_signal(sig, one) end
-    -- the top bar's controls and the foot's master glyph follow the line's ink
-    local function on_ink() paint_top(); one() end
+    paint()
+    arranged[c] = function(m, l)
+      is_master, layout = m, l
+      paint()
+    end
+    for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, function() if c.valid then paint() end end) end
+    -- manga's close control and the master glyph follow the line's ink; a
+    -- client out of view takes it with the arrange that shows it
+    local function on_ink() if c.valid and c:isvisible() then paint() end end
     ink.subscribe(on_ink)
     c:connect_signal(compat.signal("unmanage"), function() ink.unsubscribe(on_ink); arranged[c] = nil; zen_swap[c] = nil end)
 
-    local role = palette.role
     local top = awful.titlebar(c, { size = size, bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
       fg_focus = role.titlebar_fg_focus, fg_normal = role.titlebar_fg })
     TB.drawables[c].top = top
     local top_slot = wibox.container.margin(top_widget)
     top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
+
+    -- without a foot the bottom bar is there for zen's strip only: size 0
+    local foot_slot
+    if has_bottom then
+      local bottom = awful.titlebar(c, { position = "bottom", size = foot_size or 0, bg_focus = foot_bg, bg_normal = foot_bg })
+      TB.drawables[c].bottom = bottom
+      foot_slot = wibox.container.margin(foot_widget)
+      bottom:setup{ foot_slot, layout = wibox.layout.flex.horizontal }
+    end
 
     -- zen: the strip takes the side's slot; the other bar is sized 0
     local strip, paint_strip = zen_strip(c, drag)
@@ -322,7 +379,7 @@ function TB.setup()
     zen_swap[c] = function(on, side)
       if on then paint_strip() end
       top_slot.widget = (on and side == "top") and strip or top_widget
-      foot_slot.widget = (on and side == "bottom") and strip or foot_widget
+      if foot_slot then foot_slot.widget = (on and side == "bottom") and strip or foot_widget end
     end
     refresh(c.screen)
   end)

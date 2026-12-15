@@ -430,13 +430,12 @@ function M.setup(opts)
       properties = { placement = awful.placement.centered + awful.placement.no_offscreen } },
   }
 
-  -- titlebars (+ the foot below): floating clients always show them; tiled
+  -- titlebars (+ the opt-in foot): floating clients always show them; tiled
   -- honor titlebars_on_tiled. Clients that ask for no decorations (Motif
   -- hints, e.g. frameless Electron/CSD apps) draw their own and get neither.
-  -- only the bars the skin builds: awful.titlebar.show on a missing one runs
-  -- new(c, nil), which rebuilds "top" at the default, font-derived size
-  local titlebar_positions = skin.traits[palette.skin].titlebar_foot
-    and { "top", "bottom" } or { "top" }
+  -- only the bars vimado/titlebars.lua builds: awful.titlebar.show on a missing
+  -- one runs new(c, nil), which rebuilds "top" at the default, font-derived size
+  local titlebar_positions = require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)
   local zenmode = require("vimado.zenmode")
   local function update_titlebar(c)
     -- a scratchpad (#287) is a bare dropdown, floating or not
