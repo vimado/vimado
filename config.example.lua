@@ -27,6 +27,7 @@ return {
   -- wallpaper_mode = "panel",                         -- "pattern" | "panel" | "full"
   -- wallpaper_images = { full = "~/Pictures/city.png" },  -- or rotate a directory (#289):
   -- wallpaper_images = { full = { dir = "~/walls", portrait = "~/walls-portrait", interval = 60 } },
+  -- wallpaper_images = { full = { dir = "~/walls", recursive = true } },  -- subfolders too
   -- ai = { ollama = { model = "qwen2.5:3b" } },        -- vimado AI chat on mod+g (needs Ollama)
   -- mcp = true,                                       -- agent control over bin/vimado-mcp (docs/mcp.md)
   -- dmenu = false,                                    -- no socket: bin/vimado-dmenu falls back to dmenu / rofi

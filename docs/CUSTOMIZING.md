@@ -223,12 +223,14 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   checkout, `~/` against `$HOME`; any format gdk-pixbuf reads (PNG, JPEG, SVG, WebP...).
   An image that doesn't load falls back to `pattern` with a warning in awesome's log.
   An entry may also rotate images (#289): a directory path, or
-  `{ dir = "~/walls", portrait = "~/walls-portrait", interval = 60, order = "random" }`.
+  `{ dir = "~/walls", portrait = "~/walls-portrait", interval = 60, order = "random", recursive = false }`.
   `portrait` (optional) serves screens taller than wide and is picked again on a resize;
   `interval` is whole seconds, at least 5 (default 60); `order` is `"random"` (default, never the
   same image twice in a row) or `"name"`. Each screen keeps its own timer and re-lists the
   directory on every tick, so new files join without a restart; hidden files and non-images are
-  skipped. `Zw` shows the next image now. `wallpaper_ink_print` applies to each image.
+  skipped. Only the top level is listed unless `recursive = true` (table form only), which also
+  searches subfolders, symlinked ones included, and skips hidden ones; leave it off for a large
+  tree such as `~/Pictures`, which would be walked on every tick. `Zw` shows the next image now. `wallpaper_ink_print` applies to each image.
 - `wallpaper_ink_print` — `true` (default) prints the image in ink: grayscale + contrast.
 - **nahui** themes draw none of the manga desk: `pattern` shows the theme's own gradient
   (`wallpapers/nahui-midnight.svg`, `nahui-paper.svg`), `panel` and `full` both show the image
