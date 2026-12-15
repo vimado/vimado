@@ -50,6 +50,18 @@ function G.spark_bars(heights, n, bw, gap, h)
   return out
 end
 
+-- the box x1,y1..x2,y2 turned by `angle` (radians, cairo's clockwise) around
+-- the origin -> the upright box around it, x1, y1, x2, y2
+function G.tilted(x1, y1, x2, y2, angle)
+  local c, s = math.cos(angle), math.sin(angle)
+  local xs, ys = {}, {}
+  for i, p in ipairs({ { x1, y1 }, { x2, y1 }, { x1, y2 }, { x2, y2 } }) do
+    xs[i], ys[i] = p[1] * c - p[2] * s, p[1] * s + p[2] * c
+  end
+  return math.min(xs[1], xs[2], xs[3], xs[4]), math.min(ys[1], ys[2], ys[3], ys[4]),
+    math.max(xs[1], xs[2], xs[3], xs[4]), math.max(ys[1], ys[2], ys[3], ys[4])
+end
+
 -- a sparkline's box for n slots -> w
 function G.spark_width(n, bw, gap) return n * (bw + gap) - gap end
 

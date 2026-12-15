@@ -354,6 +354,32 @@ describe("compat.screenshot (#405)", function()
   end)
 end)
 
+describe("compat.defer_draw", function()
+  it("holds repaints while not shown, then flushes one", function()
+    local draws, shown = 0, true
+    local d = { draw = function() draws = draws + 1 end }
+    as(false, function()
+      local flush = compat.defer_draw(d, function() return shown end)
+      d.draw()
+      assert.are.equal(1, draws)
+      shown = false
+      d.draw(); d.draw(); flush()
+      assert.are.equal(1, draws)
+      shown = true
+      flush(); flush()
+      assert.are.equal(2, draws)
+    end)
+  end)
+  it("leaves somewm's drawable alone", function()
+    local draw = function() end
+    local d = { draw = draw }
+    as(true, function()
+      compat.defer_draw(d, function() return false end)()
+      assert.are.equal(draw, d.draw)
+    end)
+  end)
+end)
+
 describe("compat.ignore_wallpaper", function()
   -- wibox.drawable's shape: the wallpaper handler and _inform_visible call
   -- d:_do_complete_repaint(), set_bg / set_fg self._do_complete_repaint()

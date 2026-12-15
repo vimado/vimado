@@ -92,6 +92,7 @@ function M.setup(opts)
   -- ── theme + notifications ────────────────────────────────────────────────
   beautiful.init(config.root .. "theme.lua")
   notifications.setup()
+  require("vimado.tagfocus").setup()  -- before the bars: its focus must come first
   titlebars.setup()
   -- the low-battery toasts, whatever bars this screen size builds (#84)
   require("vimado.widgets.battery").start()
@@ -222,6 +223,7 @@ function M.setup(opts)
     -- awesome already leaves `gap` at the edge; pad up to gap_outer
     s.padding = palette.metrics.gap_outer - palette.metrics.gap
 
+    wallpaper.setup(s)  -- before the bars, which stack over its stamp
     wibar.setup(s, { on_launcher = function() launcher.open() end })
     sidebar.setup(s)
     decor.setup(s)

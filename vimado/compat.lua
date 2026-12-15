@@ -95,14 +95,15 @@ end
 
 -- 4.3 repaints every visible drawable whole on "wallpaper_changed", for the
 -- pseudo-transparency under a translucent background; vimado changes the
--- wallpaper on each tag switch, and an opaque bar shows none of it (#525).
+-- wallpaper when a line's ink differs, and an opaque bar shows none of it
+-- (#525). wb: a wibox, or a titlebar's drawable (#524).
 -- The wallpaper handler and _inform_visible look _do_complete_repaint up on the
 -- drawable and pass it as self; the latter must still repaint (redraws were
 -- dropped while hidden), and so must set_bg / set_fg, which pass nothing.
 -- _redraw_on_move: set_bg's own "the background is not opaque" flag.
 function C.ignore_wallpaper(wb)
   if C.somewm then return end
-  local d = wb._drawable
+  local d = wb._drawable or wb
   local repaint, inform, showing = d._do_complete_repaint, d._inform_visible, false
   function d._inform_visible(self, visible)
     showing = true
@@ -258,6 +259,22 @@ function C.hierarchy(d)
   local tree = d._clay_tree
   local occ = tree and tree.widgets[d._widget]
   return occ and setmetatable({ item = occ[1] }, Node)
+end
+
+-- hold drawable d's repaints while shown() is false: a 4.3 titlebar repaints in
+-- full on every focus, unfocus and wallpaper change, its client in view or not.
+-- -> flush(), which runs a held one; call it once shown. somewm draws through
+-- Clay and gets a no-op.
+function C.defer_draw(d, shown)
+  if C.somewm then return function() end end
+  local draw, held = d.draw, false
+  d.draw = function()
+    if shown() then return draw() end
+    held = true
+  end
+  return function()
+    if held and shown() then held = false; draw() end
+  end
 end
 
 -- one awful.wallpaper per screen (each is a desktop wibox); the caller finishes
