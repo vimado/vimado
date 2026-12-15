@@ -1,22 +1,14 @@
-# vimado — build and checks. The shell (vimado/) is Lua; vimado AI is Fennel in
-# src/vimado/ai/, compiled to the committed vimado/ai/*.lua (never edit those).
+# vimado — build and checks.
 # optional, untracked per-machine overrides (see .make.env.example); included
 # first so its values beat the ?= defaults below, while command-line values win
 -include .make.env
 
 LUA         ?= /usr/bin/lua5.3
-LUA_VERSION ?= 5.3
 
 # the LuaJIT gate (check-luajit); BUSTED_ARGS goes to busted in test-luajit
 LUAJIT      ?= luajit
 BUSTED_ARGS ?=
 
-FENNEL         ?= fennel
-
-FENNEL_GLOBALS  = awful,wibox,beautiful,gears,client,screen,root,naughty,awesome,require,print,next,pairs,ipairs,type,tostring,tonumber,math,string,table,io,os,pcall,xpcall,error,assert,setmetatable,getmetatable,rawget,rawset,rawequal,select,unpack,load,loadstring,_ENV,_VERSION
-FENNEL_MACRO_PATH = src/?.fnl
-AI_SRC = src/vimado/ai
-AI_OUT = vimado/ai
 # tokens.json lives on the orphan branch docs/vimado-design; TOKENS_JSON=path
 # reads a local file instead.
 TOKENS_REF  ?= origin/docs/vimado-design
@@ -32,10 +24,10 @@ BENCH_ARGS  ?=
 SOMEWM_PREFIX ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit compile-fennel check-compiled gen-spec gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
-check: syntax lint check-compiled check-kitty check-gtk check-qt check-keys test  ## syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
+check: syntax lint check-kitty check-gtk check-qt check-keys test  ## syntax, lint, kitty/gtk/qt/keys-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -66,40 +58,6 @@ lint-luajit:  ## luacheck for globals and fields LuaJIT lacks (table.unpack, utf
 
 test-luajit:  ## busted specs under LuaJIT, failures grouped by cause (needs lua51-busted; BUSTED_ARGS)
 	@$(LUAJIT) bin/test-luajit.lua $(BUSTED_ARGS)
-
-compile-fennel:  ## compile src/vimado/ai/*.fnl to vimado/ai/*.lua
-	@command -v $(FENNEL) >/dev/null 2>&1 || { \
-	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
-	  exit 1; \
-	}
-	@for f in $(AI_SRC)/*.fnl; do \
-	  [ -f "$$f" ] || continue; \
-	  out=$(AI_OUT)/$$(basename "$${f%.fnl}.lua"); \
-	  echo "  FNC $$f -> $$out"; \
-	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out.tmp" && mv "$$out.tmp" "$$out" || { rm -f "$$out.tmp"; exit 1; }; \
-	done
-
-check-compiled:  ## fail if vimado/ai/*.lua is stale against its .fnl
-	@command -v $(FENNEL) >/dev/null 2>&1 || { \
-	  echo "fennel not found — run: luarocks --lua-version $(LUA_VERSION) install fennel 1.5.1-1"; \
-	  exit 1; \
-	}
-	@tmpdir=$$(mktemp -d); \
-	ok=true; \
-	for f in $(AI_SRC)/*.fnl; do \
-	  [ -f "$$f" ] || continue; \
-	  base=$$(basename "$${f%.fnl}.lua"); \
-	  out=$$tmpdir/$$base; \
-	  $(FENNEL) --globals "$(FENNEL_GLOBALS)" --add-macro-path "$(FENNEL_MACRO_PATH)" --compile "$$f" > "$$out" || { rm -rf "$$tmpdir"; exit 1; }; \
-	  diff -u "$(AI_OUT)/$$base" "$$out" || ok=false; \
-	done; \
-	rm -rf "$$tmpdir"; \
-	$$ok || exit 1; \
-	echo "check-compiled: all compiled outputs are up to date"
-
-gen-spec:  ## regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
-	@echo "Generating $(AI_OUT)/spec.lua from $(AI_SRC)/awesome-api.md"
-	@$(LUA) -e 'local f = io.open("$(AI_SRC)/awesome-api.md", "r"); local content = f:read("*a"); f:close(); local out = io.open("$(AI_OUT)/spec.lua", "w"); out:write("-- AUTO-GENERATED from $(AI_SRC)/awesome-api.md. Do not edit.\n"); out:write("return [[\n"); out:write(content); out:write("]]\n"); out:close(); print("Generated $(AI_OUT)/spec.lua")'
 
 gen-tokens:  ## regenerate vimado/tokens.lua from the design system's tokens.json
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(TOKENS_CAT) > "$$tmp" \

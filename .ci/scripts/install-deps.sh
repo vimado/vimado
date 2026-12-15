@@ -3,7 +3,7 @@
 # POSIX sh: the alpine image has no bash.
 set -eu
 
-apk add --no-cache make git python3 lua5.3 lua5.3-busted fennel5.3 luacheck >/dev/null
+apk add --no-cache make git python3 lua5.3 lua5.3-busted luacheck >/dev/null
 # throwaway container, root over a checkout it may not own: without this git refuses the repo
 # and the Makefile's `git ls-files` comes back empty
 git config --global --add safe.directory '*'

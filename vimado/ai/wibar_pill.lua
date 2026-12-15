@@ -1,150 +1,121 @@
+-- vimado/ai/wibar_pill.lua — vimado AI in the bar: a state dot, the ✦ and the
+-- label; a click toggles the chat. Runtime.
 local wibox = require("wibox")
 local gears = require("gears")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local inks = require("vimado.ai.inks")
+local px = require("vimado.palette").px
+
 local M = {}
-M.create = function(widget_instance, theme_ai)
-  local ai = (theme_ai or {fg = "#B488E8", ready = "#5CC2B3", surface = "#22262B"})
-  local animate = (ai.animate ~= false)
-  local ready = (ai.ready or "#5CC2B3")
-  local think = (ai.wibar_dot or ai.fg or "#B488E8")
-  local pulse = (ai.wibar_pulse or ai.fg or "#B488E8")
-  local dot = draw.dot({name = "vimado.ai.pill", size = 5, color = ready})
-  local pulse_timer = nil
+
+local IDLE, THINKING = "vimado AI", "vimado AI thinking"
+
+function M.create(chat, theme_ai)
+  local ai = inks(theme_ai)
+  -- manga holds the pulse still and says it in words; only nahui animates
+  local animate = ai.animate ~= false
+  local think, pulse = ai.wibar_dot or ai.fg, ai.wibar_pulse or ai.fg
+
+  -- its colour is the state: ready, or the pulse's (#396)
+  local dot = draw.dot({ name = "vimado.ai.pill", size = px(5), color = ai.ready })
+
   local sparkle = wibox.widget.textbox()
-  sparkle:set_markup(string.format("<span foreground='%s'>\226\156\166</span>", (ai.fg or "#B488E8")))
+  sparkle:set_markup(("<span foreground='%s'>✦</span>"):format(ai.fg))
+
   local label = wibox.widget.textbox()
-  local hovered = false
-  local label_text = "vimado AI"
-  local function label_markup(text)
-    local _1_
-    if hovered then
-      _1_ = (" underline='single' underline_color='" .. (ai.fg or "#B488E8") .. "'")
-    else
-      _1_ = ""
-    end
-    return string.format("<span font_desc='monospace 11' foreground='%s'%s>%s</span>", (ai.wibar_fg or "#F2EEE6"), _1_, text)
+  local hovered, text = false, IDLE
+  -- the word is wibar_fg on the bar: ai ink on the pale manga bar is 1.8-3.2:1
+  -- (spec/theme_ai_spec.lua). The sparkle and dot carry the ai ink. Hover is an
+  -- ai-ink underline: ai_surface / ai_soft are dark there and would hide the word.
+  local function markup(words)
+    local line = hovered and (" underline='single' underline_color='%s'"):format(ai.fg) or ""
+    return ("<span font_desc='monospace 11' foreground='%s'%s>%s</span>"):format(ai.wibar_fg, line, words)
   end
-  local function set_label(text)
-    label_text = text
-    return label:set_markup(label_markup(text))
+  local function render() label:set_markup(markup(text)) end
+  render()
+
+  -- reserve the wider label's width, so the right-hand wibar block does not
+  -- jitter when manga swaps in the words
+  local probe, widest = wibox.widget.textbox(), 0
+  for _, words in ipairs({ IDLE, THINKING }) do
+    probe:set_markup(markup(words))
+    widest = math.max(widest, (compat.preferred_size(probe, screen[1])))
   end
-  set_label("vimado AI")
-  do
-    local probe = wibox.widget.textbox()
-    local widest = 0
-    for _, text in ipairs({"vimado AI", "vimado AI thinking"}) do
-      probe:set_markup(label_markup(text))
-      local w, _0 = compat.preferred_size(probe, screen[1])
-      widest = math.max(widest, w)
-    end
-    label.forced_width = widest
+  label.forced_width = widest
+
+  local margin = wibox.container.margin
+  local row = wibox.layout.fixed.horizontal()
+  -- place centres it on somewm too, where Clay sets an image at the top
+  row:add(margin(wibox.container.place(dot), 0, px(4), 0, 0))
+  row:add(margin(sparkle, 0, px(4), 0, 0))
+  row:add(label)
+  local pill = wibox.container.background(margin(row, px(10), px(10), 0, 0))
+
+  local function hover(on)
+    hovered = on
+    render()
   end
-  local inner = wibox.layout.fixed.horizontal()
-  inner:add(wibox.container.margin(wibox.container.place(dot), 0, 4, 0, 0))
-  inner:add(wibox.container.margin(sparkle, 0, 4, 0, 0))
-  inner:add(label)
-  local pill = wibox.container.background(wibox.container.margin(inner, 10, 10, 0, 0))
-  local function _3_()
-    hovered = true
-    return set_label(label_text)
-  end
-  pill:connect_signal("mouse::enter", _3_)
-  local function _4_()
-    hovered = false
-    return set_label(label_text)
-  end
-  pill:connect_signal("mouse::leave", _4_)
-  local function _5_(_, _0, _1, btn)
-    if ((btn == 1) and widget_instance) then
-      return widget_instance:toggle()
-    else
-      return nil
-    end
-  end
-  pill:connect_signal("button::press", _5_)
+  pill:connect_signal("mouse::enter", function() hover(true) end)
+  pill:connect_signal("mouse::leave", function() hover(false) end)
+  pill:connect_signal("button::press", function(_, _, _, button)
+    if button == 1 and chat then chat:toggle() end
+  end)
+
+  local timer
   local function stop_pulse()
-    if pulse_timer then
-      pulse_timer:stop()
-    else
-    end
-    pulse_timer = nil
-    return nil
+    if timer then timer:stop() end
+    timer = nil
   end
-  pill.set_thinking = function(_, enabled)
+
+  function pill:set_thinking(on)
     stop_pulse()
-    if enabled then
-      dot.color = think
-    else
-      dot.color = ready
-    end
-    local function _9_()
-      if (enabled and not animate) then
-        return "vimado AI thinking"
-      else
-        return "vimado AI"
-      end
-    end
-    set_label(_9_())
-    if (enabled and animate) then
-      local function _10_()
-        if (dot.color == think) then
-          dot.color = pulse
-        else
-          dot.color = think
-        end
-        return nil
-      end
-      pulse_timer = gears.timer({timeout = 0.7, autostart = true, callback = _10_, call_now = false})
-      return nil
-    else
-      return nil
-    end
+    dot.color = on and think or ai.ready
+    text = on and not animate and THINKING or IDLE
+    render()
+    if not (on and animate) then return end
+    timer = gears.timer({ timeout = 0.7, call_now = false, autostart = true, callback = function()
+      dot.color = dot.color == think and pulse or think
+    end })
   end
-  local function on_thinking(enabled)
-    return pill:set_thinking(enabled)
-  end
+
+  -- the chat announces its state on the bus, so every screen's pill follows
+  local function on_thinking(on) pill:set_thinking(on) end
   awesome.connect_signal("vimado::ai_thinking", on_thinking)
-  pill.destroy = function(_)
+  function pill:destroy()
     awesome.disconnect_signal("vimado::ai_thinking", on_thinking)
-    return stop_pulse()
+    stop_pulse()
   end
-  if (widget_instance and widget_instance._loading) then
-    pill:set_thinking(true)
-  else
-  end
+
+  -- a pill mounted mid-request (new screen, wibar rebuilt after RandR) starts
+  -- in the chat's current state, not "ready"
+  if chat and chat._loading then pill:set_thinking(true) end
   return pill
 end
-M.slot = function(undo)
+
+-- an empty slot for the wibar's right group, filled once the chat exists
+-- (wibar.setup runs before vimado.ai.setup). `undo` gets the cleanup, run when
+-- the screen is removed.
+function M.slot(undo)
   local slot = wibox.layout.fixed.horizontal()
-  local pills = {}
+  local pill
   local function mount(chat)
-    if (#pills == 0) then
-      local beautiful = require("beautiful")
-      local pill = M.create(chat, beautiful.ai)
-      table.insert(pills, pill)
-      slot:add(pill)
-      return awesome.disconnect_signal("vimado::ai_ready", mount)
-    else
-      return nil
-    end
-  end
-  do
-    local loaded = package.loaded["vimado.ai"]
-    if (loaded and loaded._chat) then
-      mount(loaded._chat)
-    else
-      awesome.connect_signal("vimado::ai_ready", mount)
-    end
-  end
-  local function _16_()
+    if pill then return end
+    pill = M.create(chat, require("beautiful").ai)
+    slot:add(pill)
     awesome.disconnect_signal("vimado::ai_ready", mount)
-    for _, p in ipairs(pills) do
-      p:destroy()
-    end
-    return nil
   end
-  table.insert(undo, _16_)
+  local loaded = package.loaded["vimado.ai"]
+  if loaded and loaded._chat then
+    mount(loaded._chat)
+  else
+    awesome.connect_signal("vimado::ai_ready", mount)
+  end
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::ai_ready", mount)
+    if pill then pill:destroy() end
+  end
   return slot
 end
+
 return M

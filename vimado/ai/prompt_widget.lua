@@ -1,168 +1,91 @@
+-- vimado/ai/prompt_widget.lua — the "simple" chat: an awful.prompt in a textbox
+-- the user's rc.lua places, replies as toasts (docs/ai.md). Runtime.
 local wibox = require("wibox")
-local awful = require("awful")
-local gears = require("gears")
 local compat = require("vimado.compat")
-local function theme_ai()
-  return require("beautiful").ai
-end
+local prompt = require("vimado.ai.prompt")
+
 local M = {}
-M.create = function(cfg)
-  local instance = {}
-  instance._cfg = cfg
-  instance.textbox = wibox.widget.textbox()
-  instance._visible = true
-  instance._loading = false
-  instance._confirming = false
-  instance._prompting = false
-  instance._confirm_notif = nil
-  local function _1_(_input)
-    return nil
-  end
-  instance._on_input_cb = _1_
-  local function _2_()
-    return nil
-  end
-  instance._on_clear_cb = _2_
-  instance.add_message = function(self, role, text)
-    local urgency
-    if (role == "error") then
-      urgency = "critical"
-    else
-      urgency = "normal"
-    end
-    local title
-    if (role == "code") then
-      title = "vimado AI [lua]"
-    elseif (role == "assistant") then
-      title = "vimado AI suggestion"
-    else
-      title = "vimado AI"
-    end
-    local ai_fg
-    do
-      local t_5_ = theme_ai()
-      if (nil ~= t_5_) then
-        t_5_ = t_5_.fg
-      else
-      end
-      ai_fg = t_5_
-    end
-    local use_ai = ((role == "assistant") and ai_fg)
-    if use_ai then
-      return compat.notify({title = title, text = tostring(text), urgency = urgency, border_color = ai_fg})
-    else
-      return compat.notify({title = title, text = tostring(text), urgency = urgency})
-    end
-  end
-  instance.set_loading = function(self, is_loading)
-    self._loading = is_loading
-    if is_loading then
-      return compat.notify({title = "vimado AI", text = "thinking\226\128\166"})
-    else
-      return nil
-    end
-  end
-  instance.clear = function(_self)
-    return nil
-  end
-  instance.hide = function(_self)
-    return nil
-  end
-  instance.show = function(self)
-    if not (self._confirming or self._prompting) then
-      return self:_start_prompt()
-    else
-      return nil
-    end
-  end
-  instance.toggle = function(self)
-    return self:show()
-  end
-  instance.prompt_confirm = function(self, question, on_yes, on_no)
-    if self._confirm_notif then
-      compat.destroy(self._confirm_notif)
-      self._confirm_notif = nil
-    else
-    end
-    self._confirm_notif = compat.notify({title = "vimado AI", text = question, timeout = 0})
-    self._confirming = true
-    local submitted = false
-    local function _11_(input)
-      submitted = true
-      local notif = self._confirm_notif
-      self._confirming = false
-      self._confirm_notif = nil
-      if notif then
-        compat.destroy(notif)
-      else
-      end
-      if ((input:lower() == "y") or (input:lower() == "yes")) then
-        if on_yes then
-          on_yes()
-        else
-        end
-      else
-        if on_no then
-          on_no()
-        else
-        end
-      end
-      return self:_start_prompt()
-    end
-    local function _16_()
-      if not submitted then
-        local notif = self._confirm_notif
-        self._confirming = false
-        self._confirm_notif = nil
-        if notif then
-          compat.destroy(notif)
-        else
-        end
-        if on_no then
-          on_no()
-        else
-        end
-        return self:_start_prompt()
-      else
-        return nil
-      end
-    end
-    return awful.prompt.run({prompt = "[y/n] ", textbox = self.textbox, history_path = nil, exe_callback = _11_, done_callback = _16_})
-  end
-  instance._start_prompt = function(self)
-    self._prompting = true
-    local submitted = false
-    local or_20_ = (self._cfg and self._cfg.widget and self._cfg.widget.prompt)
-    if not or_20_ then
-      if theme_ai() then
-        or_20_ = string.format("<span foreground='%s'>\226\156\166</span> ", (theme_ai().fg or "#B488E8"))
-      else
-        or_20_ = "> "
-      end
-    end
-    local function _22_(input)
-      submitted = true
-      self._prompting = false
-      if ((input == nil) or input:match("^%s*$")) then
-        return self:_start_prompt()
-      elseif (input:lower() == "/clear") then
-        self._on_clear_cb()
-        return self:_start_prompt()
-      else
-        self._on_input_cb(input)
-        return self:_start_prompt()
-      end
-    end
-    local function _24_()
-      if not submitted then
-        self._prompting = false
-        return self.textbox:set_text("")
-      else
-        return nil
-      end
-    end
-    return awful.prompt.run({prompt = or_20_, textbox = self.textbox, history_path = (gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history"), exe_callback = _22_, done_callback = _24_})
-  end
-  return instance
+
+-- theme.lua's theme.ai, as the bar pill reads it; nil before beautiful.init
+local function theme_ai() return require("beautiful").ai end
+
+local TITLES = { code = "vimado AI [lua]", assistant = "vimado AI suggestion" }
+
+local Prompt = {}
+Prompt.__index = Prompt
+
+function Prompt:add_message(role, text)
+  local ai = theme_ai()
+  compat.notify({
+    title = TITLES[role] or "vimado AI",
+    text = tostring(text),
+    urgency = role == "error" and "critical" or "normal",
+    border_color = role == "assistant" and ai and ai.fg or nil,
+  })
 end
+
+function Prompt:set_loading(loading)
+  self._loading = loading
+  if loading then compat.notify({ title = "vimado AI", text = "thinking…" }) end
+end
+
+-- nothing to clear or hide: the replies were toasts, the textbox is the user's
+function Prompt:clear() end
+function Prompt:hide() end
+
+function Prompt:show()
+  if not (self._confirming or self._prompting) then self:_start_prompt() end
+end
+
+function Prompt:toggle() self:show() end
+
+function Prompt:_drop_question()
+  local n = self._confirm_notif
+  self._confirm_notif = nil
+  if n then compat.destroy(n) end
+end
+
+function Prompt:prompt_confirm(question, on_yes, on_no)
+  self:_drop_question()
+  self._confirm_notif = compat.notify({ title = "vimado AI", text = question, timeout = 0 })
+  self._confirming = true
+  prompt.confirm(self, self.textbox, function(yes)
+    self._confirming = false
+    self:_drop_question()
+    local cb = on_no
+    if yes then cb = on_yes end
+    if cb then cb() end
+  end)
+end
+
+function Prompt:_start_prompt()
+  self._prompting = true
+  local ai = theme_ai()
+  prompt.ask(self, {
+    prompt = self._cfg.widget.prompt
+      or ai and ("<span foreground='%s'>✦</span> "):format(require("vimado.ai.inks")(ai).fg)
+      or "> ",
+    textbox = self.textbox,
+    on_submit = function() self._prompting = false end,
+    on_escape = function()
+      self._prompting = false
+      self.textbox:set_text("")
+    end,
+  })
+end
+
+function M.create(cfg)
+  return setmetatable({
+    textbox = wibox.widget.textbox(),
+    _cfg = cfg,
+    _visible = true,
+    _loading = false,
+    _confirming = false,
+    _prompting = false,
+    -- vimado.ai.setup puts its own in
+    _on_input_cb = function() end,
+    _on_clear_cb = function() end,
+  }, Prompt)
+end
+
 return M

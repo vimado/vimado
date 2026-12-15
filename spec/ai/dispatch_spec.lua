@@ -200,6 +200,28 @@ describe("_dispatch: lua envelope", function()
   end)
 end)
 
+describe("_dispatch: the environment of type=lua code", function()
+  local function run(code)
+    local chat, hist, cfg, path = make_args()
+    vimado_ai._dispatch(chat, cfg, hist, path, { type = "lua", code = code })
+    chat._confirms[1].yes()
+    return chat._messages[#chat._messages]
+  end
+
+  it("has awful, gears and spawn in scope on every Lua (ADR 0024)", function()
+    assert.equals("Lua executed.", run("assert(awful and gears and spawn == awful.spawn)").text)
+  end)
+
+  it("falls through to the globals, and keeps new ones out of _G", function()
+    assert.equals("Lua executed.", run("assert(client); vimado_ai_leak = 1").text)
+    assert.is_nil(rawget(_G, "vimado_ai_leak"))
+  end)
+
+  it("takes source only, never bytecode", function()
+    assert.is_truthy(run(string.dump(function() end)).text:find("Lua syntax error", 1, true))
+  end)
+end)
+
 describe("_dispatch: unknown envelope type", function()
   it("displays raw JSON of the envelope (test 11)", function()
     local chat, hist, cfg, path = make_args()
