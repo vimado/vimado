@@ -12,7 +12,9 @@ MOCK_PORT=19999
 AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test_prompt.lua"
 
 # Build Lua search path the same way the main integration tests do.
-LUA_VER=$(awesome --version 2>&1 | grep -oP 'running with Lua \K[0-9]+\.[0-9]+') || true
+AWESOME=${AWESOME:-awesome}   # the build under test, e.g. one on LuaJIT
+# the first Lua x.y it names: "Compiled against Lua 5.1.4 (running with LuaJIT 2.1...)" loads 5.1 rocks
+LUA_VER=$("$AWESOME" --version 2>&1 | grep -oP -m 1 'Compiled against Lua \K[0-9]+\.[0-9]+') || true
 LR_PATH=$(luarocks --lua-version "${LUA_VER:-5.3}" path --lr-path 2>/dev/null) || true
 export LUA_PATH="$(pwd)/?.lua;$(pwd)/?/init.lua;${LR_PATH};;"
 
@@ -35,7 +37,7 @@ sleep 0.5
 
 # Start AwesomeWM with the simple-widget config
 AWESOME_LOG=$(mktemp)
-awesome --config "$AWESOME_CONF" 2>"$AWESOME_LOG" &
+"$AWESOME" --config "$AWESOME_CONF" 2>"$AWESOME_LOG" &
 AWESOME_PID=$!
 
 # ── TEST 1: vimado AI loads ──────────────────────────────────────────────────────

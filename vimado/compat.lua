@@ -35,6 +35,17 @@ function C.destroy(n)
   return require("naughty").destroy(n)
 end
 
+-- Newer GLib (seen on 2.90) moved Gio.UnixInputStream to GioUnix.InputStream, and 4.3's
+-- awful.spawn still indexes the old name: every easy_async raises. Arch patches
+-- its awesome package; upstream 4.3 and the AUR awesome-luajit don't (#454).
+-- awful.spawn looks the name up per call, so run this before the first spawn.
+function C.unix_streams()
+  local lgi = require("lgi")
+  if not lgi.Gio.UnixInputStream then
+    rawset(lgi.Gio, "UnixInputStream", lgi.GioUnix.InputStream)
+  end
+end
+
 -- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
 -- are Linux's (x86, arm)
 local SIGNUM = { SIGCONT = 18, SIGSTOP = 19 }
