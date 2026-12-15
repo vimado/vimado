@@ -404,6 +404,27 @@ function M.global(query, doc_lines, T)
   return { { title = T.pal_tags, items = { row } } }
 end
 
+-- "help [doc [section]]" (#509): the docs as rows, `docs` = vimado/help.list. One doc
+-- named (exact, or the only prefix match) with a section that matches a heading: the row opens
+-- there. `read(path)` -> text|nil, for the headings (only for the one doc).
+function M.help(query, docs, T, read)
+  local help = require("vimado.help")
+  local p = help.parse(query)
+  if not p then return {} end
+  local hits = help.match(docs, p)
+  if #hits == 0 then
+    return { { title = T.pal_docs, items = { { glyph = "?", label = T.pal_help_none:format(p.doc), keys = {} } } } }
+  end
+  local items = {}
+  for _, d in ipairs(hits) do
+    local heading = #hits == 1 and p.section ~= "" and read and help.heading(read(d.path) or "", p.section)
+    items[#items + 1] = { glyph = "?", keys = {}, hint = d.file,
+      label = heading and T.pal_help_at:format(d.label, heading) or T.pal_help_open:format(d.label),
+      op = { kind = "help", path = d.path, heading = heading or nil } }
+  end
+  return { { title = T.pal_docs, items = items } }
+end
+
 -- is the query a command of its own (":m", ":g", "kill ...", "rename ...")?
 -- Then its rows are the only ones (vimado/cmdpalette.lua): an app matching the
 -- text ("Bulk Rename") must not take its Enter (#507). A bare "rename" is one
@@ -412,7 +433,7 @@ end
 function M.explicit(query, current)
   local q = query or ""
   if lines.parse_move(q) or lines.parse_global(q) then return true end
-  if q:match("^%s*kill%s") or q:match("^%s*rename%s") then return true end
+  if q:match("^%s*kill%s") or q:match("^%s*rename%s") or q:match("^%s*help%s") then return true end
   return trim(q) == "rename" and (current or "") ~= ""
 end
 
@@ -444,10 +465,12 @@ end
 function M.sections(ctx, query, T)
   local move = M.line_move(query, ctx.current_line, ctx.lines, T) or M.global(query, ctx.doc_lines, T)
   local explicit = move or (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
+    or (query or ""):match("^%s*help%f[%s]")
   local out = {}
   for _, list in ipairs({
     move or {},
     M.rename(query, ctx.current_tag, T),
+    M.help(query, ctx.docs or {}, T, ctx.read),
     explicit and {} or M.windows(ctx.windows or {}, query, T),
     M.kill(ctx.procs, query, T, ctx.user),
   }) do

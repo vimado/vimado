@@ -34,6 +34,8 @@ fllowm is merged in (vimado AI).
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
+- `vimado/help.lua` — the docs opened from the palette (`help [doc [section]]`, `Zh`, #509): doc list, `docs` knob check, viewer
+  command line, argv in the terminal, section heading (`less +/`). Pure; `vimado/modes/cmd.lua` `open_doc` runs it.
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
   `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebars).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
