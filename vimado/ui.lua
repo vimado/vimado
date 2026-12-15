@@ -8,6 +8,7 @@ local palette = require("vimado.palette")
 local pictograms = require("vimado.pictograms")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local capscache = require("vimado.capscache")
 
 local U = {}
 
@@ -50,11 +51,23 @@ end
 -- tracked caps (letter_spacing, 1/1024 pt): Pango's extents leave out the
 -- spacing, so the box fit() reports ellipsizes the tail. Pin the width with
 -- some slack; set_caps re-pins it when the text changes.
+-- Memoized (#523): an unchanged markup/spacing/font skips the update, and a
+-- measured width is reused per (font, dpi, spacing, markup).
+local widths = capscache.new()
 function U.set_caps(tb, markup, spacing)
-  tb.markup = "<span letter_spacing='" .. (spacing or 1400) .. "'>" .. markup .. "</span>"
-  tb.forced_width = nil
-  local w = compat.preferred_size(tb, awful.screen.focused())
+  spacing = spacing or 1400
+  local s = awful.screen.focused()
+  local key = capscache.key(tb.font, s and s.dpi, spacing, markup)
+  if tb._vimado_caps == key then return end
+  local w = widths.get(key)
+  tb.markup = "<span letter_spacing='" .. spacing .. "'>" .. markup .. "</span>"
+  if not w then
+    tb.forced_width = nil
+    w = compat.preferred_size(tb, s)
+    widths.put(key, w)
+  end
   tb.forced_width = w + math.ceil(#tb.text * 1.5)
+  tb._vimado_caps = key
 end
 
 function U.caps(markup, font, spacing)
