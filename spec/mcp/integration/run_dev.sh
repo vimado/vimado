@@ -32,8 +32,9 @@ rm -f "$dfile"
 source "$(dirname "$0")/lib.sh"
 # lib.sh's trap replaces ours: hand Xephyr to its cleanup
 pids+=("$xephyr_pid")
-# nahui: the other skin's bar has its own polling cell
-start_vimado 'return { theme = "nahui-midnight", mcp = { allow = { "read", "dev" } } }'
+# nahui: the other skin's bar has its own polling cell.
+# act: vimado_ui toggles the gutter for screenshot_diff (no send_keys combo does)
+start_vimado 'return { theme = "nahui-midnight", mcp = { allow = { "read", "act", "dev" } } }'
 
 dev_session() {
   req 2 tools/list
@@ -134,7 +135,7 @@ diff_session() {
   call 40 screenshot_diff '{"target":"screen","save":"s0"}'
   call 41 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
   sleep 2
-  call 42 send_keys '{"keys":["Mod4+Shift+space"]}'
+  call 42 vimado_ui '{"what":"gutter","action":"toggle"}'
   sleep 0.5
   call 43 screenshot_diff '{"target":"screen","baseline":"snap/s0"}'
   sleep 2
@@ -158,16 +159,17 @@ dtext() { r "$1" | jq -r '.result.content[] | select(.type == "text") | .text'; 
 eq "screenshot_diff: snapshot saved" "$(text 40 | jq -r .saved)" snap/s0
 eq "screenshot_diff: unchanged screen, numbers only without the screen tier" \
   "$(dtext 41 | jq -c '[.baseline, .fraction]'),$(r 41 | jq -c '[.result.content[].type]')" '["snap/s0",0],["text"]'
-# portrait nahui: the bar is a thin dark row on a dark desk, so a small fraction
-eq "screenshot_diff: the gutter toggled shows" "$(dtext 43 | jq -c '.fraction > 0')" true
+# never a still screen: both bars' cpu and net cells show the host's live load
+# and traffic, and a new value re-lays out its neighbours (under 0.001 between
+# two captures, ~0.002 seen under parallel runs). The gutter is ~0.019 (portrait
+# nahui: a thin row), so 0.01 tells it from that noise; > 0 doesn't (#537)
+eq "screenshot_diff: the gutter toggled shows" "$(dtext 43 | jq -c '.fraction > 0.01')" true
 eq "screenshot_diff: no paths" "$(text 44)" "a screens baseline is screens/<name>.png or screens/dpi/<name>.png"
 check "screenshot_diff: sizes must match" grep -q '^sizes differ: capture 480x640, screens/empty-tag.png' <(text 45)
 eq "screenshot_diff: missing snapshot" "$(text 46)" "no baseline snap/never"
-eq "screenshot_diff: save over the baseline compares first" "$(dtext 49 | jq -c '[.fraction > 0, .saved]')" '[true,"snap/s0"]'
-# never a still screen: both bars' cpu and net cells show the host's live load
-# and traffic, and a new value re-lays out its neighbours (~0.002 between two
-# captures, more under parallel runs). Not saving would leave s0 a gutter
-# toggle away, 49's own fraction (~0.11): 50 must be well under that
+eq "screenshot_diff: save over the baseline compares first" "$(dtext 49 | jq -c '[.fraction > 0.01, .saved]')" '[true,"snap/s0"]'
+# not saving would leave s0 a gutter toggle away, 49's own fraction: 50 must be
+# well under that
 eq "screenshot_diff: ...then the snapshot is the new screen" \
   "$(jq -n --argjson a "$(dtext 49)" --argjson b "$(dtext 50)" '$b.fraction < $a.fraction / 2')" true
 eq "screenshot_diff: a baseline that isn't an image" "$(text 51)" "snap/bad is not an image"
