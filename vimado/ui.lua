@@ -9,6 +9,7 @@ local pictograms = require("vimado.pictograms")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
 local capscache = require("vimado.capscache")
+local skin = require("vimado.skin")
 
 local U = {}
 
@@ -89,6 +90,13 @@ function U.dash(color, vertical)
   local pat = cairo.SurfacePattern(surf)
   pat:set_extend(cairo.Extend.REPEAT)
   return pat
+end
+
+-- a gutter rule's paint source: dashed in manga, a solid colour in nahui
+-- (--wm-aux-rule-style)
+function U.rule(color, vertical)
+  if skin.traits[palette.skin].gutter_dashed then return U.dash(color, vertical) end
+  return color
 end
 
 -- a vimado.pictograms layout outline, drawn rather than loaded so one widget

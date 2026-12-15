@@ -10,6 +10,7 @@ local wibox = require("wibox")
 local gears = require("gears")
 local beautiful = require("beautiful")
 local palette = require("vimado.palette")
+local skin = require("vimado.skin")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
@@ -40,10 +41,15 @@ local function focus_cell(c)
   if c and c.valid then c:emit_signal("request::activate", "vimado.minimap", { raise = true }) end
 end
 
--- 1.5px ink rule between sections (border-top / border-left)
+-- the skin's gutter weights (skin.traits): the strip's edge and the section
+-- rules, 1.5px (2) in manga, a hairline in nahui
+local function edge_px() return skin.traits[palette.skin].gutter_edge end
+
+-- the rule between sections (border-top / border-left)
 local function section(w, horiz)
+  local e = edge_px()
   return wibox.widget{ w,
-    top = horiz and 0 or 2, left = horiz and 2 or 0,
+    top = horiz and 0 or e, left = horiz and e or 0,
     color = palette.role.aux_border, widget = wibox.container.margin }
 end
 
@@ -214,12 +220,12 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local cell_px, gap_px = palette.px(17), palette.px(2)
   local pad_l, pad_r = horiz and palette.px(9) or palette.px(6), horiz and palette.px(9) or palette.px(3)
   local pad_v = horiz and 0 or palette.px(mode.compact and 4 or 5)
-  local edge = horiz and 0 or 2 -- the bar's ink edge (build: margin right = 2)
+  local edge = horiz and 0 or edge_px() -- the bar's ink edge (build: margin right)
   -- the cells wrap to minimap.rows rows of COLS (#325); the portrait bar is
   -- one cell tall, so it keeps one row
   local rows = horiz and 1 or config.minimap.rows
   local cap = minimap.COLS * rows
-  local row_rule = ui.dash(palette.role.aux_rule, horiz) -- a line's rule inside its paragraph
+  local row_rule = ui.rule(palette.role.aux_rule, horiz) -- a line's rule inside its paragraph
 
   -- text widths, measured in the font they are drawn with (colour aside)
   local measure, measured = wibox.widget.textbox(), {}
@@ -278,7 +284,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- first row of a wrapped line (.is-wrap); the portrait bar centres it
   local function num_widget()
     local lb = draw.label{ font = palette.fonts.mono, markup = true }
-    local markup, fg, num_w = "", palette.ink, 0
+    local markup, fg, num_w = "", palette.role.aux_fg, 0
     local self = draw.canvas{ name = "vimado.sidebar.num", screen = s,
       size = function(width, height)
         return math.min(num_w, width), math.min(horiz and palette.metrics.aux_height - 2 or cell_px, height)
@@ -511,7 +517,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- left of the row's padding. The portrait bar has it along the bottom, over
   -- the row, so there it is a box in a stack (align, not place: a filling
   -- place claims the whole bar height in fit())
-  local bar_px = palette.dpx(3)
+  local bar_px = palette.dpx(skin.traits[palette.skin].gutter_mark)
   local function with_bar(row)
     if not horiz then return { row, id = "bar", left = bar_px, widget = wibox.container.margin } end
     return { row,
@@ -613,9 +619,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             fg, fill = palette.ansi.red, palette.ansi_soft.red
           elseif sel then
-            fg, fill, stripe = palette.ink, palette.role.aux_tag_bg_selected, palette.ink
+            fg, fill, stripe = palette.role.aux_fg, palette.role.aux_tag_bg_selected, palette.role.aux_fg
           else
-            fg, fill = (#list > 0) and palette.ink or palette.ink_4, hover and accent.soft or nil
+            fg, fill = (#list > 0) and palette.role.aux_fg or (nahui and palette.role.aux_label or palette.ink_4), hover and accent.soft or nil
           end
           -- nahui's fold sits on a surface-1 band; a state fill wins (#371)
           if fold and not fill and nahui then fill = palette.role.surface_1 end
@@ -636,7 +642,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if key == last_key then return end
           last_key = key
 
-          num:show((chevron or "") .. label, (chevron and span(palette.ink_3, chevron) or "") .. esc(label), num_w, fg)
+          num:show((chevron or "") .. label, (chevron and span(palette.role.aux_label, chevron) or "") .. esc(label), num_w, fg)
           local cells_w = box:show(row, fg, accent.color)
           local w = minimap.width{ pad_l = pad_l, num = num_w, gap = gap_px, cells = { cells_w },
             cell_gap = gap_px, pad_r = pad_r, edge = edge }
@@ -710,7 +716,7 @@ local function build_sys(s, horiz, trash, pause)
         local pair = { spacing = palette.dpx(4), layout = wibox.layout.fixed.horizontal }
         for i, id in ipairs(row) do cells[id].bottom = 0; pair[i] = cells[id] end
         box:add(wibox.widget{ { pair, halign = "center", widget = wibox.container.place },
-          bottom = 1, color = ui.dash(palette.ink_4), widget = wibox.container.margin })
+          bottom = 1, color = ui.rule(palette.role.aux_rule), widget = wibox.container.margin })
       end
     end
     -- .side-widget:last-child: no rule, unless the toggle follows
@@ -720,7 +726,7 @@ local function build_sys(s, horiz, trash, pause)
     end
     if foldable then
       local open = folder.is_open()
-      toggle.markup = span(palette.ink_3, horiz and (open and "‹" or "›") or (open and "▴" or "▾"))
+      toggle.markup = span(palette.role.aux_label, horiz and (open and "‹" or "›") or (open and "▴" or "▾"))
       box:add(toggle_box)
     end
   end
@@ -731,6 +737,7 @@ local function build_sys(s, horiz, trash, pause)
 end
 
 local function build_player(mode, horiz, trash, pause)
+  local nahui = palette.skin == "nahui"
   local size = palette.px(horiz and 20 or 22)
   local playtxt = wibox.widget{ align = "center", valign = "center", font = palette.fonts.mono_sm,
     widget = wibox.widget.textbox }
@@ -785,10 +792,11 @@ local function build_player(mode, horiz, trash, pause)
     playing = m.playing
     local art, title = m.track:match("^(.-) %- (.+)$")
     -- first: the track's room on somewm is the row less its width
-    pct.markup = span(palette.ink_3, m.pct)
+    pct.markup = span(palette.role.aux_label, m.pct)
     track_text.markup = art
-      and ("<b>"..span(palette.ink, esc(art)).."</b>"..span(palette.ink_4, " — ")..span(palette.ink_2, esc(title)))
-      or span(palette.ink_2, esc(m.track))
+      and ("<b>"..span(palette.role.aux_fg, esc(art)).."</b>"..span(nahui and palette.role.aux_label or palette.ink_4, " — ")
+        ..span(nahui and palette.role.aux_label or palette.ink_2, esc(title)))
+      or span(nahui and palette.role.aux_label or palette.ink_2, esc(m.track))
     prog.value = m.pct
     paint()
   end
@@ -890,7 +898,7 @@ local function build(s, mode, visible)
     { build_taglist(s, mode, horiz, trash, bar), nil, tail,
       layout = horiz and wibox.layout.align.horizontal or wibox.layout.align.vertical },
     -- 1.5px ink edge against the desktop (border-right / border-top)
-    right = horiz and 0 or 2, top = horiz and 2 or 0,
+    right = horiz and 0 or edge_px(), top = horiz and edge_px() or 0,
     color = palette.role.aux_border, widget = wibox.container.margin,
   }
   compat.ignore_wallpaper(bar) -- else every tag switch repaints it whole (#527)
