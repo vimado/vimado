@@ -10,7 +10,8 @@ before changing `vimado/`.
 |------|-----|
 | `lua5.3` (`luac5.3`) | `make syntax` (awesome's runtime) and the `gen-*` / `check-*` scripts |
 | busted | `make test` |
-| luacheck | `make lint` |
+| luacheck | `make lint`, `make lint-luajit` |
+| luajit, busted for Lua 5.1 (Arch `lua51-busted`) | `make check-luajit` (`/usr/bin/busted` is bound to a newer Lua) |
 | fennel | `make compile-fennel`, `make check-compiled` (vimado AI) |
 | python3 | `make check-manga-tokens` |
 | Xephyr (`xorg-server-xephyr`) | `bin/test-xephyr.sh`, `make xephyr`, `bin/capture-ui.sh` |
@@ -30,6 +31,10 @@ before changing `vimado/`.
 
 busted may run a newer Lua than awesome's 5.3, so a green spec doesn't prove 5.3 compatibility;
 `make syntax` does.
+
+LuaJIT is the coming Lua floor (ADR 0024 on `docs/adr`, epic #449). `make check-luajit` lists what still blocks it;
+it fails until the port lands and is not part of `make check` before that. `make test-luajit` groups failures by
+cause; for one entry per test: `make test-luajit BUSTED_ARGS="-o plainTerminal spec/x_spec.lua"`.
 
 ### CI
 
@@ -161,6 +166,10 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
+| `make check-luajit` | `syntax-luajit lint-luajit test-luajit`, all run; fails and lists the blockers until #449 lands |
+| `make syntax-luajit` | parse every tracked Lua file with LuaJIT, listing each line it refuses |
+| `make lint-luajit` | luacheck for globals and fields LuaJIT lacks (`table.unpack`, `utf8`, `math.type`...); warnings fail |
+| `make test-luajit` | busted under LuaJIT, failures grouped by cause (`BUSTED_ARGS`) |
 | `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
 | `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
 | `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
@@ -200,6 +209,8 @@ Defaults live in the Makefile. To override per machine, copy
 | `LUA` | `/usr/bin/lua5.3` | interpreter for `gen-*`, `check-assets` and `check-components` |
 | `LUA_VERSION` | `5.3` | version in the fennel install hint |
 | `FENNEL` | `fennel` | compiler for `compile-fennel`, `check-compiled` |
+| `LUAJIT` | `luajit` | interpreter for `syntax-luajit` and `test-luajit` |
+| `BUSTED_ARGS` | empty | busted arguments for `make test-luajit` |
 | `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
 | `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
 | `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |

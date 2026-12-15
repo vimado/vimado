@@ -201,6 +201,8 @@ Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
+- `make check-luajit` - `syntax-luajit` + `lint-luajit` + `test-luajit`: what blocks vimado on LuaJIT (ADR 0024, #449); fails until
+  the port lands (not in check)
 - `make compile-fennel` - compile src/vimado/ai/*.fnl to vimado/ai/*.lua
 - `make check-compiled` - fail if vimado/ai/*.lua is stale against its .fnl
 - `make gen-spec` - regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
