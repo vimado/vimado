@@ -91,6 +91,11 @@ local function build(s)
   -- manga's SHIIN mixes two fonts (#397); nahui's one line is a textbox
   local title = manga and draw.runs{ align = "center", screen = s }
     or wibox.widget{ align = "center", widget = wibox.widget.textbox }
+  -- nahui's .art slot: a 64px line glyph over the message (EmptyState/README.md)
+  local art_h = palette.px(64)
+  local art = not manga and wibox.widget{
+    require("vimado.lineicon").new("empty", palette.role.fg_3, art_h),
+    forced_height = art_h + palette.dpx(6), valign = "top", widget = wibox.container.place } or nil
   local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
     markup = manga
       and "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_3.."'>nothing running here · mod+r to launch</span>"
@@ -102,21 +107,25 @@ local function build(s)
       title.markup = "<span font='"..palette.fonts.title.."'>SHIIN.</span>  "..
         "<span font='"..palette.fonts.jp.."' foreground='"..state.color.."'>シーン</span>"
     else
-      title.markup = "<span font='"..palette.fonts.shell.."' foreground='"..palette.role.fg_2.."'>"..
+      -- .msg: UI face, 600 13px (9.75pt), fg-1
+      title.markup = "<span font='Inter Tight 9.75' font_weight='600' foreground='"..palette.role.fg_1.."'>"..
         gears.string.xml_escape(require("vimado.skin").text("nahui", "empty")).."</span>"
     end
   end
   paint_bubble(ink.current())
   ink.subscribe(paint_bubble)
   d.undo[#d.undo + 1] = function() ink.unsubscribe(paint_bubble) end
-  bubble:setup{ { title, hint, layout = wibox.layout.fixed.vertical },
+  bubble:setup{ { art, title, hint, layout = wibox.layout.fixed.vertical },
     margins = palette.dpx(14), widget = wibox.container.margin }
   -- size to the rendered text: font metrics, DPI and density change both extents
   local tw1, th1 = compat.preferred_size(title, s)
   local tw2, th2 = compat.preferred_size(hint, s)
   bubble.width = math.ceil(math.max(tw1, tw2)) + palette.dpx(28)
   bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
-  bubble.height = th1 + th2 + palette.dpx(28)
+  local th0 = art and art.forced_height or 0
+  bubble.width = math.max(bubble.width, art_h + palette.dpx(28))
+  bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
+  bubble.height = th0 + th1 + th2 + palette.dpx(28)
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
     local t = aux.primary_tag(s)
