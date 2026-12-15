@@ -3,6 +3,7 @@
 -- vimado/deskmenu.lua and vimado/cmdpalette.lua.
 -- Entries: { section = "..." } | { sep = true } |
 --          { prefix, label, keys = {...}, action, arg?, danger? }
+local unpack = require("vimado.luacompat").unpack
 local modehint = require("vimado.modehint")
 local lines = require("vimado.lines")
 local T = require("vimado.skin").t
@@ -126,7 +127,7 @@ function M.keys(hotkeys, modkey)
         hint = hk.group, keys = keys, hotkey = i }
       local one
       if n > 0 and cap:match("^%d$") then
-        one = { glyph = row.glyph, label = row.label, hint = row.hint, keys = { table.unpack(keys) }, hotkey = i }
+        one = { glyph = row.glyph, label = row.label, hint = row.hint, keys = { unpack(keys) }, hotkey = i }
         one.keys[#one.keys + 1] = cap
         row.label, row.hotkey, row.each = label, nil, {}
         keys[#keys + 1] = "1..9"
