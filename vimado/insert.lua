@@ -28,12 +28,13 @@ local on_manage, on_modal
 local ancestors = require("vimado.spawn").ancestors
 
 -- outcome: "placed" (its client came) or "cancel" (the default)
-local function disarm(outcome)
+local function disarm(outcome, from_timer)
   if not pending then return end
   client.disconnect_signal(compat.signal("manage"), on_manage)
   awesome.disconnect_signal("vimado::modal", on_modal)
-  -- stop() raises on a timer that never started (cancelled before a pick)
-  if pending.timer.started then pending.timer:stop() end
+  -- stop() raises on a timer that never started (cancelled before a pick); a single_shot
+  -- timer stops itself after its callback, so stopping it there logs "timer not started"
+  if not from_timer and pending.timer.started then pending.timer:stop() end
   pending = nil
   awesome.emit_signal("vimado::launch", outcome or "cancel")
 end
@@ -85,7 +86,7 @@ function M.launch(cmd, kind, start)
     p.target, p.tag, p.anchor, p.off = target, s.tags[target.line], s.tags[cur.line], target.line - cur.line
   end
   -- started at the pick, not now
-  p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = function() disarm() end }
+  p.timer = gears.timer { timeout = placement.WINDOW, single_shot = true, callback = function() disarm(nil, true) end }
   pending = p
   -- the launcher's own query normal mode (C-f, #251) is still this launch
   on_modal = function(event, info)
