@@ -66,8 +66,8 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
 - **manga** (ships, six themes): ink on newsprint, halftone, hard shadows. Numbered taglist,
   glyph layout indicator, a Cairo-drawn SFX wallpaper, an ink launcher and print-page
   decorations. Its notifications are the design's dunst toast (ink header, accent `✦`, hard
-  shadow), and every window wears an ASCII `– □ ×` titlebar with its title centred over a foot with
-  class · layout and the window's property glyphs (`★` on the tiled master).
+  shadow), and every window wears an ASCII `– □ ×` titlebar with its title centred and the
+  window's property glyphs on the left (`★` on the tiled master).
 - **nahui** (in progress, four themes): dense, calm, amber on near-black. Its colours, launcher
   accent, top bar, titlebars and wallpaper are in.
 

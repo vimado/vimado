@@ -560,7 +560,7 @@ echo "ok   autostart: nothing with VIMADO_SESSION=0"
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
 # reload_on_save: the restart check below reloads with its monitors up (#426)
-printf '%s\n' "$runs_hook" "return { theme = \"nahui-forest\", reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { theme = \"nahui-forest\", titlebar = { foot = true }, reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 gtk_user_ini
 log=$tmp/somewm-test/$name/log
