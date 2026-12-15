@@ -1,7 +1,7 @@
 -- vimado/tagfocus.lua — a tag switch focuses before the bars update (#524).
 -- awful.autofocus picks the new line's client in a delayed call that runs after
 -- the taglists' and the tasklist's: its "focus" queues them all again, and the
--- bar and the gutter draw twice per switch. The same pick, queued ahead of
+-- gutter draws twice per switch. The same pick, queued ahead of
 -- them, lands in the update already pending. autofocus stays the backstop (no
 -- focus to lose, another screen's): it finds the client focused and does nothing.
 -- Runtime; setup() before any bar, for its handlers to queue first.

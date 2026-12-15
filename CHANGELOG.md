@@ -302,7 +302,7 @@
   scratchpad, agent). nahui gains the foot. `titlebar.props` (new knob, default all) picks which glyphs show.
 
 ### Changed
-- A tag switch repaints the top bar, the gutter and one titlebar once each, where every visible bar and all titlebars
+- A tag switch repaints the top bar, the gutter and one titlebar once each; the gutter and every client's titlebar
   used to repaint in full (#524): the wallpaper is set again only when it changes (its "DESK" stamp is a window of its
   own now), hidden clients' titlebars wait until they are shown, and the new line's client gets the focus first.
   A wallpaper another program sets (`feh`) now stays until vimado's own changes.
