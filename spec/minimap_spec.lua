@@ -246,6 +246,25 @@ describe("minimap.row labels and states (#275)", function()
     assert.are.equal("marked", f.state)
   end)
 
+  it("a line's key holds the accent only where the cursor draws it (#527)", function()
+    local ws = {}
+    for i = 1, 7 do ws[i] = { id = i, class = "kitty" } end
+    local function key(cursor, o)
+      local look = { label = "1", num_w = 10, fg = "#000000", accent = "#ff0000" }
+      for k, v in pairs(o or {}) do look[k] = v end
+      return minimap.line_key(minimap.row(ws, cursor), look)
+    end
+    local blue = { accent = "#0000ff" }
+    assert.are.equal(key(nil), key(nil, blue))
+    assert.are_not.equal(key(1), key(1, blue))
+    assert.are_not.equal(key(7), key(7, blue)) -- folded into the +n cell
+    for _, o in ipairs({ { label = "2" }, { num_w = 20 }, { fg = "#111111" }, { fill = "#222222" },
+        { stripe = "#222222" }, { last = true }, { fold = true } }) do
+      assert.are_not.equal(key(nil), key(nil, o))
+    end
+    assert.are_not.equal(key(nil, { fill = "#222222" }), key(nil, { stripe = "#222222" }))
+  end)
+
   it("keys change with a label, a state or a freeze", function()
     local function key(w) w.id, w.class = 1, "firefox"; return minimap.key(minimap.row({ w }, nil)) end
     local k = key({})

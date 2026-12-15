@@ -596,8 +596,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
             fold and text_w((chevron or "") .. label, palette.fonts.mono) or 0)
           local focus = client.focus
           local row = minimap.row(list, focus and compat.client_id(focus), cap)
-          local key = table.concat({ minimap.key(row), label, num_w, fg, tostring(fill), tostring(stripe),
-            accent.color, para.last and "p" or "", fold and "z" or "" }, "\1")
+          local key = minimap.line_key(row, { label = label, num_w = num_w, fg = fg, fill = fill, stripe = stripe,
+            accent = accent.color, last = para.last, fold = fold })
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
           -- every client, past the shown cells too: the +n cell's middle-click lists those
@@ -632,7 +632,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
         cells[t] = self.render
         self.render()
       end,
-      update_callback = function(self) self.render() end,
+      -- through the same pass as the client signals: on a tag switch awful
+      -- updates before the new line's focus lands, and again after it (#527)
+      update_callback = function(_, t) mark(t); schedule() end,
     },
   }
 end
@@ -865,6 +867,7 @@ local function build(s, mode, visible)
     right = horiz and 0 or 2, top = horiz and 2 or 0,
     color = palette.role.aux_border, widget = wibox.container.margin,
   }
+  compat.ignore_wallpaper(bar) -- else every tag switch repaints it whole (#527)
   -- a hidden bar polls nothing (Zb, gutter = false); showing it reads now
   local hidden = false
   local function apply()
