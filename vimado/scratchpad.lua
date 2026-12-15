@@ -79,6 +79,9 @@ local function on_manage(c)
   local kept = awful.client.property.get(c, PERSIST)
   if kept and kept ~= "" then
     c.vimado_scratch, instances[kept] = kept, c
+    -- awesome.restart() keeps floating but not ontop / sticky
+    local e = entry_of(kept:match("^[^@]*"))
+    if e then c.floating, c.ontop, c.sticky = true, e.ontop, e.sticky end
     if awful.client.property.get(c, HIDDEN) then c.hidden = true end
     -- one focused across the restart gets no focus signal as a scratch
     gears.timer.delayed_call(function()
