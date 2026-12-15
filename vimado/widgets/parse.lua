@@ -1,5 +1,6 @@
 -- vimado/widgets/parse.lua — pure parsers for shell stdout. Unit-testable;
 -- the widget modules call these on the strings they read.
+local idiv = require("vimado.luacompat").idiv
 local parse = {}
 
 -- "cpu  a b c d ..." -> { a, b, c, d, ... }
@@ -99,8 +100,8 @@ end
 -- integer rate (it fits the 32px column; parse.rate is the nahui bar's)
 function parse.rate_int(bps)
   bps = math.max(0, math.floor(bps))
-  if bps > 1048576 then return ("%dM"):format(bps // 1048576) end
-  if bps > 1024 then return ("%dK"):format(bps // 1024) end
+  if bps > 1048576 then return ("%dM"):format(idiv(bps, 1048576)) end
+  if bps > 1024 then return ("%dK"):format(idiv(bps, 1024)) end
   return ("%dB"):format(bps)
 end
 

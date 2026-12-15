@@ -3,6 +3,7 @@
 -- commands, tag and screen moves on the focused screen. Written fresh, not
 -- ported (vivid's cmd.moon had undefined globals). Runtime: requires awful.
 local awful = require("awful")
+local T = require("vimado.skin").t
 local gears = require("gears")
 local aux = require("vimado.aux")
 local document = require("vimado.document")
@@ -677,7 +678,7 @@ function M.screenshot(variant)
   if variant == "window" then
     c = client.focus
     if not c then
-      compat.notify{ title = "screenshot", text = "no focused window" }
+      compat.notify{ title = T("t_screenshot"), text = T("shot_no_window") }
       return
     end
   end
@@ -687,7 +688,7 @@ function M.screenshot(variant)
   if f then f:close() end
   local ok, dir = pcall(shot.dir, os.getenv("XDG_PICTURES_DIR"), home, userdirs)
   if not ok then
-    compat.notify{ title = "screenshot failed", text = tostring(dir), preset = naughty.config.presets.critical }
+    compat.notify{ title = T("t_shot_failed"), text = tostring(dir), preset = naughty.config.presets.critical }
     return
   end
   local path = shot.file(dir, os.date("%Y%m%d-%H%M%S"))

@@ -4,6 +4,7 @@
 -- template() is a widget template (a table, so each tasklist entry gets its own
 -- copy); set(root, letters) updates the copy inside `root`.
 local wibox = require("wibox")
+local T = require("vimado.skin").t
 local gears = require("gears")
 local palette = require("vimado.palette")
 local ui = require("vimado.ui")
@@ -56,7 +57,7 @@ function B.list_setup(rows)
         .. "  <span foreground='" .. palette.ink_4 .. "'>" .. r.line .. "</span>"
         .. (r.label ~= "" and ("  " .. ui.esc(r.label)) or "")
     end
-    if #out == 0 then out[1] = "<span foreground='" .. palette.ink_4 .. "'>no marks</span>" end
+    if #out == 0 then out[1] = "<span foreground='" .. palette.ink_4 .. "'>" .. T("mark_none") .. "</span>" end
     tb.markup = table.concat(out, "\n")
     local s = require("awful").screen.focused()
     local wa = s.workarea

@@ -6,6 +6,7 @@
 -- color-scheme, which the settings portal serves to libadwaita and browsers.
 -- resolve() runs before palette.apply and needs no awful; the rest is runtime.
 local daynight = require("vimado.daynight")
+local T = require("vimado.skin").t
 
 local M = {}
 M.INTERVAL = 60  -- s; a poll, not one long timer: GLib's clock stops in suspend
@@ -71,14 +72,14 @@ end
 function M.set(word)
   local config = require("vimado.config")
   local pair = config.theme_pair
-  if not pair then return notify("theme is not a day/night pair (docs/THEMES.md)") end
+  if not pair then return notify(T("daynight_no_pair")) end
   local mode = word == "toggle" and daynight.other(M.mode) or daynight.mode_of(word)
-  if not mode then return notify(("day/night: unknown mode %q"):format(tostring(word))) end
+  if not mode then return notify(T("daynight_unknown"):format(tostring(word))) end
   local o = daynight.override(pair, mode, os.time())
   if not put(path("daynight"), daynight.encode(o.mode, o.expires)) then
     require("gears").debug.print_warning("vimado: daynight: can't keep the override (XDG_RUNTIME_DIR/vimado)")
   end
-  if mode == M.mode then return notify(("already %s: %s"):format(mode, pair[mode])) end
+  if mode == M.mode then return notify(T("daynight_already"):format(mode, pair[mode])) end
   awesome.restart()
 end
 
@@ -86,7 +87,7 @@ function M.toggle() M.set("toggle") end
 
 function M.start(config)
   local pair = config.theme_pair
-  if M.ignored then notify("vimado-theme " .. M.ignored .. ": theme is not a day/night pair (docs/THEMES.md)") end
+  if M.ignored then notify(T("daynight_ignored"):format(M.ignored)) end
   if not pair then return end
   local awful, gears = require("awful"), require("gears")
   -- a nested vimado shares the real session's dconf: leave it alone

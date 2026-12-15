@@ -7,7 +7,7 @@ local role = palette.role
 local theme = {}
 theme.dir = require("vimado.config").root
 
-theme.font       = palette.fonts.mono
+theme.font       = palette.fonts.ui
 theme.font_title = palette.fonts.title
 
 theme.bg_normal   = palette.paper
@@ -62,7 +62,7 @@ theme.notification_fg           = palette.ink
 theme.notification_border_color = palette.ink
 theme.notification_border_width = 2
 theme.notification_margin       = 12
-theme.notification_font         = palette.fonts.mono
+theme.notification_font         = palette.fonts.ui
 
 -- vimado AI paints in `ai` (manga: magenta ink; nahui: violet), never the accent.
 -- Read by vimado/ai via beautiful.ai. Manga holds the thinking pulse still.

@@ -328,6 +328,7 @@
   on HiDPI screens. (#79)
 
 ### Fixed
+- nahui type faces beyond the bar and titlebars (#477): `palette.fonts` resolves per skin in `palette.apply`; nahui's `mono*` roles are JetBrains Mono and the new `ui*` roles (toasts, `beautiful.font`) Inter Tight, manga is unchanged. Only the 400 weights are vendored.
 - Enter on every command palette row does what the row says (#507). The `modes` rows ran nothing: they run their key
   once in that mode. `view tag n` and its like list their keys to pick from. `next layout` from the palette no longer
   leaves the layout switcher up, holding the keyboard; `focus previous client` works with nothing focused; `rename `,

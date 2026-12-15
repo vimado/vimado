@@ -1,6 +1,7 @@
 -- spec/ai/dispatch_spec.lua
 require("spec.helpers.awesome_mock")
 
+local skin = require("vimado.skin")
 local vimado_ai  = require("vimado.ai.init")
 local config  = require("vimado.ai.config")
 local history = require("vimado.ai.history")
@@ -86,7 +87,7 @@ describe("_dispatch: action envelope", function()
 
     assert.equals("xterm", spawned)
     assert.equals("assistant", chat._messages[#chat._messages].role)
-    assert.equals("Done.", chat._messages[#chat._messages].text)
+    assert.equals(skin.text("manga", "ai_done"), chat._messages[#chat._messages].text)
     assert.is_true(hist[#hist].executed)
     assert.equals(1, save_calls)
 
@@ -110,7 +111,7 @@ describe("_dispatch: action envelope", function()
 
     assert.is_nil(spawned)
     assert.equals("assistant", chat._messages[#chat._messages].role)
-    assert.equals("Cancelled.", chat._messages[#chat._messages].text)
+    assert.equals(skin.text("manga", "ai_cancelled"), chat._messages[#chat._messages].text)
     assert.equals(0, save_calls)
 
     awful.spawn = orig_spawn
@@ -155,7 +156,7 @@ describe("_dispatch: lua envelope", function()
     chat._confirms[1].yes()
     assert.is_true(_G._dispatch_test_marker)
     assert.equals("assistant", chat._messages[#chat._messages].role)
-    assert.equals("Lua executed.", chat._messages[#chat._messages].text)
+    assert.equals(skin.text("manga", "ai_lua_done"), chat._messages[#chat._messages].text)
     _G._dispatch_test_marker = nil
   end)
 
@@ -164,7 +165,7 @@ describe("_dispatch: lua envelope", function()
     vimado_ai._dispatch(chat, cfg, hist, path,
       { type = "lua", code = "local x = 1" })
     chat._confirms[1].no()
-    assert.equals("Cancelled.", chat._messages[#chat._messages].text)
+    assert.equals(skin.text("manga", "ai_cancelled"), chat._messages[#chat._messages].text)
   end)
 
   it("shows error when load() fails on syntax error (test 10)", function()
@@ -178,7 +179,7 @@ describe("_dispatch: lua envelope", function()
     -- After yes(): 2 messages (code block + error)
     assert.equals(2, #chat._messages)
     assert.equals("error", chat._messages[2].role)
-    assert.is_true(chat._messages[2].text:find("Lua syntax error") ~= nil)
+    assert.is_true(chat._messages[2].text:find("lua syntax error") ~= nil)
   end)
 
   it("executes Lua code using package.loaded modules (test 12)", function()
@@ -209,16 +210,16 @@ describe("_dispatch: the environment of type=lua code", function()
   end
 
   it("has awful, gears and spawn in scope on every Lua (ADR 0024)", function()
-    assert.equals("Lua executed.", run("assert(awful and gears and spawn == awful.spawn)").text)
+    assert.equals(skin.text("manga", "ai_lua_done"), run("assert(awful and gears and spawn == awful.spawn)").text)
   end)
 
   it("falls through to the globals, and keeps new ones out of _G", function()
-    assert.equals("Lua executed.", run("assert(client); vimado_ai_leak = 1").text)
+    assert.equals(skin.text("manga", "ai_lua_done"), run("assert(client); vimado_ai_leak = 1").text)
     assert.is_nil(rawget(_G, "vimado_ai_leak"))
   end)
 
   it("takes source only, never bytecode", function()
-    assert.is_truthy(run(string.dump(function() end)).text:find("Lua syntax error", 1, true))
+    assert.is_truthy(run(string.dump(function() end)).text:find("lua syntax error", 1, true))
   end)
 end)
 
