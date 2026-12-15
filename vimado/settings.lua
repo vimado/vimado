@@ -15,6 +15,7 @@ local minimap = require("vimado.minimap")
 local clientactions = require("vimado.clientactions")
 local fold = require("vimado.fold")
 local zen = require("vimado.zen")
+local help = require("vimado.help")
 local lines = require("vimado.lines")
 local autostart = require("vimado.autostart")
 
@@ -377,6 +378,8 @@ function S.validate(over, cfg)
   bad = fold.check(over.fold, cfg.fold)
   if bad then return bad end
   bad = zen.check(over.zen, cfg.zen)
+  if bad then return bad end
+  bad = help.check(over.docs, cfg.docs)
   if bad then return bad end
   for _, k in ipairs(sorted_keys(over.palette or {})) do
     if defaults.palette[k] == nil then

@@ -162,6 +162,12 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   show. `on` starts in zen; `scope` is `"global"` (one flag, every screen) or `"line"` (each line remembers its own,
   new lines start at `on`, and switching lines applies it); `titlebar` puts the strip at the `"top"` or `"bottom"`;
   `size` is its height in px (4 to 64, scaled with density and DPI). The flags survive `awesome.restart()`.
+- `docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
+  `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES and mcp (and MIGRATING once it
+  exists) from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
+  e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`). Unset: `$PAGER`, else
+  `less -R`. A section (`help customizing scratch`) opens a `less` viewer at the shortest heading holding
+  those words; other viewers open the top.
 - Lid, power and sleep keys stay with logind (`HandleLidSwitch`, `HandlePowerKey`,
   `HandleSuspendKey` in `logind.conf`); vimado binds none of them. If you add a power daemon
   (xfce4-power-manager), leave its lid handling off or tell logind to ignore the lid, or both act.

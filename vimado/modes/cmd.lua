@@ -477,6 +477,35 @@ function M.open_config()
   local pid = require("vimado.spawn").run(menus.edit_argv(require("vimado.config"), path))
   if type(pid) ~= "number" then return modal.FAIL end
 end
+-- the docs on disk under the checkout (vimado/help.lua, #509)
+function M.docs()
+  return require("vimado.help").list(require("vimado.config").root, function(p)
+    local f = io.open(p, "r")
+    if f then f:close() end
+    return f ~= nil
+  end)
+end
+function M.read_doc(path)
+  local f = io.open(path, "r")
+  if not f then return nil end
+  local s = f:read("a")
+  f:close()
+  return s
+end
+-- a doc (path from M.docs; default: the first) in the `docs.viewer`, in the `terminal`
+function M.open_doc(path, heading)
+  local help, cfg = require("vimado.help"), require("vimado.config")
+  if not path then
+    local first = M.docs()[1]
+    if not first then
+      require("vimado.compat").notify{ title = "help", text = require("vimado.skin").strings[require("vimado.palette").skin].menu_docs_none:format(cfg.root) }
+      return modal.FAIL
+    end
+    path = first.path
+  end
+  local argv = help.argv(cfg.terminal, help.viewer(cfg.docs, os.getenv), path, heading)
+  if type(require("vimado.spawn").run(argv)) ~= "number" then return modal.FAIL end
+end
 function M.help() require("awful.hotkeys_popup").show_help() end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end

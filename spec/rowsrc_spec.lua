@@ -563,3 +563,46 @@ describe("rowsrc.global (:g, #231)", function()
     assert.are.equal("global", out[1].items[1].op.kind)
   end)
 end)
+
+describe("rowsrc.help", function()
+  local docs = {
+    { name = "readme", file = "README.md", label = "README", path = "/r/README.md" },
+    { name = "customizing", file = "docs/CUSTOMIZING.md", label = "CUSTOMIZING", path = "/r/docs/CUSTOMIZING.md" },
+    { name = "mcp", file = "docs/mcp.md", label = "mcp", path = "/r/docs/mcp.md" },
+  }
+  local function items(q, read) return (rowsrc.help(q, docs, T, read)[1] or { items = {} }).items end
+
+  it("is silent for anything but a help query", function()
+    assert.are.same({}, rowsrc.help("helpful", docs, T))
+    assert.are.same({}, rowsrc.help("", docs, T))
+  end)
+
+  it("lists every doc on a bare 'help'", function()
+    local rows = items("help")
+    assert.are.equal(3, #rows)
+    assert.are.same({ kind = "help", path = "/r/README.md" }, rows[1].op)
+  end)
+
+  it("narrows by name prefix and says so when nothing matches", function()
+    assert.are.equal(1, #items("help cus"))
+    local none = items("help zzz")
+    assert.are.equal(1, #none)
+    assert.is_nil(none[1].op)
+  end)
+
+  it("opens at a heading when the section matches one", function()
+    local row = items("help customizing scratch", function() return "# A\n## Scratchpads\n" end)[1]
+    assert.are.same({ kind = "help", path = "/r/docs/CUSTOMIZING.md", heading = "Scratchpads" }, row.op)
+    local plain = items("help customizing nope", function() return "# A\n" end)[1]
+    assert.is_nil(plain.op.heading)
+  end)
+
+  it("is an explicit command: it hides the windows", function()
+    assert.is_true(rowsrc.explicit("help mcp", ""))
+    assert.is_false(rowsrc.explicit("help", ""))
+    local ctx = { windows = { clients = { { name = "help mcp", class = "x", tag = 1 } }, tags = {} }, docs = docs }
+    local out = rowsrc.sections(ctx, "help mcp", T)
+    assert.are.equal(1, #out)
+    assert.are.equal("help", out[1].items[1].op.kind)
+  end)
+end)

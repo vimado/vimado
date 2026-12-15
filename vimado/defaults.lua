@@ -117,6 +117,11 @@ return {
   -- titlebar: the strip's side, "top" | "bottom"; size: its height (px)
   zen = { on = false, scope = "global", titlebar = "top", size = 14 },
 
+  -- the docs `help` (palette) and Zh open (#509), in a `terminal`: viewer is any pager or
+  -- markdown viewer, "glow -p" or "mdcat %s | less -R" style (%s places the file; without it
+  -- the path comes last). Unset: $PAGER, else "less -R"
+  docs = {},
+
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it.
   -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)

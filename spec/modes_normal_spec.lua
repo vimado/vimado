@@ -214,12 +214,12 @@ describe("normal mode keytable", function()
   it("holds 0014's space leader in its homes (ADR 0016)", function()
     local exited = f.keys("space", { "Shift", "space" }, "Tab", "BackSpace", "Return",
       ">", "3", ">", "o", "t", "3", "t", "r", "t", "n", "g", "u",
-      "Z", "b", "Z", "i", "Z", "s", "Z", "n", "Z", "w", "Z", "c", "Z", "f", "Z", "R", "Z", { "Control", "q" }, "z")
+      "Z", "b", "Z", "i", "Z", "s", "Z", "n", "Z", "w", "Z", "c", "Z", "h", "Z", "f", "Z", "R", "Z", { "Control", "q" }, "z")
     assert.is_false(exited)
     assert.are.same({ { "layout_cycle", 1 }, { "layout_cycle", -1 }, { "focus_back" }, { "tag_last" },
       { "terminal" }, { "move_to_tag", 3 }, { "send_new_line", 1 }, { "toggle_tag", 3 }, { "restore" },
       { "new_line" }, { "urgent" }, { "gutter" }, { "xkb_next" }, { "help" }, { "dismiss_all" },
-      { "wallpaper_next" }, { "open_config" }, { "fold_toggle" }, { "restart" }, { "quit" }, { "client_mode" } }, calls)
+      { "wallpaper_next" }, { "open_config" }, { "open_doc" }, { "fold_toggle" }, { "restart" }, { "quit" }, { "client_mode" } }, calls)
     -- the launcher leaves the mode
     assert.is_true(f.keys("r"))
   end)
