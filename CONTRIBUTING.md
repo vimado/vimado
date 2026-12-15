@@ -12,7 +12,6 @@ before changing `vimado/`.
 | busted | `make test` |
 | luacheck | `make lint`, `make lint-luajit` |
 | luajit, busted for Lua 5.1 (Arch `lua51-busted`) | `make check-luajit` (`/usr/bin/busted` is bound to a newer Lua) |
-| fennel | `make compile-fennel`, `make check-compiled` (vimado AI) |
 | python3 | `make check-manga-tokens` |
 | Xephyr (`xorg-server-xephyr`) | `bin/test-xephyr.sh`, `make xephyr`, `bin/capture-ui.sh` |
 | inotify-tools | `bin/test-xephyr.sh -w` |
@@ -162,7 +161,7 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-compiled check-kitty check-gtk check-qt check-keys test`: the gate, no X server |
+| `make check` | `syntax lint check-kitty check-gtk check-qt check-keys test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -170,9 +169,6 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 | `make syntax-luajit` | parse every tracked Lua file with LuaJIT, listing each line it refuses |
 | `make lint-luajit` | luacheck for globals and fields LuaJIT lacks (`table.unpack`, `utf8`, `math.type`...); warnings fail |
 | `make test-luajit` | busted under LuaJIT, failures grouped by cause (`BUSTED_ARGS`) |
-| `make compile-fennel` | compile src/vimado/ai/*.fnl to vimado/ai/*.lua |
-| `make check-compiled` | fail if vimado/ai/*.lua is stale against its .fnl |
-| `make gen-spec` | regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md |
 | `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
 | `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
 | `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
@@ -207,8 +203,6 @@ Defaults live in the Makefile. To override per machine, copy
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `LUA` | `/usr/bin/lua5.3` | interpreter for `gen-*`, `check-assets` and `check-components` |
-| `LUA_VERSION` | `5.3` | version in the fennel install hint |
-| `FENNEL` | `fennel` | compiler for `compile-fennel`, `check-compiled` |
 | `LUAJIT` | `luajit` | interpreter for `syntax-luajit` and `test-luajit` |
 | `BUSTED_ARGS` | empty | busted arguments for `make test-luajit` |
 | `TOKENS_REF` | `origin/docs/vimado-design` | git ref holding tokens.json |
@@ -224,7 +218,6 @@ snapshotted on the orphan branch `docs/vimado-design` (`SOURCE.md` names the ver
 manga-skin upstream, the [manga (t)ui artifact](docs/vimado-design),
 on `docs/manga-tui-design`. `vimado/tokens.lua`, `kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are
 generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`): never edit them.
-`vimado/ai/*.lua` is compiled from `src/vimado/ai/*.fnl`: edit the `.fnl`, run `make compile-fennel`.
 The key tables in `docs/KEYBINDINGS.md` (between `<!-- gen:keys:<block>:start/end -->`) are
 generated from the keytables (`make gen-keys`): a row's text is its entry's `doc`, else its label;
 entries sharing a `row` (the key cell) make one row. Edit the keytable, never the table; the prose

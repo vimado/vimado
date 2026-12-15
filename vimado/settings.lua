@@ -353,6 +353,7 @@ function S.validate(over, cfg)
       return ("unknown key 'titlebar.%s' (one of: %s)"):format(k, one_of(defaults.titlebar))
     end
   end
+  if type(cfg.titlebar.foot) ~= "boolean" then return "'titlebar.foot' must be a boolean" end
   local PROPS = {}
   for _, id in ipairs(clientprops.ORDER) do PROPS[id] = true end
   local props, seen = cfg.titlebar.props, {}

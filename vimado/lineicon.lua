@@ -1,6 +1,6 @@
 -- vimado/lineicon.lua — draws a nahui 24-grid line pictogram (vimado/lineicons.lua)
 -- as a small widget: stroke only, round caps and joins, one colour. The
--- tasklist's property glyphs (#322) and the titlebar foot (#321) share it.
+-- tasklist's property glyphs (#322) and the titlebars (#321) share it.
 -- Runtime: a vimado.draw pictogram, no SVG loader and no surface per colour.
 local gears = require("gears")
 local palette = require("vimado.palette")

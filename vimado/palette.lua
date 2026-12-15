@@ -63,6 +63,18 @@ end
 -- nahui's modal scrim (components/Session): 45% black, the same in both themes
 P.scrim_nahui = "#00000073"
 
+-- vimado AI's colours where no vimado theme is loaded (vimado.ai set up from another
+-- rc.lua): `ai` stands in for theme.lua's theme.ai
+P.ai_fallback = {
+  bg = "#1A1D21", fg = "#F2EEE6", fg3 = "#7A7870", user_fg = "#F5A524",
+  error_fg = "#E26D6D", border = "#F5A524", code_bg = "#141619",
+  ai = {
+    fg = "#B488E8", ready = "#5CC2B3", wibar_fg = "#F2EEE6",
+    soft = "#2D2A39", surface = "#23232D", border = "#3C354D",
+    tag_colors = { "#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8" },
+  },
+}
+
 -- Roles resolve per skin in P.apply (#477): modules read palette.fonts.<role>, never the skin.
 --   mono*  the mono face: bar, gutter, OSD, mode chip, pills, launcher, palette
 --   ui*    the UI face: toasts, tooltips, AI chat, beautiful.font (manga: the same as mono*)

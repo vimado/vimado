@@ -1,13 +1,13 @@
 -- vimado/clientprops.lua — client state -> ordered property glyphs (#320, design
--- PropGlyphs). One table for the titlebar foot (#321), a titlebar-less task
+-- PropGlyphs). One table for the titlebar (#321, #522), a titlebar-less task
 -- (#322) and the gutter. Pure: no awful/wibox/gears/beautiful; draws nothing.
 local skin = require("vimado.skin")
 
 local M = {}
 
 -- fixed display order, master first. ink: the palette role a glyph takes
--- (accent, agent); nil = the surface's own secondary text (fg_3 in the foot,
--- task_fg_minimized on a task). Frozen and marked stay secondary on purpose
+-- (accent, agent); nil = the surface's own secondary text (ctl_fg in the
+-- titlebar, fg_3 in its foot, task_fg_minimized on a task). Frozen and marked stay secondary on purpose
 -- (their border inks miss the 3:1 an icon needs on some themes).
 M.ORDER = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
             "frozen", "marked", "scratch", "agent" }

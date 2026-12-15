@@ -48,6 +48,8 @@ M.PAINTED = {
   { "task_fg_minimized", "surface_3", "tasklist: minimized (bg_minimize)" },
   { "titlebar_fg", "titlebar_bg", "titlebar" },
   { "titlebar_fg_focus", "titlebar_bg_focus", "titlebar: focused" },
+  { "ctl_fg", "titlebar_bg", "titlebar: property glyphs", "manga" },
+  { "ctl_fg", "titlebar_bg_focus", "titlebar: focused property glyphs", "manga" },
   { "aux_fg", "aux_bg", "sidebar" },
   { "aux_tag_fg_focus", "aux_tag_bg_focus", "sidebar: active tag number" },
   { "surface_3", "aux_tag_bg_focus", "sidebar: active tag name" },

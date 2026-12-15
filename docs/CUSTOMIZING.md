@@ -132,9 +132,11 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
   (click it to focus the next folded client).
-- `titlebar` — `{ props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked",
-  "scratch", "agent" } }`: the property glyphs a titlebar foot may show (each id at most once; `{}` = class and layout
-  only). They always draw in this order, whatever the list's; the tiled master's glyph is in the line's ink.
+- `titlebar` — `{ foot = false, props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen", "frozen",
+  "marked", "scratch", "agent" } }`: a client has one titlebar, with its property glyphs on the left and its title
+  centred. `props` picks the glyphs that may show (each id at most once; `{}` = none); they always draw in this order,
+  whatever the list's. `foot = true` adds a second bar under each client with its class, the layout and the glyphs,
+  which then leave the top one (#522); it costs a second repaint per client, on every layout switch too.
 - `client_actions` — `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`:
   what a middle-click on a tasklist task or a gutter minimap cell lists for that client, in this order, in the command
   palette's pick list (type to filter, `enter` runs). Toggles show their state (`on` / `off`); `freeze` reads `thaw` on a
@@ -155,7 +157,7 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 - `zen` — `{ on = false, scope = "global", titlebar = "top", size = 14 }`: zen mode (#331), toggled with `Zz`
   (`mod+shift+z z`). The wibar, the gutter, the idle keyhint strip and the wallpaper's corner stamp hide and the
   clients take the room; each client keeps one slim strip with its title on the titlebar colours (no controls, no
-  foot). A hover on the 2px strip along a hidden bar's screen edge, or any modal mode (whatever `modal.reveal` says),
+  glyphs, no foot). A hover on the 2px strip along a hidden bar's screen edge, or any modal mode (whatever `modal.reveal` says),
   lays the bars back over the clients until the pointer leaves them or the mode ends. Notifications and OSDs still
   show. `on` starts in zen; `scope` is `"global"` (one flag, every screen) or `"line"` (each line remembers its own,
   new lines start at `on`, and switching lines applies it); `titlebar` puts the strip at the `"top"` or `"bottom"`;
@@ -257,8 +259,8 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   screen corners and the page mark in the top-right margin.
 - `show_toast` (default `true`): the "ink loaded" toast at startup.
 - `titlebars_on_tiled` (default `true`;
-  `false` keeps titlebar + foot on floating clients only). Clients that request no titlebar
-  (Motif hints, e.g. frameless Electron apps) never get titlebar or foot.
+  `false` keeps titlebars on floating clients only). Clients that request no titlebar
+  (Motif hints, e.g. frameless Electron apps) never get a titlebar.
 - `warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
   name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
   "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.

@@ -126,9 +126,12 @@ return {
   -- class) cut to max_chars characters, an ellipsis last (#322)
   tasklist = { max_chars = 12 },
 
-  -- titlebar foot (#321): the property glyphs it may show, any of these ids;
-  -- they always draw in this order, master first. {} = class and layout only
-  titlebar = { props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
+  -- foot: a second bar under each client with class, layout and the property
+  -- glyphs, which otherwise sit on the left of the one titlebar (#522).
+  -- props: the glyphs that may show, any of these ids; they always draw in
+  -- this order, master first. {} = none
+  titlebar = { foot = false,
+               props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
                          "frozen", "marked", "scratch", "agent" } },
 
   -- middle-click on a tasklist task or a gutter minimap cell: that client's

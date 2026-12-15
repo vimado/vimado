@@ -165,9 +165,9 @@ function M.effects(cmd)
     -- init.lua's update_titlebar shows / hides them again on a floating change
     titlebar = with_client(function(c)
       local awful = require("awful")
-      local palette = require("vimado.palette")
-      local foot = require("vimado.skin").traits[palette.skin].titlebar_foot
-      for _, pos in ipairs(foot and { "top", "bottom" } or { "top" }) do awful.titlebar.toggle(c, pos) end
+      local config = require("vimado.config")
+      local sides = require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)
+      for _, pos in ipairs(sides) do awful.titlebar.toggle(c, pos) end
       c:emit_signal("vimado::titlebar")
     end),
     rules = with_client(function(c) require("awful").rules.apply(c) end),
