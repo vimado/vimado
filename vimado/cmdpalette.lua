@@ -394,7 +394,7 @@ local function title(g)
 end
 
 -- .launcher-item: glyph, label · hint, keycaps; .is-active inverts,
--- .danger is accent, the active danger row fills with accent
+-- .danger is `danger`, the active danger row fills with it (never the tag ink, #484)
 -- a vimado AI row (#31, .ai-row) paints in `ai`, never the accent: its glyph,
 -- a wm-ai-badge, and when active ai-surface with an `ai` left rule
 local function ai_badge()
@@ -408,9 +408,9 @@ end
 
 local function item(it, active, index)
   local accent = ink.current().color
-  local bg = active and (it.danger and accent or palette.role.row_active_bg) or palette.role.bg
-  local fg = active and palette.role.row_active_fg or (it.danger and accent or palette.role.fg_1)
-  local glyph_c = active and palette.role.row_active_fg or accent
+  local bg = active and (it.danger and palette.role.danger or palette.role.row_active_bg) or palette.role.bg
+  local fg = active and palette.role.row_active_fg or (it.danger and palette.role.danger or palette.role.fg_1)
+  local glyph_c = active and palette.role.row_active_fg or (it.danger and palette.role.danger or accent)
   local hint_c = active and palette.role.row_active_fg or palette.role.fg_3
   if it.ai then
     bg = active and palette.role.ai_surface or palette.role.bg
