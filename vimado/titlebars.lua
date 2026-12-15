@@ -213,14 +213,6 @@ end
 -- glyphs on the right. manga: paper under a 2px ink rule, tracked caps;
 -- nahui: surface-0 under a 1px border-subtle rule, 11px line pictograms.
 
-local function prop_widget(e, color)
-  if e.glyph then
-    return wibox.widget{ markup = span(color, e.glyph), font = palette.fonts.mono_sm,
-      widget = wibox.widget.textbox }
-  end
-  return wibox.widget{ lineicon.new(e.icon, color), valign = "center", widget = wibox.container.place }
-end
-
 -- returns the foot's widget, its paint(foot, focused, accent) (foot: a
 -- clientbar.foot()), its height and its background
 local function foot_bar(drag)
