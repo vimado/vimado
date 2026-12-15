@@ -6,6 +6,7 @@
 -- A place is { line = index, insert = bool }: `insert` makes an empty line
 -- at `index` (the lines from there on move down one), else `index` is an
 -- existing line to use.
+local idiv = require("vimado.luacompat").idiv
 local M = {}
 
 M.MAX = 20 -- max_lines' default (settings validates the knob)
@@ -96,7 +97,7 @@ end
 -- line 1, ceil(count / 2), count). Clamped to 1 .. count; nil when it stays put.
 local PLACE = {
   top = function() return 1 end,
-  middle = function(count) return (count + 1) // 2 end,
+  middle = function(count) return idiv(count + 1, 2) end,
   bottom = function(count) return count end,
 }
 

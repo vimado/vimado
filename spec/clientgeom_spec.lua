@@ -1,3 +1,4 @@
+local luacompat = require("vimado.luacompat")
 local geom = require("vimado.clientgeom")
 local clientmode = require("vimado.clientmode")
 local modal = require("vimado.modal")
@@ -41,7 +42,7 @@ describe("clientgeom.place", function()
     local xs, ys = { 0, 400, 800 }, { 20, 320, 620 }
     for n = 1, 9 do
       local g = geom.place(C, AREA, n, 0)
-      assert.same({ x = xs[(n - 1) % 3 + 1], y = ys[(n - 1) // 3 + 1], width = 200, height = 100 }, g)
+      assert.same({ x = xs[(n - 1) % 3 + 1], y = ys[luacompat.idiv(n - 1, 3) + 1], width = 200, height = 100 }, g)
     end
   end)
 

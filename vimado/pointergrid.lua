@@ -6,6 +6,7 @@
 --   m , .
 -- and the grid narrows into it, until a cell would be smaller than `min`
 -- pixels on a side: then the rect stays and only the pick moves.
+local idiv = require("vimado.luacompat").idiv
 local M = {}
 
 M.ROWS = { { "u", "i", "o" }, { "j", "k", "l" }, { "m", ",", "." } }
@@ -30,15 +31,15 @@ end
 -- the cell (col, row 0-based) of a rect: integer edges, so 3 cells always
 -- tile the rect exactly
 local function cell(rect, col, row)
-  local x0 = rect.x + (rect.w * col) // 3
-  local x1 = rect.x + (rect.w * (col + 1)) // 3
-  local y0 = rect.y + (rect.h * row) // 3
-  local y1 = rect.y + (rect.h * (row + 1)) // 3
+  local x0 = rect.x + idiv(rect.w * col, 3)
+  local x1 = rect.x + idiv(rect.w * (col + 1), 3)
+  local y0 = rect.y + idiv(rect.h * row, 3)
+  local y1 = rect.y + idiv(rect.h * (row + 1), 3)
   return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
 end
 
 function M.center(rect)
-  return rect.x + rect.w // 2, rect.y + rect.h // 2
+  return rect.x + idiv(rect.w, 2), rect.y + idiv(rect.h, 2)
 end
 
 -- the nine cells of the state's rect, for drawing: { key, x, y, w, h }
@@ -77,8 +78,8 @@ function M.lines(state, outer, inner)
     { x = 0, y = 0, w = outer, h = h }, { x = w - outer, y = 0, w = outer, h = h },
   }
   for i = 1, 2 do
-    local x = (w * i) // 3 - inner // 2
-    local y = (h * i) // 3 - inner // 2
+    local x = idiv(w * i, 3) - idiv(inner, 2)
+    local y = idiv(h * i, 3) - idiv(inner, 2)
     out[#out + 1] = { x = x, y = 0, w = inner, h = h }
     out[#out + 1] = { x = 0, y = y, w = w, h = inner }
   end

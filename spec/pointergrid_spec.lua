@@ -4,6 +4,20 @@ local grid = require("vimado.pointergrid")
 describe("vimado.pointergrid (#166)", function()
   local screen = { x = 0, y = 0, w = 1200, h = 900 }
 
+  it("tiles an odd-sized rect exactly, centres floor", function()
+    local odd = { x = 7, y = 3, w = 101, h = 50 }
+    local s = grid.start(odd)
+    local area = 0
+    for _, c in ipairs(grid.cells(s)) do
+      area = area + c.w * c.h
+      assert.equal(math.floor(c.x), c.x)
+      assert.equal(math.floor(c.w), c.w)
+    end
+    assert.equal(101 * 50, area)
+    local cx, cy = grid.center(odd)
+    assert.are.same({ 57, 28 }, { cx, cy })
+  end)
+
   it("maps the nine keys to a 3x3 grid", function()
     local s = grid.start(screen)
     local want = { u = { 200, 150 }, i = { 600, 150 }, o = { 1000, 150 },
@@ -60,7 +74,7 @@ describe("vimado.pointergrid (#166)", function()
     local l = grid.lines(grid.start({ x = 50, y = 50, w = 300, h = 300 }), 2, 1)
     assert.are.equal(8, #l)
     assert.are.same({ x = 0, y = 0, w = 300, h = 2 }, l[1])
-    assert.are.same({ x = 100, y = 0, w = 1, h = 300 }, l[5])  -- 300//3 - 1//2
+    assert.are.same({ x = 100, y = 0, w = 1, h = 300 }, l[5])  -- idiv(300, 3) - idiv(1, 2)
   end)
 end)
 

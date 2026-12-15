@@ -3,6 +3,7 @@
 -- group's ▾ / ›, or Zf) opens every widget, and the open flag survives
 -- awesome.restart(). The `fold` knob says which widgets fold. Pure;
 -- vimado/folder.lua holds the flag at runtime.
+local idiv = require("vimado.luacompat").idiv
 local json = require("vimado.vendor.dkjson")
 
 local M = {}
@@ -60,7 +61,7 @@ function M.short(text)
   text = tostring(text)
   local n, unit = text:match("^(%d+)([BKMG])$")
   while n and #text > 3 and UNITS[unit] do
-    n, unit = tostring(tonumber(n) // 1024), UNITS[unit]
+    n, unit = tostring(idiv(tonumber(n), 1024)), UNITS[unit]
     text = n .. unit
   end
   if #text > 3 then text = text:gsub("^%+", "") end
