@@ -121,20 +121,23 @@ describe("menus.keys", function()
     assert.are.same({ "mod", "enter" }, rows[3].keys)
   end)
 
-  it("collapses the per-tag bindings into one inert row each", function()
+  it("collapses the per-tag bindings into one row each, with their own rows to pick from (#507)", function()
     assert.are.equal("view tag n", rows[4].label)
     assert.are.same({ "mod", "1..9" }, rows[4].keys)
     assert.is_nil(rows[4].hotkey)
     assert.are.equal("move to tag n", rows[5].label)
     assert.are.same({ "mod", "shift", "1..9" }, rows[5].keys)
+    assert.are.equal(2, #rows[4].each)
+    assert.are.same({ label = "view tag 2", hint = "tag", glyph = "#", keys = { "mod", "2" }, hotkey = 5 }, rows[4].each[2])
+    assert.are.same({ "mod", "shift", "1" }, rows[5].each[1].keys)
   end)
 
-  it("ends with the reference-only esc and right-click rows", function()
+  it("ends with the esc and right-click rows, run as desk menu actions (#507)", function()
     assert.are.equal(7, #rows)
     assert.are.same({ "esc" }, rows[6].keys)
     assert.are.same({ "right-click" }, rows[7].keys)
-    assert.is_nil(rows[7].hotkey)
-    assert.is_nil(rows[7].action)
+    assert.are.equal("close", rows[6].action)
+    assert.are.equal("menu", rows[7].action)
   end)
 end)
 
@@ -175,7 +178,7 @@ describe("menus.palette", function()
   it("offers :tutor, except inside a lesson (#271)", function()
     local row
     for _, it in ipairs(sections[2].items) do if it.label == "vimado tutor" then row = it end end
-    assert.are.equal("spawn", row.action)
+    assert.are.equal("tutor", row.action)
     assert.truthy(row.arg[1]:find("bin/vimado%-tutor$"))
     for _, it in ipairs(menus.palette(config, {}, "Mod4", nil, true)[2].items) do
       assert.is_not.equal("vimado tutor", it.label)
@@ -214,7 +217,7 @@ describe("menus.modes", function()
       t = { label = "tag", ["."] = { fn, label = "wider master" } } } },
     { name = "media", label = "media", keytable = { label = "media", space = { fn, label = "play / pause" } } },
   }
-  it("lists every mode's keys as reference rows under the mode name", function()
+  it("lists every mode's keys under the mode name, with the keys to run (#507)", function()
     local s = menus.modes(modes, "mod+;")
     assert.are.equal("modes", s.title)
     assert.are.equal("mod+;", s.note)
@@ -223,7 +226,17 @@ describe("menus.modes", function()
     assert.are.equal("wider master", s.items[2].label)
     assert.are.equal("normal", s.items[2].hint)
     assert.are.equal("media", s.items[3].hint)
-    assert.is_nil(s.items[1].action)
+    assert.are.equal("normal", s.items[2].mode)
+    assert.are.same({ "t", "." }, s.items[2].mode_keys)
+    assert.are.equal("media", s.items[3].mode)
+  end)
+  it("runs a row that needs a key of yours up to that key (#507)", function()
+    local s = menus.modes({ { name = "normal", label = "normal", keytable = { label = "normal",
+      m = { label = "set mark", patterns = { { "%a", { fn, label = "set mark" } } } },
+      patterns = { { "%a", { fn, label = "any" } } } } } })
+    local by = {}
+    for _, it in ipairs(s.items) do by[it.label] = it.mode_keys end
+    assert.are.same({ ["set mark"] = { "m" }, any = {} }, by)
   end)
   it("is found by mode name or label under the palette filter", function()
     local s = menus.modes(modes)
@@ -304,4 +317,70 @@ describe("menus.edit_argv", function()
     for _, it in ipairs(menus.desk({})) do if it.action == "config" then n = n + 1 end end
     assert.are.equal(1, n)
   end)
+end)
+
+-- #507: every row of the plain palette runs something on Enter
+describe("menus.palette rows", function()
+  it("are all runnable, on the real normal keytable too", function()
+    local cmd = setmetatable({}, { __index = function() return function() end end })
+    local kt = require("vimado.modes.normal").keytable(cmd)
+    local cfg = { terminal = "kitty", editor = "nvim", file_manager = "thunar", root = "/r/", theme_pair = {} }
+    local secs = menus.palette(cfg, { { mod = { "Mod4" }, key = "#10", description = "view tag 1", group = "tag" },
+      { mod = { "Mod4" }, key = "u", description = "undo", group = "normal" } }, "Mod4", nil)
+    secs[#secs + 1] = menus.modes({ { name = "normal", label = "normal", keytable = kt } })
+    local n = 0
+    for _, s in ipairs(secs) do
+      for _, it in ipairs(s.items) do
+        n = n + 1
+        assert.is_truthy(it.action or it.hotkey or it.each or (it.mode and it.mode_keys), s.title .. ": " .. it.label)
+      end
+    end
+    assert.is_true(n > 100)
+  end)
+end)
+
+-- #507: what a modes row feeds must reach the very entry it lists
+describe("menus.modes key paths", function()
+  local modal = require("vimado.modal")
+  -- one distinct function per effect name, so a wrong entry can't pass
+  local function effects()
+    return setmetatable({}, { __index = function(t, k)
+      local f = function() end
+      rawset(t, k, f)
+      return f
+    end })
+  end
+  local function tables()
+    return {
+      normal = require("vimado.modes.normal").keytable(effects()),
+      client = require("vimado.clientmode").keytable(effects()),
+      media = require("vimado.mediamode").keytable(effects()),
+      visual = require("vimado.visualmode").keytable(effects()),
+    }
+  end
+  local function entry_at(kt, path)
+    local e = kt
+    for _, k in ipairs(path) do e = e[k] end
+    if type(e) == "table" and e.press then e = e.press end
+    if type(e) == "table" then return e[1] end
+    return e
+  end
+
+  for name, kt in pairs(tables()) do
+    it("run the listed entry of " .. name .. " mode", function()
+      local bad, n = {}, 0
+      for _, it in ipairs(menus.modes({ { name = name, label = name, keytable = kt } }).items) do
+        local st, acts = modal.feed_keys(modal.start(kt, { name = name, once = true }), it.mode_keys)
+        local fn = entry_at(kt, it.mode_keys)
+        n = n + 1
+        local ok = fn == modal.undo
+          or (fn == nil and st.active and #acts == 0)  -- waits for the key a pattern needs
+        if not ok and fn == nil then for _, a in ipairs(acts) do ok = ok or a.kind == "run" end end
+        for _, a in ipairs(acts) do ok = ok or a.fn == fn end
+        if not ok then bad[#bad + 1] = table.concat(it.mode_keys, " ") .. " (" .. it.label .. ")" end
+      end
+      assert.is_true(n > 10)
+      assert.are.same({}, bad)
+    end)
+  end
 end)

@@ -437,7 +437,7 @@ function M.client_mode() require("vimado.modes").enter("client") end
 -- ── the desktop keys (ADR 0014; homes per ADR 0016) ──────────────────────
 -- what the former global keys ran, unchanged; their keys are in the modes
 function M.launcher() require("vimado.launcher").open() end
-function M.terminal() awful.spawn(require("vimado.config").terminal) end
+function M.terminal() require("vimado.spawn").run(require("vimado.config").terminal) end
 function M.layout_cycle(d) require("vimado.layoutswitcher").cycle(d) end
 function M.focus_idx(n) awful.client.focus.byidx(n) end
 function M.swap_idx(n) awful.client.swap.byidx(n) end
@@ -473,7 +473,7 @@ function M.ai_toggle() require("vimado.ai").toggle() end
 function M.open_config()
   local menus = require("vimado.menus")
   local path = require("vimado.settings").user_path(os.getenv)
-  local pid = require("vimado.spawn").spawn(menus.edit_argv(require("vimado.config"), path))
+  local pid = require("vimado.spawn").run(menus.edit_argv(require("vimado.config"), path))
   if type(pid) ~= "number" then return modal.FAIL end
 end
 function M.help() require("awful.hotkeys_popup").show_help() end

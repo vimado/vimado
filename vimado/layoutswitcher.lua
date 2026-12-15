@@ -134,6 +134,29 @@ local function start()
   return false
 end
 
+-- is Mod down now? Not when the cycle comes from the palette, normal mode's
+-- `space` or MCP's send_keys. nil: this awesome can't tell, so assume it is
+local function mod_down()
+  local active = awesome._active_modifiers
+  if not active then return true end
+  for _, m in ipairs(active) do
+    if m == config.modkey then return true end
+  end
+  return false
+end
+
+-- without Mod no release would close the popup, and its grab would eat the
+-- next key (#507): show it for FLASH seconds, with no grab
+local FLASH = 1
+local function flash(s)
+  show(s)
+  local mine = popup
+  gears.timer.start_new(FLASH, function()
+    if popup == mine then L.hide() end
+    return false
+  end)
+end
+
 -- Mod(+Shift)+Space: cycle at once and keep the popup up until Mod is released
 function L.cycle(dir)
   if grabber then return end
@@ -144,9 +167,10 @@ function L.cycle(dir)
   -- lands before the grab exists is lost (#256). This narrows the window, it
   -- doesn't close it: a release that reaches X before awesome dispatches the
   -- press still goes to the client; mask_modkeys catches that one.
-  local grabbed = start()
+  local held = mod_down()
+  local grabbed = held and start()
   awful.layout.inc(dir)
-  if grabbed then show(s) end
+  if grabbed then show(s) elseif not held then flash(s) end
 end
 
 -- the popup alone, for MCP's vimado_ui: the keygrabber would wait for a Mod

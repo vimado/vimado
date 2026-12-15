@@ -303,7 +303,7 @@ function M.setup(opts)
     local k = awful.key(b.mods, b.key, function(c)
       if b.mode ~= "normal" then return b.fn({ client = c, keys = b.keys, captures = {}, global = true }) end
       run_path(b.keys, c)
-    end, { description = b.description, group = b.group })
+    end, { description = b.description, group = b.group, vimado_global = not b.client })
     table.insert(b.client and ckeys or gkeys, k)
   end
   local globalkeys = gears.table.join(luacompat.unpack(gkeys))
