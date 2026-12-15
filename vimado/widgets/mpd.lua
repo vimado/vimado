@@ -6,6 +6,7 @@ local awful = require("awful")
 local gears = require("gears")
 local parse = require("vimado.widgets.parse")
 local media = require("vimado.media")
+local luacompat = require("vimado.luacompat")
 local registry = require("vimado.widgets.watchers")
 
 local M = {}
@@ -22,6 +23,9 @@ local PLAYERCTL = "playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/n
 -- result at once instead of a spawn of its own.
 local last
 local inflight = false
+-- a poll asked for while one runs (toggle / next / prev): the running one may
+-- return the old state, so it polls once more when done
+local again = false
 
 -- seconds to the next poll: progress only moves while playing; a stopped or
 -- absent player (mpc and playerctl both spawned per poll) can wait (#526)
@@ -37,24 +41,29 @@ local function deliver(m)
     if timer.started then timer:again() end
     if watcher then watcher:set("interval", n) end
   end
-  for _, cb in ipairs({ table.unpack(watchers) }) do cb(m) end
+  for _, cb in ipairs({ luacompat.unpack(watchers) }) do cb(m) end
 end
 
-local function poll()
-  if inflight then return end
+local poll
+function poll()
+  if inflight then again = true; return end
   inflight = true
+  local function done()
+    inflight = false
+    if again then again = false; poll() end
+  end
   awful.spawn.easy_async_with_shell("mpc status 2>/dev/null", function(out, err, reason, code)
     local m = parse.mpc_status(out or "")
     if m then
-      inflight = false
       if watcher then watcher:report(out, err, reason, code) end
-      return deliver(m)
+      deliver(m)
+      return done()
     end
     awful.spawn.easy_async_with_shell(PLAYERCTL, function(o, e, r, c)
-      inflight = false
       if watcher then watcher:report(o, e, r, c) end
       local track, st = (o or ""):match("^([^\n]+)\n(%a+)")
       deliver{ track = track or "—", playing = st == "Playing", pct = 0 }
+      done()
     end)
   end)
 end
