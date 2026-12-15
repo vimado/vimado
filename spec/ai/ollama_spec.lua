@@ -204,26 +204,6 @@ describe("ollama", function()
     end)
   end)
 
-  describe("ping() openai mode", function()
-    it("uses /v1/models URL", function()
-      local url_used = nil
-      -- override easy_async to capture the command
-      local awful = require("awful")
-      local orig = awful.spawn.easy_async
-      awful.spawn.easy_async = function(cmd, _cb)
-        for _, v in ipairs(cmd) do
-          if type(v) == "string" and v:find("v1/models") then
-            url_used = v
-          end
-        end
-      end
-      ollama.ping(cfg_openai, function() end, function() end)
-      awful.spawn.easy_async = orig
-      assert.is_not_nil(url_used)
-      assert.truthy(url_used:find("11435"))
-    end)
-  end)
-
   describe("list_models() openai mode", function()
     it("uses /v1/models URL", function()
       local url_used = nil

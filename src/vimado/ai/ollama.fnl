@@ -76,20 +76,6 @@
                   (on_error err)
                   (on_response envelope))))))))
 
-(fn M.ping [cfg on-success on-fail]
-  (local awful (require :awful))
-  (let [host cfg.ollama.host
-        port cfg.ollama.port
-        api (or cfg.ollama.api "ollama")
-        endpoint (if (= api "openai") "/v1/models" "/api/tags")
-        url (string.format "http://%s:%d%s" host port endpoint)]
-    (awful.spawn.easy_async
-      ["curl" "--silent" "--max-time" (tostring cfg.ollama.timeout) url]
-      (fn [stdout stderr _ code]
-        (if (not= code 0)
-            (on-fail (.. "Ollama unreachable at " host ":" (tostring port)))
-            (on-success (.. "Ollama connected at " host ":" (tostring port) " — " (or stdout "no models"))))))))
-
 (fn M.list_models [cfg on-success on-fail]
   (local awful (require :awful))
   (let [host cfg.ollama.host

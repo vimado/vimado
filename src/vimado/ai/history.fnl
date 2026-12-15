@@ -28,11 +28,6 @@
                   (os.remove tmp)
                   (values nil (.. "history: rename failed for " path)))))))))
 
-(fn M.append [path msg]
-  (let [msgs (M.load path)]
-    (push! msgs msg)
-    (M.save path msgs)))
-
 (fn M.trim [msgs limit]
   (if (<= (# msgs) limit)
       msgs

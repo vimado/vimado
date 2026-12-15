@@ -64,7 +64,7 @@ slot for it, so use it only from your own `rc.lua` (`require("vimado.ai").setup{
 the instance; embed its `textbox`).
 
 The chat reads its colours from `beautiful.*` when it is created, so it follows the active
-vimado theme. `vimado.ai.theme` (nahui dark/light) is kept for the upcoming nahui skin.
+vimado theme.
 
 Chat history is kept in `$XDG_DATA_HOME/vimado/ai-history.json` and prompt history in
 `$XDG_DATA_HOME/vimado/ai-prompt-history`. Before the merge these lived in `~/.local/share/fllowm/`;

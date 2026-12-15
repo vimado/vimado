@@ -93,7 +93,7 @@ M.send = function(cfg, messages, on_response, on_error)
   end
   return awful.spawn.easy_async(cmd, _13_)
 end
-M.ping = function(cfg, on_success, on_fail)
+M.list_models = function(cfg, on_success, on_fail)
   local awful = require("awful")
   local host = cfg.ollama.host
   local port = cfg.ollama.port
@@ -109,36 +109,15 @@ M.ping = function(cfg, on_success, on_fail)
     if (code ~= 0) then
       return on_fail(("Ollama unreachable at " .. host .. ":" .. tostring(port)))
     else
-      return on_success(("Ollama connected at " .. host .. ":" .. tostring(port) .. " \226\128\148 " .. (stdout or "no models")))
-    end
-  end
-  return awful.spawn.easy_async({"curl", "--silent", "--max-time", tostring(cfg.ollama.timeout), url}, _17_)
-end
-M.list_models = function(cfg, on_success, on_fail)
-  local awful = require("awful")
-  local host = cfg.ollama.host
-  local port = cfg.ollama.port
-  local api = (cfg.ollama.api or "ollama")
-  local endpoint
-  if (api == "openai") then
-    endpoint = "/v1/models"
-  else
-    endpoint = "/api/tags"
-  end
-  local url = string.format("http://%s:%d%s", host, port, endpoint)
-  local function _20_(stdout, stderr, _, code)
-    if (code ~= 0) then
-      return on_fail(("Ollama unreachable at " .. host .. ":" .. tostring(port)))
-    else
       local models, _0, err = json.decode(stdout)
       if err then
         return on_fail(("Ollama [host:" .. host .. ":" .. port .. "] malformed response: " .. tostring(err)))
       else
         local names
         if (api == "openai") then
-          local and_21_ = models.data
-          if and_21_ then
-            local _22_
+          local and_18_ = models.data
+          if and_18_ then
+            local _19_
             do
               local tbl_26_ = {}
               local i_27_ = 0
@@ -150,15 +129,15 @@ M.list_models = function(cfg, on_success, on_fail)
                 else
                 end
               end
-              _22_ = tbl_26_
+              _19_ = tbl_26_
             end
-            and_21_ = table.concat(_22_, "\n")
+            and_18_ = table.concat(_19_, "\n")
           end
-          names = and_21_
+          names = and_18_
         else
-          local and_24_ = models.models
-          if and_24_ then
-            local _25_
+          local and_21_ = models.models
+          if and_21_ then
+            local _22_
             do
               local tbl_26_ = {}
               local i_27_ = 0
@@ -170,16 +149,16 @@ M.list_models = function(cfg, on_success, on_fail)
                 else
                 end
               end
-              _25_ = tbl_26_
+              _22_ = tbl_26_
             end
-            and_24_ = table.concat(_25_, "\n")
+            and_21_ = table.concat(_22_, "\n")
           end
-          names = and_24_
+          names = and_21_
         end
         return on_success((names or "No models available"))
       end
     end
   end
-  return awful.spawn.easy_async({"curl", "--silent", "--max-time", tostring(cfg.ollama.timeout), url}, _20_)
+  return awful.spawn.easy_async({"curl", "--silent", "--max-time", tostring(cfg.ollama.timeout), url}, _17_)
 end
 return M

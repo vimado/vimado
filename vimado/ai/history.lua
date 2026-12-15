@@ -40,11 +40,6 @@ M.save = function(path, msgs)
     end
   end
 end
-M.append = function(path, msg)
-  local msgs = M.load(path)
-  msgs[(#msgs + 1)] = msg
-  return M.save(path, msgs)
-end
 M.trim = function(msgs, limit)
   if (#msgs <= limit) then
     return msgs
