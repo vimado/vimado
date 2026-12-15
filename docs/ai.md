@@ -123,29 +123,17 @@ The LLM responds with a typed JSON envelope:
 
 ## Development
 
-The source is Fennel in `src/vimado/ai/*.fnl`. `vimado/ai/*.lua` is compiled from it and committed,
-so awesome needs no Fennel at runtime. Never edit the `.lua` side.
+The source is `vimado/ai/*.lua`. Pure modules, specced without awesome: `config`, `wire` (requests and
+replies), `sysprompt` (the system prompt), `actionrules` (which windows an action means), `history`,
+`inks` and `spec`. The rest runs in awesome.
+
+- A new action is one entry in `vimado/ai/actions.lua`: name, description, params, `execute`. The system
+  prompt lists it by itself.
+- `vimado/ai/spec.lua` is the AwesomeWM API reference the model reads: Markdown in a Lua long string,
+  edited by hand.
 
 ```bash
-make compile-fennel    # after editing a .fnl
-make check             # includes check-compiled: fails if vimado/ai/*.lua is stale
-make gen-spec          # after editing src/vimado/ai/awesome-api.md
-make test-integration  # awesome under xvfb against a mock Ollama
-```
-
-Editing needs [Fennel](https://fennel-lang.org/) 1.5.1 or newer (1.6.1 compiles identical output).
-Specs are Lua, in `spec/ai/`, using the awesome mock in `spec/helpers/awesome_mock.lua`.
-
-### Shared macros
-
-The project provides two shared Fennel macros for idiomatic table manipulation:
-
-| Macro | Use when |
-|---|---|
-| `(push! t val)` | Appending to a sequential table |
-| `(with-file [f err path mode] on-fail & body)` | Opening a file with nil-guard and automatic close |
-
-Import at the top of any `.fnl` file:
-```fennel
-(import-macros {: push! : with-file} :vimado.ai.macros)
+busted spec/ai                # unit specs, on the mock in spec/helpers/awesome_mock.lua
+make test-integration         # awesome under xvfb against a mock Ollama
+make test-integration-prompt  # the same with the simple prompt widget
 ```

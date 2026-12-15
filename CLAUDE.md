@@ -2,7 +2,7 @@
 
 AwesomeWM v4.3 WM, two skins (manga ships, nahui to come); design system: the vimado artifact
 (docs/vimado-design). Modular `vimado/*` library + standalone `rc.lua`.
-fllowm is merged in (vimado AI, Fennel).
+fllowm is merged in (vimado AI).
 
 ## Layout
 - `vimado/palette.lua` — design tokens (themes, 8 ANSI inks, fonts). Pure.
@@ -115,8 +115,10 @@ fllowm is merged in (vimado AI, Fennel).
   `vimado/sidebar.lua`, `vimado/widgets/*`, `vimado/launcher.lua`, `vimado/layoutswitcher.lua`,
   `vimado/notifications.lua`, `vimado/osd.lua`, `vimado/titlebars.lua`, `vimado/decor.lua`, `vimado/deskmenu.lua`, `vimado/cmdpalette.lua`,
   `vimado/power.lua`, `vimado/keyhint.lua`, `vimado/ui.lua` — AwesomeWM runtime.
-- `src/vimado/ai/*.fnl` — vimado AI (Ollama chat), Fennel. Compiled to the committed `vimado/ai/*.lua`:
-  NEVER edit those; edit the `.fnl`, run `make compile-fennel`. Loaded only when `config.ai` is set.
+- `vimado/ai/{config,wire,sysprompt,actionrules,history,inks,spec}.lua` — vimado AI (Ollama chat, #506, ADR 0025): config check,
+  wire format, system prompt, which clients an action means, history file, ai inks, the API reference the model reads
+  (`spec.lua`, edited by hand). Pure. `vimado/ai/{init,ollama,context,actions,prompt,widget,prompt_widget,wibar_pill}.lua`
+  run it; only with `config.ai`. A new action is one `actions.registry` entry.
 - `vimado/mcp/{schema,policy,registry,protocol,transport,logring,notifyring,session,resources,widgettree,keymap,modalstate,rulesummary,notifyargs,imgdiff}.lua`
   — MCP core (tiers, JSON-RPC, log/notification rings, resources, tool serializers and parsers). Pure. `vimado/mcp/{init,server,log,notifylog,grab}.lua` + `tools/*` — Gio socket,
   log capture + tools, runtime; only with `config.mcp` (docs/mcp.md "Adding a tool", ADRs 0004-0006).
@@ -141,7 +143,7 @@ fllowm is merged in (vimado AI, Fennel).
 ## Naming
 - Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**
   are skin names: palette themes and skin copy keep them.
-- Language: Lua is primary; Fennel only in `src/vimado/ai/` (ADR 0001, branch `docs/adr`).
+- Language: Lua only, nothing compiled to it (ADR 0025, branch `docs/adr`).
 
 ## Conventions
 - Pure modules MUST NOT require awful/wibox/gears/beautiful (so busted can load them).
@@ -152,7 +154,7 @@ fllowm is merged in (vimado AI, Fennel).
   (DPI only); fonts are pt and Pango already scales them by DPI.
 
 ## Verify
-- Gate:     `make check`                  (syntax + lint + check-compiled + busted)
+- Gate:     `make check`                  (syntax + lint + generated-file drift + busted)
 - Logic:    `busted`                      (pure modules + vimado AI with spec/helpers/awesome_mock.lua)
 - Syntax:   `luac5.3 -p <file>.lua`        (any single module)
 - Config:   `awesome -k -c "$PWD/rc.lua"`  (whole config; PARSE-ONLY, not a runtime test)
@@ -200,16 +202,13 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 
 <!-- sync:commands:start -->
 ## Commands
-Override make vars (LUA, FENNEL, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
-- `make check` - syntax, lint, compiled-drift, kitty/gtk/qt/keys-drift and unit tests (no X server)
+Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
+- `make check` - syntax, lint, kitty/gtk/qt/keys-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
 - `make check-luajit` - `syntax-luajit` + `lint-luajit` + `test-luajit`: what blocks vimado on LuaJIT (ADR 0024, #449); fails until
   the port lands (not in check)
-- `make compile-fennel` - compile src/vimado/ai/*.fnl to vimado/ai/*.lua
-- `make check-compiled` - fail if vimado/ai/*.lua is stale against its .fnl
-- `make gen-spec` - regenerate vimado/ai/spec.lua from src/vimado/ai/awesome-api.md
 - `make gen-tokens` - regenerate vimado/tokens.lua from the design system's tokens.json
 - `make check-tokens` - fail if vimado/tokens.lua is stale against tokens.json
 - `make check-assets` - fail if a tokens.json font is neither in fonts/ nor in docs/ASSETS.md (not in check)
