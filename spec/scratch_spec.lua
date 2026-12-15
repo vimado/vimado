@@ -94,6 +94,49 @@ describe("scratch (#287)", function()
     end)
   end)
 
+  describe("hide_on_unfocus (#459)", function()
+    local e = scratch.entry({ key = "t", cmd = "x" })
+    local s1, s2 = {}, {}
+
+    it("is a boolean field, on by default", function()
+      assert.is_true(e.hide_on_unfocus)
+      assert.is_false(scratch.entry({ key = "t", cmd = "x", hide_on_unfocus = false }).hide_on_unfocus)
+      assert.is_true(scratch.entry({ key = "l", cmd = "x", per_line = true }).hide_on_unfocus)
+      assert.is_nil(scratch.check({ t = { key = "t", cmd = "x", hide_on_unfocus = false } }))
+      assert.are.equal("'scratch.t.hide_on_unfocus' must be a boolean",
+        scratch.check({ t = { key = "t", cmd = "x", hide_on_unfocus = 1 } }))
+    end)
+
+    it("hides when another client is focused, on any screen without a mode", function()
+      local c = { screen = s1 }
+      assert.is_true(scratch.hides(e, c, { screen = s1 }, false))
+      assert.is_true(scratch.hides(e, c, { screen = s2 }, false))
+      assert.is_true(scratch.hides(e, c, { screen = s1 }, true))
+      assert.is_false(scratch.hides(scratch.entry({ key = "t", cmd = "x", hide_on_unfocus = false }),
+        c, { screen = s1 }, false))
+    end)
+
+    it("stays for itself, no client, and another screen while a mode holds", function()
+      local c = { screen = s1 }
+      assert.is_false(scratch.hides(e, c, c, false))
+      assert.is_false(scratch.hides(e, c, nil, false))
+      assert.is_false(scratch.hides(e, c, { screen = s2 }, true))
+    end)
+
+    it("stays for its own transients, nested too", function()
+      local c = { screen = s1 }
+      local dialog = { screen = s1, transient_for = c }
+      assert.is_false(scratch.hides(e, c, dialog, false))
+      assert.is_false(scratch.hides(e, c, { screen = s1, transient_for = dialog }, false))
+      assert.is_true(scratch.hides(e, c, { screen = s1, transient_for = { screen = s1 } }, false))
+    end)
+
+    it("leaves a hidden or minimized one alone", function()
+      assert.is_false(scratch.hides(e, { screen = s1, hidden = true }, { screen = s1 }, false))
+      assert.is_false(scratch.hides(e, { screen = s1, minimized = true }, { screen = s1 }, false))
+    end)
+  end)
+
   describe("geometry", function()
     local wa = { x = 0, y = 20, width = 1000, height = 800 }
     it("places top / center / bottom, centred horizontally", function()

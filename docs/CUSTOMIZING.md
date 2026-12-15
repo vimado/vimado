@@ -371,7 +371,8 @@ launch = {
 `scratch` (unset by default) names toggled single-instance windows: a dropdown terminal, a monitor,
 notes (#287). `` ` `` then an entry's `key` toggles it
 ([KEYBINDINGS.md](KEYBINDINGS.md#scratchpads)): spawn when absent, show and focus on the focused
-screen when hidden or elsewhere, hide when shown and focused.
+screen when hidden or elsewhere, hide when shown and focused. It also hides when another window
+takes the focus (`hide_on_unfocus`).
 
 ```lua
 scratch = {
@@ -396,7 +397,11 @@ scratch = {
 | `ontop` | `true` | above tiled windows |
 | `opacity` | unset | 0..1 |
 | `per_line` | `false` | one instance per line, keyed by its label |
+| `hide_on_unfocus` | `true` | hide it when another window takes the focus; its key shows it again |
 
+- `hide_on_unfocus` keeps it shown while the focus is on one of its own transients (a dialog or
+  file picker it opened) or on no window (vimado's popups, the palette), and when it moves to another
+  screen while a mode holds. A scratchpad that hasn't had the focus since it was shown stays.
 - A scratchpad floats, stays off the taskbar and is never a word: motions, operators, the minimap
   and line titles skip it. It keeps being one across a restart.
 - vimado claims the window the spawn maps (its pid, a child of it or its startup id) within 10 s. Apps

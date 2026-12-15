@@ -461,7 +461,8 @@ why. Where the apps come from: [CUSTOMIZING.md](CUSTOMIZING.md#launch-substate).
 `` ` `` in normal mode, or ``mod+` `` (`vimado/modes/normal/scratch.lua`, #287), then an entry's
 `key` toggles that scratchpad and leaves normal mode: it spawns the window if there is none, shows
 and focuses it on the focused screen if it is hidden or elsewhere, and hides it if it is shown and
-focused. No default entries: without a `scratch` knob there is no leader; with one, vimado owns
+focused. It also hides when another window takes the focus, unless its entry sets
+`hide_on_unfocus = false`. No default entries: without a `scratch` knob there is no leader; with one, vimado owns
 `` ` `` (a `mode_keys` binding of it is a startup clash). Entries:
 [CUSTOMIZING.md](CUSTOMIZING.md#scratchpads). One entry on its own combo: a `keys` key path,
 ``["mod+F12"] = { "`", "t" }``.
