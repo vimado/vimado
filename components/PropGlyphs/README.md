@@ -1,6 +1,6 @@
 # PropGlyphs
 
-The client property glyphs: ten states a window can be in, one glyph each, in one fixed order. The titlebar foot (Client), a titlebar-less task (Tasklist) and the gutter use the same set; `vimado/clientprops.lua` (#320) turns a client into the ordered list.
+The client property glyphs: ten states a window can be in, one glyph each, in one fixed order. The titlebar (Client: its head, or the opt-in foot), a titlebar-less task (Tasklist) and the gutter use the same set; `vimado/clientprops.lua` (#320) turns a client into the ordered list.
 
 **Provide** a `wm-props` group of `wm-prop[data-prop]`, each holding a `wm-glyph` slot: the nahui line SVG in `wm-only-nahui`, the manga glyph in `wm-only-manga`. Emit only the properties the client has, in the order below.
 
@@ -18,7 +18,7 @@ The client property glyphs: ten states a window can be in, one glyph each, in on
 | 10 | `agent` | `⇄` | arrows: `M8 3 4 7l4 4`, `M4 7h16`, `m16 21 4-4-4-4`, `M20 17H4` | `agent` |
 
 - **Master** replaces the old `M` badge. In the gutter the master keeps its roof dot (see Gutter); the glyph is for bars.
-- **Secondary** is the surface's own secondary text: `fg-3` in the foot, `task-fg-minimized` on a task. Frozen and marked stay secondary on purpose: `client-border-frozen` is 2.0:1 on nahui's `surface-0` and `client-border-marked` 2.4:1 on nahui-paper, under the 3:1 an icon needs; the client's border still carries those inks.
+- **Secondary** is the surface's own secondary text: `ctl-fg` in the titlebar head, `fg-3` in the foot, `task-fg-minimized` on a task. manga's head sets master and agent in `ctl-fg` too (see Client). Frozen and marked stay secondary on purpose: `client-border-frozen` is 2.0:1 on nahui's `surface-0` and `client-border-marked` 2.4:1 on nahui-paper, under the 3:1 an icon needs; the client's border still carries those inks.
 - **manga** glyphs are set in the mono face (Iosevka Charon Mono carries all ten); `▪` and `⌃` are AwesomeWM's own tasklist markers, `⇄` matches the Agent chip. None collides with an app glyph (Icons) or a layout glyph (Layouts).
 - **nahui** draws 11px line pictograms, `currentColor` stroke, round caps and joins, no fill.
 - `marked` is the client's awful `marked` flag; letter marks (`m{a-z}`) are a different thing and show as letters (Tasklist, Gutter).
