@@ -30,7 +30,7 @@ function M.ratio(a, b)
 end
 
 -- text over the surface it sits on, as the runtime modules paint it (checked
--- against wibar.lua, sidebar.lua, titlebars.lua, theme.lua). "soft(x)" is x washed
+-- against wibar.lua, sidebar.lua, titlebars.lua, markbubble.lua, theme.lua). "soft(x)" is x washed
 -- over bg at palette.SOFT, like palette.ansi_soft; "mix(x,y,p)" is x at p% over y
 -- (CSS opacity). A 4th field names the only skin that paints the pair (vimado.skin).
 -- Keep in step with those modules.
@@ -72,6 +72,8 @@ M.PAINTED = {
   { "mix(titlebar_fg_focus,titlebar_bg_focus,70)", "titlebar_bg_focus", "titlebar: focused path", "nahui" },
   { "fg_3", "titlebar_bg", "titlebar: Mod+N key", "nahui" },
   { "fg_3", "titlebar_bg_focus", "titlebar: focused Mod+N key", "nahui" },
+  { "fg_1", "surface_3", "mark bubble; marks list: letter, title" },
+  { "fg_2", "surface_3", "marks list: line number, empty list" },
 }
 
 -- a role's colour in theme t, including the soft(x) washes and mix(x,y,p)
