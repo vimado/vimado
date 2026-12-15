@@ -20,7 +20,31 @@ local config = require("vimado.config")
 local ui = require("vimado.ui")
 local modehint = require("vimado.modehint")
 
+local contrast = require("vimado.contrast")
+
 local K = {}
+
+-- the strip's and panel's colours per skin. manga: the ink bar. nahui
+-- (components/Keyhint): the bar's ground, wibar_fg keys, 1px border_default,
+-- 4px corner. The card's labels (task_fg_minimized, ~2:1) fail 4.5:1: labels
+-- take fg_2 instead (>= 5.6:1 on wibar_bg in every nahui theme), separators fg_3.
+local function look()
+  if palette.skin ~= "nahui" then
+    return { bg = palette.ink, key = palette.paper, label = palette.ink_4, sep = palette.ink_4 }
+  end
+  local role = palette.role
+  return { bg = role.wibar_bg, fg = role.wibar_fg, key = role.wibar_fg, label = role.fg_2, sep = role.fg_3,
+           border = role.border_default, rule = role.border_default,
+           shape = function(cr, w, h) gears.shape.rounded_rect(cr, w, h, palette.dpx(4)) end }
+end
+
+-- the accent where it reads on the ground (4.5:1), else the key ink: a tag's ink
+-- can be dim on a light strip (nahui-paper accent is 3.5:1)
+local function accent_on(L, accent)
+  if L.border and (contrast.ratio(accent, L.bg) or 0) < 4.5 then return L.key end
+  return accent
+end
+
 
 -- keymap description -> label shown next to the key
 -- (ADR 0016: each is mod + its normal-mode key)
@@ -47,39 +71,42 @@ local function key_label(hk)
 end
 
 local function markup(accent)
+  local L = look()
+  accent = accent_on(L, accent)
   local out = {}
   for _, h in ipairs(HINTS) do
     local hk = lookup(h[1])
     if hk then
       local keys = {}
       for i, p in ipairs(key_label(hk)) do
-        local col = (p == "Mod") and accent or palette.paper
+        local col = (p == "Mod") and accent or L.key
         keys[i] = "<span foreground='" .. col .. "'>" .. ui.esc(p) .. "</span>"
       end
-      out[#out + 1] = table.concat(keys, "<span foreground='" .. palette.ink_4 .. "'>+</span>")
-        .. "  <span foreground='" .. palette.ink_4 .. "'>" .. ui.esc(h[2]) .. "</span>"
+      out[#out + 1] = table.concat(keys, "<span foreground='" .. L.sep .. "'>+</span>")
+        .. "  <span foreground='" .. L.label .. "'>" .. ui.esc(h[2]) .. "</span>"
     end
   end
-  return table.concat(out, "<span foreground='" .. palette.ink_4 .. "'>   ·   </span>")
+  return table.concat(out, "<span foreground='" .. L.sep .. "'>   ·   </span>")
 end
 
 local function span(col, text) return "<span foreground='" .. col .. "'>" .. ui.esc(text) .. "</span>" end
 
 -- a modehint strip's spans: the head (accent), then every item
-local function mode_spans(strip, accent)
+local function mode_spans(strip, accent, L)
   local out = {}
+  accent = accent_on(L, accent)
   if strip.head then
-    out[1] = span(accent, strip.head.key) .. "  " .. span(palette.ink_4, strip.head.label or "")
+    out[1] = span(accent, strip.head.key) .. "  " .. span(L.label, strip.head.label or "")
   end
   for _, it in ipairs(strip.items) do
-    out[#out + 1] = span(palette.paper, it.key) .. "  " .. span(palette.ink_4, it.label)
+    out[#out + 1] = span(L.key, it.key) .. "  " .. span(L.label, it.label)
   end
   return out
 end
 
 -- spans wrapped into rows no wider than room (#329), measured with probe
-local function wrapped(spans, room, probe, s)
-  local sep = span(palette.ink_4, "   ·   ")
+local function wrapped(spans, room, probe, s, L)
+  local sep = span(L.sep, "   ·   ")
   local function width(m) probe.markup = m; return (compat.preferred_size(probe, s)) end
   local widths = {}
   for i, m in ipairs(spans) do widths[i] = width(m) end
@@ -103,9 +130,19 @@ local function panel_setup(s)
   local head = wibox.widget{ font = font, widget = wibox.widget.textbox }
   local cols = wibox.layout.fixed.horizontal()
   cols.spacing = palette.px(22)
-  local body = wibox.widget{ head, cols, spacing = palette.px(6), layout = wibox.layout.fixed.vertical }
+  -- nahui: a hairline under the head (.head border-bottom), 4px of air above it
+  local L = look()
+  local head_row = head
+  if L.rule then
+    head_row = wibox.widget{
+      { head, bottom = palette.px(4), widget = wibox.container.margin },
+      bottom = palette.dpx(1), color = L.rule, widget = wibox.container.margin,
+    }
+  end
+  local body = wibox.widget{ head_row, cols, spacing = palette.px(6), layout = wibox.layout.fixed.vertical }
   local box = wibox{
-    screen = s, visible = false, ontop = true, type = "dock", bg = palette.ink, fg = palette.paper,
+    screen = s, visible = false, ontop = true, type = "dock", bg = L.bg, fg = L.key,
+    shape = L.shape, border_width = L.border and palette.dpx(1) or 0, border_color = L.border,
     widget = wibox.widget{ body, left = palette.px(14), right = palette.px(14), top = palette.px(8),
                            bottom = palette.px(8), widget = wibox.container.margin },
   }
@@ -117,8 +154,8 @@ local function panel_setup(s)
   local function column(col)
     local keys, labels = {}, {}
     for i, it in ipairs(col) do
-      keys[i] = span(palette.paper, it.key)
-      labels[i] = span(palette.ink_4, it.label)
+      keys[i] = span(L.key, it.key)
+      labels[i] = span(L.label, it.label)
     end
     local function tb(lines)
       return wibox.widget{ markup = table.concat(lines, "\n"), font = font, valign = "top",
@@ -130,9 +167,9 @@ local function panel_setup(s)
     local strip = modehint.strip(mode)
     if not strip then return false end
     local accent = ink.current().color
-    head.visible = strip.head ~= nil
+    head_row.visible = strip.head ~= nil
     if strip.head then
-      head.markup = span(accent, strip.head.key) .. "  " .. span(palette.ink_4, strip.head.label or "")
+      head.markup = span(accent_on(L, accent), strip.head.key) .. "  " .. span(L.label, strip.head.label or "")
     end
     -- the widest key and label decide how many columns the work area takes
     local wa = s.workarea
@@ -190,7 +227,8 @@ function K.setup(s)
   local rows = 1
   local bar = wibox{
     screen = s, visible = false, ontop = true, type = "dock",
-    bg = palette.ink, fg = palette.paper, height = palette.metrics.wibar_height,
+    bg = look().bg, fg = look().key, height = palette.metrics.wibar_height,
+    shape = look().shape, border_width = look().border and palette.dpx(1) or 0, border_color = look().border,
     widget = wibox.widget{ tb, left = palette.px(14), right = palette.px(14), widget = wibox.container.margin },
   }
 
@@ -213,7 +251,7 @@ function K.setup(s)
     local strip = modehint.strip(mode)
     if not strip then tb.markup = ""; return end
     local room = s.workarea.width - 2 * palette.metrics.gap_outer - palette.px(28)
-    tb.markup, rows = wrapped(mode_spans(strip, ink.current().color), room, probe, s)
+    tb.markup, rows = wrapped(mode_spans(strip, ink.current().color, look()), room, probe, s, look())
   end
 
   -- client.focus is nil for a moment mid tag switch: look once the dust settles
