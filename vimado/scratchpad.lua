@@ -6,6 +6,7 @@
 -- operators and line titles skip it, so it is never a word. Rules live in
 -- vimado/scratch.lua (pure).
 local awful = require("awful")
+local T = require("vimado.skin").t
 local gears = require("gears")
 local beautiful = require("beautiful")
 local aux = require("vimado.aux")
@@ -169,7 +170,7 @@ function M.toggle(name)
     for _, p in ipairs(pending) do if p.key == key then return end end  -- already starting
     local pid, snid = spawn.spawn(scratch.command(e, label))
     if type(pid) ~= "number" then
-      require("vimado.compat").notify({ title = "scratch " .. name, text = tostring(pid) })
+      require("vimado.compat").notify({ title = T("t_scratch"):format(name), text = tostring(pid) })
       return
     end
     local p = { key = key, entry = e, pid = pid, snid = snid, screen = s }

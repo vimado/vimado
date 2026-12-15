@@ -18,15 +18,15 @@ M.TITLE_CHARS = 24  -- the title's window name, cut (vimado/tasklist.shorten)
 -- text in both skins); labels: the property name, or a verb
 local PROP = skin.prop_glyphs.manga
 local SPEC = {
-  close       = { glyph = "\u{00D7}", label = "close", danger = true },
-  floating    = { glyph = PROP.floating, label = "floating", prop = "floating" },
-  sticky      = { glyph = PROP.sticky, label = "sticky", prop = "sticky" },
-  ontop       = { glyph = PROP.ontop, label = "on top", prop = "ontop" },
-  maximized   = { glyph = PROP.maximized, label = "maximized", prop = "maximized" },
-  line        = { glyph = "#", label = "move to line" },
+  close       = { glyph = "\u{00D7}", label = "act_close", danger = true },
+  floating    = { glyph = PROP.floating, label = "prop_floating", prop = "floating" },
+  sticky      = { glyph = PROP.sticky, label = "prop_sticky", prop = "sticky" },
+  ontop       = { glyph = PROP.ontop, label = "prop_ontop", prop = "ontop" },
+  maximized   = { glyph = PROP.maximized, label = "prop_maximized", prop = "maximized" },
+  line        = { glyph = "#", label = "act_line" },
   freeze      = { glyph = PROP.frozen },
-  mark        = { glyph = PROP.marked, label = "mark", prop = "marked" },
-  client_mode = { glyph = "\u{203A}", label = "client mode" },
+  mark        = { glyph = PROP.marked, label = "act_mark", prop = "marked" },
+  client_mode = { glyph = "\u{203A}", label = "act_client_mode" },
 }
 
 -- nil if `ids` is a valid knob value (false, or a list of known ids, each
@@ -62,10 +62,10 @@ function M.rows(c, ids, opts)
   for _, id in ipairs(ids or {}) do
     local s = SPEC[id]
     if id ~= "client_mode" or opts.modal then
-      local row = { id = id, glyph = s.glyph, label = s.label, danger = s.danger }
-      if s.prop then row.hint = c[s.prop] and "on" or "off" end
-      if id == "freeze" then row.label = c.vimado_frozen and "thaw" or "freeze" end
-      if id == "line" and opts.line then row.hint = "now " .. opts.line end
+      local row = { id = id, glyph = s.glyph, label = s.label and skin.text(skin.active, s.label), danger = s.danger }
+      if s.prop then row.hint = skin.t(c[s.prop] and "act_on" or "act_off") end
+      if id == "freeze" then row.label = skin.t(c.vimado_frozen and "act_thaw" or "act_freeze") end
+      if id == "line" and opts.line then row.hint = skin.t("act_now"):format(opts.line) end
       out[#out + 1] = row
     end
   end
@@ -81,7 +81,7 @@ function M.line_rows(names, current)
   for i, name in ipairs(names) do
     if i ~= current then out[#out + 1] = { glyph = tostring(i), label = lines.label(i, name), line = i } end
   end
-  out[#out + 1] = { glyph = "+", label = "new line", line = #names + 1 }
+  out[#out + 1] = { glyph = "+", label = skin.t("act_new_line"), line = #names + 1 }
   return out
 end
 

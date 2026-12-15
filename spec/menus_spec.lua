@@ -61,11 +61,11 @@ describe("menus.desk Files entry", function()
   it("spawns file_manager above the power row; absent without a cfg", function()
     local got = menus.desk({}, { file_manager = "thunar" })
     local files = got[#got - 1]
-    assert.are.equal("Files", files.label)
+    assert.are.equal("files", files.label)
     assert.are.equal("spawn", files.action)
     assert.are.equal("thunar", files.arg)
     assert.are.equal("power", got[#got].action)
-    for _, it in ipairs(menus.desk({})) do assert.is_not.equal("Files", it.label) end
+    for _, it in ipairs(menus.desk({})) do assert.is_not.equal("files", it.label) end
   end)
 end)
 

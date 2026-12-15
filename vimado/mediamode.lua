@@ -11,6 +11,7 @@
 -- keys (aliases of space n p) and Print (#140). From mod+M (a once-run) the
 -- mode stays until 1.5 s pass without a key, so j / k can repeat.
 local luacompat = require("vimado.luacompat")
+local T = require("vimado.skin").t
 local media = require("vimado.media")
 
 local M = {}
@@ -95,7 +96,7 @@ local function run(action, arg)
 end
 
 local function toast(text)
-  require("naughty").notify({ title = "media", text = text, timeout = 4 })
+  require("naughty").notify({ title = T("t_media"), text = text, timeout = 4 })
 end
 
 -- argv's whole stdout in one read, then cb(out, exit code); code -1 when it
@@ -139,9 +140,9 @@ local function search()
   read_all(media.mpd_argv("listall"), function(out, code)
     if searches ~= mine or cmdpalette.opened ~= opened then return end
     local rows = code == 0 and media.library_rows(out) or {}
-    if #rows == 0 then toast("mpd has no library to search (is it running?)"); return end
-    cmdpalette.open{ rows = rows, title = "library", placeholder = "search the library",
-      note = "enter plays", on_pick = function(row)
+    if #rows == 0 then toast(T("media_no_library")); return end
+    cmdpalette.open{ rows = rows, title = T("media_library"), placeholder = T("media_search"),
+      note = T("media_note"), on_pick = function(row)
         local steps = media.play_argvs(row.path)
         local function step(i)
           if i > #steps then return end

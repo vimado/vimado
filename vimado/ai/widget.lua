@@ -1,6 +1,7 @@
 -- vimado/ai/widget.lua — the "full" chat: a floating panel with the messages, a
 -- strip of auto-tags and the prompt (docs/ai.md). Runtime.
 local wibox = require("wibox")
+local T = require("vimado.skin").t
 local awful = require("awful")
 local gears = require("gears")
 local draw = require("vimado.draw")
@@ -304,7 +305,7 @@ function M.create(cfg)
     _on_input_cb = function() end,
     _on_clear_cb = function() end,
   }, Chat)
-  self._thinking_row = pad(row(self._dots, pad(label(colored(C.ai.fg, "thinking...")), 4, 0, 0, 0)), 4, 4, 2, 2)
+  self._thinking_row = pad(row(self._dots, pad(label(colored(C.ai.fg, T("ai_thinking"))), 4, 0, 0, 0)), 4, 4, 2, 2)
 
   local root = wibox.layout.fixed.vertical()
   root:add(self:_header())

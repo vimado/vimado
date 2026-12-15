@@ -56,6 +56,7 @@ function P.apply(name)
   soften()
   P.theme = name
   P.skin = skin.of(name)
+  skin.use(P.skin)
   set_fonts(P.skin)
 end
 

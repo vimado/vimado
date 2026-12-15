@@ -4,6 +4,7 @@
 -- function(ctx), a shell command or an argv list. An error is caught and
 -- toasted, so user code never breaks the keygrabber. Runtime.
 local awful = require("awful")
+local T = require("vimado.skin").t
 local gears = require("gears")
 local naughty = require("naughty")
 local compat = require("vimado.compat")
@@ -30,7 +31,7 @@ function M.run(action, ctx)
   end, function(e) return { msg = tostring(e), trace = debug.traceback(tostring(e), 2) } end)
   if not ok then
     gears.debug.print_warning(("vimado: keys: %s: %s"):format(action.label, err.trace))
-    toast("vimado · keys", ("%s: %s"):format(action.label, err.msg))
+    toast(T("t_keys"), ("%s: %s"):format(action.label, err.msg))
   end
 end
 
@@ -38,7 +39,7 @@ end
 -- toast; vimado/init.lua printed them to stderr already
 function M.report(messages)
   if #messages == 0 then return end
-  toast("vimado · keys", table.concat(messages, "\n"))
+  toast(T("t_keys"), table.concat(messages, "\n"))
 end
 
 return M
