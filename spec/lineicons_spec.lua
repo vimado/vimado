@@ -71,3 +71,11 @@ describe("lineicons.ops", function()
     assert.has_error(function() lineicons.ops("nope") end)
   end)
 end)
+
+describe("lineicons the toasts draw (#479)", function()
+  it("has ops for every id agent.MOOD and the notification card use", function()
+    local agent = require("vimado.agent")
+    for _, id in ipairs({ "notify", "spark" }) do assert.is_truthy(lineicons.ops(id)) end
+    for _, id in pairs(agent.MOOD) do assert.is_truthy(lineicons.ops(id)) end
+  end)
+end)

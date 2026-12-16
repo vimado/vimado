@@ -178,8 +178,9 @@ function A.toast_style(variant, skin, role)
   return style
 end
 
--- nahui's mood glyph per toast line (manga ends the line on a kaomoji instead)
-A.MOOD = { agent_closed = "×", agent_started = "✓", agent_refused = "!" }
+-- nahui's mood glyph per toast line, a vimado.lineicons id (#479; manga ends the
+-- line on a kaomoji instead)
+A.MOOD = { agent_closed = "closed", agent_started = "marked", agent_refused = "refused" }
 
 -- a danger call's toast line: key agent_closed | agent_started, the program
 -- (plain text, clipped by the caller), its pid. nahui names the pid; manga

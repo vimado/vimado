@@ -19,6 +19,12 @@ M.ICONS = {
   marked     = { "M20 6 9 17l-5-5" },
   scratch    = { { rect = { 3, 3, 18, 18, 2 } }, "M3 9h18", "m9 14 3 3 3-3" },
   agent      = { "M8 3 4 7l4 4", "M4 7h16", "m16 21 4-4-4-4", "M20 17H4" },
+  -- the toasts' glyphs (#479): a bell (no arcs in the subset), the AI spark, and the
+  -- agent toast's marks (a started call reuses `marked`)
+  notify     = { "M12 3v2", "M7 17v-6l2-4h6l2 4v6", "M4 17h16", "M10 20h4" },
+  spark      = { "M12 3l2 6 6 3-6 3-2 6-2-6-6-3 6-3Z" },
+  closed     = { "M6 6l12 12", "M18 6 6 18" },
+  refused    = { "M12 4v10", "M12 19v1" },
 }
 
 local function tokens(d)

@@ -59,9 +59,7 @@ local function toast(variant, mood, line, args)
   local style = agent.toast_style(variant, skin, palette.role)
   style.head = require("vimado.skin").text(skin, "agent_toast")
   local text = require("gears").string.xml_escape(line)
-  if style.mood and skin ~= "manga" then
-    text = ("<span foreground='%s'>%s</span>  %s"):format(style.mood, agent.MOOD[mood], text)
-  end
+  if style.mood and skin ~= "manga" then style.mood_icon = agent.MOOD[mood] end  -- vimado/notifications.lua draws it
   args.appname, args.vimado_toast, args.text = "agent", style, text
   args.bg, args.fg = style.body_bg, style.body_fg
   if skin ~= "manga" then args.font = palette.fonts.shell end
