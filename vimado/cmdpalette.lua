@@ -9,6 +9,7 @@ local gears = require("gears")
 local naughty = require("naughty")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local lineicon = require("vimado.lineicon")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
@@ -403,13 +404,26 @@ end
 -- .danger is `danger`, the active danger row fills with it (never the tag ink, #484)
 -- a vimado AI row (#31, .ai-row) paints in `ai`, never the accent: its glyph,
 -- a wm-ai-badge, and when active ai-surface with an `ai` left rule
-local function ai_badge()
+local function ai_badge(active)
+  -- the active row's badge is transparent, in the row's ink (.is-active .wm-ai-badge)
+  local ink = active and palette.role.fg_1 or palette.role.ai
   return wibox.widget{
-    { caps(span(palette.role.ai_fg, "AI"), palette.fonts.mono_xs),
+    { caps(span(ink, "AI"), palette.fonts.mono_xs),
       left = palette.px(5), right = palette.px(5), top = palette.px(1), bottom = palette.px(1),
       widget = wibox.container.margin },
-    bg = palette.role.ai, widget = wibox.container.background,
+    -- .wm-ai-badge: ai-soft fill, ai text, 1px ai-border outline, the skin's chip radius
+    bg = not active and palette.role.ai_soft or nil, shape = gears.shape[palette.skin == "nahui" and "rounded_bar" or "rectangle"],
+    shape_border_width = palette.px(1), shape_border_color = active and ink or palette.role.ai_border,
+    widget = wibox.container.background,
   }
+end
+
+-- the glyph slot: nahui draws the row's line pictogram (#487), manga its text glyph
+local function glyph_slot(it, color)
+  if palette.skin == "nahui" and it.icon and not it.ai then
+    return lineicon.new(it.icon, color, palette.px(14))
+  end
+  return text(span(color, it.glyph or ""))
 end
 
 local function item(it, active, index)
@@ -423,13 +437,13 @@ local function item(it, active, index)
     fg, glyph_c, hint_c = palette.role.fg_1, palette.role.ai, palette.role.fg_3
   end
   local keys = wibox.widget{ spacing = palette.px(3), layout = wibox.layout.fixed.horizontal }
-  if it.ai then keys:add(ai_badge()) end
+  if it.ai then keys:add(ai_badge(active)) end
   for _, k in ipairs(it.keys or {}) do keys:add(ui.kbd(k)) end
   local label = span(fg, it.label) .. (it.hint and span(hint_c, " · " .. it.hint) or "")
   local w = wibox.widget{
     {
       {
-        { text(span(glyph_c, it.glyph or "")), forced_width = palette.px(16), widget = wibox.container.place },
+        { glyph_slot(it, glyph_c), forced_width = palette.px(16), widget = wibox.container.place },
         {
           -- one line, ellipsized: align lays it out full height, place keeps it
           { { markup = label, font = palette.fonts.mono, ellipsize = "end", wrap = "char",

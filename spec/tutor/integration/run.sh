@@ -12,7 +12,8 @@ set -euo pipefail
 [[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
 unset VIMADO_NESTED
 
-for b in awesome xterm xdotool lua5.3 Xephyr; do
+AWESOME=${AWESOME:-awesome} # the build under test, e.g. one on LuaJIT
+for b in "$AWESOME" xterm xdotool lua5.3 Xephyr; do
   command -v "$b" >/dev/null || {
     echo "ERROR: $b not found"
     exit 1
@@ -75,7 +76,7 @@ dump() {
 lesson() {
   local id=$1 name=$2 log=$tmp/$2.log mode="" pid line n=0
   shift 2
-  env "$@" VIMADO_TUTOR="$id" awesome -c "$root/rc.lua" >"$log" 2>&1 &
+  env "$@" VIMADO_TUTOR="$id" "$AWESOME" -c "$root/rc.lua" >"$log" 2>&1 &
   pid=$!
   pids+=("$pid")
   if ! wait_log "$log" "^vimado: tutor: [a-z]+ ready" 20; then

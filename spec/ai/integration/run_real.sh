@@ -10,7 +10,9 @@ set -e
 AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test_real.lua"
 
 # Detect the Lua version awesome uses and build a complete Lua search path.
-LUA_VER=$(awesome --version 2>&1 | grep -oP 'running with Lua \K[0-9]+\.[0-9]+') || true
+AWESOME=${AWESOME:-awesome}   # the build under test, e.g. one on LuaJIT
+# the first Lua x.y it names: "Compiled against Lua 5.1.4 (running with LuaJIT 2.1...)" loads 5.1 rocks
+LUA_VER=$("$AWESOME" --version 2>&1 | grep -oP -m 1 'Compiled against Lua \K[0-9]+\.[0-9]+') || true
 LR_PATH=$(luarocks --lua-version "${LUA_VER:-5.3}" path --lr-path 2>/dev/null) || true
 export LUA_PATH="$(pwd)/?.lua;$(pwd)/?/init.lua;${LR_PATH};;"
 
@@ -34,7 +36,7 @@ curl -sf http://127.0.0.1:11434/api/tags >/dev/null \
 echo "Using real Ollama at 127.0.0.1:11434 (model: llama3.2:3b)"
 
 # Start AwesomeWM. $DISPLAY is already set by the outer xvfb-run.
-awesome --config "$AWESOME_CONF" &
+"$AWESOME" --config "$AWESOME_CONF" &
 AWESOME_PID=$!
 sleep 2
 

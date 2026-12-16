@@ -20,21 +20,26 @@ local DOTS = { ".  ", ".. ", "..." }
 
 local function colors()
   local beautiful, fallback = require("beautiful"), palette.ai_fallback
-  if beautiful.bg_normal == nil or beautiful.bg_focus == nil then
+  if beautiful.ai == nil then
     gears.debug.print_warning(
-      "vimado AI: beautiful not fully initialized — widget colors will use Nahui fallbacks")
+      "vimado AI: beautiful.ai not set — widget colors will use Nahui fallbacks")
   end
+  local ai = inks(beautiful.ai)
   return {
-    bg = beautiful.bg_normal or fallback.bg,
+    -- the card: surface-2 window (ai.window), ai-border frame, surface-3 head
+    bg = ai.window,
     -- fg_normal: text on bg_normal; fg_focus is text on bg_focus, and vimado's
     -- themes invert it, so it matched bg and hid every message (#383)
     fg = beautiful.fg_normal or fallback.fg,
-    fg3 = beautiful.fg_normal or fallback.fg3,
-    user_fg = beautiful.bg_focus or fallback.user_fg,
+    fg2 = ai.fg2,
+    fg3 = ai.fg3,
+    user_bg = ai.user_bg,
+    user_fg = ai.user_fg,
     error_fg = beautiful.border_urgent or fallback.error_fg,
-    border = beautiful.border_focus or fallback.border,
+    -- never border_focus: that is the system accent
+    border = ai.border,
     code_bg = beautiful.bg_minimize or fallback.code_bg,
-    ai = inks(beautiful.ai),
+    ai = ai,
   }
 end
 M._colors = colors -- for the specs
@@ -71,8 +76,19 @@ local function centred(w) return wibox.container.place(w) end
 
 -- awesome 4.3's separator fits to all it is offered: in a fixed.vertical it
 -- takes the remaining height and squeezes the chat body to 0 px (#383)
-local function hrule()
-  return wibox.widget({ widget = wibox.widget.separator, orientation = "horizontal", forced_height = px(1) })
+local function hrule(color)
+  return wibox.widget({ widget = wibox.widget.separator, orientation = "horizontal", forced_height = px(1),
+    color = color, span_ratio = 1 })
+end
+
+-- a 1px outlined box (the card's thinking box, send button, input field);
+-- round: the skin's chip / control radius, square in manga
+local function outlined(w, fill, line, round)
+  local b = wibox.container.background(w, fill)
+  b.shape = round and gears.shape.rounded_bar or gears.shape.rectangle
+  b.shape_border_width = px(1)
+  b.shape_border_color = line
+  return b
 end
 
 local function disc(cr) cr:arc(10, 10, 9, 0, 2 * math.pi) end
@@ -81,8 +97,9 @@ local function disc(cr) cr:arc(10, 10, 9, 0, 2 * math.pi) end
 local AVATARS = {
   user = function(C, cr)
     disc(cr)
+    cr:set_source(gears.color(C.user_bg))
     cr:fill()
-    cr:set_source(gears.color(C.code_bg))
+    cr:set_source(gears.color(C.user_fg))
     cr:select_font_face("sans-serif", 0, 1)
     cr:set_font_size(10)
     cr:move_to(6.5, 14)
@@ -142,8 +159,8 @@ Chat.__index = Chat
 
 function Chat:_render_hint(state)
   local kb = self._cfg.keybinding
-  self._hint:set_markup(("<span font_desc='%s' foreground='%s'>%s+%s · %s</span>"):format(
-    palette.fonts.mono, self._colors.fg3, kb[1], kb[2], state))
+  self._hint:set_markup(("<span font_desc='%s' foreground='%s' alpha='75%%'>%s+%s · %s</span>"):format(
+    palette.fonts.mono, self._colors.ai.head_fg, kb[1], kb[2], state))
 end
 
 function Chat:_render_log()
@@ -179,13 +196,18 @@ function Chat:_stop_dots()
 end
 
 -- manga holds the dots still ("thinking..." says it); nahui bounces them
+function Chat:_set_dots(frame)
+  self._dots:set_markup(("<span font_desc='%s' foreground='%s'>%s</span>"):format(
+    palette.fonts.mono, self._colors.ai.fg, DOTS[frame]))
+end
+
 function Chat:_start_dots()
-  if self._colors.ai.animate == false then return self._dots:set_text(DOTS[#DOTS]) end
+  if self._colors.ai.animate == false then return self:_set_dots(#DOTS) end
   local frame = 1
-  self._dots:set_text(DOTS[frame])
+  self:_set_dots(frame)
   self._dots_timer = gears.timer({ timeout = 0.4, call_now = false, autostart = true, callback = function()
     frame = frame % #DOTS + 1
-    self._dots:set_text(DOTS[frame])
+    self:_set_dots(frame)
   end })
 end
 
@@ -197,7 +219,7 @@ function Chat:set_thinking(on)
   if on then self:_start_dots() end
   self:_render_hint(on and "thinking" or "ready")
   self._status_dot.color = on and C.ai.fg or C.ai.ready
-  self._wibox.border_color = on and C.ai.border or C.border
+  self:_placeholder_update()
   self:_render_log()
 end
 
@@ -236,7 +258,16 @@ function Chat:prompt_confirm(question, on_yes, on_no)
   self:_start_prompt()
 end
 
+-- the input's hint shows while the line is empty: awful.prompt draws the
+-- prompt, then the text, then the caret as a space, so empty = only those
+function Chat:_placeholder_update()
+  local typed = (self._prompt_box.text or ""):gsub("^%s*✦", ""):gsub("%s+", "")
+  self._placeholder.visible = typed == "" and not self._confirming
+end
+
 function Chat:_start_prompt()
+  self._placeholder.visible = not self._confirming
+  local cursor = { bg = self._colors.ai.fg, fg = self._colors.ai.on_ai }
   if self._confirming then
     return prompt.confirm(self, self._prompt_box, function(yes)
       local cbs = self._confirm_cb or {}
@@ -244,13 +275,15 @@ function Chat:_start_prompt()
       local cb = cbs.no
       if yes then cb = cbs.yes end
       if cb then cb() end
-    end)
+    end, cursor)
   end
   prompt.ask(self, {
     prompt = self._cfg.widget.prompt or ("<span foreground='%s'>✦</span> "):format(self._colors.ai.fg),
     textbox = self._prompt_box,
+    cursor = cursor,
     on_escape = function() self:hide() end,
     keypressed = function(_, key)
+      gears.timer.delayed_call(function() self:_placeholder_update() end)
       if key == "Escape" then
         self:hide()
       elseif key == "Prior" then
@@ -277,12 +310,16 @@ function Chat:_header()
     if button == 1 then self:hide() end
   end)
   local bar = wibox.layout.align.horizontal()
+  title:set_markup(("<span font_weight='bold'>vimado AI</span>"))
   bar:set_first(pad(row(
     pad(centred(self._status_dot), 8, 4, 3, 3),
     pad(label(("<span foreground='%s'>✦</span>"):format(C.ai.fg)), 0, 4, 0, 0),
     title), 0, 0, 4, 4))
   bar:set_third(pad(row(pad(self._hint, 0, 8, 0, 0), pad(close, 0, 8, 0, 0)), 0, 0, 4, 4))
-  return bar
+  -- the head's own ground (surface-3; manga: ink) over the chat's surface-2
+  local head = wibox.container.background(bar, C.ai.head_bg, gears.shape.rectangle)
+  head.fg = C.ai.head_fg
+  return head
 end
 
 function M.create(cfg)
@@ -305,16 +342,34 @@ function M.create(cfg)
     _on_input_cb = function() end,
     _on_clear_cb = function() end,
   }, Chat)
-  self._thinking_row = pad(row(self._dots, pad(label(colored(C.ai.fg, T("ai_thinking"))), 4, 0, 0, 0)), 4, 4, 2, 2)
+  -- the card's .wm-thinking: ai-surface ground, ai-border outline, ai mono text
+  local mono = function(color, text)
+    return ("<span font_desc='%s' foreground='%s'>%s</span>"):format(palette.fonts.mono, color, esc(text))
+  end
+  self._thinking_row = pad(outlined(pad(row(self._dots,
+    pad(label(mono(C.ai.fg, T("ai_thinking"))), 8, 0, 0, 0)), 10, 10, 6, 6), C.ai.surface, C.ai.border,
+    C.ai.chip_round), 4, 4, 2, 2)
+  local hint = label(("<span foreground='%s'>%s</span>"):format(C.fg3, esc(T("ai_placeholder"))))
+  -- it starts after the prompt's ✦ and the caret, which draw over the same box
+  self._placeholder = pad(hint, 21, 0, 0, 0)
+  local send = outlined(pad(centred(label(("<span foreground='%s'>%s</span>"):format(C.ai.fg, esc(T("ai_send"))))),
+    7, 7, 3, 3), C.ai.soft, C.ai.border, C.ai.chip_round)
+  -- the field is the prompt textbox with the hint stacked under it
+  local field = outlined(pad(wibox.widget({ self._prompt_box, self._placeholder, layout = wibox.layout.stack }),
+    8, 8, 4, 4), C.bg, C.ai.rule, false)
 
   local root = wibox.layout.fixed.vertical()
   root:add(self:_header())
-  root:add(hrule())
-  -- the rest of the panel is the header, the rules and the prompt
-  root:add(wibox.container.constraint(pad(self._chat_layout, 4, 4, 4, 4), "exact", width, height - px(60)))
+  root:add(hrule(C.ai.border))
+  -- the rest of the panel is the head, the rules and the input row (field, send)
+  root:add(wibox.container.constraint(pad(self._chat_layout, 4, 4, 4, 4), "exact", width, height - px(84)))
   root:add(self._tag_strip)
-  root:add(hrule())
-  root:add(pad(self._prompt_box, 6, 6, 4, 4))
+  root:add(hrule(C.ai.rule))
+  local input = wibox.layout.align.horizontal()
+  input:set_expand("inside")
+  input:set_middle(field)
+  input:set_right(pad(send, 8, 0, 0, 0))
+  root:add(pad(input, 12, 12, 8, 8))
 
   local g = awful.screen.focused().geometry
   self._wibox = wibox({
@@ -328,7 +383,7 @@ function M.create(cfg)
     bg = C.bg,
     fg = C.fg,
     border_width = px(2),
-    border_color = C.border,
+    border_color = C.border, -- ai-border, idle and thinking alike
   })
   self._wibox:set_widget(root)
   return self

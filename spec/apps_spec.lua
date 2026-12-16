@@ -73,14 +73,14 @@ end)
 
 describe("apps.kind", function()
   it("takes the most specific category, whatever the order", function()
-    assert.are.same({ "◇", "web" }, { apps.kind({ "Network", "WebBrowser" }) })
-    assert.are.same({ "▣", "shell" }, { apps.kind({ "System", "TerminalEmulator" }) })
-    assert.are.same({ "◐", "files" }, { apps.kind({ "Utility", "FileManager" }) })
+    assert.are.same({ "◇", "web", "browser" }, { apps.kind({ "Network", "WebBrowser" }) })
+    assert.are.same({ "▣", "shell", "terminal" }, { apps.kind({ "System", "TerminalEmulator" }) })
+    assert.are.same({ "◐", "files", "files" }, { apps.kind({ "Utility", "FileManager" }) })
   end)
 
   it("falls back to a plain app", function()
-    assert.are.same({ "›", "app" }, { apps.kind(nil) })
-    assert.are.same({ "›", "app" }, { apps.kind({ "X-Unknown" }) })
+    assert.are.same({ "›", "app", "app" }, { apps.kind(nil) })
+    assert.are.same({ "›", "app", "app" }, { apps.kind({ "X-Unknown" }) })
   end)
 end)
 
@@ -92,7 +92,7 @@ describe("apps.rows", function()
 
   it("makes spawn rows with the category word as hint", function()
     local r = apps.rows(list, "category")
-    assert.are.same({ glyph = "◇", label = "Firefox", hint = "web", keys = {}, action = "spawn",
+    assert.are.same({ glyph = "◇", icon = "browser", label = "Firefox", hint = "web", keys = {}, action = "spawn",
       arg = "firefox", app = list[1], search = "web Web Browser", count = 0 }, r[1])
   end)
 

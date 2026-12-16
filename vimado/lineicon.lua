@@ -26,6 +26,13 @@ function M.new(id, color, size)
           if op.r > 0 then gears.shape.rounded_rect(cr, op.w, op.h, op.r)
           else cr:rectangle(0, 0, op.w, op.h) end
           cr:restore()
+        elseif op.kind == "ellipse" then
+          cr:new_sub_path()
+          cr:save()
+          cr:translate(op.cx, op.cy)
+          cr:scale(op.rx, op.ry)
+          cr:arc(0, 0, 1, 0, 2 * math.pi)
+          cr:restore()
         else
           cr:move_to(op.points[1][1], op.points[1][2])
           for i = 2, #op.points do cr:line_to(op.points[i][1], op.points[i][2]) end

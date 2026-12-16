@@ -3,6 +3,7 @@
 local awful = require("awful")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local lineicon = require("vimado.lineicon")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -77,9 +78,13 @@ local function row(it, prefix, accent)
   local base = it.danger and palette.role.danger or palette.role.fg_1
   local normal = { bg = ground(), fg = base }
   local hot = { bg = it.danger and palette.role.danger or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
-  local pre = wibox.widget{ forced_width = palette.px(14), font = palette.fonts.mono, widget = wibox.widget.textbox }
+  -- nahui: the row's line pictogram (#487) in the prefix slot, recoloured on hover
+  local icon = palette.skin == "nahui" and it.icon and lineicon.new(it.icon, palette.role.fg_3, palette.px(14)) or nil
+  local pre = icon and wibox.widget{ icon, forced_width = palette.px(14), valign = "center", widget = wibox.container.place }
+    or wibox.widget{ forced_width = palette.px(14), font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function paint_prefix(h)
     local c = it.danger and (h and palette.role.accent_fg or palette.role.danger) or (h and accent or palette.role.fg_3)
+    if icon then icon.color = c; return end
     pre.markup = "<span foreground='" .. c .. "'>" .. ui.esc(prefix or "") .. "</span>"
   end
   local keys = wibox.widget{ spacing = palette.px(2), layout = wibox.layout.fixed.horizontal }

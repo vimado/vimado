@@ -63,8 +63,10 @@ Unknown keys at the top of `ai` are dropped.
 slot for it, so use it only from your own `rc.lua` (`require("vimado.ai").setup{...}` returns
 the instance; embed its `textbox`).
 
-The chat reads its colours from `beautiful.*` when it is created, so it follows the active
-vimado theme.
+The chat reads its colours from `beautiful.ai` (set by `theme.lua` from the skin's `ai` roles)
+when it is created, so it follows the active vimado theme. It always paints in `ai`, never the
+system accent: the frame, head, rules, thinking box, input and send button are the card's
+(`components/AIChat`); the caret is `ai`. The one accent is the user's avatar, as on the card.
 
 Chat history is kept in `$XDG_DATA_HOME/vimado/ai-history.json` and prompt history in
 `$XDG_DATA_HOME/vimado/ai-prompt-history`. Before the merge these lived in `~/.local/share/fllowm/`;

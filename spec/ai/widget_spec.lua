@@ -16,16 +16,19 @@ describe("widget _colors()", function()
     widget = require("vimado.ai.widget")
   end)
 
-  it("returns a table with a bg key using fallback when beautiful.bg_normal is nil", function()
-    beautiful.bg_normal = nil
-    local C = widget._colors()
-    assert.equals("#1A1D21", C.bg)
+  it("takes the surface-2 window from the ai inks, falling back to nahui's", function()
+    beautiful.ai = nil
+    assert.equals("#22262B", widget._colors().bg)
+    beautiful.ai = { window = "#123456" }
+    assert.equals("#123456", widget._colors().bg)
   end)
 
-  it("returns a table with a border key using fallback when beautiful.border_focus is nil", function()
-    beautiful.border_focus = nil
+  it("frames in ai-border, never the accent (#494)", function()
+    beautiful.ai = { border = "#332a41" }
+    beautiful.border_focus = "#f5a524"
     local C = widget._colors()
-    assert.equals("#F5A524", C.border)
+    assert.equals("#332a41", C.border)
+    assert.are_not.equals(beautiful.border_focus, C.border)
   end)
 end)
 

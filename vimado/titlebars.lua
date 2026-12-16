@@ -352,7 +352,12 @@ function TB.setup()
     for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, on_change) end
     -- manga's close control and the master glyph follow the line's ink
     ink.subscribe(on_change)
-    c:connect_signal(compat.signal("unmanage"), function() ink.unsubscribe(on_change); arranged[c] = nil; zen_swap[c] = nil end)
+    -- by hand, not by the weak keys: these values reach c, and LuaJIT has no
+    -- ephemeron tables, so it would keep every closed client (#454)
+    c:connect_signal(compat.signal("unmanage"), function()
+      ink.unsubscribe(on_change)
+      arranged[c], zen_swap[c], TB.drawables[c] = nil, nil, nil
+    end)
 
     local top = awful.titlebar(c, { size = size, bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
       fg_focus = role.titlebar_fg_focus, fg_normal = role.titlebar_fg })

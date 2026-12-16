@@ -42,9 +42,9 @@ syntax:  ## parse every Lua file with Lua 5.3 (awesome's runtime)
 lint:  ## luacheck the shell (vimado/, rc.lua, theme.lua)
 	@luacheck vimado rc.lua theme.lua; rc=$$?; [ $$rc -le 1 ]
 
-# Not part of check until the LuaJIT port lands (#449): each target fails and lists what
-# blocks vimado there. -k: one failing must not hide the others' lists.
-check-luajit:  ## the LuaJIT gate: syntax-luajit, lint-luajit and test-luajit, all run (fails until the port lands)
+# Not part of check until LuaJIT is the floor (#449): each target lists what blocks vimado
+# there. -k: one failing must not hide the others' lists.
+check-luajit:  ## the LuaJIT gate: syntax-luajit, lint-luajit and test-luajit, all run (not in check)
 	@$(MAKE) --no-print-directory -k syntax-luajit lint-luajit test-luajit
 
 syntax-luajit:  ## parse every Lua file with LuaJIT, listing each line it refuses

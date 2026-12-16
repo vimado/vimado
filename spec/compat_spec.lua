@@ -32,6 +32,21 @@ describe("compat.detect", function()
   end)
 end)
 
+describe("compat.unix_streams", function()
+  it("aliases GioUnix.InputStream where Gio lost UnixInputStream", function()
+    local lgi = { Gio = {}, GioUnix = { InputStream = {} } }
+    with_module("lgi", lgi, compat.unix_streams)
+    assert.are.equal(lgi.GioUnix.InputStream, lgi.Gio.UnixInputStream)
+  end)
+  it("leaves an older GLib alone, which has no GioUnix", function()
+    local old = {}
+    local lgi = setmetatable({ Gio = { UnixInputStream = old } },
+      { __index = function(_, k) error("no namespace " .. k) end })
+    with_module("lgi", lgi, compat.unix_streams)
+    assert.are.equal(old, lgi.Gio.UnixInputStream)
+  end)
+end)
+
 describe("compat.destroy", function()
   it("calls naughty.destroy on 4.3", function()
     local got

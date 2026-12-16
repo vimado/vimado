@@ -19,7 +19,8 @@ function M.is_yes(input)
   return answer == "y" or answer == "yes"
 end
 
--- run{ prompt, textbox, history_path, on_submit, on_escape, keypressed }
+-- run{ prompt, textbox, history_path, on_submit, on_escape, keypressed, cursor }
+-- (cursor { bg, fg }: awful's caret defaults to the accent, bg_focus)
 local function run(o)
   local submitted = false
   awful.prompt.run({
@@ -34,6 +35,8 @@ local function run(o)
       if not submitted then o.on_escape() end
     end,
     keypressed_callback = o.keypressed,
+    bg_cursor = o.cursor and o.cursor.bg,
+    fg_cursor = o.cursor and o.cursor.fg,
   })
 end
 
@@ -46,6 +49,7 @@ function M.ask(chat, o)
     textbox = o.textbox,
     history_path = gears.filesystem.get_xdg_data_home() .. "/vimado/ai-prompt-history",
     keypressed = o.keypressed,
+    cursor = o.cursor,
     on_escape = o.on_escape,
     on_submit = function(input)
       if o.on_submit then o.on_submit() end
@@ -61,7 +65,7 @@ function M.ask(chat, o)
 end
 
 -- on_answer(yes) once, Escape being a no, then the chat's next prompt
-function M.confirm(chat, textbox, on_answer)
+function M.confirm(chat, textbox, on_answer, cursor)
   local function answer(yes)
     on_answer(yes)
     chat:_start_prompt()
@@ -69,6 +73,7 @@ function M.confirm(chat, textbox, on_answer)
   run({
     prompt = "[y/n] ",
     textbox = textbox,
+    cursor = cursor,
     on_submit = function(input) answer(M.is_yes(input)) end,
     on_escape = function() answer(false) end,
   })

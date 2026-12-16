@@ -84,7 +84,10 @@ P.ai_fallback = {
   error_fg = "#E26D6D", border = "#F5A524", code_bg = "#141619",
   ai = {
     fg = "#B488E8", ready = "#5CC2B3", wibar_fg = "#F2EEE6",
-    soft = "#2D2A39", surface = "#23232D", border = "#3C354D",
+    soft = "#2D2A39", surface = "#23232D", border = "#3C354D", on_ai = "#0E1012",
+    -- the card's chat: surface-2 window, surface-3 head, rules, text, the user's avatar
+    window = "#22262B", head_bg = "#2B3036", head_fg = "#F2EEE6", rule = "#1C1E1F",
+    fg2 = "#B8B4AA", user_bg = "#2E2515", user_fg = "#F5A524", chip_round = true,
     tag_colors = { "#F5A524", "#5CC2B3", "#B488E8", "#D98BA8", "#B8CC6E", "#6BA7C8" },
   },
 }
@@ -104,7 +107,7 @@ local function iosevka(pt) return "Iosevka Charon,Yusei Magic Bold " .. pt end
 local FONTS = {
   manga = {
     mono = iosevka(9), mono_sm = iosevka(8), mono_xs = iosevka(7.5), mono_2xs = iosevka(6),
-    ui = iosevka(9), ui_sm = iosevka(8), ui_xs = iosevka(7.5),
+    ui = iosevka(9), ui_md = iosevka(9.75), ui_sm = iosevka(8), ui_xs = iosevka(7.5),
     title = "Darumadrop One 14",     -- wordmark / headings
     hand  = "Caveat Brush 13",       -- margin notes
   },
@@ -112,7 +115,7 @@ local FONTS = {
   nahui = {
     mono = "JetBrains Mono 9", mono_sm = "JetBrains Mono 8.25",
     mono_xs = "JetBrains Mono 7.5", mono_2xs = "JetBrains Mono 6.75",
-    ui = "Inter Tight 9", ui_sm = "Inter Tight 8.25", ui_xs = "Inter Tight 7.5",
+    ui = "Inter Tight 9", ui_md = "Inter Tight 9.75", ui_sm = "Inter Tight 8.25", ui_xs = "Inter Tight 7.5",
     title = "Inter Tight 14",
     hand  = "Inter Tight 13",
   },
@@ -126,7 +129,7 @@ local SHELL = {
 P.fonts = {}
 -- chrome (UI) font sizes follow the density: re-derive from the skin's normal
 -- size, so repeated calls don't compound. Fonts are Pango strings.
-local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_sm", "ui_xs",
+local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_md", "ui_sm", "ui_xs",
                  "shell", "shell_sm", "shell_xs", "shell_2xs" }
 local base_fonts, font_scale = {}, 1
 set_fonts = function(skin_id)
