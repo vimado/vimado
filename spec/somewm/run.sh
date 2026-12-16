@@ -274,7 +274,7 @@ echo "ok   vimado.draw.runs sizes by span or text, re-rastered on a new markup"
 # agent dot) after a reboot under that theme
 wibar_kept() {
   [[ -s $log ]] || die "no log at $log"
-  ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) draws itself' "$log"
+  ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) (draws itself|defines )' "$log"
 }
 # the titlebars draw through vimado/draw (#392): no refused centred title or
 # dot, and the top bar's solved node holds at least $1 images (nahui's dot)
@@ -450,19 +450,20 @@ echo "ok   vimado's MCP tools answer on somewm's APIs"
 # after the bar checks: its last Escape can leave the mode they rely on
 prompt_kept || die "the simple prompt widget on somewm"
 echo "ok   the simple prompt widget toasts, asks and drops its question"
+# clay tree heads a wibox "drawin" on v2.1.0, "WIBOX" since (#455).
 # the power dialog (#394): the manga scrim's screentone a screen-sized image
 # under the dialog (a vimado.draw canvas; somewm draws no bgimage function)
 r=$(ev 'require("vimado.power").open() local g = screen[1].geometry return g.width .. "x" .. g.height')
 sleep 1
 grep -q 'bgimage functions are not drawn' "$log" && die "the power dialog set a bgimage function"
 SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
-  awk -v g="$r" 'p && $0 ~ "image image " g { ok = 1 } { p = $0 ~ "^ *drawin screen 1 " g "\\+0\\+0 converted:" }
+  awk -v g="$r" '/^  [^ ]/ { p = $0 ~ "^  (drawin|WIBOX) screen 1 " g "\\+0\\+0 converted:" } p && $0 ~ "image image " g { ok = 1 }
     END { exit !ok }' || die "Clay drew no screentone under the power dialog"
 # stacked over the clients (#498): a "splash" drawin sits in band -4, under
 # the probe's surface (band 20), whatever its ontop says
 SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
   awk -v g="$r" 'function band(l) { match(l, /band -?[0-9]+/); return substr(l, RSTART + 5, RLENGTH - 5) + 0 }
-    $0 ~ "^ *drawin screen 1 " g "\\+0\\+0 converted:" { d = band($0) }
+    $0 ~ "^ *(drawin|WIBOX) screen 1 " g "\\+0\\+0 converted:" { d = band($0) }
     /^ *SURFACE / { c = band($0) }
     END { exit !(d != "" && c != "" && d > c) }' || die "the power dialog's scrim is not stacked over the windows"
 ev 'require("vimado.power").hide() return "ok"' >/dev/null
@@ -490,7 +491,7 @@ drawin_images() {
   SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
     awk -v t="text \"$1\"" '
       function flush() { if (hit) print n + 0, k + 0; hit = n = k = 0 }
-      /^  [^ ]/ { flush(); p = match($0, /^  drawin screen [0-9]+ [0-9]+x/)
+      /^  [^ ]/ { flush(); p = match($0, /^  (drawin|WIBOX) screen [0-9]+ [0-9]+x/)
         if (p) { w = substr($0, 1, RLENGTH - 1); sub(/.* /, "", w); w += 0 }; next }
       p && index($0, t) { hit = 1 }
       p && match($0, / image image [0-9]+x/) { n++; if (substr($0, RSTART + 13) + 0 <= w) k++ }
@@ -511,7 +512,7 @@ read -r n k < <(drawin_images 'open launcher')
 # the last row inside the drawin (#499): its text ends above the drawin's bottom
 SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
   awk '/^  [^ ]/ { p = 0 }
-    /^  drawin screen [0-9]+ [0-9]+x/ { p = 1; match($0, /[0-9]+x[0-9]+\+[0-9]+\+[0-9]+/); split(substr($0, RSTART, RLENGTH), a, /[x+]/); bottom = a[2] + a[4] }
+    /^  (drawin|WIBOX) screen [0-9]+ [0-9]+x/ { p = 1; match($0, /[0-9]+x[0-9]+\+[0-9]+\+[0-9]+/); split(substr($0, RSTART, RLENGTH), a, /[x+]/); bottom = a[2] + a[4] }
     p && /text "logout \/ shutdown"/ { match($0, /box [0-9]+,[0-9]+ [0-9]+x[0-9]+/); split(substr($0, RSTART + 4, RLENGTH - 4), b, /[, x]/); seen = 1; ok = b[2] + b[4] <= bottom }
     END { exit !(seen && ok) }' || die "the desk menu is cut off above its last row"
 ev 'require("vimado.deskmenu").hide() return "ok"' >/dev/null
