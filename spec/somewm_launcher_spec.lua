@@ -1,4 +1,4 @@
--- bin/vimado-somewm refuses a somewm built on a Lua that cannot parse vimado (#447).
+-- bin/vimado-somewm refuses a somewm built on a Lua vimado does not run on (#447, #455).
 -- somewm and ldd are stubs in a PATH of their own: no somewm needed.
 
 local function sh(cmd)
@@ -61,13 +61,16 @@ describe("bin/vimado-somewm Lua check", function()
   end
 
   describe("by ldd, when somewm prints no Lua version", function()
-    it("refuses LuaJIT", function()
-      refused(run(nil, { "libluajit-5.1.so.2" }))
+    it("starts a LuaJIT build, whose libinput brings its own Lua", function()
+      started(run(nil, { "libluajit-5.1.so.2" }))
+      started(run(nil, { "libluajit-5.1.so.2", "liblua.so.5.5" }))
     end)
 
-    it("refuses Lua 5.1, under either soname", function()
+    it("refuses plain Lua 5.1 and 5.2, under either soname", function()
       refused(run(nil, { "liblua5.1.so.5.1" }))
       refused(run(nil, { "liblua.so.5.1" }))
+      refused(run(nil, { "liblua5.2.so.5.2" }))
+      refused(run(nil, { "liblua.so.5.2", "liblua.so.5.5" }))
     end)
 
     it("starts a 5.3 or 5.4 build", function()
@@ -87,12 +90,13 @@ describe("bin/vimado-somewm Lua check", function()
   end)
 
   describe("by somewm --version", function()
-    it("refuses LuaJIT and Lua 5.1, whatever ldd says", function()
-      refused(run("LuaJIT 2.1.0 (compiled: Lua 5.1.4)", { "liblua5.3.so.5.3" }))
-      refused(run("Lua 5.1 (compiled: Lua 5.1.5)", nil))
+    it("refuses plain Lua 5.1 and 5.2, whatever ldd says", function()
+      refused(run("Lua 5.1 (compiled: Lua 5.1.5)", { "libluajit-5.1.so.2" }))
+      refused(run("Lua 5.2 (compiled: Lua 5.2.4)", nil))
     end)
 
-    it("starts 5.3 and 5.4, whatever ldd says", function()
+    it("starts LuaJIT, 5.3 and 5.4, whatever ldd says", function()
+      started(run("LuaJIT 2.1.1795877850 (compiled: Lua 5.1.4)", { "liblua5.1.so.5.1" }))
       started(run("Lua 5.3 (compiled: Lua 5.3.6)", { "libluajit-5.1.so.2" }))
       started(run("Lua 5.4 (compiled: Lua 5.4.7)", nil))
     end)
