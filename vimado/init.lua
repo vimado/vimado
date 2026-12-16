@@ -27,6 +27,7 @@ function M.setup(opts)
   if done then error("vimado.setup: already called", 2) end
   done = true
   compat.unix_streams()
+  compat.weak_signals()
 
   -- vimado_restart's overlay (MCP dev tier): read only in a nested session, so
   -- a file left in $XDG_RUNTIME_DIR can't reshape the real one
