@@ -157,7 +157,12 @@ meson setup build --prefix ~/.cache/somewm -Dlua_pkg=lua5.3 -Dpam=disabled -Dsys
 ninja -C build install && rm -rf build
 ```
 
-then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
+then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout. An installed somewm works too, LuaJIT
+builds included: `SOMEWM_PREFIX=/usr` for the AUR `somewm-git`.
+
+somewm after v2.1.0 (seen on 2.1.2.r69) requires GLES2, also on the headless host: v2.1.0's fallback to pixman
+is gone. Without a GPU it renders with llvmpipe and needs read-write access to `/dev/udmabuf` (group `kvm` on Arch);
+without it `test start` fails with `couldn't create allocator`.
 
 <!-- sync:commands:start -->
 ## Make targets
