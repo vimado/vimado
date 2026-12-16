@@ -244,11 +244,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
     local w = palette.metrics.sidebar_width
     for t, n in pairs(widths) do if alive(t) and t.screen == s then w = math.max(w, n) end end
     -- 4.3's attached placement puts a plain width change back: detach,
-    -- resize, then re-attach (set_position), which also moves the struts
+    -- resize, then re-attach, which also moves the struts
     if bar.width ~= w then
       if bar.detach_callback then bar.detach_callback(); bar.detach_callback = nil end
       bar.width = w
-      bar.position = "left"
+      compat.reattach(bar)
     end
   end
   local resizing = false

@@ -32,6 +32,52 @@ describe("compat.detect", function()
   end)
 end)
 
+describe("compat.is_git", function()
+  it("knows awesome's development branch by awesome.api_level (#568)", function()
+    assert.is_true(compat.is_git({ release = "Too long", api_level = 4 }))
+    assert.is_false(compat.is_git({ release = "Too long" }))
+    assert.is_false(compat.is_git({ release = "somewm", api_level = 4 }))
+    assert.is_false(compat.is_git(nil))
+  end)
+end)
+
+-- run fn with compat.git set (awesome's development branch)
+local function as_git(fn)
+  local saved = compat.git
+  compat.git = true
+  local ok, err = pcall(fn)
+  compat.git = saved
+  assert(ok, err)
+end
+
+describe("compat.reattach", function()
+  -- a wibar counting its attaches; early: the development branch's
+  -- set_position, which returns on an unchanged position
+  local function wibar(early)
+    local n, at = 0, "left"
+    local bar = setmetatable({}, {
+      __index = function(_, k) return (k == "position" or k == "_position") and at or nil end,
+      __newindex = function(_, k, v)
+        if k == "_position" then at = v return end
+        if early and v == at then return end
+        at, n = v, n + 1
+      end })
+    return bar, function() return n end
+  end
+  it("assigns the position on 4.3, nothing else", function()
+    local bar, attached = wibar(false)
+    as(false, function() compat.reattach(bar) end)
+    assert.are.equal(1, attached())
+    assert.are.equal("left", bar.position)
+  end)
+  it("gets past the development branch's early return", function()
+    local bar, attached = wibar(true)
+    as_git(function() compat.reattach(bar) end)
+    assert.are.equal(1, attached())
+    assert.are.equal("left", bar.position)
+  end)
+end)
+
 describe("compat.unix_streams", function()
   it("aliases GioUnix.InputStream where Gio lost UnixInputStream", function()
     local lgi = { Gio = {}, GioUnix = { InputStream = {} } }
@@ -261,6 +307,22 @@ describe("compat.hotkeys", function()
       as(true, function()
         assert.same({ { mod = mod, key = "#10", description = "view", group = "tag" },
                       { mod = mod, key = "#11", description = "view", group = "tag" } }, compat.hotkeys())
+      end)
+    end)
+  end)
+  it("gives the development branch's callback as press, its key argument first (#568)", function()
+    local got
+    local function cb(...) got = { ... } end
+    local hk = { { mod = {}, keys = { { "a" } }, on_press = cb, vimado_global = true },
+                 { mod = {}, keys = { { "#10", 1 } }, on_press = cb } }
+    with_module("awful", { key = { hotkeys = hk } }, function()
+      as_git(function()
+        local flat = compat.hotkeys()
+        assert.is_true(flat[1].vimado_global)
+        flat[1].press("c")
+        assert.same({ "c" }, got)
+        flat[2].press("c")
+        assert.same({ 1, "c" }, got)
       end)
     end)
   end)
