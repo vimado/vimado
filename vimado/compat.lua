@@ -29,6 +29,27 @@ function C.notify(args)
   return naughty.notify(args)
 end
 
+-- an icon name -> a file under dirs (a path ending in "/"), or nil. 4.3 keeps
+-- awful.util.geticonpath; somewm has no awful.util, so look the file up in the
+-- dirs (and their size/apps subdirs) by extension (#503).
+function C.icon_path(name, exts, dirs, size)
+  if not C.somewm then return require("awful.util").geticonpath(name, exts, dirs, size) end
+  local function exists(path)
+    local f = io.open(path, "r")
+    if f then f:close() end
+    return f ~= nil
+  end
+  if name:sub(1, 1) == "/" and exists(name) then return name end
+  for _, dir in ipairs(dirs) do
+    for _, sub in ipairs(size and { "", ("%dx%d/apps/"):format(size, size) } or { "" }) do
+      for _, ext in ipairs(exts) do
+        local path = dir .. sub .. name .. "." .. ext
+        if exists(path) then return path end
+      end
+    end
+  end
+end
+
 -- the type of a drawin that covers the desktop and its windows (the power
 -- dialog's scrim). somewm stacks "splash" in a band below the clients despite
 -- ontop; "dialog" is above them (#498). 4.3 keeps splash.

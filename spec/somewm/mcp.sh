@@ -54,6 +54,10 @@ mcp_kept() {
     mcp_req 8 screenshot "{\"target\":\"window\",\"id\":$id}"
     echo
     mcp_req 9 screenshot '{"target":"wibar"}'
+    echo
+    mcp_req 10 vimado_notify '{"text":"icon","icon":"archlinux-logo"}'
+    echo
+    mcp_req 11 vimado_notify '{"text":"no icon","icon":"vimado-no-such-icon"}'
   )") || return 1
   # $1: id -> its reply's content: texts, an image as its type, " | " between
   text() {
@@ -82,6 +86,10 @@ mcp_kept() {
     return 1
   }
   mcp_eq "screenshot: the wibar" "$(text 9)" "image image/png | wibar $bar" || return 1
+  # no awful.util on somewm: the icon lookup goes through compat (#503)
+  mcp_eq "vimado_notify: an icon found in /usr/share/pixmaps" \
+    "$(text 10 | jq -c '.icon_found')" true || return 1
+  mcp_eq "vimado_notify: an unknown icon" "$(text 11 | jq -c '.icon_found')" false || return 1
 
   # (eval takes one line)
   r='local t = {} for _, x in ipairs(require("vimado.mcp.tools.dev")) do t[x.name] = x.handler end
