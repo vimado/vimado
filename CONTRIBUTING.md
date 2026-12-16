@@ -37,6 +37,7 @@ LuaJIT is the coming Lua floor (ADR 0024 on `docs/adr`, epic #449). `make check-
 
 `AWESOME=/path/to/awesome` picks the build for the `test-integration*` targets, `make xephyr` and `make bench`
 (default: `awesome` on PATH), e.g. a 4.3 built on LuaJIT: `AWESOME=~/awesome-luajit/bin/awesome make test-integration-mcp`.
+awesome's development branch, from an uninstalled package: [docs/awesome-git.md](docs/awesome-git.md).
 
 ### CI
 
