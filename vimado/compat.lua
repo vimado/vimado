@@ -29,6 +29,13 @@ function C.notify(args)
   return naughty.notify(args)
 end
 
+-- the type of a drawin that covers the desktop and its windows (the power
+-- dialog's scrim). somewm stacks "splash" in a band below the clients despite
+-- ontop; "dialog" is above them (#498). 4.3 keeps splash.
+function C.cover_type()
+  return C.somewm and "dialog" or "splash"
+end
+
 -- somewm has no naughty.destroy: a notification destroys itself
 function C.destroy(n)
   if C.somewm then return n:destroy() end

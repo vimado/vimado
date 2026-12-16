@@ -219,7 +219,7 @@ echo "ok   the digit-row fold and modal.key follow de and fr"
 # the chrome vimado builds on demand; an error here is port work, not a boot failure
 opened=0
 for call in 'require("vimado.cmdpalette").open()' 'require("vimado.deskmenu").show()' \
-  'require("vimado.layoutswitcher").open()' 'require("vimado.power").open()' \
+  'require("vimado.layoutswitcher").open()' 'require("vimado.power").open() require("vimado.power").hide()' \
   'require("vimado.osd").show("volume", 40, false)' \
   'require("vimado.modes").enter("normal") awesome.emit_signal("vimado::keyhint", "key")' \
   'awesome.emit_signal("vimado::modal", "state", { mode = "normal", pending = "'"\\'"'" })'; do
@@ -458,6 +458,13 @@ grep -q 'bgimage functions are not drawn' "$log" && die "the power dialog set a 
 SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
   awk -v g="$r" 'p && $0 ~ "image image " g { ok = 1 } { p = $0 ~ "^ *drawin screen 1 " g "\\+0\\+0 converted:" }
     END { exit !ok }' || die "Clay drew no screentone under the power dialog"
+# stacked over the clients (#498): a "splash" drawin sits in band -4, under
+# the probe's surface (band 20), whatever its ontop says
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+  awk -v g="$r" 'function band(l) { match(l, /band -?[0-9]+/); return substr(l, RSTART + 5, RLENGTH - 5) + 0 }
+    $0 ~ "^ *drawin screen 1 " g "\\+0\\+0 converted:" { d = band($0) }
+    /^ *SURFACE / { c = band($0) }
+    END { exit !(d != "" && c != "" && d > c) }' || die "the power dialog's scrim is not stacked over the windows"
 ev 'require("vimado.power").hide() return "ok"' >/dev/null
 echo "ok   the power dialog passes Clay"
 lock_kept || die "the lock button on somewm"

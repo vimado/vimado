@@ -182,7 +182,7 @@ function P.open()
   local s = awful.screen.focused()
   local g = s.geometry
   backdrop = wibox{ screen = s, x = g.x, y = g.y, width = g.width, height = g.height,
-    ontop = true, visible = true, type = "splash",
+    ontop = true, visible = true, type = require("vimado.compat").cover_type(),
     -- components/Session scrim: manga a 40% ink wash under screentone,
     -- nahui 45% black
     bg = manga and palette.role.fg_1 .. "66" or palette.scrim_nahui }
