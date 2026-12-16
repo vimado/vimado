@@ -197,7 +197,7 @@ local function run_op(op)
   end
 end
 
--- hk: an awful.key.hotkeys record, c: the client that had focus
+-- hk: a compat.hotkeys() record, c: the client that had focus
 local function run_hotkey(hk, c)
   if not (hk and hk.press) then return end
   -- a client binding needs one; vimado's globals of group "client" (mod+tab) don't
@@ -229,7 +229,7 @@ local function run(it, alt)
   if it.each then
     hide_for_run()
     gears.timer.delayed_call(M.open, { rows = it.each, title = it.label, key = "", placeholder = it.label,
-      on_pick = function(row) run_hotkey(awful.key.hotkeys[row.hotkey], c) end })
+      on_pick = function(row) run_hotkey(compat.hotkeys()[row.hotkey], c) end })
     return
   end
   -- a mode palette row (#220): its keys go to the mode, which still holds
@@ -248,7 +248,7 @@ local function run(it, alt)
   elseif it.action then
     require("vimado.deskmenu").actions[it.action](it.arg)
   elseif it.hotkey then
-    run_hotkey(awful.key.hotkeys[it.hotkey], c)
+    run_hotkey(compat.hotkeys()[it.hotkey], c)
   end
 end
 
@@ -783,7 +783,7 @@ function M.open(opts)
   local s = awful.screen.focused()
   local scoped = opts.pick or opts.mode or opts.rows
   local function app_rows() return apps.rows(appscan.get(), skin.traits[palette.skin].app_hint, appscan.counts()) end
-  local sections = scoped and {} or menus.palette(config, awful.key.hotkeys, config.modkey, app_rows(),
+  local sections = scoped and {} or menus.palette(config, compat.hotkeys(), config.modkey, app_rows(),
     os.getenv("VIMADO_TUTOR") ~= nil)
   if opts.mode then sections[1] = menus.mode_rows(opts.mode) end
   -- the modal layer's keys, as reference rows (#162); none without config.modal.

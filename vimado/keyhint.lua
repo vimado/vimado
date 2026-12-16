@@ -57,7 +57,7 @@ local HINTS = {
 }
 
 local function lookup(description)
-  for _, hk in ipairs(awful.key.hotkeys) do
+  for _, hk in ipairs(compat.hotkeys()) do
     if hk.description == description then return hk end
   end
 end

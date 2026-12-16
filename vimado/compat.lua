@@ -13,6 +13,15 @@ end
 
 C.somewm = C.detect(rawget(_G, "awesome"))
 
+-- awesome's development branch (#568): 4.3 has no awesome.api_level, and
+-- somewm, which follows that branch, is told apart by C.somewm. Its 4.3 calls
+-- still work as deprecated wrappers, so only what differs asks for this.
+function C.is_git(aw)
+  return type(aw) == "table" and aw.api_level ~= nil and not C.detect(aw)
+end
+
+C.git = C.is_git(rawget(_G, "awesome"))
+
 -- somewm renamed the client signals manage / unmanage to request::manage /
 -- request::unmanage (#388); any other name passes through
 local RENAMED = { manage = "request::manage", unmanage = "request::unmanage" }
@@ -223,18 +232,32 @@ function C.root_keys()
   return out
 end
 
--- awful.key.hotkeys as 4.3 records them, one { mod, key, description, group }
--- per key; somewm's record holds its keys as { { name }, ... } (#399)
+-- awful.key.hotkeys as 4.3 records them, one { mod, key, press, description,
+-- group } per key; the development branch's and somewm's record holds its keys
+-- as { { name, argument? }, ... } and the callback as on_press (#399, #568).
+-- Other fields read through to the record.
 function C.hotkeys()
   local hk = require("awful").key.hotkeys
-  if not C.somewm then return hk end
+  if not (C.somewm or C.git) then return hk end
   local out = {}
   for _, r in ipairs(hk) do
     for _, pair in ipairs(r.keys or { { r.key } }) do
-      out[#out + 1] = { mod = r.mod, key = pair[1], description = r.description, group = r.group }
+      local press, arg = r.on_press, pair[2]
+      if press and arg ~= nil then press = function(...) return r.on_press(arg, ...) end end
+      out[#out + 1] = setmetatable({ mod = r.mod, key = pair[1], press = press,
+        description = r.description, group = r.group }, { __index = r })
     end
   end
   return out
+end
+
+-- attach wibar `bar` again where it is, which sets its struts. 4.3 does so on
+-- any assignment of the position; the development branch returns early on an
+-- unchanged one, so forget it first (#568)
+function C.reattach(bar)
+  local position = bar.position
+  if C.git then bar._position = nil end
+  bar.position = position
 end
 
 -- a widget's class name as 4.3 gives it (wibox.layout.align, vimado.draw):
