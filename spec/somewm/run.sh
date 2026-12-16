@@ -508,6 +508,12 @@ chrome_kept 'require("vimado.deskmenu").show()' "the desk menu" deskmenu
 # the notch and the dashed seps, none wider than the menu
 read -r n k < <(drawin_images 'open launcher')
 [[ ${n:-0} -ge 2 && $n == "$k" ]] || die "the desk menu's notch and seps: $n images, $k inside its drawin"
+# the last row inside the drawin (#499): its text ends above the drawin's bottom
+SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree |
+  awk '/^  [^ ]/ { p = 0 }
+    /^  drawin screen [0-9]+ [0-9]+x/ { p = 1; match($0, /[0-9]+x[0-9]+\+[0-9]+\+[0-9]+/); split(substr($0, RSTART, RLENGTH), a, /[x+]/); bottom = a[2] + a[4] }
+    p && /text "logout \/ shutdown"/ { match($0, /box [0-9]+,[0-9]+ [0-9]+x[0-9]+/); split(substr($0, RSTART + 4, RLENGTH - 4), b, /[, x]/); seen = 1; ok = b[2] + b[4] <= bottom }
+    END { exit !(seen && ok) }' || die "the desk menu is cut off above its last row"
 ev 'require("vimado.deskmenu").hide() return "ok"' >/dev/null
 echo "ok   the desk menu passes Clay"
 chrome_kept 'awesome.emit_signal("vimado::modal", "state", { mode = "normal", pending = "'"\\'"'" })' "the mark bubble" markbubble
