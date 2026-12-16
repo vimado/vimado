@@ -83,6 +83,28 @@ function C.unix_streams()
   end
 end
 
+-- On LuaJIT gears.object ties each weak connection to its callback with a new
+-- proxy userdata in the callback's environment, and disconnecting never drops
+-- it: a bar's hierarchy node collected three more per widget swap (#566).
+-- The proxies only mark that the callback lives, so one per callback will do.
+-- `make_the_gc_obey` is a local there, and every object holds its own copy of
+-- the method: swapping the upvalue reaches them all.
+local PROXIES = "_secret_key_used_by_gears_object_in_Lua51"
+function C.weak_signals()
+  if _VERSION ~= "Lua 5.1" then return end
+  local connect = require("gears.object").weak_connect_signal
+  local i, name, obey = 0, nil, nil
+  repeat
+    i = i + 1
+    name, obey = debug.getupvalue(connect, i)
+  until name == nil or name == "make_the_gc_obey"
+  if not name then return end -- an awesome that does it another way
+  debug.setupvalue(connect, i, function(func)
+    local held = debug.getfenv(func)[PROXIES]
+    return held and held[1] or obey(func)
+  end)
+end
+
 -- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
 -- are Linux's (x86, arm)
 local SIGNUM = { SIGCONT = 18, SIGSTOP = 19 }

@@ -78,6 +78,47 @@ describe("compat.reattach", function()
   end)
 end)
 
+-- gears.object 4.3's shape: the method reaches the local through an upvalue
+describe("compat.weak_signals", function()
+  local KEY = "_secret_key_used_by_gears_object_in_Lua51"
+  local function fake_object()
+    local made = 0
+    local function make_the_gc_obey(func)
+      if _VERSION ~= "Lua 5.1" then return func end
+      made = made + 1
+      local env, proxy = debug.getfenv(func), {}
+      if env[KEY] then
+        table.insert(env[KEY], proxy)
+      else
+        debug.setfenv(func, setmetatable({ [KEY] = { proxy } }, { __index = env }))
+      end
+      return proxy
+    end
+    local object = {}
+    function object.weak_connect_signal(slot, func) slot[func] = make_the_gc_obey(func) end
+    return object, function() return made end
+  end
+
+  it("holds one proxy per callback, however often it reconnects", function()
+    local object, made = fake_object()
+    local copied = object.weak_connect_signal -- objects copy the method when made
+    with_module("gears.object", object, compat.weak_signals)
+    local slot, a, b = {}, function() end, function() return 1 end
+    for _ = 1, 5 do
+      copied(slot, a)
+      assert.is_truthy(slot[a])
+      slot[a] = nil
+    end
+    copied(slot, b)
+    assert.is_truthy(slot[b])
+    assert.equal(_VERSION == "Lua 5.1" and 2 or 0, made())
+  end)
+  it("leaves an awesome without that local alone", function()
+    local connect = function() end
+    with_module("gears.object", { weak_connect_signal = connect }, compat.weak_signals)
+  end)
+end)
+
 describe("compat.unix_streams", function()
   it("aliases GioUnix.InputStream where Gio lost UnixInputStream", function()
     local lgi = { Gio = {}, GioUnix = { InputStream = {} } }
