@@ -274,7 +274,7 @@ echo "ok   vimado.draw.runs sizes by span or text, re-rastered on a new markup"
 # agent dot) after a reboot under that theme
 wibar_kept() {
   [[ -s $log ]] || die "no log at $log"
-  ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) draws itself' "$log"
+  ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) (draws itself|defines )' "$log"
 }
 # the titlebars draw through vimado/draw (#392): no refused centred title or
 # dot, and the top bar's solved node holds at least $1 images (nahui's dot)
