@@ -174,7 +174,7 @@ return {
       if not n then return { ok = false, error = err } end
       local naughty = require("naughty")
       local compat = require("vimado.compat")
-      local icon = n.icon and require("awful.util").geticonpath(n.icon, { "png", "svg" },
+      local icon = n.icon and compat.icon_path(n.icon, { "png", "svg" },
         notifyargs.ICON_DIRS, 48)
       local actions
       for i, label in ipairs(n.actions) do

@@ -20,7 +20,8 @@ local function measure(ctx, w, width, height)
   local kids = w.get_children and w:get_children() or {}
   if k == "textbox" then
     cw, ch = compat.preferred_size(w, ctx.screen)
-  elseif k == "imagebox" then
+  elseif k == "imagebox" or (not k and p.default and p.default.width) then
+    -- (a vimado.draw canvas is an imagebox under its own widget_name, #499)
     cw, ch = p.default and p.default.width or 0, p.default and p.default.height or 0
   elseif k == "margin" then
     local dw, dh = (p.left or 0) + (p.right or 0), (p.top or 0) + (p.bottom or 0)
@@ -46,7 +47,10 @@ local function measure(ctx, w, width, height)
       cw, ch = math.max(cw, a), math.max(ch, b)
     end
   end
-  cw, ch = p.forced_width or cw, p.forced_height or ch
+  -- Clay takes a text's forced_height as a floor and grows it to the lines
+  -- (a keycap's 12px over a 16px line, #499); every other widget keeps it
+  cw = p.forced_width or cw
+  ch = k == "textbox" and p.forced_height and math.max(p.forced_height, ch) or p.forced_height or ch
   return math.max(math.min(cw, width), 0), math.max(math.min(ch, height), 0)
 end
 
