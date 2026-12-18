@@ -636,7 +636,8 @@ local MODIFIER_NAMES = { ctrl = "Control", alt = "Mod1", super = "Mod4", win = "
 for m in pairs(MODIFIERS) do MODIFIER_NAMES[m:lower()] = m end
 
 -- keyhint (#220): false (off), true (the strip, always) or the panel's
--- trigger { show = "always" | "timeout" | "key", timeout = ms, key = a mode
+-- trigger { show = "always" | "timeout" | "key" | "palette" (#511: the mode's keys
+-- in the palette after timeout), timeout = ms, key = a mode
 -- key name, as the keytables write it: "F1", "Control+h" }
 S.KEYHINT_TIMEOUT = 600
 S.KEYHINT_KEY = "F1"
@@ -648,7 +649,7 @@ local function bare_ok(key)
   return false
 end
 
-local KEYHINT_SHOW = { always = true, timeout = true, key = true }
+local KEYHINT_SHOW = { always = true, timeout = true, key = true, palette = true }
 -- what every mode keeps for itself: Escape leaves, ? opens the mode palette
 local MODE_RESERVED = { Escape = true, ["?"] = true, question = true }
 
@@ -660,7 +661,7 @@ function S.check_keyhint(kh)
     end
   end
   if kh.show ~= nil and not KEYHINT_SHOW[kh.show] then
-    return "'keyhint.show' must be one of: always, timeout, key"
+    return "'keyhint.show' must be one of: always, timeout, key, palette"
   end
   if kh.timeout ~= nil and (type(kh.timeout) ~= "number" or kh.timeout <= 0) then
     return "'keyhint.timeout' must be milliseconds > 0"

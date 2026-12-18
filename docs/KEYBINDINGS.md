@@ -577,7 +577,8 @@ pointer back where it was and returns to normal mode.
 globals while no client has focus, and every key of a mode while one holds, wrapped into rows and ending in `? help`.
 `{ show = "timeout", timeout = 600 }` shows the panel when no key follows within 600 ms of entering
 a mode or a sub-state (which-key style); `{ show = "key", key = "F1" }` toggles it with the key in
-any mode. The panel lists every labelled key of the mode, or of the open sub-state (`^W window`), in
+any mode; `{ show = "palette", timeout = 600 }` opens the `?` palette on the mode's keys instead (Enter
+runs the key in the mode, Escape returns to it). The panel lists every labelled key of the mode, or of the open sub-state (`^W window`), in
 columns, and never drops one. The key and `?` are kept by every mode, as `esc` is.
 
 | | |

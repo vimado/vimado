@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- `keyhint = { show = "palette", timeout = 600 }` (#511, opt-in): a mode or sub-state that holds with no key for
+  `timeout` ms opens the command line on its keys, as `?` does. Enter runs the key in the mode, Escape returns to it.
+
 ### Breaking
 - The aux bar is the gutter now (#324): the `aux_bar` knob is `gutter`, `vimado_ui` takes `gutter`, `list_screens`
   reports `gutter`. An old `aux_bar` in `config.lua` or `setup{}` still works, with a startup toast naming `gutter`.

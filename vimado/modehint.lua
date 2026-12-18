@@ -133,6 +133,23 @@ function M.trigger(kh, shown, event)
   return shown
 end
 
+-- ── the palette trigger (#511) ──────────────────────────────────────────
+
+-- the palette's wait (seconds) after event ("enter", "state", "keys": a mode
+-- entered, its sub-state changed, a key was typed), or nil for none: kh.show
+-- isn't "palette", the mode is the query's own normal mode (it runs on the
+-- palette's grabber), or the table has no key to feed. A later event
+-- re-arms: the palette opens only after `timeout` ms without a key.
+function M.palette_wait(kh, event, info)
+  if type(kh) ~= "table" or kh.show ~= "palette" then return nil end
+  if event ~= "enter" and event ~= "state" and event ~= "keys" then return nil end
+  if not (info and info.table) or info.mode == linenormal.MODE then return nil end
+  for _, leaf in ipairs(M.leaves(info.table)) do
+    if leaf.path then return kh.timeout / 1000 end
+  end
+  return nil
+end
+
 -- n keys over at most `cols` columns (0: one column) -> rows per column
 function M.rows_for(n, cols)
   if n <= 0 then return 1 end
