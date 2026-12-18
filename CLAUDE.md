@@ -68,6 +68,8 @@ fllowm is merged in (vimado AI).
   `vimado/linefold.lua` folds of lines (#231, ADR 0021): runs of one `t.vimado_fold` id, closed ones hidden (`t.hide`),
   j/k step, foldopen. Pure; `liner.folds` applies them, `t z` keys; `:g` is `lines.parse_global` + `rowsrc.global`.
   `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one vimado/draw canvas (#393).
+- `vimado/hintpalette.lua` — `keyhint.show = "palette"` (#511): the timer that opens the mode's keys in the palette
+  (`modehint.palette_wait` is the pure part). Runtime.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).

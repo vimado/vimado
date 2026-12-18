@@ -367,6 +367,7 @@ function M.setup(opts)
         if ev ~= "state" and panel then panel = false; modes.unhold("panel") end
       end)
     end
+    require("vimado.hintpalette").setup()
     local taken = { globalkeys, clientkeys }
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
