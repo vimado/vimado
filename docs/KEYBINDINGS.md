@@ -194,6 +194,11 @@ works with `modal = false`. To extend it, merge your own table over it.
 | vol cell | scroll / left-click | volume up and down / mute |
 | now-playing (gutter) | left-click play | play / pause |
 
+Long press (`long_press`, on by default for the `touch` and `tv` densities): holding the left button still for
+500 ms on the desktop, a tag, the layout cell, a titlebar, a task or a minimap cell does what its right- (or, on a
+task or cell, middle-) click does; a titlebar hold then drags to resize. With it on, a left click there acts on
+release, and a press slid off past the slop does nothing. See [CUSTOMIZING.md](CUSTOMIZING.md#density).
+
 ## Popups
 
 **Launcher** (`mod+r`, `r` in normal mode, the bar's `▣`): the palette's search box over the installed

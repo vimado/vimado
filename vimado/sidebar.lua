@@ -28,6 +28,7 @@ local folder = require("vimado.folder")
 local ui = require("vimado.ui")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local hold = require("vimado.hold")
 
 local S = {}
 
@@ -462,17 +463,21 @@ local function build_taglist(s, mode, horiz, trash, bar)
       if new_w ~= old_w or new_h ~= old_h then self:relayout() else self:redraw() end
       return rects.width
     end
-    -- middle-click: a cell's action list, the +n cell's folded clients (#323)
+    -- middle-click (or a long press): a cell's action list, the +n cell's folded clients (#323)
     self:connect_signal("button::press", function(_, x, y, button)
       if button ~= 1 and button ~= 2 then return end
       local i = minimap.hit(rects, x, y)
       if not i then return end
+      local function actions()
+        if i <= #row.cells then require("vimado.clientmenu").open(self.targets[i])
+        else require("vimado.clientmenu").open_folded({ luacompat.unpack(self.targets, i) }) end
+      end
       if button == 1 then
-        if i <= #row.cells then focus_cell(self.targets[i]) end
-      elseif i <= #row.cells then
-        require("vimado.clientmenu").open(self.targets[i])
+        local function click() if i <= #row.cells then focus_cell(self.targets[i]) end end
+        -- long press on: focus on release, the action list on a hold (#575)
+        if hold.on() then hold.press(click, actions) else click() end
       else
-        require("vimado.clientmenu").open_folded({ luacompat.unpack(self.targets, i) })
+        actions()
       end
     end)
     return self
@@ -531,7 +536,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
     screen = s,
     filter = awful.widget.taglist.filter.all,
     buttons = gears.table.join(
-      awful.button({}, 1, function(t) t:view_only() end),
+      hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),

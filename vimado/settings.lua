@@ -13,6 +13,7 @@ local scratch = require("vimado.scratch")
 local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
 local clientactions = require("vimado.clientactions")
+local longpress = require("vimado.longpress")
 local fold = require("vimado.fold")
 local zen = require("vimado.zen")
 local help = require("vimado.help")
@@ -32,7 +33,8 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
-  theme = { string = true, table = true }, client_actions = { boolean = true, table = true } }
+  theme = { string = true, table = true }, client_actions = { boolean = true, table = true },
+  long_press = { string = true, boolean = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; line_rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -265,6 +267,10 @@ function S.validate(over, cfg)
   end
   if not density.valid(cfg.density) then
     return ("'density' must be one of: %s"):format(table.concat(density.NAMES, ", "))
+  end
+  do
+    local err = longpress.check(cfg.long_press)
+    if err then return err end
   end
   if not pair and not palette.themes[cfg.theme] then
     return ("'theme' must be one of: %s"):format(one_of(palette.themes))
@@ -522,7 +528,7 @@ end
 -- session: what needs a restart to show, minus anything that runs a command
 -- (power, terminal, editor, file_manager, screenshot_cmd), grants the agent more (mcp, ai),
 -- rebinds keys (modkey) or writes outside the session (kitty)
-S.RESTART_KEYS = { theme = true, density = true, max_lines = true, gutter = true,
+S.RESTART_KEYS = { theme = true, density = true, long_press = true, max_lines = true, gutter = true,
   keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,

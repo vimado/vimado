@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- `long_press = "auto"` (#575): a held button 1 (500 ms) on the chrome acts as its right click, so a finger
+  reaches the desk menu, a tag's toggle, the previous layout, a client's action list and the titlebar resize.
+  On by default for `density = "touch"` and `"tv"` only; there a tap acts on release. `true` / `false` force it.
 - `keyhint = { show = "palette", timeout = 600 }` (#511, opt-in): a mode or sub-state that holds with no key for
   `timeout` ms opens the command line on its keys, as `?` does. Enter runs the key in the mode, Escape returns to it.
 

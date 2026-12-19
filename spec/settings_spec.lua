@@ -724,6 +724,13 @@ describe("settings vimado_restart overlay", function()
     assert.matches("'density' must be one of", settings.restart_overlay(live(), { density = "huge" }))
   end)
 
+  it("takes long_press auto | true | false (#575)", function()
+    assert.equals("auto", live().long_press)
+    assert.is_nil(settings.restart_overlay(live(), { long_press = true }))
+    assert.is_nil(settings.restart_overlay(live(), { long_press = false }))
+    assert.matches("'long_press' must be", settings.restart_overlay(live(), { long_press = "on" }))
+  end)
+
   it("refuses what runs commands, grants the agent more or writes outside the session", function()
     for _, k in ipairs({ "mcp", "ai", "power", "terminal", "editor", "file_manager", "screenshot_cmd", "modkey", "kitty", "qt" }) do
       assert.are.equal(("'%s' can't be overlaid: set it in config.lua"):format(k),
