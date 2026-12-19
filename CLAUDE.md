@@ -231,5 +231,5 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
 - `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
-- `make bench` - window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
+- `make bench` - window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME)
 <!-- sync:commands:end -->

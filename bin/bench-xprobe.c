@@ -5,7 +5,8 @@
  * sets in awesome's "refresh" once the op's signal fired. One long-lived
  * process and a monotonic clock, so no xdotool fork/exec lands in the numbers.
  *
- * Usage: bench-xprobe [-n N] [-g gap_ms] [-t timeout_ms] [-c chord_gap_ms] [-H hold_ms] SEQ...
+ * Usage: bench-xprobe [-n N] [-g gap_ms] [-t timeout_ms] [-c chord_gap_ms] [-H hold_ms]
+ *                     [-S settle_ms] SEQ...
  *   SEQ: chords separated by ',', keys in a chord by '+', modifiers first
  *        ("super+shift+2", "super+w,x"). Iterations cycle through the SEQs.
  *   A multi-chord SEQ sends its chords -c ms apart (default 30, a fast typist)
@@ -13,6 +14,10 @@
  *   chord is held before its release (default 40); the marker counts during
  *   the hold as well as after it.
  * Output: one "iter<TAB>seq<TAB>usec" line per iteration ("timeout" on a miss).
+ * -S settle_ms: after the first marker, keep reading markers until settle_ms
+ *   pass without one (bounded by -t); usec is then the last marker, the end of
+ *   the work the key set off (deferred repaints, async replies), and a 4th
+ *   column holds the first.
  * Build: cc -O2 -o bench-xprobe bench-xprobe.c -lX11 -lXtst
  */
 #include <X11/Xlib.h>
@@ -51,6 +56,7 @@ static KeyCode code(Display *d, const char *name) {
 }
 
 static int hold_ms = 40;
+static int settle_ms = 0;
 static Atom mark;
 
 /* the time the marker changes, or 0 if `until` (us) passes first */
@@ -87,7 +93,8 @@ static void keys(Display *d, const KeyCode *kc, int n, Bool down) {
  * watched during the hold too (a WM may finish before the release, or only on
  * it). Each chord is held hold_ms like a person's: a zero-length tap can
  * release Mod before a grab the press starts is up. -> usec, or -1 */
-static long long send_seq(Display *d, const char *seq, int chord_gap, int timeout_ms) {
+static long long send_seq(Display *d, const char *seq, int chord_gap, int timeout_ms,
+                          long long *first) {
   char buf[256], *save = NULL;
   char *chords[MAXKEYS];
   int nc = 0;
@@ -115,7 +122,20 @@ static long long send_seq(Display *d, const char *seq, int chord_gap, int timeou
       if (rest > 0) usleep((useconds_t)rest);
       keys(d, kc, n, False);
     }
-    return got ? got - t0 : -1;
+    if (!got) return -1;
+    *first = got - t0;
+    /* settle: the last marker before a quiet settle_ms; the hold's release
+     * above already happened, so its own pass counts too */
+    if (settle_ms > 0) {
+      long long until = t0 + timeout_ms * 1000LL, next;
+      for (;;) {
+        long long quiet = got + settle_ms * 1000LL;
+        if (quiet > until) quiet = until;
+        if (!(next = wait_mark(d, quiet))) break;
+        got = next;
+      }
+    }
+    return got - t0;
   }
   return -1;
 }
@@ -130,14 +150,15 @@ static void drain(Display *d) {
 
 int main(int argc, char **argv) {
   int n = 100, gap = 80, timeout = 3000, chord_gap = 30, opt;
-  while ((opt = getopt(argc, argv, "n:g:t:c:H:")) != -1) {
+  while ((opt = getopt(argc, argv, "n:g:t:c:H:S:")) != -1) {
     switch (opt) {
       case 'n': n = atoi(optarg); break;
       case 'g': gap = atoi(optarg); break;
       case 't': timeout = atoi(optarg); break;
       case 'c': chord_gap = atoi(optarg); break;
       case 'H': hold_ms = atoi(optarg); break;
-      default: fprintf(stderr, "usage: %s [-n N] [-g gap_ms] [-t timeout_ms] [-c chord_gap_ms] [-H hold_ms] SEQ...\n", argv[0]); return 2;
+      case 'S': settle_ms = atoi(optarg); break;
+      default: fprintf(stderr, "usage: %s [-n N] [-g gap_ms] [-t timeout_ms] [-c chord_gap_ms] [-H hold_ms] [-S settle_ms] SEQ...\n", argv[0]); return 2;
     }
   }
   int nseq = argc - optind;
@@ -161,8 +182,11 @@ int main(int argc, char **argv) {
   for (int i = 0; i < n; i++) {
     int s = i % nseq;
     drain(d); /* a restore's or a late pass's marker isn't ours */
-    long long us = send_seq(d, argv[optind + s], chord_gap, timeout);
-    if (us >= 0)
+    long long first = 0;
+    long long us = send_seq(d, argv[optind + s], chord_gap, timeout, &first);
+    if (us >= 0 && settle_ms > 0)
+      printf("%d\t%d\t%lld\t%lld\n", i + 1, s, us, first);
+    else if (us >= 0)
       printf("%d\t%d\t%lld\n", i + 1, s, us);
     else {
       printf("%d\t%d\ttimeout\n", i + 1, s);

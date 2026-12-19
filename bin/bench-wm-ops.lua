@@ -41,6 +41,19 @@ client.connect_signal("tagged", saw("move"))
 client.connect_signal("manage", saw("manage"))
 client.connect_signal("unmanage", saw("unmanage"))
 
+-- "paint": a deferred call ran (gears' delayed calls are where wibox
+-- drawables repaint and awful arranges): the felt scenarios' kind, which has no
+-- signal of its own. wibox.drawable looks timer.delayed_call up on each draw,
+-- so wrapping the field catches every repaint queued after this file loads
+do
+  local delayed = gears.timer.delayed_call
+  gears.timer.delayed_call = function(f, ...)
+    return delayed(function(...) seen.paint = true; return f(...) end, ...)
+  end
+end
+-- a popup closing unmaps without a repaint: its pass counts as one
+drawin.connect_signal("property::visible", saw("paint")) -- luacheck: ignore 113
+
 local waiting    -- { kinds = {..}, cb = fn } for an in-process op
 local armed      -- { kinds = {..} } for the key probe's marker
 local suppress   -- a restore ran this pass: its signals don't count
@@ -347,6 +360,72 @@ function B.arm(kinds)
   end
 end
 function B.disarm() armed = nil; seen = {} end
+
+-- ── felt scenarios (#505): keys timed to the last repaint ──────────────────
+-- the shell injects each scenario's keys with bench-xprobe -S; armed on
+-- "paint", every refresh pass that repainted sets the marker. profile: the
+-- sampler runs over the scenario's keys, dumped on disarm
+function B.felt_arm(name, profile)
+  B.prep()
+  log("felt arm " .. name .. ": clients per tag " .. counts())
+  armed = { kinds = { "paint" } }
+  if profile then prof_start(); armed.prof = name end
+end
+function B.felt_disarm()
+  if armed and armed.prof then prof_dump(WM .. "-prof-felt_" .. armed.prof .. ".txt") end
+  B.disarm()
+end
+
+-- lines 2 and 3 folded closed, so j / k from line 1 land on a closed fold
+-- (vimado only; the gutter shows the fold row)
+function B.felt_setup(tag_)
+  local liner = require("vimado.liner")
+  liner.folds(screen.primary, "create", 2, 3)
+  B.prep()
+  gears.timer.start_new(0.5, function()
+    log("felt setup: folds on lines 2-3, " .. #tags() .. " tags")
+    done(tag_)
+    return false
+  end)
+end
+
+-- restart to usable: the time from awesome.restart() to the last repaint of
+-- the new instance's start (no repaint for SETTLE s). The monotonic clock is
+-- system-wide, so t0 survives the exec in a file
+local RESTART = DIR .. "/restart.t0"
+local SETTLE = 0.3
+function B.restart(i)
+  local f = assert(io.open(RESTART, "w"))
+  f:write(now(), " ", i, "\n")
+  f:close()
+  -- after this call's D-Bus reply: an exec inside it leaves awesome-client
+  -- waiting for one
+  gears.timer.start_new(0.05, function() awesome.restart(); return false end)
+end
+do
+  local f = io.open(RESTART)
+  if f then
+    -- a line, not read("n"): LuaJIT 2.1 wants "*n"
+    local t0, i = (f:read("*l") or ""):match("^(%d+) (%d+)")
+    f:close()
+    t0, i = tonumber(t0), tonumber(i)
+    os.remove(RESTART)
+    local first, last
+    awesome.connect_signal("refresh", function()
+      if seen.paint then
+        last = now()
+        first = first or last
+        seen.paint = nil
+      end
+    end)
+    gears.timer.start_new(0.05, function()
+      if not (last and now() - last > SETTLE * 1e6) then return true end
+      append(WM .. ".tsv", ("felt\twarm\trestart#0:restart\t%d\t%d\t\t\t%d"):format(i, last - t0, first - t0))
+      done("restart")
+      return false
+    end)
+  end
+end
 
 -- ── desktop setup: `lines` lines of `per` xterms each ──────────────────────
 function B.setup(tag_, lines, per)

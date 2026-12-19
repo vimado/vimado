@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """bin/bench-wm-ops-summary.py OUTDIR — markdown tables from bin/bench-wm-ops.sh.
 
-Reads OUTDIR/{vimado,vanilla}.tsv (layer phase op iter wall_us cpu_us tail_us)
-and prints per-operation median / p95 (ms) for vimado vs vanilla and the vimado /
-vanilla ratio of medians, plus the top sampler roots per op from *-prof-*.txt.
+Reads OUTDIR/{vimado,vanilla}.tsv (layer phase op iter wall_us cpu_us tail_us
+[first_us]) and prints per-operation median / p95 (ms) for vimado vs vanilla and
+the vimado / vanilla ratio of medians, vimado's felt scenarios (key to last and
+first repaint), plus the top sampler roots per op from *-prof-*.txt.
 """
 
 import csv
@@ -32,7 +33,7 @@ def load(out, wm):
         return data, misses
     with path.open() as f:
         for row in csv.reader(f, delimiter="\t"):
-            layer, phase, op, _it, wall, cpu, tail = (row + [""] * 7)[:7]
+            layer, phase, op, _it, wall, cpu, tail, first = (row + [""] * 8)[:8]
             if layer == "key":
                 # op is name#seqidx:keys; the keys differ per WM, the index doesn't
                 op = op.split(":", 1)[0]
@@ -45,6 +46,8 @@ def load(out, wm):
                 data[key]["cpu"].append(int(cpu) / 1e3)
             if tail:
                 data[key]["tail"].append(int(tail) / 1e3)
+            if first:
+                data[key]["first"].append(int(first) / 1e3)
     return data, misses
 
 
@@ -144,6 +147,8 @@ def main():
             ]
         print("| " + " | ".join(row) + " |")
 
+    felt(k, miss["vimado"])
+
     for wm in ("vimado", "vanilla"):
         profs = sorted(out.glob(f"{wm}-prof-*.txt"))
         if not profs:
@@ -155,11 +160,47 @@ def main():
         for p in profs:
             sections = prof_sections(p)
             op = p.stem.removeprefix(f"{wm}-prof-")
-            what = "idle" if op == "idle" else "40 runs + tails"
+            what = (
+                "idle"
+                if op == "idle"
+                else "15 rounds"
+                if op.startswith("felt_")
+                else "40 runs + tails"
+            )
             print(f"- **{op}** (sampled CPU {sections['total']} ms, {what})")
             for sec, n in (("root", 4), ("draw", 3)):
                 for share, ms, where in sections.get(sec, [])[:n]:
                     print(f"  - {sec} {share} {ms} `{where}`")
+
+
+def felt(k, miss):
+    """vimado's felt scenarios: key -> last / first repaint, cold and warm"""
+    ops = list(dict.fromkeys(key[2] for key in k if key[0] == "felt"))
+    if not ops:
+        return
+    print(
+        "\n## felt: key to last repaint (first repaint), median / p95 ms;"
+        " cold: median / max, n = starts\n"
+    )
+    print("| scenario#key | warm last | warm first | cold last | n cold | misses |")
+    print("|---|---|---|---|---|---|")
+    for op in ops:
+        w, c = k.get(("felt", "warm", op), {}), k.get(("felt", "cold", op), {})
+        if not w and not c:
+            continue
+        mp = lambda xs: (
+            f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}"
+            if xs
+            else "–"
+        )
+        mm = lambda xs: (
+            f"{cell(xs, statistics.median)} / {cell(xs, max)}" if xs else "–"
+        )
+        m = miss.get(("felt", "warm", op), 0) + miss.get(("felt", "cold", op), 0)
+        print(
+            f"| {op} | {mp(w.get('wall', []))} | {mp(w.get('first', []))} "
+            f"| {mm(c.get('wall', []))} | {len(c.get('wall', []))} | {m} |"
+        )
 
 
 def prof_sections(path):
