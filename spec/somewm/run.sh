@@ -594,6 +594,14 @@ titlebars_kept 1 || die "Clay left part of the nahui titlebars out"
 echo "ok   the nahui titlebars pass Clay"
 sidebar_kept || die "Clay left part of the nahui sidebar out"
 echo "ok   the nahui sidebar passes Clay"
+# nahui's palette (#483): its own head, prompt, count box, rows and keycaps
+chrome_kept 'require("vimado.cmdpalette").open{ query = "o" }' "the nahui palette" cmdpalette
+read -r n k < <(drawin_images 'o▌')
+[[ ${n:-0} -ge 2 && $n == "$k" ]] || die "the nahui palette's rules: $n images, $k inside its drawin"
+chrome_kept 'require("vimado.cmdpalette").open{ rows = { { label = "alpha" }, { label = "beta" } }, title = "pick", on_pick = function() end }' \
+  "the nahui pick list" cmdpalette
+ev 'require("vimado.cmdpalette").hide() return "ok"' >/dev/null
+echo "ok   the nahui palette and its pick list pass Clay"
 # the nahui titlebar foot (#394): a floating client's foot holds the layout
 # pictogram (vimado.ui) and the floating glyph (vimado.lineicon) as images
 ev 'client.get()[1].floating = true return "ok"' >/dev/null

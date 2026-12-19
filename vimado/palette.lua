@@ -97,6 +97,8 @@ P.ai_fallback = {
 --   ui*    the UI face: toasts, tooltips, AI chat, beautiful.font (manga: the same as mono*)
 --   gutter* the gutter's mono (nahui 500: JetBrains Mono Medium), `strip` the zen strip's (500);
 --          `pill` pointer pills and `mark` the mark letter (700: Bold). Manga: its mono, unchanged.
+--   launcher* the palette and pick lists (#483): rows (nahui 13px), the query (14px; manga's is
+--          its mono `larger`), the prompt (nahui `run »` 700), a row's hint (11px).
 -- Weights are folded into the names: the vendored 400/500/700 of JetBrains Mono (docs/ASSETS.md).
 local COMMON = {
   sfx  = "Permanent Marker 80",     -- big wallpaper onomatopoeia
@@ -114,6 +116,7 @@ local FONTS = {
     hand  = "Caveat Brush 13",       -- margin notes
     gutter = iosevka(9), gutter_xs = iosevka(7.5), gutter_2xs = iosevka(6),
     strip = iosevka(7.5), pill = iosevka(8), mark = iosevka(7.5),
+    launcher = iosevka(9), launcher_query = iosevka(9), launcher_prompt = iosevka(9), launcher_sub = iosevka(9),
   },
   -- nahui: design px * 0.75 = pt
   nahui = {
@@ -125,6 +128,8 @@ local FONTS = {
     gutter = "JetBrains Mono Medium 9", gutter_xs = "JetBrains Mono Medium 7.5",
     gutter_2xs = "JetBrains Mono Medium 6.75", strip = "JetBrains Mono Medium 6.75",
     pill = "JetBrains Mono Bold 8.25", mark = "JetBrains Mono Bold 7.5",
+    launcher = "JetBrains Mono 9.75", launcher_query = "JetBrains Mono 10.5",
+    launcher_prompt = "JetBrains Mono Bold 10.5", launcher_sub = "JetBrains Mono 8.25",
   },
 }
 -- the bar and titlebars' nahui mono, kept under its own names in both skins
@@ -138,7 +143,8 @@ P.fonts = {}
 -- size, so repeated calls don't compound. Fonts are Pango strings.
 local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_md", "ui_sm", "ui_xs",
                  "shell", "shell_sm", "shell_xs", "shell_2xs",
-                 "gutter", "gutter_xs", "gutter_2xs", "strip", "pill", "mark" }
+                 "gutter", "gutter_xs", "gutter_2xs", "strip", "pill", "mark",
+                 "launcher", "launcher_query", "launcher_prompt", "launcher_sub" }
 local base_fonts, font_scale = {}, 1
 set_fonts = function(skin_id)
   local f = P.fonts
