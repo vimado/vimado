@@ -11,8 +11,14 @@ package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
 | `awesome-git` (AUR, Lua 5.5) | best effort | starts and renders; known gaps listed in #221; fixes welcome, nothing tests it |
 | `awesome` 4.3 on LuaJIT 2.1 (own build) | best effort | `make check-luajit` and every integration suite pass (`AWESOME=`, [CONTRIBUTING.md](CONTRIBUTING.md#verify)); needs lgi for Lua 5.1 (Arch `lua51-lgi`). Unpatched 4.3 breaks `awful.spawn` on GLib without `Gio.UnixInputStream` (seen on 2.90); vimado aliases it at setup |
 | `awesome-luajit` (AUR, 4.3-3) | unsupported | orphaned; its PKGBUILD no longer configures: CMake 4 needs `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`, and `LUA_INCLUDE_DIR` must be `/usr/include/luajit-2.1` |
-| `awesome-luajit-git` (AUR) | untested | awesome master, which already has the GLib fix; expect the #221 gaps |
+| `awesome-luajit-git` (AUR) | untested | awesome master on LuaJIT; #568's survey: vimado runs, D-Bus toasts show unstyled ([docs/awesome-git.md](docs/awesome-git.md)) |
 | [somewm](#somewm) v2.1.0+ (Wayland, LuaJIT or Lua 5.3) | best effort | AUR `somewm-git` (LuaJIT) or built from source; `make test-somewm` covers it, not `make check` |
+
+**Which to run.** For speed, awesome 4.3 on LuaJIT: in `make bench` (#505,
+three interleaved rounds) vimado on it takes 0.81x stock 4.3's time from a key to the last repaint
+(palette, launcher, modes, folds, restart), 0.91x on the window-management keys. `awesome-luajit-git`
+is as fast (0.80x, 0.92x) but has the toast gap above. Stock 4.3 stays the tested default; the
+difference is a few ms a key, so it matters most on slow machines.
 
 ## install.sh
 
