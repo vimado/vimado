@@ -193,7 +193,7 @@ without it `test start` fails with `couldn't create allocator`.
 | `make check-canon` | fail if the vimado-design snapshot's `assets/Canon/{sfx,kaomoji,ascii-art}.md` differ from manga (t)ui's `assets/` (they are copied unchanged) |
 | `make gen-kitty` | regenerate kitty/vimado-<theme>.conf from vimado/tokens.lua |
 | `make check-kitty` | fail if kitty/*.conf is stale against vimado/tokens.lua |
-| `make gen-gtk` | regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua |
+| `make gen-gtk` | regenerate gtk/vimado-<theme>.{gtk3,gtk4-theme,gtk4}.css from vimado/tokens.lua |
 | `make check-gtk` | fail if gtk/*.css is stale against vimado/tokens.lua |
 | `make gen-qt` | regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado/tokens.lua |
 | `make check-qt` | fail if qt/*.conf is stale against vimado/tokens.lua |

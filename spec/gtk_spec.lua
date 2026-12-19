@@ -14,9 +14,9 @@ local function read(path)
   return s
 end
 
--- every colour literal in a stylesheet is #rrggbb
+-- every colour literal in a stylesheet is #rrggbb (#add-color-button is an id)
 local function colours_ok(css)
-  for hex in css:gmatch("#(%x+)") do
+  for hex in css:gmatch("#(%x+)%f[^%w%-]") do
     if #hex ~= 6 then return false, hex end
   end
   return true
@@ -52,6 +52,39 @@ describe("gtk", function()
       end
       assert.is_true(colours_ok(css), id)
     end
+  end)
+
+  it("renders the plain GTK 4 slot on top of GTK 4's own Adwaita in every theme (#149)", function()
+    local sels = { "^%.background", "headerbar", "\n%.view", "\nnotebook > header > tabs > arrow, button {",
+      "button%.suggested%-action", "check:checked", "switch:checked", "progressbar > trough > progress",
+      "scale > trough > highlight", "levelbar > trough > block", "row:selected", "entry:focus%-within",
+      "link:visited", "rubberband", "notebook > header%.top > tabs > tab:checked", "@keyframes needs_attention" }
+    for _, id in ipairs(gtk.themes()) do
+      local css = gtk.gtk4_theme(id)
+      assert.is_truthy(css:find(gtk.MARKER_CSS, 1, true) == 1, id .. ": marker first")
+      local base = gtk.dark(id) and "Default%-dark%.css" or "Default%-light%.css"
+      assert.is_truthy(css:match('@import url%("resource:///org/gtk/libgtk/theme/Default/' .. base .. '"%);'), id)
+      for _, d in ipairs(DEFINES3) do
+        assert.is_truthy(css:match("@define%-color " .. d .. " #%x%x%x%x%x%x;"), id .. ": " .. d)
+      end
+      for _, sel in ipairs(sels) do
+        assert.is_truthy(css:match(sel) or css:match("\n" .. sel:gsub("^%^", "")), id .. ": " .. sel)
+      end
+      assert.is_true(colours_ok(css), id)
+      assert.is_nil(css:find("%%[%w_]"), id .. ": unfilled placeholder")
+      -- Adwaita's blues (light #3584e4, dark #15539e) never come back through the layer
+      for _, blue in ipairs({ "#3584e4", "#15539e", "53, 132, 228", "21, 83, 158" }) do
+        assert.is_nil(css:find(blue, 1, true), id .. ": " .. blue)
+      end
+    end
+  end)
+
+  it("derives the GTK 4 slot's accent shades from opts.accent", function()
+    local css = gtk.gtk4_theme("manga-kami", { accent = "#123456" })
+    assert.is_truthy(css:find("switch:checked { background-color: #123456;", 1, true))
+    assert.is_truthy(css:find("outline-color: rgba(18, 52, 86, 0.5);", 1, true))
+    assert.is_truthy(css:find("background-color: rgba(18, 52, 86, 0.3);", 1, true))
+    assert.has_error(function() gtk.gtk4_theme("manga-kami", { accent = "blue" }) end)
   end)
 
   it("renders libadwaita colours both ways in every theme", function()
@@ -124,7 +157,7 @@ describe("gtk", function()
     assert.is_truthy(gtk.settings_ini("manga-kami"):match("prefer%-dark%-theme=false"))
     local ini4 = gtk.settings_ini("manga-yoru", 4)
     assert.is_truthy(ini4:match("\ngtk%-font%-name=Inter 10\n"))
-    assert.is_nil(ini4:find("theme-name", 1, true))
+    assert.is_truthy(ini4:match("\ngtk%-theme%-name=vimado%-a\n"))
     assert.is_nil(ini4:find("prefer-dark", 1, true))
     local xs = gtk.xsettings("vimado-b")
     assert.is_truthy(xs:match('\nNet/ThemeName "vimado%-b"\n'))
@@ -218,6 +251,7 @@ describe("gtk", function()
     for _, id in ipairs(gtk.themes()) do
       assert.are.equal(gtk.gtk3(id), read(("gtk/vimado-%s.gtk3.css"):format(id)), id)
       assert.are.equal(gtk.gtk4(id), read(("gtk/vimado-%s.gtk4.css"):format(id)), id)
+      assert.are.equal(gtk.gtk4_theme(id), read(("gtk/vimado-%s.gtk4-theme.css"):format(id)), id)
     end
   end)
 end)

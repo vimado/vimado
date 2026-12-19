@@ -12,7 +12,7 @@ fllowm is merged in (vimado AI).
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
-- `vimado/gtk.lua` — GTK3 slot CSS (Adwaita + selector rules), libadwaita colours, settings.ini, xsettingsd conf;
+- `vimado/gtk.lua` — GTK3 and plain GTK4 slot CSS (Adwaita + selector rules, #149), libadwaita colours, settings.ini, xsettingsd conf;
   `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (xsettingsd;
   somewm: `gsettings`, #406) (runtime).
 - `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
