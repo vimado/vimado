@@ -107,6 +107,24 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   string's own errors go to awesome's stderr). vimado doesn't stop them on quit: apps end with the display,
   but run a daemon as a `.desktop` entry or a systemd unit instead. XDG autostart entries need no knob:
   [INSTALL.md](../INSTALL.md#autostart). A nested session with `VIMADO_SESSION=0` runs none.
+- `osk.cmd` (unset by default) — an external on-screen keyboard instead of vimado's own (#466, ADR 0026; vimado's:
+  [On-screen keyboard](#on-screen-keyboard)). `osk.cmd` is a
+  program name or an argv list (a string with spaces is refused: use the list):
+  ```lua
+  osk = { cmd = "onboard" },                              -- X11
+  osk = { cmd = { "wvkbd-mobintl", "-L", "300" } },       -- somewm
+  ```
+  With `cmd` set vimado draws no keyboard, so there is no vimado row (`mod`, `Esc`, normal mode, palette, launcher):
+  the modal layer is not reachable by touch alone. The program starts at the first show and vimado stops it on
+  quit. Themed from the tokens of your `theme`:
+  - **Onboard**: `onboard/vimado-<theme>.{theme,colors}` are copied to `$XDG_DATA_HOME/onboard/themes/` (a file
+    without vimado's marker line is kept) and `org.onboard theme` is set through `gsettings`. Shown and hidden
+    through Onboard's D-Bus interface; if that fails, vimado stops and starts it again. Its label font is yours.
+  - **wvkbd**: vimado appends `--bg --fg --fg-sp --text --text-sp --press --press-sp --text-press --text-press-sp` and `--fn` (the chrome's mono font);
+    a flag you pass yourself is kept. Shown by `SIGUSR2`, hidden by `SIGUSR1`.
+  - Any other program is started and stopped, not themed.
+  `Zk`, the palette's `osk` row and the bar's keyboard button show and hide it (`osk.enabled = false` drops
+  them). Not yet run against a real Onboard or wvkbd.
 - `keyhint` (default `false`) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
@@ -542,7 +560,7 @@ its keys are pressed through XTEST, so they reach the focused client, or a mode'
   (locked), a third lets go. A held key repeats after 400 ms, 25 times a second.
 - The key size is the density's `hit_min`: 44px at `touch`, 56px at `tv` (the strip is 300px / 386px tall).
 - `enabled = false` drops the toggle, the palette row and the button. `layout` has one value for now.
-- `cmd` (an external keyboard, #466): with it set vimado draws nothing, and the toggle shows and hides that program.
+- `cmd` (an external keyboard, [above](#core)): with it set vimado draws nothing, and the toggle shows and hides that program.
 - X11 only: on somewm vimado's keyboard is off (#467).
 
 ## Themes

@@ -109,6 +109,9 @@ return {
   -- the on-screen keyboard (#464, ADR 0026): Zk, the palette's `osk` and the bar
   -- button at touch / tv show it docked under the focused screen. enabled: false
   -- drops all three; layout: "terminal" (the only one). Its size is the density's.
+  -- cmd: an external one instead (#466), a program name or an argv list, e.g.
+  -- "onboard" (X11) or { "wvkbd-mobintl", "-L", "300" } (wayland). vimado themes it
+  -- from the tokens and draws nothing itself: no vimado row.
   osk = { enabled = true, layout = "terminal" },
 
   -- percent left, while discharging, at which the battery cell alerts and

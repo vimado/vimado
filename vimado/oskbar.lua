@@ -29,16 +29,11 @@ function M.available()
   return o ~= nil and o.enabled and not o.cmd and not compat.somewm
 end
 
--- the external keyboard's module (#466, PR #620): optional until it merges
-local function external()
-  local o = config.osk
-  if not (o and o.enabled and o.cmd) then return nil end
-  local ok, ext = pcall(require, "vimado.oskext")
-  return ok and ext or nil
-end
-
 -- the toggle does something here: vimado's keyboard, or the external one
-function M.toggles() return M.available() or external() ~= nil end
+function M.toggles()
+  local o = config.osk
+  return M.available() or (o ~= nil and o.enabled and require("vimado.oskext").enabled())
+end
 
 function M.shown() return kb ~= nil end
 
@@ -239,8 +234,12 @@ end
 -- with `osk.cmd` the external one (vimado.oskext); false when neither is here
 function M.toggle()
   if kb then M.hide() return true end
-  local ext = external()
-  if ext then ext.toggle() return true end
+  local o, ext = config.osk, require("vimado.oskext")
+  if o and o.enabled and ext.enabled() then
+    ext.toggle()
+    awesome.emit_signal("vimado::osk", ext.visible(), nil)
+    return true
+  end
   return M.show()
 end
 

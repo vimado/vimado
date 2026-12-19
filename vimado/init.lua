@@ -192,6 +192,9 @@ function M.setup(opts)
   if config.qt then require("vimado.qtsync").start(config.theme, ink) end
   require("vimado.daynightsync").start(config)
 
+  -- ── external on-screen keyboard: osk = { cmd } (#466): theme only; toggled by #464's keys
+  if config.osk.cmd then require("vimado.oskext").start(config.theme) end
+
   -- ── session daemons: systemd user units (systemd/user/, docs/ASSETS.md) ──
   -- start again on every mod+ctrl+r (idempotent, picks up a theme change);
   -- stop only on a real quit. The script no-ops without a user manager.

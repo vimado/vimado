@@ -20,6 +20,7 @@ local help = require("vimado.help")
 local lines = require("vimado.lines")
 local autostart = require("vimado.autostart")
 local osk = require("vimado.osk")
+local oskcmd = require("vimado.oskcmd")
 
 local S = {}
 
@@ -288,7 +289,7 @@ function S.validate(over, cfg)
     return "'max_lines' must be a whole number 1..100"
   end
   do
-    local err = lines.check_rules(cfg.line_rules) or autostart.check(cfg.autostart)
+    local err = lines.check_rules(cfg.line_rules) or autostart.check(cfg.autostart) or oskcmd.check(cfg.osk)
     if err then return err end
   end
 

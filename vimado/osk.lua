@@ -429,6 +429,9 @@ K.LAYOUTS = { terminal = true }
 function K.check(over, cfg)
   local known = { enabled = true, layout = true, cmd = true }
   local names = {}
+  if (over ~= nil and type(over) ~= "table") or type(cfg) ~= "table" then
+    return "'osk' must be a table, like { enabled = true }"
+  end
   for k in pairs(over or {}) do names[#names + 1] = tostring(k) end
   table.sort(names)
   for _, k in ipairs(names) do
