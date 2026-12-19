@@ -110,6 +110,8 @@ fllowm is merged in (vimado AI).
 - `vimado/zen.lua` — zen mode (#331): knob check, scope global | line, per-line flags, strip sizes. Pure;
   `vimado/zenmode.lua` holds it, signals `vimado::zen` (s, on); flags kept in docstate (`t.vimado_zen`, screen `zen`).
 - `vimado/modechip.lua` — bar mode chip look per skin from the `vimado::modal` info; mode border colour (#159). Pure.
+- `vimado/regchip.lua` — the bar's register chip (#596): held count, class glyphs, look per skin. Pure; `vimado/wibar.lua`
+  draws it on `vimado::registers` (vimado/modes/operate.lua); the palette's `reg` rows are `rowsrc.registers`.
 - `vimado/wibar_gradient.lua` — forest themes' bar top-edge gradient stops from `wibar_edge`/`wibar_bg` (#158). Pure.
 - `vimado/wallrotate.lua` — wallpaper rotation (#289): knob validation, portrait dir, listing filter, pick order. Pure;
   `vimado/wallcycle.lua` lists dirs async (find) on a timer per screen (runtime).

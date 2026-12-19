@@ -937,6 +937,45 @@ local function mode_slot(undo)
   return cell
 end
 
+-- register chip (#596, vimado/regchip.lua), after the mode chip: while a
+-- register holds a cut, hidden client, `" 3` and the first class glyphs; no
+-- cell otherwise. Repaints on vimado::registers (vimado/modes/operate.lua), never
+-- polls. Click or tap (long press too, vimado/hold.lua) opens the palette's
+-- `reg`; hit_min wide at least. Absent with config.modal off: nothing cuts.
+local function reg_slot(undo)
+  if not config.modal then return wibox.layout.fixed.horizontal() end
+  local regchip, operate = require("vimado.regchip"), require("vimado.modes.operate")
+  local st = regchip.style(palette.skin, palette.role)
+  local text = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local chip = wibox.widget{
+    { text, left = palette.px(6), right = palette.px(6), widget = wibox.container.margin },
+    bg = st.bg, forced_height = palette.px(st.frame and 16 or 18),
+    shape = st.radius > 0 and function(cr, w, h) gears.shape.rounded_rect(cr, w, h, palette.dpx(st.radius)) end or nil,
+    widget = wibox.container.background }
+  -- manga's pocket: a 1px frame as a margin colour (a shape border trips Clay on somewm)
+  local framed = st.frame
+    and wibox.widget{ chip, margins = palette.dpx(1), color = st.frame, widget = wibox.container.margin } or chip
+  local cell = wibox.widget{
+    { { framed, left = palette.pad(4), right = palette.pad(4), widget = wibox.container.margin },
+      valign = "center", widget = wibox.container.place },
+    strategy = "min", width = palette.metrics.hit_min, widget = wibox.container.constraint }
+  local function paint()
+    local classes = {}
+    for _, c in ipairs(client.get()) do classes[compat.client_id(c)] = c.class end
+    local held = regchip.state(operate.registers:list(), operate.held_ids(), classes)
+    cell.visible = held ~= nil
+    if not held then return end
+    local w = regchip.words(held)
+    text.markup = span(st.mark, esc(w.mark)) .. " " .. span(st.count, w.count) .. " " .. span(st.glyph, esc(w.glyphs))
+  end
+  paint()
+  awesome.connect_signal("vimado::registers", paint)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::registers", paint) end
+  local function open() require("vimado.cmdpalette").registers() end
+  cell:buttons(gears.table.join(hold.button(open, open), awful.button({}, 3, open)))
+  return cell
+end
+
 -- ── nahui bar (components/Bar, fllowm shell) ──────────────────────────────
 -- launch mark · tags · layout glyph · Mod+r hint | focused title |
 -- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
@@ -1353,7 +1392,7 @@ local function nahui_setup(s, opts, undo, fx, mx)
     { -- 1px wibar-border rule along the bottom, inside the bar height
       layout = wibox.layout.align.horizontal,
       { launch, rule_r(s.mytaglist),
-        nahui_layout(s, undo), mode_slot(undo), layout = wibox.layout.fixed.horizontal },
+        nahui_layout(s, undo), mode_slot(undo), reg_slot(undo), layout = wibox.layout.fixed.horizontal },
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo, fx), task_ctls(s, undo)),
@@ -1408,7 +1447,7 @@ function W.setup(s, opts)
     { layout = wibox.layout.align.horizontal,
       { launcher_button(opts.on_launcher or function() end, undo),
         aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
-        layout = wibox.layout.fixed.horizontal },
+        reg_slot(undo), layout = wibox.layout.fixed.horizontal },
       wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
       { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
     },

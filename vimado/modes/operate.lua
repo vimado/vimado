@@ -28,9 +28,22 @@ local held = setmetatable({}, { __mode = "k" })
 -- client -> the close in flight that waits for it (#595)
 local closing = setmetatable({}, { __mode = "k" })
 
+-- what the registers hold changed (#596): the bar's register chip repaints
+-- on it (vimado/wibar.lua), never polling
+local function regs_changed() awesome.emit_signal("vimado::registers") end
+
+-- the clients a cut hides now: id -> true (vimado/regchip.lua's `hidden`)
+function M.held_ids()
+  local out = {}
+  for c in pairs(held) do if c.valid then out[compat.client_id(c)] = true end end
+  return out
+end
+
 client.connect_signal(compat.signal("unmanage"), function(c)
   M.registers:forget(compat.client_id(c))
+  local was = held[c]
   held[c] = nil
+  if was then regs_changed() end
   local job = closing[c]
   if job then
     closing[c] = nil
@@ -89,6 +102,7 @@ local function settle(s)
     elseif not M.registers:holds(compat.client_id(c)) then unhide(c) end
   end
   for _, t in ipairs(s.valid and s.tags or {}) do t:emit_signal("property::urgent") end
+  regs_changed()
 end
 
 -- the clients on tag t in mod+j order, hidden ones too (puts order them)
