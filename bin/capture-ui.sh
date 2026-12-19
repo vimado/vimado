@@ -335,6 +335,14 @@ printf 'return { theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF
 start 1440x900
 settle 1430 890; shot density-tv
 
+# the on-screen keyboard at touch density (#464): docked with its strut, the
+# bar's keyboard button lit; toggled by its global (Zk)
+for theme in manga-kami nahui-midnight; do
+  printf 'return { theme = "%s", ai = {}, density = "touch" }\n' "$theme" > "$USERCONF"
+  start 1440x900
+  settle 1430 10; key --delay 100 super+shift+z k; sleep 1; shot "osk-$theme"
+done
+
 # the switcher in the other skin: pictograms are the same, the chrome is not
 set_theme nahui-midnight
 start 1440x900
@@ -421,11 +429,11 @@ check_log
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────
 mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
-for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
+for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv osk-manga-kami osk-nahui-midnight \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
   $(for t in nahui-midnight nahui-paper; do printf 'launcher-%s palette-%s palette-windows-%s ' "$t" "$t" "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s keyhint-panel-%s-%s ' "$t" "$m" "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; printf 'registers-%s registers-palette-%s ' "$t" "$t"; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,launcher-nahui-*,palette-nahui-*,palette-windows-nahui-*,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,launcher-nahui-*,palette-nahui-*,palette-windows-nahui-*,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,osk-*,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
