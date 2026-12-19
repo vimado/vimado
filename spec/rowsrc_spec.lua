@@ -540,6 +540,67 @@ describe("rowsrc.extends (#248)", function()
   end)
 end)
 
+describe("rowsrc.rank_from (#580)", function()
+  local function pool(n)
+    local words = { "Firefox", "Files", "Terminal", "Calculator", "Settings", "Control Center", "Bulk Rename", "まんが" }
+    local t = {}
+    for i = 1, n do
+      local a, b = words[(i * 7) % #words + 1], words[(i * 3) % #words + 1]
+      t[i] = { label = a .. " " .. b .. " " .. i, hint = "Utility", search = "tools " .. b, count = i % 4 }
+    end
+    return t
+  end
+
+  it("equals a full rank for every query typed one key at a time, fuzzy tier included", function()
+    local rows = pool(300)
+    local opts = { counts = {} }
+    for _, typed in ipairs({ "firefox", "ctl", "ftr", "bulk r", "tools", "まん", " fi", "zzz" }) do
+      local prev
+      for n = 1, #typed do
+        local q = typed:sub(1, n)
+        local hits, tiers
+        hits, tiers, prev = rowsrc.rank_from(prev, rows, q, opts)
+        local want, wtiers = rowsrc.rank(rows, q, opts)
+        assert.are.same(want, hits, q)
+        assert.are.same(wtiers, tiers, q)
+      end
+    end
+  end)
+
+  it("ranks only the previous hits when the query extends", function()
+    local rows = pool(300)
+    local _, _, prev = rowsrc.rank_from(nil, rows, "fi")
+    local prev_n = #prev.hits
+    local hits, _, p2 = rowsrc.rank_from(prev, rows, "fir")
+    assert.is_true(#hits < prev_n)
+    assert.are.same(rowsrc.rank(rows, "fir"), hits)
+    assert.are.equal(hits, p2.hits)
+  end)
+
+  it("starts over when the query shrinks, changes or the rows are another list", function()
+    local rows = pool(50)
+    local _, _, prev = rowsrc.rank_from(nil, rows, "fir")
+    assert.are.same(rowsrc.rank(rows, "fi"), (rowsrc.rank_from(prev, rows, "fi")))
+    assert.are.same(rowsrc.rank(rows, "ter"), (rowsrc.rank_from(prev, rows, "ter")))
+    local other = pool(20)
+    assert.are.same(rowsrc.rank(other, "fire"), (rowsrc.rank_from(prev, other, "fire")))
+  end)
+
+  it("ranks a 30k list's second key from the first key's hits, faster than from scratch", function()
+    local rows = pool(30000)
+    local _, _, prev = rowsrc.rank_from(nil, rows, "f")
+    local t0 = os.clock()
+    local hits = rowsrc.rank_from(prev, rows, "fi")
+    local narrow = os.clock() - t0
+    t0 = os.clock()
+    local want = rowsrc.rank(rows, "fi")
+    local full = os.clock() - t0
+    assert.are.same(want, hits)
+    assert.is_true(narrow < 0.030, "second key " .. narrow)
+    assert.is_true(narrow <= full)
+  end)
+end)
+
 describe("rowsrc.global (:g, #231)", function()
   local doc = {
     { words = { { class = "kitty", name = "vim" } } },

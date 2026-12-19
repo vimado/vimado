@@ -679,11 +679,8 @@ end
 -- arrows re-render too), and from the last matches when the query only grew:
 -- they hold every match of the longer one, which keeps a 30k list typeable.
 local function picks()
-  local q, last = state.query, state.last
-  if last and last.q == q then return last.hits end
-  local pool = (last and rowsrc.extends(last.q, q)) and last.hits or state.rows
-  local hits = rowsrc.rank(pool, q, { counts = state.counts, pos = state.pos })
-  state.last = { q = q, hits = hits }
+  local hits, _, last = rowsrc.rank_from(state.last, state.rows, state.query, { counts = state.counts, pos = state.pos })
+  state.last = last
   return hits
 end
 

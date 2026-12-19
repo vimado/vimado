@@ -334,6 +334,29 @@ function M.rank(rows, query, opts)
   return out, tiers
 end
 
+-- rank, from the previous matches when the query only grew (extends): they hold
+-- every match of the longer one, so a 30k list is ranked once and then only
+-- its hits. `prev` = { q, hits, rows } from the last call (nil: from scratch);
+-- it is a cache of one rows list, dropped when `rows` is another one. Returns
+-- hits, tiers and the new prev. `pos` (row -> index in `rows`) keeps the input
+-- order tie-break exact on the narrowed pool.
+function M.rank_from(prev, rows, query, opts)
+  local q = query or ""
+  if prev and prev.rows == rows and prev.q == q then return prev.hits, prev.tiers, prev end
+  local pool, o = rows, opts
+  if prev and prev.rows == rows and M.extends(prev.q, q) then
+    pool = prev.hits
+    if not (opts and opts.pos) then
+      -- without a position map the input index is the pool's: build it once
+      local pos = {}
+      for i, r in ipairs(rows) do pos[r] = i end
+      o = { counts = opts and opts.counts, pos = pos }
+    end
+  end
+  local hits, tiers = M.rank(pool, q, o)
+  return hits, tiers, { q = q, rows = rows, hits = hits, tiers = tiers }
+end
+
 -- the palette's applications for a query: items (shown above the commands)
 -- and loose (shown after them). Before a query: the pinned rows, then the
 -- `top` most launched. A query ranks them all; a scattered match (tier 1:
