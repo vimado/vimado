@@ -163,4 +163,12 @@ focus_reader >/dev/null
 key c -k Return
 eq "nothing typed in normal mode reached the client" "$(tail -n 1 "$typed")" c
 
+# the on-screen keyboard (#464) types through root.fake_input: on this host it
+# reaches no client, so vimado's keyboard is off on somewm (#467 tracks a real output)
+focus_reader >/dev/null
+ev 'for _, c in ipairs({ 39, 36 }) do root.fake_input("key_press", c); root.fake_input("key_release", c) end' >/dev/null
+sleep 0.5
+printf 'note: root.fake_input reached the client: %s\n' "$([[ $(tail -n 1 "$typed") == s ]] && echo yes || echo no)"
+eq "osk: vimado's keyboard is off on somewm" "$(ev 'local o = require("vimado.oskbar") return tostring(o.available()) .. "/" .. tostring(o.toggle())')" false/false
+
 finish

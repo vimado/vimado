@@ -376,6 +376,68 @@ function K.geometry(rows, opts)
   return out
 end
 
+---- the look ------------------------------------------------------------------
+
+-- the Keyboard card's colours per skin (tokens; vimado/oskbar.lua paints them):
+-- strip, its top edge (`edge` px: nahui a 1px border, manga a 2px ink rule),
+-- the vimado row's rule, the caps (nahui surface-2 with a border-default frame;
+-- manga paper, an ink frame and the 1px hard shadow-press) and the states.
+function K.look(skin, role)
+  local manga = skin == "manga"
+  return {
+    strip = role.surface_1, edge_color = manga and role.fg_1 or role.border_default, edge = manga and 2 or 1,
+    rule = manga and role.fg_1 or role.border_subtle,
+    cap = manga and role.bg or role.surface_2, frame = manga and role.fg_1 or role.border_default,
+    shadow = manga and role.fg_1 or nil, radius = manga and 0 or 4,
+    fg = role.fg_1, name_fg = role.fg_2,
+    press_bg = manga and role.fg_1 or role.accent_soft, press_fg = manga and role.bg or role.fg_1,
+    press_frame = manga and role.fg_1 or role.border_default,
+    accent = role.accent, accent_fg = role.accent_fg, mode = role.mode_normal,
+  }
+end
+
+-- one key's paint from `look`, the key, its `view` (K.view) and whether a
+-- finger holds it: { bg, fg, frame, bottom (the 2px bottom edge's colour),
+-- shadow, under (the vimado row's 2px underline), small (the named keys' / vimado
+-- row's size) }. The vimado row's keys are flat: no cap, no frame, only the
+-- states' fills; its normal-mode key underlined in the mode's ink, the layout
+-- cell in fg-1. One state at a time: pressed, then locked, then latched.
+function K.paint(look, key, view, pressed, vimado_row)
+  local small = vimado_row or view.kind ~= "char"
+  local out = { fg = small and look.name_fg or look.fg, small = small }
+  if not vimado_row then
+    out.bg, out.frame, out.bottom, out.shadow = look.cap, look.frame, look.frame, look.shadow
+  end
+  if vimado_row and view.mode then out.under, out.fg = look.mode, look.fg end
+  if vimado_row and key.action == "group" then out.fg = look.fg end
+  if pressed then
+    out.bg, out.fg, out.shadow = look.press_bg, look.press_fg, nil
+    if not vimado_row then out.frame, out.bottom = look.press_frame, look.press_frame end
+  elseif view.state == "locked" then
+    out.bg, out.fg, out.shadow = look.accent, look.accent_fg, nil
+    if not vimado_row then out.frame, out.bottom = look.accent, look.accent end
+  elseif view.state == "latched" then
+    if vimado_row then out.under, out.fg = look.accent, look.fg else out.bottom = look.accent end
+  end
+  if not view.enabled and view.kind ~= "spacer" then out.fg = look.name_fg end
+  return out
+end
+
+-- the `osk` knob (#464, ADR 0026): { enabled, layout, cmd }. `cmd` (an
+-- external keyboard, #466) is checked there; set, vimado draws nothing.
+K.LAYOUTS = { terminal = true }
+function K.check(over, cfg)
+  local known = { enabled = true, layout = true, cmd = true }
+  local names = {}
+  for k in pairs(over or {}) do names[#names + 1] = tostring(k) end
+  table.sort(names)
+  for _, k in ipairs(names) do
+    if not known[k] then return ("unknown key 'osk.%s' (one of: cmd, enabled, layout)"):format(k) end
+  end
+  if type(cfg.enabled) ~= "boolean" then return "'osk.enabled' must be a boolean" end
+  if not K.LAYOUTS[cfg.layout] then return "'osk.layout' must be one of: terminal" end
+end
+
 -- the key under (x, y), or nil: the strip is hit as one, the gaps and padding
 -- going to the nearest key, so a finger between two caps still lands. Spacers
 -- are not keys. Returns the rect.

@@ -170,6 +170,11 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
       wm[#wm + 1] = row
     end
   end
+  -- the on-screen keyboard (#464): the palette's `osk`, Zk's action
+  if cfg.osk and cfg.osk.enabled then
+    table.insert(wm, #wm, { glyph = "⌨", icon = "keyboard", label = T("menu_osk"), keys = { "mod", "shift", "z", "k" },
+      action = "osk" })
+  end
   -- :tutor (#271): a lesson in a nested vimado, never inside a lesson's own
   if not tutoring and cfg.root then
     table.insert(wm, #wm, { glyph = "?", icon = "palette", label = T("menu_tutor"), keys = {}, action = "tutor",

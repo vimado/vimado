@@ -1,6 +1,6 @@
 -- vimado/modes/normal/session.lua — the rest of 0014's space leader, in vim's
 -- quit family next to ZZ / ZQ (commands.lua; the Z sub-states merge, ADR
--- 0016): Zb gutter, Zi keyboard layout, Zs keybinds, Zn dismiss the
+-- 0016): Zb gutter, Zi keyboard layout, Zk on-screen keyboard (#464), Zs keybinds, Zn dismiss the
 -- notifications, Zh the docs (#509), Zw next wallpaper (#289), Zt day/night theme (#286), Zc open the config (#332), Zf fold the
 -- widgets (vim's z fold family, #326), Zz zen mode (#331), ZR
 -- restart, Z^Q quit awesome. Pure.
@@ -15,6 +15,7 @@ function M.keys(cmd)
       label = "quit",
       b = call("gutter", "toggle gutter", "awesome"),
       i = call("xkb_next", "next keyboard layout", "awesome"),
+      k = call("osk_toggle", "toggle the on-screen keyboard", "awesome"),
       s = call("help", "show keybinds", "awesome"),
       h = call("open_doc", "open the docs", "awesome"),
       n = call("dismiss_all", "dismiss all notifications", "notify"),
@@ -43,6 +44,8 @@ function M.keys(cmd)
   Z.z.doc = "zen mode: hide the bars, the gutter and the idle keyhint; a hover on the screen edge or any mode "
     .. "brings them back, clients keep one slim title strip. Global, or per line with `zen.scope = \"line\"` "
     .. "([CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z z`)"
+  Z.k.doc = "show / hide the on-screen keyboard, docked under the focused screen (`mod+shift+z k`; also the "
+    .. "palette's `osk` and the bar button at touch / tv; [CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard))"
   Z.h.doc = "open vimado's docs (README first) in the `docs.viewer`, in the `terminal`; the palette's "
     .. "`help [doc [section]]` picks one ([CUSTOMIZING.md](CUSTOMIZING.md))"
   Z.R.row, Z["Control+q"].row = "`ZR` / `Z^Q`", "`ZR` / `Z^Q`"

@@ -53,6 +53,9 @@ M.ICONS = {
   mode       = { "m9 6 6 6-6 6" },
   plus       = { "M12 5v14", "M5 12h14" },
   daynight   = { { ellipse = { 12, 12, 9 } }, "M12 3v18" },
+  -- the bar's on-screen keyboard button (#464): a keyboard, two rows of keys and a space bar
+  keyboard   = { { rect = { 2, 5, 20, 14, 2 } }, "M5.5 9h1", "M9.5 9h1", "M13.5 9h1", "M17.5 9h1",
+                 "M5.5 12.5h1", "M9.5 12.5h1", "M13.5 12.5h1", "M17.5 12.5h1", "M8 16h8" },
 
   -- EmptyState's inbox tray (components/EmptyState/preview.html). The design's
   -- two arcs are flattened here: the parser has no arc command (r=2 corners)

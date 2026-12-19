@@ -465,6 +465,8 @@ function M.restart() awesome.restart() end
 function M.quit() awesome.quit() end
 function M.gutter() require("vimado.wibar").toggle_aux() end
 function M.xkb_next() require("vimado.wibar").next_keyboard_layout() end
+-- the on-screen keyboard (#464); fails where vimado draws none (knob off, osk.cmd, somewm)
+function M.osk_toggle() if not require("vimado.oskbar").toggle() then return modal.FAIL end end
 -- a no-op on a screen whose wallpaper doesn't rotate (#289)
 function M.theme_toggle() require("vimado.daynightsync").toggle() end
 function M.fold_toggle() require("vimado.folder").toggle() end

@@ -529,6 +529,22 @@ starts the resize drag. A tap then acts on release instead of press, a titlebar 
 left a slop of a quarter of `hit_min`, and a slide off a target past that slop does nothing. Off, every button is
 exactly as before: button 1 acts on press. Buttons 2 and 3 work either way.
 
+## On-screen keyboard
+`osk` — `{ enabled = true, layout = "terminal" }`: vimado's own on-screen keyboard (#464, ADR 0026). `Zk`
+(`mod+shift+z k`), the palette's `osk` row and the bar's keyboard button (at `touch` and `tv` only: the word
+`kbd` in manga, a keyboard pictogram in nahui) show it docked at the bottom of the focused screen, holding its
+height as a strut, until the same toggle, its `▾` key or that screen going away hides it. It never takes focus:
+its keys are pressed through XTEST, so they reach the focused client, or a mode's grabber while one holds.
+- Rows: the vimado row (`mod`, `esc`, normal mode, the palette, the launcher, the keyboard layout, hide), then the
+  terminal layout: digits, three letter rows, and `?123` (the symbol layer), `ctrl`, `alt`, space and the arrows.
+  The caps show the active xkb group's keysyms (with `es` the home row gains `ñ`).
+- `mod`, `⇧`, `ctrl` and `alt` are sticky: one tap holds them for the next key (latched), a second keeps them down
+  (locked), a third lets go. A held key repeats after 400 ms, 25 times a second.
+- The key size is the density's `hit_min`: 44px at `touch`, 56px at `tv` (the strip is 300px / 386px tall).
+- `enabled = false` drops the toggle, the palette row and the button. `layout` has one value for now.
+- `cmd` (an external keyboard, #466): with it set vimado draws nothing, and the toggle shows and hides that program.
+- X11 only: on somewm vimado's keyboard is off (#467).
+
 ## Themes
 Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
 `manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,

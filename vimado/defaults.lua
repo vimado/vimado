@@ -106,6 +106,11 @@ return {
   -- XDG autostart entries (.desktop) start by themselves: INSTALL.md#autostart
   autostart = {},
 
+  -- the on-screen keyboard (#464, ADR 0026): Zk, the palette's `osk` and the bar
+  -- button at touch / tv show it docked under the focused screen. enabled: false
+  -- drops all three; layout: "terminal" (the only one). Its size is the density's.
+  osk = { enabled = true, layout = "terminal" },
+
   -- percent left, while discharging, at which the battery cell alerts and
   -- a toast shows (laptops only: no battery, no cell)
   battery = { low = 15, critical = 5 },

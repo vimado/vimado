@@ -28,6 +28,7 @@ local actions = {
   restart  = function() awesome.restart() end,
   config   = function() require("vimado.modes.cmd").open_config() end,
   daynight = function() require("vimado.daynightsync").toggle() end,
+  osk      = function() require("vimado.oskbar").toggle() end,
   tag      = function(i) require("vimado.modes.cmd").view_tag(i) end,
   power    = function() power.open() end,
   spawn    = function(cmd) require("vimado.spawn").run(cmd) end,

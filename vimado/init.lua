@@ -202,6 +202,7 @@ function M.setup(opts)
   require("vimado.autosuspend").start()
   require("vimado.reloader").start()
   require("vimado.scratchpad").init()
+  require("vimado.oskbar").init()
   -- the installed apps for the palette: async (Gio), so the first open has them
   require("vimado.appscan").refresh()
   local session = config.root .. "bin/vimado-session.sh"
