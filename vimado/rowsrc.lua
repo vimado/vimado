@@ -126,11 +126,19 @@ end
 -- first, then the rest, each alphabetical. Only behind the explicit prefix, so
 -- a habitual double Enter on a plain query can never reach a kill. Enter asks
 -- first (kind "ask"). No `user`: no rows (the confirm scopes pkill with -u).
+local function kill_arg(query)
+  local q = lower(trim((query or ""):match("^%s*kill(%s.*)$") or ""))
+  return #q >= M.MIN_KILL and q or nil
+end
+
+-- whether the query shows process rows: the palette re-renders on the ps
+-- reply only then (#579), an ordinary open would draw the same rows again
+function M.wants_procs(query) return kill_arg(query) ~= nil end
+
 function M.kill(procs, query, T, user)
   if not user or user == "" then return {} end
-  local arg = (query or ""):match("^%s*kill(%s.*)$")
-  local q = lower(trim(arg or ""))
-  if #q < M.MIN_KILL then return {} end
+  local q = kill_arg(query)
+  if not q then return {} end
   local pre, rest = {}, {}
   for _, p in ipairs(procs or {}) do
     local l = lower(p.name)
