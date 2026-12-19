@@ -358,19 +358,33 @@ end
 
 -- ── render ──────────────────────────────────────────────────────────────────
 
-local function draw_pattern(cr, w, h)
+-- The layer repeats every 24 px, the LCM of the 3 px noise grid and the 8 px
+-- halftone grid, so one tile is drawn and the layer is painted from it (#577).
+-- Halftone dots on the tile's edges are drawn at both 0 and 24 to wrap.
+local TILE = 24
+
+local function draw_tile(cr)
   cr:set_source_rgb(rgb(palette.role.bg)); cr:paint()
   -- paper-noise (paper_edge, 3px grid)
   cr:set_source_rgb(rgb(palette.role.surface_3))
-  for y = 0, h, 3 do for x = 0, w, 3 do cr:rectangle(x, y, 0.7, 0.7) end end
+  for y = 0, TILE - 1, 3 do for x = 0, TILE - 1, 3 do cr:rectangle(x, y, 0.7, 0.7) end end
   cr:fill()
 
   -- halftone (ink dots, 8px grid, faint)
   local r, g, b = rgb(palette.role.fg_1)
   cr:set_source_rgba(r, g, b, 0.10)
-  for y = 0, h, 8 do for x = 0, w, 8 do
+  for y = 0, TILE, 8 do for x = 0, TILE, 8 do
     cr:arc(x, y, 0.9, 0, 2 * math.pi); cr:fill()
   end end
+end
+
+local function draw_pattern(cr, w, h)
+  local tile = cairo.ImageSurface.create(cairo.Format.RGB24, TILE, TILE)
+  draw_tile(cairo.Context(tile))
+  local pat = cairo.Pattern.create_for_surface(tile)
+  pat:set_extend(cairo.Extend.REPEAT)
+  cr:set_source(pat); cr:paint()
+  tile:finish()
 end
 
 -- the image for wall's mode, sized for this screen; nil (after one warning
@@ -393,8 +407,8 @@ local function wall_image(wall, box_w, box_h)
   return img
 end
 
--- The paper + halftone layer is the same for every ink, but costs about
--- w*h/9 rects and w*h/64 arcs: keep it as a surface per screen size (~33MB at
+-- The paper + halftone layer is the same for every ink and costs a full-screen
+-- paint: keep it as a surface per screen size (~33MB at
 -- 4K). The signature lists every role draw_pattern reads (bg, surface_3, fg_1): add
 -- any new one here. A theme switch (palette.apply) changes it, which drops
 -- every surface; a RandR resize leaves old sizes behind, so cap the count.
