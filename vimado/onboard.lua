@@ -27,48 +27,79 @@ end
 -- the scheme's and theme's base name, also their file names
 function O.name(id) return "vimado-" .. id end
 
-local function rgba(th, id, name)
+-- "#rrggbb" token -> the attribute text of a <color>: rgb plus opacity
+local function rgb(th, id, name)
   local hx = th[name] or error(("onboard: %s: missing token %s"):format(id, name), 0)
-  local r, g, b = hx:match("^#(%x%x)(%x%x)(%x%x)$")
-  if not r then error(("onboard: %s: token %s is not #rrggbb"):format(id, name), 0) end
-  return ("%.3f,%.3f,%.3f,1.0"):format(tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255)
+  if not hx:match("^#%x%x%x%x%x%x$") then error(("onboard: %s: token %s is not #rrggbb"):format(id, name), 0) end
+  return ('rgb="%s" opacity="1.0"'):format(hx:lower())
 end
 
--- one <key> block per state: { attrs, fill, stroke, label } as token names
-local KEYS = {
-  { "",                 "surface_2",   "surface_4",    "fg_1" },
-  { ' group="control"', "surface_3",   "surface_4",    "fg_2" },
-  { ' active="true"',   "accent_soft", "accent",       "accent" },
-  { ' locked="true"',   "accent",      "accent",       "accent_fg" },
-  { ' pressed="true"',  "accent",      "accent_press", "accent_fg" },
+-- Onboard's key ids of the control keys (modifiers, navigation, F-keys, its own
+-- buttons, word suggestions), as the shipped Charcoal.colors lists them. Onboard
+-- reads a <key_group>'s text as ids, each at most once per scheme.
+local CONTROL_KEYS = {
+  "RCTL, LCTL, RALT, LALT, LWIN, CAPS, LFSH, RTSH, NMLK,",
+  "MENU, RWIN, BKSP, TAB, RTRN, KPDL, KPEN, KPSU, KPDV, KPAD, KPMU,",
+  "LEFT, RGHT, UP, DOWN, INS, DELE, HOME, END, PGUP, PGDN,",
+  "F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,",
+  "Prnt, Pause, ESC, Scroll,",
+  "secondaryclick, middleclick, doubleclick, dragclick, hoverclick,",
+  "hide, showclick, move, layer, quit, inputline, settings,",
+  "prediction, wordlist, pause-learning.wordlist, language.wordlist, hide.wordlist",
 }
+
+-- the colour rules of one key group, as Onboard matches them: top to bottom,
+-- the first rule fitting the key's state wins, and a nested group's rules are
+-- tried before its parent's, so each group repeats the state rules before its
+-- plain ones. States follow the Keyboard card (#462): pressed is accent_soft
+-- under the normal label in nahui, inverted (fg_1 cap, cap-coloured label) in
+-- manga; latched (Onboard's `active`) is the normal cap with an accent edge, but
+-- Onboard can't draw one edge, so the whole stroke is accent; locked is an
+-- accent cap with accent_fg label.
+local function rules(c, skin, fill, stroke, label, indent)
+  local out = {}
+  local function add(el, attrs, tok)
+    out[#out + 1] = ('%s<color element="%s"%s %s/>'):format(indent, el, attrs, c(tok))
+  end
+  local pressed = skin == "manga" and { "fg_1", stroke, fill } or { "accent_soft", stroke, label }
+  -- locked implies active in Onboard, so locked goes first
+  local states = {
+    { ' locked="true"',  "accent", "accent", "accent_fg" },
+    { ' pressed="true"', pressed[1], pressed[2], pressed[3] },
+    { ' active="true"',  fill, "accent", label },
+  }
+  for _, st in ipairs(states) do
+    add("fill", st[1], st[2]); add("stroke", st[1], st[3]); add("label", st[1], st[4])
+  end
+  add("fill", "", fill); add("stroke", "", stroke); add("label", "", label)
+  return out
+end
 
 function O.colors(id)
   local th = theme(id)
-  local function c(name) return rgba(th, id, name) end
+  local skin = require("vimado.skin").of(id)
+  local function c(name) return rgb(th, id, name) end
   local lines = {
     '<?xml version="1.0" encoding="UTF-8"?>',
     ("<!-- %s from vimado/tokens.lua (make gen-onboard); do not edit -->"):format(O.MARKER),
-    ('<color_scheme name="%s" format="2.0">'):format(O.name(id)),
-    '  <window type="keyboard">',
-    ('    <color element="background" rgba="%s"/>'):format(c("surface_0")),
-    "  </window>",
+    ('<color_scheme name="%s" format="2.1">'):format(O.name(id)),
     '  <window type="key-popup">',
-    ('    <color element="background" rgba="%s"/>'):format(c("surface_1")),
+    ('    <color element="border" %s/>'):format(c("surface_4")),
     "  </window>",
-    "  <layer>",
-    "    <key_group>",
   }
-  for _, k in ipairs(KEYS) do
-    lines[#lines + 1] = "      <key" .. k[1] .. ">"
-    lines[#lines + 1] = ('        <color element="fill" rgba="%s"/>'):format(c(k[2]))
-    lines[#lines + 1] = ('        <color element="stroke" rgba="%s"/>'):format(c(k[3]))
-    lines[#lines + 1] = ('        <color element="label" rgba="%s"/>'):format(c(k[4]))
-    lines[#lines + 1] = ('        <color element="dwell-progress" rgba="%s"/>'):format(c("accent"))
-    lines[#lines + 1] = "      </key>"
+  -- one layer entry per layer: the shipped schemes list three
+  for _ = 1, 3 do
+    lines[#lines + 1] = ('  <layer> <color element="background" %s/> </layer>'):format(c("surface_0"))
   end
+  lines[#lines + 1] = "  <key_group>"
+  for _, l in ipairs(rules(c, skin, "surface_2", "surface_4", "fg_1", "    ")) do lines[#lines + 1] = l end
+  lines[#lines + 1] = "    icon0, icon1, icon2, icon3"
+  lines[#lines + 1] = "    <!-- control keys -->"
+  lines[#lines + 1] = "    <key_group>"
+  for _, l in ipairs(rules(c, skin, "surface_3", "surface_4", "fg_2", "      ")) do lines[#lines + 1] = l end
+  for _, ids in ipairs(CONTROL_KEYS) do lines[#lines + 1] = "      " .. ids end
   lines[#lines + 1] = "    </key_group>"
-  lines[#lines + 1] = "  </layer>"
+  lines[#lines + 1] = "  </key_group>"
   lines[#lines + 1] = "</color_scheme>"
   return table.concat(lines, "\n") .. "\n"
 end
@@ -79,16 +110,17 @@ function O.theme(id)
   return table.concat({
     '<?xml version="1.0" encoding="UTF-8"?>',
     ("<!-- %s from vimado/tokens.lua (make gen-onboard); do not edit -->"):format(O.MARKER),
-    '<theme format="1.2">',
+    ('<theme format="1.3" name="%s">'):format(O.name(id)),
     ("  <color_scheme>%s</color_scheme>"):format(O.name(id)),
-    "  <background_gradient>0</background_gradient>",
+    "  <background_gradient>0.0</background_gradient>",
     "  <key_style>flat</key_style>",
-    "  <roundrect_radius>0</roundrect_radius>",
-    "  <key_fill_gradient>0</key_fill_gradient>",
-    "  <key_stroke_gradient>0</key_stroke_gradient>",
-    "  <key_gradient_direction>0</key_gradient_direction>",
-    "  <key_shadow_strength>0</key_shadow_strength>",
-    "  <key_shadow_size>0</key_shadow_size>",
+    "  <roundrect_radius>0.0</roundrect_radius>",
+    "  <key_size>100.0</key_size>",
+    "  <key_fill_gradient>0.0</key_fill_gradient>",
+    "  <key_stroke_gradient>0.0</key_stroke_gradient>",
+    "  <key_gradient_direction>0.0</key_gradient_direction>",
+    "  <key_shadow_strength>0.0</key_shadow_strength>",
+    "  <key_shadow_size>0.0</key_shadow_size>",
     "</theme>",
   }, "\n") .. "\n"
 end
