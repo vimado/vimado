@@ -153,6 +153,10 @@
         "Kbd"
       ]
     },
+    "Keyboard": {
+      "owner": "vimado",
+      "upstream": []
+    },
     "Keyhint": {
       "owner": "vimado",
       "upstream": []

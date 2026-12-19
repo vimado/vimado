@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-19T00:50:00Z",
+    "at": "2026-12-19T16:31:00Z",
     "via": "Claude Code",
-    "note": "rename theme ids nahui-forest(-light) to nahui-vivid(-light), picker names nahui · Vivid (Light) (#520)"
+    "note": "add the Keyboard card: vimado's on-screen keyboard, both skins, every density (#462, ADR 0026)"
   }
 }
