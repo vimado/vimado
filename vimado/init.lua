@@ -398,11 +398,12 @@ function M.setup(opts)
     if not ok then io.stderr:write("vimado: dmenu: no socket: " .. tostring(err) .. "\n") end
   end
 
-  -- desktop (root window) clicks: right (re)opens the desk menu at the
-  -- pointer, left dismisses it; scroll steps through lines (#269)
+  -- desktop (root window) clicks: right (or a long press, #575) (re)opens
+  -- the desk menu at the pointer, left dismisses it; scroll steps through lines (#269)
   root.buttons(gears.table.join(
     awful.button({}, 3, function() deskmenu.show() end),
-    awful.button({}, 1, function() deskmenu.hide(); cmdpalette.hide() end),
+    require("vimado.hold").button(function() deskmenu.hide(); cmdpalette.hide() end,
+      function() deskmenu.show() end, { now = true }),
     awful.button({}, 4, function() run_path(bindings.ROOT_SCROLL[4]) end),
     awful.button({}, 5, function() run_path(bindings.ROOT_SCROLL[5]) end)
   ))

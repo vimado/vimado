@@ -10,6 +10,9 @@ return {
   -- normal, touch or tv: bar height, hit targets, chrome font, gaps, borders
   -- (vimado/density.lua). Restart awesome to apply.
   density  = "normal",
+  -- long press (a held button 1, 500 ms) on the chrome acts as its right
+  -- click: "auto" = on for touch and tv densities, true / false to force (#575)
+  long_press = "auto",
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
   -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf

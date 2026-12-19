@@ -27,6 +27,7 @@ local markbubble = require("vimado.markbubble")
 local density = require("vimado.density")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
+local hold = require("vimado.hold")
 
 local TB = {}
 
@@ -42,12 +43,22 @@ local function span(color, text)
   return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
 end
 
+-- long press on (#575): the move starts once the pointer leaves the slop, a
+-- still hold resizes (button 3's drag); off, button 1 moves at once
 local function drag_buttons(c)
-  return gears.table.join(
-    awful.button({}, 1, function()
+  local b1
+  if hold.on() then
+    b1 = hold.button(function() c:emit_signal("request::activate", "titlebar", { raise = true }) end,
+      function() awful.mouse.client.resize(c) end,
+      { now = true, drag = function() awful.mouse.client.move(c) end })
+  else
+    b1 = awful.button({}, 1, function()
       c:emit_signal("request::activate", "titlebar", { raise = true })
       awful.mouse.client.move(c)
-    end),
+    end)
+  end
+  return gears.table.join(
+    b1,
     awful.button({}, 3, function()
       c:emit_signal("request::activate", "titlebar", { raise = true })
       awful.mouse.client.resize(c)

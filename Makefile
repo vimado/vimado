@@ -156,6 +156,7 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 	xvfb-run -a bash spec/mcp/integration/run_dmenu.sh
 	xvfb-run -a bash spec/mcp/integration/run_palette.sh
 	xvfb-run -a bash spec/mcp/integration/run_keyhint.sh
+	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/mcp/integration/run_longpress.sh
 	xvfb-run -a -s "-screen 0 2048x768x24" bash spec/mcp/integration/run_multihead.sh
 
 # 1280x800: bin/vimado-tutor's size; the script adds a two-head Xephyr run

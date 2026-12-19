@@ -7,6 +7,7 @@ return {
   -- theme    = "manga-yoru", -- or manga-yami/-kuro/-shiro/-sakura; default manga-kami
   -- theme    = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night = "19:30" } }, -- Zt toggles
   -- density  = "normal",  -- "normal" | "touch" | "tv": resizes the chrome (restart to apply)
+  -- long_press = "auto",   -- held button 1 = right click on the chrome: "auto" (touch, tv) | true | false
   -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
   -- global_ink = "blue",   -- the lines' default ink: red (default), green, yellow, blue, magenta, cyan, white, black
   -- gutter  = false,      -- start without the left side bar (Zb toggles it)

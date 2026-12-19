@@ -23,6 +23,7 @@ local tasklist = require("vimado.tasklist")
 local clientprops = require("vimado.clientprops")
 local lineicon = require("vimado.lineicon")
 local draw = require("vimado.draw")
+local hold = require("vimado.hold")
 local compat = require("vimado.compat")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
@@ -67,7 +68,7 @@ local function layoutbox(s, undo)
     { box, left = palette.pad(12), right = palette.pad(12), widget = wibox.container.margin },
     widget = wibox.container.background }
   wrap:buttons(gears.table.join(
-    awful.button({}, 1, function() awful.layout.inc(1, s) end),
+    hold.button(function() awful.layout.inc(1, s) end, function() awful.layout.inc(-1, s) end),
     awful.button({}, 3, function() awful.layout.inc(-1, s) end)))
   return wrap
 end
@@ -143,7 +144,7 @@ local function build_taglist(s, undo)
     screen = s,
     filter = function(t) return W.show_all or t.selected end,
     buttons = gears.table.join(
-      awful.button({}, 1, function(t) t:view_only() end),
+      hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
@@ -270,16 +271,17 @@ local function more_task()
     fill.bg = cursor and ink.current().color or nil
   end
   -- click: focus the folded client after the focused one, else the first
-  w:buttons(gears.table.join(awful.button({}, 1, function()
+  local function open_folded() require("vimado.clientmenu").open_folded(w.folded) end
+  w:buttons(gears.table.join(hold.button(function()
     local list = w.folded or {}
     local pick = list[1]
     for i, c in ipairs(list) do
       if c == client.focus and list[i + 1] then pick = list[i + 1] end
     end
     if pick and pick.valid then pick:emit_signal("request::activate", "tasklist", { raise = true }) end
-  end),
+  end, open_folded),
   -- middle-click: the folded clients, then the picked one's actions (#323)
-  awful.button({}, 2, function() require("vimado.clientmenu").open_folded(w.folded) end)))
+  awful.button({}, 2, open_folded)))
   return w
 end
 
@@ -383,6 +385,7 @@ end
 
 local function build_tasklist(s, undo)
   local more = more_task()
+  local function open_actions(c) require("vimado.clientmenu").open(c) end
   local plan = compat.somewm and somewm_plan(s, more)
   -- the close button's press reaches the task under it too: skip that one
   local closing = setmetatable({}, { __mode = "k" })
@@ -390,16 +393,16 @@ local function build_tasklist(s, undo)
   local tl = awful.widget.tasklist{
     screen = s,
     filter = awful.widget.tasklist.filter.currenttags,
-    buttons = gears.table.join(awful.button({}, 1, function(c)
+    buttons = gears.table.join(hold.button(function(c)
       gears.timer.delayed_call(function()
         if closing[c] then closing[c] = nil; return end
         if not c.valid then return end
         if c == client.focus then c.minimized = true
         else c:emit_signal("request::activate", "tasklist", { raise = true }) end
       end)
-    end),
+    end, open_actions),
     -- middle-click: the client's action list (#323)
-    awful.button({}, 2, function(c) require("vimado.clientmenu").open(c) end)),
+    awful.button({}, 2, open_actions)),
     layout = task_layout(more),
     -- a title change repaints its task alone instead of relaying out the bar
     update_function = keep_children(plan and plan.set),
@@ -846,7 +849,7 @@ local function nahui_taglist(s)
     screen = s,
     filter = function(t) return W.show_all or t.selected end,
     buttons = gears.table.join(
-      awful.button({}, 1, function(t) t:view_only() end),
+      hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
       awful.button({ "Control" }, 1, awful.tag.viewtoggle),
       awful.button({}, 3, awful.tag.viewtoggle)),
@@ -915,7 +918,7 @@ local function nahui_layout(s, undo)
   upd()
   local cell = square(pict)
   cell:buttons(gears.table.join(
-    awful.button({}, 1, function() awful.layout.inc(1, s) end),
+    hold.button(function() awful.layout.inc(1, s) end, function() awful.layout.inc(-1, s) end),
     awful.button({}, 3, function() awful.layout.inc(-1, s) end)))
   return rule_r(cell)
 end

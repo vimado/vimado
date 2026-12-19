@@ -515,6 +515,15 @@ reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimad
 `density` — `"normal"` (default), `"touch"` or `"tv"`: bar height, hit targets, chrome font, gaps and
 borders (`vimado/density.lua`); restart to apply. Sizes per density: [THEMES.md](THEMES.md#density).
 
+`long_press` — `"auto"` (default), `true` or `false`: a held button 1 (500 ms, the pointer still) on the chrome
+does what its right click does, for a finger or a one-button remote (#575). `"auto"` turns it on for the `touch` and
+`tv` densities (a tv is usually driven by an air mouse or remote with one button) and off for `normal`; restart to apply.
+On: a long press on the desktop opens the desk menu, on a tag toggles it into view, on the layout glyph steps the
+layout back, on a task or a gutter minimap cell opens the client's action list (`client_actions`), and on a titlebar
+starts the resize drag. A tap then acts on release instead of press, a titlebar move starts once the pointer has
+left a slop of a quarter of `hit_min`, and a slide off a target past that slop does nothing. Off, every button is
+exactly as before: button 1 acts on press. Buttons 2 and 3 work either way.
+
 ## Themes
 Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
 `manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
