@@ -67,10 +67,10 @@ mcp_kept() {
   mcp_eq "list_windows: the probe by somewm's client id" \
     "$(text 1 | jq -c "[.windows[] | [.id, .class]]")" "[[$id,\"probe.py\"]]" || return 1
   mcp_eq "focus_window by id" "$(text 2 | jq -c '[.id, .focused]')" "[$id,true]" || return 1
-  # widget names as 4.3 gives them; the root as tall as the bar
+  # widget names as 4.3 gives them; the root (manga: the focus rule's margin) as tall as the bar
   mcp_eq "vimado_widget_tree: the wibar" \
     "$(text 3 | jq -c '[.root.name, .root.height == .geometry.height, ([.. | objects | select(.font != null)] | length > 0), .truncated]')" \
-    '["wibox.layout.align",true,true,false]' || return 1
+    '["wibox.container.margin",true,true,false]' || return 1
   mcp_eq "vimado_widget_tree: a sidebar subtree by id" \
     "$(text 4 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]' || return 1
   mcp_eq "vimado_widget_tree: the probe's titlebar" \

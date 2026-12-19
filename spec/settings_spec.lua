@@ -173,7 +173,7 @@ describe("settings.validate", function()
   end)
 
   it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
-    assert.are.same({ tasklist_min = 2, clock_format = "%d %b %H:%M" }, defaults.wibar)
+    assert.are.same({ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true }, defaults.wibar)
     assert.is_nil(check{ wibar = { tasklist_min = 0 } })
     assert.is_nil(check{ wibar = { tasklist_min = 3 } })
     for _, bad in ipairs{ -1, 1.5, "2", false } do
@@ -181,6 +181,8 @@ describe("settings.validate", function()
     end
     assert.matches("unknown key 'wibar.x'", check{ wibar = { x = 1 } })
     assert.is_nil(check{ wibar = { clock_format = "%H:%M" } })
+    assert.is_nil(check{ wibar = { focus_edge = false } })
+    assert.matches("'wibar.focus_edge' must be true or false", check{ wibar = { focus_edge = "yes" } })
     for _, bad in ipairs{ "", 5, false } do
       assert.matches("'wibar.clock_format' must be a non%-empty", check{ wibar = { clock_format = bad } })
     end

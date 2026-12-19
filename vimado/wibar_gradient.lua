@@ -15,6 +15,11 @@ G.EDGE_FADE  = 0.20 -- ... by which it has blended into wibar_bg
 function G.stops(role, body_role)
   local edge, body = role.wibar_edge, role[body_role or "wibar_bg"]
   if type(edge) ~= "string" or type(body) ~= "string" or edge == role.wibar_bg then return nil end
+  return G.edge_stops(edge, body)
+end
+
+-- the same stops for any edge colour (the focused screen's accent, #519)
+function G.edge_stops(edge, body)
   return {
     { 0, edge }, { G.EDGE_SOLID, edge }, { G.EDGE_FADE, body }, { 1, body },
   }
