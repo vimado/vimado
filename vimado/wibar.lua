@@ -824,8 +824,8 @@ local function agent_slot(undo)
 end
 
 -- modal mode chip, right after the layout cell (design: components/Modal, #159).
--- Shows while a mode holds (vimado::modal from vimado/modes.lua), absent otherwise
--- and with config.modal off. The word carries the mode, the colour is a mark:
+-- Shows the mode while one holds (vimado::modal from vimado/modes.lua), the muted
+-- idle word otherwise (#581), and is absent with config.modal off. The word carries the mode, the colour is a mark:
 -- nahui a fg-1 word over a 2px mode rule, manga an inverted chip with a 3px rule.
 local function mode_slot(undo)
   if not config.modal then return wibox.layout.fixed.horizontal() end
@@ -872,8 +872,6 @@ local function mode_slot(undo)
     widget = wibox.container.constraint }
   local function paint(info)
     local st = modechip.style(info, palette.skin, role)
-    inner.visible = st ~= nil
-    if not st then return end
     local m = span(st.name_fg, esc(st.word))
     if manga then
       if st.pending then m = m .. span(st.pending_fg, " " .. esc(st.pending)) end
