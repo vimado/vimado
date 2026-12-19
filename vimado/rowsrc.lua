@@ -343,18 +343,20 @@ end
 function M.rank_from(prev, rows, query, opts)
   local q = query or ""
   if prev and prev.rows == rows and prev.q == q then return prev.hits, prev.tiers, prev end
-  local pool, o = rows, opts
+  local pool, o, pos = rows, opts, prev and prev.pos
   if prev and prev.rows == rows and M.extends(prev.q, q) then
     pool = prev.hits
     if not (opts and opts.pos) then
       -- without a position map the input index is the pool's: build it once
-      local pos = {}
-      for i, r in ipairs(rows) do pos[r] = i end
+      if not pos then
+        pos = {}
+        for i, r in ipairs(rows) do pos[r] = i end
+      end
       o = { counts = opts and opts.counts, pos = pos }
     end
   end
   local hits, tiers = M.rank(pool, q, o)
-  return hits, tiers, { q = q, rows = rows, hits = hits, tiers = tiers }
+  return hits, tiers, { q = q, rows = rows, hits = hits, tiers = tiers, pos = pos }
 end
 
 -- the palette's applications for a query: items (shown above the commands)
@@ -362,7 +364,8 @@ end
 -- `top` most launched. A query ranks them all; a scattered match (tier 1:
 -- "ctl" in "Control Center") is loose when a command matches too
 -- (`commands`), so Enter on the first row never launches one by accident.
-function M.split_apps(rows, query, commands, top)
+-- `prev`: the last call's third result (rank_from's cache), for a query that grew.
+function M.split_apps(rows, query, commands, top, prev)
   local items, loose = {}, {}
   if trim(query or "") == "" then
     local scanned = {}
@@ -373,11 +376,11 @@ function M.split_apps(rows, query, commands, top)
     for k = 1, math.min(top, #ranked) do items[#items + 1] = ranked[k] end
     return items, loose
   end
-  local ranked, tiers = M.rank(rows, query)
+  local ranked, tiers, cache = M.rank_from(prev, rows, query)
   for k, it in ipairs(ranked) do
     if commands and tiers[k] <= 1 then loose[#loose + 1] = it else items[#items + 1] = it end
   end
-  return items, loose
+  return items, loose, cache
 end
 
 -- does `new` only add characters to `old`? Then its matches are a subset of

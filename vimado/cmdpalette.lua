@@ -668,7 +668,8 @@ end
 -- matches go in a second group, placed after the commands by render()
 local function app_groups(sec, commands)
   if not sec then return {} end
-  local items, loose = rowsrc.split_apps(sec.items, state.query, commands, TOP_APPS)
+  local items, loose, last = rowsrc.split_apps(sec.items, state.query, commands, TOP_APPS, state.app_last)
+  state.app_last = last or state.app_last
   local out = {}
   if #items > 0 then out[1] = { title = sec.title, note = sec.note, items = items } end
   if #loose > 0 then out[#out + 1] = { title = skin_t("pal_more"):format(sec.title), items = loose, loose = true } end

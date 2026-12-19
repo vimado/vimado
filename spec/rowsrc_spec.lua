@@ -601,6 +601,23 @@ describe("rowsrc.rank_from (#580)", function()
   end)
 end)
 
+describe("rowsrc.split_apps with a previous rank (#580)", function()
+  it("gives the same items and loose rows as a fresh call, key by key", function()
+    local rows = {}
+    for i = 1, 200 do rows[i] = { label = ({ "Control Center", "Firefox", "Files", "Lockbox", "Bulk Rename" })[i % 5 + 1] .. " " .. i, count = i % 3 } end
+    for _, commands in ipairs({ true, false }) do
+      local prev
+      for _, q in ipairs({ "c", "ct", "ctl", "ctl c", "f", "fi" }) do
+        local items, loose
+        items, loose, prev = rowsrc.split_apps(rows, q, commands, 7, prev)
+        local wi, wl = rowsrc.split_apps(rows, q, commands, 7)
+        assert.are.same(wi, items, q)
+        assert.are.same(wl, loose, q)
+      end
+    end
+  end)
+end)
+
 describe("rowsrc.global (:g, #231)", function()
   local doc = {
     { words = { { class = "kitty", name = "vim" } } },
