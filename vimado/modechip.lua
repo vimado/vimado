@@ -40,6 +40,20 @@ function C.style(info, skin, role)
   return { word = word, pending = pending, color = color, name_fg = role.fg_1, pending_fg = role.fg_3 }
 end
 
+-- the strings the chip's fixed width must hold (#581): every mode word as the
+-- skin writes it, plus the longest pending line the chip shows beside one
+-- (a count, keys and a recording). The bar pads to the widest, so a mode
+-- enter / exit never relayouts it. Separate from the bar's mode tint (#518).
+C.PENDING_SAMPLE = "12dd rec @a"
+function C.words(labels, skin)
+  local out = {}
+  for i, l in ipairs(labels) do
+    l = tostring(l)
+    out[i] = skin == "manga" and l or (l:sub(1, 1):upper() .. l:sub(2))
+  end
+  return out
+end
+
 -- the "vimado::modal" event -> the info the chip shows (nil = no chip)
 -- recording: the macro register recording (vimado::macro, #281), or nil
 function C.from_event(event, info, recording)
