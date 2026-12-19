@@ -104,7 +104,7 @@ end
 -- somewm drops a destroyed one from `live`; a suspended one is hidden.
 function M.shown(id)
   local n = live[id]
-  if n ~= nil and require("vimado.compat").somewm then return not n.suspended end
+  if n ~= nil and require("vimado.compat").objects() then return not n.suspended end
   return n ~= nil and type(n.box) == "table" and n.box.visible == true
 end
 

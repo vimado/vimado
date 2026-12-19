@@ -3,6 +3,7 @@
 -- its awesome name, the current one in the selection roles with an accent
 -- edge. Mod+Space cycles on, Mod+Shift+Space back; releasing Mod closes it.
 local awful = require("awful")
+local compat = require("vimado.compat")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -40,7 +41,7 @@ local function paint(w, item)
   local fg = selected and sel_fg or palette.ink_2
   local cell = w:get_children_by_id("cell_role")[1]
   cell.bg = selected and sel_bg or nil
-  cell.shape_border_color = selected and cur.color or "#00000000"
+  cell[compat.BORDER_C] = selected and cur.color or "#00000000"
   local pict = w:get_children_by_id("pict_role")[1]
   pict.shapes, pict.color = pictograms.shapes[item.layout.name] or {}, fg
   -- the awesome name as the spec has it: fairv reads `fair`; the id is private
@@ -55,7 +56,7 @@ local function option_template()
       {
         { { id = "pict_role", widget = pictogram }, halign = "center",
           widget = wibox.container.place },
-        { id = "label_role", align = "center", font = palette.fonts.mono_sm,
+        { id = "label_role", [compat.ALIGN] = "center", font = palette.fonts.mono_sm,
           widget = wibox.widget.textbox },
         spacing = palette.px(6), layout = wibox.layout.fixed.vertical,
       },
@@ -63,7 +64,7 @@ local function option_template()
       widget = wibox.container.margin,
     },
     id = "cell_role", forced_width = palette.px(64), widget = wibox.container.background,
-    shape = gears.shape.rectangle, shape_border_width = palette.metrics.border_width,
+    shape = gears.shape.rectangle, [compat.BORDER_W] = palette.metrics.border_width,
   }
 end
 
@@ -78,7 +79,7 @@ end
 -- rebuild every live list on any tag or layout change (#305)
 local function show(s)
   local bw = palette.metrics.border_width
-  local grid = wibox.layout.grid.vertical(3)
+  local grid = compat.grid(3)
   grid.spacing, grid.homogeneous = palette.px(6), true
   -- the layoutlist's own source: the selected tag's layouts
   local t = s.selected_tag or s.tags[1]
@@ -121,9 +122,9 @@ local function start()
       g:stop()
     end,
     keybindings = {
-      { { mod },            "space",  step(1) },
-      { { mod, "Shift" },   "space",  step(-1) },
-      { { mod },            "Escape", function(g) g:stop() end },
+      compat.keybinding({ mod },          "space",  step(1)),
+      compat.keybinding({ mod, "Shift" }, "space",  step(-1)),
+      compat.keybinding({ mod },          "Escape", function(g) g:stop() end),
     },
   }
   -- the keyboard may be held already (rofi, i3lock): a failed start must not

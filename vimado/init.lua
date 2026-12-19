@@ -5,10 +5,10 @@ local luacompat = require("vimado.luacompat")
 local T = require("vimado.skin").t
 local gears     = require("gears")
 local awful     = require("awful")
-require("awful.autofocus")
 local beautiful = require("beautiful")
 local naughty   = require("naughty")
 local compat    = require("vimado.compat")
+compat.autofocus()
 require("awful.hotkeys_popup.keys")
 
 local config    = require("vimado.config")
@@ -111,7 +111,7 @@ function M.setup(opts)
       timeout = 4 }
   end
 
-  awful.layout.layouts = layouts.list
+  compat.layouts(layouts.list)
   require("vimado.layouts.bsp").setup()
 
   local modkey = config.modkey

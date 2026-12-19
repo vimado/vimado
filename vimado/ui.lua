@@ -52,7 +52,7 @@ function U.kbd(text)
       left = k.left, right = k.right, top = k.top, bottom = k.bottom, widget = wibox.container.margin,
     },
     bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = k.border, shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle, [compat.BORDER_W] = k.border, [compat.BORDER_C] = palette.role.border_default,
     widget = wibox.container.background,
   }, k.shadow)
 end

@@ -57,7 +57,7 @@ fit to their natural size: the menu is 362x386 on both builds.
 | Keys | `awful.keyboard`, `append_global_keybindings` | none: not used | read |
 | Keys | keygrabber wants `awful.key` objects in `keybindings` | none: tables are converted (awesome's own hotkeys popup still passes them) | run |
 | Wibar | `set_position` returns early on an unchanged position | **compat line**, done: `compat.reattach`. Without it the widened gutter kept its old strut and clients covered it | run |
-| Notifications | D-Bus toasts are `naughty.notification` objects and skip `naughty.notify` | **real work**, done (#587): `vimado.notifications` restyles their legacy box from `request::fallback`; `notifylog` takes `added` / `destroyed`, as on somewm | run |
+| Notifications | D-Bus toasts are `naughty.notification` objects and skip `naughty.notify` | **real work**, done (#587), then replaced (#589): git takes somewm's `request::display` toast, not the legacy box restyled from `request::fallback`; `notifylog` takes `added` / `destroyed`, as on somewm | run |
 | Notifications | `naughty.notify`, `destroy`, `replace_text` are wrappers; the legacy box keeps `box`, `textbox`, `size_info` | none: vimado's own toasts look the same | run |
 | Notifications | the bus name is taken later in startup | **small work**, done (#588): an `unknown` owner is asked again after 1, 2 and 5 s (`notify_owner.retry_delay`), quietly, so the state settles to `vimado` | run |
 | Rules | `awful.rules` is `ruled.client`; assigning `rules` appends | none: vimado assigns once, reading them back works | run |
@@ -77,12 +77,28 @@ fit to their natural size: the menu is 362x386 on both builds.
 | `awful.spawn` | uses `GioUnix.InputStream` | none: master no longer needs `compat.unix_streams` (#454), and it does no harm | run |
 | Version | `awesome.release` is still a codename; `awesome.api_level` is new | **compat line**, done: `compat.git` | run |
 
-## If master raises its API level
+## At API level 5 (#589)
 
-At `--api-level 5` vimado still runs, but the log fills with deprecations: `manage` / `unmanage`,
-`naughty.notify` / `replace_text` / `text`, `awful.rules`, `gears.wallpaper`, `awful.autofocus`,
-`textbox.align`, `shape_border_width` / `_color`, `forced_num_cols`, `beautiful.border_normal`. Part
-of them come from awesome's own library. None is an error until master removes the wrappers.
+Master warns at `--api-level 5` for what 4.3 still does. vimado routes each through `vimado/compat.lua`,
+so that a nested run on the git build logs no deprecation from `vimado/` (4.3 and somewm unchanged):
+
+| Deprecated | vimado now |
+|---|---|
+| client `manage` / `unmanage` | `compat.signal` gives `request::manage` / `request::unmanage` on git, as on somewm |
+| `naughty.notify`, `replace_text`, `text`, `destroy` | git takes the somewm path: `compat.notify` (`message`), `compat.destroy`, toasts built from `request::display`; the legacy-box restyle and `request::fallback` hook (#587) are 4.3 only. `compat.objects()` says which |
+| `awful.rules` | `compat.client_rules` / `compat.rules` use `ruled.client` on git |
+| `gears.wallpaper` | `compat.wallpaper` uses `awful.wallpaper` on git |
+| `awful.autofocus` | `compat.autofocus` grants the same three autoactivate contexts through `awful.permissions` on git |
+| `textbox.align` | the key is `compat.ALIGN` (`halign` on git; 4.3 has no `halign`) |
+| `shape_border_width` / `_color` | the keys are `compat.BORDER_W` / `BORDER_C` (`border_*` on git) |
+| `beautiful.border_normal` / `_focus` / `_marked` | `theme.lua` also sets `border_color_normal` / `_active` / `_marked`; 4.3 ignores them |
+| `awful.layout.layouts =` before `request::default_layouts` | `compat.layouts` appends them as defaults on git |
+| `textbox:get_preferred_size()` without a screen | `compat.preferred_size` passes the primary screen on git |
+
+`forced_num_cols` is awesome's own (`wibox.widget.calendar`, which vimado does not load); anything
+else in the log with a frame in `.../awesome/lib` only is awesome's too, and is left alone.
+With `AWESOME` as the wrapper below plus `--api-level 5`, `bin/test-xephyr.sh` and the MCP suites
+log no deprecation of vimado's.
 
 ## Running it without installing it
 

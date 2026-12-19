@@ -8,10 +8,9 @@
 -- an accent border; notifications from vimado AI paint in the `ai` tokens, an
 -- MCP agent's in `agent`. args.vimado_toast (vimado.agent.toast_style + head) draws
 -- the design's smaller Toast instead: a head strip and a line, no meta or title.
--- On awesome 4.3 each naughty.notify box is restyled after the fact; somewm has
--- no naughty.notify, so a request::display handler builds the same toast
--- (#398). On awesome-git D-Bus toasts skip naughty.notify: their legacy box
--- is restyled from request::fallback (#587).
+-- On awesome 4.3 each naughty.notify box is restyled after the fact; somewm and
+-- awesome's development branch (#589) have no use for it, so a request::display
+-- handler builds the same toast (#398).
 local naughty = require("naughty")
 local T = require("vimado.skin").t
 local compat = require("vimado.compat")
@@ -67,8 +66,8 @@ local function header(n, app, accent, head)
     }
   end
   local close = wibox.widget{ text = "×", font = palette.fonts.ui_xs, widget = wibox.widget.textbox }
-  -- somewm: a click anywhere on the box closes it (display below)
-  if not compat.somewm then
+  -- somewm and git: a click anywhere on the box closes it (display below)
+  if not compat.objects() then
     close:buttons(gears.table.join(abutton({}, 1, nil, function()
       naughty.destroy(n, naughty.notificationClosedReason.dismissedByUser)
     end)))
@@ -409,7 +408,7 @@ local function display(n, _, args)
   n:connect_signal("destroyed", function()
     gone = true
     if box then boxes[box] = nil end
-    gears.timer.delayed_call(inset)
+    if compat.somewm then gears.timer.delayed_call(inset) end
   end)
   local function close(run) if not gone then run() end end
   local reasons = naughty.notification_closed_reason
@@ -418,66 +417,18 @@ local function display(n, _, args)
     io.stderr:write("vimado.notifications: ", tostring(w), "\n")
     return naughty.layout.box{ notification = n }
   end
+  -- the development branch's box looks its background up by id, which only a
+  -- declarative root answers (#589)
+  if not w.get_children_by_id then w = wibox.widget{ w, widget = wibox.container.background } end
   box = naughty.layout.box{ notification = n, widget_template = w, bg = "#00000000", border_width = 0 }
   if not box then return end
-  boxes[box] = true
-  inset()
+  if compat.somewm then
+    boxes[box] = true
+    inset()
+  end
   box:buttons(gears.table.join(
     abutton({}, 1, nil, function() close(function() n:destroy(reasons.dismissed_by_user) end) end),
     abutton({}, 3, nil, function() close(function() n:destroy(reasons.silent) end) end)))
-end
-
--- awesome-git (#587): D-Bus toasts (and naughty.notification callers) skip
--- naughty.notify, but still get 4.3's legacy box from naughty's
--- request::fallback handler. Restyle that box after it, from the object's
--- fields in 4.3's notify args; vimado's own toasts are restyled by the wrapper.
-local function git_args(n, args)
-  local actions
-  for _, a in ipairs(n.actions or {}) do
-    actions = actions or {}
-    actions[a.name or ""] = function() a:invoke(n) end
-  end
-  local app = n.app_name
-  return { title = n.title, text = n.message, appname = args.appname or (app ~= "" and app or nil),
-    urgency = args.urgency, actions = actions }
-end
-
-local function hook_git(naughty)
-  local notify, inside = naughty.notify, false
-  naughty.notify = function(args)
-    inside = true
-    local ok, n = pcall(notify, args)
-    inside = false
-    if not ok then error(n, 0) end
-    return n
-  end
-  -- connected after naughty.layout.legacy's own handler, so the box exists
-  naughty.connect_signal("request::fallback", function(n, context, args)
-    if inside or context ~= "new" or not (n.box and n.textbox) then return end
-    local a = git_args(n, args or {})
-    local ok, err = pcall(restyle, n, a)
-    if not ok then return io.stderr:write("vimado.notifications: ", tostring(err), "\n") end
-    if not look(a).nahui then return end
-    -- the nahui card is built once from the text: rebuild it, once per
-    -- change, when a D-Bus replace (notify-send -r) sets its fields; restyle's
-    -- own replace_text re-enters
-    local busy, queued = false, false
-    local function rebuild()
-      queued = false
-      if not n.box then return end
-      busy = true
-      local ok2, err2 = pcall(restyle, n, git_args(n, args or {}))
-      busy = false
-      if not ok2 then io.stderr:write("vimado.notifications: ", tostring(err2), "\n") end
-    end
-    local function changed()
-      if busy or queued then return end
-      queued = true
-      gears.timer.delayed_call(rebuild)
-    end
-    n:connect_signal("property::message", changed)
-    n:connect_signal("property::title", changed)
-  end)
 end
 
 function N.setup()
@@ -509,13 +460,13 @@ function N.setup()
   naughty.config.presets.low.fg           = palette.role.fg_3
   naughty.config.presets.low.border_color = palette.role.border_subtle
 
-  if compat.somewm then
+  if compat.objects() then
     -- the box's column: as wide as the toast with its frame and shadow
     beautiful.notification_width   = WIDTH + EXTRA
     beautiful.notification_padding = naughty.config.padding
     beautiful.notification_spacing = naughty.config.spacing
     naughty.connect_signal("request::display", display)
-    screen.connect_signal("property::workarea", inset)
+    if compat.somewm then screen.connect_signal("property::workarea", inset) end
   else
     local notify = naughty.notify
     naughty.notify = function(args)
@@ -526,7 +477,6 @@ function N.setup()
       end
       return n
     end
-    if compat.git then hook_git(naughty) end
   end
 
   N.check_owner()

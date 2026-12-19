@@ -23,18 +23,68 @@ end
 C.git = C.is_git(rawget(_G, "awesome"))
 
 -- somewm renamed the client signals manage / unmanage to request::manage /
--- request::unmanage (#388); any other name passes through
+-- request::unmanage (#388), and so did awesome's development branch, where the
+-- old names are deprecated at API level 5 (#589); any other name passes through
 local RENAMED = { manage = "request::manage", unmanage = "request::unmanage" }
 
 function C.signal(name)
-  return C.somewm and RENAMED[name] or name
+  return (C.somewm or C.git) and RENAMED[name] or name
 end
 
--- naughty.notify is gone on somewm; its naughty.notification takes the 4.3
--- arguments (text, preset, old-style actions) as they are.
+-- a textbox's horizontal alignment key: `align` is deprecated for `halign` on
+-- the development branch at API level 5 (#589); 4.3 has no halign
+C.ALIGN = C.git and "halign" or "align"
+
+-- a background container's border keys: shape_border_* are deprecated for
+-- border_* on the development branch at API level 5 (#589)
+C.BORDER_W = C.git and "border_width" or "shape_border_width"
+C.BORDER_C = C.git and "border_color" or "shape_border_color"
+
+-- 4.3's actions ({ name = callback }, in name order) as naughty.action objects:
+-- the development branch deprecates the old forms (#589)
+function C.actions(map)
+  local names, out = {}, {}
+  for name, run in pairs(map) do
+    if type(name) == "string" then names[#names + 1] = name
+    elseif type(run) == "string" then names[#names + 1] = run end
+  end
+  table.sort(names)
+  for i, name in ipairs(names) do
+    local a = require("naughty.action"){ name = name, position = i }
+    local run = map[name]
+    if type(run) == "function" then a:connect_signal("invoked", function() run() end) end
+    out[i] = a
+  end
+  return out
+end
+
+-- a keygrabber's keybinding: { mods, key, callback }, which the development
+-- branch deprecates for awful.key objects (#589)
+function C.keybinding(mods, key, fn)
+  if C.git then return require("awful").key{ modifiers = mods, key = key, on_press = fn } end
+  return { mods, key, fn }
+end
+
+-- naughty notification objects, not naughty.notify's legacy box: somewm has
+-- no naughty.notify, and on awesome's development branch the box, `text` and
+-- replace_text are deprecated at API level 5 (#589). Both take a toast from
+-- request::display (vimado.notifications); 4.3 keeps the wrappers.
+function C.objects()
+  return C.somewm or C.git or false
+end
+
+-- naughty.notification takes the 4.3 arguments (text, preset, old-style
+-- actions) as they are on somewm; the development branch wants `message`
 function C.notify(args)
   local naughty = require("naughty")
   if C.somewm then return naughty.notification(args) end
+  if C.git then
+    local a = {}
+    for k, v in pairs(args) do a[k] = v end
+    if a.message == nil then a.message, a.text = a.text, nil end
+    if a.actions then a.actions = C.actions(a.actions) end
+    return naughty.notification(a)
+  end
   return naughty.notify(args)
 end
 
@@ -66,9 +116,9 @@ function C.cover_type()
   return C.somewm and "dialog" or "splash"
 end
 
--- somewm has no naughty.destroy: a notification destroys itself
+-- somewm and the development branch: a notification destroys itself
 function C.destroy(n)
-  if C.somewm then return n:destroy() end
+  if C.objects() then return n:destroy() end
   return require("naughty").destroy(n)
 end
 
@@ -138,6 +188,8 @@ end
 
 function C.preferred_size(tb, s)
   if C.somewm then return pango_size(tb, s) end
+  -- the development branch asks for a screen (#589)
+  if C.git and s == nil then s = screen.primary end
   return tb:get_preferred_size(s)
 end
 
@@ -258,14 +310,20 @@ function C.screenshot(variant, path, c, done)
   o:refresh()
 end
 
--- somewm has no awful.rules: its client rules live in ruled.client
+-- somewm has no awful.rules, and awesome's development branch renamed it to
+-- ruled.client (#589): the client rules live there. Reading them back is
+-- deprecated there (ruled.rules), so vimado keeps the list it set.
+local set_rules
+
 function C.client_rules(rules)
-  if C.somewm then return require("ruled.client").append_rules(rules) end
+  if C.git then set_rules = rules end
+  if C.somewm or C.git then return require("ruled.client").append_rules(rules) end
   require("awful").rules.rules = rules
 end
 
 -- the client rules in order (list_rules, list_keys, #399)
 function C.rules()
+  if C.git then return set_rules or {} end
   if C.somewm then return require("ruled.client").rules end
   return require("awful").rules.rules
 end
@@ -369,12 +427,13 @@ function C.defer_draw(d, shown)
 end
 
 -- one awful.wallpaper per screen (each is a desktop wibox); the caller finishes
--- its surface right after, so somewm keeps a copy
+-- its surface right after, so a copy is kept. gears.wallpaper is deprecated on
+-- the development branch (#589).
 local walls = setmetatable({}, { __mode = "k" })
 
 function C.wallpaper(surf, s)
   local gears = require("gears")
-  if not C.somewm then return gears.wallpaper.maximized(surf, s) end
+  if not (C.somewm or C.git) then return gears.wallpaper.maximized(surf, s) end
   local copy = gears.surface.duplicate_surface(surf)
   local w = walls[s]
   if w then
@@ -383,6 +442,34 @@ function C.wallpaper(surf, s)
     local wibox = require("wibox")
     walls[s] = require("awful.wallpaper"){ screen = s,
       widget = wibox.widget{ image = copy, resize = true, widget = wibox.widget.imagebox } }
+  end
+end
+
+-- awful.layout.layouts is set once, before the first tag exists; the
+-- development branch warns about that and takes the list as the defaults (#589)
+function C.layouts(list)
+  local layout = require("awful").layout
+  if C.git then return layout.append_default_layouts(list) end
+  layout.layouts = list
+end
+
+-- a vertical grid filled up to `cols` columns: grid.vertical(cols) calls the
+-- deprecated forced_num_cols setter on the development branch (#589)
+function C.grid(cols)
+  local wibox = require("wibox")
+  if not C.git then return wibox.layout.grid.vertical(cols) end
+  return wibox.widget{ layout = wibox.layout.grid, orientation = "vertical", column_count = cols }
+end
+
+-- awful.autofocus: deprecated on the development branch, whose shim only grants
+-- these autoactivate contexts (awful.permissions._common, #589); the same three
+-- here, so focus follows tag switches, history and the mouse as on 4.3.
+-- somewm and 4.3 load the module as before.
+function C.autofocus()
+  if not C.git then return require("awful.autofocus") end
+  local common = require("awful.permissions._common")
+  for _, context in ipairs({ "mouse_enter", "switch_tag", "history" }) do
+    common.set("client", "autoactivate", context, true)
   end
 end
 

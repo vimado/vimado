@@ -204,7 +204,7 @@ function D.label(o)
   local Pango = lgi.Pango
   if not compat.somewm then
     local wibox = require("wibox")
-    local tb = wibox.widget{ align = align, valign = valign, font = o.font, widget = wibox.widget.textbox }
+    local tb = wibox.widget{ [compat.ALIGN] = align, valign = valign, font = o.font, widget = wibox.widget.textbox }
     local prop = o.markup and "markup" or "text"
     local function set(text) if tb[prop] ~= text then tb[prop] = text end end
     return {
@@ -372,7 +372,8 @@ function D.runs(o)
   if not compat.somewm then
     local args = { widget = wibox.widget.textbox }
     for k, v in pairs(o) do
-      if k ~= "fg" and k ~= "span" and k ~= "screen" and k ~= "name" then args[k] = v end
+      if k == "align" then args[compat.ALIGN] = v
+      elseif k ~= "fg" and k ~= "span" and k ~= "screen" and k ~= "name" then args[k] = v end
     end
     return wibox.widget(args)
   end

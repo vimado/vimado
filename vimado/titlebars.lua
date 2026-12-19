@@ -78,7 +78,7 @@ end
 
 -- the title: one line, ellipsized; forced_height keeps it from wrapping
 local function title_box(font)
-  local tb = wibox.widget{ font = font, ellipsize = "end", wrap = "char", align = "center",
+  local tb = wibox.widget{ font = font, ellipsize = "end", wrap = "char", [compat.ALIGN] = "center",
     forced_height = palette.px(14), widget = wibox.widget.textbox }
   -- a window title: vimado_widget_tree withholds it without the MCP private tier
   rawset(tb, "vimado_private", true)
@@ -88,7 +88,7 @@ end
 -- .window-ctl .ctl: 22x18, paper on ink; hover inverts, close is accent.
 -- At least hit_min wide: a touch target (#471)
 local function ctl(symbol, danger, action)
-  local tb = wibox.widget{ font = palette.fonts.mono, align = "center", valign = "center",
+  local tb = wibox.widget{ font = palette.fonts.mono, [compat.ALIGN] = "center", valign = "center",
     widget = wibox.widget.textbox }
   local bgw = wibox.widget{ tb, forced_width = math.max(palette.px(22), palette.metrics.hit_min),
     widget = wibox.container.background }

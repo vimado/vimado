@@ -17,11 +17,11 @@ function B.template()
   return {
     {
       {
-        { id = "mark_text", font = palette.fonts.mark, align = "center", widget = wibox.widget.textbox },
+        { id = "mark_text", font = palette.fonts.mark, [compat.ALIGN] = "center", widget = wibox.widget.textbox },
         left = palette.px(3), right = palette.px(3), widget = wibox.container.margin,
       },
       bg = palette.role.surface_3, shape = gears.shape.rectangle, forced_height = palette.px(14),
-      shape_border_width = palette.dpx(1), shape_border_color = palette.role.task_mark,
+      [compat.BORDER_W] = palette.dpx(1), [compat.BORDER_C] = palette.role.task_mark,
       widget = wibox.container.background,
     },
     id = "mark", valign = "center", visible = false, widget = wibox.container.place,
@@ -52,7 +52,7 @@ function B.list_setup(rows)
       { tb, left = palette.px(12), right = palette.px(12), top = palette.px(8),
         bottom = palette.px(8), widget = wibox.container.margin },
       shape = gears.shape.rectangle,
-      shape_border_width = palette.dpx(1), shape_border_color = palette.role.task_mark,
+      [compat.BORDER_W] = palette.dpx(1), [compat.BORDER_C] = palette.role.task_mark,
       widget = wibox.container.background,
     },
   }

@@ -139,7 +139,7 @@ local function sep(w, col)
 end
 
 local function aux_toggle(undo)
-  local tb = wibox.widget{ align = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
+  local tb = wibox.widget{ [compat.ALIGN] = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
   local bg = wibox.widget{ tb, forced_width = palette.pad(26), widget = wibox.container.background }
   local function render()
     tb.markup = W.show_all and span(palette.ink_4, "▯") or span(palette.paper, "▮")
@@ -211,7 +211,7 @@ local function build_taglist(s, undo, fx)
       {
         {
           -- hit_min: a touch/tv target, centred label
-          { { id = "label", align = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
+          { { id = "label", [compat.ALIGN] = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
             id = "pad", widget = wibox.container.margin },
           strategy = "min", width = palette.metrics.hit_min, widget = wibox.container.constraint,
         },
@@ -366,7 +366,7 @@ local function fill_props(box, list, accent)
 end
 
 local function close_button(c, closing)
-  local tb = wibox.widget{ align = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
+  local tb = wibox.widget{ [compat.ALIGN] = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
   local bg = wibox.widget{ tb, forced_width = palette.px(14), forced_height = palette.px(14),
     widget = wibox.container.background }
   local hot = false
@@ -399,7 +399,7 @@ local function task_ctls(s, undo)
   local paints = {}
   for _, e in ipairs(tasklist.CONTROLS) do
     local mark = nahui and lineicon.new(e.icon, role.fg_2, palette.px(14))
-      or wibox.widget{ font = palette.fonts.mono, align = "center", valign = "center", widget = wibox.widget.textbox }
+      or wibox.widget{ font = palette.fonts.mono, [compat.ALIGN] = "center", valign = "center", widget = wibox.widget.textbox }
     local bg = wibox.widget{ { mark, halign = "center", valign = "center", widget = wibox.container.place },
       forced_width = width, widget = wibox.container.background }
     local function paint(hot)
@@ -541,7 +541,7 @@ local function build_tasklist(s, undo)
                     id = "icon_m", right = palette.dpx(6), widget = wibox.container.margin,
                   },
                   -- one line: the bar fits two, and a cut name must ellipsize, not wrap
-                  { { id = "name", font = palette.fonts.mono_sm, align = "center", ellipsize = "end",
+                  { { id = "name", font = palette.fonts.mono_sm, [compat.ALIGN] = "center", ellipsize = "end",
                       wrap = "char", forced_height = line_h, widget = wibox.widget.textbox },
                     valign = "center", widget = wibox.container.place },
                   {

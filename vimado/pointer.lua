@@ -9,6 +9,7 @@
 -- strokes and key pills: with no compositor there is no transparency, so the
 -- window is only the pixels it draws.
 local idiv = require("vimado.luacompat").idiv
+local compat = require("vimado.compat")
 local grid = require("vimado.pointergrid")
 local palette = require("vimado.palette")
 
@@ -56,13 +57,13 @@ local function redraw(manual)
     local p = pill_rect(c)
     pills[#pills + 1] = p
     manual:add_at(wibox.widget{
-      { { text = c.key, align = "center", valign = "center", font = palette.fonts.pill,
+      { { text = c.key, [compat.ALIGN] = "center", valign = "center", font = palette.fonts.pill,
           widget = wibox.widget.textbox },
         fg = role.fg_1, widget = wibox.container.background },
       forced_width = p.w, forced_height = p.h, bg = role.surface_4,
       -- 4.3's background container strokes the border only around a shape
       shape = require("gears.shape").rectangle,
-      shape_border_width = px(1), shape_border_color = role.mode_pointer,
+      [compat.BORDER_W] = px(1), [compat.BORDER_C] = role.mode_pointer,
       widget = wibox.container.background,
     }, { x = p.x, y = p.y })
   end

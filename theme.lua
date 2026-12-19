@@ -27,7 +27,13 @@ theme.border_width  = palette.metrics.border_width
 theme.border_normal = role.client_border_normal
 theme.border_focus  = role.client_border_focus
 theme.border_marked = role.client_border_marked
+-- awesome's development branch names them border_color_* (the old ones are deprecated there)
+theme.border_color_normal = theme.border_normal
+theme.border_color_active = theme.border_focus
+theme.border_color_marked = theme.border_marked
+theme.border_color_new    = theme.border_normal
 theme.border_urgent = role.client_border_urgent
+theme.border_color_urgent = theme.border_urgent
 theme.border_frozen = role.client_border_frozen  -- SIGSTOPped client (#169)
 theme.border_agent  = role.agent  -- 800ms after an MCP agent touched a window (#93)
 
