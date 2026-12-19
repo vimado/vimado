@@ -56,7 +56,7 @@ local function redraw(manual)
     local p = pill_rect(c)
     pills[#pills + 1] = p
     manual:add_at(wibox.widget{
-      { { text = c.key, align = "center", valign = "center", font = palette.fonts.mono_sm,
+      { { text = c.key, align = "center", valign = "center", font = palette.fonts.pill,
           widget = wibox.widget.textbox },
         fg = role.fg_1, widget = wibox.container.background },
       forced_width = p.w, forced_height = p.h, bg = role.surface_4,
