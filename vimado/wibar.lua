@@ -1218,6 +1218,60 @@ local function nahui_clock(undo)
   return rule_l(bgw), bgw
 end
 
+-- The bar's ground: flat wibar_bg, the vivid themes' focus edge (#158) while a
+-- client on this screen has focus, or the mode edge (#518) while a mode holds
+-- and this is the focused screen (Bar card: nahui the edge gradient in the
+-- mode's ink, manga a 3px rule along the bottom, under the cells as the card's
+-- inset shadow is). cells: { box, role } grounds the edge runs over too.
+-- Repaints only when the edge changes: a mode's keys never repaint the bar.
+local function bar_ground(s, cells, undo)
+  local role, height = palette.role, palette.metrics.wibar_height
+  local focus_edge = wibar_gradient.stops(role) ~= nil
+  local mode_edge = config.modal and config.modal.bar_edge
+  if not (focus_edge or mode_edge) then return end
+  local modechip = mode_edge and require("vimado.modechip")
+  local mode, key -- the bar_style shown here, and what is painted
+  local function focused()
+    local f = client.focus
+    return focus_edge and f ~= nil and f.screen == s
+  end
+  local function stops(body)
+    if mode and mode.rule then return wibar_gradient.rule(mode.color, role[body], palette.px(mode.rule) / height) end
+    if mode then return wibar_gradient.edge(mode.color, role[body]) end
+    return focused() and wibar_gradient.stops(role, body) or nil
+  end
+  local function grad(st) return st and { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = st } end
+  local function paint()
+    local k = mode and mode.color or focused() and "focus" or "flat"
+    if k == key then return end
+    key = k
+    draw.bg(s.mywibar, grad(stops("wibar_bg")), role.wibar_bg)
+    for _, c in ipairs(cells) do c[1].bg = grad(stops(c[2])) or role[c[2]] end
+  end
+  -- the mode's screen: where its keys go (the focused client's, else the mouse's)
+  local function on_modal(event, info)
+    local st = event ~= "exit" and modechip.bar_style(info, palette.skin, role) or nil
+    mode = st and awful.screen.focused{ client = true } == s and st or nil
+    paint()
+  end
+  local function on_focus()
+    if mode_edge then
+      local info = require("vimado.modes").info()
+      return on_modal(info and "state" or "exit", info)
+    end
+    paint()
+  end
+  client.connect_signal("focus", on_focus)
+  client.connect_signal("unfocus", on_focus)
+  if mode_edge then awesome.connect_signal("vimado::modal", on_modal) end
+  undo[#undo + 1] = function()
+    client.disconnect_signal("focus", on_focus)
+    client.disconnect_signal("unfocus", on_focus)
+    if mode_edge then awesome.disconnect_signal("vimado::modal", on_modal) end
+  end
+  paint()
+end
+
 local function nahui_setup(s, opts, undo)
   local role = palette.role
   s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
@@ -1227,29 +1281,8 @@ local function nahui_setup(s, opts, undo)
   -- screen has focus (vital's taskbar); flat wibar_bg otherwise
   local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
   local clock, clock_bg = nahui_clock(undo)
-  local stops = wibar_gradient.stops(role)
-  if stops then
-    local height = palette.metrics.wibar_height
-    local function grad(st, flat)
-      return st and { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = st } or flat
-    end
-    -- the launch and clock cells have opaque grounds of their own: the edge runs over them too
-    local cells = { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } }
-    for _, c in ipairs(cells) do c[3] = wibar_gradient.stops(role, c[2]) end
-    local function paint()
-      local f = client.focus
-      local on = f and f.screen == s
-      draw.bg(s.mywibar, on and grad(stops) or nil, role.wibar_bg)
-      for _, c in ipairs(cells) do c[1].bg = on and c[3] and grad(c[3]) or role[c[2]] end
-    end
-    client.connect_signal("focus", paint)
-    client.connect_signal("unfocus", paint)
-    undo[#undo + 1] = function()
-      client.disconnect_signal("focus", paint)
-      client.disconnect_signal("unfocus", paint)
-    end
-    paint()
-  end
+  -- the launch and clock cells have opaque grounds of their own: the edge runs over them too
+  bar_ground(s, { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } }, undo)
   local tray = rule_l(wibox.widget{
     { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
     left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
@@ -1290,6 +1323,7 @@ function W.setup(s, opts)
     wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
     { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
+  bar_ground(s, {}, undo)
   compat.ignore_wallpaper(s.mywibar)
   if s.mytasklist.vimado_plan then
     undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
