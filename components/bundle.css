@@ -2958,3 +2958,32 @@
 .wm-osk-vimado .wm-osk-spacer { flex: 1 1 auto; }
 .wm-osk-vimado .wm-osk-group { font-family: var(--wm-font-mono); color: var(--fg-1); }
 .wm-osk-slot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
+
+/* ── scroll layout (proposed; #606, ADR 0027, code #607-#610) ──
+   A line as a strip: one client per column, each with its width fraction (--col), the view following the cursor.
+   manga reads right to left, nahui left to right: the tile's direction flips, clients keep ltr text. Off-screen
+   columns are parked (never drawn); an edge with hidden words gets an edge tab (data-edge="tabs", the default).
+   data-edge="cut" (single screen only): columns sit at their strip x, --off shifts the strip, the edge cuts. */
+[data-theme^="nahui"] { --wm-strip-dir: ltr; --wm-edge-line: var(--aux-rule); --wm-view-mark: var(--accent); --wm-chev-before: "‹"; --wm-chev-after: "›"; }
+[data-theme^="manga"] { --wm-strip-dir: rtl; --wm-edge-line: var(--aux-fg); --wm-view-mark: currentColor; --wm-chev-before: "›"; --wm-chev-after: "‹"; }
+:root { --wm-edge-tab-w: var(--wm-task-ctl-hit); } /* = hit_min: 22 / 44 / 56px by density */
+.wm-tile[data-layout="scroll"] { display: flex; overflow: hidden; direction: var(--wm-strip-dir); }
+.wm-tile[data-layout="scroll"] > .wm-client { direction: ltr; flex: var(--col, .5) 1 0; min-width: 0; min-height: 0; }
+.wm-tile[data-layout="scroll"][data-edge="cut"] > .wm-client { flex: 0 0 calc(var(--col, .5) * 100% - var(--wm-gap) / 2); }
+.wm-tile[data-layout="scroll"][data-edge="cut"] > .wm-client:first-child { margin-inline-start: calc(var(--off, 0) * -100%); }
+/* the edge tab: chrome, never a window; the gutter's look; tap scrolls one column that way */
+.wm-edge-tab {
+  flex: 0 0 var(--wm-edge-tab-w); align-self: stretch; box-sizing: border-box; margin: 0; padding: 8px 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; cursor: pointer;
+  background: var(--aux-bg); color: var(--aux-fg); font: 700 9px/1 var(--wm-font-mono); font-variant-numeric: tabular-nums;
+}
+.wm-edge-tab[data-side="before"] { border-inline-end: var(--wm-aux-hair) solid var(--wm-edge-line); }
+.wm-edge-tab[data-side="after"]  { border-inline-start: var(--wm-aux-hair) solid var(--wm-edge-line); }
+.wm-edge-tab::before { font-size: 12px; color: var(--aux-label); }
+.wm-edge-tab[data-side="before"]::before { content: var(--wm-chev-before); }
+.wm-edge-tab[data-side="after"]::before  { content: var(--wm-chev-after); }
+.wm-edge-tab > .wm-aux-cell { opacity: 1; }
+.wm-edge-tab:hover { background: var(--aux-tag-bg-selected); }
+/* the gutter's viewport mark: a line in the scroll layout with words off screen (data-view) underlines the
+   cells on screen (is-view) and sets them at full strength; nahui in the accent, manga in the line's ink */
+.wm-aux-line[data-view] .wm-aux-cell.is-view { opacity: 1; box-shadow: 0 2px 0 0 var(--wm-view-mark); }
