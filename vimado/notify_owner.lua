@@ -39,6 +39,18 @@ function M.classify(r)
   return { status = pid == r.self_pid and "vimado" or "other", pid = pid, comm = r.comm }
 end
 
+-- awesome's development branch takes the name later in startup (#588), so the
+-- first answer can be "unknown" (nobody owns it yet). Seconds to wait before
+-- asking again, or nil when the state is settled or the retries are spent.
+-- A failed busctl start (no code) is not retried: it cannot get better.
+M.RETRY_DELAYS = { 1, 2, 5 }
+
+-- s: the state from classify; attempt: retries made so far (0 at the first answer)
+function M.retry_delay(s, attempt)
+  if s.status ~= "unknown" or s.no_busctl then return nil end
+  return M.RETRY_DELAYS[(attempt or 0) + 1]
+end
+
 -- the warning for state s, or nil when there is nothing to tell the user
 -- (an unknown owner is logged by the caller, not shown) or warn is false
 function M.describe(s, warn)
