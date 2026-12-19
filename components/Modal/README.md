@@ -27,6 +27,6 @@ The vim-like modal layer from vivid: `mod+;` enters normal mode, and keys then a
 
 **Tags are fixed slots.** vivid could delete, yank and create tags from normal mode. vimado drops that, because the tag index carries the ink.
 
-**Contrast.** Each `mode-*` is a mark, so it needs 3:1 on `surface-0`. It meets that in every nahui theme: nahui-paper uses deepened values (3.1:1), forest light is 3.0–5.4:1 and forest 3.1–5.4:1. Text never takes a mode colour.
+**Contrast.** Each `mode-*` is a mark, so it needs 3:1 on `surface-0`. It meets that in every nahui theme: nahui-paper uses deepened values (3.1:1), vivid-light is 3.0–5.4:1 and vivid 3.1–5.4:1. Text never takes a mode colour.
 
 **Tokens:** `mode-normal`, `mode-visual`, `mode-client`, `mode-media`, `mode-pointer`, `task-mark`, `wibar-fg`, `wibar-bg`, `fg-1`, `fg-3`, `surface-4`.
