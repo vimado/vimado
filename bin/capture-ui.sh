@@ -345,6 +345,22 @@ DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher-nahui
 key shift+space; sleep 0.5
 DISPLAY="$NDISP" xdotool keyup super; sleep 1
+
+# the launcher and palette in nahui's look (#483), both modes
+for theme in nahui-midnight nahui-paper; do
+  if [[ "$theme" != nahui-midnight ]]; then
+    set_theme "$theme"
+    start 1440x900
+    apps
+    settle 1430 890
+    key super+1; sleep 1
+  fi
+  key super+r; sleep 2.5; shot "launcher-$theme"
+  key Escape;  sleep 1
+  key super+shift+semicolon; sleep 1.5; shot "palette-$theme"
+  DISPLAY="$NDISP" xdotool type --delay 80 kitty; sleep 1; shot "palette-windows-$theme"
+  key Escape;  sleep 1
+done
 stop
 
 # the mode chip in every mode, both skins (#159): modal-<theme>-<mode>; the real
@@ -402,8 +418,9 @@ mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv \
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
+  $(for t in nahui-midnight nahui-paper; do printf 'launcher-%s palette-%s palette-windows-%s ' "$t" "$t" "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s keyhint-panel-%s-%s ' "$t" "$m" "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,launcher-nahui-*,palette-nahui-*,palette-windows-nahui-*,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

@@ -81,6 +81,26 @@ end
 
 local function strings() return skin.strings[palette.skin] end
 
+-- the skin's chrome (#483), once per open. manga: an inverted head, the
+-- accent `>` block, a 2px frame with a 6px hard shadow. nahui (the Launcher
+-- and Palette cards): surface-2 body, surface-3 query, a transparent head, a
+-- 2px border-strong frame and no shadow: the card's soft one needs a
+-- compositor (docs/ASSETS.md), as the OSD's does. Hairlines are composited
+-- over the surface they sit on (palette.over, #481).
+local function chrome()
+  local r = palette.role
+  if palette.skin ~= "nahui" then
+    return { shadow = palette.px(6), query_size = "larger", bg = r.bg, query_bg = r.surface_1, foot_bg = r.surface_1,
+      row_bg = r.bg, danger_fg = r.row_active_fg }
+  end
+  local function over(token, ground) return palette.over(palette.theme, token, ground) end
+  return { nahui = true, shadow = 0, bg = r.surface_2, query_bg = r.surface_3, foot_bg = r.surface_2,
+    row_bg = r.surface_2, frame = over("border_strong", r.surface_2),
+    query_rule = over("border_default", r.surface_3), rule = over("border_subtle", r.surface_2),
+    count_border = over("border_default", r.surface_3), kbd_border = over("border_default", r.surface_2),
+    danger_fg = r.fg_1 }  -- --wm-on-fg
+end
+
 -- the query-driven rows (vimado.rowsrc): clients, tags, the process list ps
 -- returned at open, the focused tag. Re-read on every render: cheap, and a
 -- client that closes while the palette is open drops out.
@@ -264,9 +284,22 @@ local function flat(groups)
   return out
 end
 
--- .launcher-head: ink strip, user@host : ~, key hints on the right
+-- .launcher-head: ink strip, user@host : ~, key hints on the right.
+-- nahui's .wm-palette-head: no strip, fg-3 at 11px, the user in the accent.
 local function head()
   local user = os.getenv("USER") or "user"
+  if state.look.nahui then
+    local fg = palette.role.fg_3
+    return wibox.widget{
+      {
+        text(span(ink.current().color, user) .. span(fg, "@" .. (awesome.hostname or "") .. ":~"), palette.fonts.mono_sm),
+        nil,
+        text(span(fg, "↑↓ · enter · esc"), palette.fonts.mono_sm),
+        layout = wibox.layout.align.horizontal,
+      },
+      left = palette.px(14), right = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
+    }
+  end
   return wibox.widget{
     {
       {
@@ -304,19 +337,25 @@ local function query_markup(line, on)
       palette.role.accent_fg, ui.esc(ch)) or span(palette.role.fg_1, ch)
     return before .. block .. span(palette.role.fg_1, first and line.text:sub(line.cursor + #ch + 1, to) or "")
   end
-  local caret = on and ink.current().color or palette.role.surface_1
+  local caret = on and ink.current().color or state.look.query_bg
   return before .. span(caret, "▌") .. span(palette.role.fg_1, line.text:sub(line.cursor + 1, to))
 end
 
+-- the query's size: the launcher_query font, manga's at its mono `larger`
+local function query_span(markup)
+  local size = state.look.query_size
+  return size and ("<span size='" .. size .. "'>" .. markup .. "</span>") or markup
+end
+
 local function query_text(on)
-  return "<span size='larger'>" .. query_markup(state.line, on) .. "</span>"
+  return query_span(query_markup(state.line, on))
 end
 
 -- the query's columns: the room the search row leaves it, in mono "0"s of
 -- the query's size (measured once per open); -> cols, line height
 local function query_cell(ctx, room)
   if not state.query_px then
-    local probe = text("<span size='larger'>" .. ("0"):rep(10) .. "</span>")
+    local probe = text(query_span(("0"):rep(10)), palette.fonts.launcher_query)
     local pw, ph = compat.fit(ctx, probe, math.huge, math.huge)
     state.query_px = { pw / 10, ph }
   end
@@ -346,33 +385,61 @@ local function search()
   state.search_hint = state.placeholder or (state.rows and skin_t("pal_search"):format(state.title))
     or (scoped and skin_t("pal_hint_mode") or skin_t("pal_hint_all"))
   local key_hint = state.rows and (state.key or "") or (scoped and "?" or "mod+:")
-  local prompt = wibox.widget{
-    { text(span(palette.role.accent_fg, ">"), palette.fonts.mono),
-      left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
-    bg = ink.current().color, widget = wibox.container.background,
-  }
-  local hint_w = wibox.widget{ text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
-    left = palette.px(12), right = palette.px(12), widget = wibox.container.margin }
+  local look = state.look
+  -- the prompt is the skin's signature (Launcher card): manga's accent block
+  -- with `>`, nahui's `run »` in the accent, bold, on the query's ground
+  local prompt_text = text(span(look.nahui and ink.current().color or palette.role.accent_fg,
+    skin_t("launcher_prompt")), palette.fonts.launcher_prompt)
+  local prompt = look.nahui
+    and wibox.widget{ prompt_text, left = palette.px(16), widget = wibox.container.margin }
+    or wibox.widget{
+      { prompt_text, left = palette.px(12), right = palette.px(12), widget = wibox.container.margin },
+      bg = ink.current().color, widget = wibox.container.background,
+    }
+  local hint_w
+  if look.nahui then
+    -- .wm-launcher-count: a 1px box, fg-2 at 11px, 12px off the right edge
+    hint_w = key_hint == "" and wibox.widget{ forced_width = palette.px(12), widget = wibox.container.margin }
+      or wibox.widget{
+        {
+          {
+            { text(span(palette.role.fg_2, key_hint), palette.fonts.mono_sm),
+              left = palette.px(8), right = palette.px(8), top = palette.px(3), bottom = palette.px(3),
+              widget = wibox.container.margin },
+            shape = gears.shape.rectangle, shape_border_width = palette.px(1), shape_border_color = look.count_border,
+            widget = wibox.container.background,
+          },
+          valign = "center", widget = wibox.container.place,
+        },
+        left = palette.px(12), right = palette.px(12), widget = wibox.container.margin,
+      }
+  else
+    hint_w = wibox.widget{ text(span(palette.role.fg_3, key_hint), palette.fonts.mono_sm),
+      left = palette.px(12), right = palette.px(12), widget = wibox.container.margin }
+  end
   -- the query box gets what the align leaves between the prompt and the hint
-  -- (inside the 6px shadow and its own 10px margins): its columns come from
+  -- (inside the shadow and its own 10px / 12px margins): its columns come from
   -- that, as Clay offers no width to ask at layout time
   local ctx = state.view.ctx
   local fit = function(w) return (compat.fit(ctx, w, math.huge, math.huge)) end
+  local gap = look.nahui and palette.px(12) or palette.px(10)
   local cols, line_h = query_cell(ctx,
-    popup.width - palette.px(6) - fit(prompt) - fit(hint_w) - palette.px(20))
+    popup.width - look.shadow - fit(prompt) - fit(hint_w) - (look.nahui and 2 * (gap + palette.px(2)) or palette.px(20)))
   state.query_cols = cols
-  local box = text("")
+  local box = text("", palette.fonts.launcher_query)
   box.forced_height = line_h
   state.search_box = box
+  -- nahui's row is at least 42px tall (.wm-launcher-input min-height)
+  local pad = palette.px(8)
+  if look.nahui then pad = math.max(pad, math.ceil((palette.px(42) - line_h) / 2)) end
   return wibox.widget{
     {
       prompt,
-      { box,
-        left = palette.px(10), right = palette.px(10), top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
+      { box, left = gap, right = gap, top = pad, bottom = pad, widget = wibox.container.margin },
       hint_w,
       layout = wibox.layout.align.horizontal,
     },
-    bg = palette.role.surface_1,
+    bg = look.query_bg,
     widget = wibox.container.background,
   }
 end
@@ -380,8 +447,7 @@ end
 local function search_update(query)
   -- an empty query in normal mode still shows its block
   local shown = query ~= "" or state.normal ~= nil
-  local markup = "<span size='larger'>"
-    .. (shown and query_markup(state.line, true) or span(palette.role.fg_4, state.search_hint)) .. "</span>"
+  local markup = query_span(shown and query_markup(state.line, true) or span(palette.role.fg_4, state.search_hint))
   if state.search_markup ~= markup then
     state.search_box.markup = markup
     state.search_markup = markup
@@ -390,11 +456,16 @@ local function search_update(query)
   if shown then blink() elseif state.blink and state.blink.started then state.blink:stop() end
 end
 
--- a solid 1.5px rule, or a dashed 1px one in a 7px box (the body's group
--- break); as wide as the frame (the popup less the 6px shadow)
-local function rule(color, dashed)
-  return draw.rule{ color = color, line = dashed and 1 or 1.5, height = dashed and 7 or 1.5,
-    dash = dashed and { 3, 3 } or nil, offset = 1, span = popup.width - palette.px(6) }
+-- the frame's inner width: the popup less the shadow (manga), or less the
+-- border (nahui's sits outside its content, manga's paints over it)
+local function inner_w()
+  return popup.width - state.look.shadow - (state.look.nahui and 2 * palette.px(2) or 0)
+end
+
+-- a solid rule across the frame: manga's 1.5px, nahui's 1px hairlines
+local function rule(color)
+  local line = state.look.nahui and palette.px(1) or 1.5
+  return draw.rule{ color = color, line = line, height = line, offset = 1, span = inner_w() }
 end
 
 -- The body (#578): section titles (.launcher-section), rows (.launcher-item)
@@ -406,17 +477,24 @@ end
 -- .danger is `danger`, the active danger row fills with it (never the tag ink, #484)
 -- a vimado AI row (#31, .ai-row) paints in `ai`, never the accent: its glyph,
 -- a wm-ai-badge, and when active ai-surface with an `ai` left rule
+-- nahui (Launcher card): the row's own ground, glyphs in the text's colour,
+-- the active danger row's text --wm-on-fg, and every active row a 3px
+-- accent-press left rule (`ai` on an AI row)
 local function row_look(it, active)
-  local accent = ink.current().color
+  local look = state.look
+  local r = palette.role
+  local fg = active and (it.danger and look.danger_fg or r.row_active_fg) or (it.danger and r.danger or r.fg_1)
   local o = {
-    bg = active and (it.danger and palette.role.danger or palette.role.row_active_bg) or palette.role.bg,
-    fg = active and palette.role.row_active_fg or (it.danger and palette.role.danger or palette.role.fg_1),
-    glyph = active and palette.role.row_active_fg or (it.danger and palette.role.danger or accent),
-    hint = active and palette.role.row_active_fg or palette.role.fg_3,
+    bg = active and (it.danger and r.danger or r.row_active_bg) or look.row_bg,
+    fg = fg,
+    glyph = active and fg or (it.danger and r.danger or (look.nahui and fg or ink.current().color)),
+    hint = active and fg or r.fg_3,
+    edge = active and r.accent_press or nil,
   }
   if it.ai then
-    o.bg = active and palette.role.ai_surface or palette.role.bg
-    o.fg, o.glyph, o.hint = palette.role.fg_1, palette.role.ai, palette.role.fg_3
+    o.bg = active and r.ai_surface or look.row_bg
+    o.fg, o.glyph, o.hint = r.fg_1, r.ai, r.fg_3
+    o.edge = active and r.ai or nil
   end
   return o
 end
@@ -437,11 +515,21 @@ local function body_metrics(ctx)
     glyphs[g] = glyphs[g] or fit_h(text(span(palette.role.fg_1, g)))
     return glyphs[g]
   end
-  return {
+  local m = {
     kbd = k, kbd_h = fit_h(ui.kbd("M")), badge_h = caps_h + palette.px(2), glyph_h = glyph_h,
-    title = caps_h + palette.px(8), sep = 7,
+    title = caps_h + palette.px(8), sep = 7, label_h = palette.px(16), pads = palette.px(8),
     nomatch = fit_h(text(span(palette.role.fg_1, "x"), palette.fonts.mono_sm)),
+    caps_h = caps_h, pad = palette.px(12), edge = 0, gap = palette.px(10), glyph_w = palette.px(16),
   }
+  if state.look.nahui then
+    -- .wm-launcher-row: 8px 16px padding past a 3px left rule, a 14px glyph
+    -- slot, 12px gaps, 13px text; .wm-kbd 20px tall; .wm-palette-section
+    -- 8px 16px 4px under a 1px rule
+    m.kbd_h, m.label_h, m.pads = palette.px(20), fit_h(text("x", palette.fonts.launcher)), palette.px(16)
+    m.title, m.sep = caps_h + palette.px(12), palette.px(1)
+    m.pad, m.edge, m.gap, m.glyph_w = palette.px(16), palette.px(3), palette.px(12), palette.px(14)
+  end
+  return m
 end
 
 local function line_height(m, l)
@@ -449,16 +537,47 @@ local function line_height(m, l)
   if l.group then return m.title end
   if l.nomatch then return m.nomatch end
   local it = l.it
-  local content = palette.px(16)
+  local content = m.label_h
   if palette.skin == "nahui" and it.icon and not it.ai then content = math.max(content, palette.px(14))
   elseif (it.glyph or "") ~= "" then content = math.max(content, m.glyph_h(it.glyph)) end
   if it.keys and #it.keys > 0 then content = math.max(content, m.kbd_h) end
   if it.ai then content = math.max(content, m.badge_h) end
-  return math.max(palette.metrics.hit_min, content + palette.px(8))
+  return math.max(palette.metrics.hit_min, content + m.pads)
+end
+
+-- a keycap's width: manga's cap and its shadow; nahui's .wm-kbd, at least 20px
+local function kbd_w(v, ctx, key)
+  local k = v.metrics.kbd
+  local w = k.left + v.width(v.kbd_label, ctx, key) + k.right
+  if state.look.nahui then return math.max(palette.px(20), w) end
+  return w + k.shadow
+end
+
+-- nahui's .wm-kbd: surface-2 (the active row's: bg), fg-2 (fg-1), a 1px
+-- border-default with a 2px bottom, r-1 corners; no shadow
+local function paint_kbd_nahui(v, cr, ctx, key, active, x, y, h)
+  local m, r = v.metrics, palette.role
+  local w, bh, bw = kbd_w(v, ctx, key), m.kbd_h, palette.px(1)
+  local by = y + (h - bh) / 2
+  local shape = function(c, sw, sh) gears.shape.rounded_rect(c, sw, sh, palette.px(4)) end
+  cr:save()
+  cr:translate(x, by)
+  cr:set_source(gears.color(state.look.kbd_border))
+  shape(cr, w, bh)
+  cr:fill()
+  cr:translate(bw, bw)
+  cr:set_source(gears.color(active and r.bg or r.surface_2))
+  shape(cr, w - 2 * bw, bh - bw - palette.px(2))
+  cr:fill()
+  cr:restore()
+  cr:set_source(gears.color(active and r.fg_1 or r.fg_2))
+  v.kbd_label:draw(cr, ctx, span(active and r.fg_1 or r.fg_2, key), x, by, w, bh - palette.px(1))
+  return w
 end
 
 -- one keycap (ui.kbd's look, ui.KBD's metrics) at x, centred in the row -> its width
-local function paint_kbd(v, cr, ctx, key, x, y, h)
+local function paint_kbd(v, cr, ctx, key, active, x, y, h)
+  if state.look.nahui then return paint_kbd_nahui(v, cr, ctx, key, active, x, y, h) end
   local k, m = v.metrics.kbd, v.metrics
   local tw = v.width(v.kbd_label, ctx, key)
   local w, bh = k.left + tw + k.right, m.kbd_h - k.shadow
@@ -505,9 +624,15 @@ local function paint_badge(v, cr, ctx, active, x, y, h)
 end
 
 local function paint_row(v, cr, ctx, it, active, w, y, h)
-  local look = row_look(it, active)
+  local look, m = row_look(it, active), v.metrics
   local left = 0
-  if it.ai then
+  if m.edge > 0 then
+    -- nahui: a 3px left rule on every row, coloured when active
+    left = m.edge
+    cr:set_source(gears.color(look.edge or look.bg))
+    cr:rectangle(0, y, left, h)
+    cr:fill()
+  elseif it.ai then
     -- 2px past the frame's border, which paints over the rows' first 2px; the
     -- rule takes its width off the row's left padding, so the text doesn't move
     left = palette.px(4)
@@ -519,7 +644,7 @@ local function paint_row(v, cr, ctx, it, active, w, y, h)
   cr:rectangle(left, y, w - left, h)
   cr:fill()
   -- the glyph slot: nahui draws the row's line pictogram (#487), manga its text glyph
-  local gx, gw = palette.px(12), palette.px(16)
+  local gx, gw = m.edge + m.pad, m.glyph_w
   if palette.skin == "nahui" and it.icon and not it.ai then
     local size = palette.px(14)
     local tx, ty, sc = require("vimado.drawgeom").unit_fit(size, size, 24)
@@ -533,13 +658,13 @@ local function paint_row(v, cr, ctx, it, active, w, y, h)
     v.glyph_label:draw(cr, ctx, span(look.glyph, it.glyph), gx, y, gw, h)
   end
   -- keycaps from the right edge, 3px apart
-  local x = w - palette.px(12)
+  local x = w - m.pad
   local caps_w = {}
   local keys = it.keys or {}
   if #keys > 0 or it.ai then
     local total = 0
     for i, key in ipairs(keys) do
-      caps_w[i] = v.metrics.kbd.left + v.width(v.kbd_label, ctx, key) + v.metrics.kbd.right + v.metrics.kbd.shadow
+      caps_w[i] = kbd_w(v, ctx, key)
       total = total + caps_w[i] + (i > 1 and palette.px(3) or 0)
     end
     if it.ai then
@@ -549,19 +674,29 @@ local function paint_row(v, cr, ctx, it, active, w, y, h)
     x = x - total
     local kx = x
     if it.ai then kx = kx + paint_badge(v, cr, ctx, active, kx, y, h) + palette.px(3) end
-    for _, key in ipairs(keys) do kx = kx + paint_kbd(v, cr, ctx, key, kx, y, h) + palette.px(3) end
+    for _, key in ipairs(keys) do kx = kx + paint_kbd(v, cr, ctx, key, active, kx, y, h) + palette.px(3) end
   end
-  -- one line, ellipsized, 10px clear of the glyph and the keycaps
-  local lx = gx + gw + palette.px(10)
-  local label = span(look.fg, it.label) .. (it.hint and span(look.hint, " · " .. it.hint) or "")
+  -- one line, ellipsized, clear of the glyph and the keycaps (manga 10px,
+  -- nahui 12px); the hint in its own font where the skin has one (.sub 11px)
+  local lx = gx + gw + m.gap
+  local hint = it.hint and span(look.hint, " · " .. it.hint)
+  if hint and palette.fonts.launcher_sub ~= palette.fonts.launcher then
+    hint = "<span font='" .. palette.fonts.launcher_sub .. "'>" .. hint .. "</span>"
+  end
+  local label = span(look.fg, it.label) .. (hint or "")
   cr:set_source(gears.color(look.fg))
-  v.row_label:draw(cr, ctx, label, lx, y + (h - palette.px(16)) / 2, math.max(0, x - palette.px(10) - lx), palette.px(16))
+  v.row_label:draw(cr, ctx, label, lx, y + (h - m.label_h) / 2, math.max(0, x - m.gap - lx), m.label_h)
 end
 
 local function paint_body(v, cr, w, ctx)
   for _, p in ipairs(v.placed) do
     local l, y, h = p.line, p.y, p.h
-    if l.sep then
+    if l.sep and v.metrics.edge > 0 then
+      -- nahui: the next section's 1px border-top
+      cr:set_source(gears.color(state.look.rule))
+      cr:rectangle(0, y, w, h)
+      cr:fill()
+    elseif l.sep then
       -- a dashed 1px rule through the middle of its 7px box
       cr:set_source(gears.color(palette.role.border_subtle))
       cr:set_line_width(1)
@@ -571,13 +706,17 @@ local function paint_body(v, cr, w, ctx)
       cr:stroke()
       cr:set_dash({}, 0)
     elseif l.group then
-      local g, pad = l.group, palette.px(12)
-      local note = caps_markup(span(palette.role.fg_4, (g.note or ""):upper()))
+      -- nahui: title and note both fg-3, 8px down, 16px in
+      local g, pad = l.group, v.metrics.pad
+      local nahui = state.look.nahui
+      local ty, th = y, h
+      if nahui then ty, th = y + palette.px(8), v.metrics.caps_h end
+      local note = caps_markup(span(nahui and palette.role.fg_3 or palette.role.fg_4, (g.note or ""):upper()))
       local note_w = (g.note or "") ~= "" and v.width(v.caps_label, ctx, note) + math.ceil(#g.note * 1.5) or 0
       v.caps_label:draw(cr, ctx, caps_markup(span(palette.role.fg_3, (g.title .. " · " .. #g.items):upper())),
-        pad, y, math.max(0, w - 2 * pad - note_w), h)
+        pad, ty, math.max(0, w - 2 * pad - note_w), th)
       -- as ui.caps pins it: the text at the left of its width + slack
-      if note_w > 0 then v.caps_label:draw(cr, ctx, note, w - pad - note_w, y, note_w, h) end
+      if note_w > 0 then v.caps_label:draw(cr, ctx, note, w - pad - note_w, ty, note_w, th) end
     elseif l.nomatch then
       v.nomatch_label:draw(cr, ctx, span(palette.role.fg_3, skin_t("pal_nomatch"):format(state.query)), 0, y, w, h)
     else
@@ -609,7 +748,7 @@ local function body()
   v.metrics = body_metrics(v.ctx)
   v.placed, v.body_h = {}, 0
   local label = function(font, align) return draw.label{ font = font, markup = true, align = align or "left" } end
-  v.row_label, v.glyph_label = label(palette.fonts.mono), label(palette.fonts.mono, "center")
+  v.row_label, v.glyph_label = label(palette.fonts.launcher), label(palette.fonts.launcher, "center")
   v.kbd_label = label(v.metrics.kbd.font, "center")
   v.caps_label = label(palette.fonts.mono_xs)
   v.nomatch_label = label(palette.fonts.mono_sm, "center")
@@ -620,7 +759,7 @@ local function body()
     widths[l][s] = widths[l][s] or l:width(ctx, s)
     return widths[l][s]
   end
-  v.canvas = draw.canvas{ name = "vimado.cmdpalette.body", span = popup.width - palette.px(6), screen = popup.screen,
+  v.canvas = draw.canvas{ name = "vimado.cmdpalette.body", span = inner_w(), screen = popup.screen,
     size = function(width) return width, v.body_h end,
     paint = function(_, cr, w, _, ctx) paint_body(v, cr, w, ctx) end }
   -- the row under the pointer: hover selects it, a click runs it
@@ -643,16 +782,19 @@ end
 
 -- .launcher-foot: match count (a pick list: "n / total", the card's
 -- wm-launcher-count), launcher hint
+-- nahui's .wm-launcher-foot: 8px 16px, fg-2 at 11px, untracked lower case
 local function foot()
-  local v = state.view
-  v.count = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
-  v.note = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local v, nahui = state.view, state.look.nahui
+  local font = nahui and palette.fonts.mono_sm or palette.fonts.mono_xs
+  v.count = wibox.widget{ font = font, widget = wibox.widget.textbox }
+  v.note = wibox.widget{ font = font, widget = wibox.widget.textbox }
+  local h, vp = palette.px(nahui and 16 or 10), palette.px(nahui and 8 or 6)
   return wibox.widget{
     {
       { v.count, nil, v.note, layout = wibox.layout.align.horizontal },
-      left = palette.px(10), right = palette.px(10), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
+      left = h, right = h, top = vp, bottom = vp, widget = wibox.container.margin,
     },
-    bg = palette.role.surface_1, widget = wibox.container.background,
+    bg = state.look.foot_bg, widget = wibox.container.background,
   }
 end
 
@@ -660,6 +802,12 @@ local function foot_update(count)
   local rows = state.rows
   local n = rows and (count .. " / " .. #rows) or (count .. " MATCHES")
   local right = rows and (state.note or "") or "MOD+R · LAUNCHER"
+  if state.look.nahui then
+    local fg = palette.role.fg_2
+    state.view.count.markup = span(ink.current().color, "●") .. " " .. span(fg, n:lower())
+    state.view.note.markup = span(fg, right:lower())
+    return
+  end
   ui.set_caps(state.view.count, span(ink.current().color, "●") .. " " .. span(palette.role.fg_1, n))
   ui.set_caps(state.view.note, span(palette.role.fg_1, right:upper()))
 end
@@ -749,21 +897,25 @@ function M.render(keep)
   if not v then
     v = { ctx = { screen = s, dpi = s.dpi } }
     state.view = v
+    local look = state.look
     local frame = wibox.widget{
       {
         head(),
         search(),
-        rule(palette.role.border_default),
+        rule(look.query_rule or palette.role.border_default),
         body(),
-        rule(palette.role.border_default),
+        rule(look.rule or palette.role.border_default),
         foot(),
         layout = wibox.layout.fixed.vertical,
       },
-      bg = palette.role.bg, fg = palette.role.fg_1,
-      shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
+      bg = look.bg, fg = palette.role.fg_1,
+      shape = gears.shape.rectangle, shape_border_width = not look.nahui and palette.px(2) or nil,
+      shape_border_color = palette.role.border_default,
       widget = wibox.container.background,
     }
-    v.root = ui.hard_shadow(frame, palette.px(6))
+    v.root = look.nahui
+      and wibox.widget{ frame, margins = palette.px(2), color = look.frame, widget = wibox.container.margin }
+      or ui.hard_shadow(frame, look.shadow)
   end
   search_update(state.query)
   body_update(groups)
@@ -958,7 +1110,7 @@ function M.open(opts)
     if it.action == "layout" then it.glyph, it.hint = layouts.glyph(lay), layouts.label(lay) end
   end
   state = { sections = sections, query = opts.query or "", line = lineedit.new(opts.query), sel = 1, top = 1,
-    screen = s, pick = opts.pick, mode = opts.mode }
+    screen = s, pick = opts.pick, mode = opts.mode, look = chrome() }
   if opts.rows then
     local pos = {}
     for i, r in ipairs(opts.rows) do pos[r] = i end
@@ -992,7 +1144,7 @@ function M.open(opts)
     end)
   end
   local wa = s.workarea
-  local width = math.min(WIDTH + palette.px(6), wa.width - 2 * palette.px(40))
+  local width = math.min(WIDTH + state.look.shadow, wa.width - 2 * palette.px(40))
   popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
     width = width, height = 1, ontop = true, visible = false, type = "dialog",
     bg = "#00000000" }

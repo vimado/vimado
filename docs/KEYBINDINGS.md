@@ -289,6 +289,7 @@ paragraph's ink as the accent (manga; nahui has one accent).
 | | |
 |---|---|
 | ![Command palette: apps, desk commands and keybindings in one search](screens/palette.png) | ![kill htop stops at its confirmation row](screens/palette-kill.png) |
+| ![The palette in nahui midnight: run » prompt, surface-2 body, amber active row](screens/palette-nahui-midnight.png) | ![The launcher in nahui paper](screens/launcher-nahui-paper.png) |
 
 **Layout switcher**: `mod+space` / `mod+shift+space` step while `mod` is held; `esc` closes it.
 
