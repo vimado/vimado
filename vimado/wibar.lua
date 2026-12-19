@@ -19,6 +19,8 @@ local fold = require("vimado.fold")
 local folder = require("vimado.folder")
 local xkb = require("vimado.xkb")
 local wibar_gradient = require("vimado.wibar_gradient")
+local barfocus = require("vimado.barfocus")
+local screenfocus = require("vimado.screenfocus")
 local tasklist = require("vimado.tasklist")
 local clientprops = require("vimado.clientprops")
 local lineicon = require("vimado.lineicon")
@@ -33,6 +35,25 @@ local W = {}
 -- nil-safe: an empty line's title is "", which awesome stores as no name
 local function esc(s) return gears.string.xml_escape(s or "") end
 local function span(col, s) return "<span foreground='"..col.."'>"..s.."</span>" end
+
+-- #519: what this bar's screen being the focused one (or not) changes. fx.state is
+-- "focus" | "other" | nil (one screen); fx.look is vimado/screenfocus.lua's look
+-- (edge / dim / tag). fx.on(fn) runs fn after a change, once per screen change;
+-- the edge follows the live ink, so a tag's ink change counts too.
+local function bar_focus(s, undo)
+  local fx, subs = { state = nil, look = nil }, {}
+  local function set(state)
+    fx.state = state
+    fx.look = screenfocus.look(state, palette.skin, palette.role, ink.current().color)
+    for _, fn in ipairs(subs) do fn(fx) end
+  end
+  function fx.on(fn) subs[#subs + 1] = fn end
+  local unwatch = barfocus.watch(s, set)
+  local function repaint() if fx.state == "focus" then set("focus") end end
+  ink.subscribe(repaint)
+  undo[#undo + 1] = function() unwatch(); ink.unsubscribe(repaint) end
+  return fx
+end
 
 -- builders push teardown for hooks that outlive the screen (global tag
 -- signals, ink subscriptions) onto `undo`; W.setup runs it when RandR
@@ -135,9 +156,10 @@ local function settle(w, name)
   return w
 end
 
-local function build_taglist(s, undo)
+local function build_taglist(s, undo, fx)
   local cells = {}
   local function repaint() for _, f in ipairs(cells) do f() end end
+  fx.on(repaint)
   ink.subscribe(repaint)
   undo[#undo + 1] = function() ink.unsubscribe(repaint) end
   return awful.widget.taglist{
@@ -179,7 +201,7 @@ local function build_taglist(s, undo)
           local urgent = not active and states.tag_urgent(t)
           local num, fill, tpad
           if active then
-            num = span(accent, t.index).."  "..span(palette.role.tag_fg_focus, esc(t.name))
+            num = span(fx.look and fx.look.tag or accent, t.index).."  "..span(palette.role.tag_fg_focus, esc(t.name))
             fill, tpad = palette.role.tag_bg_focus, palette.pad(10)
           elseif urgent then -- .wm-tag.is-urgent: tag-fg-urgent on danger-soft
             num = span(palette.ansi.red, t.index)
@@ -1000,7 +1022,7 @@ end
 
 -- the focused client's "app · title", centred in the space between the
 -- left and right groups (justify-content: safe center), the title ellipsized
-local function nahui_title(s, undo)
+local function nahui_title(s, undo, fx)
   local role = palette.role
   local app = wibox.widget{ font = palette.fonts.shell, widget = wibox.widget.textbox }
   local dotw = wibox.widget{ font = palette.fonts.shell, markup = span(role.fg_4, "·"), widget = wibox.widget.textbox }
@@ -1012,12 +1034,14 @@ local function nahui_title(s, undo)
     local c = client.focus
     row.visible = c ~= nil and c.screen == s
     if not row.visible then return end
-    app.markup = "<span font_weight='500'>" .. span(role.fg_1, esc((c.class or "?"):lower())) .. "</span>"
+    local dim = fx.look and fx.look.dim -- an other screen's bar (#519)
+    app.markup = "<span font_weight='500'>" .. span(dim or role.fg_1, esc((c.class or "?"):lower())) .. "</span>"
     title.markup = span(role.fg_3, esc(c.name or ""))
   end
   for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
     client.connect_signal(sig, upd)
   end
+  fx.on(upd)
   undo[#undo + 1] = function()
     for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
       client.disconnect_signal(sig, upd)
@@ -1054,7 +1078,7 @@ local SYS_READS = "read /proc/stat /proc/meminfo /proc/net/route /proc/net/dev"
 -- Folded (#326, .wm-widgets.is-folded): a lower-case letter and a compact
 -- value per cell, no sparkline, no rules, polled vimado/fold.SLOW times less
 -- often; the toggle (› / ‹) or Zf opens them (vimado::fold).
-local function nahui_widgets(s, undo)
+local function nahui_widgets(s, undo, fx)
   local role = palette.role
   local all = {}
   local function cell(id, extra)
@@ -1063,13 +1087,23 @@ local function nahui_widgets(s, undo)
     local row = wibox.widget{ spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
     local pad = wibox.widget{ row, widget = wibox.container.margin }
     local o = { id = id, w = pad, open = span(role.fg_1, "--"), text = "--", alert = false, alert_fg = role.accent }
+    -- an other screen's bar (#519) dims the values drawn in fg-1 or the accent; the alert
+    -- colours (danger) keep theirs
+    local function dimmed(m)
+      local d = fx.look and fx.look.dim
+      if not d then return m end
+      return (m:gsub("foreground='(#%x+)'", function(c)
+        if c == role.fg_1 or c == role.accent then return "foreground='" .. d .. "'" end
+      end))
+    end
     function o.paint()
+      local m
       if o.folded then
-        local m = span(o.alert and o.alert_fg or role.fg_1, esc(fold.short(o.text)))
-        if m ~= o.shown then val.markup, o.shown = m, m end
-      elseif o.open ~= o.shown then
-        val.markup, o.shown = o.open, o.open
+        m = dimmed(span(o.alert and o.alert_fg or role.fg_1, esc(fold.short(o.text))))
+      else
+        m = dimmed(o.open)
       end
+      if m ~= o.shown then val.markup, o.shown = m, m end
     end
     -- open: the unfolded markup; text, alert: the folded value
     function o.show(open, text, alert)
@@ -1097,6 +1131,7 @@ local function nahui_widgets(s, undo)
     all[#all + 1] = o
     return o
   end
+  fx.on(function() for _, o in ipairs(all) do o.paint() end end)
   local ring = {}
   local sparkw = spark(ring)
   local cpu = cell("cpu", sparkw)
@@ -1218,38 +1253,47 @@ local function nahui_clock(undo)
   return rule_l(bgw), bgw
 end
 
-local function nahui_setup(s, opts, undo)
+-- The bar's top edge gradient. With two or more screens (#519) the focused one's bar
+-- takes the accent; on one screen the vivid themes' `wibar_edge` shows while a client
+-- here has focus (vital's taskbar). Flat wibar_bg otherwise. `cells` ({ widget, role })
+-- have opaque grounds of their own: the edge runs over them too.
+local function nahui_edge(s, undo, fx, cells)
   local role = palette.role
-  s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
-  s.mywibar = awful.wibar{ position = "top", screen = s,
-    height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
-  -- vivid themes: the bar's top edge takes the accent while a client on this
-  -- screen has focus (vital's taskbar); flat wibar_bg otherwise
-  local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
-  local clock, clock_bg = nahui_clock(undo)
-  local stops = wibar_gradient.stops(role)
-  if stops then
-    local height = palette.metrics.wibar_height
-    local function grad(st, flat)
-      return st and { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = st } or flat
-    end
-    -- the launch and clock cells have opaque grounds of their own: the edge runs over them too
-    local cells = { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } }
-    for _, c in ipairs(cells) do c[3] = wibar_gradient.stops(role, c[2]) end
-    local function paint()
-      local f = client.focus
-      local on = f and f.screen == s
-      draw.bg(s.mywibar, on and grad(stops) or nil, role.wibar_bg)
-      for _, c in ipairs(cells) do c[1].bg = on and c[3] and grad(c[3]) or role[c[2]] end
-    end
+  local height = palette.metrics.wibar_height
+  local function grad(edge, body)
+    return { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = wibar_gradient.edge_stops(edge, body) }
+  end
+  local vivid = wibar_gradient.stops(role) ~= nil
+  local drawn
+  local function paint()
+    local f = client.focus
+    local edge = fx.look and fx.look.edge
+    if not fx.state and vivid and f and f.screen == s then edge = role.wibar_edge end
+    if edge == drawn then return end -- focus moving between clients of one screen repaints nothing
+    drawn = edge
+    draw.bg(s.mywibar, edge and grad(edge, role.wibar_bg) or nil, role.wibar_bg)
+    for _, c in ipairs(cells) do c[1].bg = edge and grad(edge, role[c[2]]) or role[c[2]] end
+  end
+  fx.on(paint)
+  if vivid then
     client.connect_signal("focus", paint)
     client.connect_signal("unfocus", paint)
     undo[#undo + 1] = function()
       client.disconnect_signal("focus", paint)
       client.disconnect_signal("unfocus", paint)
     end
-    paint()
   end
+  paint()
+end
+
+local function nahui_setup(s, opts, undo, fx)
+  local role = palette.role
+  s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
+  s.mywibar = awful.wibar{ position = "top", screen = s,
+    height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
+  local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
+  local clock, clock_bg = nahui_clock(undo)
+  nahui_edge(s, undo, fx, { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } })
   local tray = rule_l(wibox.widget{
     { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
     left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
@@ -1260,8 +1304,8 @@ local function nahui_setup(s, opts, undo)
         nahui_layout(s, undo), mode_slot(undo), layout = wibox.layout.fixed.horizontal },
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
-      wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo), task_ctls(s, undo)),
-      { nahui_widgets(s, undo), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
+      wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo, fx), task_ctls(s, undo)),
+      { nahui_widgets(s, undo, fx), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
         layout = wibox.layout.fixed.horizontal },
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
@@ -1270,26 +1314,42 @@ local function nahui_setup(s, opts, undo)
   return s.mywibar
 end
 
+-- #519: the focused screen's bar has a 2px accent rule along its bottom (manga; no hue
+-- fills at 3:1). `box` is a margin container: the rule is its bottom margin's colour.
+local function manga_focus_rule(box, fx)
+  local function paint()
+    local edge = fx.look and fx.look.edge
+    -- a transparent margin colour trips Clay on somewm: the bar's own ground when no rule
+    box.bottom, box.color = edge and palette.dpx(2) or 0, edge or palette.role.wibar_bg
+  end
+  fx.on(paint)
+  paint()
+end
+
 function W.setup(s, opts)
   opts = opts or {}
   if W.show_all == nil then W.show_all = not config.gutter end
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
-  if palette.skin == "nahui" then return nahui_setup(s, opts, undo) end
-  s.mytaglist  = settle(build_taglist(s, undo), "_do_taglist_update")
+  local fx = bar_focus(s, undo)
+  if palette.skin == "nahui" then return nahui_setup(s, opts, undo, fx) end
+  s.mytaglist  = settle(build_taglist(s, undo, fx), "_do_taglist_update")
   s.mytasklist = settle(build_tasklist(s, undo), "_do_tasklist_update")
 
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = palette.role.wibar_bg, fg = palette.role.wibar_fg }
 
   s.mywibar:setup{
-    layout = wibox.layout.align.horizontal,
-    { launcher_button(opts.on_launcher or function() end, undo),
-      aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
-      layout = wibox.layout.fixed.horizontal },
-    wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
-    { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
+    { layout = wibox.layout.align.horizontal,
+      { launcher_button(opts.on_launcher or function() end, undo),
+        aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
+        layout = wibox.layout.fixed.horizontal },
+      wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
+      { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
+    },
+    id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
   }
+  manga_focus_rule(s.mywibar:get_children_by_id("focus_rule")[1], fx)
   compat.ignore_wallpaper(s.mywibar)
   if s.mytasklist.vimado_plan then
     undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
