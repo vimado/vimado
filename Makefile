@@ -24,10 +24,10 @@ BENCH_ARGS  ?=
 SOMEWM_PREFIX ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
-check: syntax lint check-kitty check-gtk check-qt check-keys test  ## syntax, lint, kitty/gtk/qt/keys-drift and unit tests (no X server)
+check: syntax lint check-kitty check-gtk check-qt check-onboard check-keys test  ## syntax, lint, kitty/gtk/qt/onboard/keys-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -93,6 +93,14 @@ gen-qt:  ## regenerate qt/vimado-<theme>.conf (qt6ct colour schemes) from vimado
 check-qt:  ## fail if qt/*.conf is stale against vimado/tokens.lua
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-qt.lua "$$tmp" \
 	  && diff -ru qt "$$tmp" && echo "check-qt: qt/*.conf are up to date"
+
+gen-onboard:  ## regenerate onboard/vimado-<theme>.{theme,colors} from vimado/tokens.lua
+	@mkdir -p onboard && $(LUA) bin/gen-onboard.lua onboard && echo "Generated onboard/vimado-*"
+
+# part of check, like check-kitty
+check-onboard:  ## fail if onboard/* is stale against vimado/tokens.lua
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-onboard.lua "$$tmp" \
+	  && diff -ru onboard "$$tmp" && echo "check-onboard: onboard/* are up to date"
 
 gen-keys:  ## regenerate docs/KEYBINDINGS.md's key tables (gen:keys markers) from the keytables
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-keys.lua docs/KEYBINDINGS.md > "$$tmp" \

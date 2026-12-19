@@ -106,6 +106,11 @@ return {
   -- XDG autostart entries (.desktop) start by themselves: INSTALL.md#autostart
   autostart = {},
 
+  -- an external on-screen keyboard instead of vimado's own (#466, ADR 0026): cmd is a
+  -- program name or an argv list, e.g. "onboard" (X11) or { "wvkbd-mobintl", "-L", "300" }
+  -- (wayland). vimado themes it from the tokens and draws nothing itself: no vimado row.
+  osk = {},
+
   -- percent left, while discharging, at which the battery cell alerts and
   -- a toast shows (laptops only: no battery, no cell)
   battery = { low = 15, critical = 5 },
