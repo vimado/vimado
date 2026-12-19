@@ -129,7 +129,9 @@ return {
   -- manga bar: hide the tasklist while the viewed tags hold fewer clients than
   -- tasklist_min (one entry repeats the titlebar); 0 = always show it.
   -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
-  wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M" },
+  -- focus_edge: with two or more screens, the focused one's bar carries an accent edge and the
+  -- others' lose their marks (#519); false = every bar alike
+  wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true },
 
   -- manga bar tasks other than the focused one show the window name (or the
   -- class) cut to max_chars characters, an ellipsis last (#322)

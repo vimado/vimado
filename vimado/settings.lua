@@ -376,6 +376,7 @@ function S.validate(over, cfg)
     if seen[id] then return ("'titlebar.props' lists %q twice"):format(id) end
     seen[id] = true
   end
+  if type(cfg.wibar.focus_edge) ~= "boolean" then return "'wibar.focus_edge' must be true or false" end
   local cf = cfg.wibar.clock_format
   if type(cf) ~= "string" or cf == "" then
     return "'wibar.clock_format' must be a non-empty strftime string"

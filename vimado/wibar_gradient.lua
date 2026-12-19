@@ -13,25 +13,15 @@ G.EDGE_FADE  = 0.20 -- ... by which it has blended into wibar_bg
 -- colour is not a plain #rrggbb. body_role names the body: wibar_bg for the
 -- top bar (default), aux_bg for the sidebar.
 function G.stops(role, body_role)
-  if role.wibar_edge == role.wibar_bg then return nil end
-  return G.edge(role.wibar_edge, role[body_role or "wibar_bg"])
+  local edge, body = role.wibar_edge, role[body_role or "wibar_bg"]
+  if type(edge) ~= "string" or type(body) ~= "string" or edge == role.wibar_bg then return nil end
+  return G.edge_stops(edge, body)
 end
 
--- The same top edge in any colour (a mode's ink, #518) over `body`; nil
--- unless both are plain #rrggbb strings.
-function G.edge(edge, body)
-  if type(edge) ~= "string" or type(body) ~= "string" then return nil end
+-- the same stops for any edge colour (the focused screen's accent, #519)
+function G.edge_stops(edge, body)
   return {
     { 0, edge }, { G.EDGE_SOLID, edge }, { G.EDGE_FADE, body }, { 1, body },
-  }
-end
-
--- A rule along the bottom instead (manga's mode edge, #518): `body` down to
--- 1 - frac of the height, then `color`. nil as G.edge, or for frac outside (0, 1).
-function G.rule(color, body, frac)
-  if type(color) ~= "string" or type(body) ~= "string" or not (frac > 0 and frac < 1) then return nil end
-  return {
-    { 0, body }, { 1 - frac, body }, { 1 - frac, color }, { 1, color },
   }
 end
 
