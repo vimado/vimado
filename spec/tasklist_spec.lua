@@ -142,3 +142,37 @@ describe("tasklist.plan with a minimum per task", function()
     assert.is_true(sum(p.widths) <= 270)
   end)
 end)
+
+describe("tasklist.controls", function()
+  local s1, s2 = {}, {}
+
+  it("is maximize then close, a glyph and a pictogram each", function()
+    local lineicons = require("vimado.lineicons")
+    local ids = {}
+    for i, e in ipairs(tasklist.CONTROLS) do
+      ids[i] = e.id
+      assert.is_string(e.glyph)
+      assert.is_table(lineicons.ops(e.icon))
+    end
+    assert.are.same({ "maximize", "close" }, ids)
+    assert.is_true(tasklist.CONTROLS[2].danger)
+  end)
+
+  it("shows on the focused client's screen only", function()
+    assert.are.equal(tasklist.CONTROLS, tasklist.controls({ screen = s1 }, s1))
+    assert.are.same({}, tasklist.controls({ screen = s1 }, s2))
+  end)
+
+  it("shows nothing without a focused client", function()
+    assert.are.same({}, tasklist.controls(nil, s1))
+  end)
+end)
+
+describe("tasklist.task_close", function()
+  it("is on a bare task unless it is the focused one", function()
+    assert.is_true(tasklist.task_close(true, false))
+    assert.is_false(tasklist.task_close(true, true))
+    assert.is_false(tasklist.task_close(false, false))
+    assert.is_false(tasklist.task_close(false, true))
+  end)
+end)

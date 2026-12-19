@@ -33,8 +33,8 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
 - **Cairo wallpaper** — paper noise + halftone + big rotated SFX word. No PNG needed.
   Or put an image in a **koma** (コマ, a manga panel) on the desk, or **full bleed**, inked to match.
 - **Top wibar** — accent launcher, gutter toggle, taglist (viewed lines, or all of them with
-  occupancy when the gutter is hidden), glyph layoutbox, tasklist of viewed tags, systray,
-  accent clock.
+  occupancy when the gutter is hidden), glyph layoutbox, tasklist of viewed tags, the focused
+  window's maximize / close, systray, accent clock.
 - **Gutter** (`Zb`) — paper column, the document's minimap (a row per line, a cell per
   client; it widens by cells only), cpu/mem/gpu/net/vol, rotated
   mpd/playerctl now-playing with play/pause and progress. Compacts on short screens; becomes a

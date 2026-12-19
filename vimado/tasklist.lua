@@ -97,4 +97,26 @@ end
 
 function M.more_text(hidden) return "+" .. hidden end
 
+-- the focused client's window controls (#517, design Bar V1 `wm-task-ctls`):
+-- maximize then close, always both. manga draws the glyph, nahui the line
+-- pictogram (vimado/lineicons.lua). `id` is the vimado/modes/cmd.lua action each
+-- runs, so the bar adds no action of its own.
+M.CONTROLS = {
+  { id = "maximize", glyph = "\u{25A1}", icon = "ctl_maximize" },
+  { id = "close", glyph = "\u{00D7}", icon = "ctl_close", danger = true },
+}
+
+-- controls(focus, s) -> the controls screen s's bar shows: all of them while
+-- the focused client (focus, nil without one) is on s; none on the other
+-- screens' bars. The bar sets their width aside before the tasklist's room,
+-- so plan() never shrinks or folds them.
+function M.controls(focus, s)
+  if focus ~= nil and focus.screen == s then return M.CONTROLS end
+  return {}
+end
+
+-- a titlebar-less task carries its own close; the focused one drops it, as
+-- the controls carry it (design Tasklist)
+function M.task_close(bare, focused) return bare and not focused end
+
 return M
