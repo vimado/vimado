@@ -443,25 +443,29 @@ local function item(it, active, index)
   local w = wibox.widget{
     {
       {
-        { glyph_slot(it, glyph_c), forced_width = palette.px(16), widget = wibox.container.place },
         {
-          -- one line, ellipsized: align lays it out full height, place keeps it
-          { { markup = label, font = palette.fonts.mono, ellipsize = "end", wrap = "char",
-              forced_height = palette.px(16), widget = wibox.widget.textbox },
-            valign = "center", halign = "left", widget = wibox.container.place },
-          left = palette.px(10), right = palette.px(10), widget = wibox.container.margin,
+          { glyph_slot(it, glyph_c), forced_width = palette.px(16), widget = wibox.container.place },
+          {
+            -- one line, ellipsized: align lays it out full height, place keeps it
+            { { markup = label, font = palette.fonts.mono, ellipsize = "end", wrap = "char",
+                forced_height = palette.px(16), widget = wibox.widget.textbox },
+              valign = "center", halign = "left", widget = wibox.container.place },
+            left = palette.px(10), right = palette.px(10), widget = wibox.container.margin,
+          },
+          { keys, valign = "center", widget = wibox.container.place },
+          layout = wibox.layout.align.horizontal,
         },
-        keys,
-        layout = wibox.layout.align.horizontal,
+        left = palette.px(12), right = palette.px(12), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
       },
-      left = palette.px(12), right = palette.px(12), top = palette.px(4), bottom = palette.px(4), widget = wibox.container.margin,
+      -- a touch target (#471)
+      strategy = "min", height = palette.metrics.hit_min, widget = wibox.container.constraint,
     },
     bg = bg, widget = wibox.container.background,
   }
   if it.ai then
     -- 2px past the frame's border, which paints over the rows' first 2px; the
     -- rule takes its width off the row's left padding, so the text doesn't move
-    w.widget.left = palette.px(8)
+    w.widget.widget.left = palette.px(8)
     w = wibox.widget{ w, left = palette.px(4), color = active and palette.role.ai or bg, widget = wibox.container.margin }
   end
   w:connect_signal("mouse::enter", function()
@@ -485,7 +489,7 @@ local function body(groups)
       if n == state.sel then sel_line = #lines end
     end
   end
-  local shown = state.lines or LINES
+  local shown = math.min(state.lines or LINES, state.fit or LINES)
   if sel_line < state.top then state.top = math.max(1, sel_line - 1) end
   if sel_line >= state.top + shown then state.top = sel_line - shown + 1 end
   local list = wibox.widget{ layout = wibox.layout.fixed.vertical }
@@ -603,25 +607,37 @@ function M.render(keep)
     state.sel = rowsrc.find_row(all, keep) or state.sel
   end
   state.sel = math.max(1, math.min(state.sel, count))
-  local frame = wibox.widget{
-    {
-      head(),
-      search(state.query),
-      rule(palette.role.border_default),
-      body(groups),
-      rule(palette.role.border_default),
-      foot(count),
-      layout = wibox.layout.fixed.vertical,
-    },
-    bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
-    widget = wibox.container.background,
-  }
-  local w = ui.hard_shadow(frame, palette.px(6))
+  local function build()
+    local frame = wibox.widget{
+      {
+        head(),
+        search(state.query),
+        rule(palette.role.border_default),
+        body(groups),
+        rule(palette.role.border_default),
+        foot(count),
+        layout = wibox.layout.fixed.vertical,
+      },
+      bg = palette.role.bg, fg = palette.role.fg_1,
+      shape = gears.shape.rectangle, shape_border_width = palette.px(2), shape_border_color = palette.role.border_default,
+      widget = wibox.container.background,
+    }
+    return ui.hard_shadow(frame, palette.px(6))
+  end
   local s = popup.screen
   local width = popup.width
-  local _, height = compat.fit({ screen = s, dpi = s.dpi }, w, width, s.workarea.height)
   local wa = s.workarea
+  local ctx = { screen = s, dpi = s.dpi }
+  local w = build()
+  local _, height = compat.fit(ctx, w, width, math.huge)
+  -- touch rows (hit_min tall, #471) can outgrow the screen: show fewer lines,
+  -- so the foot stays on it
+  while height > wa.height and (state.fit or LINES) > 1 do
+    state.fit = math.max(1, (state.fit or LINES) - math.ceil((height - wa.height) / palette.metrics.hit_min))
+    w = build()
+    _, height = compat.fit(ctx, w, width, math.huge)
+  end
+  height = math.min(height, wa.height)
   -- centre on the frame, not the frame + shadow; keep the top fixed while
   -- filtering shrinks the list so the search box doesn't jump
   popup.height = height

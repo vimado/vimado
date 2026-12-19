@@ -162,7 +162,7 @@ bars, titlebars, gaps, wallpaper and borders all follow.
 |---|---|---|---|
 | bar height | 28 | 40 | 64 |
 | bar pad | 14 | 14 | 22 |
-| tag hit min | 22 | 44 | 56 |
+| hit target min | 22 | 44 | 56 |
 | task max | 200 | 280 | 360 |
 | chrome font | 11px | 14px | 18px |
 | gap / edge | 8 / 10 | 12 / 12 | 20 / 24 |
