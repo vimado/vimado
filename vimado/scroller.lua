@@ -1,0 +1,211 @@
+-- vimado/scroller.lua — the scroll layout's strip (#607, epic #593, ADR 0027): a
+-- line's words side by side in columns, one client id per column in mod+j
+-- order, each with a width fraction; the view is a px offset into the strip,
+-- kept per tag (S3 keeps one state per tag). Strip coordinates run from the
+-- strip's start; screen rects are mirrored for right to left (manga).
+-- Edges: "tabs" (default) shows only whole columns and, once the strip
+-- overflows, reserves `tab` px at each edge for vimado's edge tabs; "cut" shows
+-- every column that meets the screen, cut by its edge. Off-screen columns are
+-- parked at `park_point`. Pure; vimado/layouts/scroll.lua is the awesome layout.
+local M = {}
+
+M.FRACS = { 1 / 3, 1 / 2, 2 / 3 } -- niri's preset column widths
+M.FRAC = 1 / 2 -- a new column's width
+M.FAR = 30000 -- park distance: X11 window origins are int16
+
+local EPS = 1e-6
+
+local function clampfrac(f) return math.max(EPS, math.min(1, f or M.FRAC)) end
+
+function M.new() return { ids = {}, widths = {}, offset = 0 } end
+
+-- the line's clients now, in mod+j order: gone ids drop their widths, new ones
+-- get `frac` (default M.FRAC)
+function M.sync(st, ids, frac)
+  local widths = {}
+  st.ids = {}
+  for i, id in ipairs(ids) do
+    st.ids[i] = id
+    widths[id] = st.widths[id] or clampfrac(frac)
+  end
+  st.widths = widths
+  return st
+end
+
+-- the next preset in `fracs` (default M.FRACS) wider (dir > 0) or narrower than
+-- id's width; none: unchanged. -> the width
+function M.step_width(st, id, dir, fracs)
+  local cur = st.widths[id]
+  if not cur then return nil end
+  local pick
+  for _, f in ipairs(fracs or M.FRACS) do
+    if dir > 0 and f > cur + EPS and (not pick or f < pick) then pick = f end
+    if dir < 0 and f < cur - EPS and (not pick or f > pick) then pick = f end
+  end
+  if pick then st.widths[id] = clampfrac(pick) end
+  return st.widths[id]
+end
+
+-- columns in strip px for unit width u -> cols, strip length
+local function columns(st, u)
+  local cols, x = {}, 0
+  for i, id in ipairs(st.ids) do
+    -- floor: presets summing to 1 always fit the unit
+    local w = math.max(1, math.floor(st.widths[id] * u + EPS))
+    cols[i] = { id = id, x = x, width = w }
+    x = x + w
+  end
+  return cols, x
+end
+
+-- the strip measured for `area`: unit (fractions are of it: the area less both
+-- tabs once the strip overflows, so widths stay put while scrolling), tab
+-- width, columns, length; st.offset rescaled to the unit and clamped so no
+-- blank shows while words are hidden
+local function measure(st, area, opts)
+  opts = opts or {}
+  local W = area.width
+  local u, t = W, 0
+  local cols, total = columns(st, u)
+  local tab = opts.edge ~= "cut" and opts.tab or 0
+  if total > W and tab > 0 then
+    t = math.min(tab, math.floor((W - 1) / 2))
+    u = W - 2 * t
+    cols, total = columns(st, u)
+  end
+  local off = st.offset or 0
+  if st.unit and st.unit ~= u then off = math.floor(off * u / st.unit + 0.5) end
+  st.offset, st.unit = math.max(0, math.min(off, total - u)), u
+  local index = {}
+  for i, c in ipairs(cols) do index[c.id] = i end
+  return { cols = cols, total = total, unit = u, tab = t, index = index }
+end
+
+local function set_offset(st, m, off)
+  st.offset = math.max(0, math.min(math.floor(off), m.total - m.unit))
+  return st.offset
+end
+
+-- scroll just enough to show the cursor's column and up to `sidescrolloff`
+-- columns either side (fewer when they do not fit). -> offset
+function M.follow(st, cursor, area, opts)
+  local m = measure(st, area, opts)
+  local i = m.index[cursor]
+  if not i then return st.offset end
+  local cols, n = m.cols, #m.cols
+  local lo, hi
+  for k = math.max(0, (opts and opts.sidescrolloff) or 0), 0, -1 do
+    lo, hi = math.max(1, i - k), math.min(n, i + k)
+    if cols[hi].x + cols[hi].width - cols[lo].x <= m.unit then break end
+  end
+  local a, b = cols[lo].x, cols[hi].x + cols[hi].width
+  if a < st.offset then return set_offset(st, m, a) end
+  if b > st.offset + m.unit then return set_offset(st, m, b - m.unit) end
+  return st.offset
+end
+
+-- put the cursor's column at the view's "start" or "end" edge, or "centre" it
+-- (vim's zs / ze, gm). -> offset
+function M.align(st, cursor, where, area, opts)
+  local m = measure(st, area, opts)
+  local c = m.cols[m.index[cursor] or 0]
+  if not c then return st.offset end
+  if where == "start" then return set_offset(st, m, c.x) end
+  if where == "end" then return set_offset(st, m, c.x + c.width - m.unit) end
+  return set_offset(st, m, c.x + (c.width - m.unit) / 2)
+end
+
+-- scroll n columns toward the strip's end (n > 0) or start; a cursor left
+-- outside the view moves to the nearest whole column in it. -> cursor
+function M.scroll(st, n, cursor, area, opts)
+  local m = measure(st, area, opts)
+  local cols = m.cols
+  for _ = 1, math.abs(n) do
+    local to
+    for _, c in ipairs(cols) do
+      if n > 0 and c.x > st.offset then to = c.x break end
+      if n < 0 and c.x < st.offset then to = c.x end
+    end
+    if not to then break end
+    set_offset(st, m, to)
+  end
+  local i = m.index[cursor]
+  if not i then return cursor end
+  local lo, hi = st.offset, st.offset + m.unit
+  local function inside(c) return c.x >= lo and c.x + c.width <= hi end
+  if inside(cols[i]) then return cursor end
+  local step = cols[i].x < lo and 1 or -1
+  for j = i, step > 0 and #cols or 1, step do
+    if inside(cols[j]) then return cols[j].id end
+  end
+  return cursor
+end
+
+-- the strip on `area` ({x, y, width, height}) at st.offset; opts: rtl, edge
+-- ("tabs" | "cut"), tab (px). -> {
+--   rects  = { [id] = rect } on screen (whole height),
+--   before = ids hidden toward the strip's start, nearest first,
+--   after  = ids hidden toward its end, nearest first,
+--   cut    = { [id] = true } shown but straddling an edge ("cut" only),
+-- }; a tab is drawn on a side whose list is not empty ("tabs" only)
+function M.layout(st, area, opts)
+  opts = opts or {}
+  local m = measure(st, area, opts)
+  local off, t, cut = st.offset, m.tab, opts.edge == "cut"
+  -- the start tab shows once anything lies before the view, the end tab once
+  -- the strip runs past what is left
+  local shift = off > 0 and t or 0
+  local len = area.width - shift
+  if off + len < m.total then len = len - t end
+  local out = { rects = {}, before = {}, after = {}, cut = {} }
+  for _, c in ipairs(m.cols) do
+    local a, b = c.x - off, c.x + c.width - off
+    local whole = a >= 0 and b <= len
+    local meets = a < len and b > 0
+    if whole or (cut and meets) then
+      local lx = shift + a
+      out.rects[c.id] = {
+        x = opts.rtl and area.x + area.width - lx - c.width or area.x + lx,
+        y = area.y, width = c.width, height = area.height,
+      }
+      if not whole then out.cut[c.id] = true end
+    elseif a < 0 then
+      table.insert(out.before, 1, c.id)
+    else
+      out.after[#out.after + 1] = c.id
+    end
+  end
+  return out
+end
+
+-- awesome (4.3 and somewm, #593 S0): a client keeps c.screen while its rect
+-- meets that screen, else takes the screen nearest its rect's top-left (the
+-- first wins a tie) and awful retags it. Squared distance from (x, y) to g:
+local function d2(g, x, y)
+  local dx = x < g.x and g.x - x or (x >= g.x + g.width and x - g.x - g.width + 1 or 0)
+  local dy = y < g.y and g.y - y or (y >= g.y + g.height and y - g.y - g.height + 1 or 0)
+  return dx * dx + dy * dy
+end
+
+local function nearest(geoms, x, y)
+  local best, bd
+  for i, g in ipairs(geoms) do
+    local d = d2(g, x, y)
+    if not bd or d < bd then best, bd = i, d end
+  end
+  return best
+end
+
+-- where to park screen `own`'s off-strip clients, geoms = screen geometries
+-- by index: the first of below / above / left / right of it at M.FAR whose
+-- nearest screen is its own. -> x, y; nil when boxed in on all four sides
+function M.park_point(geoms, own)
+  local g = geoms[own]
+  if not g then return nil end
+  for _, p in ipairs({ { g.x, M.FAR }, { g.x, -M.FAR }, { -M.FAR, g.y }, { M.FAR, g.y } }) do
+    if nearest(geoms, p[1], p[2]) == own then return p[1], p[2] end
+  end
+  return nil
+end
+
+return M
