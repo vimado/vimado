@@ -195,7 +195,7 @@ end
 -- `markup`, its own colours over the source) a canvas paints (a minimap
 -- cell's labels), in the source already set. :draw(cr, ctx, text, x, y, w, h)
 -- in the x, y, w, h box (ellipsized), :baseline(ctx, text) -> px under the
--- box's top. On 4.3 a textbox's own draw, ctx the canvas's draw context;
+-- box's top, :width(ctx, text) -> its natural width in px. On 4.3 a textbox's own draw, ctx the canvas's draw context;
 -- somewm's textbox has no draw (Clay draws it), so there a Pango layout set
 -- up as 4.3's textbox sets its own up, at ctx.dpi.
 function D.label(o)
@@ -218,6 +218,10 @@ function D.label(o)
       baseline = function(_, _, text)
         set(text)
         return tb._private.layout:get_baseline() / Pango.SCALE
+      end,
+      width = function(_, ctx, text)
+        set(text)
+        return (tb:fit(ctx, math.huge, math.huge))
       end,
     }
   end
@@ -252,6 +256,12 @@ function D.label(o)
     baseline = function(_, ctx, text)
       set(ctx, text)
       return layout:get_baseline() / Pango.SCALE
+    end,
+    width = function(_, ctx, text)
+      set(ctx, text)
+      layout.width, layout.height = -1, -1
+      local _, logical = layout:get_pixel_extents()
+      return logical.width
     end,
   }
 end

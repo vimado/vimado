@@ -37,16 +37,24 @@ end
 -- one keycap (.mt-kbd): bold 11px mono on paper, padding 3/6/4, 1.5px ink
 -- border and a 1.5px hard shadow. The 12px text box stands in for CSS
 -- line-height 1 (Pango's own line is ~15px and would stretch the row).
+-- U.KBD() holds its metrics: the palette's canvas rows draw the same cap (#578).
+function U.KBD()
+  local cs = palette.metrics.chrome_scale
+  return { font = palette.fonts.mono_sm, text_h = palette.px(12), left = palette.px(6), right = palette.px(6),
+    top = palette.px(3), bottom = palette.px(4), border = 1.5 * cs, shadow = 1.5 * cs }
+end
+
 function U.kbd(text)
+  local k = U.KBD()
   return U.hard_shadow(wibox.widget{
     {
-      { text = text, font = palette.fonts.mono_sm, forced_height = palette.px(12), widget = wibox.widget.textbox },
-      left = palette.px(6), right = palette.px(6), top = palette.px(3), bottom = palette.px(4), widget = wibox.container.margin,
+      { text = text, font = k.font, forced_height = k.text_h, widget = wibox.widget.textbox },
+      left = k.left, right = k.right, top = k.top, bottom = k.bottom, widget = wibox.container.margin,
     },
     bg = palette.role.bg, fg = palette.role.fg_1,
-    shape = gears.shape.rectangle, shape_border_width = 1.5 * palette.metrics.chrome_scale, shape_border_color = palette.role.border_default,
+    shape = gears.shape.rectangle, shape_border_width = k.border, shape_border_color = palette.role.border_default,
     widget = wibox.container.background,
-  }, 1.5 * palette.metrics.chrome_scale)
+  }, k.shadow)
 end
 
 -- tracked caps (letter_spacing, 1/1024 pt): Pango's extents leave out the
