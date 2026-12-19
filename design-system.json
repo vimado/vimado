@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-19T16:33:00Z",
+    "at": "2026-12-19T17:29:00Z",
     "via": "Claude Code",
-    "note": "scroll layout design pass: the strip (manga right to left, nahui left to right), edge tabs, the opt-in cut, its switcher pictogram, the gutter's viewport mark (#606, ADR 0027)"
+    "note": "Keyboard card decided (#462); Bar card register chip (#596, #616)"
   }
 }
