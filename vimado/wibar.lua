@@ -1291,6 +1291,7 @@ local function nahui_setup(s, opts, undo, fx)
   s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
+  s.mywibar:connect_signal("mouse::enter", barfocus.queue) -- the pointer may have changed screens (#519)
   local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
   local clock, clock_bg = nahui_clock(undo)
   nahui_edge(s, undo, fx, { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } })
@@ -1338,6 +1339,7 @@ function W.setup(s, opts)
 
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = palette.role.wibar_bg, fg = palette.role.wibar_fg }
+  s.mywibar:connect_signal("mouse::enter", barfocus.queue) -- the pointer may have changed screens (#519)
 
   s.mywibar:setup{
     { layout = wibox.layout.align.horizontal,

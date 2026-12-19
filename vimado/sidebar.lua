@@ -863,6 +863,7 @@ local function build(s, mode, visible)
     width  = (not horiz) and palette.metrics.sidebar_width or nil,
     height = horiz and palette.metrics.aux_height or nil,
     bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
+  bar:connect_signal("mouse::enter", require("vimado.barfocus").queue) -- the pointer may have changed screens (#519)
 
   -- somewm's frame grows a screen's workarea past the screen when the tiled
   -- clients' minimum heights overflow it (25 in a tile column), and a

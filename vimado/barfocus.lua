@@ -46,7 +46,21 @@ local function connect()
   client.connect_signal("unfocus", queue)
   screen.connect_signal("added", queue)
   screen.connect_signal("removed", queue)
+  -- no client focused: the mouse's screen holds the keys, and a tag switch or a
+  -- mode starting is when `gt` / the pointer landed there (the bars' mouse::enter
+  -- are wired through B.queue)
+  tag.connect_signal("property::selected", queue)
+  awesome.connect_signal("vimado::modal", queue)
+  -- awesome has no signal for the pointer crossing to a screen without a bar hit (empty
+  -- desktop): poll, only while no client has focus; check() repaints on a real change only
+  gears.timer{ timeout = 0.3, autostart = true, callback = function()
+    if not client.focus then queue() end
+    return true
+  end }
 end
+
+-- a wibox calls this on mouse::enter: the pointer may have crossed to another screen
+B.queue = queue
 
 -- fn(state) now and on each change; returns the undo for the screen's "removed"
 function B.watch(s, fn)
