@@ -14,16 +14,30 @@ local watchers = {} -- screen -> { fn = true }
 local last = {}     -- screen -> last state told
 local connected, queued = false, false
 
-local function compute()
-  if not config.wibar.focus_edge then return {} end
+local poll -- the pointer poll, started only while screenfocus.polls
+
+local function screens()
   local list = {}
   for s in screen do list[#list + 1] = s end
+  return list
+end
+
+local function sync_poll()
+  if not poll then return end
+  local want = screenfocus.polls(config.wibar.focus_edge, #screens(), client.focus ~= nil)
+  if want and not poll.started then poll:start() elseif not want and poll.started then poll:stop() end
+end
+
+local function compute()
+  if not config.wibar.focus_edge then return {} end
+  local list = screens()
   local cs = client.focus and client.focus.screen
   return screenfocus.states(list, screenfocus.focused(cs, awful.screen.focused()))
 end
 
 local function check()
   queued = false
+  sync_poll()
   local now = compute()
   for s, subs in pairs(watchers) do
     if s.valid and now[s] ~= last[s] then
@@ -52,11 +66,8 @@ local function connect()
   tag.connect_signal("property::selected", queue)
   awesome.connect_signal("vimado::modal", queue)
   -- awesome has no signal for the pointer crossing to a screen without a bar hit (empty
-  -- desktop): poll, only while no client has focus; check() repaints on a real change only
-  gears.timer{ timeout = 0.3, autostart = true, callback = function()
-    if not client.focus then queue() end
-    return true
-  end }
+  -- desktop): poll while sync_poll says so; check() repaints on a real change only
+  poll = gears.timer{ timeout = 0.3, callback = function() queue(); return true end }
 end
 
 -- a wibox calls this on mouse::enter: the pointer may have crossed to another screen
@@ -69,6 +80,7 @@ function B.watch(s, fn)
   watchers[s][fn] = true
   last[s] = compute()[s]
   fn(last[s])
+  queue() -- settles the poll for the screens as they are now
   return function()
     if watchers[s] then
       watchers[s][fn] = nil

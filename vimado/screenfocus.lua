@@ -22,6 +22,12 @@ function F.states(screens, focused)
   return out
 end
 
+-- whether the pointer needs polling: only with the knob on, two or more screens and no
+-- focused client. A single head never polls.
+function F.polls(enabled, n_screens, has_focus)
+  return enabled and n_screens >= 2 and not has_focus
+end
+
 -- a bar state and the theme's roles -> what the bar draws, or nil for no change.
 --   edge   colour of the edge mark (focused bar only): nahui the top gradient, manga a 2px bottom rule
 --   dim    nahui: replaces fg-1 / accent text (title, widget values) on an other bar

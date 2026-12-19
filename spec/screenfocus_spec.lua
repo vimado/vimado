@@ -9,6 +9,15 @@ describe("screenfocus.focused", function()
   end)
 end)
 
+describe("screenfocus.polls", function()
+  it("polls only with the knob on, 2+ screens and no focused client", function()
+    assert.is_true(sf.polls(true, 2, false))
+    assert.is_false(sf.polls(true, 1, false)) -- a single head never polls
+    assert.is_false(sf.polls(false, 3, false))
+    assert.is_false(sf.polls(true, 2, true))
+  end)
+end)
+
 describe("screenfocus.states", function()
   it("is empty on one screen", function()
     assert.are.same({}, sf.states({ "a" }, "a"))
