@@ -230,7 +230,11 @@ holds `pat`: plain text, case-blind unless `pat` has a capital; `g!/pat/` and `v
 move each to the top / bottom in turn (`m0` reverses them, as vim), `fold` folds each run of them, `close`
 closes their clients (more than one: `enter` asks "close N clients?", a second `enter` closes them, `esc`
 backs out; they can't come back, so `u` restores only the lines that went); the row
-lists the lines first, and `u` undoes the whole `:g`). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
+lists the lines first, and `u` undoes the whole `:g`). **`reg`** / **`registers`** (vim's `:registers`, #596)
+lists each register that holds windows, `""`, `"0`..`"9`, `"a`..`"z`, with their class glyphs and titles;
+`reg a1` shows `"a` and `"1` only, and `enter` puts the register after the cursor (`"{r}p`, lines as lines; `u`
+undoes it). While a register holds a cut, hidden window, the bar shows a register chip after the mode chip,
+`" 2` and the first class glyphs; a click or tap opens `reg`. **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
 turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
 `lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
 turns them off; nothing else in the palette evaluates typed text.

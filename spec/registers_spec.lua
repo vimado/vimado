@@ -111,4 +111,19 @@ describe("registers", function()
     assert.is_true(r:holds(7))
     assert.is_nil(r:get("1").text)
   end)
+
+  it("lists the registers that hold clients in :registers order (#596)", function()
+    local r = registers.new()
+    r:store({ op = "yank", text = "words" }, "a")
+    r:store(cut(1), "b")
+    r:store(yank(2))
+    r:store(cut(3))
+    local names = {}
+    for _, x in ipairs(r:list()) do names[#names + 1] = x.name end
+    assert.are.same({ '"', "0", "1", "b" }, names) -- "a holds text, not clients
+    r:forget(1)
+    names = {}
+    for _, x in ipairs(r:list()) do names[#names + 1] = x.name end
+    assert.are.same({ '"', "0", "1" }, names)
+  end)
 end)

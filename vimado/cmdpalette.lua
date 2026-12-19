@@ -129,9 +129,15 @@ local function dynamic()
   -- the docs: only for a `help` query (seven io.open calls)
   local helping = require("vimado.help").parse(state.query)
   local cmd = helping and require("vimado.modes.cmd")
+  -- reg (#596): what the registers hold, by client id
+  local regs, reg_clients
+  if rowsrc.parse_registers(state.query) then
+    regs, reg_clients = require("vimado.modes.operate").registers:list(), {}
+    for _, c in ipairs(client.get()) do reg_clients[compat.client_id(c)] = { class = c.class, name = c.name } end
+  end
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
     current_line = cur and cur.index, lines = #s.tags, user = user, doc_lines = doc and doc.lines,
-    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc },
+    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc, registers = regs, reg_clients = reg_clients },
     state.query, strings())
 end
 
@@ -209,6 +215,10 @@ local function run_op(op)
     -- :g (#231): one undoable change over the matched lines
     local undo = require("vimado.modes.cmd").global(op, s)
     if undo then require("vimado.modes").record_undo(undo) end
+  elseif op.kind == "put" then
+    -- reg (#596): "{r}p, an undoable change as the key's
+    local undo = require("vimado.modes.cmd").operate("put", { where = "after" }, op.register)
+    if type(undo) == "function" and config.modal then require("vimado.modes").record_undo(undo) end
   elseif op.kind == "lua" then
     -- after the grabber is gone, so a chunk may grab the keyboard itself
     gears.timer.delayed_call(run_lua, op)
@@ -947,6 +957,9 @@ end
 local MODIFIER = { Shift_L = true, Shift_R = true, Control_L = true, Control_R = true, Alt_L = true,
   Alt_R = true, Meta_L = true, Meta_R = true, Super_L = true, Super_R = true, Hyper_L = true,
   Hyper_R = true, Caps_Lock = true, Num_Lock = true, Scroll_Lock = true, Mode_switch = true }
+
+-- the bar's register chip (#596): the palette on `reg`
+function M.registers() M.open({ query = "reg " }) end
 
 -- C-r {reg}: the titles of the clients that register holds (registers hold
 -- clients, vimado.registers), joined by spaces as vim joins a register's lines;

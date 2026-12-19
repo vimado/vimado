@@ -380,6 +380,11 @@ for theme in manga-kami nahui-midnight; do
     mkey ${pair%%:*}; sleep 0.7; shot "modal-$theme-${pair##*:}"
     mkey Escape; sleep 0.5
   done
+  # the register chip and the palette's reg (#596): x and "ax cut two clients
+  mkey x quotedbl a x Escape; sleep 0.7; shot "registers-$theme"
+  mkey super+shift+semicolon; sleep 1.5
+  DISPLAY="$NDISP" xdotool type --delay 100 reg; sleep 0.7; shot "registers-palette-$theme"
+  mkey Escape
   stop
 done
 
@@ -420,7 +425,7 @@ for name in aux-hidden launcher palette palette-windows palette-kill empty-tag d
   notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
   $(for t in nahui-midnight nahui-paper; do printf 'launcher-%s palette-%s palette-windows-%s ' "$t" "$t" "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s keyhint-panel-%s-%s ' "$t" "$m" "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
-  $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; done); do
+  $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; printf 'registers-%s registers-palette-%s ' "$t" "$t"; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
 printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,launcher-nahui-*,palette-nahui-*,palette-windows-nahui-*,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

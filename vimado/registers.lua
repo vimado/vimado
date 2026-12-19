@@ -82,6 +82,22 @@ function M:get(name)
   return self.regs[name and name:lower() or '"']
 end
 
+-- the register names in vim's :registers order (#596)
+M.NAMES = { '"', "-" }
+for i = 0, 9 do M.NAMES[#M.NAMES + 1] = tostring(i) end
+for b = ("a"):byte(), ("z"):byte() do M.NAMES[#M.NAMES + 1] = string.char(b) end
+
+-- the registers that hold clients, in M.NAMES order -> { { name, entry }, ... };
+-- a text entry (#251) and one whose clients all closed are left out
+function M:list()
+  local out = {}
+  for _, name in ipairs(M.NAMES) do
+    local e = self.regs[name]
+    if e and #e.ids > 0 then out[#out + 1] = { name = name, entry = e } end
+  end
+  return out
+end
+
 -- a client closed: drop it from every entry
 function M:forget(id)
   for _, e in pairs(self.regs) do

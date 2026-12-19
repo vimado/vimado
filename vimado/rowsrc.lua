@@ -10,11 +10,13 @@
 -- | { kind = "place", client = ref } (the insert keys' picker, #282)
 -- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }
 -- | { kind = "lua", chunk, show } | { kind = "global", cmd, register?, lines } (#231)
--- | { kind = "ask", count, global } (g/pat/close over several clients, #595).
+-- | { kind = "ask", count, global } (g/pat/close over several clients, #595)
+-- | { kind = "put", register } (the `reg` rows, #596).
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
 local utf8 = require("vimado.luacompat").utf8
 local lines = require("vimado.lines")
+local glyphs = require("vimado.glyphs")
 
 local M = {}
 
@@ -486,7 +488,51 @@ function M.help(query, docs, T, read)
   return { { title = T.pal_docs, items = items } }
 end
 
--- is the query a command of its own (":m", ":g", "kill ...", "rename ...")?
+-- "reg [names]" / "registers [names]" (vim's :registers, #596) -> the
+-- names to show ("" for all; vim's `:reg a1` lists "a and "1), or nil
+function M.parse_registers(query)
+  local q = query or ""
+  local rest = q:match("^%s*reg$") or q:match("^%s*registers$")
+  rest = rest and "" or q:match("^%s*reg%s+(.*)$") or q:match("^%s*registers%s+(.*)$")
+  if not rest then return nil end
+  return (rest:gsub("%s", ""):lower())
+end
+
+-- the `reg` rows: one per register that holds clients, `list` as
+-- vimado/registers list() gives it ({ { name, entry } }, in :registers order),
+-- `clients` id -> { class, name }. A row is `"` (its glyph), the register's
+-- name, then each client's class glyph and title (the palette cuts the line
+-- to fit); Enter puts it after the cursor (`"{r}p`). nil for any other query.
+function M.registers(query, list, clients, T)
+  local want = M.parse_registers(query)
+  if not want then return nil end
+  local items = {}
+  for _, r in ipairs(list or {}) do
+    if want == "" or want:find(r.name, 1, true) then
+      local e, words, cut = r.entry, {}, 0
+      for _, id in ipairs(e.ids) do
+        local c = clients[id]
+        if c then
+          local title = (c.name and c.name ~= "") and c.name or (c.class or "?")
+          words[#words + 1] = glyphs.app(c.class) .. " " .. title
+        end
+        if e.cut[id] then cut = cut + 1 end
+      end
+      if #words > 0 then
+        local hint = cut > 0 and T.pal_reg_cut:format(cut) or T.pal_reg_copied:format(#e.ids)
+        if e.linewise then hint = hint .. " · " .. T.pal_reg_lines end
+        items[#items + 1] = { glyph = '"', label = r.name .. "  " .. table.concat(words, " · "),
+          hint = hint, keys = {}, op = { kind = "put", register = r.name } }
+      end
+    end
+  end
+  if #items == 0 then
+    return { { title = T.pal_registers, items = { { glyph = '"', label = T.pal_reg_none, keys = {} } } } }
+  end
+  return { { title = T.pal_registers, note = T.pal_note_put, items = items } }
+end
+
+-- is the query a command of its own (":m", ":g", "kill ...", "rename ...", "reg ...")?
 -- Then its rows are the only ones (vimado/cmdpalette.lua): an app matching the
 -- text ("Bulk Rename") must not take its Enter (#507). A bare "rename" is one
 -- on a named line alone (it clears the name; `current` as M.rename's), else it
@@ -495,6 +541,8 @@ function M.explicit(query, current)
   local q = query or ""
   if lines.parse_move(q) or lines.parse_global(q) then return true end
   if q:match("^%s*kill%s") or q:match("^%s*rename%s") or q:match("^%s*help%s") then return true end
+  -- `reg` alone too: it is vim's :registers, never the start of a search
+  if M.parse_registers(q) then return true end
   return trim(q) == "rename" and (current or "") ~= ""
 end
 
@@ -522,9 +570,11 @@ end
 -- which an explicit command drops (M.explicit).
 -- "rename ...", "kill ...", ":m" and ":g" are explicit commands: they hide the windows.
 -- ctx.current_line / ctx.lines: the cursor line's index and the screen's count;
--- ctx.doc_lines: vimado/document's lines, for :g (#231).
+-- ctx.doc_lines: vimado/document's lines, for :g (#231); ctx.registers /
+-- ctx.reg_clients: M.registers' list and clients, for `reg` (#596).
 function M.sections(ctx, query, T)
   local move = M.line_move(query, ctx.current_line, ctx.lines, T) or M.global(query, ctx.doc_lines, T)
+    or M.registers(query, ctx.registers, ctx.reg_clients or {}, T)
   local explicit = move or (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
     or (query or ""):match("^%s*help%f[%s]")
   local out = {}

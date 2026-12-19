@@ -717,3 +717,65 @@ describe("rowsrc.help", function()
     assert.are.equal("help", out[1].items[1].op.kind)
   end)
 end)
+
+describe("rowsrc.registers (#596)", function()
+  local registers = require("vimado.registers")
+  local clients = { [1] = { class = "firefox", name = "docs" }, [2] = { class = "kitty", name = "" },
+    [3] = { class = "mpv", name = "film" } }
+  local function store()
+    local r = registers.new()
+    r:store({ op = "cut", ids = { 1, 2 }, linewise = true }, "a")
+    r:store({ op = "yank", ids = { 3 } })
+    return r:list()
+  end
+
+  it("parses reg and registers, with or without names", function()
+    assert.are.equal("", rowsrc.parse_registers("reg"))
+    assert.are.equal("", rowsrc.parse_registers(" registers "))
+    assert.are.equal('a1"', rowsrc.parse_registers('reg A 1"'))
+    assert.is_nil(rowsrc.parse_registers("regex"))
+    assert.is_nil(rowsrc.parse_registers("firefox"))
+  end)
+
+  it("is nil for any other query", function()
+    assert.is_nil(rowsrc.registers("fire", store(), clients, T))
+  end)
+
+  it("lists every register holding clients; Enter puts it", function()
+    local sec = rowsrc.registers("reg", store(), clients, T)[1]
+    assert.are.equal(T.pal_registers, sec.title)
+    assert.are.equal(T.pal_note_put, sec.note)
+    local glyphs, labels, ops = {}, {}, {}
+    for i, it in ipairs(sec.items) do glyphs[i], labels[i], ops[i] = it.glyph, it.label, it.op end
+    assert.are.same({ '"', '"', '"' }, glyphs) -- one char: nahui's glyph slot is narrow
+    assert.are.same({ '"  ▷ film', "0  ▷ film", "a  ◇ docs · ◐ kitty" }, labels)
+    assert.are.same({ kind = "put", register = "a" }, ops[3])
+    assert.are.equal('"', ops[1].register)
+    assert.are.equal(T.pal_reg_cut:format(2) .. " · " .. T.pal_reg_lines, sec.items[3].hint)
+    assert.are.equal(T.pal_reg_copied:format(1), sec.items[1].hint)
+  end)
+
+  it("reg a filters to the named registers, case-blind", function()
+    local sec = rowsrc.registers("reg A", store(), clients, T)[1]
+    assert.are.equal(1, #sec.items)
+    assert.are.equal("a", sec.items[1].op.register)
+  end)
+
+  it("shows an inert row when no register matches", function()
+    local sec = rowsrc.registers("reg z", store(), clients, T)[1]
+    assert.are.equal(T.pal_reg_none, sec.items[1].label)
+    assert.is_nil(sec.items[1].op)
+    assert.are.equal(T.pal_reg_none, rowsrc.registers("reg", {}, {}, T)[1].items[1].label)
+  end)
+
+  it("is an explicit command and takes the dynamic sections over", function()
+    assert.is_true(rowsrc.explicit("reg a"))
+    assert.is_true(rowsrc.explicit("reg"))
+    assert.is_true(rowsrc.explicit("registers"))
+    assert.is_false(rowsrc.explicit("regex"))
+    local out = rowsrc.sections({ registers = store(), reg_clients = clients,
+      windows = { clients = { { name = "reg editor", class = "x", ref = "c" } } } }, "reg", T)
+    assert.are.equal(1, #out)
+    assert.are.equal(T.pal_registers, out[1].title)
+  end)
+end)
