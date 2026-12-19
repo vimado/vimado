@@ -2,14 +2,14 @@
 
 **Name.** vimado: vi + 窓 *mado*, "window". Config lives in `~/.config/vimado/`. It started as the fllowm design system — `window.Fllowm` remains as a deprecated alias of `window.Vimado`.
 
-**Sources.** Four designs feed it. The two design systems (nahui, manga (t)ui) supply tokens and components. The two WM designs built on them — the **fllowm awesomewm shell** (nahui) and the **manga shell** (manga (t)ui) — supply the shell ("fllowm shell" below is that source design's own title, kept as written): bar, side wibar, titlebars, key hints. Where a WM design and its design system disagree about the shell, the WM design wins. A fifth, older source, **vivid** (vivid, a MoonScript AwesomeWM config), contributes the vim-like modal layer (Modal) and its vital palette (`nahui-forest`). Its code is rewritten in Lua, not reused (vimado ADR 0011, #154).
+**Sources.** Four designs feed it. The two design systems (nahui, manga (t)ui) supply tokens and components. The two WM designs built on them — the **fllowm awesomewm shell** (nahui) and the **manga shell** (manga (t)ui) — supply the shell ("fllowm shell" below is that source design's own title, kept as written): bar, side wibar, titlebars, key hints. Where a WM design and its design system disagree about the shell, the WM design wins. A fifth, older source, **vivid** (vivid, a MoonScript AwesomeWM config), contributes the vim-like modal layer (Modal) and its vital palette (`nahui-vivid`). Its code is rewritten in Lua, not reused (vimado ADR 0011, #154).
 
 ## How the system is built
 
 Three layers, top to bottom:
 
 1. **The WM contract.** The shell vocabulary is the same in both skins: bar, taglist, tasklist, tray, clock, clients, titlebar controls, layouts, launcher, notifications. Its colour tokens are named for awesomewm `beautiful.*` keys (`wibar-bg` → `bg_normal`, `client-border-focus` → `border_focus`, `tag-bg-focus` → `taglist_bg_focus`), so a `theme.lua` per skin is a straight copy.
-2. **Themes = skin × mode.** `tokens.json` has ten themes: `nahui-midnight` (default), `nahui-paper`, `nahui-forest`, `nahui-forest-light`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
+2. **Themes = skin × mode.** `tokens.json` has ten themes: `nahui-midnight` (default), `nahui-paper`, `nahui-vivid`, `nahui-vivid-light`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
 3. **The `--wm-*` layer** (`components/bundle.css`). This maps the active skin's raw tokens onto one set of semantic variables (`--wm-bar-h`, `--wm-client-bw`, `--wm-font-chrome`, `--wm-ctl-close` …). Components read only `--wm-*` and the shared colour names. They never test which skin is active.
 
 Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all ten themes on one review sheet.
@@ -107,7 +107,7 @@ Example (empty state): nahui says "Nothing here yet. Drop files in, or press `N`
 
 ## Visual foundations
 
-**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). **nahui-forest** and **nahui-forest-light** keep the nahui skin on vivid's vital palette, Atelier Forest (Bram de Haan, MIT): base00–07 make the neutral spine, the accent is the blue base0D (`#4b85e7`, deepened to `#3664b1` on light), and the state colours come from base08–0C. Each was lifted or deepened just far enough for 4.5:1 on `surface-1` / `surface-0`. manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
+**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). **nahui-vivid** and **nahui-vivid-light** keep the nahui skin on vivid's vital palette, Atelier Forest (Bram de Haan, MIT): base00–07 make the neutral spine, the accent is the blue base0D (`#4b85e7`, deepened to `#3664b1` on light), and the state colours come from base08–0C. Each was lifted or deepened just far enough for 4.5:1 on `surface-1` / `surface-0`. manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
 
 | id | ground | ink | for |
 |---|---|---|---|
@@ -206,6 +206,6 @@ Measured on the generated tokens (WCAG 2.x; 4.5:1 for text, 3:1 for marks and bo
 - **nahui text on the accent.** White on amber is 3.8:1 in nahui-paper — bold or large labels only.
 - **nahui `fg-3` metadata** is 3.8:1. `success` text is 4.1–4.4:1 in nahui-paper.
 - **Agent chrome.** `agent` is 4.5:1 on the nahui-paper bar only by rounding, so it marks (the dot, borders) and never sets text. On the manga bar it is 1.6–2.9:1, so manga carries agent state in words on an inverted chip. The manga-kami denied chip (paper on `danger`) is 4.2:1: bold label only.
-- **nahui-forest.** `rose` is 3.0:1 and `violet` 3.6:1 on `surface-1`: tag inks and marks only, never text. **nahui-forest-light:** `fg-3` is 4.1:1 on `surface-0` (4.6:1 on `bg`), and `teal` and `lime` are 3.4:1 (marks only).
+- **nahui-vivid.** `rose` is 3.0:1 and `violet` 3.6:1 on `surface-1`: tag inks and marks only, never text. **nahui-vivid-light:** `fg-3` is 4.1:1 on `surface-0` (4.6:1 on `bg`), and `teal` and `lime` are 3.4:1 (marks only).
 - **Mode colours** (`mode-*`) are marks, at 3:1 or more on `surface-0` in every nahui theme. In nahui-paper they are deepened per theme, because the tag-ink hues they alias have no Paper values. On the manga bar they are rules on an inverted chip, like `agent`.
 - nahui's `violet`, `teal`, `rose` and `lime` have no Paper values in the source (about 2–2.6:1 on paper).
