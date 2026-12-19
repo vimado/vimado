@@ -17,7 +17,7 @@ convert or rename it.
 |--------|-------|-----|-------------------------|------|--------|
 | Inter Tight | `display`, `ui` | shipped | `fonts/InterTight-{Regular,Medium,SemiBold,Bold}.ttf`, v3.004; OFL 1.1, no RFN (`InterTight-OFL.txt`, `-AUTHORS.txt`, `-CONTRIBUTORS.txt`) | none | none |
 | Inter | `text` | shipped | `fonts/Inter-Regular.ttf`, v4.1; OFL 1.1 with RFN (`Inter-OFL.txt`) | `inter-font` | `fonts-inter` |
-| JetBrains Mono | `mono` | shipped | `fonts/JetBrainsMono-Regular.ttf`, v2.304; OFL 1.1, no RFN (`JetBrainsMono-OFL.txt`, `-AUTHORS.txt`) | `ttf-jetbrains-mono` | `fonts-jetbrains-mono` |
+| JetBrains Mono | `mono` | shipped | `fonts/JetBrainsMono-{Regular,Medium,Bold}.ttf`, v2.304; OFL 1.1, no RFN (`JetBrainsMono-OFL.txt`, `-AUTHORS.txt`) | `ttf-jetbrains-mono` | `fonts-jetbrains-mono` |
 | Iosevka Charon | `manga-mono` | shipped | `fonts/IosevkaCharon-Bold.ttf`, v34.100; OFL 1.1 (`IosevkaCharon-LICENSE.md`) | none (`ttc-iosevka` is a different family) | none |
 | Iosevka Charon Mono | kitty in manga (not a token: kitty takes monospace faces only, #42) | shipped | `fonts/IosevkaCharonMono-{Regular,Bold}.ttf`, v34.100 (google/fonts `ofl/iosevkacharonmono`); OFL 1.1 (`IosevkaCharonMono-OFL.txt`) | none | none |
 | Darumadrop One | `title` | shipped | `fonts/darumadrop-one-v14-latin-regular.ttf` (+ woff2); OFL 1.1 (`DarumadropOne-OFL.txt`) | none | none |
@@ -31,6 +31,8 @@ convert or rename it.
 |------|-----------------|--------|
 | `Inter-Regular.ttf` | `extras/ttf/` of rsms/inter release v4.1 (`Inter-4.1.zip`, sha256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`) | `40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82` |
 | `JetBrainsMono-Regular.ttf` | `fonts/ttf/` of JetBrains/JetBrainsMono release v2.304 (`JetBrainsMono-2.304.zip`, sha256 `6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf`) | `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f` |
+| `JetBrainsMono-Medium.ttf` | same | `31c92d01a8a08528b718a43addf0ad3df0af2ca4b7b3290a452f70f358e14d3d` |
+| `JetBrainsMono-Bold.ttf` | same | `5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb` |
 | `InterTight-Regular.ttf` | googlefonts/inter-gf-tight `fonts/ttf/` at commit `c194f94c60b569b47876811321f5ef1f0c2614a2` | `d85c374020716713e4ff2ff223d602919a1bb38f940205ea75b404859f0313a3` |
 | `InterTight-Medium.ttf` | same | `a930b0f99037dfacab9f1f071b3bdd61dd940f9e87a0a3f3a21345b41c8c72df` |
 | `InterTight-SemiBold.ttf` | same | `975a7f22d6e9a45a7989e6d3cbec6ff5b3089cc2272099ac95638b36d4fc948a` |
@@ -39,7 +41,7 @@ convert or rename it.
 Inter Tight (the repo formerly rsms/inter-tight) has one release, `20220701-1`, which ships only
 the variable font. The static TTFs exist only in the repo tree, so they are pinned by commit
 (the last one, 2022-12-08). Weights are the ones the nahui tokens use: Inter Tight 400/500/600/700,
-Inter 400, JetBrains Mono default weight. No italics, no variable fonts.
+Inter 400, JetBrains Mono 400/500/700 (500: gutter, zen strip; 700: pointer pills, mark letter). No italics, no variable fonts.
 
 Licence texts are the upstream files, byte for byte, renamed only to sit next to their font.
 `Inter-OFL.txt` is upstream's `LICENSE.txt`; `IosevkaCharon-LICENSE.md` is be5invis/Iosevka

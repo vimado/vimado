@@ -101,7 +101,7 @@ if [ "$NOFONTS" -eq 0 ]; then
     yusei-magic-v16-japanese_latin-regular.ttf:YuseiMagic-Regular.ttf \
     PermanentMarker-Regular.ttf CaveatBrush-Regular.ttf \
     InterTight-Regular.ttf InterTight-Medium.ttf InterTight-SemiBold.ttf InterTight-Bold.ttf \
-    Inter-Regular.ttf JetBrainsMono-Regular.ttf; do
+    Inter-Regular.ttf JetBrainsMono-Regular.ttf JetBrainsMono-Medium.ttf JetBrainsMono-Bold.ttf; do
     from="${spec%%:*}"; to="${spec##*:}"
     if cp "$SRC/fonts/$from" "$FONTDIR/$to"; then
       nfonts=$((nfonts + 1))

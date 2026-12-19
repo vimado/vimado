@@ -130,7 +130,10 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
-- `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M" }`: `clock_format` is the strftime string of the manga bar clock's
+- `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true }`: `focus_edge`: with two or more screens, the
+  focused screen's bar (the focused client's, else the mouse's) carries an edge in the active ink (nahui the top gradient, manga a 2px
+  rule along the bottom) and the other bars lose their marks (nahui text dims, manga tag numerals go plain); `false` leaves every bar
+  alike; one screen never changes. `clock_format` is the strftime string of the manga bar clock's
   text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
 - `tasklist` — `{ max_chars = 12 }` (whole number, at least 2): the manga bar's tasks other than the focused one show the window

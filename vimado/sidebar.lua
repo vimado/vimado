@@ -271,7 +271,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- --wm-on-fg: manga's ink, nahui's accent-fg
   local function on_fg() return palette.skin == "nahui" and palette.role.accent_fg or palette.ink end
   local function label(font, valign)
-    return draw.label{ font = font or palette.fonts.mono_xs, valign = valign }
+    return draw.label{ font = font or palette.fonts.gutter_xs, valign = valign }
   end
   local function label_at(lb, cr, context, str, x, y, w, h, col, alpha)
     cr:save()
@@ -284,7 +284,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- repaints it, and the line stays few widgets deep (below). It heads the
   -- first row of a wrapped line (.is-wrap); the portrait bar centres it
   local function num_widget()
-    local lb = draw.label{ font = palette.fonts.mono, markup = true }
+    local lb = draw.label{ font = palette.fonts.gutter, markup = true }
     local markup, fg, num_w = "", palette.role.aux_fg, 0
     local self = draw.canvas{ name = "vimado.sidebar.num", screen = s,
       size = function(width, height)
@@ -313,8 +313,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- .is-more: a dashed box, 8px text, as wide as its text (min 17px).
   -- .is-big (#325): a one-column text at 13px, not 10px; .mark: the letter
   -- in 7px bold on the cell's top-right corner, ringed in task-mark
-  local big_font = density.scale_font(palette.fonts.mono_xs, 1.3)
-  local mark_font = density.scale_font(palette.fonts.mono_2xs, 7 / 8)
+  local big_font = density.scale_font(palette.fonts.gutter_xs, 1.3)
+  local mark_font = density.scale_font(palette.fonts.gutter_2xs, 7 / 8)
   local nahui = palette.skin == "nahui"
   -- outline weights and dashes stay fractional (dpx rounds 1.5 to 2):
   -- manga 1.5px square, nahui 1px with rounded base corners
@@ -343,10 +343,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
     cr:close_path()
   end
   local function cells_widget()
-    local text, small, big = label(), label(palette.fonts.mono_2xs), label(big_font)
+    local text, small, big = label(), label(palette.fonts.gutter_2xs), label(big_font)
     -- a label over its mark: set on baselines, top-aligned (the lines are
     -- shorter than the fonts' line heights, so centred boxes would overlap)
-    local text_top, small_top, big_top = label(nil, "top"), label(palette.fonts.mono_2xs, "top"), label(big_font, "top")
+    local text_top, small_top, big_top = label(nil, "top"), label(palette.fonts.gutter_2xs, "top"), label(big_font, "top")
     local letter = label(mark_font)
     local row, rects, fg, accent = { cells = {} }, { width = 0, height = 0 }, nil, nil
     -- the side bar's rows are as wide as the bar, so the widget keeps room
@@ -451,7 +451,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
     function self:show(r, f, a)
       local more = 0
       if r.more then
-        more = math.max(cell_px, text_w("+" .. r.more, palette.fonts.mono_2xs) + 2 * palette.px(1)
+        more = math.max(cell_px, text_w("+" .. r.more, palette.fonts.gutter_2xs) + 2 * palette.px(1)
           + 2 * palette.dpx(1))
       end
       local old_w, old_h = extent()
@@ -633,8 +633,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if not stripe and para.ink and not nahui then stripe = palette.ansi[para.ink] end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
-          local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.mono),
-            fold and text_w((chevron or "") .. label, palette.fonts.mono) or 0)
+          local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.gutter),
+            fold and text_w((chevron or "") .. label, palette.fonts.gutter) or 0)
           local focus = client.focus
           local row = minimap.row(list, focus and compat.client_id(focus), cap)
           local key = minimap.line_key(row, { label = label, num_w = num_w, fg = fg, fill = fill, stripe = stripe,
@@ -863,6 +863,7 @@ local function build(s, mode, visible)
     width  = (not horiz) and palette.metrics.sidebar_width or nil,
     height = horiz and palette.metrics.aux_height or nil,
     bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
+  bar:connect_signal("mouse::enter", require("vimado.barfocus").queue) -- the pointer may have changed screens (#519)
 
   -- somewm's frame grows a screen's workarea past the screen when the tiled
   -- clients' minimum heights overflow it (25 in a tile column), and a
