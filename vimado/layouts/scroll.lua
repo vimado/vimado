@@ -31,7 +31,8 @@ end
 
 function M.arrange(p)
   local s = screen[p.screen]
-  local t = s.selected_tag
+  -- the active line, not s.selected_tag (the lowest selected index)
+  local t = require("vimado.aux").primary_tag(s)
   if not t then return end
   local st = strips[t] or scroller.new()
   strips[t] = st
