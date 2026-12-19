@@ -638,6 +638,28 @@ describe("rowsrc.global (:g, #231)", function()
     assert.are.equal(T.pal_global_none, rowsrc.global("g/zzz/d", doc, T)[1].items[1].label)
     assert.is_nil(rowsrc.global("g/zzz/d", doc, T)[1].items[1].op)
   end)
+  it("closes one client at once, asks first for more (#595)", function()
+    local one = rowsrc.global("g/firefox/close", doc, T)[1].items[1]
+    assert.are.same({ kind = "global", cmd = "close", lines = { 2 } }, one.op)
+    assert.are.equal(T.pal_global_close:format("2"), one.label)
+    assert.is_true(one.danger)
+    local many = rowsrc.global("g/kitty/close", doc, T)[1].items[1]
+    assert.are.same({ kind = "ask", count = 2, global = { kind = "global", cmd = "close", lines = { 1, 3 } } },
+      many.op)
+    assert.is_true(many.danger)
+    -- the confirmation's one row runs the close itself
+    local row = rowsrc.confirm(many.op, T)[1].items[1]
+    assert.are.equal(T.close_ask:format(2), row.label)
+    assert.are.same(many.op.global, row.op)
+    assert.is_true(row.danger)
+  end)
+  it("counts the clients g/pat/close takes: shown ones, each once (#595)", function()
+    local a, b = { id = 1 }, { id = 2 }
+    local lines_ = { { words = { a, b } }, { words = { b, { id = 3, hidden = true }, { id = 4, sticky = true } } } }
+    assert.are.equal(2, rowsrc.close_count(lines_, { 1, 2 }))
+    assert.are.equal(1, rowsrc.close_count(lines_, { 2 }))
+    assert.are.equal(0, rowsrc.close_count(lines_, {}))
+  end)
   it("lists at most 8 line numbers", function()
     local many = {}
     for i = 1, 10 do many[i] = { words = { { class = "kitty" } } } end

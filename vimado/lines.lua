@@ -380,10 +380,11 @@ end
 -- "v/pat/cmd". The delimiter is any punctuation but `"`, `|` and `\`; a
 -- missing closing one means no command yet. cmd: "d" / "y" (cut / copy the
 -- lines, an optional register letter after), "m0" / "m$" (each line to the
--- top / bottom in turn, as vim: m0 reverses them) or "fold" (each run of
--- matching lines folded) -> { pat, invert, cmd?, register?, bad? }, bad
+-- top / bottom in turn, as vim: m0 reverses them), "fold" (each run of
+-- matching lines folded) or "close" (their clients closed, #595) ->
+-- { pat, invert, cmd?, register?, bad? }, bad
 -- naming an unknown command, or nil for any other query
-local GLOBAL_CMDS = { d = "d", y = "y", m0 = "m0", ["m$"] = "m$", fold = "fold", fo = "fold" }
+local GLOBAL_CMDS = { d = "d", y = "y", m0 = "m0", ["m$"] = "m$", fold = "fold", fo = "fold", close = "close" }
 
 function M.parse_global(query)
   local head, delim, rest = (query or ""):match("^%s*(g!?)(%p)(.*)$")

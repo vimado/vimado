@@ -48,6 +48,28 @@ describe("normal mode operators", function()
     }, calls)
   end)
 
+  it("^W C{motion} / ^W CC close (#595), with counts, objects and the asking key", function()
+    calls = {}
+    local cmd = setmetatable({
+      operate = function(op, how, reg, key)
+        calls[#calls + 1] = { op, how, reg, key }
+        return function() end
+      end,
+    }, { __index = function() return function() end end })
+    kt = normal.keytable(cmd)
+    st = modal.start(kt, { name = "normal" })
+    keys("Control+w", "C", "i", "p", "Control+w", "C", "j", "3", "Control+w", "C", "C",
+      "Control+w", "C", "G", "Control+w", "C", "a", "w")
+    assert.are.same({
+      { "close", { object = "ip" }, nil, "p" }, { "close", { motion = "j" }, nil, "j" },
+      { "close", { line = true, count = 3 }, nil, "C" }, { "close", { motion = "G" }, nil, "G" },
+      { "close", { object = "aw" }, nil, "w" },
+    }, calls)
+    -- an unbound key cancels it; ^W c still closes the focused client alone
+    keys("Control+w", "C", "z")
+    assert.are.equal(5, #calls)
+  end)
+
   it("x cuts n clients, p / P put, J joins", function()
     keys("2", "x", "p", "P", "3", "J")
     assert.are.same({

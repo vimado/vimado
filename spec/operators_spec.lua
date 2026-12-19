@@ -183,6 +183,44 @@ describe("operators.replay", function()
   end)
 end)
 
+describe("operators.closes / asks (#595)", function()
+  local doc = doc_of({ { "a1", "a2" }, { "a2", "b1" }, {}, { "c1" } })
+
+  it("takes the ^W C targets' clients: lines, motions, objects, a count", function()
+    local cur = { line = 1, word = "a1" }
+    -- ^W CC: the cursor line; 2^W CC: a client on both lines closes once
+    assert.are.same({ "a1", "a2" }, operators.closes(operators.range(doc, cur, { line = true })))
+    assert.are.same({ "a1", "a2", "b1" }, operators.closes(operators.range(doc, cur, { line = true, count = 2 })))
+    -- ^W C j, ^W C G, ^W C iw
+    assert.are.same({ "a1", "a2", "b1" }, operators.closes(operators.range(doc, cur, { motion = "j" })))
+    assert.are.same({ "a1", "a2", "b1", "c1" }, operators.closes(operators.range(doc, cur, { motion = "G" })))
+    assert.are.same({ "a1" }, operators.closes(operators.range(doc, cur, { object = "iw" })))
+  end)
+
+  it("takes a selection (visual ^W c) as it is, each client once", function()
+    assert.are.same({ "a2", "c1" }, operators.closes({ words = { "a2", "c1", "a2" } }))
+  end)
+
+  it("is empty for an empty line or no range", function()
+    assert.are.same({}, operators.closes(operators.range(doc, { line = 3 }, { line = true })))
+    assert.are.same({}, operators.closes(nil))
+  end)
+
+  it("asks first for more than one client only", function()
+    assert.is_false(operators.asks(0))
+    assert.is_false(operators.asks(1))
+    assert.is_true(operators.asks(2))
+  end)
+
+  it("replays ^W C{motion} from the new cursor, and visual ^W c as many lines", function()
+    assert.are.same({ "close", { object = "ip" } }, { operators.replay({ op = "close", how = { object = "ip" } }) })
+    assert.are.same({ "close", { line = true, count = 3 } },
+      { operators.replay({ op = "close", how = { line = true } }, 3) })
+    assert.are.same({ "close", { line = true, count = 2 } },
+      { operators.replay({ op = "close", how = { ids = { 7, 9 }, lines = { 2, 3 }, linewise = true } }) })
+  end)
+end)
+
 describe("operators.order", function()
   local line = { "a", "b", "c" }
 

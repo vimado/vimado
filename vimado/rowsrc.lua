@@ -9,7 +9,8 @@
 -- plus `op`: { kind = "jump", client = ref } | { kind = "view", tag = ref }
 -- | { kind = "place", client = ref } (the insert keys' picker, #282)
 -- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }
--- | { kind = "lua", chunk, show } | { kind = "global", cmd, register?, lines } (#231).
+-- | { kind = "lua", chunk, show } | { kind = "global", cmd, register?, lines } (#231)
+-- | { kind = "ask", count, global } (g/pat/close over several clients, #595).
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
 local utf8 = require("vimado.luacompat").utf8
@@ -161,6 +162,13 @@ end
 -- the one danger row that follows an "ask". argv for pkill: exact name (-x,
 -- escaped), this user's processes (-u), "--" so a name can't read as an option.
 function M.confirm(op, T, user)
+  if op.global then
+    -- g/pat/close (#595): the one row that closes them
+    return { { title = T.pal_tags, note = T.pal_note_cancel, items = {
+      { glyph = "×", label = T.close_ask:format(op.count), hint = T.pal_confirm_close, keys = {}, danger = true,
+        op = op.global },
+    } } }
+  end
   local label = op.count > 1 and T.pal_kill_n:format(op.name, op.count) or T.pal_kill_1:format(op.name)
   return { { title = T.pal_procs, note = T.pal_note_cancel, items = {
     { glyph = "×", label = label, hint = T.pal_confirm, keys = {}, danger = true,
@@ -416,6 +424,19 @@ local function line_list(list)
   return text
 end
 
+-- the clients g/pat/close would close (#595): the shown words of `hit`'s
+-- lines, each once (a client on two lines closes once)
+function M.close_count(doc_lines, hit)
+  local seen, n = {}, 0
+  for _, i in ipairs(hit) do
+    for _, w in ipairs((doc_lines[i] or {}).words or {}) do
+      local id = w.id or w
+      if not (w.hidden or w.sticky or seen[id]) then seen[id], n = true, n + 1 end
+    end
+  end
+  return n
+end
+
 -- "g/pat/cmd" (vim's :g, #231, vimado/lines parse_global) over the document's
 -- lines (`doc_lines`, vimado/document's) -> one row running the command over
 -- the matched lines, or an inert row (no command yet: the match count; an
@@ -432,8 +453,14 @@ function M.global(query, doc_lines, T)
   elseif #hit == 0 then
     row = { glyph = "g", label = T.pal_global_none, keys = {} }
   else
-    row = { glyph = "g", label = T["pal_global_" .. g.cmd]:format(line_list(hit)), keys = {},
-      op = { kind = "global", cmd = g.cmd, register = g.register, lines = hit } }
+    local op = { kind = "global", cmd = g.cmd, register = g.register, lines = hit }
+    row = { glyph = "g", label = T["pal_global_" .. g.cmd]:format(line_list(hit)), keys = {}, op = op }
+    if g.cmd == "close" then
+      -- closing can't be undone: more than one client asks first (#595)
+      local n = M.close_count(doc_lines, hit)
+      row.danger = true
+      if n > 1 then row.op, row.hint = { kind = "ask", count = n, global = op }, T.pal_note_ask end
+    end
   end
   return { { title = T.pal_tags, items = { row } } }
 end

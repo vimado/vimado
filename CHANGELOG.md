@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- Close several clients at once (#595): visual `^W c` closes the selection (clients or lines), the operator
+  `^W C{motion}` the clients a motion or text object covers (`^W C ip`, `^W C j`, `3^W CC`, `.` repeats it), and
+  the palette's `g/pat/close` the matched lines' clients. More than one asks "close N clients?" first: `enter` or
+  the same key again closes them, `esc` backs out; `^W c` on one client stays instant. Frozen clients are thawed
+  first; `u` restores only the lines that went.
 - Window controls on the bar (#517): the focused client's maximize and close (`□ ×`; nahui a square and an ×
   pictogram) after the tasklist (nahui: after the title), on the focused client's screen only. Their width is set
   aside before the tasklist's overflow plan, so they never shrink or fold; each is at least the density's hit width.

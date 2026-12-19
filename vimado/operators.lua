@@ -50,6 +50,20 @@ function M.range(doc, cur, target)
   return r
 end
 
+-- the clients a close takes (#595): the range's words, each once (a client
+-- on two lines of a linewise range closes once), in order
+function M.closes(r)
+  local out, seen = {}, {}
+  for _, id in ipairs(r and r.words or {}) do
+    if not seen[id] then seen[id], out[#out + 1] = true, id end
+  end
+  return out
+end
+
+-- closing can't be undone: more than one client asks first (#595); one
+-- closes at once, as ^W c always has
+function M.asks(n) return n > 1 end
+
 -- J / {n}J: the lines joined onto the cursor's, as a linewise range (vim:
 -- J and 2J join one line, 3J two), or nil on the last line
 function M.join(doc, cur, n)
