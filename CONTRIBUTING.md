@@ -126,7 +126,7 @@ injects each WM's own binding with XTEST and waits for the X event that pass end
 opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampler: the polling cells).
 `felt` (vimado only, #505) times what a person waits for, from the key to the *last* repaint it set off
 (`bench-xprobe -S`: markers until 150 ms pass without one; the first repaint is kept too): launcher
-open, a typed key and backspace over `-a` fake apps, close; palette open / close; client mode enter /
+open, a typed key and backspace over `-a` fake apps, close; `launcher-type` / `palette-type` type `b r o w` (the ranking of a growing query, #580); palette open / close; client mode enter /
 exit with the keyhint; `mod+j` / `mod+k` onto a closed fold; and `-T` `awesome.restart()`s to the
 new start's last repaint. Each `-R` start is a fresh vimado (keyhint on, own app dir), so its first
 press is the cold one; with `profile` the sampler runs per scenario (`vimado-prof-felt_*.txt`).
