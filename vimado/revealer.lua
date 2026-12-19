@@ -104,7 +104,7 @@ local function apply()
       if not struts then
         clear(bar)
       elseif was and bar.visible and not flipped then
-        bar.position = bar.position  -- re-attach: the struts come back
+        compat.reattach(bar)  -- the struts come back
       end
       edge(s, b.name, bar, zen and b.own and not shown)
     end

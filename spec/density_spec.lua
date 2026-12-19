@@ -8,7 +8,7 @@ describe("density table", function()
     local n, t, v = density.modes.normal, density.modes.touch, density.modes.tv
     assert.are.same({ 28, 40, 64 }, { n.wibar_height, t.wibar_height, v.wibar_height })
     assert.are.same({ 14, 14, 22 }, { n.bar_pad, t.bar_pad, v.bar_pad })
-    assert.are.same({ 22, 44, 56 }, { n.tag_hit_min, t.tag_hit_min, v.tag_hit_min })
+    assert.are.same({ 22, 44, 56 }, { n.hit_min, t.hit_min, v.hit_min })
     assert.are.same({ 200, 280, 360 }, { n.task_max, t.task_max, v.task_max })
     assert.are.same({ 11, 14, 18 }, { n.font_px, t.font_px, v.font_px })
     assert.are.same({ 2, 3, 4 }, { n.border_width, t.border_width, v.border_width })

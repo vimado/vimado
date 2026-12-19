@@ -163,7 +163,9 @@ local function build_utf8()
   return u
 end
 
-M.utf8 = rawget(_G, "utf8") or build_utf8()
+-- somewm on LuaJIT sets a global utf8 stub whose every field raises: look for a real len (#455)
+local builtin = rawget(_G, "utf8")
+M.utf8 = builtin and rawget(builtin, "len") and builtin or build_utf8()
 M._build_utf8 = build_utf8 -- the specs run the pure version on 5.3 too
 
 return M

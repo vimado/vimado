@@ -27,6 +27,7 @@ function M.setup(opts)
   if done then error("vimado.setup: already called", 2) end
   done = true
   compat.unix_streams()
+  compat.weak_signals()
 
   -- vimado_restart's overlay (MCP dev tier): read only in a nested session, so
   -- a file left in $XDG_RUNTIME_DIR can't reshape the real one
@@ -366,6 +367,7 @@ function M.setup(opts)
         if ev ~= "state" and panel then panel = false; modes.unhold("panel") end
       end)
     end
+    require("vimado.hintpalette").setup()
     local taken = { globalkeys, clientkeys }
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end

@@ -13,6 +13,15 @@ end
 
 C.somewm = C.detect(rawget(_G, "awesome"))
 
+-- awesome's development branch (#568): 4.3 has no awesome.api_level, and
+-- somewm, which follows that branch, is told apart by C.somewm. Its 4.3 calls
+-- still work as deprecated wrappers, so only what differs asks for this.
+function C.is_git(aw)
+  return type(aw) == "table" and aw.api_level ~= nil and not C.detect(aw)
+end
+
+C.git = C.is_git(rawget(_G, "awesome"))
+
 -- somewm renamed the client signals manage / unmanage to request::manage /
 -- request::unmanage (#388); any other name passes through
 local RENAMED = { manage = "request::manage", unmanage = "request::unmanage" }
@@ -27,6 +36,34 @@ function C.notify(args)
   local naughty = require("naughty")
   if C.somewm then return naughty.notification(args) end
   return naughty.notify(args)
+end
+
+-- an icon name -> a file under dirs (a path ending in "/"), or nil. 4.3 keeps
+-- awful.util.geticonpath; somewm has no awful.util, so look the file up in the
+-- dirs (and their size/apps subdirs) by extension (#503).
+function C.icon_path(name, exts, dirs, size)
+  if not C.somewm then return require("awful.util").geticonpath(name, exts, dirs, size) end
+  local function exists(path)
+    local f = io.open(path, "r")
+    if f then f:close() end
+    return f ~= nil
+  end
+  if name:sub(1, 1) == "/" and exists(name) then return name end
+  for _, dir in ipairs(dirs) do
+    for _, sub in ipairs(size and { "", ("%dx%d/apps/"):format(size, size) } or { "" }) do
+      for _, ext in ipairs(exts) do
+        local path = dir .. sub .. name .. "." .. ext
+        if exists(path) then return path end
+      end
+    end
+  end
+end
+
+-- the type of a drawin that covers the desktop and its windows (the power
+-- dialog's scrim). somewm stacks "splash" in a band below the clients despite
+-- ontop; "dialog" is above them (#498). 4.3 keeps splash.
+function C.cover_type()
+  return C.somewm and "dialog" or "splash"
 end
 
 -- somewm has no naughty.destroy: a notification destroys itself
@@ -44,6 +81,28 @@ function C.unix_streams()
   if not lgi.Gio.UnixInputStream then
     rawset(lgi.Gio, "UnixInputStream", lgi.GioUnix.InputStream)
   end
+end
+
+-- On LuaJIT gears.object ties each weak connection to its callback with a new
+-- proxy userdata in the callback's environment, and disconnecting never drops
+-- it: a bar's hierarchy node collected three more per widget swap (#566).
+-- The proxies only mark that the callback lives, so one per callback will do.
+-- `make_the_gc_obey` is a local there, and every object holds its own copy of
+-- the method: swapping the upvalue reaches them all.
+local PROXIES = "_secret_key_used_by_gears_object_in_Lua51"
+function C.weak_signals()
+  if _VERSION ~= "Lua 5.1" then return end
+  local connect = require("gears.object").weak_connect_signal
+  local i, name, obey = 0, nil, nil
+  repeat
+    i = i + 1
+    name, obey = debug.getupvalue(connect, i)
+  until name == nil or name == "make_the_gc_obey"
+  if not name then return end -- an awesome that does it another way
+  debug.setupvalue(connect, i, function(func)
+    local held = debug.getfenv(func)[PROXIES]
+    return held and held[1] or obey(func)
+  end)
 end
 
 -- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
@@ -223,18 +282,32 @@ function C.root_keys()
   return out
 end
 
--- awful.key.hotkeys as 4.3 records them, one { mod, key, description, group }
--- per key; somewm's record holds its keys as { { name }, ... } (#399)
+-- awful.key.hotkeys as 4.3 records them, one { mod, key, press, description,
+-- group } per key; the development branch's and somewm's record holds its keys
+-- as { { name, argument? }, ... } and the callback as on_press (#399, #568).
+-- Other fields read through to the record.
 function C.hotkeys()
   local hk = require("awful").key.hotkeys
-  if not C.somewm then return hk end
+  if not (C.somewm or C.git) then return hk end
   local out = {}
   for _, r in ipairs(hk) do
     for _, pair in ipairs(r.keys or { { r.key } }) do
-      out[#out + 1] = { mod = r.mod, key = pair[1], description = r.description, group = r.group }
+      local press, arg = r.on_press, pair[2]
+      if press and arg ~= nil then press = function(...) return r.on_press(arg, ...) end end
+      out[#out + 1] = setmetatable({ mod = r.mod, key = pair[1], press = press,
+        description = r.description, group = r.group }, { __index = r })
     end
   end
   return out
+end
+
+-- attach wibar `bar` again where it is, which sets its struts. 4.3 does so on
+-- any assignment of the position; the development branch returns early on an
+-- unchanged one, so forget it first (#568)
+function C.reattach(bar)
+  local position = bar.position
+  if C.git then bar._position = nil end
+  bar.position = position
 end
 
 -- a widget's class name as 4.3 gives it (wibox.layout.align, vimado.draw):

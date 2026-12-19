@@ -37,6 +37,7 @@ LuaJIT is the coming Lua floor (ADR 0024 on `docs/adr`, epic #449). `make check-
 
 `AWESOME=/path/to/awesome` picks the build for the `test-integration*` targets, `make xephyr` and `make bench`
 (default: `awesome` on PATH), e.g. a 4.3 built on LuaJIT: `AWESOME=~/awesome-luajit/bin/awesome make test-integration-mcp`.
+awesome's development branch, from an uninstalled package: [docs/awesome-git.md](docs/awesome-git.md).
 
 ### CI
 
@@ -123,6 +124,12 @@ injects each WM's own binding with XTEST and waits for the X event that pass end
 (`bin/bench-xprobe.c`). Phases (`-p`): `cold` (first run in a fresh WM, `-R` starts), `warm`,
 `keys`, `tail` (CPU in the 350 ms after an op), `profile` (a `debug.sethook` sampler per op) and,
 opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampler: the polling cells).
+`felt` (vimado only, #505) times what a person waits for, from the key to the *last* repaint it set off
+(`bench-xprobe -S`: markers until 150 ms pass without one; the first repaint is kept too): launcher
+open, a typed key and backspace over `-a` fake apps, close; palette open / close; client mode enter /
+exit with the keyhint; `mod+j` / `mod+k` onto a closed fold; and `-T` `awesome.restart()`s to the
+new start's last repaint. Each `-R` start is a fresh vimado (keyhint on, own app dir), so its first
+press is the cold one; with `profile` the sampler runs per scenario (`vimado-prof-felt_*.txt`).
 It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio) to `-o`.
 `AWESOME=/path/to/awesome` (and `VANILLA_RC=` for that build's stock rc) compares other builds.
 RSS guard: a watcher polls the nested awesome's resident memory every 0.5 s and, past `-M` MiB
@@ -157,7 +164,12 @@ meson setup build --prefix ~/.cache/somewm -Dlua_pkg=lua5.3 -Dpam=disabled -Dsys
 ninja -C build install && rm -rf build
 ```
 
-then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
+then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout. An installed somewm works too, LuaJIT
+builds included: `SOMEWM_PREFIX=/usr` for the AUR `somewm-git`.
+
+somewm after v2.1.0 (seen on 2.1.2.r69) requires GLES2, also on the headless host: v2.1.0's fallback to pixman
+is gone. Without a GPU it renders with llvmpipe and needs read-write access to `/dev/udmabuf` (group `kvm` on Arch);
+without it `test start` fails with `couldn't create allocator`.
 
 <!-- sync:commands:start -->
 ## Make targets
@@ -194,7 +206,7 @@ then `make test-somewm SOMEWM_PREFIX=~/.cache/somewm` in the checkout.
 | `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
 | `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
-| `make bench` | window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME) |
+| `make bench` | window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME) |
 <!-- sync:commands:end -->
 
 ## Make variables

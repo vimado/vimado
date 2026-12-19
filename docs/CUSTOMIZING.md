@@ -119,7 +119,12 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
     as the keytables write it (`"Mod4+h"`), not `Escape` or `?`. A key some mode binds (`"Control+w"`)
     is refused with a warning in the log, and the panel then has no key.
 
-  Both table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
+  - `{ show = "palette", timeout = 600 }` (opt-in, #511): the same `?` palette, opened for you. A mode or sub-state
+    that holds with no key for `timeout` ms opens the command line on its keys: type to filter by label, Enter
+    runs the key in the mode, Escape closes the palette and returns to the mode. Any key typed restarts the wait.
+    The strip stays up; a mode with no labelled key to run (the query's own normal mode) never opens it.
+
+  The table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
 - `palette` — `{ lua = true }`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`

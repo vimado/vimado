@@ -11,8 +11,14 @@ package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
 | `awesome-git` (AUR, Lua 5.5) | best effort | starts and renders; known gaps listed in #221; fixes welcome, nothing tests it |
 | `awesome` 4.3 on LuaJIT 2.1 (own build) | best effort | `make check-luajit` and every integration suite pass (`AWESOME=`, [CONTRIBUTING.md](CONTRIBUTING.md#verify)); needs lgi for Lua 5.1 (Arch `lua51-lgi`). Unpatched 4.3 breaks `awful.spawn` on GLib without `Gio.UnixInputStream` (seen on 2.90); vimado aliases it at setup |
 | `awesome-luajit` (AUR, 4.3-3) | unsupported | orphaned; its PKGBUILD no longer configures: CMake 4 needs `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`, and `LUA_INCLUDE_DIR` must be `/usr/include/luajit-2.1` |
-| `awesome-luajit-git` (AUR) | untested | awesome master, which already has the GLib fix; expect the #221 gaps |
-| [somewm](#somewm) v2.1.0 (Wayland, Lua 5.3) | best effort | built from source; `make test-somewm` covers it, not `make check` |
+| `awesome-luajit-git` (AUR) | untested | awesome master on LuaJIT; #568's survey: vimado runs, D-Bus toasts show unstyled ([docs/awesome-git.md](docs/awesome-git.md)) |
+| [somewm](#somewm) v2.1.0+ (Wayland, LuaJIT or Lua 5.3) | best effort | AUR `somewm-git` (LuaJIT) or built from source; `make test-somewm` covers it, not `make check` |
+
+**Which to run.** For speed, awesome 4.3 on LuaJIT: in `make bench` (#505,
+three interleaved rounds) vimado on it takes 0.81x stock 4.3's time from a key to the last repaint
+(palette, launcher, modes, folds, restart), 0.91x on the window-management keys. `awesome-luajit-git`
+is as fast (0.80x, 0.92x) but has the toast gap above. Stock 4.3 stays the tested default; the
+difference is a few ms a key, so it matters most on slow machines.
 
 ## install.sh
 
@@ -129,9 +135,16 @@ see what awesome sees even before the manager is reloaded. Log out and back in a
 same checkout and `rc.lua` (`vimado/compat.lua` is the seam). What differs from X (lock, idle,
 screenshots, screens, GTK): [docs/THEMES.md](docs/THEMES.md#somewm-wayland).
 
-**Build** v2.1.0 from source: the AUR `somewm` is stale (1.4.7). vimado needs the Lua 5.3 build
-(`-Dlua_pkg=lua5.3`) and lgi 0.9.2 for Lua 5.3 (Arch `lua53-lgi`, Ubuntu `lua-lgi`); wlroots
-comes as a bundled meson wrap. Keep PAM and systemd on for a real session (the test prefix in
+**Install** the AUR `somewm-git` (LuaJIT; not `somewm`, stale at 1.4.7), or **build** v2.1.0 from
+source. The Lua it is built on decides the lgi 0.9.2 it loads:
+
+| `-Dlua_pkg` | vimado | lgi |
+|---|---|---|
+| `luajit` (meson's autodetect prefers it) | yes (#455) | Arch `lua51-lgi` |
+| `lua5.3` | yes | Arch `lua53-lgi`, Ubuntu `lua-lgi` |
+| plain Lua 5.1 / 5.2 | no, `vimado-somewm` refuses it | - |
+
+wlroots comes as a bundled meson wrap. Keep PAM and systemd on for a real session (the test prefix in
 [CONTRIBUTING.md](CONTRIBUTING.md#somewm) turns them off):
 
 ```sh
@@ -176,19 +189,21 @@ headless host (private bus, no host display); details in
 **Symptom:** only a pointer, and the log says `no working Lua config found` after
 `vimado/lines.lua:99: unexpected symbol near '/'`.
 
-**Cause:** somewm is built on LuaJIT or Lua 5.1, which cannot parse vimado's `//`: the AUR `somewm`
-package, or a meson build without `-Dlua_pkg=lua5.3` (autodetect prefers LuaJIT). `vimado-somewm`
-refuses to start such a build.
+**Cause:** a vimado checkout from before the LuaJIT port (#449), whose `//` LuaJIT cannot parse, on a
+LuaJIT somewm: update the checkout. Or somewm is built on plain Lua 5.1 / 5.2, which vimado does not
+support; `vimado-somewm` refuses to start such a build.
 
 **Check** which binary runs and what it is built on:
 
 ```sh
 command -v somewm
-somewm --version | grep Lua                # good: compiled: Lua 5.3.x
-ldd "$(command -v somewm)" | grep -i lua   # bad: libluajit, liblua5.1
+somewm --version | grep Lua                # good: LuaJIT 2.1.x, or compiled: Lua 5.3.x
+ldd "$(command -v somewm)" | grep -i lua   # bad: liblua5.1 or liblua5.2 without libluajit
 ```
 
-**Fix:** remove the AUR package if installed, then rebuild as under **Build** above; for an existing
+`ldd` may also list `liblua.so.5.5`: libinput's, for its plugins, not the Lua somewm runs.
+
+**Fix** for a 5.1 / 5.2 build: rebuild as above; for an existing
 `build` directory use `meson setup --wipe build ...`, or it keeps the old Lua. Afterwards
 `command -v somewm` must resolve to `/usr/local/bin/somewm`: an older binary earlier on `PATH` wins.
 

@@ -329,6 +329,28 @@ eq "closed clients: none kept after a full GC" "$(awesome-client 'for _ = 1, 4 d
   for _ in pairs(vimado_probe) do n = n + 1 end
   return tostring(n)' | tr -dc 0-9)" 0
 
+# on LuaJIT every weak reconnect left a proxy userdata with the callback: the bars'
+# hierarchy nodes piled them up on each widget swap (#566). 5.3 has no proxies (0)
+eq "weak signals: reconnecting piles up no proxies" "$(awesome-client 'local o = require("gears.object")()
+  local function cb() end
+  for _ = 1, 20 do o:weak_connect_signal("x", cb); o:disconnect_signal("x", cb) end
+  o:weak_connect_signal("x", cb)
+  local env = debug.getfenv and debug.getfenv(cb) or {}
+  local held = rawget(env, "_secret_key_used_by_gears_object_in_Lua51") or {}
+  return tostring(#held <= 1)' | grep -oE 'true|false')" true
+# the signal must still let go of a dead callback, and keep a live one
+eq "weak signals: live callback runs, dead one is dropped" "$(awesome-client 'local o = require("gears.object")()
+  local live, dead = 0, 0
+  vimado_live = function() live = live + 1 end
+  o:weak_connect_signal("x", vimado_live)
+  do local f = function() dead = dead + 1 end
+    for _ = 1, 3 do o:weak_connect_signal("x", f); o:disconnect_signal("x", f) end
+    o:weak_connect_signal("x", f) end
+  for _ = 1, 4 do collectgarbage() end
+  o:emit_signal("x")
+  vimado_live = nil
+  return live .. ":" .. dead' | grep -oE '[0-9]+:[0-9]+')" 1:0
+
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
 # 8 sessions finish the handshake (7 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)

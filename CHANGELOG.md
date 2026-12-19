@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- `keyhint = { show = "palette", timeout = 600 }` (#511, opt-in): a mode or sub-state that holds with no key for
+  `timeout` ms opens the command line on its keys, as `?` does. Enter runs the key in the mode, Escape returns to it.
+
 ### Breaking
 - The aux bar is the gutter now (#324): the `aux_bar` knob is `gutter`, `vimado_ui` takes `gutter`, `list_screens`
   reports `gutter`. An old `aux_bar` in `config.lua` or `setup{}` still works, with a startup toast naming `gutter`.
@@ -65,6 +69,8 @@
 - vimado runs on awesome 4.3 built on LuaJIT (#454): every integration suite passes there. `AWESOME=path` picks the
   build for `make test-integration*` and `make xephyr`. An unpatched 4.3 whose `awful.spawn` breaks on current GLib
   (`Gio.UnixInputStream` is gone) works too, on any Lua. Closed clients no longer stay in memory on LuaJIT.
+- vimado starts on somewm built on LuaJIT (#455), such as the AUR `somewm-git`: somewm's raising `utf8` stub is no
+  longer taken for the library, and `bin/vimado-somewm` refuses only plain Lua 5.1 / 5.2.
 - Wallpaper rotation takes `recursive = true` (#460): images in subfolders, symlinked ones included, join the
   rotation; hidden files and folders are skipped. Off by default.
 - Autostart (#458): XDG autostart entries (`~/.config/autostart`, `/etc/xdg/autostart`) start with the session

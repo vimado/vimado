@@ -32,6 +32,93 @@ describe("compat.detect", function()
   end)
 end)
 
+describe("compat.is_git", function()
+  it("knows awesome's development branch by awesome.api_level (#568)", function()
+    assert.is_true(compat.is_git({ release = "Too long", api_level = 4 }))
+    assert.is_false(compat.is_git({ release = "Too long" }))
+    assert.is_false(compat.is_git({ release = "somewm", api_level = 4 }))
+    assert.is_false(compat.is_git(nil))
+  end)
+end)
+
+-- run fn with compat.git set (awesome's development branch)
+local function as_git(fn)
+  local saved = compat.git
+  compat.git = true
+  local ok, err = pcall(fn)
+  compat.git = saved
+  assert(ok, err)
+end
+
+describe("compat.reattach", function()
+  -- a wibar counting its attaches; early: the development branch's
+  -- set_position, which returns on an unchanged position
+  local function wibar(early)
+    local n, at = 0, "left"
+    local bar = setmetatable({}, {
+      __index = function(_, k) return (k == "position" or k == "_position") and at or nil end,
+      __newindex = function(_, k, v)
+        if k == "_position" then at = v return end
+        if early and v == at then return end
+        at, n = v, n + 1
+      end })
+    return bar, function() return n end
+  end
+  it("assigns the position on 4.3, nothing else", function()
+    local bar, attached = wibar(false)
+    as(false, function() compat.reattach(bar) end)
+    assert.are.equal(1, attached())
+    assert.are.equal("left", bar.position)
+  end)
+  it("gets past the development branch's early return", function()
+    local bar, attached = wibar(true)
+    as_git(function() compat.reattach(bar) end)
+    assert.are.equal(1, attached())
+    assert.are.equal("left", bar.position)
+  end)
+end)
+
+-- gears.object 4.3's shape: the method reaches the local through an upvalue
+describe("compat.weak_signals", function()
+  local KEY = "_secret_key_used_by_gears_object_in_Lua51"
+  local function fake_object()
+    local made = 0
+    local function make_the_gc_obey(func)
+      if _VERSION ~= "Lua 5.1" then return func end
+      made = made + 1
+      local env, proxy = debug.getfenv(func), {}
+      if env[KEY] then
+        table.insert(env[KEY], proxy)
+      else
+        debug.setfenv(func, setmetatable({ [KEY] = { proxy } }, { __index = env }))
+      end
+      return proxy
+    end
+    local object = {}
+    function object.weak_connect_signal(slot, func) slot[func] = make_the_gc_obey(func) end
+    return object, function() return made end
+  end
+
+  it("holds one proxy per callback, however often it reconnects", function()
+    local object, made = fake_object()
+    local copied = object.weak_connect_signal -- objects copy the method when made
+    with_module("gears.object", object, compat.weak_signals)
+    local slot, a, b = {}, function() end, function() return 1 end
+    for _ = 1, 5 do
+      copied(slot, a)
+      assert.is_truthy(slot[a])
+      slot[a] = nil
+    end
+    copied(slot, b)
+    assert.is_truthy(slot[b])
+    assert.equal(_VERSION == "Lua 5.1" and 2 or 0, made())
+  end)
+  it("leaves an awesome without that local alone", function()
+    local connect = function() end
+    with_module("gears.object", { weak_connect_signal = connect }, compat.weak_signals)
+  end)
+end)
+
 describe("compat.unix_streams", function()
   it("aliases GioUnix.InputStream where Gio lost UnixInputStream", function()
     local lgi = { Gio = {}, GioUnix = { InputStream = {} } }
@@ -261,6 +348,22 @@ describe("compat.hotkeys", function()
       as(true, function()
         assert.same({ { mod = mod, key = "#10", description = "view", group = "tag" },
                       { mod = mod, key = "#11", description = "view", group = "tag" } }, compat.hotkeys())
+      end)
+    end)
+  end)
+  it("gives the development branch's callback as press, its key argument first (#568)", function()
+    local got
+    local function cb(...) got = { ... } end
+    local hk = { { mod = {}, keys = { { "a" } }, on_press = cb, vimado_global = true },
+                 { mod = {}, keys = { { "#10", 1 } }, on_press = cb } }
+    with_module("awful", { key = { hotkeys = hk } }, function()
+      as_git(function()
+        local flat = compat.hotkeys()
+        assert.is_true(flat[1].vimado_global)
+        flat[1].press("c")
+        assert.same({ "c" }, got)
+        flat[2].press("c")
+        assert.same({ 1, "c" }, got)
       end)
     end)
   end)

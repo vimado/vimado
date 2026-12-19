@@ -68,6 +68,8 @@ fllowm is merged in (vimado AI).
   `vimado/linefold.lua` folds of lines (#231, ADR 0021): runs of one `t.vimado_fold` id, closed ones hidden (`t.hide`),
   j/k step, foldopen. Pure; `liner.folds` applies them, `t z` keys; `:g` is `lines.parse_global` + `rowsrc.global`.
   `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one vimado/draw canvas (#393).
+- `vimado/hintpalette.lua` — `keyhint.show = "palette"` (#511): the timer that opens the mode's keys in the palette
+  (`modehint.palette_wait` is the pure part). Runtime.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
   sub-states, patterns, `*`, parent replay, counts, undo, timeout as data (#155). Pure;
   `vimado/modes.lua` runs it on awful.keygrabber, signals `vimado::modal` (enter/state/exit) (#156, runtime).
@@ -137,7 +139,8 @@ fllowm is merged in (vimado AI).
 - `vimado/draw.lua` — the drawing layer (#387, ADR 0023 A): canvas, box, dot, rule, pictogram, spark, row, centred, text, label, runs (markup in several fonts, #397); fit/draw on 4.3,
   imagebox over a surface or Clay containers on somewm. Runtime; geometry in `vimado/drawgeom.lua` (pure).
   A new self-drawn widget is a vimado/draw primitive, never its own `:draw`/`:fit`.
-- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `ignore_wallpaper` (an opaque bar skips the wallpaper repaint, #525), `defer_draw` (a hidden client's titlebars, #524), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hotkeys` / `hierarchy` (#399);
+- `vimado/compat.lua` — awesome 4.3 vs somewm seam (#216): `notify`, `destroy`, `preferred_size`, `wallpaper`, `client_rules`, `fit` (`vimado/measure.lua` walks the tree, #390), `on_solved` (a widget's Clay box, #414), `ignore_wallpaper` (an opaque bar skips the wallpaper repaint, #525), `defer_draw` (a hidden client's titlebars, #524), `client_id` (every per-client key, never `c.window`, #409), the MCP tools' `rules` / `root_keys` / `hierarchy` (#399), `hotkeys` (never read `awful.key.hotkeys` directly), `reattach` (a wibar's struts);
+  `compat.git`: awesome's development branch (#568, `docs/awesome-git.md`);
   `unix_streams` (the GLib name 4.3's awful.spawn lost, #454); 4.3 calls unchanged, backend from `awesome.release`. Runtime, lazy requires (busted loads it).
 - `vimado/vendor/dkjson.lua` — vendored JSON (no Lua 5.3 build on Arch). Don't edit.
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
@@ -230,5 +233,5 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
 - `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
-- `make bench` - window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
+- `make bench` - window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME)
 <!-- sync:commands:end -->

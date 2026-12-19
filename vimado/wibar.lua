@@ -152,10 +152,10 @@ local function build_taglist(s, undo)
     widget_template = {
       {
         {
-          -- tag_hit_min: a touch/tv target, centred label
+          -- hit_min: a touch/tv target, centred label
           { { id = "label", align = "center", font = palette.fonts.mono_sm, widget = wibox.widget.textbox },
             id = "pad", widget = wibox.container.margin },
-          strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
+          strategy = "min", width = palette.metrics.hit_min, widget = wibox.container.constraint,
         },
         { -- occupancy square on idle tags (.tag-occ)
           { { wibox.widget.textbox(), id = "occ", forced_width = palette.dpx(3), forced_height = palette.dpx(3), widget = wibox.container.background },
@@ -862,7 +862,7 @@ local function nahui_taglist(s)
             halign = "center", widget = wibox.container.place },
           left = palette.pad(7), right = palette.pad(7), widget = wibox.container.margin,
         },
-        strategy = "min", width = palette.metrics.tag_hit_min, widget = wibox.container.constraint,
+        strategy = "min", width = palette.metrics.hit_min, widget = wibox.container.constraint,
       },
       { tag_marks(), id = "bracket", top = palette.px(2), widget = wibox.container.margin },
       layout = wibox.layout.stack },

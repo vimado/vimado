@@ -51,7 +51,7 @@ vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (t
   and a **power · session** dialog (lock / suspend / logout / reboot / shutdown).
 - **MCP** (opt-in): an agent such as Claude Code inspects and drives the session over a local
   socket, in permission tiers, with no eval. See [docs/mcp.md](docs/mcp.md).
-- **Wayland** (best effort): the same config runs on [somewm](https://somewm.org) v2.1.0, awesome's
+- **Wayland** (best effort): the same config runs on [somewm](https://somewm.org) v2.1.0+, awesome's
   Lua API as a Wayland compositor, from a "vimado (somewm)" session entry. See
   [INSTALL.md](INSTALL.md#somewm) and [docs/THEMES.md](docs/THEMES.md#somewm-wayland).
 - **vimado AI** (`mod+g`, opt-in): ask in plain English ("move firefox to tag 3"); a local

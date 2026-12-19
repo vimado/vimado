@@ -30,8 +30,13 @@ local function button(label, primary, action)
                        or { bg = role.menu_active_bg, fg = role.menu_active_fg }
   local bgw = wibox.widget{
     {
-      { text = label, font = nahui and palette.fonts.ui or palette.fonts.mono, widget = wibox.widget.textbox },
-      left = palette.px(nahui and 9 or 12), right = palette.px(nahui and 9 or 12), top = palette.px(5), bottom = palette.px(5), widget = wibox.container.margin,
+      {
+        { text = label, font = nahui and palette.fonts.ui or palette.fonts.mono, valign = "center",
+          widget = wibox.widget.textbox },
+        left = palette.px(nahui and 9 or 12), right = palette.px(nahui and 9 or 12), top = palette.px(5), bottom = palette.px(5), widget = wibox.container.margin,
+      },
+      -- a touch target (#471)
+      strategy = "min", height = palette.metrics.hit_min, widget = wibox.container.constraint,
     },
     shape = gears.shape.rectangle,
     shape_border_width = nahui and palette.px(1) or palette.px(2),
@@ -68,8 +73,16 @@ local function dialog()
   local nahui = palette.skin == "nahui"
   -- manga: accent on the ink head. nahui: the head is surface-4, so the accent shows
   local accent = ink.current().color
-  local close = wibox.widget{ markup = "<span size='large' foreground='" .. accent .. "'>×</span>",
-    font = nahui and palette.fonts.ui or palette.fonts.mono, widget = wibox.widget.textbox }
+  -- the head's margins are the ×'s own, so its target spans the head's
+  -- height and is at least hit_min square (#471)
+  local close = wibox.widget{
+    {
+      { markup = "<span size='large' foreground='" .. accent .. "'>×</span>", align = "center", valign = "center",
+        font = nahui and palette.fonts.ui or palette.fonts.mono, widget = wibox.widget.textbox },
+      left = palette.px(14), right = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
+    },
+    strategy = "min", width = palette.metrics.hit_min, height = palette.metrics.hit_min, widget = wibox.container.constraint,
+  }
   close:buttons(gears.table.join(awful.button({}, 1, P.hide)))
 
   local function spawn(cmd) return function() awful.spawn.with_shell(cmd) end end
@@ -116,13 +129,10 @@ local function dialog()
     {
       -- head: manga an ink bar with the tracked label, nahui a plain row; accent ×
       {
-        {
-          nil,
-          head_label,
-          close,
-          layout = wibox.layout.align.horizontal,
-        },
-        left = palette.px(14), right = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
+        nil,
+        { head_label, left = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin },
+        close,
+        layout = wibox.layout.align.horizontal,
       },
       bg = nahui and role.surface_4 or role.primary, fg = nahui and role.fg_3 or role.primary_fg,
       widget = wibox.container.background,
@@ -141,9 +151,12 @@ local function dialog()
     layout = wibox.layout.fixed.vertical,
   }
 
-  -- manga 460px (--wm-dialog-w), nahui 440px (Dialog/README.md)
+  -- manga 460px (--wm-dialog-w), nahui 440px (Dialog/README.md). A constraint,
+  -- not forced_width: 4.3 fits a forced_width widget's child at the offered
+  -- width, so a summary that wraps at the dialog's was measured one line short
+  -- and squeezed the buttons to blank strips (nahui at touch, #471)
   local framed = wibox.widget{
-    box, forced_width = palette.px(nahui and 440 or 460),
+    { box, strategy = "exact", width = palette.px(nahui and 440 or 460), widget = wibox.container.constraint },
     bg = nahui and role.surface_4 or role.bg, fg = role.fg_1,
     shape = gears.shape.rectangle,
     shape_border_width = nahui and palette.px(1) or palette.px(3),
@@ -182,7 +195,7 @@ function P.open()
   local s = awful.screen.focused()
   local g = s.geometry
   backdrop = wibox{ screen = s, x = g.x, y = g.y, width = g.width, height = g.height,
-    ontop = true, visible = true, type = "splash",
+    ontop = true, visible = true, type = require("vimado.compat").cover_type(),
     -- components/Session scrim: manga a 40% ink wash under screentone,
     -- nahui 45% black
     bg = manga and palette.role.fg_1 .. "66" or palette.scrim_nahui }

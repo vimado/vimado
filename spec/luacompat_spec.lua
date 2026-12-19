@@ -90,6 +90,15 @@ describe("luacompat", function()
     end)
   end)
 
+  it("ignores a utf8 stub that raises on every field (somewm on LuaJIT)", function()
+    local real = rawget(_G, "utf8")
+    rawset(_G, "utf8", setmetatable({}, { __index = function(_, k) error("utf8." .. k .. "() requires Lua 5.3+") end }))
+    local ok, fresh = pcall(dofile, "vimado/luacompat.lua")
+    rawset(_G, "utf8", real)
+    assert.is_true(ok, fresh)
+    assert.equal(2, fresh.utf8.len("né"))
+  end)
+
   it("exports a utf8 with the subset", function()
     for _, f in ipairs({ "len", "offset", "char", "codepoint", "codes" }) do
       assert.is_function(lc.utf8[f])

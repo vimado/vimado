@@ -240,3 +240,33 @@ describe("modehint.leaves docs rows (#272)", function()
     assert.are.same({ "a", "b", "d", "m a-z" }, rows)
   end)
 end)
+
+describe("modehint.palette_wait (#511)", function()
+  local kh = { show = "palette", timeout = 800, key = "F1" }
+  local info = { mode = "normal", table = kt, pending = "", keys = {} }
+
+  it("waits timeout ms after a mode is entered, a sub-state opens or a key is typed", function()
+    for _, ev in ipairs({ "enter", "state", "keys" }) do
+      assert.are.equal(0.8, modehint.palette_wait(kh, ev, info), ev)
+    end
+  end)
+  it("has no wait on exit, a timeout or another show", function()
+    assert.is_nil(modehint.palette_wait(kh, "exit", info))
+    assert.is_nil(modehint.palette_wait(kh, "timeout", info))
+    for _, show in ipairs({ "timeout", "key", "always" }) do
+      assert.is_nil(modehint.palette_wait({ show = show, timeout = 600 }, "enter", info))
+    end
+    assert.is_nil(modehint.palette_wait(true, "enter", info))
+    assert.is_nil(modehint.palette_wait(false, "enter", info))
+  end)
+  it("is off for the query's own normal mode and for a table with no key to feed", function()
+    assert.is_nil(modehint.palette_wait(kh, "enter", { mode = "cmdline", table = kt }))
+    assert.is_nil(modehint.palette_wait(kh, "enter", nil))
+    assert.is_nil(modehint.palette_wait(kh, "enter", { mode = "x", table = { label = "x", y = fn } }))
+  end)
+  it("counts a sub-state's keys, and not a pattern-only table", function()
+    assert.are.equal(0.8, modehint.palette_wait(kh, "state", { mode = "normal", table = kt.t, pending = "t" }))
+    assert.is_nil(modehint.palette_wait(kh, "state", { mode = "normal", pending = "g",
+      table = { label = "g", patterns = { { "%d", fn, label = "n" } } } }))
+  end)
+end)
