@@ -281,3 +281,24 @@ describe("mode and task-mark tokens (#158)", function()
     end
   end)
 end)
+
+-- #518: the mode edge is a mark on the bar ground (wibar_bg), never under text
+-- (the gradient is solid for 12% and gone by 20% of the height; the manga rule
+-- is the bottom 3px). nahui reaches 3:1 in every theme. manga's bar takes no hue
+-- at 3:1 (Bar, Modal cards): the chip names the mode, so the rule is recorded
+-- at the floors below as known gaps, not raised.
+describe("mode edge on the bar (#518)", function()
+  local MODES = { "mode_normal", "mode_visual", "mode_client", "mode_media", "mode_pointer" }
+  local GAP = { ["manga-kami"] = 3, ["manga-shiro"] = 2.6, ["manga-sakura"] = 2.4,
+                ["manga-kuro"] = 1.5, ["manga-yami"] = 1.5, ["manga-yoru"] = 1.4 }
+  for id, t in pairs(tokens.themes) do
+    it(id .. ": mode inks on wibar_bg", function()
+      local floor = skin.of(id) == "nahui" and 3 or GAP[id]
+      assert.is_number(floor, id .. " has no recorded floor")
+      for _, role in ipairs(MODES) do
+        local r = contrast.ratio(t[role], t.wibar_bg)
+        assert.is_true(r >= floor, ("%s %s on wibar_bg is %.2f"):format(id, role, r))
+      end
+    end)
+  end
+end)

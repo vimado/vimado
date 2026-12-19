@@ -69,7 +69,8 @@ return {
   -- vim-like modal layer (vimado/modes.lua, #154, ADR 0014, 0016): true (mod+;
   -- enters normal mode; mod+<key> runs <key> once), false (only the globals
   -- that complete an action) or { key = "Mod4+semicolon" } (modifiers + keysym, X names);
-  -- reveal = false keeps the bars under a fullscreen client while a mode holds (#328)
+  -- reveal = false keeps the bars under a fullscreen client while a mode holds (#328);
+  -- bar_edge = false keeps the focused screen's bar edge out of the mode's ink (#518)
   modal             = true,
   -- keys: unset. A global by its id (the description Zs shows) -> a combo
   -- ("mod" is modkey) or false to unbind it; the mode key stays. A combo ->

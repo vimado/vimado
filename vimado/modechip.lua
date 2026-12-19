@@ -42,6 +42,19 @@ function C.style(info, skin, role)
   return { word = word, pending = pending, color = color, name_fg = role.fg_1, pending_fg = role.fg_3 }
 end
 
+-- The focused screen's top bar while a mode holds (Bar card's mode edge, #518):
+-- nil (no mode: the bar as it was), or { color, rule }. nahui takes the #158
+-- top-edge gradient in the mode's ink (vimado/wibar_gradient.lua edge_stops); manga,
+-- whose bar takes no hue at 3:1, a `rule` px (96-dpi) rule along the bottom.
+-- Only the mode picks it: a key typed in the mode never changes it.
+C.BAR_RULE = 3
+function C.bar_style(info, skin, role)
+  if not (info and info.mode) then return nil end
+  local color = C.color(info.mode, role)
+  if skin == "manga" then return { color = color, rule = C.BAR_RULE } end
+  return { color = color }
+end
+
 -- the strings the chip's fixed width must hold (#581): every mode word as the
 -- skin writes it, plus the longest pending line the chip shows beside one
 -- (a count, keys and a recording). The bar pads to the widest, so a mode

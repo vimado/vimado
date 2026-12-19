@@ -458,7 +458,7 @@ the `terminal` and `editor` knobs, and `Zc` (`mod+shift+z c`) does it from norma
 so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } }`.
 
 ## Modal layer
-- `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon", reveal = true }`. The key (`Shift`, `Control`,
+- `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon", reveal = true, bar_edge = true }`. The key (`Shift`, `Control`,
   `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
   The keysym is what you type, on any layout: when the layout types it with Shift (de `;` is `shift+,`) the key
   takes Shift too (`mod+shift+,` there; us and fr have `;` unshifted), and it follows `setxkbmap` while awesome runs.
@@ -468,6 +468,8 @@ so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } 
   keys; `mode-*` colour) and the focused client's border takes the mode colour, and the global keys keep
   working. Over a fullscreen client the bar and the gutter (when shown) rise above it while the mode
   holds and drop back on exit; focus and fullscreen stay put. `reveal = false` keeps them under it.
+  The focused screen's top bar takes the mode colour on its edge (nahui: the top-edge gradient; manga: a
+  3px rule along the bottom); the gutter keeps its own, and on two heads it replaces the focused bar's accent edge. `bar_edge = false` leaves the bar as it is.
   Modes, keys and signals: `vimado/modes.lua`.
   `false` binds only the globals that complete an action (`mod+j`, `mod+r`, `mod+1..9`); the ones that
   open more keys (`mod+w`, `mod+t`, `mod+z`) need the modes.

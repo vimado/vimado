@@ -25,4 +25,13 @@ function G.edge_stops(edge, body)
   }
 end
 
+-- A rule along the bottom instead (manga's mode edge, #518): `body` down to
+-- 1 - frac of the height, then `color`; nil for frac outside (0, 1).
+function G.rule_stops(color, body, frac)
+  if not (frac > 0 and frac < 1) then return nil end
+  return {
+    { 0, body }, { 1 - frac, body }, { 1 - frac, color }, { 1, color },
+  }
+end
+
 return G

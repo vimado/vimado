@@ -55,6 +55,41 @@ local function bar_focus(s, undo)
   return fx
 end
 
+-- #518: the mode edge (Bar card V2). mx.style is vimado/modechip.lua's bar_style
+-- while a mode holds and this is the focused screen (the one its keys go to),
+-- else nil; mx.on(fn) runs fn when it changes. A mode's keys (vimado::modal
+-- "state") keep it, so they repaint nothing. modal.bar_edge = false: always nil.
+local function bar_mode(s, undo)
+  local mx, subs = { style = nil }, {}
+  function mx.on(fn) subs[#subs + 1] = fn end
+  if not (config.modal and config.modal.bar_edge) then return mx end
+  local modechip, modes = require("vimado.modechip"), require("vimado.modes")
+  local key -- the style's colour: what is painted
+  local function set(event, info)
+    local st = event ~= "exit" and modechip.bar_style(info, palette.skin, palette.role) or nil
+    local cs = client.focus and client.focus.screen
+    if st and screenfocus.focused(cs, awful.screen.focused()) ~= s then st = nil end
+    local k = st and st.color
+    if k == key then return end
+    key, mx.style = k, st
+    for _, fn in ipairs(subs) do fn(mx) end
+  end
+  -- focus may cross screens while the mode holds (gt, a click)
+  local function on_focus()
+    local info = modes.info()
+    set(info and "state" or "exit", info)
+  end
+  awesome.connect_signal("vimado::modal", set)
+  client.connect_signal("focus", on_focus)
+  client.connect_signal("unfocus", on_focus)
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::modal", set)
+    client.disconnect_signal("focus", on_focus)
+    client.disconnect_signal("unfocus", on_focus)
+  end
+  return mx
+end
+
 -- builders push teardown for hooks that outlive the screen (global tag
 -- signals, ink subscriptions) onto `undo`; W.setup runs it when RandR
 -- replaces the screen, or they fire against the dead screen object
@@ -1270,7 +1305,8 @@ end
 -- takes the accent; on one screen the vivid themes' `wibar_edge` shows while a client
 -- here has focus (vital's taskbar). Flat wibar_bg otherwise. `cells` ({ widget, role })
 -- have opaque grounds of their own: the edge runs over them too.
-local function nahui_edge(s, undo, fx, cells)
+-- While a mode holds here (mx.style, #518) the edge takes the mode's ink instead.
+local function nahui_edge(s, undo, fx, mx, cells)
   local role = palette.role
   local height = palette.metrics.wibar_height
   local function grad(edge, body)
@@ -1282,12 +1318,14 @@ local function nahui_edge(s, undo, fx, cells)
     local f = client.focus
     local edge = fx.look and fx.look.edge
     if not fx.state and vivid and f and f.screen == s then edge = role.wibar_edge end
+    if mx.style then edge = mx.style.color end
     if edge == drawn then return end -- focus moving between clients of one screen repaints nothing
     drawn = edge
     draw.bg(s.mywibar, edge and grad(edge, role.wibar_bg) or nil, role.wibar_bg)
     for _, c in ipairs(cells) do c[1].bg = edge and grad(edge, role[c[2]]) or role[c[2]] end
   end
   fx.on(paint)
+  mx.on(paint)
   if vivid then
     client.connect_signal("focus", paint)
     client.connect_signal("unfocus", paint)
@@ -1299,7 +1337,7 @@ local function nahui_edge(s, undo, fx, cells)
   paint()
 end
 
-local function nahui_setup(s, opts, undo, fx)
+local function nahui_setup(s, opts, undo, fx, mx)
   local role = palette.role
   s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
   s.mywibar = awful.wibar{ position = "top", screen = s,
@@ -1307,7 +1345,7 @@ local function nahui_setup(s, opts, undo, fx)
   s.mywibar:connect_signal("mouse::enter", barfocus.queue) -- the pointer may have changed screens (#519)
   local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
   local clock, clock_bg = nahui_clock(undo)
-  nahui_edge(s, undo, fx, { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } })
+  nahui_edge(s, undo, fx, mx, { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } })
   local tray = rule_l(wibox.widget{
     { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
     left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
@@ -1330,13 +1368,24 @@ end
 
 -- #519: the focused screen's bar has a 2px accent rule along its bottom (manga; no hue
 -- fills at 3:1). `box` is a margin container: the rule is its bottom margin's colour.
-local function manga_focus_rule(box, fx)
+-- #518: while a mode holds here (mx.style) it gives way to the mode's 3px rule,
+-- painted in the bar's ground (under the cells, as the card's inset shadow is): a
+-- margin would shrink the bar's content as each mode starts and ends.
+local function manga_focus_rule(s, box, fx, mx)
   local function paint()
-    local edge = fx.look and fx.look.edge
+    local edge = not mx.style and fx.look and fx.look.edge
     -- a transparent margin colour trips Clay on somewm: the bar's own ground when no rule
     box.bottom, box.color = edge and palette.dpx(2) or 0, edge or palette.role.wibar_bg
   end
+  local function mode()
+    paint()
+    local st, role, height = mx.style, palette.role, palette.metrics.wibar_height
+    local stops = st and wibar_gradient.rule_stops(st.color, role.wibar_bg, palette.px(st.rule) / height)
+    draw.bg(s.mywibar, stops and { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or nil,
+      role.wibar_bg)
+  end
   fx.on(paint)
+  mx.on(mode)
   paint()
 end
 
@@ -1346,7 +1395,8 @@ function W.setup(s, opts)
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
   local fx = bar_focus(s, undo)
-  if palette.skin == "nahui" then return nahui_setup(s, opts, undo, fx) end
+  local mx = bar_mode(s, undo)
+  if palette.skin == "nahui" then return nahui_setup(s, opts, undo, fx, mx) end
   s.mytaglist  = settle(build_taglist(s, undo, fx), "_do_taglist_update")
   s.mytasklist = settle(build_tasklist(s, undo), "_do_tasklist_update")
 
@@ -1364,7 +1414,7 @@ function W.setup(s, opts)
     },
     id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
   }
-  manga_focus_rule(s.mywibar:get_children_by_id("focus_rule")[1], fx)
+  manga_focus_rule(s, s.mywibar:get_children_by_id("focus_rule")[1], fx, mx)
   compat.ignore_wallpaper(s.mywibar)
   if s.mytasklist.vimado_plan then
     undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
