@@ -1355,30 +1355,25 @@ end
 
 -- #519: the focused screen's bar has a 2px accent rule along its bottom (manga; no hue
 -- fills at 3:1). `box` is a margin container: the rule is its bottom margin's colour.
--- A mode's rule (manga_mode_rule) replaces it while the mode holds here.
-local function manga_focus_rule(box, fx, mx)
+-- #518: while a mode holds here (mx.style) it gives way to the mode's 3px rule,
+-- painted in the bar's ground (under the cells, as the card's inset shadow is): a
+-- margin would shrink the bar's content as each mode starts and ends.
+local function manga_focus_rule(s, box, fx, mx)
   local function paint()
     local edge = not mx.style and fx.look and fx.look.edge
     -- a transparent margin colour trips Clay on somewm: the bar's own ground when no rule
     box.bottom, box.color = edge and palette.dpx(2) or 0, edge or palette.role.wibar_bg
   end
+  local function mode()
+    paint()
+    local st, role, height = mx.style, palette.role, palette.metrics.wibar_height
+    local stops = st and wibar_gradient.rule_stops(st.color, role.wibar_bg, palette.px(st.rule) / height)
+    draw.bg(s.mywibar, stops and { type = "linear", from = { 0, 0 }, to = { 0, height }, stops = stops } or nil,
+      role.wibar_bg)
+  end
   fx.on(paint)
-  mx.on(paint)
+  mx.on(mode)
   paint()
-end
-
--- #518: manga's mode edge, a 3px rule in the mode's ink along the bar's bottom.
--- A strip under the bar's cells (the card's inset shadow: opaque cells cover it),
--- so showing it damages those 3px only and lays nothing out again.
-local function manga_mode_rule(s, box, mx)
-  if not (config.modal and config.modal.bar_edge) then return end
-  local strip = wibox.widget{ wibox.widget.textbox(), forced_height = palette.px(require("vimado.modechip").BAR_RULE),
-    widget = wibox.container.background }
-  local inner = box.widget
-  box.widget = wibox.widget{
-    { strip, valign = "bottom", content_fill_horizontal = true, widget = wibox.container.place },
-    inner, layout = wibox.layout.stack }
-  mx.on(function() strip.bg = mx.style and mx.style.color or nil end)
 end
 
 function W.setup(s, opts)
@@ -1406,9 +1401,7 @@ function W.setup(s, opts)
     },
     id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
   }
-  local box = s.mywibar:get_children_by_id("focus_rule")[1]
-  manga_focus_rule(box, fx, mx)
-  manga_mode_rule(s, box, mx)
+  manga_focus_rule(s, s.mywibar:get_children_by_id("focus_rule")[1], fx, mx)
   compat.ignore_wallpaper(s.mywibar)
   if s.mytasklist.vimado_plan then
     undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)

@@ -25,4 +25,12 @@ describe("vimado.wibar_gradient (#158)", function()
   it("stays flat for a translucent bar (rgba tables)", function()
     assert.is_nil(grad.stops({ wibar_edge = { 20, 22, 25, 0.72 }, wibar_bg = { 20, 22, 25, 0.72 } }))
   end)
+
+  -- #518: manga's mode rule
+  it("draws a bottom rule of a fraction of the height", function()
+    assert.are.same({ { 0, "#000000" }, { 0.75, "#000000" }, { 0.75, "#ff0000" }, { 1, "#ff0000" } },
+      grad.rule_stops("#ff0000", "#000000", 0.25))
+    assert.is_nil(grad.rule_stops("#ff0000", "#000000", 0))
+    assert.is_nil(grad.rule_stops("#ff0000", "#000000", 1))
+  end)
 end)
