@@ -3,9 +3,10 @@
 -- reads the user gtk.css once per process, so the live ink flips Net/ThemeName
 -- between two slots (xsettingsd) instead. It is Adwaita plus selector rules:
 -- Adwaita-GTK3 bakes literal colours into its rules, so @define-color alone
--- changes nothing (S3, #41). gtk4() is ~/.config/gtk-4.0/gtk.css, which
--- libadwaita reads at start only. gtk/vimado-<theme>.gtk{3,4}.css are the
--- committed renders (make gen-gtk).
+-- changes nothing (S3, #41). gtk4_theme() is the same slot's gtk-4.0/gtk.css
+-- for plain GTK 4, which repaints on the flip too (#149). gtk4() is
+-- ~/.config/gtk-4.0/gtk.css, which libadwaita reads at start only.
+-- gtk/vimado-<theme>.{gtk3,gtk4-theme,gtk4}.css are the committed renders (make gen-gtk).
 -- Pure: no AwesomeWM requires.
 local G = {}
 
@@ -245,12 +246,246 @@ function G.gtk4(id, opts)
   return table.concat(out, "\n") .. "\n"
 end
 
+-- GTK 4's built-in Adwaita (resource:///org/gtk/libgtk/theme/Default/) bakes
+-- literal colours into its rules like Adwaita-GTK3, so the same kind of layer:
+-- its own selectors (4.24), later in the cascade. %name is a role below or
+-- ROLES4's; rgba() literals, as the theme writes them.
+local FOCUS4 = "iconview:focus:focus-visible, flowbox > flowboxchild:focus:focus-visible, "
+  .. "gridview > child:focus:focus-visible, label:focus:focus-visible, "
+  .. "spinbutton.vertical > text:focus-within, spinbutton:focus-within:not(.vertical), entry:focus-within, "
+  .. "notebook > header > tabs > arrow, button, notebook > header > tabs > arrow:focus:focus-visible, "
+  .. "button:focus:focus-visible, button.osd, .app-notification button, popover.background.touch-selection button, "
+  .. "popover.background.magnifier button, .osd button, link:focus:focus-visible, "
+  .. ".osd spinbutton.vertical > button:first-child, columnview.view:focus:focus-visible, "
+  .. "treeview.view:focus:focus-visible, notebook:focus:focus-visible > header > tabs > tab:checked, "
+  .. "switch:focus:focus-visible, switch > slider, checkbutton:focus:focus-visible, .osd check, .osd radio, "
+  .. ".osd check:hover, .osd radio:hover, scale:focus:focus-visible > trough, scale > trough > slider, "
+  .. ".osd scale > trough > slider, row:focus:focus-visible, .boxed-list > row:focus:focus-visible, "
+  .. "expander-widget:focus:focus-visible > box > title, calendar > grid > label:focus, "
+  .. "stacksidebar row:focus:focus-visible, .navigation-sidebar > row:focus-visible:focus-within, "
+  .. "colorswatch:focus:focus-visible, colorswatch#add-color-button > overlay, plane:focus:focus-visible, "
+  .. "shortcut:focus:focus-visible, columnview row:not(:selected) cell editablelabel:not(.editing):focus-within"
+local SELECTED4 = ".view:selected:focus, .view:selected, textview > text:selected:focus, textview > text:selected, "
+  .. "iconview:selected:focus, iconview:selected, flowbox > flowboxchild:selected, gridview > child:selected, "
+  .. "modelbutton.flat:selected, columnview.view:selected:focus, columnview.view:selected, "
+  .. "treeview.view:selected:focus, treeview.view:selected, row:selected, calendar > grid > label.day-number:selected"
+local CHECKS4 = "check:checked, radio:checked, check:indeterminate, radio:indeterminate, check:checked:hover, "
+  .. "radio:checked:hover, check:indeterminate:hover, radio:indeterminate:hover, check:checked:active, "
+  .. "radio:checked:active, check:indeterminate:active, radio:indeterminate:active"
+local CONTENT_CHECKS4 = {}
+for _, st in ipairs({ "", ":hover", ":active", ":checked", ":checked:hover", ":checked:active" }) do
+  CONTENT_CHECKS4[#CONTENT_CHECKS4 + 1] = (".view.content-view.check%s:not(list), iconview.content-view.check%s:not(list), "
+    .. ".content-view .tile check%s:not(list)"):format(st, st, st)
+end
+
+local RULES4 = {
+  { ".background, searchbar > revealer > box, .toolbar, window.dialog.message .titlebar",
+    { { "background-color", "bg" }, { "color", "fg" } } },
+  { ".titlebar:not(headerbar), headerbar, .titlebar:backdrop:not(headerbar), headerbar:backdrop",
+    { { "color", "fg" }, { "border-color", "border" } }, "background: %bg;" },
+  { ".view, iconview, textview > text, coverflow cover, listview, list, editablelabel > stack > text, "
+      .. "columnview.view > header > button, treeview.view > header > button, popover.background > arrow, "
+      .. "popover.background > contents, popover.menu > arrow, popover.menu.background > contents, "
+      .. "notebook > stack:not(:only-child)",
+    { { "background-color", "view" }, { "color", "fg" } } },
+  { "listview, list, editablelabel > stack > text, frame, .frame, .boxed-list, searchbar > revealer > box",
+    { { "border-color", "border" } } },
+  { ".sidebar", { { "background-color", "bg" } } },
+  { "separator.sidebar", { { "background-color", "border" } } },
+  { "stacksidebar row:selected, .navigation-sidebar > row:selected",
+    { { "background-color", "active" }, { "color", "fg" } } },
+  { "stacksidebar row:selected:hover:dir(ltr), stacksidebar row:selected:hover:dir(rtl), "
+      .. ".navigation-sidebar > row:hover, .navigation-sidebar > row:selected:hover",
+    { { "background-color", "hover" } } },
+  { "spinbutton.vertical > text, spinbutton:not(.vertical), entry, treeview entry.flat, treeview entry",
+    { { "background-color", "view" }, { "color", "fg" }, { "border-color", "border" } } },
+  { "spinbutton.vertical > text:disabled, spinbutton:disabled:not(.vertical), entry:disabled, "
+      .. ".view:disabled, iconview:disabled, textview > text:disabled",
+    { { "background-color", "bg" }, { "color", "insensitive" } } },
+  { "notebook > header > tabs > arrow, button",
+    { { "background-color", "view" }, { "color", "fg" }, { "border-color", "border" } },
+    "background-image: none; box-shadow: none;" },
+  { "notebook > header > tabs > arrow:hover, button:hover",
+    { { "background-color", "hover" }, { "color", "fg" }, { "border-color", "border" } }, "background-image: none;" },
+  { "notebook > header > tabs > arrow.keyboard-activating, notebook > header > tabs > arrow:active, "
+      .. "button.keyboard-activating, button:active",
+    { { "background-color", "active" }, { "color", "fg" }, { "border-color", "border" } }, "background-image: none;" },
+  { "notebook > header > tabs > arrow:checked, button:checked, notebook > header > tabs > arrow:checked:hover, "
+      .. "button:checked:hover, notebook > header > tabs > arrow:checked:active, button:checked:active, "
+      .. ".titlebar:not(headerbar) stackswitcher > button:checked, .titlebar:not(headerbar) button.toggle:checked, "
+      .. "headerbar stackswitcher > button:checked, headerbar button.toggle:checked, "
+      .. ".titlebar:not(headerbar) stackswitcher > button:checked:backdrop, "
+      .. ".titlebar:not(headerbar) button.toggle:checked:backdrop, headerbar stackswitcher > button:checked:backdrop, "
+      .. "headerbar button.toggle:checked:backdrop",
+    { { "background-color", "accent" }, { "color", "accent_fg" }, { "border-color", "accent" } },
+    "background-image: none;" },
+  { "notebook > header > tabs > arrow:disabled, button:disabled",
+    { { "background-color", "bg" }, { "color", "insensitive" } }, "background-image: none;" },
+  { "notebook > header > tabs > arrow:disabled:active, notebook > header > tabs > arrow:disabled:checked, "
+      .. "button:disabled:active, button:disabled:checked",
+    { { "background-color", "active" }, { "color", "insensitive" }, { "border-color", "border" } },
+    "background-image: none;" },
+  { "button.suggested-action, button.suggested-action:active, button.suggested-action:checked, "
+      .. "popover.menu box.circular-buttons button.suggested-action.circular.image-button.model, "
+      .. "list > row button.image-button:not(.flat).suggested-action",
+    { { "background-color", "accent" }, { "color", "accent_fg" }, { "border-color", "accent" } },
+    "background-image: none;" },
+  { "button.suggested-action:hover",
+    { { "background-color", "accent_hover" }, { "color", "accent_fg" }, { "border-color", "accent" } },
+    "background-image: none;" },
+  { "button.suggested-action:disabled:active, button.suggested-action:disabled:checked",
+    { { "background-color", "active" }, { "color", "insensitive" }, { "border-color", "border" } },
+    "background-image: none;" },
+  { "button.destructive-action, button.destructive-action:hover, button.destructive-action:active, "
+      .. "button.destructive-action:checked",
+    { { "background-color", "danger" }, { "color", "danger_fg" }, { "border-color", "danger" } },
+    "background-image: none;" },
+  { "button.destructive-action.flat", { { "color", "danger" } } },
+  { ".osd button.suggested-action", nil, "background-image: image(%accent_a50);" },
+  { ".osd button.suggested-action:hover", nil, "background-image: image(%accent_a70);" },
+  { ".osd button.suggested-action:active:backdrop, .osd button.suggested-action:active, "
+      .. ".osd button.suggested-action:checked:backdrop, .osd button.suggested-action:checked",
+    nil, "background-image: image(%accent);" },
+  { "spinbutton.vertical > text > image:active, spinbutton:not(.vertical) > image:active, entry > image:active, "
+      .. "button.suggested-action.flat, placessidebar .navigation-sidebar > row.sidebar-new-bookmark-row",
+    { { "color", "accent" } } },
+  { "button.suggested-action.flat:disabled", { { "color", "accent_a50" } } },
+  { FOCUS4, { { "outline-color", "accent_a50" } } },
+  { "columnview row:not(:selected) cell editablelabel.editing:focus-within", { { "outline-color", "accent" } } },
+  { ".osd spinbutton.vertical > text:focus-within, .osd spinbutton:focus-within:not(.vertical), "
+      .. ".osd entry:focus-within, spinbutton.vertical > text > progress > trough > progress, "
+      .. "spinbutton:not(.vertical) > progress > trough > progress, entry > progress > trough > progress, "
+      .. "treeview entry.flat:focus-within, treeview entry:focus-within, button.emoji-section:checked",
+    { { "border-color", "accent" } } },
+  -- Adwaita's darker blue edge on accent-filled parts
+  { "row:selected check, row:selected radio, row:selected button, iconview > dndtarget:drop(active), "
+      .. "columnview.view > dndtarget:drop(active), treeview.view > dndtarget:drop(active), "
+      .. "switch:checked > slider, row:selected switch, row:selected switch > slider:checked, "
+      .. "row:selected switch > slider, treeview.view check:selected:focus, treeview.view check:selected, "
+      .. "treeview.view radio:selected:focus, treeview.view radio:selected, row:selected progressbar > trough, "
+      .. "row:selected scale > trough > fill, row:selected scale > trough, "
+      .. "row:selected progressbar > trough > progress, row:selected scale > trough > highlight, "
+      .. "scale > trough > slider:active, row:selected scale > trough > slider:disabled, "
+      .. "row:selected scale > trough > slider",
+    { { "border-color", "accent_active" } } },
+  { "rubberband, .content-view > rubberband, columnview.view > rubberband, treeview.view > rubberband, "
+      .. "gridview > rubberband, flowbox > rubberband",
+    { { "border-color", "accent" }, { "background-color", "accent_a20" } } },
+  { "textview > text > selection:focus-within, label > selection:focus-within, "
+      .. "spinbutton.vertical > text > text > selection:focus-within, "
+      .. "spinbutton:not(.vertical) > text > selection:focus-within, entry > text > selection:focus-within, "
+      .. "editablelabel > stack > text > selection:focus-within, spinbutton.vertical > text > selection:focus-within, "
+      .. "columnview row:not(:selected) cell editablelabel.editing text selection:focus-within, "
+      .. "calendar > grid > label.day-number:checked",
+    { { "background-color", "accent_a30" } } },
+  { "filechooser gridview child:selected, filechooser gridview child:selected:hover, "
+      .. "filechooser gridview child:selected:active",
+    { { "background-color", "accent_a20" } } },
+  { SELECTED4 .. ", .content-view .tile:active, .content-view .tile:selected, columnview.view acceleditor > label, "
+      .. "treeview.view acceleditor > label, popover.emoji-picker emoji:focus, popover.emoji-picker emoji:hover, "
+      .. "emoji-completion-row:focus, emoji-completion-row:hover",
+    { { "background-color", "accent" }, { "color", "accent_fg" } } },
+  { "label:selected", { { "color", "accent_fg" } } },
+  { "row.activatable:selected.has-open-popup, row.activatable:selected:hover",
+    { { "background-color", "accent_hover" } } },
+  { "label:disabled > selection, label:disabled:selected, .view:disabled:selected, "
+      .. "textview > text:disabled:selected:focus, textview > text:disabled:selected, "
+      .. "columnview.view:disabled:selected, treeview.view:disabled:selected, "
+      .. "columnview.view:disabled:selected:backdrop, treeview.view:disabled:selected:backdrop, "
+      .. "columnview.view.expander:selected, treeview.view.expander:selected",
+    { { "color", "accent_dim" } } },
+  { "columnview.view button.dnd:active, columnview.view button.dnd:selected, columnview.view button.dnd:hover, "
+      .. "columnview.view button.dnd, columnview.view header.button.dnd:active, "
+      .. "columnview.view header.button.dnd:selected, columnview.view header.button.dnd:hover, "
+      .. "columnview.view header.button.dnd, treeview.view button.dnd:active, treeview.view button.dnd:selected, "
+      .. "treeview.view button.dnd:hover, treeview.view button.dnd, treeview.view header.button.dnd:active, "
+      .. "treeview.view header.button.dnd:selected, treeview.view header.button.dnd:hover, "
+      .. "treeview.view header.button.dnd",
+    { { "background-color", "accent" }, { "color", "accent_fg" } } },
+  { "paned > separator:selected", nil, "background-image: image(%accent);" },
+  { "columnview.view.progressbar, treeview.view.progressbar",
+    { { "background-color", "accent" }, { "color", "accent_fg" } }, "background-image: none;" },
+  { "columnview.view.progressbar:selected:focus, columnview.view.progressbar:selected, "
+      .. "treeview.view.progressbar:selected:focus, treeview.view.progressbar:selected, "
+      .. "columnview.view.progressbar:selected:focus:backdrop, columnview.view.progressbar:selected:backdrop, "
+      .. "treeview.view.progressbar:selected:focus:backdrop, treeview.view.progressbar:selected:backdrop",
+    { { "color", "accent" } }, "background-image: image(%accent_fg);" },
+  { "columnview.view.trough:selected:focus, columnview.view.trough:selected, "
+      .. "treeview.view.trough:selected:focus, treeview.view.trough:selected",
+    { { "background-color", "accent_active" } } },
+  { "check, radio", { { "background-color", "view" }, { "border-color", "border" } }, "background-image: none;" },
+  { CHECKS4 .. ", " .. table.concat(CONTENT_CHECKS4, ", "),
+    { { "background-color", "accent" }, { "border-color", "accent" }, { "color", "accent_fg" } },
+    "background-image: none;" },
+  { "switch", { { "background-color", "active" }, { "border-color", "border" }, { "color", "fg" } } },
+  { "switch:checked", { { "background-color", "accent" }, { "border-color", "accent" }, { "color", "accent_fg" } } },
+  { "switch > slider, switch:hover > slider, scale > trough > slider, scale > trough > slider:hover",
+    { { "background-color", "view" }, { "border-color", "border" }, { "color", "fg" } }, "background-image: none;" },
+  { "progressbar > trough, scale > trough > fill, scale > trough",
+    { { "background-color", "active" }, { "border-color", "active" } } },
+  { "progressbar > trough > progress, scale > trough > highlight, levelbar > trough > block.high, "
+      .. "levelbar > trough > block:not(.empty)",
+    { { "background-color", "accent" }, { "border-color", "accent" } }, "background-image: none;" },
+  { "notebook > header", { { "background-color", "bg" }, { "border-color", "border" } } },
+  { "notebook > header > tabs > tab", { { "color", "fg" } } },
+  { "notebook > header.top > tabs > tab:checked", nil, "box-shadow: inset 0 -4px %accent;" },
+  { "notebook > header.bottom > tabs > tab:checked", nil, "box-shadow: inset 0 4px %accent;" },
+  { "notebook > header.left > tabs > tab:checked", nil, "box-shadow: inset -4px 0 %accent;" },
+  { "notebook > header.right > tabs > tab:checked", nil, "box-shadow: inset 4px 0 %accent;" },
+  { "button.link, link, button.link:hover, link:hover, button.link:active, link:active", { { "color", "link" } } },
+  { "button.link:visited, link:visited", { { "color", "visited" } } },
+  { "button.link:selected, *:selected button.link, link:selected, *:selected link, *:selected button.link:active, "
+      .. "*:selected link:active, *:selected button.link:visited, *:selected link:visited",
+    { { "color", "accent_fg" } } },
+  { "menubar > item:selected", { { "color", "fg" } }, "box-shadow: inset 0 -3px %accent;" },
+  { "scrollbar > range > trough > slider:hover:active", { { "background-color", "accent" } } },
+  { "stacksidebar row.needs-attention > label, stackswitcher > button.needs-attention > label, "
+      .. "stackswitcher > button.needs-attention > image",
+    nil, "background-image: radial-gradient(farthest-side, %accent 96%, %accent_a0);" },
+  { ".dim-label", { { "color", "muted" } } },
+}
+
+-- the theme's GTK 4 slot, $XDG_DATA_HOME/themes/vimado-{a,b}/gtk-4.0/gtk.css:
+-- plain GTK 4 apps follow Net/ThemeName live (libadwaita ignores it, #149);
+-- opts.accent as in gtk3()
+function G.gtk4_theme(id, opts)
+  local r = roles(id, opts)
+  local function rgba(hex, a)
+    return ("rgba(%d, %d, %d, %s)"):format(tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16),
+      tonumber(hex:sub(6, 7), 16), a)
+  end
+  for _, a in ipairs({ 0, 20, 30, 50, 70 }) do r["accent_a" .. a] = rgba(r.accent, a / 100) end
+  r.accent_hover = palette.blend(r.accent_fg, r.accent, 0.12)
+  r.accent_active = palette.blend(r.accent_fg, r.accent, 0.24)
+  r.accent_dim = palette.blend(r.accent_fg, r.accent, 0.6)
+  local base = G.dark(id) and "Default-dark.css" or "Default-light.css"
+  local out = {
+    G.MARKER_CSS,
+    ("/* vimado %s: generated from vimado/tokens.lua (make gen-gtk); do not edit */"):format(theme(id).name or id),
+    ('@import url("resource:///org/gtk/libgtk/theme/Default/%s");'):format(base),
+    "",
+  }
+  for _, d in ipairs(DEFINES3) do out[#out + 1] = ("@define-color %s %s;"):format(d[1], r[d[2]]) end
+  out[#out + 1] = ""
+  out[#out + 1] = ("@keyframes needs_attention { from { background-image: radial-gradient(farthest-side, %s 0%%, %s 0%%); } "
+    .. "to { background-image: radial-gradient(farthest-side, %s 95%%, %s); } }"):format(r.accent, r.accent_a0, r.accent, r.accent_a0)
+  for _, rule in ipairs(RULES4) do
+    local decl = {}
+    for _, p in ipairs(rule[2] or {}) do decl[#decl + 1] = ("%s: %s;"):format(p[1], r[p[2]]) end
+    if rule[3] then decl[#decl + 1] = (rule[3]:gsub("%%([%w_]+)", r)) end
+    out[#out + 1] = ""
+    out[#out + 1] = rule[1] .. " { " .. table.concat(decl, " ") .. " }"
+  end
+  return table.concat(out, "\n") .. "\n"
+end
+
 -- gtk-3.0/settings.ini: the fallback when xsettingsd isn't running. GTK 4
--- gets the font only: the slots have no gtk-4.0 dir, and libadwaita warns on
--- gtk-application-prefer-dark-theme.
+-- gets no dark flag: libadwaita warns on gtk-application-prefer-dark-theme,
+-- and the slot's gtk-4.0 CSS already picks Adwaita's light or dark half.
 function G.settings_ini(id, gtk_version)
   if gtk_version == 4 then
-    return table.concat({ G.MARKER_INI, "[Settings]", "gtk-font-name=" .. palette.fonts.gtk }, "\n") .. "\n"
+    return table.concat({ G.MARKER_INI, "[Settings]", "gtk-theme-name=" .. G.SLOTS[1],
+      "gtk-font-name=" .. palette.fonts.gtk }, "\n") .. "\n"
   end
   return table.concat({
     G.MARKER_INI,
