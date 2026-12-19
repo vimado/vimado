@@ -87,7 +87,7 @@ function M.keytable(fx)
   local ROWS = {
     { "`h` `j` `k` `l`", "move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing)",
       "h", "j", "k", "l" },
-    { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %", "H", "L" },
+    { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width, next preset", "H", "L" },
     { "`K` / `J`", "floating: shorter / taller; tiled: the client's share of its column −/+ 5 %", "K", "J" },
     { "`f` / `o`", "toggle floating / raise (maximize is `^W o`)", "f", "o" },
     { "`m` / `n`", "toggle the mark (the visual-mode selection) / minimize", "m", "n" },
@@ -141,6 +141,11 @@ function M.effects(cmd)
         apply(awful, c, require("vimado.clientgeom").resize(c:geometry(), dir, n,
           palette.px(M.STEP), palette.px(M.MIN)))
       elseif dir == "left" or dir == "right" then
+        -- the scroll layout's columns step through preset widths (#609)
+        if require("vimado.layouts.scroll").active(c.screen) then
+          for _ = 1, n do cmd.scroll_width(dir == "right" and 1 or -1) end
+          return
+        end
         cmd.mwfact(dir == "right" and n or -n)
       else
         awful.client.incwfact((dir == "down" and 1 or -1) * M.WFACT * n, c)
