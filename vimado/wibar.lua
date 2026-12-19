@@ -859,8 +859,8 @@ local function agent_slot(undo)
 end
 
 -- modal mode chip, right after the layout cell (design: components/Modal, #159).
--- Shows while a mode holds (vimado::modal from vimado/modes.lua), absent otherwise
--- and with config.modal off. The word carries the mode, the colour is a mark:
+-- Shows the mode while one holds (vimado::modal from vimado/modes.lua), the muted
+-- idle word otherwise (#581), and is absent with config.modal off. The word carries the mode, the colour is a mark:
 -- nahui a fg-1 word over a 2px mode rule, manga an inverted chip with a 3px rule.
 local function mode_slot(undo)
   if not config.modal then return wibox.layout.fixed.horizontal() end
@@ -887,13 +887,26 @@ local function mode_slot(undo)
       widget = wibox.container.margin }
     body = wibox.widget{ name, pending_box, layout = wibox.layout.fixed.horizontal }
   end
-  local cell = wibox.widget{
+  local inner = wibox.widget{
     manga and { body, valign = "center", widget = wibox.container.place } or body,
     left = palette.pad(manga and 6 or 10), right = palette.pad(manga and 6 or 10), widget = wibox.container.margin }
+  -- fixed width (#581): padded to the widest mode word + the longest pending
+  -- line, so a mode enter / exit changes the chip's paint, not the bar's layout.
+  -- "min": a mode registered later and wider still fits.
+  local labels = {}
+  for i, m in ipairs(modes.modes()) do labels[i] = m.label end
+  local probe = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  local widest = 0
+  for _, w in ipairs(modechip.words(labels, palette.skin)) do
+    probe.markup = esc(w)
+    widest = math.max(widest, (compat.preferred_size(probe)))
+  end
+  probe.markup = " " .. esc(modechip.PENDING_SAMPLE)
+  widest = widest + (compat.preferred_size(probe))
+  local cell = wibox.widget{ inner, strategy = "min", width = math.ceil(widest) + palette.pad(manga and 12 or 20),
+    widget = wibox.container.constraint }
   local function paint(info)
     local st = modechip.style(info, palette.skin, role)
-    cell.visible = st ~= nil
-    if not st then return end
     local m = span(st.name_fg, esc(st.word))
     if manga then
       if st.pending then m = m .. span(st.pending_fg, " " .. esc(st.pending)) end

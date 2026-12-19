@@ -122,7 +122,7 @@ xterm -e sleep 60 &
 pids+=($!)
 sleep 1
 n=$(drawins)
-hold 300 "$gy"
+hold 500 "$gy"
 eq "touch: a hold on a task opens the action list" "$(drawins)" $((n + 1))
 xdotool key Escape
 sleep 0.3

@@ -285,8 +285,8 @@ end
 local function zen_strip(c, drag)
   local role = palette.role
   local manga = palette.skin == "manga"
-  -- 9px: nahui's shell_2xs; manga's mono has no 9px step, so 0.9 of its 10px
-  local title = title_box(manga and density.scale_font(palette.fonts.mono_xs, 0.9) or palette.fonts.shell_2xs)
+  -- 9px: nahui's strip role (JetBrains Mono Medium); manga's mono has no 9px step, so 0.9 of its 10px
+  local title = title_box(manga and density.scale_font(palette.fonts.mono_xs, 0.9) or palette.fonts.strip)
   title.forced_height, title.valign = palette.px(config.zen.size), "center"
   local w = wibox.widget{
     { title, left = palette.dpx(6), right = palette.dpx(6), widget = wibox.container.margin },

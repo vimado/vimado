@@ -284,6 +284,8 @@ felt_ops() {
   printf '%s\n' \
     'launcher super+r b BackSpace Escape' \
     'palette super+shift+semicolon Escape' \
+    'launcher-type super+r b r o w Escape' \
+    'palette-type super+shift+semicolon b r o w Escape' \
     'mode super+z Escape' \
     'fold super+j super+k'
 }
