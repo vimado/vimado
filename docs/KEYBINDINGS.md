@@ -227,7 +227,9 @@ line n, `m0` to the top, `m$` to the bottom, `m+1` one down, `m-2` one up; `u` u
 **`g/pat/cmd`** (vim's `:g`, #231: `cmd` runs over every line whose name, or a window's class or title,
 holds `pat`: plain text, case-blind unless `pat` has a capital; `g!/pat/` and `v/pat/` take the other lines.
 `d` cuts them and `y` copies them as one register entry (`d a` / `y a` names the register), `m0` / `m$`
-move each to the top / bottom in turn (`m0` reverses them, as vim), `fold` folds each run of them; the row
+move each to the top / bottom in turn (`m0` reverses them, as vim), `fold` folds each run of them, `close`
+closes their clients (more than one: `enter` asks "close N clients?", a second `enter` closes them, `esc`
+backs out; they can't come back, so `u` restores only the lines that went); the row
 lists the lines first, and `u` undoes the whole `:g`). **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
 turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
 `lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
@@ -354,6 +356,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `^W` `h` `j` `k` `l` | focus by direction (`j` / `k` step through clients in max) |
 | `^W` `H` `J` `K` `L` | swap with the client in that direction |
 | `^W` `w` / `c` / `o` | next client (`{n}^W w`: client n) / close it (a frozen client is thawed first) / maximize (vim's "only") |
+| `^W` `C{motion}` / `^W` `CC` | close the clients a motion or text object covers (`^W C ip`, `^W C j`, `^W C G`), `^W CC` the cursor line (`3^W CC`: three); more than one asks first (`enter` or the last key again closes them, `esc` backs out). Closed clients can't come back: `u` restores only the lines that went. `.` repeats it, asking again |
 | `^W` `x` / `X` | swap with the next / previous client (vim's exchange) |
 | `^W` `enter` | swap with the master (the master takes the focused client's place) |
 | `^W` `>` `<` / `+` `-` / `]` `[` / `=` | master width (5 %, 5-95 %) / masters / columns / reset |
@@ -367,7 +370,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `a` / `A` / `I` | launch an app, placed after the cursor / at the end of the line / as master (leaves normal mode; vimado spawns the pick, so the window of that process, a child of it or its startup id is placed if it maps within 5 s; if the process exits 0 first, a hand-off to a running instance (Firefox, `kitty --single-instance`, Electron), the first app window in those 5 s is; after Escape nothing is; a `launcher_cmd` places the first app window that maps while it runs or within 5 s of it exiting 0, none after any other exit) |
 | `o` / `O` | launch an app onto a new line below / above (an empty neighbour line is reused; the line is made when the app maps, so a cancelled launch leaves none) |
 | `i` | leave normal mode into the focused client |
-| `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again |
+| `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again; a repeated close (`^W C`) of several clients asks again, `.` or `enter` runs it |
 | `q{a-z}`, `q{A-Z}`, `q` | record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows `rec @a`) |
 | `@{a-z}`, `@@` | replay that macro (`3@a`: three times) / the last one replayed |
 | `v` / `V` | [visual mode](#visual-mode) |
@@ -510,6 +513,7 @@ shows as `c.marked`; a `V` over several tags views them together.
 | `v` / `V` | switch to clients / lines; the current kind's key leaves |
 | `d` `x` / `y` / `c` | cut / copy / change the selection, then normal mode |
 | `"{a-z0-9}` then `d` `x` `y` `c` | the same into that register (`"{A-Z}` appends) |
+| `^W` `c` | close the selection's clients (`v`) or lines (`V`); more than one asks first (`enter` or `c` again closes them, `esc` backs out). They can't come back: `u` restores only the lines that went |
 <!-- gen:keys:visual:end -->
 
 Undo goes on normal mode's stack: `u` from normal undoes a visual change.

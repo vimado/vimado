@@ -138,6 +138,8 @@ describe("modes (#156)", function()
     modes.register("pointer", { label = "point" })
     modes.register("normal", { label = "normal" })
     modes.register("media", {})
+    -- a question an action asks (#595's close?) is no mode to list
+    modes.register("close", { label = "close 2 clients?" }, { transient = true })
     local got = {}
     for _, m in ipairs(modes.modes()) do got[#got + 1] = m.name .. ":" .. m.label end
     assert.are.same({ "normal:normal", "media:media", "pointer:point" }, got)

@@ -10,6 +10,8 @@
 --   d x / y / c   cut / copy / change the selection (cmd.operate, which
 --                 records the change for `.`), then back to normal;
 --                 "{a-z0-9} before it names the register
+--   ^W c          close the selection's clients (#595): normal's ^W c, so
+--                 one action, one key (ADR 0016); more than one asks first
 -- V views its lines together (multi-tag view). The undo of an operator goes
 -- on normal's stack (modes: share_undo), so `u` works after leaving.
 local compat = require("vimado.compat")
@@ -19,7 +21,7 @@ local operators = require("vimado.modes.normal.operators")
 local M = {}
 
 -- fx: motion(name, count, arg), object(name, count), toggle(), kind(k),
--- operate(op, register) -> undo
+-- operate(op, register, key) -> undo
 -- shared: normal mode's (find, search: f ; n)
 function M.keytable(fx, shared)
   local kt = normal.motion_keys(function(name, count, arg) fx.motion(name, count, arg) end, shared)
@@ -35,7 +37,7 @@ function M.keytable(fx, shared)
     return { function(ctx)
       local reg = operators.register(ctx.keys)
       -- cmd.operate records the change for `.` (#194)
-      return fx.operate(name, reg)
+      return fx.operate(name, reg, ctx.key)
     end, exit = true, label = label }
   end
   local ops = {
@@ -46,6 +48,8 @@ function M.keytable(fx, shared)
   local named = { label = "register", patterns = { { ".*", function() end } } }
   for k, v in pairs(ops) do named[k] = v end
   kt['"'] = { label = "register", patterns = { { "%w", named, label = "register a-z (A-Z appends), 0-9" } } }
+  -- #595: close the selection; several clients ask first (the close? mode)
+  kt["Control+w"] = { label = "window", c = op("close", "close selection") }
   -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272): every motion is one
   -- row, a sub-state (gg, f{c}) one key of it
   local MOTIONS = "normal-mode motions (`j k G gg h l 0 $ w b e { } f F ; , * # n N`)"
@@ -61,6 +65,9 @@ function M.keytable(fx, shared)
   kt.v.doc = "switch to clients / lines; the current kind's key leaves"
   for _, k in ipairs({ "d", "x", "y", "c" }) do kt[k].row = "`d` `x` / `y` / `c`" end
   kt.d.doc = "cut / copy / change the selection, then normal mode"
+  kt["Control+w"].row, kt["Control+w"].c.row = "`^W` `c`", "`^W` `c`"
+  kt["Control+w"].doc = "close the selection's clients (`v`) or lines (`V`); more than one asks first (`enter` or "
+    .. "`c` again closes them, `esc` backs out). They can't come back: `u` restores only the lines that went"
   kt['"'].row = '`"{a-z0-9}` then `d` `x` `y` `c`'
   kt['"'].doc = 'the same into that register (`"{A-Z}` appends)'
   return kt
@@ -147,10 +154,10 @@ function M.effects(cmd)
   end
 
   -- -> the undo closure, or nil when nothing changed
-  function fx.operate(op, register)
+  function fx.operate(op, register, key)
     local sel = sync()
     if not sel then return nil end
-    return cmd.operate(op, { ids = sel.ids, lines = sel.lines, linewise = sel.linewise }, register)
+    return cmd.operate(op, { ids = sel.ids, lines = sel.lines, linewise = sel.linewise }, register, key)
   end
 
   -- on_exit: unmark what the selection marked

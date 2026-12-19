@@ -3,12 +3,15 @@
 -- master and columns, maximize as vim's "only", close, next screen) and
 -- pointer mode. Its global is mod+w (ADR 0016): the window prefix wins over
 -- the w motion. Floating,
--- layout cycling and client mode moved out (client z, root space). Pure.
+-- layout cycling and client mode moved out (client z, root space). #595
+-- adds ^W C{motion}, the close operator, beside ^W c. Pure.
+local normal = require("vimado.modes.normal")
+
 local M = {}
 
 local function times(ctx) return ctx.count or 1 end
 
-function M.keys(cmd)
+function M.keys(cmd, shared)
   local function step(name, sign, label)
     return { function(ctx) cmd[name](sign * times(ctx)) end, label = label }
   end
@@ -52,6 +55,21 @@ function M.keys(cmd)
       p = call("pointer", "pointer mode", { group = "modal", enters = "pointer" }),
     },
   }
+  -- ^W C{motion} (#595): close the clients a motion or text object covers,
+  -- ^W CC the cursor line ({n}^W CC: n lines), as operators.lua's d. More
+  -- than one client asks first (vimado/modes/operate); an unbound key cancels.
+  local function close(how, ctx) return cmd.operate("close", how, nil, ctx and ctx.key) end
+  local C = normal.motion_keys(function(name, count, arg, ctx)
+    return close({ motion = name, count = count, arg = arg }, ctx)
+  end, shared)
+  normal.merge(C, normal.object_keys(function(name, count, ctx)
+    return close({ object = name, count = count }, ctx)
+  end))
+  C.label = "close over"
+  C.C = { function(ctx) return close({ line = true, count = ctx.count }, ctx) end, label = "close line" }
+  C.patterns = C.patterns or {}
+  table.insert(C.patterns, { ".*", function() end })
+  kt["Control+w"].C = C
   -- docs/KEYBINDINGS.md's rows (bin/gen-keys.lua, #272): the first key holds the doc
   local w = kt["Control+w"]
   local ROWS = {
@@ -59,6 +77,10 @@ function M.keys(cmd)
     { "`^W` `H` `J` `K` `L`", "swap with the client in that direction", "H", "J", "K", "L" },
     { "`^W` `w` / `c` / `o`", "next client (`{n}^W w`: client n) / close it (a frozen client is thawed first) / "
       .. "maximize (vim's \"only\")", "w", "c", "o" },
+    { "`^W` `C{motion}` / `^W` `CC`", "close the clients a motion or text object covers (`^W C ip`, `^W C j`, "
+      .. "`^W C G`), `^W CC` the cursor line (`3^W CC`: three); more than one asks first (`enter` or the last key "
+      .. "again closes them, `esc` backs out). Closed clients can't come back: `u` restores only the lines that "
+      .. "went. `.` repeats it, asking again", "C" },
     { "`^W` `x` / `X`", "swap with the next / previous client (vim's exchange)", "x", "X" },
     { "`^W` `enter`", "swap with the master (the master takes the focused client's place)", "Return" },
     { "`^W` `>` `<` / `+` `-` / `]` `[` / `=`", "master width (5 %, 5-95 %) / masters / columns / reset",

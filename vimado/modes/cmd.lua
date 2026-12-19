@@ -426,13 +426,15 @@ function M.media() require("vimado.modes").enter("media") end
 function M.pointer() require("vimado.modes").enter("pointer") end
 -- the operators (#191): vimado/modes/operate.lua; -> an undo closure or nil
 -- a put from an empty register returns modal.FAIL (#281)
-function M.operate(op, how, register)
+-- key: the keyname that ran it (a close of several clients asks first, and
+-- that key again runs it, #595)
+function M.operate(op, how, register, key)
   local operate = require("vimado.modes.operate")
   if op == "put" and not operate.registers:get(register) then return modal.FAIL end
-  return operate.operate(op, how, register)
+  return operate.operate(op, how, register, key)
 end
 -- `.` (#194): the last change again; count replaces its own
-function M.repeat_change(count) return require("vimado.modes.operate").repeat_last(count) end
+function M.repeat_change(count, key) return require("vimado.modes.operate").repeat_last(count, key) end
 function M.client_mode() require("vimado.modes").enter("client") end
 
 -- ── the desktop keys (ADR 0014; homes per ADR 0016) ──────────────────────
@@ -602,19 +604,23 @@ function M.fold_all(closed) return require("vimado.liner").folds(screen_of(), "a
 -- numbers of screen s when the row was made) -> one undo closure for u, or nil. d / y
 -- take every line at once, one register entry as a linewise visual cut;
 -- m0 / m$ move each line in turn (m0 reverses them, as vim); fold folds each
--- run of adjacent lines.
+-- run of adjacent lines; close closes their clients, the palette asked first (#595).
 function M.global(op, s)
   local liner = require("vimado.liner")
   s = s or screen_of()
   local tags = {}
   for _, i in ipairs(op.lines) do tags[#tags + 1] = s.tags[i] end
   if #tags == 0 then return nil end
-  if op.cmd == "d" or op.cmd == "y" then
+  if op.cmd == "d" or op.cmd == "y" or op.cmd == "close" then
     local doc = M.snapshot(s)
     local ids, nums = {}, {}
     for _, t in ipairs(tags) do
       nums[#nums + 1] = t.index
       for _, w in ipairs(document.words(doc, t.index)) do ids[#ids + 1] = w.id end
+    end
+    -- close (#595): the palette's row asked already
+    if op.cmd == "close" then
+      return M.operate("close", { ids = ids, lines = nums, linewise = true, confirmed = true })
     end
     return M.operate(op.cmd == "d" and "cut" or "yank", { ids = ids, lines = nums, linewise = true }, op.register)
   end

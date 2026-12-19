@@ -114,7 +114,9 @@ end
 function M.modes()
   local out = {}
   for name, m in pairs(registry) do
-    out[#out + 1] = { name = name, label = m.keytable.label or name, keytable = m.keytable }
+    if not m.opts.transient then
+      out[#out + 1] = { name = name, label = m.keytable.label or name, keytable = m.keytable }
+    end
   end
   table.sort(out, function(a, b)
     if (a.name == "normal") ~= (b.name == "normal") then return a.name == "normal" end
@@ -126,7 +128,8 @@ end
 -- name -> keytable [, opts]: timeout (seconds of no key before the pending
 -- keys clear, then the mode exits), single_shot, parent (the mode the
 -- automaton's exit returns to), share_undo (the undo stack is the parent's:
--- visual mode's operators undo from normal), on_enter(info), on_exit().
+-- visual mode's operators undo from normal), on_enter(info), on_exit(),
+-- transient (a question an action asks, #595's close?: left out of modes()).
 -- Registering again replaces the mode (the next enter() uses it).
 -- fn(name, keytable): merges the user's mode_keys into a keytable as it
 -- registers (vimado/init.lua, #288)

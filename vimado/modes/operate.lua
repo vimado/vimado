@@ -25,9 +25,19 @@ local M = {}
 M.registers = registers.new()
 local held = setmetatable({}, { __mode = "k" })
 
+-- client -> the close in flight that waits for it (#595)
+local closing = setmetatable({}, { __mode = "k" })
+
 client.connect_signal(compat.signal("unmanage"), function(c)
   M.registers:forget(compat.client_id(c))
   held[c] = nil
+  local job = closing[c]
+  if job then
+    closing[c] = nil
+    job.left = job.left - 1
+    -- after liner's own unmanage handler has marked the lines it left
+    if job.left == 0 then gears.timer.delayed_call(job.done) end
+  end
 end)
 -- a held client can't light its tag or be jumped to by gu
 client.connect_signal("property::urgent", function(c)
@@ -139,7 +149,9 @@ local unsealed = {}
 -- -> undo closure for what happens next to `clients` (screen, tags, hiding,
 -- screen s's lines and order, the focus), and changed() telling whether
 -- anything did
-local function checkpoint(s, clients)
+-- later: the caller seals it itself (a close, whose lines go only once its
+-- clients have unmanaged), returned third
+local function checkpoint(s, clients, later)
   local was, order, focused = {}, client.get(s), client.focus
   for _, c in ipairs(clients) do
     was[c] = { screen = c.screen, tags = c:tags(), held = held[c] or false }
@@ -159,7 +171,7 @@ local function checkpoint(s, clients)
       if not l.tag.activated then gone[#gone + 1] = { i = i, l = l } end
     end
   end
-  unsealed[#unsealed + 1] = seal
+  if not later then unsealed[#unsealed + 1] = seal end
   local function undo()
     seal()
     -- the lines the change deleted come back where they were
@@ -195,7 +207,7 @@ local function checkpoint(s, clients)
     settle(s)
     activate(focused)
   end
-  return undo, function() return state_of(s, clients) ~= before end
+  return undo, function() return state_of(s, clients) ~= before end, seal
 end
 
 local function clients_of(ids, by_id)
@@ -397,6 +409,55 @@ local function explode(s, doc, cur, by_id, by)
   return changed() and undo or nil
 end
 
+-- ^W C, visual ^W c, g/pat/close (#595): close the range's clients through
+-- the freezer (a frozen one is thawed first, as ^W c). They can't come
+-- back: the undo restores only the lines that went, which happens once the
+-- clients have unmanaged, so the checkpoint seals then (an app asking to
+-- save first may take its time; an undo before seals what went so far).
+local function close(s, r)
+  local list = clients_of(operators.closes(r), {})
+  if #list == 0 then return nil end
+  local undo, _, seal = checkpoint(s, {}, true)
+  local lines = {}
+  if r.linewise then
+    for _, i in ipairs(r.lines) do if s.tags[i] then lines[#lines + 1] = s.tags[i] end end
+  end
+  local job = { left = #list }
+  function job.done()
+    -- a linewise close takes its lines, pinned ones too (as dd does)
+    for _, t in ipairs(lines) do liner.mark(t, true) end
+    liner.sweep_now()
+    seal()
+  end
+  local freezer = require("vimado.freezer")
+  for _, c in ipairs(list) do
+    closing[c] = job
+    freezer.close(c)
+  end
+  return undo
+end
+
+-- the confirmation in flight: its token, or nil (a stale close? keytable runs nothing)
+local asking
+
+-- more than one client: the close? mode asks first (vimado/modes/confirm);
+-- `enter` or the key that asked runs `run`, anything else backs out
+local function ask(n, key, run)
+  local modes = require("vimado.modes")
+  local T = require("vimado.skin").t
+  local token = {}
+  asking = token
+  local function go()
+    if asking ~= token then return nil end
+    asking = nil
+    return run()
+  end
+  modes.register("close", require("vimado.modes.confirm").keytable(T("close_ask"):format(n), T("close_run"), key, go),
+    { parent = "normal", share_undo = true, single_shot = true, transient = true,
+      on_exit = function() if asking == token then asking = nil end end })
+  modes.enter("close")
+end
+
 -- the insert keys' picker (#282): client how.id goes to how.kind's place
 -- (a A I o O, vimado/placement.put), as a launch would. A move leaves its
 -- other lines (a cut plus a put); a copy (how.copy) gains the line and keeps
@@ -429,7 +490,17 @@ local function place(s, doc, cur, by_id, how)
   return undo
 end
 
-local function operate(op, how, register)
+-- a change as `.` repeats it: a close's target, without what the confirm added
+local function record(op, how, register)
+  if op == "close" then
+    local h = {}
+    for k, v in pairs(how) do if k ~= "confirmed" then h[k] = v end end
+    how = h
+  end
+  M.last = { op = op, how = how, register = register }
+end
+
+local function operate(op, how, register, key)
   local c = cmd()
   local s = client.focus and client.focus.screen or awful.screen.focused()
   local doc, cur, by_id = c.snapshot(s)
@@ -448,6 +519,18 @@ local function operate(op, how, register)
     return nil
   end
   if op == "cut" or op == "change" then return cut(s, doc, cur, by_id, r, register, op == "change") end
+  if op == "close" then
+    local n = #operators.closes(r)
+    if how.confirmed or not operators.asks(n) then return close(s, r) end
+    -- the mode records the confirmed close's undo; `.` repeats it, asking again
+    ask(n, key, function()
+      local undo = close(s, r)
+      liner.sweep_now()
+      if undo then record(op, how, register) end
+      return undo
+    end)
+    return nil
+  end
   error(("operate: unknown operator %s"):format(tostring(op)), 3)
 end
 
@@ -455,25 +538,29 @@ end
 -- (normal's, #160's visual), so one record serves them all
 M.last = nil
 
--- op: "cut" | "change" | "yank" | "put" | "join" | "explode" | "place"; how: a
--- vimado/operators target (cut, change, yank), { where = "after" | "before" }
+-- op: "cut" | "change" | "yank" | "put" | "join" | "explode" | "place" | "close";
+-- how: a vimado/operators target (cut, change, yank, close: `confirmed` skips
+-- the question, the palette asked already), { where = "after" | "before" }
 -- (put), { count } (join), { by = "class" | "name" | "client" } (explode) or
--- { kind, id, copy? } (place, #282); register: "a" .. "z", "A" .. "Z" (append) or nil.
--- -> the undo closure, or nil when nothing changed. A change that happened
--- (not a yank) becomes M.last.
-function M.operate(op, how, register)
-  local undo = operate(op, how, register)
+-- { kind, id, copy? } (place, #282); register: "a" .. "z", "A" .. "Z" (append) or nil;
+-- key: the keyname that ran it (a close's question takes it again, #595).
+-- -> the undo closure, or nil when nothing changed (or a close asks first).
+-- A change that happened (not a yank) becomes M.last.
+function M.operate(op, how, register, key)
+  local undo = operate(op, how, register, key)
   liner.sweep_now()
   for _, seal in ipairs(unsealed) do seal() end
   unsealed = {}
-  if undo and op ~= "yank" then M.last = { op = op, how = how, register = register } end
+  if undo and op ~= "yank" then record(op, how, register) end
   return undo
 end
 
 -- `.`: run the last change again, a count replacing its own -> undo or nil
-function M.repeat_last(count)
+-- (a close of several clients asks again; `.` again runs it)
+function M.repeat_last(count, key)
   if not M.last then return nil end
-  return M.operate(operators.replay(M.last, count))
+  local op, how, register = operators.replay(M.last, count)
+  return M.operate(op, how, register, key)
 end
 
 return M
