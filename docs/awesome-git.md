@@ -48,7 +48,7 @@ which read `awful.key.hotkeys` directly. All readers go through `compat.hotkeys(
 | Wibar | `set_position` returns early on an unchanged position | **compat line**, done: `compat.reattach`. Without it the widened gutter kept its old strut and clients covered it | run |
 | Notifications | D-Bus toasts are `naughty.notification` objects and skip `naughty.notify` | **real work**, done (#587): `vimado.notifications` restyles their legacy box from `request::fallback`; `notifylog` takes `added` / `destroyed`, as on somewm | run |
 | Notifications | `naughty.notify`, `destroy`, `replace_text` are wrappers; the legacy box keeps `box`, `textbox`, `size_info` | none: vimado's own toasts look the same | run |
-| Notifications | the bus name is taken later in startup | **small work**, done (#588): an `unknown` owner is asked again after 1, 2 and 5 s (`notify_owner.retry_delay`), quietly, so the state settles to `awesome` | run |
+| Notifications | the bus name is taken later in startup | **small work**, done (#588): an `unknown` owner is asked again after 1, 2 and 5 s (`notify_owner.retry_delay`), quietly, so the state settles to `vimado` | run |
 | Rules | `awful.rules` is `ruled.client`; assigning `rules` appends | none: vimado assigns once, reading them back works | run |
 | Screens | `request::desktop_decoration`, `request::wallpaper` | none: not used | read |
 | Screens | `screen.fake_add`, `fake_remove` | none | run |
