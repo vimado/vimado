@@ -63,15 +63,18 @@ local function hex(th, name, id)
   return (c:gsub("^#", ""))
 end
 
--- wvkbd's flag -> token. Special keys (shift, ctrl, layer switch) sit one
--- surface up from the letters; a press is the accent.
+-- wvkbd's flag -> token. --bg is the baseplate, --fg the key caps (special keys
+-- one surface up), --text the labels, --press the pressed caps (an accent).
 local WVKBD = {
   { "--bg", "surface_0" },
-  { "--bg-sp", "surface_3" },
-  { "--fg", "fg_1" },
-  { "--fg-sp", "fg_2" },
+  { "--fg", "surface_2" },
+  { "--fg-sp", "surface_3" },
+  { "--text", "fg_1" },
+  { "--text-sp", "fg_2" },
   { "--press", "accent" },
   { "--press-sp", "accent_hover" },
+  { "--text-press", "accent_fg" },
+  { "--text-press-sp", "accent_fg" },
 }
 
 -- does the user's argv already set `flag` (as `--bg x` or `--bg=x`)?
@@ -82,8 +85,7 @@ local function has(argv, flag)
   return false
 end
 
--- the argv vimado starts the keyboard with. wvkbd gets --bg --bg-sp --fg --fg-sp
--- --press --press-sp from the theme and --fn from opts.font (a Pango string,
+-- the argv vimado starts the keyboard with. wvkbd gets the colour flags from the theme and --fn from opts.font (a Pango string,
 -- palette.fonts.mono); a flag the user's cmd sets itself is theirs. Onboard
 -- takes its look from gsettings (vimado/onboard.lua), so its argv is the cmd.
 function M.argv(osk, theme_id, opts)

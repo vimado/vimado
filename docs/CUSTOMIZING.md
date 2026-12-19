@@ -119,7 +119,7 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   - **Onboard**: `onboard/vimado-<theme>.{theme,colors}` are copied to `$XDG_DATA_HOME/onboard/themes/` (a file
     without vimado's marker line is kept) and `org.onboard theme` is set through `gsettings`. Shown and hidden
     through Onboard's D-Bus interface; if that fails, vimado stops and starts it again. Its label font is yours.
-  - **wvkbd**: vimado appends `--bg --bg-sp --fg --fg-sp --press --press-sp` and `--fn` (the chrome's mono font);
+  - **wvkbd**: vimado appends `--bg --fg --fg-sp --text --text-sp --press --press-sp --text-press --text-press-sp` and `--fn` (the chrome's mono font);
     a flag you pass yourself is kept. Shown by `SIGUSR2`, hidden by `SIGUSR1`.
   - Any other program is started and stopped, not themed.
   The keys and button that toggle it come with vimado's keyboard (#464); until then nothing calls

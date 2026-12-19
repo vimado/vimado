@@ -33,9 +33,10 @@ describe("oskcmd", function()
       for id, th in pairs(tokens.themes) do
         local argv = oskcmd.argv({ cmd = { "wvkbd-mobintl", "-L", "300" } }, id, { font = "Iosevka 9" })
         assert.are.same({ "wvkbd-mobintl", "-L", "300",
-          "--bg", th.surface_0:sub(2), "--bg-sp", th.surface_3:sub(2),
-          "--fg", th.fg_1:sub(2), "--fg-sp", th.fg_2:sub(2),
+          "--bg", th.surface_0:sub(2), "--fg", th.surface_2:sub(2), "--fg-sp", th.surface_3:sub(2),
+          "--text", th.fg_1:sub(2), "--text-sp", th.fg_2:sub(2),
           "--press", th.accent:sub(2), "--press-sp", th.accent_hover:sub(2),
+          "--text-press", th.accent_fg:sub(2), "--text-press-sp", th.accent_fg:sub(2),
           "--fn", "Iosevka 9" }, argv)
       end
     end)
