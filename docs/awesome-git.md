@@ -9,7 +9,7 @@ vimado supports this branch is not decided here; since 2026-12-18 it is best eff
 ## Result
 
 vimado starts and runs. Master keeps most of 4.3's API as deprecated wrappers, silent at API level 4.
-Two breakages are fixed through `vimado/compat.lua`; D-Bus toasts needed real work, done in
+Three breakages are fixed through `vimado/compat.lua`; D-Bus toasts needed real work, done in
 #587.
 
 | Suite on master | Before | After |
@@ -19,6 +19,7 @@ Two breakages are fixed through `vimado/compat.lua`; D-Bus toasts needed real wo
 | `run_dev.sh` | 6 failed (`send_keys`) | pass |
 | `run_palette.sh` | 3 failed (keybinding rows) | pass |
 | `run_dmenu.sh`, `run_multihead.sh` | pass | pass |
+| `run_longpress.sh` (#603, came after the survey) | 10/10 runs failed (desk menu) | 0/10 failed |
 | `test-integration`, `-prompt`, `-tutor` | pass | pass |
 
 Screenshots in nested Xephyr (manga-kami, nahui-midnight: tiled, palette, layout switcher, window
@@ -34,6 +35,16 @@ no such root key, and called the scope `other`. The bindings themselves worked. 
 emptied the palette's keybinding rows and made `send_keys` refuse every combo. somewm has the same
 records: `compat.hotkeys()` already covered `list_keys` there, but not the palette and the key hints,
 which read `awful.key.hotkeys` directly. All readers go through `compat.hotkeys()` now.
+
+## Why `run_longpress` failed
+
+Not the hold timing: the long press fired on time, and the desk menu's `show` then threw
+`bad argument #6 to 'drawin' (... got inf)`. The menu sizes itself by fitting its rows with a
+`math.huge` width. 4.3's `fixed:fit` sums its children; master's returns `orig_width - width_left`,
+`inf` or NaN for an infinite width. An `inf` width threw, so the hold opened nothing; a NaN one
+slipped through `math.max` and the menu opened, which is why a different check failed on each run.
+On master `compat.fit` now bounds an unbounded side at 65535 (X's largest drawable), so the rows
+fit to their natural size: the menu is 362x386 on both builds.
 
 ## Changes and their effect
 
@@ -54,6 +65,7 @@ which read `awful.key.hotkeys` directly. All readers go through `compat.hotkeys(
 | Screens | `screen.fake_add`, `fake_remove` | none | run |
 | Wallpaper | `awful.wallpaper`; `gears.wallpaper` deprecated | none | run |
 | Widgets | `wibox.drawable`: `widget` is `_widget`, a metatable | none: `ignore_wallpaper` still holds the bar's repaint; `defer_draw` hooks the same `draw` | run; `defer_draw` read |
+| Widgets | `fixed:fit` returns the width given less the width left: `inf` / NaN for `math.huge` | **compat line**, done (#603): `compat.fit` bounds `math.huge` at 65535. Without it the desk menu's size was infinite | run |
 | Widgets | `fit_widget` asserts sizes are not negative | none: #221's one case went with `vimado/draw` | run |
 | Widgets | `awful.widget.common`: new default template, shape borders by `border_width` | none: vimado has its own templates | run |
 | Widgets | `place` floors its offsets; `background` can inset its border | none visible | run |
