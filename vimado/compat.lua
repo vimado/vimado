@@ -142,9 +142,16 @@ function C.preferred_size(tb, s)
 end
 
 -- w's size within width x height (parent: the fitting widget, else none);
--- somewm has no wibox.widget.base.fit_widget, vimado.measure walks the tree (#390)
+-- somewm has no wibox.widget.base.fit_widget, vimado.measure walks the tree (#390).
+-- git's fixed layout returns `width - width_left`, which is inf or NaN for a
+-- math.huge width: the desk menu got an infinite size (#603). There an
+-- unbounded side is X's largest drawable, larger than anything vimado draws.
+C.FIT_MAX = 65535
 function C.fit(ctx, w, width, height, parent)
   if C.somewm then return require("vimado.measure")(ctx, w, width, height) end
+  if C.git then
+    width, height = math.min(width, C.FIT_MAX), math.min(height, C.FIT_MAX)
+  end
   local base = require("wibox.widget.base")
   return base.fit_widget(parent or base.no_parent_I_know_what_I_am_doing, ctx, w, width, height)
 end
