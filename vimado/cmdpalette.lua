@@ -843,7 +843,8 @@ function M.open(opts)
     awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
       if state ~= mine then return end
       state.procs = rowsrc.parse_ps(out)
-      M.render(flat(state.groups or {})[state.sel])
+      -- the rows only show behind `kill ` (#579): typing it renders them
+      if rowsrc.wants_procs(state.query) then M.render(flat(state.groups or {})[state.sel]) end
     end)
   end
   local wa = s.workarea

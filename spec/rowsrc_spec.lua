@@ -83,6 +83,17 @@ describe("rowsrc.parse_ps", function()
   end)
 end)
 
+describe("rowsrc.wants_procs", function()
+  it("is true only where rowsrc.kill can show rows", function()
+    assert.is_true(rowsrc.wants_procs("kill fi"))
+    assert.is_true(rowsrc.wants_procs("  kill  fire"))
+    for _, q in ipairs({ "", "fire", "kill", "kill ", "kill f", "killfire" }) do
+      assert.is_false(rowsrc.wants_procs(q))
+    end
+    assert.is_false(rowsrc.wants_procs(nil))
+  end)
+end)
+
 describe("rowsrc.kill", function()
   local procs = rowsrc.parse_ps("firefox\nfirefox\nfirewalld\nxfire\nzsh\n")
 
