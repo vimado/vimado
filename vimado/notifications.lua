@@ -540,8 +540,11 @@ function N.owner_state() return owner_state and gears.table.clone(owner_state) e
 
 -- Ask the bus who owns the name; warn and toast once if it isn't this awesome.
 -- The toast is drawn by naughty directly, not sent over D-Bus, so it shows.
--- done(state) is optional.
-function N.check_owner(done)
+-- done(state) is optional. On awesome's git build the name is taken later in
+-- startup, so an unknown answer is asked again a few times, quietly (#588);
+-- attempt counts those retries.
+function N.check_owner(done, attempt)
+  attempt = attempt or 0
   local function unknown(err)
     gears.debug.print_warning("vimado.notifications: could not check the "
       .. owner.NAME .. " owner: " .. err)
@@ -553,6 +556,11 @@ function N.check_owner(done)
       self_pid = owner.self_pid(), comm = pid and owner.read_comm(("/proc/%d/comm"):format(pid)) }
     -- the opt-out silences the warning only; owner_state is kept either way
     local warn = config.warn_notify_owner
+    local delay = compat.git and owner.retry_delay(owner_state, attempt)
+    if delay then
+      gears.timer.start_new(delay, function() N.check_owner(done, attempt + 1) return false end)
+      return
+    end
     local msg = owner.describe(owner_state, warn)
     if msg then
       gears.debug.print_warning("vimado.notifications: " .. msg)
@@ -564,7 +572,7 @@ function N.check_owner(done)
     if done then done(N.owner_state()) end
   end)
   if type(err) == "string" then
-    owner_state = { status = "unknown", error = err }
+    owner_state = { status = "unknown", error = err, no_busctl = true }
     if config.warn_notify_owner ~= false then unknown(err) end
     if done then done(N.owner_state()) end
   end
