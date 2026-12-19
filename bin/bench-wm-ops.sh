@@ -11,17 +11,23 @@
 # Phases (-p, comma list): cold (first run of each op in a fresh WM, -R
 # starts), warm (-n api runs after 10 discarded), keys (-k key runs), tail (CPU
 # 350 ms after the op: debounced work), profile (debug.sethook sampler per op),
-# idle (-i s of idle CPU, then -i s of the sampler: the polling cells; opt-in).
+# idle (-i s of idle CPU, then -i s of the sampler: the polling cells; opt-in),
+# felt (vimado only, #505: what a person feels, in a fresh vimado per -R start with
+# the keyhint on, -a fake apps and lines 2-3 folded: launcher open / type /
+# close, palette open / close, client mode enter / exit, j / k onto the fold,
+# each timed from the key to the last repaint it set off (bench-xprobe -S);
+# cold = a start's first press, warm = -f rounds, then -T awesome.restart()s
+# to the last repaint of the new start; with profile, the sampler per scenario).
 # RSS guard: a watcher kills the nested awesome past -M MiB resident and fails
 # the run, before the host's OOM killer picks a victim; summary.md notes the peak.
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
 #          [-w vimado|vanilla|both] [-o outdir] [-p phases] [-x hold_ms] [-i idle_s]
-#          [-M rss_mib]
+#          [-M rss_mib] [-f felt_rounds] [-T restarts] [-a apps]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
-#             -w both -p cold,warm,keys,tail,profile -x 40 (key hold, bench-xprobe -H) -i 30
-#             -M 1024
+#             -w both -p cold,warm,keys,tail,profile,felt -x 40 (key hold, bench-xprobe -H)
+#             -i 30 -M 1024 -f 30 -T 10 -a 2000
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
 #   AWESOME (env): the awesome binary for both WMs (default: awesome on PATH),
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
@@ -31,15 +37,16 @@ set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${DISPLAY:-}" DISP=":31" RES="1280x800" DPI=96
-LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile" HOLD=40 IDLE=30 RSS_MAX=1024
+LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile,felt" HOLD=40 IDLE=30 RSS_MAX=1024
+NFELT=30 NRESTART=10 NAPPS=2000
 AWESOME="${AWESOME:-awesome}"
 VANILLA_RC="${VANILLA_RC:-/etc/xdg/awesome/rc.lua}"
 
 usage() {
-  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
-while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:h" opt; do
+while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:h" opt; do
   case "$opt" in
     H) HOST="$OPTARG" ;;
     d) DISP="$OPTARG" ;;
@@ -56,6 +63,9 @@ while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:h" opt; do
     x) HOLD="$OPTARG" ;;
     i) IDLE="$OPTARG" ;;
     M) RSS_MAX="$OPTARG" ;;
+    f) NFELT="$OPTARG" ;;
+    T) NRESTART="$OPTARG" ;;
+    a) NAPPS="$OPTARG" ;;
     *) usage ;;
   esac
 done
@@ -91,8 +101,15 @@ RUND="$(mktemp -d "${TMPDIR:-/tmp}/kbench.XXXX")"
 # vimado's kitty sync would SIGUSR1 every kitty the user runs: no-op pkill
 printf '#!/bin/sh\nexit 0\n' >"$ENVD/bin/pkill"
 chmod +x "$ENVD/bin/pkill"
-# defaults only, same terminal as the stock rc
-printf 'return { terminal = "xterm" }\n' >"$ENVD/vimado-config.lua"
+# defaults only, same terminal as the stock rc; the felt starts show the keyhint
+printf 'return { terminal = "xterm", keyhint = os.getenv("BENCH_FELT") == "1" }\n' >"$ENVD/vimado-config.lua"
+# the felt starts' long app list: their own XDG_DATA_HOME, so the other phases'
+# startup scan stays as it was
+mkdir -p "$ENVD/felt-data/applications"
+for ((i = 1; i <= NAPPS; i++)); do
+  printf '[Desktop Entry]\nType=Application\nName=Bench App %04d\nExec=true\n' "$i" \
+    >"$ENVD/felt-data/applications/bench-$i.desktop"
+done
 
 for wm in vanilla vimado; do
   if [[ "$wm" == vimado ]]; then rc="$SRC/rc.lua"; else rc="$VANILLA_RC"; fi
@@ -176,8 +193,9 @@ wait_for() { # file timeout_s
   die "timed out waiting for $1 (see $OUT/*.log)"
 }
 
-start_wm() { # wm run
-  local wm="$1" run="$2" cwd
+start_wm() { # wm run [felt]
+  local wm="$1" run="$2" felt="${3:-0}" cwd data="$ENVD/data"
+  [[ "$felt" == 1 ]] && data="$ENVD/felt-data"
   rm -f "$OUT"/*.done
   DISPLAY="$HOST" Xephyr "$DISP" -ac -nolisten tcp -dpi "$DPI" -screen "$RES" \
     >"$OUT/xephyr-$wm.log" 2>&1 &
@@ -193,9 +211,9 @@ start_wm() { # wm run
   local before=0
   [[ -e "$OUT/$wm.log" ]] && before=$(wc -l <"$OUT/$wm.log")
   (cd "$cwd" && exec env DISPLAY="$DISP" DBUS_SESSION_BUS_ADDRESS="$BUS" \
-    BENCH_DIR="$OUT" BENCH_WM="$wm" VIMADO_SESSION=0 VIMADO_NESTED=1 \
+    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" VIMADO_SESSION=0 VIMADO_NESTED=1 \
     VIMADO_CONFIG="$ENVD/vimado-config.lua" SHELL=/bin/sh PATH="$ENVD/bin:$PATH" \
-    XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$ENVD/data" \
+    XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$data" \
     XDG_CACHE_HOME="$ENVD/cache" XDG_RUNTIME_DIR="$RUND" \
     "$AWESOME" -c "$OUT/rc-$wm.lua") >>"$OUT/awesome-$wm.log" 2>&1 &
   APID=$!
@@ -259,11 +277,71 @@ run_keys() { # wm phase rounds (one round presses each of an op's sequences once
   done < <(key_ops "$wm")
 }
 
+# felt scenarios (vimado's keys): name seq... ; each round presses every seq
+# once, in order, so a scenario ends where it began. launcher first: a start's
+# first press of it is the cold one
+felt_ops() {
+  printf '%s\n' \
+    'launcher super+r b BackSpace Escape' \
+    'palette super+shift+semicolon Escape' \
+    'mode super+z Escape' \
+    'fold super+j super+k'
+}
+
+run_felt() { # wm phase rounds [profile]
+  local wm="$1" phase="$2" n="$3" prof="${4:-false}" name seqs
+  while read -r name seqs; do
+    # shellcheck disable=SC2206 # word-split the key sequences on purpose
+    local seq=($seqs)
+    ac "bench.felt_arm('$name', $prof)"
+    sleep 0.3
+    # -S 150: a pass more than 150 ms after the last one is not the key's
+    # (vimado's polling cells repaint every second or more); -g leaves them room
+    DISPLAY="$DISP" "$OUT/bench-xprobe" -n "$((n * ${#seq[@]}))" -g 250 -t 3000 -H "$HOLD" -S 150 "${seq[@]}" |
+      while IFS=$'\t' read -r i s us first; do
+        printf 'felt\t%s\t%s#%s:%s\t%s\t%s\t\t\t%s\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us" "$first"
+      done >>"$OUT/$wm.tsv" || true
+    ac 'bench.felt_disarm()'
+  done < <(felt_ops)
+}
+
 has() { [[ ",$PHASES," == *",$1,"* ]]; }
+
+# a fresh vimado per start, the keyhint on and the long app list: cold felt
+# keys every start; the first also runs the warm rounds, the restarts and the
+# sampler
+bench_felt() {
+  local wm=vimado run i
+  for ((run = 1; run <= RUNS; run++)); do
+    start_wm "$wm" "felt $run" 1
+    lua "bench.setup('setup', $LINES_, $PER)" setup 60
+    lua "bench.felt_setup('fsetup')" fsetup 30
+    run_felt "$wm" cold 1
+    if ((run == 1)); then
+      echo "[$wm] felt keys x$NFELT"
+      run_felt "$wm" warm "$NFELT"
+      echo "[$wm] restart x$NRESTART"
+      for ((i = 1; i <= NRESTART; i++)); do
+        rm -f "$OUT/restart.done"
+        ac "bench.restart($i)"
+        wait_for "$OUT/restart.done" 60
+        sleep 0.5
+      done
+      if has profile; then
+        echo "[$wm] felt profile"
+        run_felt "$wm" profile 15 true
+      fi
+    fi
+    stop_wm
+  done
+}
 
 bench_wm() {
   local wm="$1" run
   rm -f "$OUT/$wm.tsv" "$OUT/$wm.log" "$OUT/$wm"-prof-*.txt "$OUT/rss-$wm.kib"
+  [[ "$wm" == vimado ]] && has felt && bench_felt
+  # felt alone: no other phase needs the plain starts
+  [[ ",$PHASES," =~ ,(cold|warm|keys|tail|profile|idle), ]] || return 0
   for ((run = 1; run <= RUNS; run++)); do
     start_wm "$wm" "$run"
     lua "bench.setup('setup', $LINES_, $PER)" setup 60

@@ -169,5 +169,5 @@ test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuse
 xephyr:  ## run vimado in a nested Xephyr display (functional test)
 	bin/test-xephyr.sh
 
-bench:  ## window-management latency, vimado vs the stock rc.lua, in nested Xephyr (BENCH_ARGS, AWESOME)
+bench:  ## window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME)
 	bin/bench-wm-ops.sh $(BENCH_ARGS)
