@@ -204,6 +204,7 @@ S.strings = {
     power_logout    = "logout",
     power_reboot    = "reboot",
     power_shutdown  = "shutdown",
+    mode_idle       = "insert",  -- the bar chip with no mode held (#581)
   },
   nahui = {
     launcher_prompt = "run »",
@@ -389,6 +390,7 @@ S.strings = {
     power_logout    = "Log out",
     power_reboot    = "Reboot",
     power_shutdown  = "Shut down",
+    mode_idle       = "Insert",
   },
 }
 
