@@ -107,7 +107,8 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   string's own errors go to awesome's stderr). vimado doesn't stop them on quit: apps end with the display,
   but run a daemon as a `.desktop` entry or a systemd unit instead. XDG autostart entries need no knob:
   [INSTALL.md](../INSTALL.md#autostart). A nested session with `VIMADO_SESSION=0` runs none.
-- `osk` (default `{}`) — an external on-screen keyboard instead of vimado's own (#466, ADR 0026). `osk.cmd` is a
+- `osk.cmd` (unset by default) — an external on-screen keyboard instead of vimado's own (#466, ADR 0026; vimado's:
+  [On-screen keyboard](#on-screen-keyboard)). `osk.cmd` is a
   program name or an argv list (a string with spaces is refused: use the list):
   ```lua
   osk = { cmd = "onboard" },                              -- X11
@@ -122,8 +123,8 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   - **wvkbd**: vimado appends `--bg --fg --fg-sp --text --text-sp --press --press-sp --text-press --text-press-sp` and `--fn` (the chrome's mono font);
     a flag you pass yourself is kept. Shown by `SIGUSR2`, hidden by `SIGUSR1`.
   - Any other program is started and stopped, not themed.
-  The keys and button that toggle it come with vimado's keyboard (#464); until then nothing calls
-  `vimado.oskext.toggle()`. Not yet run against a real Onboard or wvkbd.
+  `Zk`, the palette's `osk` row and the bar's keyboard button show and hide it (`osk.enabled = false` drops
+  them). Not yet run against a real Onboard or wvkbd.
 - `keyhint` (default `false`) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
@@ -545,6 +546,22 @@ layout back, on a task or a gutter minimap cell opens the client's action list (
 starts the resize drag. A tap then acts on release instead of press, a titlebar move starts once the pointer has
 left a slop of a quarter of `hit_min`, and a slide off a target past that slop does nothing. Off, every button is
 exactly as before: button 1 acts on press. Buttons 2 and 3 work either way.
+
+## On-screen keyboard
+`osk` — `{ enabled = true, layout = "terminal" }`: vimado's own on-screen keyboard (#464, ADR 0026). `Zk`
+(`mod+shift+z k`), the palette's `osk` row and the bar's keyboard button (at `touch` and `tv` only: the word
+`kbd` in manga, a keyboard pictogram in nahui) show it docked at the bottom of the focused screen, holding its
+height as a strut, until the same toggle, its `▾` key or that screen going away hides it. It never takes focus:
+its keys are pressed through XTEST, so they reach the focused client, or a mode's grabber while one holds.
+- Rows: the vimado row (`mod`, `esc`, normal mode, the palette, the launcher, the keyboard layout, hide), then the
+  terminal layout: digits, three letter rows, and `?123` (the symbol layer), `ctrl`, `alt`, space and the arrows.
+  The caps show the active xkb group's keysyms (with `es` the home row gains `ñ`).
+- `mod`, `⇧`, `ctrl` and `alt` are sticky: one tap holds them for the next key (latched), a second keeps them down
+  (locked), a third lets go. A held key repeats after 400 ms, 25 times a second.
+- The key size is the density's `hit_min`: 44px at `touch`, 56px at `tv` (the strip is 300px / 386px tall).
+- `enabled = false` drops the toggle, the palette row and the button. `layout` has one value for now.
+- `cmd` (an external keyboard, [above](#core)): with it set vimado draws nothing, and the toggle shows and hides that program.
+- X11 only: on somewm vimado's keyboard is off (#467).
 
 ## Themes
 Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,

@@ -19,6 +19,7 @@ local zen = require("vimado.zen")
 local help = require("vimado.help")
 local lines = require("vimado.lines")
 local autostart = require("vimado.autostart")
+local osk = require("vimado.osk")
 local oskcmd = require("vimado.oskcmd")
 
 local S = {}
@@ -389,6 +390,8 @@ function S.validate(over, cfg)
   bad = fold.check(over.fold, cfg.fold)
   if bad then return bad end
   bad = zen.check(over.zen, cfg.zen)
+  if bad then return bad end
+  bad = osk.check(over.osk, cfg.osk)
   if bad then return bad end
   bad = help.check(over.docs, cfg.docs)
   if bad then return bad end

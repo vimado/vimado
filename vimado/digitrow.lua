@@ -132,6 +132,48 @@ function M.levels(name)
   return out
 end
 
+-- the whole keymap in xkbmap.parse's shape ({ [code] = { [group] = { plain,
+-- shifted } } }), for vimado/osk.lua (#464): somewm's compiled one, on X11 read
+-- through Gdk for every loaded group; nil without the keymap. Not cached: the
+-- keyboard reads it on show and on keys changed.
+function M.keymap()
+  if compat.somewm then return somewm_map() or nil end
+  local g = lib()
+  if not g then return nil end
+  local n = 1
+  if awesome.xkb_get_group_names then
+    local _, count = require("vimado.xkb").groups(awesome.xkb_get_group_names())
+    n = math.max(1, count or 1)
+  end
+  local map = {}
+  for code = 8, 255 do
+    local groups, any = {}, false
+    for group = 0, n - 1 do
+      local lv = {}
+      for level, state in ipairs({ {}, { SHIFT_MASK = true } }) do
+        local kv = luacompat.tointeger(g.keymap:translate_keyboard_state(code, state, group))
+        local name = kv and kv ~= 0 and g.Gdk.keyval_name(kv)
+        lv[level] = name or "NoSymbol"
+        any = any or name ~= nil
+      end
+      groups[group + 1] = lv
+    end
+    if any then map[code] = groups end
+  end
+  return map
+end
+
+-- the character keysym `name` types ("ntilde" -> "ñ"), or nil: a cap's label (#464)
+function M.char(name)
+  if compat.somewm then return char(name) end
+  local g = lib()
+  if not g then return nil end
+  local kv = luacompat.tointeger(g.Gdk.keyval_from_name(name))
+  if not kv or kv == 0 then return nil end
+  local u = g.Gdk.keyval_to_unicode(kv)
+  if u and u > 0 then return utf8.char(u) end
+end
+
 -- fn() after Gdk reads a new keymap (setxkbmap); false without the keymap.
 -- Gdk's own signal, not xkb::map_changed: awesome may emit that before Gdk
 -- has the new map. somewm: its xkb signals (map or group: levels follows the

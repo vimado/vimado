@@ -733,6 +733,34 @@ local function kbd_slot(undo)
   return cell
 end
 
+-- the on-screen keyboard's button (#464), before the keyboard layout chip, at
+-- touch / tv only: nahui the 24-grid keyboard pictogram, manga the word `kbd`;
+-- fg-2, fg-1 while the keyboard is shown. A hit_min-wide target.
+local function osk_slot(undo)
+  local oskbar = require("vimado.oskbar")
+  local d = palette.metrics.density
+  if (d ~= "touch" and d ~= "tv") or not oskbar.toggles() then return wibox.layout.fixed.horizontal() end
+  local role, manga = palette.role, palette.skin == "manga"
+  local mark
+  if manga then
+    mark = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
+  else
+    mark = lineicon.new("keyboard", role.fg_2, palette.px(14))
+  end
+  local function paint(shown)
+    local col = shown and (manga and role.wibar_fg or role.fg_1) or role.fg_2
+    if manga then mark.markup = span(col, esc(require("vimado.skin").t("osk_button"))) else mark.color = col end
+  end
+  paint(oskbar.shown())
+  awesome.connect_signal("vimado::osk", paint)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::osk", paint) end
+  local cell = wibox.widget{
+    { mark, halign = "center", valign = "center", widget = wibox.container.place },
+    strategy = "min", width = palette.metrics.hit_min, widget = wibox.container.constraint }
+  cell:buttons(gears.table.join(awful.button({}, 1, function() oskbar.toggle() end)))
+  return cell
+end
+
 -- 1px section rule on the left / right of w (wm-bar-sep)
 local function rule_l(w, col)
   return wibox.widget{ w, left = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
@@ -1396,7 +1424,7 @@ local function nahui_setup(s, opts, undo, fx, mx)
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo, fx), task_ctls(s, undo)),
-      { nahui_widgets(s, undo, fx), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
+      { nahui_widgets(s, undo, fx), tray, osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
         layout = wibox.layout.fixed.horizontal },
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
@@ -1449,7 +1477,7 @@ function W.setup(s, opts)
         aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
         reg_slot(undo), layout = wibox.layout.fixed.horizontal },
       wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
-      { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
+      { wibox.widget.systray(), osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
     },
     id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
   }

@@ -205,7 +205,7 @@ describe("settings.validate", function()
   end)
 
   it("takes osk.cmd, an external keyboard's program or argv (#466)", function()
-    assert.are.same({}, defaults.osk)
+    assert.are.same({ enabled = true, layout = "terminal" }, defaults.osk)
     assert.is_nil(check{ osk = { cmd = "onboard" } })
     assert.is_nil(check{ osk = { cmd = { "wvkbd-mobintl", "-L", "300" } } })
     assert.matches("'osk.cmd' is a string with spaces", check{ osk = { cmd = "wvkbd-mobintl -L 300" } }, 1, true)
