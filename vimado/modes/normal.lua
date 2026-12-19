@@ -32,6 +32,7 @@ M.PARTS = {
   "vimado.modes.normal.visual",
   "vimado.modes.normal.marks",
   "vimado.modes.normal.screens",
+  "vimado.modes.normal.scroll",
   "vimado.modes.normal.tag",
   "vimado.modes.normal.commands",
   "vimado.modes.normal.operators",

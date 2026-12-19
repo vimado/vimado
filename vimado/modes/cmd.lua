@@ -109,6 +109,10 @@ function M.reset()
   if t then t.master_width_factor, t.master_count, t.column_count = 0.5, 1, 1 end
 end
 function M.layout(d) awful.layout.inc(d, screen_of()) end
+-- the scroll layout's view (#609, vimado/layouts/scroll.lua): no-ops in any other layout
+function M.scroll_view(n) require("vimado.layouts.scroll").scroll(screen_of(), n) end
+function M.scroll_align(where) require("vimado.layouts.scroll").align(screen_of(), where) end
+function M.scroll_width(dir) return require("vimado.layouts.scroll").step_width(screen_of(), dir) end
 function M.screen(d) awful.screen.focus_relative(d) end
 -- {n}gt: screen n, when there is one
 function M.screen_to(n)

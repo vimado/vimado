@@ -53,6 +53,55 @@ function M.arrange(p)
   end
 end
 
+-- the view keys (#609): the strip of s's active line when it is scroll, else nil
+local function strip(s)
+  if not s or require("awful").layout.get(s) ~= M then return end
+  local t = require("vimado.aux").primary_tag(s)
+  return t and strips[t], t
+end
+
+function M.active(s) return strip(s) ~= nil end
+
+local function rearrange(s) require("awful").layout.arrange(s) end
+
+-- scroll n columns toward the strip's end (n < 0: its start); a cursor pushed
+-- off screen moves to the nearest column in view, and takes focus (whose
+-- signal arranges). Strip order, not screen side: the layout mirrors for manga
+function M.scroll(s, n)
+  local st = strip(s)
+  if not st or not st.cursor then return false end
+  local cur = scroller.scroll(st, n, st.cursor, s.workarea, opts())
+  if cur ~= st.cursor then
+    for _, c in ipairs(s.clients) do
+      if cid(c) == cur then
+        st.cursor = cur
+        client.focus = c
+        return true
+      end
+    end
+  end
+  rearrange(s)
+  return true
+end
+
+-- where: "start" | "end" | "centre" (scroller.align)
+function M.align(s, where)
+  local st = strip(s)
+  if not st or not st.cursor then return false end
+  scroller.align(st, st.cursor, where, s.workarea, opts())
+  rearrange(s)
+  return true
+end
+
+-- the cursor's column: next preset wider (dir > 0) or narrower
+function M.step_width(s, dir)
+  local st = strip(s)
+  if not st or not st.cursor then return false end
+  scroller.step_width(st, st.cursor, dir)
+  rearrange(s)
+  return true
+end
+
 -- re-park every scroll line: a screen added, removed or resized moves the
 -- far point (rule 4: a client whose rect does not change is not checked)
 local function arrange_all()
