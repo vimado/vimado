@@ -193,8 +193,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-15T15:09:00Z",
+    "at": "2026-12-18T17:40:00Z",
     "via": "Claude Code",
-    "note": "vimado #522: Client has one titlebar: property glyphs on the left of the head, title centred; the foot (class, layout, glyphs) is opt-in"
+    "note": "vivid V1-V4 design pass: bar window controls, mode edge, focused screen, nahui-vivid naming (#516)"
   }
 }
