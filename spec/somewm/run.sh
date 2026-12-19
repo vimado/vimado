@@ -343,18 +343,19 @@ ai_kept() {
 # refuses none of vimado's widgets, the vimado one sits below the top wibar with
 # its accent star and title, and list_notifications holds both, active,
 # then closed once dismissed
-# the vimado toast, its accent star and title, sits below the top wibar in the
-# solved tree
+# the vimado toast, its accent star (manga) and title, sits below the top wibar in the
+# solved tree; $1 = nahui: the card has no star, its title is its own text (#479)
 toast_below() {
-  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
+  local need_star=1; [[ ${1:-} == nahui ]] && need_star=0
+  SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk -v need_star="$need_star" '
     !bar && / WIBAR screen [0-9]+ [0-9]+x[0-9]+\+0\+0 / { match($0, /x[0-9]+\+/); bar = substr($0, RSTART + 1, RLENGTH - 2) + 0 }
     / NOTIFICATION screen / { match($0, /\+[0-9]+ converted/); y = substr($0, RSTART + 1) + 0; star = 0 }
     /text "✦"/ { star = 1 }
-    /text " probe toast"/ && star && bar && y >= bar { ok = 1 }
+    /text " ?probe toast"/ && (star || !need_star) && bar && y >= bar { ok = 1 }
     END { exit !ok }'
 }
 toast_kept() {
-  local r from
+  local r from skin=${1:-manga}
   from=$(($(wc -l <"$log") + 1))
   # (eval takes one line)
   r='local ok, n = pcall(require("vimado.compat").notify, { appname = "vimado AI", title = "probe toast",
@@ -365,10 +366,10 @@ toast_kept() {
   notify-send -u critical "dbus probe" "from notify-send" || { echo "notify-send failed"; return 1; }
   # Clay solves the toast after the eval: poll its tree (#432), then the log
   for _ in $(seq 50); do
-    toast_below && break
+    toast_below "$skin" && break
     sleep 0.1
   done
-  toast_below || { echo "no toast with its star below the wibar"; return 1; }
+  toast_below "$skin" || { echo "no toast with its star below the wibar"; return 1; }
   ! grep -qE 'error executing|stack traceback' < <(tail -n "+$from" "$log") || { echo "a Lua error"; return 1; }
   ! grep -E 'wibox\.clay: [^ ]*vimado\.(notifications|draw|ui)' "$log" || return 1
   # (eval takes one line)
@@ -610,7 +611,7 @@ echo "ok   the sysmon cells pass Clay"
 
 ai_kept || die "Clay left part of the nahui vimado AI chat or bar pill out"
 echo "ok   the nahui vimado AI chat and bar pill pass Clay"
-toast_kept || die "the nahui toasts or their MCP log"
+toast_kept nahui || die "the nahui toasts or their MCP log"
 echo "ok   the nahui toasts pass Clay and fill the MCP notification log"
 
 # client ids (#409): c.window is 0 on somewm, compat.client_id is somewm's

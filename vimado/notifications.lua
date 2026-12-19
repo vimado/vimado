@@ -1,4 +1,7 @@
 -- vimado/notifications.lua — manga-styled naughty notifications (AwesomeWM 4.3).
+-- Under nahui (#479) both backends draw one card instead (nahui_card): surface-4 body,
+-- 1px border-strong frame with a 2px accent (ai / agent) left edge, a 32px soft tile
+-- with a line icon, title, body, mono meta, buttons; no head strip, no shadow.
 -- Reproduces the design's dunst toast (styles.css .awm-toast): ink header bar
 -- with an accent dot, a mono meta line, paper body, accent ✦ before the title,
 -- 4px hard shadow (the skin's float shadow). Critical keeps the paper body with
@@ -31,6 +34,7 @@ local SHADOW = palette.px(4)    -- manga float shadow: 4px 4px 0 ink
 local AI_APP = "vimado AI"
 local AGENT_APP = "agent"  -- vimado_notify and vimado/mcp/ack.lua
 local EXTRA  = 2 * BORDER + SHADOW
+local NAHUI_WIDTH = palette.px(340)  -- .wm-notify width
 
 -- somewm: Clay draws a textbox's markup as one run, so a line of differently
 -- coloured runs is a row of textboxes. part: { text, fg, bg }
@@ -132,14 +136,135 @@ local function look(args)
     head_style = { head_bg = palette.role.agent_soft, head_fg = palette.role.fg_1 }
     if palette.skin ~= "manga" then tile = { glyph = "⇄", fg = palette.role.fg_1, bg = palette.role.agent_soft } end
   end
-  return { preset = preset, bg = bg, app = app, ai = ai, mark = mark, edge = edge, tile = tile,
+  local lk = { preset = preset, bg = bg, app = app, ai = ai, mark = mark, edge = edge, tile = tile,
     toast = toast, head_style = head_style }
+  if palette.skin ~= "manga" then
+    -- nahui's card (#479): surface-4 body, border-strong frame, an accent left
+    -- edge (ai and agent keep their own inks), the icon tile in the soft wash
+    local role = palette.role
+    lk.nahui = true
+    if not toast then lk.bg = role.surface_4 end
+    if not (toast or ai or critical or app == AGENT_APP) then lk.edge = role.border_raised end
+    lk.bar = ai and ai.fg or app == AGENT_APP and role.agent or accent
+    lk.badge = ai and { icon = "spark", fg = ai.fg, bg = ai.soft }
+      or app == AGENT_APP and { icon = "agent", fg = role.fg_1, bg = role.agent_soft }
+      or { icon = "notify", fg = accent, bg = ink.current().soft }
+  end
+  return lk
+end
+
+-- 4.3 naughty's box text (its set_text) without the title: markup with <br>
+-- kept, else escaped, else plain
+local ESC = { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" }
+local function set_message(tb, text)
+  if tb:set_markup_silently((text:gsub("<br.->", "\n"))) then return end
+  if tb:set_markup_silently((text:gsub("[<>&]", ESC))) then return end
+  tb:set_text(text)
+end
+
+-- nahui: the Notification card (components/Notification, #479), one widget on
+-- both backends. c: { title, message, icon, actions = { { name, run } },
+-- close = fn }; lk from look(). 1px frame with a 2px left edge, a 32px tile,
+-- title, body, the mono meta line, button actions; a vimado_toast (the agent's)
+-- keeps its head strip and swaps the tile for its mood glyph. No shadow: the
+-- soft one needs a compositor, as in the OSD card.
+local function nahui_card(n, c, lk)
+  local role, px = palette.role, palette.px
+  local function text(font, fg, markup)
+    return wibox.widget{
+      { markup = markup, font = font, widget = wibox.widget.textbox },
+      fg = fg, widget = wibox.container.background,
+    }
+  end
+  local function glyph(id, color, size)
+    return require("vimado.lineicon").new(id, color, size)
+  end
+  local col = wibox.layout.fixed.vertical()
+  if c.title and c.title ~= "" then
+    col:add(text(palette.fonts.ui, role.fg_1, "<b>" .. ui.esc(c.title) .. "</b>"))
+  end
+  if c.message and c.message ~= "" then
+    local m = wibox.widget{ font = palette.fonts.ui, widget = wibox.widget.textbox }
+    set_message(m, c.message)
+    col:add(wibox.widget{ { m, fg = lk.toast and lk.toast.body_fg or role.fg_2, widget = wibox.container.background },
+      top = c.title and c.title ~= "" and px(4) or 0, widget = wibox.container.margin })
+  end
+  local body
+  if lk.toast then
+    local mood = lk.toast.mood_icon
+    body = wibox.widget{
+      mood and { { glyph(mood, lk.toast.mood, px(14)), valign = "top", widget = wibox.container.place },
+                 right = px(8), widget = wibox.container.margin } or nil,
+      col, layout = wibox.layout.fixed.horizontal,
+    }
+  else
+    col:add(wibox.widget{ text(palette.fonts.mono_xs, role.fg_3,
+      ui.esc(string.format("%s · %s", os.date("%H:%M"), lk.app:lower()))),
+      top = px(8), widget = wibox.container.margin })
+    local acts = wibox.layout.fixed.horizontal()
+    acts.spacing = px(8)
+    for i, a in ipairs(c.actions or {}) do
+      local ink_ = i == 1 and lk.ai and lk.ai.fg or role.fg_1
+      local btn = wibox.widget{
+        { { text(palette.fonts.ui_sm, ink_, ui.esc(a.name or "")), left = px(10), right = px(10), top = px(4), bottom = px(4),
+            widget = wibox.container.margin },
+          bg = role.surface_4, widget = wibox.container.background },
+        margins = px(1), color = i == 1 and lk.ai and lk.ai.fg or role.border_raised, widget = wibox.container.margin,
+      }
+      btn:buttons(gears.table.join(abutton({}, 1, nil, a.run)))
+      acts:add(btn)
+    end
+    if #(c.actions or {}) > 0 then col:add(wibox.widget{ acts, top = px(12), widget = wibox.container.margin }) end
+    local b = lk.badge
+    local mark = c.icon and wibox.widget{ image = c.icon, resize = true, forced_width = px(20), forced_height = px(20),
+      widget = wibox.widget.imagebox } or glyph(b.icon, b.fg, px(16))
+    local tile = wibox.widget{
+      { mark, halign = "center", valign = "center", widget = wibox.container.place },
+      bg = b.bg, forced_width = px(32), forced_height = px(32), widget = wibox.container.background,
+    }
+    body = wibox.widget{
+      { tile, valign = "top", widget = wibox.container.place },
+      { col, left = px(12), widget = wibox.container.margin },
+      layout = wibox.layout.fixed.horizontal,
+    }
+  end
+  local pad_v, pad_h = px(lk.toast and 10 or 14), px(lk.toast and 12 or 16)
+  local inner = wibox.widget{ body, left = pad_h, right = pad_h, top = pad_v, bottom = pad_v, widget = wibox.container.margin }
+  local stack = wibox.layout.fixed.vertical()
+  if lk.toast then stack:add((header(n, lk.app, lk.mark, lk.head_style))) end
+  stack:add(wibox.widget{ inner, bg = lk.bg, widget = wibox.container.background })
+  return wibox.widget{
+    { { stack, widget = wibox.container.background }, left = px(2), color = lk.bar, widget = wibox.container.margin },
+    left = 0, top = px(1), right = px(1), bottom = px(1), color = lk.edge, widget = wibox.container.margin,
+  }
+end
+
+-- nahui on 4.3: the card replaces naughty's box widget and sizes it from its
+-- own fit (naughty's sizing knows only its textbox)
+local function restyle_nahui(n, args, lk)
+  local actions = {}
+  for name, run in pairs(args.actions or {}) do actions[#actions + 1] = { name = name, run = run } end
+  table.sort(actions, function(a, b) return a.name < b.name end)
+  local card = nahui_card(n, { title = args.title, message = args.text, actions = actions,
+    icon = n.iconbox and n.iconbox.image }, lk)
+  card:buttons(gears.table.join(abutton({}, 1, nil, function()
+    naughty.destroy(n, naughty.notificationClosedReason.dismissedByUser)
+  end)))
+  local width = NAHUI_WIDTH
+  local scr = n.screen
+  local _, h = compat.fit({ screen = scr, dpi = scr.dpi }, card, width, 100000)
+  n.box.border_width = 0
+  n.box.widget = wibox.widget{ card, width = width, strategy = "exact", widget = wibox.container.constraint }
+  local si = n.size_info
+  si.width, si.height, si.border_width, si.actions_total_height = width, h, 0, 0
+  naughty.replace_text(n, args.title, args.text or "")
 end
 
 -- 4.3 naughty has no widget template (request::display is 4.4+), so restyle
 -- each box after notify() built it, then rerun its sizing.
 local function restyle(n, args)
   local lk = look(args)
+  if lk.nahui then return restyle_nahui(n, args, lk) end
   local bg, app, ai, edge, toast = lk.bg, lk.app, lk.ai, lk.edge, lk.toast
   local star = lk.mark
   local head, head_h = header(n, app, lk.mark, lk.head_style)
@@ -191,20 +316,22 @@ local function restyle(n, args)
   naughty.replace_text(n, args.title, args.text or "")
 end
 
--- 4.3 naughty's box text (its set_text) without the title: markup with <br>
--- kept, else escaped, else plain
-local ESC = { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" }
-local function set_message(tb, text)
-  if tb:set_markup_silently((text:gsub("<br.->", "\n"))) then return end
-  if tb:set_markup_silently((text:gsub("[<>&]", ESC))) then return end
-  tb:set_text(text)
-end
-
 -- somewm: the toast restyle() makes of a 4.3 box, built whole for
 -- naughty.layout.box: head, meta, then 4.3's body (icon, text, ☛ actions) in
 -- the preset's colours, framed and shadowed (vimado/draw, via ui.hard_shadow)
 local function toast_widget(n, args, close)
   local lk = look(args)
+  if lk.nahui then
+    local actions = {}
+    for _, a in ipairs(n.actions or {}) do
+      actions[#actions + 1] = { name = a.name, run = function() close(function() a:invoke(n) end) end }
+    end
+    return wibox.widget{
+      { nahui_card(n, { title = n.title, message = n.message, icon = n.icon, actions = actions }, lk),
+        width = NAHUI_WIDTH, strategy = "exact", widget = wibox.container.constraint },
+      widget = wibox.container.background,
+    }
+  end
   local defaults = naughty.config.defaults
   local margin = args.margin or lk.preset.margin or defaults.margin
   local font = args.font or lk.preset.font or defaults.font
