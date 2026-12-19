@@ -1156,7 +1156,7 @@ local function nahui_setup(s, opts, undo)
   s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
-  -- forest themes: the bar's top edge takes the accent while a client on this
+  -- vivid themes: the bar's top edge takes the accent while a client on this
   -- screen has focus (vital's taskbar); flat wibar_bg otherwise
   local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
   local clock, clock_bg = nahui_clock(undo)

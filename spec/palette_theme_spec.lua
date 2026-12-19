@@ -5,7 +5,7 @@ local function fresh()
 end
 
 local IDS = { "manga-kami", "manga-yoru", "manga-yami", "manga-kuro", "manga-shiro", "manga-sakura",
-              "nahui-midnight", "nahui-paper", "nahui-forest", "nahui-forest-light" }
+              "nahui-midnight", "nahui-paper", "nahui-vivid", "nahui-vivid-light" }
 
 describe("palette themes", function()
   after_each(function() package.loaded["vimado.palette"] = nil end)

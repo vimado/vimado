@@ -19,8 +19,11 @@ progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper s
 | `manga-kuro` 黒 true black (OLED) | `manga-shiro` 白 true white (print) | `manga-sakura` 桜 blossom pink |
 | ![nahui-midnight](screens/theme-nahui-midnight.png) | ![nahui-paper](screens/theme-nahui-paper.png) | |
 | `nahui-midnight` amber on near-black | `nahui-paper` amber on paper | |
-| ![nahui-forest](screens/theme-nahui-forest.png) | ![nahui-forest-light](screens/theme-nahui-forest-light.png) | |
-| `nahui-forest` Atelier Forest, blue accent | `nahui-forest-light` the same palette on light | |
+| ![nahui-vivid](screens/theme-nahui-vivid.png) | ![nahui-vivid-light](screens/theme-nahui-vivid-light.png) | |
+| `nahui-vivid` Atelier Forest, blue accent | `nahui-vivid-light` the same palette on light | |
+
+`nahui-vivid` and `nahui-vivid-light` were `nahui-forest` and `nahui-forest-light` before #520. The old ids
+still load, with a startup toast naming the new one; they will be dropped in a later release.
 
 ## Day and night
 
@@ -31,7 +34,7 @@ theme = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night 
 ```
 
 Pairs that fit: `manga-kami` with `manga-yoru` / `manga-yami` / `manga-kuro`, `nahui-paper` with
-`nahui-midnight`, `nahui-forest-light` with `nahui-forest`. A switch restarts awesome (the document
+`nahui-midnight`, `nahui-vivid-light` with `nahui-vivid`. A switch restarts awesome (the document
 survives it, #225) and everything follows:
 
 | what | how |
