@@ -67,6 +67,10 @@ local function key_group(map, code, group)
   return groups[(group or 0) % n + 1]
 end
 
+-- the key's keysym names by level in 0-based `group` (wrapped as above), for
+-- vimado/osk.lua: { "a", "A", ... } or nil
+function X.group_levels(map, code, group) return key_group(map, code, group) end
+
 -- level 0 and level 1 (Shift) of `code` in `group`. Level 1 is taken as the
 -- Shift level for every key type: true of the digit row and punctuation, the
 -- keys vimado asks about.

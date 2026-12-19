@@ -1,0 +1,348 @@
+local osk = require("vimado.osk")
+local xkbmap = require("vimado.xkbmap")
+
+-- a keymap as xkbmap.parse reads it: us in group 1, es in group 2
+local function keymap()
+  local m = {}
+  local digits = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
+  local us_shift = { "exclam", "at", "numbersign", "dollar", "percent", "asciicircum", "ampersand", "asterisk", "parenleft", "parenright" }
+  local es_shift = { "exclam", "quotedbl", "periodcentered", "dollar", "percent", "ampersand", "slash", "parenleft", "parenright", "equal" }
+  for i = 1, 10 do m[9 + i] = { { digits[i], us_shift[i] }, { digits[i], es_shift[i] } } end
+  local row = { [24] = "q", [25] = "w", [26] = "e", [38] = "a", [39] = "s", [52] = "z" }
+  for code, c in pairs(row) do m[code] = { { c, c:upper() }, { c, c:upper() } } end
+  m[47] = { { "semicolon", "colon" }, { "ntilde", "Ntilde" } }
+  m[59] = { { "comma", "less" }, { "comma", "semicolon" } }
+  m[34] = { { "bracketleft", "braceleft" }, { "dead_grave", "dead_circumflex" } }
+  return m
+end
+
+local function key(kind, field, v)
+  for _, rows in ipairs({ { osk.vimado }, osk.layers.base, osk.layers.symbols, { osk.bottom } }) do
+    for _, r in ipairs(rows) do
+      for _, k in ipairs(r) do if k.kind == kind and k[field] == v then return k end end
+    end
+  end
+end
+
+describe("osk layers", function()
+  local st = osk.new(keymap(), 0, "us")
+  it("has the vimado row: mod, esc, normal, palette, launcher, layout, hide", function()
+    local names = {}
+    for _, k in ipairs(osk.vimado) do names[#names + 1] = k.kind == "spacer" and "-" or k.action or k.sym or k.id end
+    assert.are.same({ "super", "Escape", "normal", "palette", "launch", "-", "group", "hide" }, names)
+  end)
+  it("is six rows: vimado row, four character rows, the bottom row", function()
+    assert.equals(6, #osk.rows(st))
+    assert.equals(osk.vimado, osk.rows(st)[1])
+  end)
+  it("swaps the four upper rows for the symbols layer, bottom row stays", function()
+    local base, sym = osk.char_rows(st), osk.char_rows(osk.tap(st, key("layer", "to", "symbols")))
+    assert.equals(5, #sym)
+    assert.are_not.equal(base[1], sym[1])
+    assert.are.same(osk.bottom, base[5])
+    assert.are.same(osk.bottom, sym[5])
+  end)
+  it("labels the layer key abc inside the symbols layer and goes back", function()
+    local layer = key("layer", "to", "symbols")
+    assert.equals("?123", osk.view(st, layer).label)
+    local s2 = osk.tap(st, layer)
+    assert.equals("symbols", s2.layer)
+    assert.equals("abc", osk.view(s2, layer).label)
+    assert.equals("base", osk.tap(s2, layer).layer)
+  end)
+  it("types every symbols-layer key through shift where the group needs it", function()
+    local s = osk.tap(st, key("layer", "to", "symbols"))
+    local _, ops = osk.tap(s, key("char", "sym", "at"))
+    assert.are.same({ { "down", 50 }, { "down", 11 }, { "up", 11 }, { "up", 50 } }, ops)
+    _, ops = osk.tap(s, key("char", "sym", "bracketleft"))
+    assert.are.same({ { "down", 34 }, { "up", 34 } }, ops)
+  end)
+  it("uses nahui's labels in the vimado row", function()
+    assert.equals("mod", osk.view(st, osk.vimado[1], "manga").label)
+    assert.equals("Mod", osk.view(st, osk.vimado[1], "nahui").label)
+    assert.equals("Palette", osk.view(st, key("action", "action", "palette"), "nahui").label)
+    assert.equals("normal", osk.view(st, key("action", "action", "normal"), "manga").label)
+    assert.equals("normal", osk.view(st, key("action", "action", "normal")).mode)
+  end)
+end)
+
+describe("osk sticky modifiers", function()
+  local st = osk.new(keymap(), 0, "us")
+  local ctrl, shift, super = key("mod", "id", "ctrl"), key("mod", "id", "shift"), key("mod", "id", "super")
+  local q = key("char", "sym", "q")
+
+  it("latches on one tap with no keys sent", function()
+    local s, ops = osk.tap(st, ctrl)
+    assert.equals("latched", osk.view(s, ctrl).state)
+    assert.are.same({}, ops)
+  end)
+  it("wraps the next key in the latch and clears it", function()
+    local s = osk.tap(st, ctrl)
+    local s2, ops = osk.tap(s, q)
+    assert.are.same({ { "down", 37 }, { "down", 24 }, { "up", 24 }, { "up", 37 } }, ops)
+    assert.is_nil(osk.view(s2, ctrl).state)
+  end)
+  it("combines several latches, released in reverse", function()
+    local s = osk.tap(osk.tap(st, ctrl), super)
+    local _, ops = osk.tap(s, q)
+    assert.are.same({ { "down", 37 }, { "down", 133 }, { "down", 24 }, { "up", 24 }, { "up", 133 }, { "up", 37 } }, ops)
+  end)
+  it("locks on the second tap, holding the modifier down", function()
+    local s, ops = osk.tap(osk.tap(st, ctrl), ctrl)
+    assert.equals("locked", osk.view(s, ctrl).state)
+    assert.are.same({ { "down", 37 } }, ops)
+  end)
+  it("keeps a lock across keys and adds nothing to them", function()
+    local s = osk.tap(osk.tap(st, ctrl), ctrl)
+    local s2, ops = osk.tap(s, q)
+    assert.are.same({ { "down", 24 }, { "up", 24 } }, ops)
+    assert.equals("locked", osk.view(s2, ctrl).state)
+  end)
+  it("unlocks on the third tap", function()
+    local s = osk.tap(osk.tap(st, ctrl), ctrl)
+    local s2, ops = osk.tap(s, ctrl)
+    assert.are.same({ { "up", 37 } }, ops)
+    assert.is_nil(osk.view(s2, ctrl).state)
+  end)
+  it("does not mutate the state it was given", function()
+    osk.tap(st, ctrl)
+    assert.is_nil(st.mods.ctrl)
+  end)
+  it("shows shifted caps while Shift is latched, and types the shift level", function()
+    local s = osk.tap(st, shift)
+    assert.equals("Q", osk.view(s, q).label)
+    assert.equals("q", osk.view(st, q).label)
+    local _, ops = osk.tap(s, q)
+    assert.are.same({ { "down", 50 }, { "down", 24 }, { "up", 24 }, { "up", 50 } }, ops)
+  end)
+  it("disables a key with no shift level and sends nothing", function()
+    local dup = { [24] = { { "q" } } }
+    local s = osk.tap(osk.new(dup, 0), shift)
+    assert.is_false(osk.view(s, q).enabled)
+    local _, ops = osk.tap(s, q)
+    assert.are.same({}, ops)
+  end)
+  it("clears latches on a vimado action but not the key presses", function()
+    local s = osk.tap(st, ctrl)
+    local s2, ops = osk.tap(s, key("action", "action", "palette"))
+    assert.are.same({ { "action", "palette" } }, ops)
+    assert.is_nil(osk.view(s2, ctrl).state)
+  end)
+  it("sends a latched mod with esc: mod+esc", function()
+    local s = osk.tap(st, super)
+    local _, ops = osk.tap(s, osk.vimado[2])
+    assert.are.same({ { "down", 133 }, { "down", 9 }, { "up", 9 }, { "up", 133 } }, ops)
+  end)
+  it("releases every lock on hide and on reset", function()
+    local s = osk.tap(osk.tap(st, ctrl), ctrl)
+    s = osk.tap(osk.tap(s, super), super)
+    local s2, ops = osk.tap(s, key("action", "action", "hide"))
+    assert.are.same({ { "up", 37 }, { "up", 133 }, { "action", "hide" } }, ops)
+    assert.are.same({}, s2.mods)
+    local _, r = osk.reset(s)
+    assert.are.same({ { "up", 37 }, { "up", 133 } }, r)
+  end)
+  it("drops Shift when the layer changes", function()
+    local s = osk.tap(osk.tap(st, shift), shift)
+    local s2, ops = osk.tap(s, key("layer", "to", "symbols"))
+    assert.are.same({ { "up", 50 } }, ops)
+    assert.is_nil(s2.mods.shift)
+  end)
+end)
+
+describe("osk keycodes per xkb group", function()
+  local m = keymap()
+  local us, es = osk.new(m, 0, "us"), osk.new(m, 1, "es")
+  local ntilde = key("char", "sym", "ntilde")
+  local semi = key("char", "sym", "semicolon")
+
+  it("types named keys by their fixed keycodes", function()
+    local _, ops, rep = osk.tap(us, key("named", "sym", "Tab"))
+    assert.are.same({ { "down", 23 }, { "up", 23 } }, ops)
+    assert.are.same(ops, rep)
+  end)
+  it("leaves the optional ñ out of the home row with us and shows it with es", function()
+    local function has(state)
+      for _, k in ipairs(osk.char_rows(state)[3]) do if k.sym == "ntilde" then return true end end
+    end
+    assert.is_nil(has(us))
+    assert.is_true(has(es))
+    assert.equals("ñ", osk.view(es, ntilde).label)
+  end)
+  it("types ñ with es and not at all with us, never remapped", function()
+    local _, ops = osk.tap(es, ntilde)
+    assert.are.same({ { "down", 47 }, { "up", 47 } }, ops)
+    local s, none = osk.tap(us, ntilde)
+    assert.are.same({}, none)
+    assert.is_false(osk.view(us, ntilde).enabled)
+    assert.are.same({}, s.mods)
+  end)
+  it("follows the group: the same key, other keycodes", function()
+    local s = osk.tap(us, key("layer", "to", "symbols"))
+    local quote = key("char", "sym", "quotedbl")
+    assert.is_false(osk.view(s, quote).enabled)
+    local s2 = osk.follow(s, m, 1)
+    assert.equals("symbols", s2.layer)
+    local _, ops = osk.tap(s2, quote)
+    assert.are.same({ { "down", 50 }, { "down", 11 }, { "up", 11 }, { "up", 50 } }, ops)
+    assert.is_true(osk.view(s2, quote).enabled)
+  end)
+  it("keeps the latches when the group follows", function()
+    local s = osk.tap(us, key("mod", "id", "ctrl"))
+    assert.equals("latched", osk.follow(s, m, 1).mods.ctrl)
+  end)
+  it("names the layout key from the group names", function()
+    local s = osk.follow(us, m, 1, "pc+us+es:2+inet(evdev)")
+    assert.equals("es", osk.view(s, key("action", "action", "group")).label)
+    s = osk.follow(s, m, 0, "pc+us+es:2+inet(evdev)")
+    assert.equals("us", osk.view(s, key("action", "action", "group")).label)
+  end)
+  it("takes the lowest keycode for a keysym on two keys", function()
+    local dup = { [30] = { { "a", "A" } }, [20] = { { "a", "A" } } }
+    local _, ops = osk.tap(osk.new(dup, 0), { kind = "char", sym = "a", u = 1 })
+    assert.are.same({ { "down", 20 }, { "up", 20 } }, ops)
+  end)
+  it("prefers a plain keysym over a shifted one", function()
+    local dup = { [10] = { { "1", "exclam" } }, [20] = { { "exclam", "1" } } }
+    assert.same({ code = 20, level = 0 }, osk.new(dup, 0).index.sym.exclam)
+  end)
+  it("types nothing without a keymap, but named keys still work", function()
+    local s = osk.new(nil, 0)
+    assert.is_false(osk.view(s, key("char", "sym", "q")).enabled)
+    local _, ops = osk.tap(s, key("named", "sym", "BackSpace"))
+    assert.are.same({ { "down", 22 }, { "up", 22 } }, ops)
+  end)
+  it("wraps a keymap group that wraps like xkb's", function()
+    local one = { [24] = { { "q", "Q" } } }
+    local _, ops = osk.tap(osk.new(one, 1), key("char", "sym", "q"))
+    assert.are.same({ { "down", 24 }, { "up", 24 } }, ops)
+  end)
+  it("reads a compiled keymap text", function()
+    local map = xkbmap.parse([[xkb_keymap { xkb_keycodes { <AD01> = 24; }; xkb_symbols { key <AD01> { [ q, Q ] }; }; };]])
+    assert.same({ code = 24, level = 0 }, osk.new(map, 0).index.sym.q)
+  end)
+  it("labels with the runtime's lookup first, then the table, U forms and names", function()
+    assert.equals("x", osk.glyph("q", function() return "x" end))
+    assert.equals("@", osk.glyph("at"))
+    assert.equals("€", osk.glyph("U20AC"))
+    assert.equals("Q", osk.glyph("Q"))
+    assert.equals("dead_grave", osk.glyph("dead_grave"))
+  end)
+end)
+
+describe("osk hold to repeat", function()
+  local st = osk.new(keymap(), 0, "us")
+  it("has the delay and the rate as data", function()
+    assert.equals(400, osk.REPEAT.delay)
+    assert.equals(40, osk.repeat_interval())
+  end)
+  it("repeats characters and named keys, with their wrapping", function()
+    local s = osk.tap(st, key("mod", "id", "ctrl"))
+    local _, ops, rep = osk.tap(s, key("named", "sym", "BackSpace"))
+    assert.are.same(ops, rep)
+  end)
+  it("does not repeat esc, modifiers, layers or actions", function()
+    for _, k in ipairs({ osk.vimado[2], osk.vimado[1], key("layer", "to", "symbols"), key("action", "action", "palette") }) do
+      local _, _, rep = osk.tap(st, k)
+      assert.is_nil(rep)
+    end
+  end)
+end)
+
+describe("osk geometry", function()
+  local st = osk.new(keymap(), 0, "us")
+  local rows = osk.rows(st)
+
+  it("sizes the strip at the card's heights for six rows", function()
+    assert.equals(155, osk.geometry(rows, { width = 1200, density = "normal" }).height)
+    assert.equals(300, osk.geometry(rows, { width = 1200, density = "touch" }).height)
+    assert.equals(386, osk.geometry(rows, { width = 1200, density = "tv" }).height)
+  end)
+  it("makes a key's side the density's hit_min, gap and padding per density", function()
+    for name, want in pairs({ normal = { 22, 3, 4 }, touch = { 44, 4, 8 }, tv = { 56, 6, 10 } }) do
+      local g = osk.geometry(rows, { width = 1200, density = name })
+      assert.same(want, { g.key, g.gap, g.pad })
+      assert.equals(want[1], g.rects[1].h)
+    end
+  end)
+  it("scales every px with the scale, rounded", function()
+    local g = osk.geometry(rows, { width = 1200, density = "touch", scale = 1.5 })
+    assert.same({ 66, 6, 12 }, { g.key, g.gap, g.pad })
+  end)
+  it("fills each row's width between the paddings", function()
+    local g = osk.geometry(rows, { width = 1280, density = "touch" })
+    for r = 1, #rows do
+      local last
+      for _, rect in ipairs(g.rects) do if rect.row == r then last = rect end end
+      assert.equals(1280 - 8, last.x + last.w)
+    end
+  end)
+  it("sizes wide keys in units", function()
+    local g = osk.geometry({ { { kind = "char", sym = "a", u = 1 }, { kind = "char", sym = "b", u = 2 } } },
+      { width = 8 + 44 * 3 + 4 + 0, density = "touch" })
+    assert.equals(44, g.rects[1].w)
+    assert.equals(88, g.rects[2].w)
+  end)
+  it("uses the key side as the minimum width and overflows a narrow row", function()
+    local g = osk.geometry({ { { kind = "char", sym = "a", u = 1 }, { kind = "char", sym = "b", u = 1 } } },
+      { width = 50, density = "touch" })
+    assert.equals(44, g.rects[1].w)
+    assert.equals(44, g.rects[2].w)
+  end)
+  it("rejects an unknown density", function()
+    assert.has_error(function() osk.geometry(rows, { width = 100, density = "huge" }) end)
+  end)
+  it("tiles keys without a pixel lost to rounding", function()
+    local g = osk.geometry(rows, { width = 1001, density = "touch" })
+    local prev
+    for _, rect in ipairs(g.rects) do
+      if rect.row == 2 then
+        if prev then assert.equals(g.gap, rect.x - (prev.x + prev.w)) end
+        prev = rect
+      end
+    end
+  end)
+end)
+
+describe("osk hit test", function()
+  local st = osk.new(keymap(), 0, "us")
+  local rows = osk.rows(st)
+  local g = osk.geometry(rows, { width = 1200, density = "touch" })
+
+  it("finds the key under a point", function()
+    local r = g.rects[3]
+    local hit = osk.hit(g, r.x + 2, r.y + 2)
+    assert.equals(r.key, hit.key)
+  end)
+  it("lands in a gap on the nearer key", function()
+    local a, b = g.rects[1], g.rects[2]
+    assert.equals(a.key, osk.hit(g, a.x + a.w, a.y + 5).key)
+    assert.equals(b.key, osk.hit(g, b.x - 1, b.y + 5).key)
+  end)
+  it("lands in the padding on the edge key and the row below a gap", function()
+    local first = g.rects[1]
+    assert.equals(first.key, osk.hit(g, 0, first.y + 5).key)
+    local second_row = g.rects[#osk.vimado + 1]
+    assert.equals(second_row.key, osk.hit(g, second_row.x + 1, second_row.y - 1).key)
+  end)
+  it("misses outside the strip", function()
+    assert.is_nil(osk.hit(g, -1, 10))
+    assert.is_nil(osk.hit(g, 10, g.height))
+    assert.is_nil(osk.hit(g, g.width, 10))
+  end)
+  it("never returns a spacer", function()
+    for _, rect in ipairs(g.rects) do
+      if rect.key.kind == "spacer" then
+        local hit = osk.hit(g, rect.x + rect.w / 2, rect.y + 5)
+        assert.are_not.equal("spacer", hit.key.kind)
+      end
+    end
+  end)
+  it("hits every key at its own centre", function()
+    for _, rect in ipairs(g.rects) do
+      if rect.key.kind ~= "spacer" then
+        assert.equals(rect.key, osk.hit(g, rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)).key)
+      end
+    end
+  end)
+end)
