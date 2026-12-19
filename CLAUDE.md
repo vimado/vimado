@@ -17,6 +17,9 @@ fllowm is merged in (vimado AI).
   somewm: `gsettings`, #406) (runtime).
 - `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
   (`make gen-qt`). Pure. `vimado/qtsync.lua` writes them with the live ink (runtime, #137).
+- `vimado/onboard.lua` — Onboard's `.theme` / `.colors` from tokens; `onboard/*` GENERATED (`make gen-onboard`). Pure.
+  `vimado/oskcmd.lua` — `osk = { cmd }` (#466, ADR 0026): check, program kind, wvkbd's argv (`--bg --fg --press --fn`),
+  show / hide steps. Pure; `vimado/oskext.lua` starts it, signals / D-Bus show and hide, installs Onboard's theme (runtime).
 - `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167), `ask`/`ai` (#31);
   fuzzy `rank` with launch counts for pick lists and apps (#248). Pure.
 - `vimado/lineedit.lua` — vim command-line editing for one-line fields (the palette's query): `feed` -> state, action;
@@ -231,6 +234,7 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make check-kitty` - fail if kitty/*.conf is stale against vimado/tokens.lua
 - `make gen-gtk` / `make check-gtk` - regenerate / drift-check gtk/*.css from vimado/tokens.lua
 - `make gen-qt` / `make check-qt` - regenerate / drift-check qt/*.conf from vimado/tokens.lua
+- `make gen-onboard` / `make check-onboard` - regenerate / drift-check onboard/* from vimado/tokens.lua
 - `make gen-keys` / `make check-keys` - regenerate / drift-check docs/KEYBINDINGS.md's key tables from the keytables
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
