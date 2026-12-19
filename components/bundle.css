@@ -2891,3 +2891,31 @@
 }
 .wm-client.is-focus > .wm-zen-strip { background: var(--titlebar-bg-focus); color: var(--titlebar-fg-focus); }
 .wm-client > .wm-zen-strip.is-bottom { order: 2; }
+
+/* ── vivid: bar window controls V1, mode edge V2, focused screen V3 (proposed; #516, code #517-#519) ──
+   Cards: Bar, Tasklist, Modal. A bar names its screen with data-screen="focus" | "other" (multi-head only: a
+   single head sets neither) and the holding mode with data-mode. Skin differences are variables. */
+[data-theme^="nahui"] { --wm-bar-edge-solid: 12%; --wm-bar-edge-fade: 20%; --wm-bar-edge-rule: 0px; --wm-bar-mode-rule: 0px; --wm-bar-dim: var(--fg-3); --wm-task-ctl-txt-d: none; --wm-task-ctl-fg: var(--fg-2); --wm-task-ctl-close-fg: var(--fg-2); }
+[data-theme^="manga"] { --wm-bar-edge-solid: 0%; --wm-bar-edge-fade: 0%; --wm-bar-edge-rule: 2px; --wm-bar-mode-rule: 3px; --wm-bar-dim: var(--wibar-fg); --wm-task-ctl-txt-d: inline; --wm-task-ctl-fg: var(--wibar-fg); --wm-task-ctl-close-fg: var(--ctl-close-fg); }
+:root { --wm-task-ctl-hit: 22px; }
+[data-density="touch"], [data-theme][data-density="touch"] { --wm-task-ctl-hit: 44px; }
+[data-density="tv"], [data-theme][data-density="tv"] { --wm-task-ctl-hit: 56px; }
+/* V3: the focused screen's edge (nahui: the #158 top-edge gradient in the accent; manga: a 2px accent rule at the
+   bottom). V2: while a mode holds, the edge takes the mode's ink (manga: 3px). */
+.wm-bar[data-screen="focus"] { --wm-bar-edge: var(--accent); }
+.wm-bar[data-mode] { --wm-bar-edge: var(--wm-mode); --wm-bar-edge-rule: var(--wm-bar-mode-rule); }
+.wm-bar[data-screen="focus"], .wm-bar[data-mode] {
+  background-image: linear-gradient(to bottom, var(--wm-bar-edge) 0, var(--wm-bar-edge) var(--wm-bar-edge-solid), var(--wibar-bg) var(--wm-bar-edge-fade), var(--wibar-bg));
+  box-shadow: inset 0 calc(-1 * var(--wm-bar-edge-rule)) 0 var(--wm-bar-edge);
+}
+/* V3: unfocused bars lose their marks: nahui text to fg-3, manga tag numerals from the accent to wibar-fg */
+.wm-bar[data-screen="other"] .wm-tag-num, .wm-bar[data-screen="other"] .wm-bar-title,
+.wm-bar[data-screen="other"] .wm-bar-title .app, .wm-bar[data-screen="other"] .wm-widget .val { color: var(--wm-bar-dim); }
+/* V1: the focused client's maximize + close, right after the tasklist (after +n), never shrunk */
+.wm-task-ctls { display: inline-flex; flex: 0 0 auto; align-items: stretch; align-self: stretch; }
+.wm-task-ctls .wm-ctl { display: inline-flex; height: auto; min-width: var(--wm-task-ctl-hit); color: var(--wm-task-ctl-fg); }
+.wm-task-ctls .wm-ctl[data-ctl="close"] { color: var(--wm-task-ctl-close-fg); }
+.wm-task-ctls .wm-ctl::before { display: var(--wm-task-ctl-txt-d); }
+.wm-task-ctls .wm-ctl[data-ctl="maximize"]::before { content: "□"; }
+.wm-task-ctls .wm-ctl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wm-task-ctls .wm-ctl[data-ctl="close"]:hover { background: var(--wm-close-hover-bg); color: var(--wm-close-hover-fg); }

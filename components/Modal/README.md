@@ -7,6 +7,7 @@ The vim-like modal layer from vivid: `mod+;` enters normal mode, and keys then a
 - **nahui:** the name in `fg-1`, mono 10px, sentence case (`Normal`), with a 2px `mode-*` rule under it. Pending keys are in `fg-3`.
 - **manga:** an inverted 18px chip (`wibar-fg` ground, `wibar-bg` text) with a 3px `mode-*` rule on the left, lowercase (`normal`). This is the same construction as the Agent chip, because no hue reaches 3:1 on the manga bar.
 - **Focused client:** while a mode holds, the focused client gets `data-mode` and its border takes `--wm-mode` instead of `client-border-focus`. That shows where the keys go.
+- **Bar edge** (proposed, #516 V2): the focused screen's top bar also takes `data-mode`, and its edge takes `--wm-mode` (nahui the top-edge gradient, manga a 3px bottom rule; see Bar). The gutter does not.
 - **Keyhint:** the strip shows the mode's keys, without `Mod` (see Keyhint).
 - Mode colours sit outside the accent budget, the way `ai` and `agent` do. `mode-visual` is the marked-client violet on purpose: what visual mode picks gets that border.
 

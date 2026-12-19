@@ -10,3 +10,4 @@ The manga bar's tasklist after the chrome refactor (#322): one task per client o
 - **No titlebar:** a client with its titlebar hidden would lose its controls and glyphs, so its task carries them: the property glyphs (master in the accent, the rest `task-fg-minimized`) then a close `×` in `ctl-close-fg`.
 - **Middle-click** on a task runs the client action (#323).
 - With fewer than `wibar.tasklist_min` clients the tasklist still hides (see Bar). A task can carry a `wm-task-mark` letter bubble (#164).
+- **Window controls (proposed, #516 V1):** the bar's `wm-task-ctls` (`□ ×`) follow the tasklist, after `+n`. Their width is taken off the tasklist before the overflow plan, so they never shrink or fold. They act on the focused client whether its task is a cell or inside `+n` (`is-cursor`). The focused task then drops its own `wm-task-close`: the group carries it.
