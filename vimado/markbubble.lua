@@ -17,7 +17,7 @@ function B.template()
   return {
     {
       {
-        { id = "mark_text", font = palette.fonts.mono_xs, align = "center", widget = wibox.widget.textbox },
+        { id = "mark_text", font = palette.fonts.mark, align = "center", widget = wibox.widget.textbox },
         left = palette.px(3), right = palette.px(3), widget = wibox.container.margin,
       },
       bg = palette.role.surface_3, shape = gears.shape.rectangle, forced_height = palette.px(14),

@@ -95,7 +95,9 @@ P.ai_fallback = {
 -- Roles resolve per skin in P.apply (#477): modules read palette.fonts.<role>, never the skin.
 --   mono*  the mono face: bar, gutter, OSD, mode chip, pills, launcher, palette
 --   ui*    the UI face: toasts, tooltips, AI chat, beautiful.font (manga: the same as mono*)
--- Weights are folded into the names; only the vendored 400s exist (docs/ASSETS.md).
+--   gutter* the gutter's mono (nahui 500: JetBrains Mono Medium), `strip` the zen strip's (500);
+--          `pill` pointer pills and `mark` the mark letter (700: Bold). Manga: its mono, unchanged.
+-- Weights are folded into the names: the vendored 400/500/700 of JetBrains Mono (docs/ASSETS.md).
 local COMMON = {
   sfx  = "Permanent Marker 80",     -- big wallpaper onomatopoeia
   jp   = "Yusei Magic 24",          -- kana
@@ -110,6 +112,8 @@ local FONTS = {
     ui = iosevka(9), ui_md = iosevka(9.75), ui_sm = iosevka(8), ui_xs = iosevka(7.5),
     title = "Darumadrop One 14",     -- wordmark / headings
     hand  = "Caveat Brush 13",       -- margin notes
+    gutter = iosevka(9), gutter_xs = iosevka(7.5), gutter_2xs = iosevka(6),
+    strip = iosevka(7.5), pill = iosevka(8), mark = iosevka(7.5),
   },
   -- nahui: design px * 0.75 = pt
   nahui = {
@@ -118,6 +122,9 @@ local FONTS = {
     ui = "Inter Tight 9", ui_md = "Inter Tight 9.75", ui_sm = "Inter Tight 8.25", ui_xs = "Inter Tight 7.5",
     title = "Inter Tight 14",
     hand  = "Inter Tight 13",
+    gutter = "JetBrains Mono Medium 9", gutter_xs = "JetBrains Mono Medium 7.5",
+    gutter_2xs = "JetBrains Mono Medium 6.75", strip = "JetBrains Mono Medium 6.75",
+    pill = "JetBrains Mono Bold 8.25", mark = "JetBrains Mono Bold 7.5",
   },
 }
 -- the bar and titlebars' nahui mono, kept under its own names in both skins
@@ -130,7 +137,8 @@ P.fonts = {}
 -- chrome (UI) font sizes follow the density: re-derive from the skin's normal
 -- size, so repeated calls don't compound. Fonts are Pango strings.
 local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_md", "ui_sm", "ui_xs",
-                 "shell", "shell_sm", "shell_xs", "shell_2xs" }
+                 "shell", "shell_sm", "shell_xs", "shell_2xs",
+                 "gutter", "gutter_xs", "gutter_2xs", "strip", "pill", "mark" }
 local base_fonts, font_scale = {}, 1
 set_fonts = function(skin_id)
   local f = P.fonts
