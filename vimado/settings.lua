@@ -20,6 +20,7 @@ local help = require("vimado.help")
 local lines = require("vimado.lines")
 local autostart = require("vimado.autostart")
 local osk = require("vimado.osk")
+local scroller = require("vimado.scroller")
 local oskcmd = require("vimado.oskcmd")
 
 local S = {}
@@ -100,14 +101,14 @@ S.WALL_MODES = { pattern = true, panel = true, full = true }
 
 -- a line's layout: awesome's names (vimado.layouts maps them to suits)
 S.LAYOUTS = { tile = true, tileleft = true, tilebottom = true, fair = true,
-              fairh = true, bsp = true, spiral = true, dwindle = true, max = true }
+              fairh = true, bsp = true, scroll = true, spiral = true, dwindle = true, max = true }
 -- the mockup's names, rejected with the awesome one rather than aliased
 S.RENAMED = { master = "tile", ["cols-2"] = "fair", mono = "max" }
 
--- a new line tiles, master on top of the stack on portrait screens (t: a
--- table that may carry its own layout)
+-- a new line scrolls (ADR 0027); on a portrait screen, too narrow for
+-- columns, it tiles with the master on top (t: a table that may carry its own layout)
 function S.tag_layout(t, portrait)
-  return t.layout or (portrait and "tilebottom" or "tile")
+  return t.layout or (portrait and "tilebottom" or "scroll")
 end
 
 -- minimap knobs (#275): over is the user's part (unknown keys), cfg the
@@ -392,6 +393,8 @@ function S.validate(over, cfg)
   bad = zen.check(over.zen, cfg.zen)
   if bad then return bad end
   bad = osk.check(over.osk, cfg.osk)
+  if bad then return bad end
+  bad = scroller.check(over.scroll, cfg.scroll)
   if bad then return bad end
   bad = help.check(over.docs, cfg.docs)
   if bad then return bad end

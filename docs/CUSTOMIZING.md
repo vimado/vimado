@@ -208,10 +208,13 @@ a screen starts with one and grows as you open lines; a line goes when its last 
 Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 - `max_lines = 20` — lines per screen, 1..100; only a guard against runaway growth: past it a new
   line is refused with a toast.
-- A new line takes `tile`, or `tilebottom` on a portrait screen (read when the line is made). The
-  layout names are awesome's: `tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
+- A new line takes `scroll`, or `tilebottom` on a portrait screen (read when the line is made). The
+  layout names are awesome's: `scroll, tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
-  `spiral.dwindle`; `bsp` is vimado's own, see [BSP](#bsp)). `mod+space` cycles them in that order (plus
+  `spiral.dwindle`; `bsp` and `scroll` are vimado's own, see [BSP](#bsp)). `scroll` (ADR 0027) lays the
+  line's windows side by side in columns on a strip that runs past the screen edge (right to left in manga);
+  the view follows the focused window. `scroll = { edge = "tabs" }`: `"cut"` lets a column straddle the edge
+  (one screen only). `mod+space` cycles them in that order (plus
   `fullscreen` and `floating`) and shows a switcher popup while `mod` is held. The bar's layout cell shows
   manga's labels: `tile` reads `MASTER`, `max` reads `MONO`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the

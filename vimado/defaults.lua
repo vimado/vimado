@@ -114,6 +114,10 @@ return {
   -- from the tokens and draws nothing itself: no vimado row.
   osk = { enabled = true, layout = "terminal" },
 
+  -- the scroll layout (ADR 0027): edge "tabs" shows whole columns only; "cut"
+  -- (one screen only, else tabs) lets a column straddle the screen edge
+  scroll = { edge = "tabs" },
+
   -- percent left, while discharging, at which the battery cell alerts and
   -- a toast shows (laptops only: no battery, no cell)
   battery = { low = 15, critical = 5 },
