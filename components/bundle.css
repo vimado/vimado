@@ -2919,3 +2919,42 @@
 .wm-task-ctls .wm-ctl[data-ctl="maximize"]::before { content: "□"; }
 .wm-task-ctls .wm-ctl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wm-task-ctls .wm-ctl[data-ctl="close"]:hover { background: var(--wm-close-hover-bg); color: var(--wm-close-hover-fg); }
+
+/* ── Keyboard: vimado's on-screen keyboard (proposed; #462, ADR 0026, code #463-#465) ──
+   A strip docked at the bottom of one screen: the vimado row on top, then the character rows. Caps follow
+   the Kbd card's per-skin variables; a key's side is the density's hit_min (22 / 44 / 56px). */
+:root, [data-density="normal"] { --wm-osk-key: 22px; --wm-osk-gap: 3px; --wm-osk-pad: 4px; --wm-osk-fs: 11px; --wm-osk-fs-name: 9px; }
+[data-density="touch"], [data-theme][data-density="touch"] { --wm-osk-key: 44px; --wm-osk-gap: 4px; --wm-osk-pad: 8px; --wm-osk-fs: 15px; --wm-osk-fs-name: 12px; }
+[data-density="tv"], [data-theme][data-density="tv"] { --wm-osk-key: 56px; --wm-osk-gap: 6px; --wm-osk-pad: 10px; --wm-osk-fs: 20px; --wm-osk-fs-name: 15px; }
+[data-theme^="nahui"] { --wm-osk-edge: 1px solid var(--border-default); --wm-osk-press-bg: var(--accent-soft); --wm-osk-press-fg: var(--fg-1); --wm-osk-press-border: var(--wm-kbd-border); }
+[data-theme^="manga"] { --wm-osk-edge: 2px solid var(--fg-1); --wm-osk-press-bg: var(--fg-1); --wm-osk-press-fg: var(--bg); --wm-osk-press-border: var(--fg-1); }
+.wm-osk {
+  display: flex; flex-direction: column; gap: var(--wm-osk-gap); padding: var(--wm-osk-pad);
+  background: var(--surface-1); border-top: var(--wm-osk-edge); user-select: none;
+}
+.wm-osk-row, .wm-osk-vimado { display: flex; gap: var(--wm-osk-gap); }
+.wm-osk-key {
+  flex: var(--u, 1) 1 0; min-width: var(--wm-osk-key); height: var(--wm-osk-key); padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden;
+  font-family: var(--wm-font-mono); font-size: var(--wm-osk-fs); font-weight: 500; letter-spacing: var(--wm-kbd-ls);
+  color: var(--fg-1); background: var(--wm-kbd-bg);
+  border: var(--wm-bw) solid var(--wm-kbd-border); border-bottom-width: 2px; border-radius: var(--wm-kbd-r);
+  box-shadow: var(--wm-kbd-shadow);
+}
+.wm-osk-key.is-name { font-family: var(--wm-font-mono); font-size: var(--wm-osk-fs-name); color: var(--fg-2); }
+.wm-osk-key.is-pressed { background: var(--wm-osk-press-bg); color: var(--wm-osk-press-fg); border-color: var(--wm-osk-press-border); box-shadow: none; }
+.wm-osk-key.is-latched { border-bottom-color: var(--accent); }
+.wm-osk-key.is-locked { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+/* the vimado row: vimado's own cells, flat; a rule below parts it from the caps */
+.wm-osk-vimado { padding-bottom: var(--wm-osk-gap); border-bottom: 1px var(--wm-rule-style) var(--wm-rule-color); }
+.wm-osk-vimado .wm-osk-key {
+  flex: 0 1 auto; padding: 0 calc(var(--wm-osk-key) / 3); background: transparent; border-color: transparent; box-shadow: none;
+  font-family: var(--wm-font-mono); font-size: var(--wm-osk-fs-name); color: var(--fg-2);
+}
+.wm-osk-vimado .wm-osk-key[data-mode] { box-shadow: inset 0 -2px 0 var(--wm-mode); color: var(--fg-1); }
+.wm-osk-vimado .wm-osk-key.is-pressed { background: var(--wm-osk-press-bg); color: var(--wm-osk-press-fg); }
+.wm-osk-vimado .wm-osk-key.is-latched { box-shadow: inset 0 -2px 0 var(--accent); color: var(--fg-1); }
+.wm-osk-vimado .wm-osk-key.is-locked { background: var(--accent); color: var(--accent-fg); }
+.wm-osk-vimado .wm-osk-spacer { flex: 1 1 auto; }
+.wm-osk-vimado .wm-osk-group { font-family: var(--wm-font-mono); color: var(--fg-1); }
+.wm-osk-slot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
