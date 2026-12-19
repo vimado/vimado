@@ -28,9 +28,16 @@ describe("onboard", function()
   it("states are boolean attributes, before the plain rule of their group", function()
     local th = tokens.themes["nahui-midnight"]
     local xml = onboard.colors("nahui-midnight")
-    assert.matches('element="fill" pressed="true" rgb="' .. th.accent .. '"', xml, 1, true)
-    assert.matches('element="fill" active="true" rgb="' .. th.accent_soft .. '"', xml, 1, true)
+    -- nahui: pressed is accent_soft under the normal label; latched keeps the cap, accent stroke
+    assert.matches('element="fill" pressed="true" rgb="' .. th.accent_soft .. '"', xml, 1, true)
+    assert.matches('element="stroke" active="true" rgb="' .. th.accent .. '"', xml, 1, true)
+    assert.matches('element="fill" active="true" rgb="' .. th.surface_2 .. '"', xml, 1, true)
     assert.matches('element="label" locked="true" rgb="' .. th.accent_fg .. '"', xml, 1, true)
+    -- manga: pressed is inverted
+    local m = tokens.themes["manga-kami"]
+    local mx = onboard.colors("manga-kami")
+    assert.matches('element="fill" pressed="true" rgb="' .. m.fg_1 .. '"', mx, 1, true)
+    assert.matches('element="label" pressed="true" rgb="' .. m.surface_2 .. '"', mx, 1, true)
     local p = xml:find('element="fill" pressed="true"', 1, true)
     local plain = xml:find('element="fill" rgb="', 1, true)
     assert.is_true(p < plain)

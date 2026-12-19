@@ -11,12 +11,12 @@
     <color element="fill" locked="true" rgb="#4b85e7" opacity="1.0"/>
     <color element="stroke" locked="true" rgb="#4b85e7" opacity="1.0"/>
     <color element="label" locked="true" rgb="#1b1918" opacity="1.0"/>
-    <color element="fill" pressed="true" rgb="#4b85e7" opacity="1.0"/>
-    <color element="stroke" pressed="true" rgb="#416fbe" opacity="1.0"/>
-    <color element="label" pressed="true" rgb="#1b1918" opacity="1.0"/>
-    <color element="fill" active="true" rgb="#222835" opacity="1.0"/>
+    <color element="fill" pressed="true" rgb="#222835" opacity="1.0"/>
+    <color element="stroke" pressed="true" rgb="#3b3330" opacity="1.0"/>
+    <color element="label" pressed="true" rgb="#f1efee" opacity="1.0"/>
+    <color element="fill" active="true" rgb="#28211f" opacity="1.0"/>
     <color element="stroke" active="true" rgb="#4b85e7" opacity="1.0"/>
-    <color element="label" active="true" rgb="#4b85e7" opacity="1.0"/>
+    <color element="label" active="true" rgb="#f1efee" opacity="1.0"/>
     <color element="fill" rgb="#28211f" opacity="1.0"/>
     <color element="stroke" rgb="#3b3330" opacity="1.0"/>
     <color element="label" rgb="#f1efee" opacity="1.0"/>
@@ -26,12 +26,12 @@
       <color element="fill" locked="true" rgb="#4b85e7" opacity="1.0"/>
       <color element="stroke" locked="true" rgb="#4b85e7" opacity="1.0"/>
       <color element="label" locked="true" rgb="#1b1918" opacity="1.0"/>
-      <color element="fill" pressed="true" rgb="#4b85e7" opacity="1.0"/>
-      <color element="stroke" pressed="true" rgb="#416fbe" opacity="1.0"/>
-      <color element="label" pressed="true" rgb="#1b1918" opacity="1.0"/>
-      <color element="fill" active="true" rgb="#222835" opacity="1.0"/>
+      <color element="fill" pressed="true" rgb="#222835" opacity="1.0"/>
+      <color element="stroke" pressed="true" rgb="#3b3330" opacity="1.0"/>
+      <color element="label" pressed="true" rgb="#beb8b7" opacity="1.0"/>
+      <color element="fill" active="true" rgb="#2c2421" opacity="1.0"/>
       <color element="stroke" active="true" rgb="#4b85e7" opacity="1.0"/>
-      <color element="label" active="true" rgb="#4b85e7" opacity="1.0"/>
+      <color element="label" active="true" rgb="#beb8b7" opacity="1.0"/>
       <color element="fill" rgb="#2c2421" opacity="1.0"/>
       <color element="stroke" rgb="#3b3330" opacity="1.0"/>
       <color element="label" rgb="#beb8b7" opacity="1.0"/>

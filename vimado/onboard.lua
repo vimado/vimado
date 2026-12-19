@@ -51,17 +51,22 @@ local CONTROL_KEYS = {
 -- the colour rules of one key group, as Onboard matches them: top to bottom,
 -- the first rule fitting the key's state wins, and a nested group's rules are
 -- tried before its parent's, so each group repeats the state rules before its
--- plain ones (tokens: accent roles for states, the given three otherwise)
-local function rules(c, fill, stroke, label, indent)
+-- plain ones. States follow the Keyboard card (#462): pressed is accent_soft
+-- under the normal label in nahui, inverted (fg_1 cap, cap-coloured label) in
+-- manga; latched (Onboard's `active`) is the normal cap with an accent edge, but
+-- Onboard can't draw one edge, so the whole stroke is accent; locked is an
+-- accent cap with accent_fg label.
+local function rules(c, skin, fill, stroke, label, indent)
   local out = {}
   local function add(el, attrs, tok)
     out[#out + 1] = ('%s<color element="%s"%s %s/>'):format(indent, el, attrs, c(tok))
   end
+  local pressed = skin == "manga" and { "fg_1", stroke, fill } or { "accent_soft", stroke, label }
   -- locked implies active in Onboard, so locked goes first
   local states = {
-    { ' locked="true"',  "accent",      "accent",       "accent_fg" },
-    { ' pressed="true"', "accent",      "accent_press", "accent_fg" },
-    { ' active="true"',  "accent_soft", "accent",       "accent" },
+    { ' locked="true"',  "accent", "accent", "accent_fg" },
+    { ' pressed="true"', pressed[1], pressed[2], pressed[3] },
+    { ' active="true"',  fill, "accent", label },
   }
   for _, st in ipairs(states) do
     add("fill", st[1], st[2]); add("stroke", st[1], st[3]); add("label", st[1], st[4])
@@ -72,6 +77,7 @@ end
 
 function O.colors(id)
   local th = theme(id)
+  local skin = require("vimado.skin").of(id)
   local function c(name) return rgb(th, id, name) end
   local lines = {
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -86,11 +92,11 @@ function O.colors(id)
     lines[#lines + 1] = ('  <layer> <color element="background" %s/> </layer>'):format(c("surface_0"))
   end
   lines[#lines + 1] = "  <key_group>"
-  for _, l in ipairs(rules(c, "surface_2", "surface_4", "fg_1", "    ")) do lines[#lines + 1] = l end
+  for _, l in ipairs(rules(c, skin, "surface_2", "surface_4", "fg_1", "    ")) do lines[#lines + 1] = l end
   lines[#lines + 1] = "    icon0, icon1, icon2, icon3"
   lines[#lines + 1] = "    <!-- control keys -->"
   lines[#lines + 1] = "    <key_group>"
-  for _, l in ipairs(rules(c, "surface_3", "surface_4", "fg_2", "      ")) do lines[#lines + 1] = l end
+  for _, l in ipairs(rules(c, skin, "surface_3", "surface_4", "fg_2", "      ")) do lines[#lines + 1] = l end
   for _, ids in ipairs(CONTROL_KEYS) do lines[#lines + 1] = "      " .. ids end
   lines[#lines + 1] = "    </key_group>"
   lines[#lines + 1] = "  </key_group>"
