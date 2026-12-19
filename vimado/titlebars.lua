@@ -74,11 +74,13 @@ local function title_box(font)
   return tb
 end
 
--- .window-ctl .ctl: 22x18, paper on ink; hover inverts, close is accent
+-- .window-ctl .ctl: 22x18, paper on ink; hover inverts, close is accent.
+-- At least hit_min wide: a touch target (#471)
 local function ctl(symbol, danger, action)
   local tb = wibox.widget{ font = palette.fonts.mono, align = "center", valign = "center",
     widget = wibox.widget.textbox }
-  local bgw = wibox.widget{ tb, forced_width = palette.px(22), widget = wibox.container.background }
+  local bgw = wibox.widget{ tb, forced_width = math.max(palette.px(22), palette.metrics.hit_min),
+    widget = wibox.container.background }
   local hot = false
   local function paint(h)
     hot = h
@@ -118,7 +120,8 @@ end
 
 -- ── heads ───────────────────────────────────────────────────────────────────
 -- Each returns the bar's widget, its paint(head, focused, accent) (head: a
--- clientbar.head()) and its height.
+-- clientbar.head()) and its height: at least hit_min, as the bar is the
+-- drag handle and manga's buttons are as tall as it (#471).
 
 -- manga: ink bar, the glyphs, the title in uppercase tracked mono, – □ × on
 -- the right
@@ -145,7 +148,7 @@ local function manga_top(c, drag)
     layout = wibox.layout.fixed.horizontal }
   local left = wibox.widget{ props, left = palette.dpx(12), widget = wibox.container.margin }
   bar = centred(left, title, right, palette.dpx(10), drag)
-  return bar, paint, palette.px(26)
+  return bar, paint, math.max(palette.px(26), palette.metrics.hit_min)
 end
 
 -- .wm-titlebar text is weight-ui 500; only JetBrains Mono Regular is vendored,
@@ -205,7 +208,7 @@ local function nahui_top(c, drag)
     },
     bottom = palette.dpx(1), color = role.border_subtle, widget = wibox.container.margin,
   }
-  return w, paint, palette.px(22)
+  return w, paint, math.max(palette.px(22), palette.metrics.hit_min)
 end
 
 -- ── foot (opt-in) ───────────────────────────────────────────────────────────

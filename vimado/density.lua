@@ -5,16 +5,17 @@ local D = {}
 
 D.NAMES = { "normal", "touch", "tv" }
 
--- design spec table (issue #26). useless_gap = gap / 2: awesome 4.3 leaves
+-- design spec table (issue #26). hit_min: the side every pointer target is at
+-- least (#471; touch 44). useless_gap = gap / 2: awesome 4.3 leaves
 -- twice useless_gap between clients and at the screen edge.
 D.modes = {
-  normal = { wibar_height = 28, bar_pad = 14, tag_hit_min = 22, task_max = 200,
+  normal = { wibar_height = 28, bar_pad = 14, hit_min = 22, task_max = 200,
              font_px = 11, gap = 8,  gap_outer = 10, useless_gap = 4,
              border_width = 2, sidebar_width = 32, aux_height = 28 },
-  touch  = { wibar_height = 40, bar_pad = 14, tag_hit_min = 44, task_max = 280,
+  touch  = { wibar_height = 40, bar_pad = 14, hit_min = 44, task_max = 280,
              font_px = 14, gap = 12, gap_outer = 12, useless_gap = 6,
              border_width = 3, sidebar_width = 44, aux_height = 40 },
-  tv     = { wibar_height = 64, bar_pad = 22, tag_hit_min = 56, task_max = 360,
+  tv     = { wibar_height = 64, bar_pad = 22, hit_min = 56, task_max = 360,
              font_px = 18, gap = 20, gap_outer = 24, useless_gap = 10,
              border_width = 4, sidebar_width = 64, aux_height = 64 },
 }
