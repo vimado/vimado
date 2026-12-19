@@ -72,6 +72,9 @@ fllowm is merged in (vimado AI).
   `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one vimado/draw canvas (#393).
 - `vimado/longpress.lua` — long press as right click (#575): press/move/timeout/release -> click | long | drag, the
   `long_press` knob (auto = touch, tv). Pure; `vimado/hold.lua` wraps a target's button 1 (off: plain awful.button).
+- `vimado/osk.lua` — the on-screen keyboard's model (#463, ADR 0026): the vimado row, terminal layout + symbols layer as data,
+  key kinds (char / named / mod / layer / action), sticky mods (latched, locked), keysym -> keycode per xkb group
+  (xkbmap.parse's keymap), `tap` -> ops, hold-to-repeat data, geometry per density, hit test. Pure; `vimado/oskbar.lua` draws it (#464).
 - `vimado/hintpalette.lua` — `keyhint.show = "palette"` (#511): the timer that opens the mode's keys in the palette
   (`modehint.palette_wait` is the pure part). Runtime.
 - `vimado/modal.lua` — keytable automaton for the modal layer: `feed(state, mods, key, event)` -> state, actions;
