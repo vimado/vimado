@@ -18,6 +18,7 @@ local ink = require("vimado.ink")
 local compat = require("vimado.compat")
 local config = require("vimado.config")
 local ui = require("vimado.ui")
+local capscache = require("vimado.capscache")
 local modehint = require("vimado.modehint")
 
 local contrast = require("vimado.contrast")
@@ -105,9 +106,20 @@ local function mode_spans(strip, accent, L)
 end
 
 -- spans wrapped into rows no wider than room (#329), measured with probe
+-- Widths are memoized per (font, dpi, markup) like ui.set_caps (#581): the
+-- strip repaints on every mode enter and key with the same spans.
+local widths_memo = capscache.new()
 local function wrapped(spans, room, probe, s, L)
   local sep = span(L.sep, "   ·   ")
-  local function width(m) probe.markup = m; return (compat.preferred_size(probe, s)) end
+  local function width(m)
+    local key = capscache.key(probe.font, s and s.dpi, 0, m)
+    local w = widths_memo.get(key)
+    if w then return w end
+    probe.markup = m
+    w = compat.preferred_size(probe, s)
+    widths_memo.put(key, w)
+    return w
+  end
   local widths = {}
   for i, m in ipairs(spans) do widths[i] = width(m) end
   local lines = {}
