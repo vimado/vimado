@@ -166,27 +166,27 @@ local ALLOW = {
   { "nahui-paper", "ansi_red", "soft(ansi_red)", 3.75, "URGENT" },
   { "nahui-paper", "primary_fg", "primary", 3.75, "NAHUI" },
   { "nahui-paper", "row_active_fg", "row_active_bg", 3.75, "NAHUI" },
-  { "nahui-forest", "surface_3", "aux_tag_bg_focus", 1.03, "NAHUI" },
-  { "nahui-forest", "tag_fg_occupied", "fg_1", 1.71, "NAHUI" },
-  { "nahui-forest", "task_fg_minimized", "surface_3", 2.50, "MINIMIZED" },
-  { "nahui-forest", "fg_4", "aux_bg", 2.79, "EMPTY" },
-  { "nahui-forest", "danger", "surface_4", 3.42, "ALERT" },
-  { "nahui-forest", "ansi_red", "soft(ansi_red)", 3.95, "URGENT" },
-  { "nahui-forest", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.08, "NAHUI" },
-  { "nahui-forest", "menu_active_fg", "menu_active_bg", 4.08, "NAHUI" },
-  { "nahui-forest", "tag_fg_focus", "tag_bg_focus", 4.08, "NAHUI" },
-  { "nahui-forest-light", "surface_3", "aux_tag_bg_focus", 1.08, "NAHUI" },
-  { "nahui-forest-light", "fg_4", "aux_bg", 1.97, "EMPTY" },
-  { "nahui-forest-light", "task_fg_minimized", "surface_3", 2.09, "MINIMIZED" },
-  { "nahui-forest-light", "tag_fg_occupied", "fg_1", 2.71, "NAHUI" },
-  { "nahui-forest-light", "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", 2.83, "TITLEBAR" },
-  { "nahui-forest-light", "ansi_red", "soft(ansi_red)", 3.92, "URGENT" },
-  { "nahui-forest-light", "aux_label", "aux_bg", 4.06, "NAHUI" },
-  { "nahui-forest-light", "fg_3", "titlebar_bg", 4.06, "TITLEBAR" },
-  { "nahui-forest-light", "fg_3", "titlebar_bg_focus", 4.06, "TITLEBAR" },
-  { "nahui-forest-light", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.44, "NAHUI" },
-  { "nahui-forest-light", "menu_active_fg", "menu_active_bg", 4.44, "NAHUI" },
-  { "nahui-forest-light", "tag_fg_focus", "tag_bg_focus", 4.44, "NAHUI" },
+  { "nahui-vivid", "surface_3", "aux_tag_bg_focus", 1.03, "NAHUI" },
+  { "nahui-vivid", "tag_fg_occupied", "fg_1", 1.71, "NAHUI" },
+  { "nahui-vivid", "task_fg_minimized", "surface_3", 2.50, "MINIMIZED" },
+  { "nahui-vivid", "fg_4", "aux_bg", 2.79, "EMPTY" },
+  { "nahui-vivid", "danger", "surface_4", 3.42, "ALERT" },
+  { "nahui-vivid", "ansi_red", "soft(ansi_red)", 3.95, "URGENT" },
+  { "nahui-vivid", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.08, "NAHUI" },
+  { "nahui-vivid", "menu_active_fg", "menu_active_bg", 4.08, "NAHUI" },
+  { "nahui-vivid", "tag_fg_focus", "tag_bg_focus", 4.08, "NAHUI" },
+  { "nahui-vivid-light", "surface_3", "aux_tag_bg_focus", 1.08, "NAHUI" },
+  { "nahui-vivid-light", "fg_4", "aux_bg", 1.97, "EMPTY" },
+  { "nahui-vivid-light", "task_fg_minimized", "surface_3", 2.09, "MINIMIZED" },
+  { "nahui-vivid-light", "tag_fg_occupied", "fg_1", 2.71, "NAHUI" },
+  { "nahui-vivid-light", "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", 2.83, "TITLEBAR" },
+  { "nahui-vivid-light", "ansi_red", "soft(ansi_red)", 3.92, "URGENT" },
+  { "nahui-vivid-light", "aux_label", "aux_bg", 4.06, "NAHUI" },
+  { "nahui-vivid-light", "fg_3", "titlebar_bg", 4.06, "TITLEBAR" },
+  { "nahui-vivid-light", "fg_3", "titlebar_bg_focus", 4.06, "TITLEBAR" },
+  { "nahui-vivid-light", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.44, "NAHUI" },
+  { "nahui-vivid-light", "menu_active_fg", "menu_active_bg", 4.44, "NAHUI" },
+  { "nahui-vivid-light", "tag_fg_focus", "tag_bg_focus", 4.44, "NAHUI" },
 }
 
 describe("token contrast, all themes (#69)", function()
@@ -273,8 +273,8 @@ describe("mode and task-mark tokens (#158)", function()
     end
   end
 
-  it("ships the forest themes with the skin from the id prefix", function()
-    for _, id in ipairs{ "nahui-forest", "nahui-forest-light" } do
+  it("ships the vivid themes with the skin from the id prefix", function()
+    for _, id in ipairs{ "nahui-vivid", "nahui-vivid-light" } do
       assert.is_table(tokens.themes[id])
       assert.are.equal("nahui", skin.of(id))
       assert.is_string(tokens.themes[id].client_border_frozen)

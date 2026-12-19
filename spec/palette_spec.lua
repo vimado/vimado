@@ -100,7 +100,7 @@ describe("palette px helpers", function()
 
     it("shows an edge on surface-4 in the dark nahui themes", function()
       local contrast = require("vimado.contrast")
-      for _, id in ipairs({ "nahui-midnight", "nahui-forest" }) do
+      for _, id in ipairs({ "nahui-midnight", "nahui-vivid" }) do
         palette.apply(id)
         local old = contrast.ratio(palette.themes[id].border_strong, palette.themes[id].surface_4)
         local new = contrast.ratio(palette.role.border_raised, palette.themes[id].surface_4)

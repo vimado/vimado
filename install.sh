@@ -205,6 +205,13 @@ for f in "$SRC"/kitty/vimado-*.conf; do
     echo "kept $t (not ours)"
   fi
 done
+# a renamed theme (#520) leaves our old link dangling
+for t in "$KITTYDIR"/themes/vimado-*.conf; do
+  if [[ -L "$t" && ! -e "$t" && "$(readlink "$t")" == */kitty/"$(basename "$t")" ]]; then
+    rm -f "$t"
+    echo "removed stale $t"
+  fi
+done
 echo "kitty themes linked into $KITTYDIR/themes"
 if [[ ! -e "$KITTYDIR/vimado.conf" ]]; then
   cp "$SRC/kitty/vimado-manga-kami.conf" "$KITTYDIR/vimado.conf"

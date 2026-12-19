@@ -264,8 +264,8 @@ return {
       client_border_frozen = "#b5b3ac",
       task_mark = "#b488e8",
     },
-    ["nahui-forest"] = {
-      name = "nahui · Forest",
+    ["nahui-vivid"] = {
+      name = "nahui · Vivid",
       bg = "#1b1918",
       surface_0 = "#1f1c1a",
       surface_1 = "#241e1c",
@@ -395,8 +395,8 @@ return {
       client_border_frozen = "#68615e",
       task_mark = "#6666ea",
     },
-    ["nahui-forest-light"] = {
-      name = "nahui · Forest Light",
+    ["nahui-vivid-light"] = {
+      name = "nahui · Vivid Light",
       bg = "#f1efee",
       surface_0 = "#e6e2e0",
       surface_1 = "#fbfaf9",
@@ -1380,7 +1380,7 @@ return {
       halftone_ink = { 0, 0, 0, 0 },
       grain = { 30, 28, 22, 0.04 },
     },
-    ["nahui-forest"] = {
+    ["nahui-vivid"] = {
       border_subtle = { 241, 239, 238, 0.06 },
       border_default = { 241, 239, 238, 0.1 },
       border_strong = { 241, 239, 238, 0.18 },
@@ -1412,7 +1412,7 @@ return {
       halftone_ink = { 0, 0, 0, 0 },
       grain = { 241, 239, 238, 0.04 },
     },
-    ["nahui-forest-light"] = {
+    ["nahui-vivid-light"] = {
       border_subtle = { 27, 25, 24, 0.06 },
       border_default = { 27, 25, 24, 0.1 },
       border_strong = { 27, 25, 24, 0.18 },

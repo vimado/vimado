@@ -10,6 +10,10 @@
   `timeout` ms opens the command line on its keys, as `?` does. Enter runs the key in the mode, Escape returns to it.
 
 ### Breaking
+- Themes `nahui-forest` and `nahui-forest-light` are `nahui-vivid` and `nahui-vivid-light` now (#520), "nahui ·
+  Vivid" and "nahui · Vivid Light" in the pickers; the palette (Atelier Forest) is unchanged. An old id in `theme` or
+  a day/night pair still loads, with a startup toast naming the new one; it goes in a later release. The kitty,
+  GTK and Qt files are renamed to match: re-run `install.sh` to relink the kitty themes.
 - The aux bar is the gutter now (#324): the `aux_bar` knob is `gutter`, `vimado_ui` takes `gutter`, `list_screens`
   reports `gutter`. An old `aux_bar` in `config.lua` or `setup{}` still works, with a startup toast naming `gutter`.
 - rofi is no longer a dependency (#248). `mod+r`, the bar button and the desk menu open the

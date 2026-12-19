@@ -9,7 +9,7 @@ G.EDGE_FADE  = 0.20 -- ... by which it has blended into wibar_bg
 
 -- Stops { { pos, "#rrggbb" }, ... } for a theme's roles, or nil when the bar
 -- stays flat: the theme's wibar_edge is its wibar_bg (every theme but the
--- forest ones; the token says whether the theme has a gradient), or either
+-- vivid ones; the token says whether the theme has a gradient), or either
 -- colour is not a plain #rrggbb. body_role names the body: wibar_bg for the
 -- top bar (default), aux_bg for the sidebar.
 function G.stops(role, body_role)

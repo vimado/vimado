@@ -45,6 +45,9 @@ local DEPRECATED_WHY = {
 }
 -- renamed knobs (#324): the old key still loads as the new one, with a warning
 S.ALIASES = { aux_bar = "gutter" }
+-- renamed theme ids (#520): the old id still loads as the new one, with a
+-- warning. Dropped in a later release.
+S.THEME_ALIASES = { ["nahui-forest"] = "nahui-vivid", ["nahui-forest-light"] = "nahui-vivid-light" }
 -- pre-design-system theme ids: fail with the new name (no silent alias)
 local RENAMED_THEMES = { paper = "manga-kami", night = "manga-yoru" }
 
@@ -488,7 +491,8 @@ function S.load_user(path)
 end
 
 -- `t` with renamed keys moved to their new names (the new key wins if both
--- are set): copy, list of the old names found. Never mutates `t`.
+-- are set) and renamed theme ids (a string theme or a pair's day / night)
+-- replaced: copy, list of warnings, one per rename. Never mutates `t`.
 function S.alias(t)
   local out, found = t, {}
   for _, old in ipairs(sorted_keys(S.ALIASES)) do
@@ -497,8 +501,22 @@ function S.alias(t)
       local new = S.ALIASES[old]
       if out[new] == nil then out[new] = t[old] end
       out[old] = nil
-      found[#found + 1] = old
+      found[#found + 1] = ("'%s' is deprecated: use '%s'"):format(old, new)
     end
+  end
+  local function theme_id(key, id)
+    local new = type(id) == "string" and S.THEME_ALIASES[id]
+    if not new then return id end
+    found[#found + 1] = ("'%s' %q is deprecated: use %q"):format(key, id, new)
+    return new
+  end
+  local th = out.theme
+  if type(th) == "string" and S.THEME_ALIASES[th] then
+    if out == t then out = copy(t) end
+    out.theme = theme_id("theme", th)
+  elseif type(th) == "table" and (S.THEME_ALIASES[th.day] or S.THEME_ALIASES[th.night]) then
+    if out == t then out = copy(t) end
+    for _, mode in ipairs({ "day", "night" }) do out.theme[mode] = theme_id("theme." .. mode, th[mode]) end
   end
   return out, found
 end
@@ -564,8 +582,8 @@ function S.resolve(opts, ctx)
   local cfg, warn = S.merge(defaults), nil
   -- a retired key is accepted and dropped: say so, wherever it was set
   local function renamed(where, old)
-    for _, k in ipairs(old) do
-      warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is deprecated: use '%s'"):format(where, k, S.ALIASES[k])
+    for _, msg in ipairs(old) do
+      warn = (warn and warn .. "\n" or "") .. where .. ": " .. msg
     end
   end
   local function retired(where, t)

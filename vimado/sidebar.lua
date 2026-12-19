@@ -886,7 +886,7 @@ local function build(s, mode, visible)
     end
   end
 
-  -- forest themes: the screen-side edge takes the accent (vital's sidebar)
+  -- vivid themes: the screen-side edge takes the accent (vital's sidebar)
   local stops = wibar_gradient.stops(palette.role, "aux_bg")
   if stops then
     local len = horiz and palette.metrics.aux_height or palette.metrics.sidebar_width
