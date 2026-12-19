@@ -2920,7 +2920,7 @@
 .wm-task-ctls .wm-ctl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wm-task-ctls .wm-ctl[data-ctl="close"]:hover { background: var(--wm-close-hover-bg); color: var(--wm-close-hover-fg); }
 
-/* ── Keyboard: vimado's on-screen keyboard (proposed; #462, ADR 0026, code #463-#465) ──
+/* ── Keyboard: vimado's on-screen keyboard (decided; #462, ADR 0026, code #463-#465) ──
    A strip docked at the bottom of one screen: the vimado row on top, then the character rows. Caps follow
    the Kbd card's per-skin variables; a key's side is the density's hit_min (22 / 44 / 56px). */
 :root, [data-density="normal"] { --wm-osk-key: 22px; --wm-osk-gap: 3px; --wm-osk-pad: 4px; --wm-osk-fs: 11px; --wm-osk-fs-name: 9px; }
@@ -2987,3 +2987,18 @@
 /* the gutter's viewport mark: a line in the scroll layout with words off screen (data-view) underlines the
    cells on screen (is-view) and sets them at full strength; nahui in the accent, manga in the line's ink */
 .wm-aux-line[data-view] .wm-aux-cell.is-view { opacity: 1; box-shadow: 0 2px 0 0 var(--wm-view-mark); }
+
+/* ── Bar: register chip (#596, code #616): while a register holds a cut, hidden client, after the mode
+   chip: `" n`, up to 3 class glyphs, `+n`. manga an outlined pocket on the bar's own ground; nahui a soft chip.
+   No accent. Click / tap opens the palette's `reg`. */
+[data-theme^="nahui"] { --wm-reg-bg: var(--surface-2); --wm-reg-frame: transparent; --wm-reg-r: 4px; --wm-reg-mark: var(--fg-3); --wm-reg-count: var(--fg-1); --wm-reg-glyph: var(--fg-2); }
+[data-theme^="manga"] { --wm-reg-bg: transparent; --wm-reg-frame: var(--wibar-fg); --wm-reg-r: 0; --wm-reg-mark: var(--wibar-fg); --wm-reg-count: var(--wibar-fg); --wm-reg-glyph: var(--wibar-fg); }
+.wm-regchip {
+  display: inline-flex; align-items: center; justify-content: center; align-self: center; gap: 4px; flex: 0 0 auto;
+  min-width: var(--wm-task-ctl-hit); height: 16px; padding: 0 6px; margin: 0 4px; box-sizing: border-box;
+  background: var(--wm-reg-bg); border: 1px solid var(--wm-reg-frame); border-radius: var(--wm-reg-r);
+  font-family: var(--wm-font-mono); font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wm-regchip .mark { color: var(--wm-reg-mark); }
+.wm-regchip .count { color: var(--wm-reg-count); }
+.wm-regchip .glyphs { color: var(--wm-reg-glyph); }

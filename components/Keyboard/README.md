@@ -1,6 +1,6 @@
 # Keyboard
 
-vimado's on-screen keyboard: a strip docked at the bottom of one screen, with a strut, that types into the focused client and reaches the modal layer by touch (proposed, #462, ADR 0026; code #463-#465).
+vimado's on-screen keyboard: a strip docked at the bottom of one screen, with a strut, that types into the focused client and reaches the modal layer by touch (decided on #462, ADR 0026; code #463-#465).
 
 **Provide** a `wm-osk` holding a `wm-osk-vimado` row and one `wm-osk-row` per character row, each of `wm-osk-key` cells. A key's label is its text; a wide key sets `--u` (its width in key units; 1 by default). Add `data-key="mod|esc|normal|palette|launch|group|hide"` on the vimado row's keys, `data-mode="normal"` on the normal-mode key, and `wm-osk-group` on the keyboard-layout cell. To place it on a `wm-desktop`, wrap it in `wm-osk-slot`.
 
@@ -26,7 +26,7 @@ vimado's on-screen keyboard: a strip docked at the bottom of one screen, with a 
 
 Keys stretch to fill the screen's width; the sizes above are their minimum and their height. Sizes are 96 dpi; vimado scales them with `palette.px`. In awesome: `vimado/osk.lua` (the model, the geometry, the hit test) and `vimado/oskbar.lua` (the wibox, drawn with vimado/draw).
 
-**Bar button** (proposed). On the bar at `touch` and `tv` density, before the keyboard-layout cell: nahui a 24-grid keyboard pictogram in `fg-2`, manga the word `kbd` in mono. It is a `wm-widget`-sized hit (`--wm-task-ctl-hit` wide). With the keyboard shown the glyph turns `fg-1`.
+**Bar button.** On the bar at `touch` and `tv` density, before the keyboard-layout cell: nahui a 24-grid keyboard pictogram in `fg-2`, manga the word `kbd` in mono. It is a `wm-widget`-sized hit (`--wm-task-ctl-hit` wide). With the keyboard shown the glyph turns `fg-1`.
 
 **External keyboard.** With `osk = { cmd = ... }` (Onboard on X11, wvkbd on somewm) vimado draws none of this: the toggle shows and hides that program, themed from the same tokens, and there is no vimado row.
 
