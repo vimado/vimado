@@ -3,24 +3,27 @@
 Survey for #568, 2026-12-15: awesome master
 `v4.3-1760-ge63e0dedf` (AUR `awesome-luajit-git`, LuaJIT 2.1, API level 4) against stock 4.3. It
 extends #221, which tried an older master. Whether
-vimado supports this branch is not decided here.
+vimado supports this branch is not decided here; since 2026-12-18 it is best effort
+(INSTALL.md).
 
 ## Result
 
 vimado starts and runs. Master keeps most of 4.3's API as deprecated wrappers, silent at API level 4.
-Two breakages are fixed through `vimado/compat.lua`; one needs real work (D-Bus toasts).
+Two breakages are fixed through `vimado/compat.lua`; D-Bus toasts needed real work, done in
+#587.
 
 | Suite on master | Before | After |
 |---|---|---|
 | `test-integration-mcp`: `run.sh` | 1 failed (`list_keys`) | pass |
-| `run_tiers.sh` | 1 failed (D-Bus toast) | 1 failed, the same |
+| `run_tiers.sh` | 1 failed (D-Bus toast) | pass (#587) |
 | `run_dev.sh` | 6 failed (`send_keys`) | pass |
 | `run_palette.sh` | 3 failed (keybinding rows) | pass |
 | `run_dmenu.sh`, `run_multihead.sh` | pass | pass |
 | `test-integration`, `-prompt`, `-tutor` | pass | pass |
 
 Screenshots in nested Xephyr (manga-kami, nahui-midnight: tiled, palette, layout switcher, window
-keys, zen, after a restart) match 4.3's but for D-Bus toasts and the hotkeys popup's key labels.
+keys, zen, after a restart) match 4.3's but for the hotkeys popup's key labels; D-Bus toasts too
+since #587.
 
 ## Why `list_keys` failed
 
@@ -43,7 +46,7 @@ which read `awful.key.hotkeys` directly. All readers go through `compat.hotkeys(
 | Keys | `awful.keyboard`, `append_global_keybindings` | none: not used | read |
 | Keys | keygrabber wants `awful.key` objects in `keybindings` | none: tables are converted (awesome's own hotkeys popup still passes them) | run |
 | Wibar | `set_position` returns early on an unchanged position | **compat line**, done: `compat.reattach`. Without it the widened gutter kept its old strut and clients covered it | run |
-| Notifications | D-Bus toasts are `naughty.notification` objects and skip `naughty.notify` | **real work**: they show unstyled and are missing from `list_notifications` | run |
+| Notifications | D-Bus toasts are `naughty.notification` objects and skip `naughty.notify` | **real work**, done (#587): `vimado.notifications` restyles their legacy box from `request::fallback`; `notifylog` takes `added` / `destroyed`, as on somewm | run |
 | Notifications | `naughty.notify`, `destroy`, `replace_text` are wrappers; the legacy box keeps `box`, `textbox`, `size_info` | none: vimado's own toasts look the same | run |
 | Notifications | the bus name is taken later in startup | **small work**: the owner check runs too early, warns, and stays `unknown` | run |
 | Rules | `awful.rules` is `ruled.client`; assigning `rules` appends | none: vimado assigns once, reading them back works | run |
