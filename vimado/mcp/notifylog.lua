@@ -3,7 +3,8 @@
 -- naughty.notify too) and how it closed. install() runs early in vimado.setup,
 -- only with config.mcp. Runtime module: nothing hooked at require time.
 -- somewm has no naughty.notify: there naughty's "added" signal and each
--- object's "destroyed" feed the ring instead (#398).
+-- object's "destroyed" feed the ring instead (#398); on awesome-git too, whose
+-- D-Bus toasts skip naughty.notify (#587).
 local notifyring = require("vimado.mcp.notifyring")
 local policy = require("vimado.mcp.policy")
 
@@ -44,7 +45,7 @@ local function action_names(actions)
   return out
 end
 
--- somewm: "added" fires once a notification is registered (a suspended one
+-- somewm and git: "added" fires once a notification is registered (a suspended one
 -- on resume), before its timeout is armed
 local function hook_objects(naughty, ring)
   naughty.connect_signal("added", function(n, args)
@@ -70,7 +71,8 @@ function M.install(allow)
   installed = true
   local naughty = require("naughty")
   local ring = notifyring.default
-  if require("vimado.compat").somewm then return hook_objects(naughty, ring) end
+  local compat = require("vimado.compat")
+  if compat.somewm or compat.git then return hook_objects(naughty, ring) end
   -- wrap, don't replace; a copy of args, so the caller's destroy stays its own
   local notify = naughty.notify
   naughty.notify = function(args)
