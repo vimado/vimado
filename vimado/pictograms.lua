@@ -1,13 +1,18 @@
 -- vimado/pictograms.lua — 28x28 outline pictograms for the layout switcher,
 -- keyed by AwesomeWM layout .name. Pure data: { "rect", x, y, w, h } and
 -- { "poly", x1, y1, x2, y2, ... } in a 28-unit box, stroked, never filled.
--- The same in both skins: ten are the design system's SVGs (bsp is vimado's)
+-- The same in both skins: eleven are the design system's SVGs (bsp is vimado's)
 -- (components/LayoutSwitcher), on one grid: 2-unit margin and gaps, halves of 11.
 local P = {}
 
 P.size = 28
 
 P.shapes = {
+  -- one whole column between two the frame cuts, their outer edges open
+  scroll = {
+    { "rect", 8, 2, 12, 24 }, { "poly", 1, 2, 6, 2, 6, 26, 1, 26 },
+    { "poly", 27, 2, 22, 2, 22, 26, 27, 26 },
+  },
   tile = {
     { "rect", 2, 2, 14, 24 }, { "rect", 18, 2, 8, 11 }, { "rect", 18, 15, 8, 11 },
   },

@@ -156,11 +156,36 @@ normal g t
 before_session() {
   call 40 spawn_test_client '{"class":"Stays"}'
   sleep 1
+  # the scroll layout (#608): four half-width columns overflow head 2 toward head 1
+  for i in 1 2 3; do
+    call "4$((i + 6))" spawn_test_client "{\"class\":\"Col$i\"}"
+    sleep 1
+  done
   call 41 list_tags
   call 42 list_windows
 }
 session before_session "$tmp/before.jsonl"
 lines41=$(per_screen 41)
+# the strip's words: on head 2, on one line, the off-strip ones parked far away
+strip() { text "$1" | jq -c '[.windows[] | select(.class | test("^(Stays|Col[0-9])$"))]'; }
+parked() { strip "$1" | jq -c '[.[] | select(.geometry.y > 20000 or .geometry.y < -20000) | .class] | length'; }
+eq "scroll: the strip stays on head 2" "$(strip 42 | jq -c '[.[].screen] | unique')" '[2]'
+eq "scroll: every word on one line of head 2" \
+  "$(text 41 | jq -c '[.tags[] | select(.screen == 2 and .clients > 0) | [.layout, .clients]]')" '[["scroll",4]]'
+parked42=$(parked 42)
+check "scroll: off-strip clients are parked" test "$parked42" -gt 0
+eq "scroll: parked, never minimized or hidden" "$(strip 42 | jq -c '[.[] | .minimized or .hidden] | unique')" '[false]'
+# focusing a parked word scrolls the view to it, on head 2
+far=$(strip 42 | jq -r '[.[] | select(.geometry.y > 20000 or .geometry.y < -20000)][0].id')
+focus_session() {
+  call 60 focus_window "{\"id\":$far}"
+  sleep 0.5
+  call 61 list_windows
+}
+session focus_session "$tmp/focus.jsonl"
+eq "scroll: focus brings the parked word onto head 2" \
+  "$(text 61 | jq -c --argjson id "$far" '[.windows[] | select(.id == $id) | [.screen, .geometry.x >= 960, .geometry.y < 20000]][0]')" '[2,true,true]'
+eq "scroll: as many words parked after the scroll" "$(parked 61)" "$parked42"
 restart_session() { call 43 vimado_restart; }
 session restart_session "$tmp/restart.jsonl"
 sleep 1
@@ -177,6 +202,9 @@ after_session() {
 session after_session "$tmp/after.jsonl"
 eq "restart keeps the lines per screen" "$(per_screen 44)" "$lines41"
 eq "restart keeps the window on screen 2" "$(on Stays 45)" '[2]'
+eq "restart keeps the strip on head 2" "$(strip 45 | jq -c '[.[].screen] | unique')" '[2]'
+eq "restart keeps the strip on one line" \
+  "$(text 44 | jq -c '[.tags[] | select(.screen == 2 and .clients > 0) | [.layout, .clients]]')" '[["scroll",4]]'
 eq "no Lua errors across the restart" "$(errors 46)" 0
 
 # the vanilla preset's screen keys: mod+ctrl+j / k focus, mod+o moves

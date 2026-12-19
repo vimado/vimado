@@ -10,6 +10,7 @@ local suit = awful.layout.suit
 
 -- config name -> AwesomeWM layout object
 M.by_name = {
+  scroll     = require("vimado.layouts.scroll"),  -- vimado's own, new lines' default (ADR 0027)
   tile       = suit.tile,
   tileleft   = suit.tile.left,
   tilebottom = suit.tile.bottom,
@@ -25,7 +26,7 @@ M.by_name = {
 
 -- ordered list registered with awesome (mod+space cycle order)
 M.list = {
-  M.by_name.tile, M.by_name.tileleft, M.by_name.tilebottom, M.by_name.fair,
+  M.by_name.scroll, M.by_name.tile, M.by_name.tileleft, M.by_name.tilebottom, M.by_name.fair,
   M.by_name.fairh, M.by_name.bsp, M.by_name.spiral, M.by_name.dwindle, M.by_name.max,
   -- not config names (tags can't start on them): the switcher spec lists them
   suit.max.fullscreen, suit.floating,

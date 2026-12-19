@@ -147,6 +147,7 @@ end
 --   before = ids hidden toward the strip's start, nearest first,
 --   after  = ids hidden toward its end, nearest first,
 --   cut    = { [id] = true } shown but straddling an edge ("cut" only),
+--   widths = { [id] = px } every column's width (a parked client keeps its own),
 -- }; a tab is drawn on a side whose list is not empty ("tabs" only)
 function M.layout(st, area, opts)
   opts = opts or {}
@@ -157,8 +158,9 @@ function M.layout(st, area, opts)
   local shift = off > 0 and t or 0
   local len = area.width - shift
   if off + len < m.total then len = len - t end
-  local out = { rects = {}, before = {}, after = {}, cut = {} }
+  local out = { rects = {}, before = {}, after = {}, cut = {}, widths = {} }
   for _, c in ipairs(m.cols) do
+    out.widths[c.id] = c.width
     local a, b = c.x - off, c.x + c.width - off
     local whole = a >= 0 and b <= len
     local meets = a < len and b > 0
@@ -206,6 +208,36 @@ function M.park_point(geoms, own)
     if nearest(geoms, p[1], p[2]) == own then return p[1], p[2] end
   end
   return nil
+end
+
+-- the rect a client of width w, height h is parked at, on screen `own`: at
+-- park_point, else (boxed in) its bottom row on the screen's top row, behind
+-- the bar, which keeps the screen since the rect still meets it
+function M.park_rect(geoms, own, w, h)
+  local x, y = M.park_point(geoms, own)
+  if not x then
+    local g = geoms[own]
+    x, y = g.x, g.y - h + 1
+  end
+  return { x = x, y = y, width = w, height = h }
+end
+
+-- the `scroll` knob (ADR 0027): { edge = "tabs" | "cut" }
+M.EDGES = { tabs = true, cut = true }
+function M.check(over, cfg)
+  if (over ~= nil and type(over) ~= "table") or type(cfg) ~= "table" then
+    return "'scroll' must be a table, like { edge = \"tabs\" }"
+  end
+  for k in pairs(over or {}) do
+    if k ~= "edge" then return ("unknown key 'scroll.%s' (one of: edge)"):format(tostring(k)) end
+  end
+  if not M.EDGES[cfg.edge] then return "'scroll.edge' must be one of: cut, tabs" end
+end
+
+-- "cut" holds on one screen only (decision 2): with several, a straddling
+-- column would show on the neighbour head
+function M.edge(cfg_edge, nscreens)
+  return (cfg_edge == "cut" and nscreens == 1) and "cut" or "tabs"
 end
 
 return M

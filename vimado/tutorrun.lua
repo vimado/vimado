@@ -177,6 +177,9 @@ local function setup(done)
   -- one line per setup line (vimado/liner; the session starts with one)
   local liner = require("vimado.liner")
   for i = #s.tags + 1, #lesson.setup do liner.insert(s, i) end
+  -- the lessons speak of tile's places (lesson 9: "top, right of left", the
+  -- master), not of a new line's default scroll (ADR 0027)
+  for _, t in ipairs(s.tags) do awful.layout.set(awful.layout.suit.tile, t) end
   local figlet, i, timer, finished = has_figlet(), 0, nil, false
   local function finish()
     if finished then return end

@@ -71,7 +71,7 @@ describe("vimado.scroller", function()
 
     it("is empty without clients", function()
       local out = scroller.layout(strip({}), AREA, { tab = 44 })
-      assert.same({ rects = {}, before = {}, after = {}, cut = {} }, out)
+      assert.same({ rects = {}, before = {}, after = {}, cut = {}, widths = {} }, out)
     end)
 
     it("hides what does not fit whole and lists it after, nearest first", function()
@@ -79,6 +79,13 @@ describe("vimado.scroller", function()
       local out = scroller.layout(st, AREA)
       assert.same({ "a", "b" }, keys(out.rects))
       assert.same({ "c", "d" }, out.after)
+    end)
+
+    it("gives every column's width, hidden ones too (parking keeps it)", function()
+      local st = strip({ "a", "b", "c" })
+      scroller.step_width(st, "c", -1)
+      local out = scroller.layout(st, AREA)
+      assert.same({ a = 600, b = 600, c = 400 }, out.widths)
     end)
 
     it("offsets by the area's origin", function()
@@ -347,6 +354,38 @@ describe("vimado.scroller", function()
           end
         end
       end
+    end)
+  end)
+
+  describe("park_rect", function()
+    local function g(x, y) return { x = x, y = y, width = 960, height = 600 } end
+
+    it("parks at the far point, keeping the column's size", function()
+      assert.same({ x = 960, y = scroller.FAR, width = 480, height = 580 },
+        scroller.park_rect({ g(0, 0), g(960, 0) }, 2, 480, 580))
+    end)
+
+    it("overlaps a boxed-in screen's top row by 1px", function()
+      local wall = {}
+      for r = 0, 2 do for c = 0, 2 do wall[#wall + 1] = g(c * 960, r * 600) end end
+      assert.same({ x = 960, y = 600 - 580 + 1, width = 480, height = 580 },
+        scroller.park_rect(wall, 5, 480, 580))
+    end)
+  end)
+
+  describe("check and edge", function()
+    it("takes tabs or cut, nothing else", function()
+      assert.is_nil(scroller.check(nil, { edge = "tabs" }))
+      assert.is_nil(scroller.check({ edge = "cut" }, { edge = "cut" }))
+      assert.matches("'scroll.edge' must be one of", scroller.check({ edge = "x" }, { edge = "x" }), 1, true)
+      assert.matches("unknown key 'scroll.width'", scroller.check({ width = 1 }, { edge = "tabs" }), 1, true)
+      assert.matches("'scroll' must be a table", scroller.check("cut", { edge = "tabs" }), 1, true)
+    end)
+
+    it("cuts on one screen only", function()
+      assert.are.equal("cut", scroller.edge("cut", 1))
+      assert.are.equal("tabs", scroller.edge("cut", 2))
+      assert.are.equal("tabs", scroller.edge("tabs", 1))
     end)
   end)
 end)

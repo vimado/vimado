@@ -46,7 +46,8 @@ fllowm is merged in (vimado AI).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
   `vimado/layouts/bsp.lua` is the awesome layout (tree per tag, `swapped` signal).
 - `vimado/scroller.lua` — the `scroll` layout's strip (#607, ADR 0027): columns as client ids with width fractions,
-  offset per tag, rects (mirrored right to left, `edge` tabs | cut), follow / align / scroll, `park_point`. Pure.
+  offset per tag, rects (mirrored right to left, `edge` tabs | cut), follow / align / scroll, `park_point`. Pure;
+  `vimado/layouts/scroll.lua` is the awesome layout (#608): parks off-strip clients, focus arranges, new lines' default.
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.
 - `vimado/luacompat.lua` — 5.3 / LuaJIT seam (#451): `unpack`, `pack`, `utf8` (pure subset when missing), `math_type` / `tointeger` / `is_integer`;
   pure modules take these from it, never `table.unpack`, `utf8.*` or `math.type` directly. Pure.
