@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- Window controls on the bar (#517): the focused client's maximize and close (`□ ×`; nahui a square and an ×
+  pictogram) after the tasklist (nahui: after the title), on the focused client's screen only. Their width is set
+  aside before the tasklist's overflow plan, so they never shrink or fold; each is at least the density's hit width.
+  A titlebar-less focused task drops its own `×`. Right-click or a long press: the client's action list.
 - `long_press = "auto"` (#575): a held button 1 (500 ms) on the chrome acts as its right click, so a finger
   reaches the desk menu, a tag's toggle, the previous layout, a client's action list and the titlebar resize.
   On by default for `density = "touch"` and `"tv"` only; there a tap acts on release. `true` / `false` force it.

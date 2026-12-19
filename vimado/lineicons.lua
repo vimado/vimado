@@ -64,6 +64,10 @@ M.ICONS = {
   notify     = { "M12 3v2", "M7 17v-6l2-4h6l2 4v6", "M4 17h16", "M10 20h4" },
   spark      = { "M12 3l2 6 6 3-6 3-2 6-2-6-6-3 6-3Z" },
   closed     = { "M6 6l12 12", "M18 6 6 18" },
+
+  -- the bar's window controls (#517, design Bar `wm-task-ctls`): a square, an ×
+  ctl_maximize = { { rect = { 5, 5, 14, 14, 1 } } },
+  ctl_close    = { "M7 7l10 10", "M17 7 7 17" },
   refused    = { "M12 4v10", "M12 19v1" },
 }
 

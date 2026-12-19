@@ -189,6 +189,8 @@ works with `modal = false`. To extend it, merge your own table over it.
 | tasklist | left-click | focus the client; on the focused one, minimize it |
 | tasklist task, minimap cell | middle-click | that client's actions in the palette: toggle floating / sticky / on top / maximized, move to a line, freeze / thaw, mark, client mode, close (`client_actions`) |
 | tasklist `+n`, minimap `+n` | middle-click | the folded clients; pick one for its actions |
+| bar `□` / `×` (focused client's screen) | left-click | maximize / restore, close the focused client (`^W` keys, `client_actions`) |
+| bar `□` / `×` | right-click | the focused client's actions in the palette |
 | launcher button / gutter toggle | left-click | launcher / toggle the gutter |
 | keyboard cell | left-click | next keyboard layout |
 | vol cell | scroll / left-click | volume up and down / mute |

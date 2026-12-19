@@ -327,6 +327,72 @@ local function close_button(c, closing)
   return wibox.widget{ bg, valign = "center", widget = wibox.container.place }
 end
 
+-- .wm-task-ctls (#517, design Bar V1): the focused client's □ ×, on its
+-- screen's bar only. The third slot of an align after the tasklist (nahui:
+-- the title): align fits it before the middle's room, so the overflow plan
+-- never takes its width. Each is at least hit_min wide (#471); hover as the
+-- titlebar controls. Long press (#575) or right-click: the client's actions.
+local function task_ctls(s, undo)
+  local role = palette.role
+  local nahui = palette.skin == "nahui"
+  local width = math.max(palette.px(22), palette.metrics.hit_min)
+  local function cmd() return require("vimado.modes.cmd") end
+  local function actions() require("vimado.clientmenu").open(client.focus) end
+  local row = wibox.widget{ layout = wibox.layout.fixed.horizontal }
+  local paints = {}
+  for _, e in ipairs(tasklist.CONTROLS) do
+    local mark = nahui and lineicon.new(e.icon, role.fg_2, palette.px(14))
+      or wibox.widget{ font = palette.fonts.mono, align = "center", valign = "center", widget = wibox.widget.textbox }
+    local bg = wibox.widget{ { mark, halign = "center", valign = "center", widget = wibox.container.place },
+      forced_width = width, widget = wibox.container.background }
+    local function paint(hot)
+      local fg, fill
+      if nahui then
+        fg, fill = hot and role.fg_1 or role.fg_2, hot and role.surface_3 or nil
+      elseif e.danger then
+        fg, fill = hot and role.bg or role.ctl_close_fg, hot and ink.current().color or nil
+      else
+        fg, fill = hot and role.fg_1 or role.wibar_fg, hot and role.bg or nil
+      end
+      bg.bg = fill
+      if nahui then mark.color = fg else mark.markup = span(fg, e.glyph) end
+    end
+    bg:connect_signal("mouse::enter", function() paint(true) end)
+    bg:connect_signal("mouse::leave", function() paint(false) end)
+    bg:buttons(gears.table.join(hold.button(function()
+      local c = client.focus
+      if c and c.valid then cmd()[e.id](c) end
+    end, actions), awful.button({}, 3, actions)))
+    rawset(bg, "vimado_ctl", e.id)
+    paint(false)
+    paints[#paints + 1] = paint
+    row:add(bg)
+  end
+  -- focus moves fire unfocus then focus: settle once per pass, one relayout
+  local queued = false
+  local function sync()
+    queued = false
+    if not s.valid then return end
+    local on = #tasklist.controls(client.focus, s) > 0
+    if row.visible == on then return end
+    -- hidden under the pointer (a click closed the client): no mouse::leave
+    if not on then for _, p in ipairs(paints) do p(false) end end
+    row.visible = on
+  end
+  local function queue()
+    if queued then return end
+    queued = true
+    gears.timer.delayed_call(sync)
+  end
+  local sigs = { "focus", "unfocus", "property::screen" }
+  for _, name in ipairs(sigs) do client.connect_signal(name, queue) end
+  undo[#undo + 1] = function()
+    for _, name in ipairs(sigs) do client.disconnect_signal(name, queue) end
+  end
+  sync()
+  return row
+end
+
 -- somewm (#414): Clay offers the row no width to plan against and runs no
 -- :layout, so the plan runs on the tasklist's solved box (W.setup hooks
 -- `solved`): the shown tasks' caps made exact at their planned widths, the
@@ -484,8 +550,9 @@ local function build_tasklist(s, undo)
           if props_key ~= (props_drawn or "") then fill_props(props, list, accent) end
           props_drawn = props_key
           local close = one("close")
-          if is_bare and #close.children == 0 then close:add(close_button(c, closing))
-          elseif not is_bare and #close.children > 0 then close:reset() end
+          local own = tasklist.task_close(is_bare, f)
+          if own and #close.children == 0 then close:add(close_button(c, closing))
+          elseif not own and #close.children > 0 then close:reset() end
           one("extras").left = (is_bare or (c.vimado_mark or "") ~= "") and palette.dpx(6) or 0
           one("fill").bg = f and palette.role.task_bg_focus or nil
           -- 2px accent underline on the focused task (.wm-task.is-focus)
@@ -1193,7 +1260,7 @@ local function nahui_setup(s, opts, undo)
         nahui_layout(s, undo), mode_slot(undo), layout = wibox.layout.fixed.horizontal },
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
-      { nahui_hint(), nahui_title(s, undo), layout = wibox.layout.align.horizontal },
+      wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo), task_ctls(s, undo)),
       { nahui_widgets(s, undo), tray, kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
         layout = wibox.layout.fixed.horizontal },
     },
@@ -1220,7 +1287,7 @@ function W.setup(s, opts)
     { launcher_button(opts.on_launcher or function() end, undo),
       aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
       layout = wibox.layout.fixed.horizontal },
-    s.mytasklist,
+    wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
     { wibox.widget.systray(), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
   }
   compat.ignore_wallpaper(s.mywibar)
