@@ -416,7 +416,7 @@ local function search()
             { text(span(palette.role.fg_2, key_hint), palette.fonts.mono_sm),
               left = palette.px(8), right = palette.px(8), top = palette.px(3), bottom = palette.px(3),
               widget = wibox.container.margin },
-            shape = gears.shape.rectangle, shape_border_width = palette.px(1), shape_border_color = look.count_border,
+            shape = gears.shape.rectangle, [compat.BORDER_W] = palette.px(1), [compat.BORDER_C] = look.count_border,
             widget = wibox.container.background,
           },
           valign = "center", widget = wibox.container.place,
@@ -919,8 +919,8 @@ function M.render(keep)
         layout = wibox.layout.fixed.vertical,
       },
       bg = look.bg, fg = palette.role.fg_1,
-      shape = gears.shape.rectangle, shape_border_width = not look.nahui and palette.px(2) or nil,
-      shape_border_color = palette.role.border_default,
+      shape = gears.shape.rectangle, [compat.BORDER_W] = not look.nahui and palette.px(2) or nil,
+      [compat.BORDER_C] = palette.role.border_default,
       widget = wibox.container.background,
     }
     v.root = look.nahui

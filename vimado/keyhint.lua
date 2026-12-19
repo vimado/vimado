@@ -234,7 +234,7 @@ end
 
 function K.setup(s)
   if modehint.panel(config.keyhint) then return panel_setup(s) end
-  local tb = wibox.widget{ font = palette.fonts.mono_sm, align = "center", widget = wibox.widget.textbox }
+  local tb = wibox.widget{ font = palette.fonts.mono_sm, [compat.ALIGN] = "center", widget = wibox.widget.textbox }
   local probe = wibox.widget{ font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
   local rows = 1
   local bar = wibox{

@@ -39,7 +39,7 @@ local function reg_mark(s, corner)
   w:setup{
     {
       markup = "<span foreground='"..palette.ansi.red.."'>+</span>",
-      font = "Iosevka Charon Bold 24", align = "center", valign = "center",
+      font = "Iosevka Charon Bold 24", [compat.ALIGN] = "center", valign = "center",
       widget = wibox.widget.textbox },
     widget = wibox.container.background }
   return w
@@ -90,13 +90,13 @@ local function build(s)
   -- when it shares a layout with the tall Yusei line
   -- manga's SHIIN mixes two fonts (#397); nahui's one line is a textbox
   local title = manga and draw.runs{ align = "center", screen = s }
-    or wibox.widget{ align = "center", widget = wibox.widget.textbox }
+    or wibox.widget{ [compat.ALIGN] = "center", widget = wibox.widget.textbox }
   -- nahui's .art slot: a 64px line glyph over the message (EmptyState/README.md)
   local art_h = palette.px(64)
   local art = not manga and wibox.widget{
     require("vimado.lineicon").new("empty", palette.role.fg_3, art_h),
     forced_height = art_h + palette.dpx(6), valign = "top", widget = wibox.container.place } or nil
-  local hint = wibox.widget{ align = "center", widget = wibox.widget.textbox,
+  local hint = wibox.widget{ [compat.ALIGN] = "center", widget = wibox.widget.textbox,
     markup = manga
       and "<span font='"..palette.fonts.mono_sm.."' foreground='"..palette.role.fg_3.."'>nothing running here · mod+r to launch</span>"
       or "<span font='"..palette.fonts.shell_sm.."' foreground='"..palette.role.accent.."'>Mod</span>"..

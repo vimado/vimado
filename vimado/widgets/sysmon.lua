@@ -1,5 +1,6 @@
 -- vimado/widgets/sysmon.lua — cpu / mem / gpu / net gutter cells.
 local awful = require("awful")
+local compat = require("vimado.compat")
 local gears = require("gears")
 local GLib = require("lgi").GLib
 local wibox = require("wibox")
@@ -19,8 +20,8 @@ local M = {}
 -- wide. Returns widget, cell: cell.show(text, alert) paints the value (an
 -- unchanged one is skipped), cell.fold(folded) re-lays the cell out.
 function M.cell(label, horizontal)
-  local lbl = wibox.widget{ font = palette.fonts.mono_2xs, align = "center", widget = wibox.widget.textbox }
-  local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, align = "center",
+  local lbl = wibox.widget{ font = palette.fonts.mono_2xs, [compat.ALIGN] = "center", widget = wibox.widget.textbox }
+  local val = wibox.widget{ markup = "--", font = palette.fonts.mono_xs, [compat.ALIGN] = "center",
     widget = wibox.widget.textbox }
   -- line-height 1 (8px label, 10px value) instead of Pango's taller lines
   if not horizontal then lbl.forced_height = palette.px(9) end
@@ -28,7 +29,7 @@ function M.cell(label, horizontal)
     and wibox.widget{ lbl, val, spacing = 4, layout = wibox.layout.fixed.horizontal }
     or  wibox.widget{ lbl, draw.text{ textbox = val, height = palette.px(11), name = "vimado.sysmon.value" },
           spacing = 1, layout = wibox.layout.fixed.vertical }
-  local both = wibox.widget{ font = palette.fonts.mono_2xs, align = "center", ellipsize = "none",
+  local both = wibox.widget{ font = palette.fonts.mono_2xs, [compat.ALIGN] = "center", ellipsize = "none",
     widget = wibox.widget.textbox }
   -- each value repaints in a box of its own (vimado.draw.text, #255): the
   -- column's width, or folded (#326, beside another cell) its text's width

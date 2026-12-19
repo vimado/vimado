@@ -24,7 +24,7 @@ local function build()
   local shape = st.pill and gears.shape.rounded_bar or gears.shape.rectangle
   local name = wibox.widget{ font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
   -- a fixed readout width, so the track doesn't jump between 5%, 100% and mute
-  local value = wibox.widget{ font = palette.fonts.mono_sm, align = "right", forced_width = palette.px(40),
+  local value = wibox.widget{ font = palette.fonts.mono_sm, [compat.ALIGN] = "right", forced_width = palette.px(40),
     widget = wibox.widget.textbox }
   local bar = wibox.widget{
     max_value = 100, value = 0,

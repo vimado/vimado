@@ -701,7 +701,7 @@ local function build_sys(s, horiz, trash, pause)
   end
 
   local foldable = folder.foldable(ids)
-  local toggle = wibox.widget{ font = palette.fonts.mono_2xs, align = "center", valign = "center",
+  local toggle = wibox.widget{ font = palette.fonts.mono_2xs, [compat.ALIGN] = "center", valign = "center",
     widget = wibox.widget.textbox }
   toggle:buttons(gears.table.join(awful.button({}, 1, folder.toggle)))
   local toggle_box = wibox.widget{ toggle,
@@ -744,7 +744,7 @@ end
 local function build_player(mode, horiz, trash, pause)
   local nahui = palette.skin == "nahui"
   local size = palette.px(horiz and 20 or 22)
-  local playtxt = wibox.widget{ align = "center", valign = "center", font = palette.fonts.mono_sm,
+  local playtxt = wibox.widget{ [compat.ALIGN] = "center", valign = "center", font = palette.fonts.mono_sm,
     widget = wibox.widget.textbox }
   local playbg = wibox.widget{
     { playtxt, forced_width = size - 4, forced_height = size - 4, widget = wibox.container.background },
@@ -758,7 +758,7 @@ local function build_player(mode, horiz, trash, pause)
   -- the place keeps that height: rotate/align lay children out full-size
   -- the bold artist is a second run (#397); somewm cuts it to the room the
   -- 4.3 layouts give it: the row less play and percent, or the 280px column
-  local pct = wibox.widget{ align = "center", font = palette.fonts.mono_2xs, widget = wibox.widget.textbox }
+  local pct = wibox.widget{ [compat.ALIGN] = "center", font = palette.fonts.mono_2xs, widget = wibox.widget.textbox }
   local track_text = draw.runs{ font = palette.fonts.mono_sm, ellipsize = "end",
     forced_height = beautiful.get_font_height(palette.fonts.mono_sm),
     span = horiz and function()

@@ -8,6 +8,7 @@ local draw = require("vimado.draw")
 local palette = require("vimado.palette")
 local inks = require("vimado.ai.inks")
 local prompt = require("vimado.ai.prompt")
+local compat = require("vimado.compat")
 local px = palette.px
 
 local M = {}
@@ -86,8 +87,8 @@ end
 local function outlined(w, fill, line, round)
   local b = wibox.container.background(w, fill)
   b.shape = round and gears.shape.rounded_bar or gears.shape.rectangle
-  b.shape_border_width = px(1)
-  b.shape_border_color = line
+  b[compat.BORDER_W] = px(1)
+  b[compat.BORDER_C] = line
   return b
 end
 

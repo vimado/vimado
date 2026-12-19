@@ -9,6 +9,15 @@ local function with_module(name, mod, fn)
   assert(ok, err)
 end
 
+-- run fn as awesome's development branch (git true) on awesome
+local function as_git(fn)
+  local saved = compat.git
+  compat.git = true
+  local ok, err = pcall(fn)
+  compat.git = saved
+  assert(ok, err)
+end
+
 -- run fn as backend somewm (true) or awesome (false)
 local function as(somewm, fn)
   local saved = compat.somewm
@@ -535,5 +544,95 @@ describe("compat.ignore_wallpaper", function()
     local before = d._do_complete_repaint
     as(true, function() compat.ignore_wallpaper(wb) end)
     assert.equal(before, d._do_complete_repaint)
+  end)
+end)
+
+describe("compat on the development branch (#589)", function()
+  it("renames manage / unmanage to request::*", function()
+    as_git(function()
+      assert.equal("request::manage", compat.signal("manage"))
+      assert.equal("request::unmanage", compat.signal("unmanage"))
+      assert.equal("tagged", compat.signal("tagged"))
+    end)
+  end)
+  it("takes toasts as notification objects, text as message", function()
+    as_git(function()
+      assert.is_true(compat.objects())
+      local got
+      with_module("naughty", { notification = function(a) got = a; return "n" end }, function()
+        assert.equal("n", compat.notify{ title = "t", text = "body" })
+        assert.same({ title = "t", message = "body" }, got)
+        compat.notify{ message = "m", text = "x" }
+        assert.equal("m", got.message)
+      end)
+    end)
+  end)
+  it("keeps 4.3's naughty.notify and destroy off git and somewm", function()
+    as(false, function()
+      assert.is_false(compat.objects() and true or false)
+      local got
+      with_module("naughty", { notify = function(a) got = a; return "n" end }, function()
+        assert.equal("n", compat.notify{ text = "body" })
+        assert.same({ text = "body" }, got)
+      end)
+    end)
+  end)
+  it("turns 4.3's actions into naughty.action objects, sorted by name", function()
+    local made = {}
+    local function fake(a)
+      made[#made + 1] = a
+      return setmetatable(a, { __index = { connect_signal = function(self, _, f) self.run = f end } })
+    end
+    with_module("naughty.action", setmetatable({}, { __call = function(_, a) return fake(a) end }), function()
+      local out = compat.actions({ b = function() end, a = "x" })
+      assert.equal(2, #out)
+      assert.equal("a", out[1].name)
+      assert.equal(2, out[2].position)
+      assert.is_function(out[2].run)
+    end)
+  end)
+  it("builds a keygrabber binding as an awful.key", function()
+    as_git(function()
+      with_module("awful", { key = function(a) return a end }, function()
+        local f = function() end
+        assert.same({ modifiers = { "m" }, key = "k", on_press = f }, compat.keybinding({ "m" }, "k", f))
+      end)
+    end)
+    local f = function() end
+    assert.same({ { "m" }, "k", f }, compat.keybinding({ "m" }, "k", f))
+  end)
+  it("sends client rules to ruled.client", function()
+    as_git(function()
+      local got
+      with_module("ruled.client", { append_rules = function(r) got = r end, rules = { "r" } }, function()
+        compat.client_rules({ "x" })
+        assert.same({ "x" }, got)
+        -- not read back from ruled.client (deprecated there): the list that was set
+        assert.same({ "x" }, compat.rules())
+      end)
+    end)
+  end)
+  it("sets the layouts as defaults", function()
+    as_git(function()
+      local got
+      with_module("awful", { layout = { append_default_layouts = function(l) got = l end } }, function()
+        compat.layouts({ "l" })
+        assert.same({ "l" }, got)
+      end)
+    end)
+  end)
+  it("grants autoactivate through awful.permissions instead of awful.autofocus", function()
+    as_git(function()
+      local got = {}
+      local before = package.loaded["awful.autofocus"]
+      package.loaded["awful.autofocus"] = nil
+      with_module("awful.permissions._common", { set = function(...) got[#got + 1] = { ... } end }, function()
+        compat.autofocus()
+      end)
+      assert.is_nil(package.loaded["awful.autofocus"])
+      package.loaded["awful.autofocus"] = before
+      assert.equal(3, #got)
+      assert.same({ "client", "autoactivate", "history", true }, got[3])
+    end)
   end)
 end)

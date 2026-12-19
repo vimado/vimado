@@ -178,8 +178,8 @@ local function build(s)
     },
     bg = ground(), fg = palette.role.fg_1,
     shape = gears.shape.rectangle,
-    shape_border_width = nahui and palette.px(1) or palette.px(2),
-    shape_border_color = nahui and role.border_raised or palette.role.border_default,
+    [compat.BORDER_W] = nahui and palette.px(1) or palette.px(2),
+    [compat.BORDER_C] = nahui and role.border_raised or palette.role.border_default,
     widget = wibox.container.background,
   }
   -- nahui: flat, no speech-bubble notch and no hard shadow (Menu/README.md)

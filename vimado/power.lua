@@ -1,6 +1,7 @@
 -- vimado/power.lua — power · session confirm dialog (mockup app.jsx power
 -- dialog, .mt-dialog.confirm over .awm-power-menu). Opened from the desk menu.
 local awful = require("awful")
+local compat = require("vimado.compat")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -39,8 +40,8 @@ local function button(label, primary, action)
       strategy = "min", height = palette.metrics.hit_min, widget = wibox.container.constraint,
     },
     shape = gears.shape.rectangle,
-    shape_border_width = nahui and palette.px(1) or palette.px(2),
-    shape_border_color = nahui and (primary and role.danger or role.border_raised) or role.border_default,
+    [compat.BORDER_W] = nahui and palette.px(1) or palette.px(2),
+    [compat.BORDER_C] = nahui and (primary and role.danger or role.border_raised) or role.border_default,
     widget = wibox.container.background,
   }
   ui.hover(bgw, normal, hot)
@@ -77,7 +78,7 @@ local function dialog()
   -- height and is at least hit_min square (#471)
   local close = wibox.widget{
     {
-      { markup = "<span size='large' foreground='" .. accent .. "'>×</span>", align = "center", valign = "center",
+      { markup = "<span size='large' foreground='" .. accent .. "'>×</span>", [compat.ALIGN] = "center", valign = "center",
         font = nahui and palette.fonts.ui or palette.fonts.mono, widget = wibox.widget.textbox },
       left = palette.px(14), right = palette.px(14), top = palette.px(6), bottom = palette.px(6), widget = wibox.container.margin,
     },
@@ -159,8 +160,8 @@ local function dialog()
     { box, strategy = "exact", width = palette.px(nahui and 440 or 460), widget = wibox.container.constraint },
     bg = nahui and role.surface_4 or role.bg, fg = role.fg_1,
     shape = gears.shape.rectangle,
-    shape_border_width = nahui and palette.px(1) or palette.px(3),
-    shape_border_color = nahui and role.border_raised or role.border_default,
+    [compat.BORDER_W] = nahui and palette.px(1) or palette.px(3),
+    [compat.BORDER_C] = nahui and role.border_raised or role.border_default,
     widget = wibox.container.background,
   }
   return nahui and framed or ui.hard_shadow(framed, palette.px(6))
