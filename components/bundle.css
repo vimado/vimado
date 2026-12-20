@@ -2974,11 +2974,11 @@
 
 /* ── scroll layout (proposed; #606, ADR 0027, code #607-#610) ──
    A line as a strip: one client per column, each with its width fraction (--col), the view following the cursor.
-   manga reads right to left, nahui left to right: the tile's direction flips, clients keep ltr text. Off-screen
+   Left to right in both skins (ADR 0027 amended, #610: the tasklist, gutter and h / l run that way). Off-screen
    columns are parked (never drawn); an edge with hidden words gets an edge tab (data-edge="tabs", the default).
    data-edge="cut" (single screen only): columns sit at their strip x, --off shifts the strip, the edge cuts. */
 [data-theme^="nahui"] { --wm-strip-dir: ltr; --wm-edge-line: var(--aux-rule); --wm-view-mark: var(--accent); --wm-chev-before: "‹"; --wm-chev-after: "›"; }
-[data-theme^="manga"] { --wm-strip-dir: rtl; --wm-edge-line: var(--aux-fg); --wm-view-mark: currentColor; --wm-chev-before: "›"; --wm-chev-after: "‹"; }
+[data-theme^="manga"] { --wm-strip-dir: ltr; --wm-edge-line: var(--aux-fg); --wm-view-mark: currentColor; --wm-chev-before: "‹"; --wm-chev-after: "›"; }
 :root { --wm-edge-tab-w: var(--wm-task-ctl-hit); } /* = hit_min: 22 / 44 / 56px by density */
 .wm-tile[data-layout="scroll"] { display: flex; overflow: hidden; direction: var(--wm-strip-dir); }
 .wm-tile[data-layout="scroll"] > .wm-client { direction: ltr; flex: var(--col, .5) 1 0; min-width: 0; min-height: 0; }
