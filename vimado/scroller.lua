@@ -2,7 +2,8 @@
 -- line's words side by side in columns, one client id per column in mod+j
 -- order, each with a width fraction; the view is a px offset into the strip,
 -- kept per tag (S3 keeps one state per tag). Strip coordinates run from the
--- strip's start; screen rects are mirrored for right to left (manga).
+-- strip's start; screen rects can be mirrored for right to left (rtl; both
+-- skins run left to right since ADR 0027's amendment).
 -- Edges: "tabs" (default) shows only whole columns and, once the strip
 -- overflows, reserves `tab` px at each edge for vimado's edge tabs; "cut" shows
 -- every column that meets the screen, cut by its edge. Off-screen columns are

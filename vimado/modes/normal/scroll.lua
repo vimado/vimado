@@ -1,8 +1,7 @@
 -- vimado/modes/normal/scroll.lua — the scroll layout's view keys (#609, epic #593,
 -- ADR 0027): under g, vim's nowrap view keys. gh / gl scroll one column toward
--- the strip's start / end ({n}gh: n columns; mirrored on manga's screen, the
--- strip's direction is the skin's), gs / ge put the cursor's word at the start /
--- end edge, gm centres it. They act only when the focused line's layout is
+-- the strip's start / end ({n}gh: n columns; the start is the left edge in
+-- both skins), gs / ge put the cursor's word at the start / end edge, gm centres it. They act only when the focused line's layout is
 -- scroll, and move the view, never the document's cursor except to keep it on
 -- screen. Column width is client mode's z H / z L (vimado/clientmode.lua). Pure.
 local M = {}

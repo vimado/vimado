@@ -106,10 +106,10 @@ S.LAYOUTS = { tile = true, tileleft = true, tilebottom = true, fair = true,
 -- the mockup's names, rejected with the awesome one rather than aliased
 S.RENAMED = { master = "tile", ["cols-2"] = "fair", mono = "max" }
 
--- a new line scrolls (ADR 0027); on a portrait screen, too narrow for
--- columns, it tiles with the master on top (t: a table that may carry its own layout)
-function S.tag_layout(t, portrait)
-  return t.layout or (portrait and "tilebottom" or "scroll")
+-- a new line scrolls (ADR 0027), on a portrait screen too (the user's call,
+-- #593) (t: a table that may carry its own layout)
+function S.tag_layout(t)
+  return t.layout or "scroll"
 end
 
 -- minimap knobs (#275): over is the user's part (unknown keys), cfg the

@@ -24,10 +24,6 @@ local M = {}
 
 local function config() return require("vimado.config") end
 
-local function portrait(s)
-  return require("vimado.aux").mode(s.geometry.width, s.geometry.height).orient == "horizontal"
-end
-
 -- the master's class on t: the tiled master of the screen's selected tags
 -- (getmaster may be a floating client, #355), so a line out of view (or viewed
 -- alongside another) falls back to its first focusable client in mod+j order
@@ -165,7 +161,7 @@ function M.insert(s, at, opts)
   at = math.max(1, math.min(at, n + 1))
   local ink = opts.ink or lines.insert_ink(M.inks(s), at)
   local layout = opts.layout
-    or require("vimado.layouts").resolve(require("vimado.settings").tag_layout({}, portrait(s)))
+    or require("vimado.layouts").resolve(require("vimado.settings").tag_layout({}))
   local t = awful.tag.add("", { screen = s, layout = layout })
   t.vimado_line, t.vimado_name, t.vimado_pinned = true, opts.name, opts.pinned or nil
   t.vimado_ink = lines.stored(ink, config().global_ink)

@@ -52,21 +52,25 @@ end
 
 -- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen? },
 -- ... } (the line's visible clients, mod+j order); cursor: the focused
--- client's id or nil; cap: the slots (COLS * rows) -> { cells = { { id, text,
--- label?, mark?, big, letter?, master, cursor, state?, frozen? } }, more = n?
--- (clients past the shown ones), more_cursor = bool }. text is the label,
--- else the class initial; mark the initial under a label; big a one-column
--- text (set larger, .is-big); letter the client's mark letter (vimado/marks.lua)
-function M.row(words, cursor, cap)
+-- client's id or nil; cap: the slots (COLS * rows); view: the ids on screen
+-- of a scroll line with hidden words (vimado/edgetab.shown), else nil -> { cells
+-- = { { id, text, label?, mark?, big, letter?, master, cursor, state?, frozen?,
+-- view? } }, more = n? (clients past the shown ones), more_cursor = bool,
+-- view = bool }. text is the label, else the class initial; mark the initial
+-- under a label; big a one-column text (set larger, .is-big); letter the
+-- client's mark letter (vimado/marks.lua); view (.is-view, #610) on screen, the
+-- +n cell never
+function M.row(words, cursor, cap, view)
   cap = cap or M.COLS * M.ROWS
   local shown = #words <= cap and #words or cap - 1
-  local out = { cells = {} }
+  local out = { cells = {}, view = view ~= nil or nil }
   for i = 1, shown do
     local w = words[i]
     local initial = M.initial(w.class)
     local text = w.label or initial
     out.cells[i] = { id = w.id, text = text, label = w.label, mark = w.label and initial or nil,
-      big = M.columns(text) == 1, letter = w.letter, master = i == 1, cursor = w.id == cursor, state = promotion(w), frozen = w.frozen or nil }
+      big = M.columns(text) == 1, letter = w.letter, master = i == 1, cursor = w.id == cursor, state = promotion(w), frozen = w.frozen or nil,
+      view = view and view[w.id] or nil }
   end
   if shown < #words then
     out.more = #words - shown
@@ -112,9 +116,9 @@ function M.key(row)
   local parts = {}
   for i, c in ipairs(row.cells) do
     parts[i] = table.concat({ tostring(c.id), c.text, c.mark or "", c.letter or "", c.state or "",
-      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") }, "\0")
+      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") .. (c.view and "v" or "") }, "\0")
   end
-  return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "")
+  return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "") .. (row.view and "v" or "")
 end
 
 -- a whole line's key (#527): its row and its look = { label, num_w, fg, fill?,
@@ -130,12 +134,13 @@ end
 
 -- a row as words for the MCP widget tree: "HA/f" (label/mark), "k" (an
 -- initial), "'a" after a marked one's (its letter), "*" after the cursor's,
--- "+n" last. Labels and initials only: titles are private (#275)
+-- "_" after one on screen in a scroll line with hidden words (#610), "+n"
+-- last. Labels and initials only: titles are private (#275)
 function M.text(row)
   local out = {}
   for i, c in ipairs(row.cells) do
     out[i] = (c.mark and c.text .. "/" .. c.mark or c.text) .. (c.letter and "'" .. c.letter or "")
-      .. (c.cursor and "*" or "")
+      .. (c.cursor and "*" or "") .. (c.view and "_" or "")
   end
   if row.more then out[#out + 1] = "+" .. row.more .. (row.more_cursor and "*" or "") end
   return table.concat(out, " ")

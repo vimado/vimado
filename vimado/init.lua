@@ -114,6 +114,7 @@ function M.setup(opts)
   compat.layouts(layouts.list)
   require("vimado.layouts.bsp").setup()
   require("vimado.layouts.scroll").setup()
+  require("vimado.edgetabs").setup()
 
   local modkey = config.modkey
   local terminal = config.terminal

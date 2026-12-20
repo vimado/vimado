@@ -7,6 +7,7 @@
 -- column's size, so awful keeps c.screen and its tags (the word stays on its
 -- line) and showing it again is a move only.
 local scroller = require("vimado.scroller")
+local edgetab = require("vimado.edgetab")
 local cid = require("vimado.compat").client_id
 
 local strips = setmetatable({}, { __mode = "k" })
@@ -15,13 +16,19 @@ local M = { name = "scroll" }
 
 local function config() return require("vimado.config") end
 
+-- the edge follows the live screen count (cut on one screen only); the tabs
+-- (vimado/edgetabs.lua) are hit_min wide, so their width follows the density.
+-- Left to right in both skins (ADR 0027 amended): the tasklist, the gutter
+-- and h / l run that way, so the strip does too
 local function opts()
+  local palette = require("vimado.palette")
   return {
-    rtl = require("vimado.palette").skin == "manga",
+    rtl = false,
     edge = scroller.edge(config().scroll.edge, screen.count()),
-    tab = 0, -- S5 (#610) draws the edge tabs and reserves their width
+    tab = palette.metrics.hit_min,
   }
 end
+M.opts = opts
 
 local function geometries()
   local geoms = {}
@@ -51,6 +58,32 @@ function M.arrange(p)
     p.geometries[c] = out.rects[id]
       or scroller.park_rect(geoms, s.index, out.widths[id], wa.height)
   end
+  -- what the edge tabs and the gutter's viewport mark read (#610); the
+  -- gutter hears of a change (vimado/edgetabs.lua redraws on every arrange)
+  out.area, out.edge, out.rtl, out.tab, out.clients = wa, o.edge, o.rtl, o.tab, by_id
+  out.first = ids[1]
+  local shown = edgetab.shown(out)
+  local key = shown and table.concat(out.before, " ") .. "|" .. table.concat(out.after, " ") or ""
+  st.view = out
+  if key ~= st.view_key then
+    st.view_key = key
+    awesome.emit_signal("vimado::strip", s, t)
+  end
+end
+
+-- tag t's last arranged view (vimado.scroller.layout's out, plus area, edge,
+-- rtl, tab, clients by id, first id) while t is in this layout, else nil
+function M.view(t)
+  local st = strips[t]
+  if not st or t.layout ~= M then return nil end
+  return st.view
+end
+
+-- the ids of t's words on screen, while some are hidden (the gutter's
+-- viewport mark), else nil
+function M.shown(t)
+  local v = M.view(t)
+  return v and edgetab.shown(v) or nil
 end
 
 -- the view keys (#609): the strip of s's active line when it is scroll, else nil
@@ -66,7 +99,7 @@ local function rearrange(s) require("awful").layout.arrange(s) end
 
 -- scroll n columns toward the strip's end (n < 0: its start); a cursor pushed
 -- off screen moves to the nearest column in view, and takes focus (whose
--- signal arranges). Strip order, not screen side: the layout mirrors for manga
+-- signal arranges). Strip order: its start is the left edge
 function M.scroll(s, n)
   local st = strip(s)
   if not st or not st.cursor then return false end
@@ -115,7 +148,7 @@ function M.setup()
   client.connect_signal("focus", function(c)
     if c.screen and awful.layout.get(c.screen) == M then awful.layout.arrange(c.screen) end
   end)
-  -- a new word goes to the strip's end (ADR 0027: manga's left), not awful's
+  -- a new word goes to the strip's end (the right), not awful's
   -- master place at its start; focus then scrolls the view to it
   client.connect_signal(require("vimado.compat").signal("manage"), function(c)
     if c.floating or not c.screen or awful.layout.get(c.screen) ~= M then return end
@@ -130,6 +163,15 @@ function M.setup()
       arrange_all()
     end)
   end
+  -- a line leaving the layout drops its viewport mark; one coming back
+  -- marks again at its next arrange
+  tag.connect_signal("property::layout", function(t)
+    local st = strips[t]
+    if st and st.view_key ~= nil and t.layout ~= M then
+      st.view_key = nil
+      awesome.emit_signal("vimado::strip", t.screen, t)
+    end
+  end)
   screen.connect_signal("added", queue)
   screen.connect_signal("removed", queue)
   screen.connect_signal("property::geometry", queue)

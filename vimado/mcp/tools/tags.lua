@@ -97,8 +97,8 @@ return {
     name = "set_layout",
     description = "Set the layout of a tag (default: the screen's active tag). Names are "
       .. "awesome's: scroll (columns on a strip past the screen edge), tile, tileleft, tilebottom, fair (columns), "
-      .. "fairh (rows), bsp (splits the focused), spiral, dwindle, max. A new line takes scroll (tilebottom on a "
-      .. "portrait screen).",
+      .. "fairh (rows), bsp (splits the focused), spiral, dwindle, max. A new line takes scroll (on a "
+      .. "portrait screen too).",
     inputSchema = schema.object({ layout = { type = "string", enum = layout_names() }, tag = TAG, screen = SCREEN },
       { "layout" }),
     handler = function(args)
@@ -115,7 +115,7 @@ return {
     name = "add_tag",
     description = "Add an empty line (tag) after the last one on a screen (default: the "
       .. "focused one), up to max_lines. name: as :rename (unset: the master labels it); "
-      .. "layout defaults to tile (tilebottom on a portrait screen). Lines are dynamic "
+      .. "layout defaults to scroll. Lines are dynamic "
       .. "(ADR 0015): an empty line goes once a client has come and left.",
     inputSchema = schema.object({
       name = { type = "string", minLength = 1, maxLength = 32 },
