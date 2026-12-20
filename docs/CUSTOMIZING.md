@@ -212,7 +212,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   layout names are awesome's: `scroll, tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
   `spiral.dwindle`; `bsp` and `scroll` are vimado's own, see [BSP](#bsp)). `scroll` (ADR 0027) lays the
-  line's windows side by side in columns on a strip that runs past the screen edge (right to left in manga);
+  line's windows side by side in columns on a strip that runs past the screen edge (left to right in both skins);
   the view follows the focused window. `scroll = { edge = "tabs" }`: a screen edge with hidden windows
   gets a tab (`hit_min` wide, so it follows `density`) showing the next one's gutter piece and how many
   are hidden; a tap scrolls one column. `"cut"` lets a column straddle the edge instead (one screen only:

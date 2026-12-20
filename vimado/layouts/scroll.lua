@@ -17,11 +17,13 @@ local M = { name = "scroll" }
 local function config() return require("vimado.config") end
 
 -- the edge follows the live screen count (cut on one screen only); the tabs
--- (vimado/edgetabs.lua) are hit_min wide, so their width follows the density
+-- (vimado/edgetabs.lua) are hit_min wide, so their width follows the density.
+-- Left to right in both skins (ADR 0027 amended): the tasklist, the gutter
+-- and h / l run that way, so the strip does too
 local function opts()
   local palette = require("vimado.palette")
   return {
-    rtl = palette.skin == "manga",
+    rtl = false,
     edge = scroller.edge(config().scroll.edge, screen.count()),
     tab = palette.metrics.hit_min,
   }
@@ -97,7 +99,7 @@ local function rearrange(s) require("awful").layout.arrange(s) end
 
 -- scroll n columns toward the strip's end (n < 0: its start); a cursor pushed
 -- off screen moves to the nearest column in view, and takes focus (whose
--- signal arranges). Strip order, not screen side: the layout mirrors for manga
+-- signal arranges). Strip order: its start is the left edge
 function M.scroll(s, n)
   local st = strip(s)
   if not st or not st.cursor then return false end
@@ -146,7 +148,7 @@ function M.setup()
   client.connect_signal("focus", function(c)
     if c.screen and awful.layout.get(c.screen) == M then awful.layout.arrange(c.screen) end
   end)
-  -- a new word goes to the strip's end (ADR 0027: manga's left), not awful's
+  -- a new word goes to the strip's end (the right), not awful's
   -- master place at its start; focus then scrolls the view to it
   client.connect_signal(require("vimado.compat").signal("manage"), function(c)
     if c.floating or not c.screen or awful.layout.get(c.screen) ~= M then return end

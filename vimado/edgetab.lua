@@ -11,7 +11,7 @@ local M = {}
 M.SIDES = { "before", "after" } -- in strip terms: toward its start, its end
 
 -- the screen side a strip side sits on: the start is the left edge, the right
--- one when the strip runs right to left (manga)
+-- one for a right to left strip
 function M.screen_side(side, rtl)
   if side == "before" then return rtl and "right" or "left" end
   return rtl and "left" or "right"
