@@ -144,10 +144,16 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
   The table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
-- `palette` — `{ lua = true }`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
+- `palette` — `{ lua = true, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
+  `view` (#510): how a pick list shows its matches, `"list"` (rows) or `"grid"` (cells, row-major in rank order,
+  the card widened to up to 8 columns). One string for every pick list, or a table by source: `launcher` (`mod+r`),
+  `dmenu` (`vimado-dmenu`), `media` (the media mode's library). A source left out is a list. `C-t` toggles the open
+  list; in a grid `Up` / `Down` move by row (`Left` / `Right` still edit the query), in the query's normal mode
+  (`C-f`) `h` `j` `k` `l` and the arrows move by cell, `C-n` / `C-p`
+  walk in rank order. The command palette itself and `/` stay lists.
 - `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true }`: `focus_edge`: with two or more screens, the
   focused screen's bar (the focused client's, else the mouse's) carries an edge in the active ink (nahui the top gradient, manga a 2px
   rule along the bottom) and the other bars lose their marks (nahui text dims, manga tag numerals go plain); `false` leaves every bar

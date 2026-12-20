@@ -10,6 +10,7 @@ local mcp_policy = require("vimado.mcp.policy")
 local modal = require("vimado.modal")
 local launchroles = require("vimado.launchroles")
 local scratch = require("vimado.scratch")
+local palettegrid = require("vimado.palettegrid")
 local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
 local clientactions = require("vimado.clientactions")
@@ -401,6 +402,8 @@ function S.validate(over, cfg)
     end
   end
   if type(cfg.palette.lua) ~= "boolean" then return "'palette.lua' must be a boolean" end
+  bad = palettegrid.check(cfg.palette.view)
+  if bad then return bad end
   if type(cfg.mcp) == "table" then
     local err = mcp_policy.validate(cfg.mcp)
     if err then return err end

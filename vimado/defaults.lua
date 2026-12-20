@@ -169,8 +169,10 @@ return {
   minimap = { labels = {}, rows = 2, marks = true },
 
   -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
-  -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text
-  palette = { lua = true },
+  -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text.
+  -- view: pick lists as rows or a grid of cells (#510), "list" | "grid" for
+  -- all, or by source { launcher =, dmenu =, media = }; C-t toggles while open
+  palette = { lua = true, view = { launcher = "grid" } },
 
   -- titlebars on tiled clients? (floating clients always get one; the
   -- mockup draws one on every window)

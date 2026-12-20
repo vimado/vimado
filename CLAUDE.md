@@ -26,6 +26,8 @@ fllowm is merged in (vimado AI).
   UTF-8 word classes after vim's utf_class (#250); `view` scrolls a long line around its caret (#279). Pure.
 - `vimado/linenormal.lua` — the query's normal mode (C-f, #251): a modal keytable over lineedit state, text into `vimado/registers.lua`. Pure;
   `vimado/cmdpalette.lua` runs it on its own grabber and signals `vimado::modal` as mode `cmdline`.
+- `vimado/palettegrid.lua` — a pick list as a grid (#510): `palette.view` check, cell per density, columns, card width,
+  grid lines, moves by cell, hit test; scroll / stack reuse palettebody. Pure.
 - `vimado/palettebody.lua` — the palette body's lines (titles, rows, breaks): scroll, stack, hit test (#578). Pure;
   `vimado/cmdpalette.lua` paints them on one vimado/draw canvas and keeps the popup's widgets across renders.
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
