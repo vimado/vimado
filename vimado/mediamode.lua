@@ -141,7 +141,7 @@ local function search()
     if searches ~= mine or cmdpalette.opened ~= opened then return end
     local rows = code == 0 and media.library_rows(out) or {}
     if #rows == 0 then toast(T("media_no_library")); return end
-    cmdpalette.open{ rows = rows, title = T("media_library"), placeholder = T("media_search"),
+    cmdpalette.open{ rows = rows, source = "media", title = T("media_library"), placeholder = T("media_search"),
       note = T("media_note"), on_pick = function(row)
         local steps = media.play_argvs(row.path)
         local function step(i)

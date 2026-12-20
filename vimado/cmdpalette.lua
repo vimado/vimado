@@ -19,6 +19,8 @@ local ui = require("vimado.ui")
 local aux = require("vimado.aux")
 local rowsrc = require("vimado.rowsrc")
 local palettebody = require("vimado.palettebody")
+local palettegrid = require("vimado.palettegrid")
+local density = require("vimado.density")
 local modes = require("vimado.modes")
 local skin = require("vimado.skin")
 local apps = require("vimado.apps")
@@ -33,6 +35,7 @@ local M = {}
 M.opened = 0
 local popup, grabber
 local leave_normal  -- C-f's normal mode back to editing (below)
+local toggle_view  -- a pick list's C-t: list <-> grid (below)
 local state  -- { sections, query, line (vimado.lineedit), sel, top, procs?, confirm?,
              --   ed? (vimado.linenormal), normal? (its modal state while C-f holds), normal_undo? }
 
@@ -531,6 +534,13 @@ local function body_metrics(ctx)
     nomatch = fit_h(text(span(palette.role.fg_1, "x"), palette.fonts.mono_sm)),
     caps_h = caps_h, pad = palette.px(12), edge = 0, gap = palette.px(10), glyph_w = palette.px(16),
   }
+  -- the grid's cell (#510, the Launcher card): its size is the density's at
+  -- the DPI; the glyph twice the row's, the label and the hint one line each
+  m.cell, m.grid_pad = palettegrid.cell(palette.metrics.density, palette.dpx), palette.px(16)
+  m.cell_font = density.scale_font(palette.fonts.launcher, 2)
+  m.cell_glyph_h = palette.skin == "nahui" and palette.px(28)
+    or fit_h(text(span(palette.role.fg_1, "◇"), m.cell_font))
+  m.sub_h = fit_h(text("x", palette.fonts.launcher_sub))
   if state.look.nahui then
     -- .wm-launcher-row: 8px 16px padding past a 3px left rule, a 14px glyph
     -- slot, 12px gaps, 13px text; .wm-kbd 20px tall; .wm-palette-section
@@ -546,6 +556,7 @@ local function line_height(m, l)
   if l.sep then return m.sep end
   if l.group then return m.title end
   if l.nomatch then return m.nomatch end
+  if l.cells then return m.cell.h + m.cell.gap end
   local it = l.it
   local content = m.label_h
   if palette.skin == "nahui" and it.icon and not it.ai then content = math.max(content, palette.px(14))
@@ -698,6 +709,42 @@ local function paint_row(v, cr, ctx, it, active, w, y, h)
   v.row_label:draw(cr, ctx, label, lx, y + (h - m.label_h) / 2, math.max(0, x - m.gap - lx), m.label_h)
 end
 
+-- .wm-launcher-cell: the row's colours over the whole cell, a 3px bottom rule
+-- when active (the row's left rule turned), glyph over label over hint, centred
+local function paint_cell(v, cr, ctx, it, active, x, y)
+  local look, m = row_look(it, active), v.metrics
+  local c, rule = m.cell, palette.px(3)
+  cr:set_source(gears.color(look.bg))
+  cr:rectangle(x, y, c.w, c.h)
+  cr:fill()
+  if look.edge then
+    cr:set_source(gears.color(look.edge))
+    cr:rectangle(x, y + c.h - rule, c.w, rule)
+    cr:fill()
+  end
+  local gap, pad = palette.px(4), palette.px(8)
+  local hint = (it.hint or "") ~= ""
+  local total = m.cell_glyph_h + gap + m.label_h + (hint and m.sub_h or 0)
+  local gy = y + math.floor((c.h - rule - total) / 2)
+  if palette.skin == "nahui" and it.icon and not it.ai then
+    local size = m.cell_glyph_h
+    local tx, ty, sc = require("vimado.drawgeom").unit_fit(size, size, 24)
+    cr:save()
+    cr:translate(x + (c.w - size) / 2 + tx, gy + ty)
+    cr:scale(sc, sc)
+    cr:set_source(gears.color(look.glyph))
+    lineicon.paint(cr, it.icon)
+    cr:restore()
+  elseif (it.glyph or "") ~= "" then
+    v.cell_glyph:draw(cr, ctx, span(look.glyph, it.glyph), x, gy, c.w, m.cell_glyph_h)
+  end
+  local ly = gy + m.cell_glyph_h + gap
+  v.cell_label:draw(cr, ctx, span(look.fg, it.label), x + pad, ly, c.w - 2 * pad, m.label_h)
+  if hint then
+    v.cell_sub:draw(cr, ctx, span(look.hint, it.hint), x + pad, ly + m.label_h, c.w - 2 * pad, m.sub_h)
+  end
+end
+
 local function paint_body(v, cr, w, ctx)
   for _, p in ipairs(v.placed) do
     local l, y, h = p.line, p.y, p.h
@@ -727,6 +774,10 @@ local function paint_body(v, cr, w, ctx)
         pad, ty, math.max(0, w - 2 * pad - note_w), th)
       -- as ui.caps pins it: the text at the left of its width + slack
       if note_w > 0 then v.caps_label:draw(cr, ctx, note, w - pad - note_w, ty, note_w, th) end
+    elseif l.cells then
+      for col, cell in ipairs(l.cells) do
+        paint_cell(v, cr, ctx, cell.it, cell.index == state.sel, palettegrid.cell_x(col, v.grid_x, v.metrics.cell), y)
+      end
     elseif l.nomatch then
       v.nomatch_label:draw(cr, ctx, span(palette.role.fg_3, skin_t("pal_nomatch"):format(state.query)), 0, y, w, h)
     else
@@ -738,10 +789,16 @@ end
 -- the lines shown for the groups: scroll so the selection stays shown, stack
 -- them, repaint (lay out again only when the height changed)
 local function body_update(groups)
-  local lines, sel_line, n = palettebody.lines(groups, state.sel)
+  local v = state.view
+  local lines, sel_line, n
+  if state.grid then
+    lines, sel_line, n = palettegrid.lines(groups, state.sel, v.grid_cols)
+  else
+    lines, sel_line, n = palettebody.lines(groups, state.sel)
+  end
+  v.lines = lines
   local shown = math.min(state.lines or LINES, state.fit or LINES)
   state.top = palettebody.scroll(state.top, sel_line, shown)
-  local v = state.view
   if n == 0 then lines[#lines + 1] = { nomatch = true }; shown = shown + 1 end
   local height
   v.placed, height = palettebody.place(lines, state.top, shown, function(l) return line_height(v.metrics, l) end)
@@ -762,6 +819,9 @@ local function body()
   v.kbd_label = label(v.metrics.kbd.font, "center")
   v.caps_label = label(palette.fonts.mono_xs)
   v.nomatch_label = label(palette.fonts.mono_sm, "center")
+  v.cell_glyph, v.cell_label = label(v.metrics.cell_font, "center"), label(palette.fonts.launcher, "center")
+  v.cell_sub = label(palette.fonts.launcher_sub, "center")
+  v.grid_cols, v.grid_x = palettegrid.fit(inner_w(), v.metrics.grid_pad, v.metrics.cell)
   -- natural widths (keycaps, notes), per open
   local widths = {}
   v.width = function(l, ctx, s)
@@ -773,16 +833,21 @@ local function body()
     size = function(width) return width, v.body_h end,
     paint = function(_, cr, w, _, ctx) paint_body(v, cr, w, ctx) end }
   -- the row under the pointer: hover selects it, a click runs it
-  local function under(y) local p = palettebody.hit(v.placed, y); return p and p.line.it and p.line end
-  v.canvas:connect_signal("button::press", function(_, _, y, button)
-    local l = button == 1 and under(y)
+  -- the row under the pointer, or in a grid the cell: { it, index }
+  local function under(x, y)
+    local p = palettebody.hit(v.placed, y)
+    if state.grid then return palettegrid.hit_x(p, x, v.grid_x, v.metrics.cell) end
+    return p and p.line.it and p.line
+  end
+  v.canvas:connect_signal("button::press", function(_, x, y, button)
+    local l = button == 1 and under(x, y)
     if l and runnable(l.it) then run(l.it) end
   end)
   popup:connect_signal("mouse::move", function(_, x, y)
     if not state or state.view ~= v then return end
     for _, f in ipairs(popup:find_widgets(x, y)) do
       if f.widget == v.canvas then
-        local l = under(y - f.y)
+        local l = under(x - f.x, y - f.y)
         if l and state.sel ~= l.index then state.sel = l.index; M.render() end
       end
     end
@@ -939,7 +1004,8 @@ function M.render(keep)
   -- touch rows (hit_min tall, #471) can outgrow the screen: show fewer lines,
   -- so the foot stays on it
   while height > wa.height and (state.fit or LINES) > 1 do
-    state.fit = math.max(1, (state.fit or LINES) - math.ceil((height - wa.height) / palette.metrics.hit_min))
+    local step = state.grid and v.metrics.cell.h + v.metrics.cell.gap or palette.metrics.hit_min
+    state.fit = math.max(1, (state.fit or LINES) - math.ceil((height - wa.height) / step))
     body_update(groups)
     height = v.chrome_h + v.body_h
   end
@@ -1054,6 +1120,47 @@ local function normal_key(mods, k)
   M.render()
 end
 
+-- a grid in the query's normal mode: h j k l and the arrows move by cell (a
+-- count repeats), unless a command is pending (d h, f l: the query's)
+local GRID_KEYS = { h = "left", l = "right", j = "down", k = "up", Left = "left", Right = "right" }
+local function grid_normal(ctrl, k)
+  local dir = not ctrl and GRID_KEYS[k]
+  local st = state.normal
+  if not dir or #st.path > 0 then return false end
+  for _ = 1, st.count or 1 do state.sel = palettegrid.move(state.view.lines, state.sel, dir) end
+  if st.count then
+    local fresh = {}
+    for key_, val in pairs(st) do fresh[key_] = val end
+    fresh.count = nil
+    state.normal = fresh
+    awesome.emit_signal("vimado::modal", "state", normal_info())
+  end
+  M.render()
+  return true
+end
+
+-- the pick list's card for its view: a grid widens it (palettegrid.card_width)
+local function card_width(s)
+  local wa = s.workarea
+  local avail = wa.width - 2 * palette.px(40)
+  local extra = state.look.shadow + (state.look.nahui and 2 * palette.px(2) or 0)
+  if not state.grid then return math.min(WIDTH + state.look.shadow, avail) end
+  local c = palettegrid.cell(palette.metrics.density, palette.dpx)
+  return palettegrid.card_width(avail - extra, WIDTH, palette.px(16), c) + extra
+end
+
+-- C-t: list <-> grid. The widgets are sized for the card, so they are built
+-- again at the new width; the selection stays on its row
+function toggle_view()
+  state.grid = not state.grid
+  state.view, state.fit, state.top = nil, nil, 1
+  local wa = popup.screen.workarea
+  popup.width = card_width(popup.screen)
+  popup.x = wa.x + math.floor((wa.width - popup.width) / 2)
+  state.y = nil
+  M.render()
+end
+
 local function key(mods, k)
   if MODIFIER[k] or k:find("^ISO_") then return end
   local ctrl, shift = false, false
@@ -1068,8 +1175,17 @@ local function key(mods, k)
     state.confirm, state.sel, state.top = nil, 1, 1
     if k == "Escape" or (ctrl and (k == "g" or k == "c")) then M.render(); return end
   end
+  -- a pick list's view (#510): C-t toggles; a grid's Up / Down move by row,
+  -- C-n / C-p keep the rank order
+  if ctrl and k == "t" and state.rows then return toggle_view() end
+  if state.grid and (k == "Down" or k == "Up") then
+    state.sel = palettegrid.move(state.view.lines, state.sel, k == "Down" and "down" or "up")
+    M.render()
+    return
+  end
   if k == "Down" or (ctrl and k == "n") then state.sel = math.min(count, state.sel + 1); M.render(); return end
   if k == "Up" or (ctrl and k == "p") then state.sel = math.max(1, state.sel - 1); M.render(); return end
+  if state.normal and state.grid and grid_normal(ctrl, k) then return end
   if state.normal then return normal_key(mods, k) end
   local line, act = lineedit.feed(state.line, mods, k)
   if act == "cancel" then M.hide(); return end
@@ -1099,6 +1215,7 @@ end
 -- Shift+Enter, calls on_pick(nil, query, alt) (dmenu, #249). opts.lines: body
 -- rows shown, at most the palette's own. opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
+-- opts.source: launcher | dmenu | media, the pick list's `palette.view` key (#510).
 -- opts.windows: the window rows follow the matches once a query is typed
 -- (rowsrc.insert_windows, #282); on_pick gets them too (row.op.kind "place").
 function M.open(opts)
@@ -1132,6 +1249,7 @@ function M.open(opts)
     state.title, state.placeholder, state.key, state.note = opts.title or "matches", opts.placeholder, opts.key, opts.note
     state.windows, state.free = opts.windows, opts.free
     state.lines = opts.lines and math.max(1, math.min(opts.lines, LINES))
+    state.grid = palettegrid.grid(config.palette.view, opts.source)
   end
   -- a once-run's timeout must not end the mode while its palette is up
   if opts.mode then modes.hold("palette") end
@@ -1157,7 +1275,7 @@ function M.open(opts)
     end)
   end
   local wa = s.workarea
-  local width = math.min(WIDTH + state.look.shadow, wa.width - 2 * palette.px(40))
+  local width = card_width(s)
   popup = wibox{ screen = s, x = wa.x + math.floor((wa.width - width) / 2), y = wa.y,
     width = width, height = 1, ontop = true, visible = false, type = "dialog",
     bg = "#00000000" }

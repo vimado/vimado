@@ -33,7 +33,7 @@ function L.open(opts)
     return #scanned > 0 and scanned or menus.app_rows(config)
   end
   cmdpalette.open{
-    rows = rows(),
+    rows = rows(), source = "launcher",
     title = T("menu_apps"), placeholder = T("launcher_ph"), key = "mod+r", note = T("launcher_note"),
     windows = opts.on_window ~= nil,
     on_pick = function(row, _, alt)
