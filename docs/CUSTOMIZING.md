@@ -144,10 +144,21 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
   The table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
-- `palette` — `{ lua = true }`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
+  The hints take taps (#465): a mode's strip or panel item feeds its key to the mode (a pattern such as
+  `0-9` or `{c}` doesn't), an idle strip item runs its global. The bar's mode chip is a tap target too:
+  it enters normal mode, and in a mode it is `esc`. At `touch` / `tv` density the bar also has a palette
+  button (`cmd` in manga).
+- `palette` — `{ lua = true, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
+  `view` (#510): how a pick list shows its matches, `"list"` (rows) or `"grid"` (cells, row-major in rank order,
+  the card widened to up to 8 columns). One string for every pick list, or a table by source: `launcher` (`mod+r`),
+  `dmenu` (`vimado-dmenu`), `media` (the media mode's library). The table merges over the default: a source
+  left out keeps its default (the launcher a grid, dmenu and media a list); `view = "list"` turns the grid off everywhere. `C-t` toggles the open
+  list; in a grid `Up` / `Down` move by row (`Left` / `Right` still edit the query), in the query's normal mode
+  (`C-f`) `h` `j` `k` `l` and the arrows move by cell, `C-n` / `C-p`
+  walk in rank order. The command palette itself and `/` stay lists.
 - `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true }`: `focus_edge`: with two or more screens, the
   focused screen's bar (the focused client's, else the mouse's) carries an edge in the active ink (nahui the top gradient, manga a 2px
   rule along the bottom) and the other bars lose their marks (nahui text dims, manga tag numerals go plain); `false` leaves every bar
@@ -550,7 +561,7 @@ On: a long press on the desktop opens the desk menu, on a tag toggles it into vi
 layout back, on a task or a gutter minimap cell opens the client's action list (`client_actions`), and on a titlebar
 starts the resize drag. A tap then acts on release instead of press, a titlebar move starts once the pointer has
 left a slop of a quarter of `hit_min`, and a slide off a target past that slop does nothing. Off, every button is
-exactly as before: button 1 acts on press. Buttons 2 and 3 work either way.
+exactly as before: button 1 acts on press. Buttons 2 and 3 work either way. Tablet setup: [INSTALL.md](../INSTALL.md#tablets).
 
 ## On-screen keyboard
 `osk` — `{ enabled = true, layout = "terminal" }`: vimado's own on-screen keyboard (#464, ADR 0026). `Zk`

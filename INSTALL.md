@@ -77,6 +77,7 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | xterm (+ figlet) | `bin/vimado-tutor`'s lesson windows; figlet draws the words big (else a large font) | optional (tutor only) |
 | socat | MCP bridge (`bin/vimado-mcp`), `bin/vimado-dmenu` | optional (`mcp = true`; dmenu falls back without it) |
+| onboard / wvkbd | `osk.cmd`: an external on-screen keyboard ([Tablets](#tablets)) | optional |
 | gtk3 | MCP `screenshot` (Gdk 3); `mod+shift+digit` inside a mode off a `us` layout | optional (`screen` tier) |
 
 Package names per distro, and which programs the default keys and units rely on ("core"):
@@ -206,6 +207,36 @@ ldd "$(command -v somewm)" | grep -i lua   # bad: liblua5.1 or liblua5.2 without
 **Fix** for a 5.1 / 5.2 build: rebuild as above; for an existing
 `build` directory use `meson setup --wipe build ...`, or it keeps the old Lua. Afterwards
 `command -v somewm` must resolve to `/usr/local/bin/somewm`: an older binary earlier on `PATH` wins.
+
+## Tablets
+
+vimado has no tablet mode yet (epic #461: rotation, touch mapping, tablet mode and fold policy are not built).
+What is on main works on a touch screen with a keyboard-less session:
+
+- `density = "touch"`: 40px bar, 44px hit targets ([docs/THEMES.md](docs/THEMES.md#density)).
+- Long press as right click, on by default at `touch` (`long_press`, [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#density)).
+- vimado's own on-screen keyboard, X11 only, nothing to install ([docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#on-screen-keyboard)).
+
+```lua
+-- ~/.config/vimado/config.lua
+return {
+  density = "touch",
+  osk = { enabled = true },   -- Zk, the palette's `osk` row and the bar's keyboard button
+}
+```
+
+Optional packages. `onboard` and `wvkbd` only matter with `osk.cmd` (an external keyboard instead of vimado's:
+[docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#core)); `iio-sensor-proxy` and `xf86-input-wacom` are for
+features that are not built, so vimado does not use them yet:
+
+| package | for |
+|---------|-----|
+| onboard | `osk = { cmd = "onboard" }` on X11: word suggestions, themed from the tokens |
+| wvkbd | `osk = { cmd = { "wvkbd-mobintl" } }` on somewm, themed by flags |
+| iio-sensor-proxy | later: rotation (#468), tablet mode (#470) |
+| xf86-input-wacom | later: stylus and touch mapping (#469) |
+
+Neither external keyboard has been run against vimado on real hardware yet.
 
 ## DPI
 

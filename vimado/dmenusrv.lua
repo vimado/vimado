@@ -39,7 +39,7 @@ end
 local function show(GLib, conn, req)
   local cmdpalette = require("vimado.cmdpalette")
   -- opening hides the palette before: a request it held answers cancel
-  cmdpalette.open{ rows = req.rows, title = req.prompt or "dmenu", placeholder = req.prompt,
+  cmdpalette.open{ rows = req.rows, source = "dmenu", title = req.prompt or "dmenu", placeholder = req.prompt,
     lines = req.lines, free = true, note = T("dmenu_note"),
     on_pick = function(row, query, alt)
       answer(GLib, conn, dmenu.reply_ok(dmenu.pick_text(row, query, alt)))

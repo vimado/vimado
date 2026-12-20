@@ -29,12 +29,16 @@ local K = {}
 -- (components/Keyhint): the bar's ground, wibar_fg keys, 1px border_default,
 -- 4px corner. The card's labels (task_fg_minimized, ~2:1) fail 4.5:1: labels
 -- take fg_2 instead (>= 5.6:1 on wibar_bg in every nahui theme), separators fg_3.
+-- flash / flash_fg: a tapped item while the finger is down (#465), the
+-- Keyboard card's pressed key: manga inverted, nahui accent-soft under fg-1
 local function look()
   if palette.skin ~= "nahui" then
-    return { bg = palette.ink, key = palette.paper, label = palette.ink_4, sep = palette.ink_4 }
+    return { bg = palette.ink, key = palette.paper, label = palette.ink_4, sep = palette.ink_4,
+             flash = palette.paper, flash_fg = palette.ink }
   end
   local role = palette.role
   return { bg = role.wibar_bg, fg = role.wibar_fg, key = role.wibar_fg, label = role.fg_2, sep = role.fg_3,
+           flash = role.accent_soft, flash_fg = role.fg_1,
            border = role.border_default, rule = role.border_default,
            shape = function(cr, w, h) gears.shape.rounded_rect(cr, w, h, palette.dpx(4)) end }
 end
@@ -71,43 +75,54 @@ local function key_label(hk)
   return parts
 end
 
-local function markup(accent)
-  local L = look()
+local function span(col, text) return "<span foreground='" .. col .. "'>" .. ui.esc(text) .. "</span>" end
+
+-- a tapped item, flashed: one ground under the whole item, one ink over it
+local function flashed(L, text)
+  return "<span background='" .. L.flash .. "' foreground='" .. L.flash_fg .. "'>" .. ui.esc(text) .. "</span>"
+end
+
+-- the idle strip's spans and their taps (the hotkey's own press, #465):
+-- { { markup, flash, act }, ... }
+local function idle_spans(accent, L)
   accent = accent_on(L, accent)
   local out = {}
   for _, h in ipairs(HINTS) do
     local hk = lookup(h[1])
     if hk then
-      local keys = {}
-      for i, p in ipairs(key_label(hk)) do
-        local col = (p == "Mod") and accent or L.key
-        keys[i] = "<span foreground='" .. col .. "'>" .. ui.esc(p) .. "</span>"
-      end
-      out[#out + 1] = table.concat(keys, "<span foreground='" .. L.sep .. "'>+</span>")
-        .. "  <span foreground='" .. L.label .. "'>" .. ui.esc(h[2]) .. "</span>"
+      local keys, plain = {}, key_label(hk)
+      for i, p in ipairs(plain) do keys[i] = span((p == "Mod") and accent or L.key, p) end
+      out[#out + 1] = {
+        markup = table.concat(keys, span(L.sep, "+")) .. "  " .. span(L.label, h[2]),
+        flash = flashed(L, table.concat(plain, "+") .. "  " .. h[2]),
+        act = hk.press and function() hk.press() end,
+      }
     end
-  end
-  return table.concat(out, "<span foreground='" .. L.sep .. "'>   ·   </span>")
-end
-
-local function span(col, text) return "<span foreground='" .. col .. "'>" .. ui.esc(text) .. "</span>" end
-
--- a modehint strip's spans: the head (accent), then every item
-local function mode_spans(strip, accent, L)
-  local out = {}
-  accent = accent_on(L, accent)
-  if strip.head then
-    out[1] = span(accent, strip.head.key) .. "  " .. span(L.label, strip.head.label or "")
-  end
-  for _, it in ipairs(strip.items) do
-    out[#out + 1] = span(L.key, it.key) .. "  " .. span(L.label, it.label)
   end
   return out
 end
 
--- spans wrapped into rows no wider than room (#329), measured with probe
--- Widths are memoized per (font, dpi, markup) like ui.set_caps (#581): the
--- strip repaints on every mode enter and key with the same spans.
+-- a modehint strip's spans: the head (accent, no tap), then every item, its
+-- tap the item's key fed to the running mode (#465; none for a pattern)
+local function mode_spans(strip, accent, L, mode)
+  local out = {}
+  accent = accent_on(L, accent)
+  if strip.head then
+    out[1] = { markup = span(accent, strip.head.key) .. "  " .. span(L.label, strip.head.label or "") }
+  end
+  for _, it in ipairs(strip.items) do
+    local press = it.press
+    out[#out + 1] = { markup = span(L.key, it.key) .. "  " .. span(L.label, it.label),
+      flash = press and flashed(L, it.key .. "  " .. it.label),
+      act = press and function() require("vimado.modes").press(press, mode) end }
+  end
+  return out
+end
+
+-- spans wrapped into rows no wider than room (#329; nil: one row), measured
+-- with probe. Widths are memoized per (font, dpi, markup) like ui.set_caps
+-- (#581): the strip repaints on every mode enter and key with the same spans.
+-- -> the laid-out strip { spans, widths, sep, rows }, for paint and hit (#465)
 local widths_memo = capscache.new()
 local function wrapped(spans, room, probe, s, L)
   local sep = span(L.sep, "   ·   ")
@@ -121,10 +136,22 @@ local function wrapped(spans, room, probe, s, L)
     return w
   end
   local widths = {}
-  for i, m in ipairs(spans) do widths[i] = width(m) end
+  for i, sp in ipairs(spans) do widths[i] = width(sp.markup) end
+  local sep_w = width(sep)
+  local rows = room and modehint.wrap(widths, sep_w, room) or { { 1, #spans } }
+  return { spans = spans, widths = widths, sep = sep, sep_w = sep_w, rows = rows }
+end
+
+-- the laid-out strip's markup, item `lit` flashed -> markup, line count
+local function strip_markup(st, lit)
   local lines = {}
-  for i, r in ipairs(modehint.wrap(widths, width(sep), room)) do
-    lines[i] = table.concat(spans, sep, r[1], r[2])
+  for i, r in ipairs(st.rows) do
+    local parts = {}
+    for j = r[1], r[2] do
+      local sp = st.spans[j]
+      parts[#parts + 1] = (j == lit and sp.flash) or sp.markup
+    end
+    lines[i] = table.concat(parts, st.sep)
   end
   return table.concat(lines, "\n"), math.max(1, #lines)
 end
@@ -164,16 +191,38 @@ local function panel_setup(s)
   -- font is quasi-proportional: spaces can't line the labels up)
   local gutter = palette.px(8)
   local function column(col)
-    local keys, labels = {}, {}
-    for i, it in ipairs(col) do
-      keys[i] = span(L.key, it.key)
-      labels[i] = span(L.label, it.label)
+    local function tb() return wibox.widget{ font = font, valign = "top", widget = wibox.widget.textbox } end
+    local kt, lt = tb(), tb()
+    -- line `lit` flashed while a tap holds it (#465)
+    local function fill(lit)
+      local keys, labels = {}, {}
+      for i, it in ipairs(col) do
+        local on = i == lit
+        keys[i] = on and flashed(L, it.key) or span(L.key, it.key)
+        labels[i] = on and flashed(L, it.label) or span(L.label, it.label)
+      end
+      kt.markup, lt.markup = table.concat(keys, "\n"), table.concat(labels, "\n")
     end
-    local function tb(lines)
-      return wibox.widget{ markup = table.concat(lines, "\n"), font = font, valign = "top",
-                           widget = wibox.widget.textbox }
+    fill()
+    local w = wibox.widget{ kt, lt, spacing = gutter, layout = wibox.layout.fixed.horizontal }
+    local lit
+    local function line(y, geo)
+      local i = modehint.line_at(y, geo and geo.height or 0, #col)
+      return i and col[i].press and i or nil
     end
-    return wibox.widget{ tb(keys), tb(labels), spacing = gutter, layout = wibox.layout.fixed.horizontal }
+    w:connect_signal("button::press", function(_, _, y, button, _, geo)
+      if button ~= 1 then return end
+      lit = line(y, geo)
+      if lit then fill(lit) end
+    end)
+    w:connect_signal("button::release", function(_, _, y, button, _, geo)
+      if button ~= 1 or not lit then return end
+      local i = lit
+      lit = nil
+      fill()
+      if line(y, geo) == i then require("vimado.modes").press(col[i].press, mode and mode.mode) end
+    end)
+    return w
   end
   local function paint()
     local strip = modehint.strip(mode)
@@ -256,15 +305,44 @@ function K.setup(s)
   end
   local mode  -- the running mode's info while one holds (vimado::modal), else nil
   local function in_mode() return mode ~= nil and s == awful.screen.focused() end
+  -- the laid-out spans (wrapped's), and the item held down by a tap (#465)
+  local laid, lit
 
   local function paint()
-    rows = 1
-    if not in_mode() then tb.markup = markup(ink.current().color); return end
-    local strip = modehint.strip(mode)
-    if not strip then tb.markup = ""; return end
-    local room = s.workarea.width - 2 * palette.metrics.gap_outer - palette.px(28)
-    tb.markup, rows = wrapped(mode_spans(strip, ink.current().color, look()), room, probe, s, look())
+    rows, lit = 1, nil
+    laid = nil
+    local L = look()
+    if not in_mode() then
+      laid = wrapped(idle_spans(ink.current().color, L), nil, probe, s, L)
+    else
+      local strip = modehint.strip(mode)
+      if not strip then tb.markup = ""; return end
+      local room = s.workarea.width - 2 * palette.metrics.gap_outer - palette.px(28)
+      laid = wrapped(mode_spans(strip, ink.current().color, L, mode.mode), room, probe, s, L)
+    end
+    tb.markup, rows = strip_markup(laid)
   end
+
+  -- a tap (#465): the item under the finger flashes; let go over it, it acts
+  local function item_at(x, y)
+    if not laid then return nil end
+    local _, h = compat.preferred_size(tb, s)
+    local i = modehint.hit(laid.widths, laid.sep_w, laid.rows, h / rows, bar.width - palette.px(28),
+      x - palette.px(14), y - (bar.height - h) / 2)
+    return i and laid.spans[i].act and i or nil
+  end
+  bar:connect_signal("button::press", function(_, x, y, button)
+    if button ~= 1 then return end
+    lit = item_at(x, y)
+    if lit then tb.markup = strip_markup(laid, lit) end
+  end)
+  bar:connect_signal("button::release", function(_, x, y, button)
+    if button ~= 1 or not lit then return end
+    local i, sp = lit, laid.spans[lit]
+    lit = nil
+    tb.markup = strip_markup(laid)
+    if item_at(x, y) == i then sp.act() end
+  end)
 
   -- client.focus is nil for a moment mid tag switch: look once the dust settles
   local function refresh()

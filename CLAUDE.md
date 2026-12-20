@@ -26,6 +26,8 @@ fllowm is merged in (vimado AI).
   UTF-8 word classes after vim's utf_class (#250); `view` scrolls a long line around its caret (#279). Pure.
 - `vimado/linenormal.lua` — the query's normal mode (C-f, #251): a modal keytable over lineedit state, text into `vimado/registers.lua`. Pure;
   `vimado/cmdpalette.lua` runs it on its own grabber and signals `vimado::modal` as mode `cmdline`.
+- `vimado/palettegrid.lua` — a pick list as a grid (#510): `palette.view` check, cell per density, columns, card width,
+  grid lines, moves by cell, hit test; scroll / stack reuse palettebody. Pure.
 - `vimado/palettebody.lua` — the palette body's lines (titles, rows, breaks): scroll, stack, hit test (#578). Pure;
   `vimado/cmdpalette.lua` paints them on one vimado/draw canvas and keeps the popup's widgets across renders.
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
@@ -114,7 +116,7 @@ fllowm is merged in (vimado AI).
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
-- `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.
+- `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162), the taps' hit test (#465). Pure.
 - `vimado/reveal.lua` — the bars' reveal rules (#328): over a fullscreen client while a mode holds; in zen hidden,
   shown by a mode or a screen-edge hover (per-screen reasons). Pure; `vimado/revealer.lua` applies them (runtime).
 - `vimado/zen.lua` — zen mode (#331): knob check, scope global | line, per-line flags, strip sizes. Pure;

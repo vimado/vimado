@@ -257,7 +257,8 @@ vim's `w` does, so kana, kanji and punctuation are words of their own.
 | `ctrl+u`, `ctrl+k` | delete to the start, to the end |
 | `ctrl+r {reg}` | insert register `{reg}` (`"` the unnamed one): the query's own yank or cut, else the titles of its windows, space-joined |
 | `shift+insert` | paste the primary selection |
-| `↓` / `↑`, `ctrl+n` / `ctrl+p` | move the selection |
+| `↓` / `↑`, `ctrl+n` / `ctrl+p` | move the selection (in a grid `↓` / `↑` move by row, `ctrl+n` / `ctrl+p` in rank order) |
+| `ctrl+t` | a pick list (`mod+r`, dmenu, the media library): list or grid (`palette.view`, #510) |
 | `enter`, `ctrl+j`, `ctrl+m` | run the row |
 | `esc`, `ctrl+c`, `ctrl+g` | close |
 | `ctrl+f` | edit the query in normal mode (below) |
@@ -269,6 +270,7 @@ the bar's chip reads `cmdline`. Counts go before the operator (`3dw`; `d3w` is n
 | Key | Action |
 |---|---|
 | `h` `l`, `w` `b` `e`, `W` `B` `E` | by char, word, WORD (kana, kanji and punctuation are words of their own) |
+| `h` `j` `k` `l`, `←` `→` (a grid) | move the selection by cell; a count repeats; after an operator or `f` they stay the query's |
 | `0` `^` `$` | line start, first non-blank, line end |
 | `f` `F` `t` `T {char}`, `;` `,` | find a char, again, back |
 | `d` `c` `y {motion}`, `dd` `cc` `yy`, `iw` `aw` | delete, change, yank; the whole query; a word, with its blanks |
