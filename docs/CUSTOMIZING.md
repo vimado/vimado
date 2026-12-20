@@ -213,8 +213,10 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
   `spiral.dwindle`; `bsp` and `scroll` are vimado's own, see [BSP](#bsp)). `scroll` (ADR 0027) lays the
   line's windows side by side in columns on a strip that runs past the screen edge (right to left in manga);
-  the view follows the focused window. `scroll = { edge = "tabs" }`: `"cut"` lets a column straddle the edge
-  (one screen only). `mod+space` cycles them in that order (plus
+  the view follows the focused window. `scroll = { edge = "tabs" }`: a screen edge with hidden windows
+  gets a tab (`hit_min` wide, so it follows `density`) showing the next one's gutter piece and how many
+  are hidden; a tap scrolls one column. `"cut"` lets a column straddle the edge instead (one screen only:
+  with several, or once one is plugged in, tabs again). The gutter underlines the line's cells on screen. `mod+space` cycles them in that order (plus
   `fullscreen` and `floating`) and shows a switcher popup while `mod` is held. The bar's layout cell shows
   manga's labels: `tile` reads `MASTER`, `max` reads `MONO`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
