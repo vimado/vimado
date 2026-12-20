@@ -174,6 +174,11 @@ bars, titlebars, gaps, wallpaper and borders all follow.
 The gutter (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
 fonts scale (`mono*`); the wordmark and wallpaper type do not.
 
+`touch` is the density for a tablet or touch screen: 44 px hit targets, and it turns on `long_press` (a held
+button 1 acts as a right click) and shows the bar's keyboard button for vimado's on-screen keyboard
+([CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)). vimado does not switch density by itself (no tablet mode
+yet): set it in `config.lua`. Setup for a tablet: [INSTALL.md](../INSTALL.md#tablets).
+
 ![The tv density: a 64 px bar and larger chrome type](screens/density-tv.png)
 
 ## DPI
