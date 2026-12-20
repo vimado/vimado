@@ -136,6 +136,14 @@ describe("settings.validate", function()
     assert.matches("unknown key 'palette.view.apps'", check{ palette = { view = { apps = "grid" } } })
   end)
 
+  it("merges a palette.view table over the default; a string replaces it (#510)", function()
+    local view = settings.merge(defaults, { palette = { view = { dmenu = "grid" } } }).palette.view
+    assert.are.same({ launcher = "grid", dmenu = "grid" }, view)
+    assert.are.equal("list", settings.merge(defaults, { palette = { view = "list" } }).palette.view)
+    assert.are.same({ launcher = "list" },
+      settings.merge(defaults, { palette = { view = { launcher = "list" } } }).palette.view)
+  end)
+
   it("keeps palette.lua out of the agent's restart overlay (#270)", function()
     assert.is_nil(settings.RESTART_KEYS.palette)
     assert.matches("'palette' can't be overlaid", settings.restart_overlay(defaults, { palette = { lua = true } }))
