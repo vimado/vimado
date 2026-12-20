@@ -2072,6 +2072,19 @@
 .wm-launcher-row.is-danger.is-active .label, .wm-launcher-row.is-danger.is-active .wm-glyph { color: inherit; }
 .wm-launcher-row.is-active .wm-kbd { background: var(--bg); color: var(--fg-1); }
 
+/* Launcher grid (#510): a pick list's ranked rows as cells, row-major; the cell size is the density's */
+:root, [data-density="normal"] { --wm-cell-w: 128px; --wm-cell-h: 88px; --wm-cell-gap: 4px; }
+[data-density="touch"], [data-theme][data-density="touch"] { --wm-cell-w: 160px; --wm-cell-h: 112px; --wm-cell-gap: 6px; }
+[data-density="tv"], [data-theme][data-density="tv"] { --wm-cell-w: 200px; --wm-cell-h: 136px; --wm-cell-gap: 8px; }
+.wm-launcher-grid { display: grid; grid-template-columns: repeat(auto-fill, var(--wm-cell-w)); gap: var(--wm-cell-gap); padding: 6px 16px; }
+.wm-launcher-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: var(--wm-cell-h); padding: 6px 8px 3px; font-size: 13px; text-align: center; border-bottom: 3px solid transparent; }
+.wm-launcher-cell .wm-glyph { width: 28px; height: 28px; font-size: 24px; }
+.wm-launcher-cell .wm-glyph svg { width: 28px; height: 28px; stroke-width: 1.75; }
+.wm-launcher-cell .label, .wm-launcher-cell .sub { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wm-launcher-cell .sub { font-size: 11px; color: var(--fg-3); }
+.wm-launcher-cell.is-active { background: var(--row-active-bg); color: var(--row-active-fg); border-bottom-color: var(--accent-press); }
+.wm-launcher-cell.is-active .sub, .wm-launcher-cell.is-active .wm-glyph { color: inherit; }
+
 /* ════════════════════════════════════════════════════════════════════
    v3 — e-book. Reading surfaces: page, prose, notes, highlights, reader
    chrome, contents, type settings, shelf. Every theme draws them: the
