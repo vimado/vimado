@@ -310,13 +310,12 @@ end)
 
 describe("settings.tag_layout", function()
   it("keeps a tag's own layout", function()
-    assert.are.equal("max", settings.tag_layout({ layout = "max" }, true))
-    assert.are.equal("tile", settings.tag_layout({ layout = "tile" }, true))
+    assert.are.equal("max", settings.tag_layout({ layout = "max" }))
+    assert.are.equal("tile", settings.tag_layout({ layout = "tile" }))
   end)
 
-  it("defaults to scroll, tilebottom on portrait screens", function()
-    assert.are.equal("scroll", settings.tag_layout({}, false))
-    assert.are.equal("tilebottom", settings.tag_layout({}, true))
+  it("defaults to scroll", function()
+    assert.are.equal("scroll", settings.tag_layout({}))
   end)
 
   it("resolves every layout name it knows", function()

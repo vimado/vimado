@@ -208,7 +208,7 @@ a screen starts with one and grows as you open lines; a line goes when its last 
 Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 - `max_lines = 20` — lines per screen, 1..100; only a guard against runaway growth: past it a new
   line is refused with a toast.
-- A new line takes `scroll`, or `tilebottom` on a portrait screen (read when the line is made). The
+- A new line takes `scroll`, on a portrait screen too (read when the line is made). The
   layout names are awesome's: `scroll, tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
   `spiral.dwindle`; `bsp` and `scroll` are vimado's own, see [BSP](#bsp)). `scroll` (ADR 0027) lays the

@@ -97,7 +97,7 @@ notifications are labelled `agent`, so they can't pass as vimado's own.
 
 Tags are the document's dynamic lines (ADR 0015). `add_tag {name?, layout?, screen?}` appends
 an empty line on a screen (default: the focused one; up to `max_lines`; `name` as `:rename`,
-layout tile, tilebottom on a portrait screen); `delete_tag {tag, screen?}` removes one only if no
+layout scroll, on a portrait screen too); `delete_tag {tag, screen?}` removes one only if no
 window is on it, never a screen's last line. Later lines move up an index. `list_tags` and
 `vimado_state` give each line's `label` (`2 firefox`) and `name` (absent when unnamed).
 
