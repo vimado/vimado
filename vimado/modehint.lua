@@ -29,7 +29,19 @@ local function labelled(kt)
   return out
 end
 
--- the strip for modes.info(): { head = { key, label } | nil, items = { { key, label }, ... } }
+-- a help key -> the keyname that presses it, or nil for a pattern or "*"
+-- (a pattern wants a key of the user's: f{c}, m{a}). "%*" is the * motion.
+local function pressed(key)
+  if key == "*" then return nil end
+  local p = key:match("^%%(%p)$")
+  if p then return p end
+  if key:sub(1, 1) == "%" then return nil end
+  return key
+end
+
+-- the strip for modes.info(): { head = { key, label } | nil, items = { { key, label, press }, ... } }
+-- press: the keyname a tap on the item feeds (#465; vimado/modes.lua press), nil
+-- for a pattern (0-9, {c}): a tap can't say which key.
 -- head names the open sub-state ("t" "tag"); a sub-state's key ends in an
 -- ellipsis ("t…"); Escape is added unless the table binds it itself, then
 -- "? help": vimado/modes.lua reserves ? in every mode (the mode's palette, #329).
@@ -41,11 +53,11 @@ function M.strip(info)
     local key = shown(h.key)
     if key == "esc" then esc = true end
     if h.key == "?" or h.key == "question" then help = true end
-    items[#items + 1] = { key = key .. (h.sub and "…" or ""), label = h.label }
+    items[#items + 1] = { key = key .. (h.sub and "…" or ""), label = h.label, press = pressed(h.key) }
   end
   local pending = info.pending ~= "" and info.pending or nil
-  if not esc then items[#items + 1] = { key = "esc", label = pending and "back" or "leave" } end
-  if not help and info.mode ~= linenormal.MODE then items[#items + 1] = { key = "?", label = "help" } end
+  if not esc then items[#items + 1] = { key = "esc", label = pending and "back" or "leave", press = "Escape" } end
+  if not help and info.mode ~= linenormal.MODE then items[#items + 1] = { key = "?", label = "help", press = "?" } end
   local head
   if info.keys and #info.keys > 0 then head = { key = info.pending, label = info.label } end
   return { head = head, items = items }
@@ -55,16 +67,6 @@ end
 local function sub_of(e)
   if type(e) ~= "table" or type(e[1]) == "function" or e.press ~= nil or e.release ~= nil then return nil end
   return e
-end
-
--- a help key -> the keyname that presses it, or nil for a pattern or "*"
--- (a pattern wants a key of the user's: f{c}, m{a}). "%*" is the * motion.
-local function pressed(key)
-  if key == "*" then return nil end
-  local p = key:match("^%%(%p)$")
-  if p then return p end
-  if key:sub(1, 1) == "%" then return nil end
-  return key
 end
 
 -- every labelled leaf of a keytable, sub-states included, with the keys to
@@ -182,6 +184,32 @@ function M.wrap(widths, sep, room)
   end
   if first then rows[#rows + 1] = { first, #widths } end
   return rows
+end
+
+-- the strip item under a tap (#465): widths / sep as for wrap, rows its
+-- result, line_h a text line's height, box_w the textbox's width (each line
+-- centred in it), x / y the tap in the textbox -> item index, or nil (a
+-- separator, the margins, past the last line)
+function M.hit(widths, sep, rows, line_h, box_w, x, y)
+  if y < 0 or line_h <= 0 then return nil end
+  local r = rows[math.floor(y / line_h) + 1]
+  if not r then return nil end
+  local lw = sep * (r[2] - r[1])
+  for i = r[1], r[2] do lw = lw + widths[i] end
+  local at = (box_w - lw) / 2
+  for i = r[1], r[2] do
+    if x < at then return nil end
+    if x < at + widths[i] then return i end
+    at = at + widths[i] + sep
+  end
+  return nil
+end
+
+-- the line of a panel column (n lines of equal height in `height` px) under y,
+-- or nil
+function M.line_at(y, height, n)
+  if n < 1 or height <= 0 or y < 0 or y >= height then return nil end
+  return math.floor(y * n / height) + 1
 end
 
 return M
