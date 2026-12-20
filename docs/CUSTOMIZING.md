@@ -548,7 +548,7 @@ On: a long press on the desktop opens the desk menu, on a tag toggles it into vi
 layout back, on a task or a gutter minimap cell opens the client's action list (`client_actions`), and on a titlebar
 starts the resize drag. A tap then acts on release instead of press, a titlebar move starts once the pointer has
 left a slop of a quarter of `hit_min`, and a slide off a target past that slop does nothing. Off, every button is
-exactly as before: button 1 acts on press. Buttons 2 and 3 work either way.
+exactly as before: button 1 acts on press. Buttons 2 and 3 work either way. Tablet setup: [INSTALL.md](../INSTALL.md#tablets).
 
 ## On-screen keyboard
 `osk` — `{ enabled = true, layout = "terminal" }`: vimado's own on-screen keyboard (#464, ADR 0026). `Zk`
