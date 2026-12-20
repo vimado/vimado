@@ -399,6 +399,14 @@ function M.feed(keys, mode)
     tostring(mode), table.concat(keys, " ")))
 end
 
+-- one key tapped on the keyhint (#465): a reserved key (?, the hint key) runs
+-- its function as on_key does, any other is fed to `mode` (feed's rule)
+function M.press(name, mode)
+  local fn = reserved[name] or (name == "question" and reserved["?"])
+  if fn and cur and (mode == nil or cur.name == mode) then return protected(fn, M.info()) end
+  return M.feed({ name }, mode)
+end
+
 -- pause the running mode's timeout (a once-run's after_timeout too) while
 -- `who` holds the user's attention; unhold re-arms it from zero
 function M.hold(who) holds[who] = true; stop_timer() end

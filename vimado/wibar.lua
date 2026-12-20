@@ -761,6 +761,27 @@ local function osk_slot(undo)
   return cell
 end
 
+-- the palette's touch button (#465), before the keyboard's, at touch / tv
+-- only: nahui the 24-grid palette pictogram, manga the word `cmd`, in fg-2.
+-- A hit_min-wide target; it opens the command palette.
+local function palette_slot()
+  local d = palette.metrics.density
+  if d ~= "touch" and d ~= "tv" then return wibox.layout.fixed.horizontal() end
+  local role = palette.role
+  local mark
+  if palette.skin == "manga" then
+    mark = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
+      markup = span(role.fg_2, esc(require("vimado.skin").t("palette_button"))) }
+  else
+    mark = lineicon.new("palette", role.fg_2, palette.px(14))
+  end
+  local cell = wibox.widget{
+    { mark, halign = "center", valign = "center", widget = wibox.container.place },
+    strategy = "min", width = palette.metrics.hit_min, widget = wibox.container.constraint }
+  cell:buttons(gears.table.join(awful.button({}, 1, function() require("vimado.cmdpalette").open() end)))
+  return cell
+end
+
 -- 1px section rule on the left / right of w (wm-bar-sep)
 local function rule_l(w, col)
   return wibox.widget{ w, left = palette.dpx(1), color = col or palette.role.wibar_border, widget = wibox.container.margin }
@@ -931,8 +952,14 @@ local function mode_slot(undo)
   end
   probe.markup = " " .. esc(modechip.PENDING_SAMPLE)
   widest = widest + (compat.preferred_size(probe))
-  local cell = wibox.widget{ inner, strategy = "min", width = math.ceil(widest) + palette.pad(manga and 12 or 20),
+  local cell = wibox.widget{ inner, strategy = "min",
+    width = math.max(math.ceil(widest) + palette.pad(manga and 12 or 20), palette.metrics.hit_min),
     widget = wibox.container.constraint }
+  -- a touch route into the modal layer (#465): in insert a tap enters normal
+  -- mode, in a mode it is Escape (back, or leave)
+  cell:buttons(gears.table.join(awful.button({}, 1, function()
+    if modes.info() then modes.press("Escape") else modes.enter("normal") end
+  end)))
   local function paint(info)
     local st = modechip.style(info, palette.skin, role)
     local m = span(st.name_fg, esc(st.word))
@@ -1424,7 +1451,7 @@ local function nahui_setup(s, opts, undo, fx, mx)
       -- hint + title in the middle: align sizes the left group first, so on
       -- a narrow bar these give way rather than the clock
       wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo, fx), task_ctls(s, undo)),
-      { nahui_widgets(s, undo, fx), tray, osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
+      { nahui_widgets(s, undo, fx), tray, palette_slot(), osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
         layout = wibox.layout.fixed.horizontal },
     },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
@@ -1477,7 +1504,7 @@ function W.setup(s, opts)
         aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
         reg_slot(undo), layout = wibox.layout.fixed.horizontal },
       wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
-      { wibox.widget.systray(), osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
+      { wibox.widget.systray(), palette_slot(), osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
     },
     id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
   }

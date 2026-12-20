@@ -113,7 +113,7 @@ fllowm is merged in (vimado AI).
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
-- `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.
+- `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162), the taps' hit test (#465). Pure.
 - `vimado/reveal.lua` — the bars' reveal rules (#328): over a fullscreen client while a mode holds; in zen hidden,
   shown by a mode or a screen-edge hover (per-screen reasons). Pure; `vimado/revealer.lua` applies them (runtime).
 - `vimado/zen.lua` — zen mode (#331): knob check, scope global | line, per-line flags, strip sizes. Pure;
