@@ -5,6 +5,7 @@ local G = {
   tags = { "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨" },
 
   layout = {
+    scroll     = "⇆",   -- columns on a strip (ADR 0027)
     tile       = "田",   -- master-stack
     tileleft   = "◧",
     tilebottom = "⊟",
@@ -20,6 +21,7 @@ local G = {
 
   -- the bar's layout cell: manga's skin copy, else the awesome name
   layout_name = {
+    scroll     = "scroll",
     tile       = "master",
     tileleft   = "tileleft",
     tilebottom = "tilebottom",

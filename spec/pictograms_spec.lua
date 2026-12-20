@@ -1,7 +1,7 @@
 local pictograms = require("vimado.pictograms")
 
 -- the layout names the design system's LayoutSwitcher lists, as awesome names
-local SPEC = { "tile", "tileleft", "tilebottom", "fairv", "fairh", "spiral",
+local SPEC = { "scroll", "tile", "tileleft", "tilebottom", "fairv", "fairh", "spiral",
                "dwindle", "max", "fullscreen", "floating" }
 
 describe("vimado.pictograms", function()
@@ -57,6 +57,11 @@ describe("vimado.pictograms", function()
     assert.same({ { "rect", 2, 2, 11, 24 }, { "rect", 15, 2, 11, 11 }, { "rect", 15, 15, 4, 11 },
                   { "rect", 21, 15, 5, 4 }, { "rect", 21, 21, 5, 5 } },
       pictograms.shapes.dwindle)
+  end)
+
+  it("draws scroll as the design's: a whole column between two cut ones", function()
+    assert.same({ { "rect", 8, 2, 12, 24 }, { "poly", 1, 2, 6, 2, 6, 26, 1, 26 },
+                  { "poly", 27, 2, 22, 2, 22, 26, 27, 26 } }, pictograms.shapes.scroll)
   end)
 
   it("draws bsp as a tree: both halves split, then the bottom right", function()

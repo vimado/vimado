@@ -1,9 +1,9 @@
 -- vimado/gtksync.lua — writes vimado/gtk.lua's files and flips the live GTK3 theme
 -- (#41). At start, and once the ink settles after a change (DEBOUNCE): both
--- slots $XDG_DATA_HOME/themes/vimado-{a,b}/gtk-3.0/gtk.css get the new CSS (GTK3
+-- slots $XDG_DATA_HOME/themes/vimado-{a,b}/gtk-{3,4}.0/gtk.css get the new CSS (GTK
 -- never re-reads the active one, so rewriting it is safe), then Net/ThemeName in
 -- $XDG_RUNTIME_DIR/vimado/xsettingsd.conf moves to the other slot and push()
--- tells vimado-xsettingsd.service; open GTK3 windows repaint. gtk-4.0/gtk.css
+-- tells vimado-xsettingsd.service; open GTK3 and plain GTK 4 windows repaint (#149). gtk-4.0/gtk.css
 -- follows too, but libadwaita reads it at start only. settings.ini and
 -- gtk-4.0/gtk.css are kept when the user wrote them (no vimado marker line),
 -- checked before every write; a user's gtk-3.0/settings.ini also turns the
@@ -108,6 +108,7 @@ function M.start(theme_id, ink)
     if ours(ini3, gtk.MARKER_INI) then
       for _, slot in ipairs(gtk.SLOTS) do
         put(("%s/themes/%s/gtk-3.0/gtk.css"):format(data, slot), gtk.gtk3(theme_id, { accent = color, slot = slot }))
+        put(("%s/themes/%s/gtk-4.0/gtk.css"):format(data, slot), gtk.gtk4_theme(theme_id, { accent = color }))
       end
       serve(gtk.flip(served))
     elseif served or not x11 then  -- the user took gtk-3.0 over: stop overriding it

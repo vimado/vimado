@@ -163,6 +163,69 @@ focus_reader >/dev/null
 key c -k Return
 eq "nothing typed in normal mode reached the client" "$(tail -n 1 "$typed")" c
 
+# ── the scroll layout on two outputs (#608) ───────────────────────────────
+# head 2's strip overflows toward head 1: every word stays on head 2's line,
+# the off-strip ones parked far off (never minimized, never hidden)
+wait_for() {
+  for _ in $(seq 50); do
+    [[ $(ev "return tostring($1)") == true ]] && return 0
+    sleep 0.2
+  done
+  return 1
+}
+# $1: what, $2: a Lua condition waited for (check's own locals shadow $name, which ev reads)
+holds() {
+  local r=no
+  wait_for "$2" && r=yes
+  eq "$1" "$r" yes
+}
+# $1: fake_screen's arguments (Lua), run in-process as spec/somewm/screens.sh does
+fake_screen() {
+  ev 'vimado_scr = nil
+local h
+for _, x in ipairs(require("vimado.mcp.tools.dev")) do if x.name == "fake_screen" then h = x.handler end end
+local co = coroutine.create(h)
+local _, out = coroutine.resume(co, '"$1"')
+if coroutine.status(co) == "dead" then vimado_scr = out
+else out(function(v) local _, r = coroutine.resume(co, v) vimado_scr = r end) end
+return "ok"' >/dev/null
+  wait_for 'vimado_scr ~= nil'
+}
+fake_screen '{ action = "add", x = 1280, y = 0, width = 1280, height = 720 }'
+holds "a second output" 'screen.count() == 2 and screen[2].mywibar ~= nil'
+ev 'require("awful").screen.focus(screen[2]) return "ok"' >/dev/null
+for _ in 1 2 3 4; do spawn kitty --class kstrip -e sleep 120; done
+strip='local cs = {} for _, c in ipairs(client.get()) do if c.class == "kstrip" then cs[#cs + 1] = c end end'
+holds "four kitties map" "(function() $strip return #cs == 4 end)()"
+sleep 0.5
+words() {
+  ev "$strip"'
+local scr, tags, parked, off = {}, {}, 0, false
+for _, c in ipairs(cs) do
+  scr[c.screen.index] = true
+  for _, t in ipairs(c:tags()) do tags[t] = true end
+  local y = c:geometry().y
+  if y > 20000 or y < -20000 then parked = parked + 1 end
+  off = off or c.minimized or c.hidden
+end
+local ns, nt, lay = 0, 0, "?"
+for _ in pairs(scr) do ns = ns + 1 end
+for t in pairs(tags) do nt = nt + 1; lay = t.layout.name end
+return table.concat({ ns, next(scr), nt, lay, parked > 0 and "parked" or "none", tostring(off) }, " ")'
+}
+eq "scroll: one line on head 2, words parked, never minimized or hidden" "$(words)" "1 2 1 scroll parked false"
+ev "$strip"' for _, c in ipairs(cs) do local y = c:geometry().y
+  if y > 20000 or y < -20000 then client.focus = c; vimado_far = c break end end return "ok"' >/dev/null
+holds "scroll: focus brings the parked word onto head 2" \
+  '(function() local g = vimado_far:geometry() return vimado_far.screen.index == 2 and g.x >= 1280 and g.y < 20000 end)()'
+eq "scroll: still one line on head 2 after the scroll" "$(words)" "1 2 1 scroll parked false"
+fake_screen '{ action = "remove", screen = 2 }'
+holds "output 2 off: the words move to head 1, none lost" \
+  "(function() $strip"' if #cs ~= 4 then return false end
+    for _, c in ipairs(cs) do if c.screen.index ~= 1 or c.minimized or c.hidden then return false end end
+    return true end)()'
+check "no Lua error on the two outputs" bash -c "! grep -qE 'error executing|luaA_dofunction|stack traceback' '$log'"
+
 # the on-screen keyboard (#464) types through root.fake_input: on this host it
 # reaches no client, so vimado's keyboard is off on somewm (#467 tracks a real output)
 focus_reader >/dev/null

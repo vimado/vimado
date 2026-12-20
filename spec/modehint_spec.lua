@@ -270,3 +270,47 @@ describe("modehint.palette_wait (#511)", function()
       table = { label = "g", patterns = { { "%d", fn, label = "n" } } } }))
   end)
 end)
+
+describe("modehint taps (#465)", function()
+  local function presses(items)
+    local out = {}
+    for i, it in ipairs(items) do out[i] = it.press or false end
+    return out
+  end
+  it("gives each strip item the keyname a tap feeds; a pattern has none", function()
+    local s = modehint.strip({ table = kt.g, pending = "g", keys = { "g" }, label = "go" })
+    assert.are.same({ "g", false, "Escape", "?" }, presses(s.items))
+    local t = { label = "m", ["*"] = { fn, label = "any" }, ["%*"] = { fn, label = "star" } }
+    assert.are.same({ "*", false, "Escape", "?" },
+      presses(modehint.strip({ table = t, pending = "", keys = {} }).items))
+  end)
+
+  describe("hit", function()
+    -- two lines: items 1-2 (10 + 4 + 20 = 34 wide), item 3 (30); box 100, line 10
+    local widths, sep, rows = { 10, 20, 30 }, 4, { { 1, 2 }, { 3, 3 } }
+    it("finds the item in a centred line", function()
+      -- line 1 starts at (100 - 34) / 2 = 33
+      assert.are.equal(1, modehint.hit(widths, sep, rows, 10, 100, 33, 5))
+      assert.are.equal(1, modehint.hit(widths, sep, rows, 10, 100, 42.9, 0))
+      assert.are.equal(2, modehint.hit(widths, sep, rows, 10, 100, 47, 9))
+      -- line 2 starts at 35
+      assert.are.equal(3, modehint.hit(widths, sep, rows, 10, 100, 50, 15))
+    end)
+    it("misses a separator, the margins and past the lines", function()
+      assert.is_nil(modehint.hit(widths, sep, rows, 10, 100, 44, 5))
+      assert.is_nil(modehint.hit(widths, sep, rows, 10, 100, 32, 5))
+      assert.is_nil(modehint.hit(widths, sep, rows, 10, 100, 67, 5))
+      assert.is_nil(modehint.hit(widths, sep, rows, 10, 100, 50, 25))
+      assert.is_nil(modehint.hit(widths, sep, rows, 10, 100, 50, -1))
+    end)
+  end)
+
+  it("line_at splits a column into equal lines", function()
+    assert.are.equal(1, modehint.line_at(0, 30, 3))
+    assert.are.equal(2, modehint.line_at(10, 30, 3))
+    assert.are.equal(3, modehint.line_at(29.9, 30, 3))
+    assert.is_nil(modehint.line_at(30, 30, 3))
+    assert.is_nil(modehint.line_at(-1, 30, 3))
+    assert.is_nil(modehint.line_at(5, 30, 0))
+  end)
+end)

@@ -78,7 +78,7 @@ check-kitty:  ## fail if kitty/*.conf is stale against vimado/tokens.lua
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && $(LUA) bin/gen-kitty.lua "$$tmp" \
 	  && diff -ru kitty "$$tmp" && echo "check-kitty: kitty/*.conf are up to date"
 
-gen-gtk:  ## regenerate gtk/vimado-<theme>.gtk{3,4}.css from vimado/tokens.lua
+gen-gtk:  ## regenerate gtk/vimado-<theme>.{gtk3,gtk4-theme,gtk4}.css from vimado/tokens.lua
 	@mkdir -p gtk && $(LUA) bin/gen-gtk.lua gtk && echo "Generated gtk/vimado-*.css"
 
 # part of check, like check-kitty

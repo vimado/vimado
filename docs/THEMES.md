@@ -40,7 +40,7 @@ survives it, #225) and everything follows:
 | what | how |
 |---|---|
 | vimado's chrome | re-read on the restart |
-| GTK 3 | `settings.ini` and the xsettingsd slot (somewm: `gsettings`), rewritten at start (`gtk`) |
+| GTK 3, plain GTK 4 | `settings.ini` and the xsettingsd slot (somewm: `gsettings`), rewritten at start (`gtk`) |
 | GTK 4 / libadwaita, Firefox, Chromium | `gsettings set org.gnome.desktop.interface color-scheme prefer-dark\|prefer-light`, served by `xdg-desktop-portal-gtk` as the portal's `org.freedesktop.appearance color-scheme` |
 | kitty | `vimado.conf` rewritten and reloaded (`kitty`); kitty's own auto themes aren't used, they would fight the include |
 | Qt | qt6ct's scheme rewritten (`qt`, opt-in) |
@@ -173,6 +173,11 @@ bars, titlebars, gaps, wallpaper and borders all follow.
 
 The gutter (side width / bottom height) is 32 / 28, 44 / 40 and 64 / 64. Only the chrome
 fonts scale (`mono*`); the wordmark and wallpaper type do not.
+
+`touch` is the density for a tablet or touch screen: 44 px hit targets, and it turns on `long_press` (a held
+button 1 acts as a right click) and shows the bar's keyboard button for vimado's on-screen keyboard
+([CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)). vimado does not switch density by itself (no tablet mode
+yet): set it in `config.lua`. Setup for a tablet: [INSTALL.md](../INSTALL.md#tablets).
 
 ![The tv density: a 64 px bar and larger chrome type](screens/density-tv.png)
 

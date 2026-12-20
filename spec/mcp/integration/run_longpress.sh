@@ -34,10 +34,13 @@ hold() { # x y: a still press past the 500 ms timer
   xdotool mouseup 1
   sleep 0.3
 }
-# the layout glyph's centre, from the wibar's tree: the textbox right of the pictogram
+# the layout glyph's centre, from the wibar's tree: the textbox right of the
+# pictogram, the layout's label (manga's copy: tile reads MASTER)
 glyph_at() {
+  local label
+  label=$(layout | sed 's/^tile$/master/; s/^max$/mono/' | tr '[:lower:]' '[:upper:]')
   mcp vimado_widget_tree '{"bar":"wibar"}' |
-    jq -r '[.. | objects | select(.text == "MASTER")][0] | "\(.x + 4) \(.y + (.height / 2 | floor))"'
+    jq -r --arg l "$label" '[.. | objects | select(.text == $l)][0] | "\(.x + 4) \(.y + (.height / 2 | floor))"'
 }
 
 start_vimado "return { density = 'touch', mcp = { allow = { 'read', 'act' } } }"
@@ -48,24 +51,25 @@ read -r gx gy <<<"$(glyph_at)"
 # inside a short press: a press slid off past the slop shows the press alone
 # did nothing; a tap steps forward on its release; a hold steps back while
 # the button is still down, and its release adds nothing
+first=$(layout) # a new line's default
 xdotool mousemove "$gx" "$gy" mousedown 1
 sleep 0.1
 xdotool mousemove_relative 0 30
 sleep 0.1
 xdotool mouseup 1
 sleep 0.7
-eq "touch: a press slid off the glyph does nothing" "$(layout)" tile
+eq "touch: a press slid off the glyph does nothing" "$(layout)" "$first"
 xdotool mousemove "$gx" "$gy" mousedown 1
 sleep 0.15
 xdotool mouseup 1
 sleep 0.3
-check "touch: a tap steps the layout on release" test "$(layout)" != tile
+check "touch: a tap steps the layout on release" test "$(layout)" != "$first"
 xdotool mousedown 1
 sleep 0.7
-eq "touch: a hold steps it back before the release" "$(layout)" tile
+eq "touch: a hold steps it back before the release" "$(layout)" "$first"
 xdotool mouseup 1
 sleep 0.3
-eq "touch: the hold's release adds nothing" "$(layout)" tile
+eq "touch: the hold's release adds nothing" "$(layout)" "$first"
 
 # the gutter's tag: a hold toggles it like button 3
 gutter_tag_y=$((bar_h + 18))
@@ -134,9 +138,10 @@ wait "$awesome_pid" 2>/dev/null || true
 rm -f "$sock"
 start_vimado "return { density = 'normal', mcp = { allow = { 'read', 'act' } } }"
 read -r gx gy <<<"$(glyph_at)"
+first=$(layout)
 xdotool mousemove "$gx" "$gy" mousedown 1
 sleep 0.7
-check "normal: the press steps the layout at once" test "$(layout)" != tile
+check "normal: the press steps the layout at once" test "$(layout)" != "$first"
 was=$(layout)
 xdotool mouseup 1
 sleep 0.3

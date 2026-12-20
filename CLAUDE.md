@@ -12,7 +12,7 @@ fllowm is merged in (vimado AI).
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
-- `vimado/gtk.lua` — GTK3 slot CSS (Adwaita + selector rules), libadwaita colours, settings.ini, xsettingsd conf;
+- `vimado/gtk.lua` — GTK3 and plain GTK4 slot CSS (Adwaita + selector rules, #149), libadwaita colours, settings.ini, xsettingsd conf;
   `gtk/*.css` GENERATED (`make gen-gtk`). Pure. `vimado/gtksync.lua` writes them + flips the slot (xsettingsd;
   somewm: `gsettings`, #406) (runtime).
 - `vimado/qt.lua` — qt6ct colour scheme (21 QPalette roles x 3 groups) + qt6ct.conf; opt-in `qt`; `qt/*.conf` GENERATED
@@ -48,7 +48,8 @@ fllowm is merged in (vimado AI).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;
   `vimado/layouts/bsp.lua` is the awesome layout (tree per tag, `swapped` signal).
 - `vimado/scroller.lua` — the `scroll` layout's strip (#607, ADR 0027): columns as client ids with width fractions,
-  offset per tag, rects (mirrored right to left, `edge` tabs | cut), follow / align / scroll, `park_point`. Pure.
+  offset per tag, rects (mirrored right to left, `edge` tabs | cut), follow / align / scroll, `park_point`. Pure;
+  `vimado/layouts/scroll.lua` is the awesome layout (#608): parks off-strip clients, focus arranges, new lines' default.
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.
 - `vimado/luacompat.lua` — 5.3 / LuaJIT seam (#451): `unpack`, `pack`, `utf8` (pure subset when missing), `math_type` / `tointeger` / `is_integer`;
   pure modules take these from it, never `table.unpack`, `utf8.*` or `math.type` directly. Pure.
@@ -114,7 +115,7 @@ fllowm is merged in (vimado AI).
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
 - `vimado/pointergrid.lua` — pointer mode grid geometry (recursive 3x3, cells, strokes). Pure; `vimado/pointer.lua` draws it (runtime, #166).
-- `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162). Pure.
+- `vimado/modehint.lua` — a keytable's labelled keys for the keyhint strip and the palette `modes` section (#162), the taps' hit test (#465). Pure.
 - `vimado/reveal.lua` — the bars' reveal rules (#328): over a fullscreen client while a mode holds; in zen hidden,
   shown by a mode or a screen-edge hover (per-screen reasons). Pure; `vimado/revealer.lua` applies them (runtime).
 - `vimado/zen.lua` — zen mode (#331): knob check, scope global | line, per-line flags, strip sizes. Pure;
