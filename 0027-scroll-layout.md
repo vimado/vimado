@@ -5,6 +5,7 @@ Date: 2026-12-19
 ## Status
 
 Accepted (decisions by the human on 2026-12-18 and 2026-12-19, epic #593, #606).
+Amended 2026-12-19: both skins run the strip left to right (#610), superseding "Direction per skin".
 
 ## Context
 
@@ -31,7 +32,7 @@ floating client and `z s` is sticky.
 
 - **One window per column.** A client stays one word; no stacked columns. Columns are client ids in
   `mod+j` order with a width fraction each, cycled through set fractions as in niri.
-- **Direction per skin.** manga runs right to left: the strip starts at the right edge and new
+- **Direction per skin** (superseded, see the amendment). manga runs right to left: the strip starts at the right edge and new
   windows go to the left. nahui runs left to right. `h`/`l` keep meaning previous / next word;
   only the screen direction flips. The pure module mirrors rects for right to left.
 - **The view follows the cursor.** The scroll offset is kept per tag. Focus connects to an arrange
@@ -76,3 +77,14 @@ floating client and `z s` is sticky.
   column's fraction.
 - New lines open in a layout users have not seen before; the switcher and `layout` take them back.
 - Not in scope: touch swipe (with the tablet epic, #462), stacked columns, animation.
+
+## Amendment: both skins run left to right (2026-12-19, #610)
+
+Decided by the human. In manga only the strip ran right to left: the tasklist, the gutter
+minimap, tag order and `h` / `l` all run left to right, so `l` moved focus left on screen while
+the tasklist's highlight moved right. Consistency wins over the manga reading direction.
+
+- The strip starts at the left edge in both skins; new words go to its right end.
+- The edge tabs and the minimap's viewport mark follow: the start tab is on the left.
+- `vimado/scroller.lua` keeps its `rtl` mirroring (pure, specced); no skin sets it and there is
+  no knob for it (YAGNI).
