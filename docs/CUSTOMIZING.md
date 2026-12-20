@@ -144,6 +144,10 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
 
   The table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
+  The hints take taps (#465): a mode's strip or panel item feeds its key to the mode (a pattern such as
+  `0-9` or `{c}` doesn't), an idle strip item runs its global. The bar's mode chip is a tap target too:
+  it enters normal mode, and in a mode it is `esc`. At `touch` / `tv` density the bar also has a palette
+  button (`cmd` in manga).
 - `palette` — `{ lua = true }`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
