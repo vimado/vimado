@@ -449,6 +449,7 @@ are under `^W`.
 | `t a` + `r` `g` `y` `b` `m` `c` `w` `k` | ink the paragraph red / green / yellow / blue / magenta / cyan / white / black (a neighbour's ink joins the two) |
 | `t p` | a paragraph (a run of lines in one ink) starts at this line, the rest of it in a fresh ink; on a paragraph's first line, join it to the one above |
 | `t l s` | bsp, split the focused |
+| `t l c` | scroll, columns |
 <!-- gen:keys:tag:end -->
 
 `t i` and `t e` are changes: `u` undoes them. vivid's other line keys have one home each

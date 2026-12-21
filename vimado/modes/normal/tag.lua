@@ -26,6 +26,7 @@ M.LAYOUTS = {
   a = { "fair", "fair" },
   h = { "fair.horizontal", "fair, rows" },
   s = { "bsp", "bsp, split the focused" },
+  c = { "scroll", "scroll, columns" },
   m = { "max", "max" },
   u = { "max.fullscreen", "fullscreen layout" },
   g = { "magnifier", "magnifier" },
