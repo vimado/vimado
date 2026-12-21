@@ -126,6 +126,8 @@ def main():
                 f"| {layer} | {op} | {fmt(kw)} | {fmt(vw)} | {ratio(kw, vw)} | {len(kw)}/{len(vw)} |"
             )
 
+    scroll(k, miss["vimado"])
+
     print(
         f"\n## tail: awesome CPU from op start to +{int(TAIL_S * 1e3)} ms, idle baseline removed (median ms)\n"
     )
@@ -149,6 +151,20 @@ def main():
 
     felt(k, miss["vimado"])
 
+    # parked-client idle cost (#612)
+    tile_idle = k.get(("idle", "tile_visible", "idle"))
+    scroll_idle = k.get(("idle", "scroll_parked", "idle"))
+    if tile_idle or scroll_idle:
+        print("\n## idle CPU: tiled visible vs scroll parked (#612)\n")
+        print("| state | wall (s) | cpu (ms) | ms/s |")
+        print("|---|---|---|---|")
+        for label, dd in (("tile_visible", tile_idle), ("scroll_parked", scroll_idle)):
+            if not dd:
+                continue
+            wall = sum(dd.get("wall", [])) / 1e3
+            cpu = sum(dd.get("cpu", []))
+            print(f"| {label} | {wall:.1f} | {cpu:.2f} | {cpu / wall:.2f} |")
+
     for wm in ("vimado", "vanilla"):
         profs = sorted(out.glob(f"{wm}-prof-*.txt"))
         if not profs:
@@ -171,6 +187,57 @@ def main():
             for sec, n in (("root", 4), ("draw", 3)):
                 for share, ms, where in sections.get(sec, [])[:n]:
                     print(f"  - {sec} {share} {ms} `{where}`")
+
+
+def scroll(k, miss):
+    """scroll-vs-tile interleaved rounds (#612): median / p95 ms and arrange count"""
+    pairs = (
+        ("tile_focus", "scroll_focus"),
+        ("tile_swap", "scroll_swap"),
+        ("scroll_set", "scroll_right"),
+        ("scroll_set", "scroll_align"),
+    )
+    rows = []
+    for t, sc in pairs:
+        dt = k.get(("api", "scroll", t), {})
+        dsc = k.get(("api", "scroll", sc), {})
+        if not dt.get("wall") and not dsc.get("wall"):
+            continue
+        rows.append((t, sc, dt, dsc))
+    if not rows:
+        return
+
+    # arrange counts live in OUTDIR/arranges.tsv
+    arr = defaultdict(lambda: defaultdict(list))
+    arr_path = Path(sys.argv[1]) / "arranges.tsv"
+    if arr_path.exists():
+        with arr_path.open() as f:
+            for row in csv.reader(f, delimiter="\t"):
+                if len(row) < 4:
+                    continue
+                phase, op, _it, n = row
+                if phase == "scroll":
+                    arr[op]["n"].append(int(n))
+
+    print("\n## scroll vs tile: interleaved rounds, median / p95 ms (#612)\n")
+    print("| scroll op | baseline op | scroll | baseline | Δ scroll – baseline | arranges (scroll) | misses |")
+    print("|---|---|---|---|---|---|---|")
+    for t, sc, dt, dsc in rows:
+        wt, wsc = dt.get("wall", []), dsc.get("wall", [])
+        mt = statistics.median(wt) if wt else float("nan")
+        msc = statistics.median(wsc) if wsc else float("nan")
+        delta = f"{msc - mt:+.2f}" if wt and wsc else "–"
+        fmt = lambda xs: (
+            f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}"
+            if xs
+            else "–"
+        )
+        an = arr[sc].get("n", [])
+        acnt = f"{statistics.median(an):.0f}" if an else "–"
+        m = miss.get(("api", "scroll", t), 0) + miss.get(("api", "scroll", sc), 0)
+        print(
+            f"| {sc} | {t} | {fmt(wsc)} | {fmt(wt)} | {delta} | {acnt} | {m} |"
+        )
 
 
 def felt(k, miss):

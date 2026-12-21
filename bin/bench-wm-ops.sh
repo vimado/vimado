@@ -343,7 +343,7 @@ bench_wm() {
   rm -f "$OUT/$wm.tsv" "$OUT/$wm.log" "$OUT/$wm"-prof-*.txt "$OUT/rss-$wm.kib"
   [[ "$wm" == vimado ]] && has felt && bench_felt
   # felt alone: no other phase needs the plain starts
-  [[ ",$PHASES," =~ ,(cold|warm|keys|tail|profile|idle), ]] || return 0
+  [[ ",$PHASES," =~ ,(cold|warm|keys|tail|profile|idle|scroll), ]] || return 0
   for ((run = 1; run <= RUNS; run++)); do
     start_wm "$wm" "$run"
     lua "bench.setup('setup', $LINES_, $PER)" setup 60
@@ -359,6 +359,13 @@ bench_wm() {
     if has warm; then
       echo "[$wm] warm api x$N"
       lua "bench.run('warm', 'warm', $N, 10, 0.05)" warm 1800
+    fi
+    if has scroll && [[ "$wm" == vimado ]]; then
+      echo "[$wm] scroll vs tile x$N"
+      lua "bench.scroll_bench('scroll', 'scroll', $N, 10, 0.05)" scroll 1800
+      echo "[$wm] idle: tile visible vs scroll parked, ${IDLE}s each"
+      lua "bench.tile_idle('tile_idle', $IDLE)" tile_idle "$((IDLE + 30))"
+      lua "bench.scroll_idle('scroll_idle', $IDLE)" scroll_idle "$((IDLE + 30))"
     fi
     if has keys; then
       echo "[$wm] warm keys x$NKEY"
