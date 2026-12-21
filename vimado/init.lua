@@ -415,7 +415,8 @@ function M.setup(opts)
   ))
 
   -- ── rules ────────────────────────────────────────────────────────────────
-  compat.client_rules{
+  local client_rules = require("vimado.client_rules")
+  local vimado_rules = {
     { rule = {}, properties = {
         border_width = beautiful.border_width,
         border_color = beautiful.border_normal,
@@ -442,6 +443,11 @@ function M.setup(opts)
     { rule_any = { type = { "dialog" }, instance = { "pinentry" } },
       properties = { placement = awful.placement.centered + awful.placement.no_offscreen } },
   }
+  -- user rules (#639) appended after vimado's own so compat.rules() / MCP
+  -- list_rules see the whole set on every backend.
+  local user_rules = client_rules.resolve(config.client_rules, awful, screen)
+  for _, r in ipairs(user_rules) do vimado_rules[#vimado_rules + 1] = r end
+  compat.client_rules(vimado_rules)
 
   -- titlebars (+ the opt-in foot): floating clients always show them; tiled
   -- honor titlebars_on_tiled. Clients that ask for no decorations (Motif

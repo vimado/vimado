@@ -268,6 +268,32 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `tags = { { name = "dev" }, { name = "web" } }, app_tags = { kitty = 1, firefox = 2 }` becomes
   `line_rules = { { class = "kitty", line = "dev" }, { class = "firefox", line = "web" } }`
   (app_tags' keys were classes with the first letter capitalized; rules ignore case).
+- `client_rules = {}` — user window rules appended to vimado's own (#639). An ordered list of
+  `{ rule = {...} | rule_any = {...}, except?, except_any?, properties = {...} }`.
+
+  ```lua
+  client_rules = {
+    { class = "Pavucontrol", properties = { floating = true, screen = "DP-2" } },
+    { rule_any = { class = { "firefox", "Thunderbird" } },
+      properties = { titlebars_enabled = false } },
+    { rule = { class = "mpv" }, properties = { floating = true, placement = "centered" } },
+  },
+  ```
+
+  Matchers are `class`, `instance`, `name`, `role` and `type`; each is a string or a list of
+  strings, matched exactly (AwesomeWM matches case-insensitively). Use `rule` when every matcher
+  must match, `rule_any` when any matcher in it matches, and `except` / `except_any` to exclude.
+  Properties are data-only: booleans, numbers, strings, plus `screen` as a screen index (number)
+  or RandR output name (string), and `placement` as an argument-free placement name:
+  `"centered"`, `"center_vertical"`, `"center_horizontal"`, `"no_offscreen"`, `"no_overlap"`,
+  `"under_mouse"`, `"next_to_mouse"`, `"maximize"` or `"closest_corner"`.  `screen` is resolved
+  when a client is managed, so unplugging or re-arranging outputs does not use a stale screen.
+  Unknown rule fields, matchers or property keys are refused with a toast.
+
+  `client_rules` sets client properties; use `line_rules` above to route a client to a line. For
+  properties that need a function or object (a callback, `keys`, `buttons`, a raw tag object),
+  keep using the Lua escape hatch: append to `awful.rules.rules` (4.3) or call
+  `ruled.client.append_rules` (git / somewm) after `require("vimado").setup()`.
 
 ## Wallpaper modes
 - `wallpaper_mode` — the screen default:
