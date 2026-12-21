@@ -10,7 +10,12 @@ unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado 'return { mcp = true, modal = true }'
+start_vimado 'return {
+  mcp = true, modal = true,
+  client_rules = {
+    { rule = { class = "NoSuchApp" }, properties = { ontop = true, placement = "centered" } },
+  },
+}'
 
 eq "socket is 0600" "$(stat -c %a "$sock")" 600
 eq "socket dir is 0700" "$(stat -c %a "$tmp/vimado")" 700
@@ -81,6 +86,9 @@ eq "session_state: each section answers" \
   '[true,true,1280,true]'
 # every global is mod + a normal key since ADR 0016: no per-client keys are left
 eq "list_rules: the catch-all hands out the (empty) client keys" "$(text 44 | jq -c '.rules[0] | [.properties.keys, .callback]')" '[[],false]'
+eq "list_rules: user rule appended after vimado rules" \
+  "$(text 44 | jq -c '[.rules[] | select(.rule.class == "NoSuchApp") | .properties | [.placement, .ontop]]')" \
+  '[["<table>",true]]'
 xid=$(text 3 | jq '.windows[] | select(.class == "XTerm") | .id')
 act_session() {
   call 10 view_tag '{"tag":1}'

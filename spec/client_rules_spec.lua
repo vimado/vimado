@@ -1,0 +1,113 @@
+local cr = require("vimado.client_rules")
+
+describe("client_rules.check", function()
+  local function check(t) return cr.check(t) end
+
+  it("accepts an empty list and defaults to one", function()
+    assert.is_nil(check{})
+    assert.is_nil(check(require("vimado.defaults").client_rules))
+  end)
+
+  it("accepts rule, rule_any, except, except_any and properties", function()
+    assert.is_nil(check{
+      { rule = { class = "firefox" }, properties = { floating = true } },
+      { rule_any = { class = { "a", "b" }, type = "dialog" },
+        except = { name = "skip" }, properties = { ontop = false } },
+      { except_any = { role = { "pop-up", "bubble" } }, properties = { width = 800 } },
+    })
+  end)
+
+  it("rejects a non-table", function()
+    assert.matches("'client_rules' must be a table", check("nope"))
+  end)
+
+  it("rejects a map", function()
+    assert.matches("'client_rules' must be a list of rules", check{ x = {} })
+  end)
+
+  it("rejects an unknown top-level field", function()
+    assert.matches("'client_rules%[1%]': unknown field 'callback'", check{ { callback = "x", properties = {} } })
+  end)
+
+  it("rejects a missing properties table", function()
+    assert.matches("'client_rules%[1%]': a rule needs a 'properties' table", check{ { rule = {} } })
+  end)
+
+  it("rejects unknown matchers", function()
+    assert.matches("unknown matcher 'title'", check{ { rule = { title = "x" }, properties = {} } })
+  end)
+
+  it("rejects empty or bad matcher values", function()
+    assert.matches("'client_rules%[1%]'.rule%.class must be a non%-empty string",
+      check{ { rule = { class = "" }, properties = {} } })
+    assert.matches("'client_rules%[1%]'.rule_any%.class%[2%] must be a non%-empty string",
+      check{ { rule_any = { class = { "a", "" } }, properties = {} } })
+    assert.matches("list must not be empty",
+      check{ { rule = { class = {} }, properties = {} } })
+  end)
+
+  it("rejects unknown property keys", function()
+    assert.matches("unknown key 'callback'", check{ { properties = { callback = "x" } } })
+  end)
+
+  it("rejects bad property value types", function()
+    assert.matches("floating must be true or false",
+      check{ { properties = { floating = "yes" } } })
+    assert.matches("width must be a number",
+      check{ { properties = { width = "800" } } })
+    assert.matches("border_color must be a string",
+      check{ { properties = { border_color = 1 } } })
+    assert.matches("screen must be a screen index",
+      check{ { properties = { screen = {} } } })
+    assert.matches("placement must be a placement name",
+      check{ { properties = { placement = 1 } } })
+    assert.matches("unknown placement 'nowhere'",
+      check{ { properties = { placement = "nowhere" } } })
+  end)
+end)
+
+describe("client_rules.resolve", function()
+  local function fake_awful()
+    return { placement = { centered = "CENTER", no_offscreen = "NO_OFF" } }
+  end
+
+  local function fake_screen()
+    local screens = { { name = "DP-1" }, { name = "DP-2" } }
+    local i = 0
+    local function screen()
+      i = i + 1
+      return screens[i]
+    end
+    debug.setmetatable(screen, { __index = screens })
+    return screen
+  end
+
+  it("converts placement names and screen refs", function()
+    local rules = cr.resolve({
+      { rule = { class = "mpv" }, properties = { placement = "centered", screen = 2, floating = true } },
+      { rule = { class = "x" }, properties = { screen = "DP-1" } },
+    }, fake_awful(), fake_screen())
+    assert.are.equal("CENTER", rules[1].properties.placement)
+    assert.are.same({ name = "DP-2" }, rules[1].properties.screen)
+    assert.is_true(rules[1].properties.floating)
+    assert.are.same({ name = "DP-1" }, rules[2].properties.screen)
+  end)
+
+  it("returns nil for an unknown placement", function()
+    local rules = cr.resolve({ { properties = { placement = "missing" } } }, fake_awful(), nil)
+    assert.is_nil(rules[1].properties.placement)
+  end)
+
+  it("returns nil for a missing screen", function()
+    local rules = cr.resolve({ { properties = { screen = 9 } } }, nil, fake_screen())
+    assert.is_nil(rules[1].properties.screen)
+    rules = cr.resolve({ { properties = { screen = "HDMI-0" } } }, nil, fake_screen())
+    assert.is_nil(rules[1].properties.screen)
+  end)
+
+  it("passes other properties through unchanged", function()
+    local rules = cr.resolve({ { properties = { floating = true, width = 400 } } }, nil, nil)
+    assert.is_true(rules[1].properties.floating)
+    assert.are.equal(400, rules[1].properties.width)
+  end)
+end)

@@ -190,6 +190,10 @@ return {
   -- e.g. { { class = "firefox", line = "web" } }; see docs/CUSTOMIZING.md
   line_rules = {},
 
+  -- client rules (#639): user window rules appended to vimado's own; see
+  -- docs/CUSTOMIZING.md
+  client_rules = {},
+
   -- big SFX word -> JP kana (wallpaper)
   wallpaper_sfx_jp = {
     ["ZAWA ZAWA"] = "ザワザワ",

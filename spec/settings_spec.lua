@@ -1056,3 +1056,27 @@ describe("settings minimap.rows and minimap.marks (#325)", function()
     assert.matches("'minimap.marks' must be true or false", check{ minimap = { marks = "yes" } })
   end)
 end)
+
+describe("settings client_rules (#639)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("defaults to an empty list and accepts valid rules", function()
+    assert.are.same({}, defaults.client_rules)
+    assert.is_nil(check{ client_rules = {
+      { rule = { class = "mpv" }, properties = { floating = true, placement = "centered" } },
+      { rule_any = { class = { "firefox", "Thunderbird" } }, properties = { screen = "DP-1" } },
+    } })
+  end)
+
+  it("rejects bad rules via the client_rules module", function()
+    assert.matches("'client_rules' must be a table", check{ client_rules = "x" })
+    assert.matches("unknown matcher 'title'",
+      check{ client_rules = { { rule = { title = "x" }, properties = {} } } })
+    assert.matches("unknown key 'callback'",
+      check{ client_rules = { { properties = { callback = "x" } } } })
+    assert.matches("unknown placement 'nowhere'",
+      check{ client_rules = { { properties = { placement = "nowhere" } } } })
+  end)
+end)
