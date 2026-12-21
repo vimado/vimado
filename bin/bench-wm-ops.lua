@@ -16,6 +16,17 @@ local GLib = require("lgi").GLib
 -- LuaJIT builds (awesome-luajit, #247) have 5.1's global unpack only
 local unpack = table.unpack or unpack -- luacheck: ignore 113
 
+-- scroll layout bench (vimado only; #612); nil when vimado is not loaded
+local kscroll, klayouts
+do
+  local ok, m = pcall(require, "vimado.layouts.scroll")
+  if ok then kscroll = m end
+end
+do
+  local ok, m = pcall(require, "vimado.layouts")
+  if ok then klayouts = m end
+end
+
 local B = {}
 local DIR = assert(os.getenv("BENCH_DIR"), "BENCH_DIR unset")
 local WM = os.getenv("BENCH_WM") or "wm"
@@ -29,6 +40,13 @@ end
 local function done(tag) append(tag .. ".done", "ok") end
 local function log(msg) append(WM .. ".log", os.date("%H:%M:%S ") .. msg) end
 
+local waiting    -- { kinds = {..}, cb = fn } for an in-process op
+local armed      -- { kinds = {..} } for the key probe's marker
+local suppress   -- a restore ran this pass: its signals don't count
+local marks = 0
+local arranges = 0 -- per-op arrange count when counting
+local count_arranges = false -- whether to count arranges and log them
+
 -- ── end-of-pass detection ──────────────────────────────────────────────────
 -- signal kinds an op (or a key) waits for; set by the emitters below
 local seen = {}
@@ -40,6 +58,17 @@ client.connect_signal("swapped", saw("swap"))
 client.connect_signal("tagged", saw("move"))
 client.connect_signal("manage", saw("manage"))
 client.connect_signal("unmanage", saw("unmanage"))
+-- scroll layout view changes emit vimado::strip (#612)
+awesome.connect_signal("vimado::strip", saw("strip"))
+-- awful.layout.arrange emits "arrange" on the screen; used to time a pure
+-- re-arrange, e.g. with clients already parked, and to count arranges (#612).
+-- The handler is connected once at load; count_arranges controls counting.
+awful.screen.connect_for_each_screen(function(s)
+  s:connect_signal("arrange", function()
+    saw("arrange")()
+    if count_arranges then arranges = arranges + 1 end
+  end)
+end)
 
 -- "paint": a deferred call ran (gears' delayed calls are where wibox
 -- drawables repaint and awful arranges): the felt scenarios' kind, which has no
@@ -54,10 +83,6 @@ end
 -- a popup closing unmaps without a repaint: its pass counts as one
 drawin.connect_signal("property::visible", saw("paint")) -- luacheck: ignore 113
 
-local waiting    -- { kinds = {..}, cb = fn } for an in-process op
-local armed      -- { kinds = {..} } for the key probe's marker
-local suppress   -- a restore ran this pass: its signals don't count
-local marks = 0
 local function any(kinds)
   for _, k in ipairs(kinds) do if seen[k] then return true end end
   return false
@@ -78,6 +103,16 @@ awesome.connect_signal("refresh", function()
     if armed.after then armed.after() end
   end
 end)
+
+-- count arranges per screen during an op; used to verify scroll = 1 arrange.
+-- The handler is connected once at load; on/off just reset the count and flag.
+local function count_arranges_on()
+  arranges = 0
+  count_arranges = true
+end
+local function count_arranges_off()
+  count_arranges = false
+end
 
 -- ── state the ops share ────────────────────────────────────────────────────
 local s
@@ -123,6 +158,28 @@ local OPS = {
     awful.layout.set(i % 2 == 1 and awful.layout.suit.fair or awful.layout.suit.tile)
   end },
   layout_cycle  = { "layout", function() awful.layout.inc(1) end },
+  -- scroll-vs-tile pairs (#612). tile_* set tile first so vimado's own tile
+  -- baseline is measured under the same runner; scroll_* set scroll first.
+  -- focus/swap are the same awful calls; the difference is the layout.
+  tile_focus    = { "focus", function() awful.layout.set(awful.layout.suit.tile, tags()[1]); awful.client.focus.byidx(1) end },
+  tile_swap     = { "swap",  function() awful.layout.set(awful.layout.suit.tile, tags()[1]); awful.client.swap.byidx(1, client.focus) end },
+  -- toggle scroll / tile so this op always emits a layout change (#612)
+  scroll_set    = { "layout", function()
+    if not klayouts then return end
+    local t = tags()[1]
+    if t.layout == klayouts.by_name.scroll then
+      awful.layout.set(awful.layout.suit.tile, t)
+    else
+      awful.layout.set(klayouts.by_name.scroll, t)
+    end
+  end },
+  scroll_focus  = { "focus", function() if klayouts then awful.layout.set(klayouts.by_name.scroll, tags()[1]); awful.client.focus.byidx(1) end end },
+  scroll_swap   = { "swap",  function() if klayouts then awful.layout.set(klayouts.by_name.scroll, tags()[1]); awful.client.swap.byidx(1, client.focus) end end },
+  -- scrolling moves the cursor to the next in-view column, so focus fires
+  scroll_right  = { "focus", function() if kscroll then awful.layout.set(klayouts.by_name.scroll, tags()[1]); kscroll.scroll(s, 1) end end },
+  scroll_left   = { "focus", function() if kscroll then awful.layout.set(klayouts.by_name.scroll, tags()[1]); kscroll.scroll(s, -1) end end },
+  -- align moves the view without moving the cursor; emits vimado::strip
+  scroll_align  = { "strip", function() if kscroll then awful.layout.set(klayouts.by_name.scroll, tags()[1]); kscroll.align(s, "end") end end },
   -- a pair: odd runs spawn, even runs close that client, so the line never
   -- holds more than one extra xterm (a batch of spawns would pile up 200,
   -- grow the tasklist under the timing and overflow tile's geometry).
@@ -236,6 +293,7 @@ local function run_op(name, n, warm, gap, phase, tail, k)
     local j = math.ceil(i / per)
     local kind, label = op[1], name
     if op.pair then kind, label = unpack(op.pair[2 - i % 2]) end
+    if count_arranges then arranges = 0 end
     local w0, c0 = now(), os.clock()
     local ok, err = pcall(op[2], i)
     if not ok then log(name .. ": " .. tostring(err)); return k() end
@@ -255,6 +313,9 @@ local function run_op(name, n, warm, gap, phase, tail, k)
         if j > warm then
           append(WM .. ".tsv", ("api\t%s\t%s\t%d\t%d\t%d\t%s"):format(phase, label, j - warm,
             w1 - w0, math.floor((c1 - c0) * 1e6), cpu_tail and math.floor(cpu_tail * 1e6) or ""))
+          if count_arranges then
+            append("arranges.tsv", ("%s\t%s\t%d\t%d"):format(phase, label, j - warm, arranges))
+          end
         end
         gears.timer.start_new(gap, function() step(); return false end)
       end
@@ -265,6 +326,19 @@ local function run_op(name, n, warm, gap, phase, tail, k)
         rec()
       end
     end }
+    -- signals that fire synchronously during the op are already in `seen`;
+    -- process them on the next tick so the callback runs even if no further
+    -- refresh is queued (scroll layout changes can emit property::layout
+    -- before `waiting` exists, #612)
+    if seen[kind] then
+      gears.timer.delayed_call(function()
+        if waiting and any(waiting.kinds) then
+          local w = waiting
+          waiting, seen = nil, {}
+          w.cb()
+        end
+      end)
+    end
   end
   step()
 end
@@ -291,6 +365,48 @@ function B.run(tag_, phase, n, warm, gap, ops, tail)
   end, function() B.prep(); done(tag_) end)
 end
 
+-- scroll-vs-tile interleaved rounds (#612). Each round runs the same action
+-- under tile then scroll (or scroll then tile) so per-round deltas cancel
+-- host load. B.prep() runs before every op so state is predictable.
+-- Also counts arranges per op to verify a scroll costs one.
+local SCROLL_PAIRS = { { "tile_focus", "scroll_focus" },
+                       { "tile_swap", "scroll_swap" },
+                       { "scroll_set", "scroll_right" },
+                       { "scroll_set", "scroll_align" } }
+function B.scroll_bench(tag_, phase, n, warm, gap)
+  if not klayouts or not klayouts.by_name.scroll then
+    log("scroll_bench: vimado scroll layout not available")
+    return done(tag_)
+  end
+  count_arranges_on()
+  count_arranges = true
+  chain(SCROLL_PAIRS, function(names, nxt)
+    local total = (n + warm) * 2
+    local i = 0
+    local function step()
+      i = i + 1
+      if i > total then return nxt() end
+      local round = math.ceil(i / 2)
+      -- alternate which side goes first each round
+      local a, b = names[1], names[2]
+      if round % 2 == 0 then a, b = b, a end
+      local name = (i % 2 == 1) and a or b
+      B.prep()
+      gears.timer.start_new(0.05, function()
+        run_op(name, 1, round <= warm and 1 or 0, gap, phase, 0, function()
+          gears.timer.start_new(gap, function() step(); return false end)
+        end)
+        return false
+      end)
+    end
+    step()
+  end, function()
+    count_arranges = false
+    count_arranges_off()
+    B.prep(); done(tag_)
+  end)
+end
+
 -- idle CPU over `secs`, for the tail columns' baseline
 function B.idle(tag_, secs)
   local c0 = os.clock()
@@ -298,6 +414,43 @@ function B.idle(tag_, secs)
     append(WM .. ".tsv", ("idle\tbaseline\tidle\t1\t%d\t%d\t"):format(math.floor(secs * 1e6),
       math.floor((os.clock() - c0) * 1e6)))
     done(tag_)
+    return false
+  end)
+end
+
+-- idle CPU with tiled clients all visible (#612)
+function B.tile_idle(tag_, secs)
+  s = screen.primary
+  for i = 1, #tags() do awful.layout.set(awful.layout.suit.tile, tags()[i]) end
+  tags()[1]:view_only()
+  awful.layout.arrange(s)
+  gears.timer.start_new(0.5, function()
+    local c0 = os.clock()
+    gears.timer.start_new(secs, function()
+      append(WM .. ".tsv", ("idle\ttile_visible\tidle\t1\t%d\t%d\t"):format(
+        math.floor(secs * 1e6), math.floor((os.clock() - c0) * 1e6)))
+      done(tag_)
+      return false
+    end)
+    return false
+  end)
+end
+
+-- idle CPU with scroll clients mostly parked off-screen (#612)
+function B.scroll_idle(tag_, secs)
+  if not kscroll then return done(tag_) end
+  s = screen.primary
+  awful.layout.set(klayouts.by_name.scroll, tags()[1])
+  kscroll.align(s, "end")
+  awful.layout.arrange(s)
+  gears.timer.start_new(0.5, function()
+    local c0 = os.clock()
+    gears.timer.start_new(secs, function()
+      append(WM .. ".tsv", ("idle\tscroll_parked\tidle\t1\t%d\t%d\t"):format(
+        math.floor(secs * 1e6), math.floor((os.clock() - c0) * 1e6)))
+      done(tag_)
+      return false
+    end)
     return false
   end)
 end
