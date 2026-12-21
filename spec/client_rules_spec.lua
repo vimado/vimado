@@ -72,25 +72,32 @@ describe("client_rules.resolve", function()
   end
 
   local function fake_screen()
-    local screens = { { name = "DP-1" }, { name = "DP-2" } }
-    local i = 0
-    local function screen()
-      i = i + 1
-      return screens[i]
+    local screens = {
+      { name = "DP-1", outputs = { ["DP-1"] = {} } },
+      { name = "DP-2", outputs = { ["DP-2"] = {} } },
+    }
+    local function screen(_, prev)
+      if prev == nil then return screens[1] end
+      for i, s in ipairs(screens) do
+        if prev == s then return screens[i + 1] end
+      end
     end
     debug.setmetatable(screen, { __index = screens })
     return screen
   end
 
-  it("converts placement names and screen refs", function()
+  it("converts placement names and screen refs to lazy indices", function()
+    local screen = fake_screen()
     local rules = cr.resolve({
       { rule = { class = "mpv" }, properties = { placement = "centered", screen = 2, floating = true } },
       { rule = { class = "x" }, properties = { screen = "DP-1" } },
-    }, fake_awful(), fake_screen())
+      { rule = { class = "y" }, properties = { screen = "DP-2" } },
+    }, fake_awful(), screen)
     assert.are.equal("CENTER", rules[1].properties.placement)
-    assert.are.same({ name = "DP-2" }, rules[1].properties.screen)
+    assert.are.equal(2, rules[1].properties.screen("client"))
+    assert.are.equal("DP-1", screen[rules[2].properties.screen("client")].name)
+    assert.are.equal("DP-2", screen[rules[3].properties.screen("client")].name)
     assert.is_true(rules[1].properties.floating)
-    assert.are.same({ name = "DP-1" }, rules[2].properties.screen)
   end)
 
   it("returns nil for an unknown placement", function()
@@ -100,9 +107,9 @@ describe("client_rules.resolve", function()
 
   it("returns nil for a missing screen", function()
     local rules = cr.resolve({ { properties = { screen = 9 } } }, nil, fake_screen())
-    assert.is_nil(rules[1].properties.screen)
-    rules = cr.resolve({ { properties = { screen = "HDMI-0" } } }, nil, fake_screen())
-    assert.is_nil(rules[1].properties.screen)
+    assert.is_nil(rules[1].properties.screen("client"))
+    local rules2 = cr.resolve({ { properties = { screen = "HDMI-0" } } }, nil, fake_screen())
+    assert.is_nil(rules2[1].properties.screen("client"))
   end)
 
   it("passes other properties through unchanged", function()

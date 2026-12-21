@@ -288,9 +288,11 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   strings, matched exactly (AwesomeWM matches case-insensitively). Use `rule` when every matcher
   must match, `rule_any` when any matcher in it matches, and `except` / `except_any` to exclude.
   Properties are data-only: booleans, numbers, strings, plus `screen` as a screen index (number)
-  or RandR output name (string), and `placement` as a placement name
-  (`"centered"`, `"no_offscreen"`, `"under_mouse"`, ...). Unknown rule fields, matchers or
-  property keys are refused with a toast.
+  or RandR output name (string), and `placement` as an argument-free placement name:
+  `"centered"`, `"center_vertical"`, `"center_horizontal"`, `"no_offscreen"`, `"no_overlap"`,
+  `"under_mouse"`, `"next_to_mouse"`, `"maximize"` or `"closest_corner"`.  `screen` is resolved
+  when a client is managed, so unplugging or re-arranging outputs does not use a stale screen.
+  Unknown rule fields, matchers or property keys are refused with a toast.
 
   `client_rules` sets client properties; use `line_rules` above to route a client to a line. For
   properties that need a function or object (a callback, `keys`, `buttons`, a raw tag object),

@@ -33,6 +33,8 @@ fllowm is merged in (vimado AI).
 - `vimado/pictograms.lua` — layout switcher pictogram geometry (28px box). Pure.
 - `vimado/apps.lua` — installed apps (menubar's parsed .desktop entries) -> palette rows, launch counts (#248). Pure;
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
+- `vimado/client_rules.lua` — the `client_rules` knob (#639): matcher/property/placement
+  whitelists, validation, lazy screen-index resolution. Pure; `vimado/init.lua` appends them.
 - `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for the titlebar,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
 - `vimado/clientbar.lua` — what the titlebars draw (#321, #522): the head's title and `titlebar.props`-filtered glyphs,

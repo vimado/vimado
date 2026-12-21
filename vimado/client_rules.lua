@@ -33,13 +33,11 @@ M.PROPERTIES = {
   screen = "screen", placement = "placement",
 }
 
--- names that map to awful.placement.<name>
+-- argument-free placement names that map to awful.placement.<name>
 M.PLACEMENTS = {
   centered = true, center_vertical = true, center_horizontal = true,
   no_offscreen = true, no_overlap = true, under_mouse = true,
-  next_to_mouse = true, resize_to_mouse = true, align = true, stretch = true,
-  maximize = true, scale = true, next_to = true, restore = true,
-  closest_corner = true,
+  next_to_mouse = true, maximize = true, closest_corner = true,
 }
 
 local function sorted_keys(t)
@@ -150,22 +148,28 @@ function M.resolve_placement(name, awful)
   return p
 end
 
--- resolve a screen reference (number = index, string = output name); nil if
--- not found.
+-- resolve a screen reference (number = index, string = output name) to a
+-- screen index; nil if not found.  awful.rules / ruled.client then read
+-- screen[index].  The lookup is done lazily, when the function returned by
+-- resolve() is called, so RandR changes are seen then.
 function M.resolve_screen(ref, screen)
+  if not screen then return nil end
   if type(ref) == "number" then
-    local s = screen and screen[ref]
-    return s
+    return screen[ref] and ref or nil
   end
-  if type(ref) == "string" and screen then
+  if type(ref) == "string" then
+    local i = 0
     for s in screen do
-      if s.name == ref then return s end
+      i = i + 1
+      if s.name == ref then return i end
+      if s.outputs and s.outputs[ref] then return i end
     end
   end
 end
 
 -- convert the user rules into rules ready for awful.rules / ruled.client:
--- placement names -> awful.placement functions, screen refs -> screen objects.
+-- placement names -> awful.placement functions, screen refs -> functions that
+-- look up the current screen index when the client is managed.
 function M.resolve(rules, awful, screen)
   local out = {}
   for _, r in ipairs(rules or {}) do
@@ -178,7 +182,8 @@ function M.resolve(rules, awful, screen)
         if pk == "placement" then
           new[pk] = M.resolve_placement(pv, awful)
         elseif pk == "screen" then
-          new[pk] = M.resolve_screen(pv, screen)
+          local ref = pv
+          new[pk] = function(_) return M.resolve_screen(ref, screen) end
         else
           new[pk] = pv
         end
