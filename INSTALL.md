@@ -215,6 +215,9 @@ What is on main works on a touch screen with a keyboard-less session:
 
 - `density = "touch"`: 40px bar, 44px hit targets ([docs/THEMES.md](docs/THEMES.md#density)).
 - Long press as right click, on by default at `touch` (`long_press`, [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#density)).
+- Touch routes into the modal layer (#465): tap the bar's mode chip to enter normal mode
+  (or feed `esc` while a mode holds), tap a keyhint strip or panel item to run its key,
+  and tap the bar's palette button (`cmd` in manga) to open the command palette.
 - vimado's own on-screen keyboard, X11 only, nothing to install ([docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#on-screen-keyboard)).
 
 ```lua

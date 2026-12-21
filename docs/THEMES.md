@@ -176,8 +176,11 @@ fonts scale (`mono*`); the wordmark and wallpaper type do not.
 
 `touch` is the density for a tablet or touch screen: 44 px hit targets, and it turns on `long_press` (a held
 button 1 acts as a right click) and shows the bar's keyboard button for vimado's on-screen keyboard
-([CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)). vimado does not switch density by itself (no tablet mode
-yet): set it in `config.lua`. Setup for a tablet: [INSTALL.md](../INSTALL.md#tablets).
+([CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)). At `touch` and `tv` the bar also adds a palette button
+before the keyboard button (`cmd` in manga), and the mode chip plus the keyhint strip and panel are tap
+targets, so a keyboard-less session can enter normal mode, run mode keys and open the palette.
+vimado does not switch density by itself (no tablet mode yet): set it in `config.lua`. Setup for a tablet:
+[INSTALL.md](../INSTALL.md#tablets).
 
 ![The tv density: a 64 px bar and larger chrome type](screens/density-tv.png)
 
