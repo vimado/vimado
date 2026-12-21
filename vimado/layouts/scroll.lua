@@ -22,10 +22,13 @@ local function config() return require("vimado.config") end
 -- and h / l run that way, so the strip does too
 local function opts()
   local palette = require("vimado.palette")
+  local cfg = config().scroll
   return {
     rtl = false,
-    edge = scroller.edge(config().scroll.edge, screen.count()),
+    edge = scroller.edge(cfg.edge, screen.count()),
     tab = palette.metrics.hit_min,
+    widths = cfg.widths,
+    sidescrolloff = cfg.sidescrolloff,
   }
 end
 M.opts = opts
@@ -130,7 +133,7 @@ end
 function M.step_width(s, dir)
   local st = strip(s)
   if not st or not st.cursor then return false end
-  scroller.step_width(st, st.cursor, dir)
+  scroller.step_width(st, st.cursor, dir, opts().widths)
   rearrange(s)
   return true
 end

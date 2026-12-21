@@ -43,6 +43,11 @@ describe("normal mode tag leader", function()
     }, calls)
   end)
 
+  it("t l c picks the scroll layout (#611)", function()
+    keys("t", "l", "c")
+    assert.are.same({ { "tag_layout", "scroll" } }, calls)
+  end)
+
   it("t p starts or joins a paragraph; t a{letter} inks it (#229)", function()
     keys("t", "p", "t", "a", "b", "t", "a", "k")
     assert.are.same({ { "paragraph_toggle" }, { "paragraph_ink", "blue" }, { "paragraph_ink", "black" } }, calls)

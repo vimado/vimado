@@ -8,6 +8,7 @@
 -- overflows, reserves `tab` px at each edge for vimado's edge tabs; "cut" shows
 -- every column that meets the screen, cut by its edge. Off-screen columns are
 -- parked at `park_point`. Pure; vimado/layouts/scroll.lua is the awesome layout.
+local luacompat = require("vimado.luacompat")
 local M = {}
 
 M.FRACS = { 1 / 3, 1 / 2, 2 / 3 } -- niri's preset column widths
@@ -143,7 +144,7 @@ function M.scroll(st, n, cursor, area, opts)
 end
 
 -- the strip on `area` ({x, y, width, height}) at st.offset; opts: rtl, edge
--- ("tabs" | "cut"), tab (px). -> {
+-- ("tabs" | "cut"), tab (px), sidescrolloff. -> {
 --   rects  = { [id] = rect } on screen (whole height),
 --   before = ids hidden toward the strip's start, nearest first,
 --   after  = ids hidden toward its end, nearest first,
@@ -223,16 +224,45 @@ function M.park_rect(geoms, own, w, h)
   return { x = x, y = y, width = w, height = h }
 end
 
--- the `scroll` knob (ADR 0027): { edge = "tabs" | "cut" }
+-- the `scroll` knob (ADR 0027): { edge = "tabs" | "cut",
+-- widths = {fraction,...}, sidescrolloff = integer }
 M.EDGES = { tabs = true, cut = true }
 function M.check(over, cfg)
   if (over ~= nil and type(over) ~= "table") or type(cfg) ~= "table" then
     return "'scroll' must be a table, like { edge = \"tabs\" }"
   end
   for k in pairs(over or {}) do
-    if k ~= "edge" then return ("unknown key 'scroll.%s' (one of: edge)"):format(tostring(k)) end
+    if k ~= "edge" and k ~= "widths" and k ~= "sidescrolloff" then
+      return ("unknown key 'scroll.%s' (one of: edge, widths, sidescrolloff)"):format(tostring(k))
+    end
   end
   if not M.EDGES[cfg.edge] then return "'scroll.edge' must be one of: cut, tabs" end
+  local widths = cfg.widths
+  if widths ~= nil then
+    if type(widths) ~= "table" then
+      return "'scroll.widths' must be a list of fractions, like { 1/3, 1/2, 2/3 }"
+    end
+    local n = 0
+    for k in pairs(widths) do
+      if type(k) ~= "number" or not luacompat.is_integer(k) or k < 1 then
+        return "'scroll.widths' must be a list of fractions, like { 1/3, 1/2, 2/3 }"
+      end
+      n = n + 1
+    end
+    if n == 0 or n ~= #widths then
+      return "'scroll.widths' must contain at least one fraction"
+    end
+    for i, w in ipairs(widths) do
+      if type(w) ~= "number" or w <= 0 or w > 1 then
+        return ("'scroll.widths[%d]' must be a fraction > 0 and <= 1"):format(i)
+      end
+    end
+  end
+  if cfg.sidescrolloff ~= nil then
+    if luacompat.math_type(cfg.sidescrolloff) ~= "integer" or cfg.sidescrolloff < 0 then
+      return "'scroll.sidescrolloff' must be a whole number, 0 or more"
+    end
+  end
 end
 
 -- "cut" holds on one screen only (decision 2): with several, a straddling

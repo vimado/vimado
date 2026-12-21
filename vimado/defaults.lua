@@ -115,8 +115,10 @@ return {
   osk = { enabled = true, layout = "terminal" },
 
   -- the scroll layout (ADR 0027): edge "tabs" shows whole columns only; "cut"
-  -- (one screen only, else tabs) lets a column straddle the screen edge
-  scroll = { edge = "tabs" },
+  -- (one screen only, else tabs) lets a column straddle the screen edge.
+  -- widths are the column-width presets (z H / z L cycles through them);
+  -- sidescrolloff is how many columns follow keeps visible around the cursor.
+  scroll = { edge = "tabs", widths = { 1 / 3, 1 / 2, 2 / 3 }, sidescrolloff = 0 },
 
   -- percent left, while discharging, at which the battery cell alerts and
   -- a toast shows (laptops only: no battery, no cell)

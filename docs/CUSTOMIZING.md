@@ -222,14 +222,10 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 - A new line takes `scroll`, on a portrait screen too (read when the line is made). The
   layout names are awesome's: `scroll, tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
   (`fair` is side-by-side columns, `fairh` is `fair.horizontal` rows, `dwindle` is
-  `spiral.dwindle`; `bsp` and `scroll` are vimado's own, see [BSP](#bsp)). `scroll` (ADR 0027) lays the
-  line's windows side by side in columns on a strip that runs past the screen edge (left to right in both skins);
-  the view follows the focused window. `scroll = { edge = "tabs" }`: a screen edge with hidden windows
-  gets a tab (`hit_min` wide, so it follows `density`) showing the next one's gutter piece and how many
-  are hidden; a tap scrolls one column. `"cut"` lets a column straddle the edge instead (one screen only:
-  with several, or once one is plugged in, tabs again). The gutter underlines the line's cells on screen. `mod+space` cycles them in that order (plus
-  `fullscreen` and `floating`) and shows a switcher popup while `mod` is held. The bar's layout cell shows
-  manga's labels: `tile` reads `MASTER`, `max` reads `MONO`. Layout and master width stay per line.
+  `spiral.dwindle`; `bsp` and `scroll` are vimado's own, see [BSP](#bsp) and [Scroll layout](#scroll-layout)).
+  `mod+space` cycles them in that order (plus `fullscreen` and `floating`) and shows a switcher popup
+  while `mod` is held. The bar's layout cell shows manga's labels: `tile` reads `MASTER`, `max` reads
+  `MONO`. Layout and master width stay per line.
 - A line is labelled by its number and its master's class (`2 firefox`); `:rename <name>` in the
   palette names it, a bare `:rename` clears the name.
 - Lines fold (#231): `t z f{motion}` folds the lines it covers, closed; a closed fold is one line to
@@ -532,6 +528,28 @@ so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } 
   still work. To move or drop one of vimado's own keys, use `keys` instead of patching `vimado/init.lua`.
 - The `awful.key` descriptions didn't change, so palette searches and MCP `send_keys` combos still
   match.
+
+## Scroll layout
+`scroll` is vimado's own column-strip layout (ADR 0027). Set it with `t l c`, `mod+space`, `layout = "scroll"`
+or MCP `set_layout`. A line's windows become columns side by side on a strip that runs past the screen
+edge; the view follows the focused window.
+
+In both skins the strip runs **left to right** (manga switched to LTR when ADR 0027 was amended, so `h` /
+`l`, the tasklist and the gutter all read the same way). `gh` / `gl` scroll the strip one column toward
+its start / end, `gs` / `ge` / `gm` put the focused column at the start / end edge or centre it, and client
+mode `z H` / `z L` step the focused column through the width presets.
+
+- `scroll = { edge = "tabs", widths = { 1/3, 1/2, 2/3 }, sidescrolloff = 0 }`
+  - `edge`: `"tabs"` (default) shows only whole columns and reserves a tab at any edge with hidden
+    columns; the tab is `hit_min` wide (so it follows `density`) and shows the next column's gutter piece
+    plus how many are hidden, and a tap scrolls one column. `"cut"` lets a column straddle the screen
+    edge instead, but only on a single screen — with several heads, or once a second head is plugged in,
+    it falls back to tabs.
+  - `widths`: the column-width presets that `z H` / `z L` cycle through. A new column starts at `1/2`
+    (the default middle preset). Each preset is a fraction of the strip's unit width (the workarea less
+    any tabs).
+  - `sidescrolloff`: how many columns `follow` tries to keep visible on each side of the focused column
+    (default `0`). It is reduced when they do not fit.
 
 ## BSP
 `bsp` is binary space partitioning, bspwm style, vimado's own layout (`vimado/bsp.lua`; neither bling nor machi
