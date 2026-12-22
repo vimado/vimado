@@ -4,7 +4,8 @@
 return {
   -- manga-kami (newsprint), manga-yoru (indigo night), manga-yami (sumi night),
   -- manga-kuro (true black), manga-shiro (true white) or manga-sakura (blossom);
-  -- nahui-midnight, nahui-paper, nahui-vivid or nahui-vivid-light pick the nahui skin (in progress, #32).
+  -- nahui-midnight, nahui-paper, nahui-vivid, nahui-vivid-light, nahui-aero or nahui-vaporwave pick the
+  -- nahui skin (in progress, #32).
   -- Restart awesome to apply.
   theme    = "manga-kami",
   -- normal, touch or tv: bar height, hit targets, chrome font, gaps, borders

@@ -299,6 +299,7 @@ describe("settings.validate", function()
     assert.is_nil(check{ theme = { day = "manga-kami", night = "manga-yoru" } })
     assert.is_nil(check{ theme = { day = "nahui-paper", night = "nahui-midnight",
       at = { day = "07:00", night = "19:30" }, defer = "idle" } })
+    assert.is_nil(check{ theme = { day = "nahui-aero", night = "nahui-vaporwave" } })
     assert.matches("'theme.night' \"sepia\" is not a theme", check{ theme = { day = "manga-kami", night = "sepia" } })
     assert.matches("'theme.day' \"paper\" was renamed to \"manga%-kami\"",
       check{ theme = { day = "paper", night = "manga-yoru" } })

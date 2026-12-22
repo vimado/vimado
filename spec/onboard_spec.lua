@@ -2,8 +2,8 @@ local onboard = require("vimado.onboard")
 local tokens = require("vimado.tokens")
 
 describe("onboard", function()
-  it("covers all 10 themes", function()
-    assert.equal(10, #onboard.themes())
+  it("covers all 12 themes", function()
+    assert.equal(12, #onboard.themes())
   end)
 
   it("colors are format 2.1 and use the theme's surfaces", function()

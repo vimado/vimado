@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Themes `nahui-aero` (light, Frutiger Aero glass) and `nahui-vaporwave` (dark, sunset pink and cyan) (#512),
+  from the Cool Chess design system, each with its own wallpaper: the meadow and the sunset. Text holds 4.5:1;
+  kitty, GTK, Qt and Onboard themes come with them. `{ day = "nahui-aero", night = "nahui-vaporwave" }` pairs them.
 - Close several clients at once (#595): visual `^W c` closes the selection (clients or lines), the operator
   `^W C{motion}` the clients a motion or text object covers (`^W C ip`, `^W C j`, `3^W CC`, `.` repeats it), and
   the palette's `g/pat/close` the matched lines' clients. More than one asks "close N clients?" first: `enter` or

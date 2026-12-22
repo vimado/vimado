@@ -6,8 +6,8 @@ How vimado looks, and how it adapts to the screen. The knobs are in
 
 ## Themes
 
-`theme = "<id>"` in your `config.lua` (restart to apply) picks one of the ten themes of the vimado
-design system. The id prefix picks the skin: six **manga** themes, and four **nahui** ones, in
+`theme = "<id>"` in your `config.lua` (restart to apply) picks one of the twelve themes of the vimado
+design system. The id prefix picks the skin: six **manga** themes, and six **nahui** ones, in
 progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper so far
 ([CUSTOMIZING.md](CUSTOMIZING.md#themes)).
 
@@ -21,9 +21,15 @@ progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper s
 | `nahui-midnight` amber on near-black | `nahui-paper` amber on paper | |
 | ![nahui-vivid](screens/theme-nahui-vivid.png) | ![nahui-vivid-light](screens/theme-nahui-vivid-light.png) | |
 | `nahui-vivid` Atelier Forest, blue accent | `nahui-vivid-light` the same palette on light | |
+| ![nahui-aero](screens/theme-nahui-aero.png) | ![nahui-vaporwave](screens/theme-nahui-vaporwave.png) | |
+| `nahui-aero` Frutiger Aero glass, meadow wallpaper | `nahui-vaporwave` sunset pink and cyan, grid wallpaper | |
 
 `nahui-vivid` and `nahui-vivid-light` were `nahui-forest` and `nahui-forest-light` before #520. The old ids
 still load, with a startup toast naming the new one; they will be dropped in a later release.
+
+`nahui-aero` and `nahui-vaporwave` (#512) are the two skins of the Cool Chess design system on nahui's
+chrome and faces; each brings its own wallpaper (`wallpapers/nahui-aero.svg`, the meadow, and
+`wallpapers/nahui-vaporwave.svg`, the sunset), shown unless you set your own image.
 
 ## Day and night
 
@@ -34,7 +40,13 @@ theme = { day = "manga-kami", night = "manga-yoru", at = { day = "07:00", night 
 ```
 
 Pairs that fit: `manga-kami` with `manga-yoru` / `manga-yami` / `manga-kuro`, `nahui-paper` with
-`nahui-midnight`, `nahui-vivid-light` with `nahui-vivid`. A switch restarts awesome (the document
+`nahui-midnight`, `nahui-vivid-light` with `nahui-vivid`, `nahui-aero` with `nahui-vaporwave`:
+
+```lua
+theme = { day = "nahui-aero", night = "nahui-vaporwave", at = { day = "07:00", night = "19:30" } },
+```
+
+A switch restarts awesome (the document
 survives it, #225) and everything follows:
 
 | what | how |
