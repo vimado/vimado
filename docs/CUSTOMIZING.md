@@ -213,7 +213,8 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
   edge. It stays a floating word on its line: another line, a cut or minimize give the strip back. Two docks on an
   edge sit side by side, the older at the edge. It survives `awesome.restart()`. `snap = true` (opt-in) also docks a
   floating client the mouse drops within 8 px (awful's `awful.mouse.snap.default_distance`, the distance its own edge
-  snap uses) of an edge of the workarea or the screen; off, a drop changes nothing. Never `c.dockable`: its strut
+  snap uses) of an edge of the workarea or the screen; off, a drop docks nothing. A dock the mouse drops farther than that from its own edge is
+  undocked (its strip comes back), whatever `snap` says (#669). Never `c.dockable`: its strut
   ignores the gutter.
 - `docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
   `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES, mcp and MIGRATING
