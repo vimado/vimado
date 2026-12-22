@@ -107,15 +107,41 @@ local function launcher_button(open_cb, undo)
 end
 
 -- .wibar-layout: 14px glyph, then the name in 10px tracked caps
+local function layout_cell(l, glyph, label)
+  glyph.markup = "<span size='larger'>" .. span(palette.paper, layouts.glyph(l)) .. "</span>"
+  ui.set_caps(label, span(palette.ink_4, esc(layouts.label(l):upper())), 620)
+end
+
 local function layoutbox(s, undo)
-  local glyph = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
-  local label = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono_xs }
-  local box = wibox.widget{ glyph, label, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
-  local function upd()
-    local l = awful.layout.get(s)
-    glyph.markup = "<span size='larger'>" .. span(palette.paper, layouts.glyph(l)) .. "</span>"
-    ui.set_caps(label, span(palette.ink_4, esc(layouts.label(l):upper())), 620)
-  end
+  local function text(font) return wibox.widget{ widget = wibox.widget.textbox, font = font } end
+  local glyph, label = text(palette.fonts.mono), text(palette.fonts.mono_xs)
+  -- as wide as the widest layout (#674): a natural width moved the mode chip and
+  -- the tasklist on every layout change, a relayout and repaint of the whole bar
+  local pglyph, plabel = text(palette.fonts.mono), text(palette.fonts.mono_xs)
+  local probe = wibox.widget{ pglyph, plabel, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
+  local cell = wibox.widget{ glyph, label, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
+  local base = wibox.widget.base
+  local widest = {}  -- dpi -> px
+  -- the cell centred in that width: the slack splits evenly on both sides
+  local box = draw.row{
+    fit = function(self, ctx, width, height)
+      local w, h = base.fit_widget(self, ctx, cell, width, height)
+      if not widest[ctx.dpi] then
+        local max = 0
+        for _, l in ipairs(awful.layout.layouts) do
+          layout_cell(l, pglyph, plabel)
+          max = math.max(max, (compat.fit(ctx, probe, math.huge, height)))
+        end
+        widest[ctx.dpi] = max
+      end
+      return math.min(width, math.max(w, widest[ctx.dpi])), h
+    end,
+    layout = function(self, ctx, width, height)
+      local w = math.min(width, (base.fit_widget(self, ctx, cell, width, height)))
+      return { base.place_widget_at(cell, math.floor((width - w) / 2), 0, w, height) }
+    end }
+  box:add(cell)
+  local function upd() layout_cell(awful.layout.get(s), glyph, label) end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)
   undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end

@@ -361,6 +361,9 @@
   scratchpad, agent). nahui gains the foot. `titlebar.props` (new knob, default all) picks which glyphs show.
 
 ### Changed
+- The bar's layout cell (manga) is as wide as the widest layout's glyph and name, its own centred (#674), so a
+  layout change repaints that cell only; its natural width moved the mode chip and the tasklist, and the whole bar
+  was relaid out and repainted (`layout_toggle` / `layout_cycle` 18 -> 6.6 ms in `make bench`).
 - A tag switch repaints the top bar, the gutter and one titlebar once each; the gutter and every client's titlebar
   used to repaint in full (#524): the wallpaper is set again only when it changes (its "DESK" stamp is a window of its
   own now), hidden clients' titlebars wait until they are shown, and the new line's client gets the focus first.
