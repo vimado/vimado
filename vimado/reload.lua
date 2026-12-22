@@ -1,5 +1,6 @@
 -- vimado/reload.lua — reload_on_save's decisions (#290): which directory events
--- concern the user config, the debounce, and whether a settled save restarts.
+-- concern the user config or the modules it required (#648), the debounce,
+-- and whether a settled save restarts.
 -- Pure; vimado/reloader.lua watches the directories and acts.
 local R = {}
 
@@ -50,6 +51,45 @@ function R.watches(path, target)
   return list
 end
 
+-- the watches of several files as one list, each path once: `files` is
+-- { { path = p, target = link text or nil }, ... } (config.lua, its modules)
+function R.watch_all(files)
+  local list, seen = {}, {}
+  for _, f in ipairs(files) do
+    for _, w in ipairs(R.watches(f.path, f.target)) do
+      if not seen[w.path] then
+        seen[w.path] = true
+        list[#list + 1] = w
+      end
+    end
+  end
+  return list
+end
+
+-- the distinct directories of `watches`, in order: one monitor each
+function R.dirs(watches)
+  local list, seen = {}, {}
+  for _, w in ipairs(watches) do
+    if not seen[w.dir] then
+      seen[w.dir] = true
+      list[#list + 1] = w.dir
+    end
+  end
+  return list
+end
+
+-- what the files hold, as one string for decide(): `paths[1]` is config.lua,
+-- nil when it is missing; a missing module reads as empty. `read(p)` -> body | nil
+function R.snapshot(paths, read)
+  local parts = {}
+  for i, p in ipairs(paths) do
+    local body = read(p)
+    if body == nil and i == 1 then return nil end
+    parts[#parts + 1] = p .. "\0" .. (body or "")
+  end
+  return table.concat(parts, "\0")
+end
+
 -- true when a directory monitor's event concerns a watched file: `file`, or
 -- for a rename (vim's backup, an editor's temp file moved over it) `other`
 function R.relevant(watches, file, other, event)
@@ -69,7 +109,8 @@ function R.wait(state, now)
   return state.due - now
 end
 
--- a settled save: "keep" (no file, or the same bytes as `last`), "refuse"
+-- a settled save: "keep" (no file, or the same bytes as `last`; both
+-- snapshot()s), "refuse"
 -- (`err`: it wouldn't load, so a restart would drop to the defaults) or
 -- "restart". A missing file keeps the session too: mid-rename, or deleted,
 -- which shouldn't silently reset the config either.

@@ -26,6 +26,38 @@ describe("reload (#290)", function()
     end)
   end)
 
+  describe("modules (#648)", function()
+    it("watches several files, each path once", function()
+      local w = reload.watch_all({ { path = "/c/config.lua" }, { path = "/c/mine/bar.lua" },
+        { path = "/c/config.lua" }, { path = "/c/mine/baz.lua", target = "/d/baz.lua" } })
+      assert.are.same({ "/c/config.lua", "/c/mine/bar.lua", "/c/mine/baz.lua", "/d/baz.lua" },
+        { w[1].path, w[2].path, w[3].path, w[4].path })
+      assert.are.equal(4, #w)
+      assert.are.same({ "/c", "/c/mine", "/d" }, reload.dirs(w))
+    end)
+
+    it("takes a module's save, not its siblings'", function()
+      local w = reload.watch_all({ { path = "/c/config.lua" }, { path = "/c/mine/bar.lua" } })
+      assert.is_true(reload.relevant(w, "/c/mine/bar.lua", nil, "CHANGED"))
+      assert.is_true(reload.relevant(w, "/c/mine/.bar.lua.swp~", "/c/mine/bar.lua", "RENAMED"))
+      assert.is_false(reload.relevant(w, "/c/mine/other.lua", nil, "CHANGED"))
+    end)
+
+    it("snapshots every file; a missing config is nil, a missing module empty", function()
+      local files = { ["/c/config.lua"] = "return {}", ["/c/m.lua"] = "x" }
+      local function read(p) return files[p] end
+      local a = reload.snapshot({ "/c/config.lua", "/c/m.lua" }, read)
+      files["/c/m.lua"] = "y"
+      local b = reload.snapshot({ "/c/config.lua", "/c/m.lua" }, read)
+      assert.are_not.equal(a, b)
+      assert.are.equal("restart", reload.decide(a, b, nil))
+      files["/c/m.lua"] = nil
+      assert.is_string(reload.snapshot({ "/c/config.lua", "/c/m.lua" }, read))
+      files["/c/config.lua"] = nil
+      assert.is_nil(reload.snapshot({ "/c/config.lua", "/c/m.lua" }, read))
+    end)
+  end)
+
   describe("relevant", function()
     local w = reload.watches("/c/config.lua")
 

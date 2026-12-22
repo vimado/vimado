@@ -1,6 +1,7 @@
 -- vimado/settings.lua — resolve the live config: defaults < user file < setup opts.
 -- Pure: no AwesomeWM requires.
 local luacompat = require("vimado.luacompat")
+local guard = require("vimado.guard")
 local defaults = require("vimado.defaults")
 local clientprops = require("vimado.clientprops")
 local palette = require("vimado.palette")
@@ -501,18 +502,94 @@ function S.user_path(getenv)
   return config_home(getenv) .. "/vimado/config.lua"
 end
 
+-- the search templates for the modules beside a user file (#648):
+-- require("mine.bar") loads <dir>/mine/bar.lua or <dir>/mine/bar/init.lua
+function S.module_path(dir)
+  return dir .. "/?.lua;" .. dir .. "/?/init.lua"
+end
+
+-- true for a name in vimado's namespace (ADR 0029): never a config-dir module
+function S.reserved(name)
+  return name:match("^([^./]+)") == "vimado"
+end
+
+-- name -> file of the config-dir modules found while load_user runs, else nil
+local noting
+
+-- require's searcher for the config dir's templates `mpath`. Not package.path:
+-- a config kept beside a vimado/ directory (the checkout, a dir holding vimado's
+-- runtime dir) would shadow vimado's own modules there, so vimado.* is skipped.
+function S.config_searcher(mpath)
+  return function(name)
+    if S.reserved(name) then return "\n\tno config-dir module: vimado.* is vimado's namespace" end
+    local file, err = package.searchpath(name, mpath)
+    if not file then return err end
+    if noting then noting[name] = file end
+    local chunk, lerr = loadfile(file)
+    if not chunk then
+      error(("error loading module '%s' from file '%s':\n\t%s"):format(name, file, lerr), 2)
+    end
+    return chunk, file
+  end
+end
+
+-- mpath -> its searcher, installed once per Lua state (right after preload,
+-- so the config's modules come before the system's, as a prepended path would)
+local installed = {}
+
+local function install(mpath)
+  if installed[mpath] then return end
+  installed[mpath] = S.config_searcher(mpath)
+  table.insert(luacompat.searchers, 2, installed[mpath])
+end
+
+-- forget installed searchers (specs: each test has its own dir)
+function S.uninstall_searchers()
+  for _, fn in pairs(installed) do
+    for i, s in ipairs(luacompat.searchers) do
+      if s == fn then table.remove(luacompat.searchers, i); break end
+    end
+  end
+  installed = {}
+end
+
 -- the table a user file returns; nil, nil if it doesn't exist; nil, err if
--- it doesn't load, raises or returns something else.
-function S.load_user(path)
+-- it doesn't load, raises or returns something else. Its dir's modules become
+-- requirable (config_searcher). Third value: the files of the config dir's
+-- modules it required (reload_on_save watches them), sorted. `fresh`
+-- (check_user): read those modules from disk, not package.loaded, and leave
+-- package.loaded as it was, so a check has no side effects on the live session.
+function S.load_user(path, fresh)
   local f = io.open(path, "r")
-  if not f then return nil, nil end
+  if not f then return nil, nil, {} end
   f:close()
+  local mpath = S.module_path(path:match("^(.*)/[^/]*$") or ".")
+  install(mpath)
   local chunk, err = loadfile(path)
-  if not chunk then return nil, err end
-  local ok, t = pcall(chunk)
-  if not ok then return nil, path .. ": " .. tostring(t) end
-  if type(t) ~= "table" then return nil, path .. ": must return a table" end
-  return t
+  if not chunk then return nil, err, {} end
+  local hidden = {}
+  if fresh then
+    for name, mod in pairs(package.loaded) do
+      if type(name) == "string" and not S.reserved(name) and package.searchpath(name, mpath) then
+        hidden[name] = mod
+      end
+    end
+    for name in pairs(hidden) do package.loaded[name] = nil end
+  end
+  local found = {}
+  noting = found
+  local ok, t = guard.protect(chunk)
+  noting = nil
+  local modules = {}
+  for name, file in pairs(found) do
+    modules[#modules + 1] = file
+    if fresh then package.loaded[name] = nil end
+  end
+  for name, mod in pairs(hidden) do package.loaded[name] = mod end
+  table.sort(modules)
+  if not ok then return nil, path .. ": " .. t.msg, modules end
+  if type(t) ~= "table" then return nil, path .. ": must return a table", modules end
+  return t, nil, modules
 end
 
 -- `t` with renamed keys moved to their new names (the new key wins if both
@@ -548,22 +625,24 @@ end
 
 -- the user file layered over `cfg`: merged, user; nil, user, err if it
 -- doesn't validate; nil, nil, err if it doesn't load; all nil if absent
-local function user_layer(cfg, path)
-  local user, err = S.load_user(path)
-  if not user then return nil, nil, err end
+-- 5th value: the module files it required (load_user)
+local function user_layer(cfg, path, fresh)
+  local user, err, modules = S.load_user(path, fresh)
+  if not user then return nil, nil, err, nil, modules end
   local old
   user, old = S.alias(user)
   local merged = S.merge(cfg, user)
   err = S.validate(user, merged)
-  if err then return nil, user, path .. ": " .. err end
-  return merged, user, nil, old
+  if err then return nil, user, path .. ": " .. err, nil, modules end
+  return merged, user, nil, old, modules
 end
 
 -- nil if the user file would load as resolve() loads it (or is absent),
--- else the error resolve() would skip it for (reload_on_save, #290)
+-- else the error resolve() would skip it for (reload_on_save, #290); second
+-- value: the module files it required, as saved now (#648)
 function S.check_user(path)
-  local _, _, err = user_layer(S.merge(defaults), path)
-  return err
+  local _, _, err, _, modules = user_layer(S.merge(defaults), path, true)
+  return err, modules
 end
 
 
@@ -604,7 +683,7 @@ end
 -- sets a deprecated key (S.DEPRECATED, dropped from the result).
 -- Invalid opts raise: they come from code, so fail fast.
 function S.resolve(opts, ctx)
-  local cfg, warn = S.merge(defaults), nil
+  local cfg, warn, modules_loaded = S.merge(defaults), nil, nil
   -- a retired key is accepted and dropped: say so, wherever it was set
   local function renamed(where, old)
     for _, msg in ipairs(old) do
@@ -620,9 +699,10 @@ function S.resolve(opts, ctx)
   end
 
   if ctx.path then
-    local merged, user, err, old = user_layer(cfg, ctx.path)
+    local merged, user, err, old, modules = user_layer(cfg, ctx.path)
     if err then warn = err .. " (user config skipped)" end
     if merged then cfg = merged; retired(ctx.path, user); renamed(ctx.path, old) end
+    modules_loaded = modules
   end
 
   if ctx.overlay then
@@ -674,6 +754,8 @@ function S.resolve(opts, ctx)
   -- here; vimado/daynightsync.lua resolve() picks the mode in effect at start)
   if type(cfg.theme) == "table" then cfg.theme_pair, cfg.theme = cfg.theme, cfg.theme.day end
   cfg.root = ctx.root
+  -- the config dir's modules config.lua required (#648): reload_on_save watches them
+  cfg.user_modules = modules_loaded or {}
   return cfg, warn
 end
 
