@@ -160,7 +160,7 @@ eq "logging: the audit line pushed" \
   "$(jq -c 'select(.method == "notifications/message") | .params | select(.data == "call list_tags") | [.level, .logger]' "$out" | head -n 1)" \
   '["info","mcp"]'
 eq "resources/list: docs and tokens" "$(r 29 | jq -c '[.result.resources[].uri]')" \
-  '["vimado://docs/mcp.md","vimado://docs/CUSTOMIZING.md","vimado://tokens"]'
+  '["vimado://docs/mcp.md","vimado://docs/CUSTOMIZING.md","vimado://docs/API.md","vimado://tokens"]'
 eq "resources/read: docs/mcp.md" "$(r 30 | jq -r '.result.contents[0].text' | head -n 1)" "# MCP: let an agent see and drive your vimado session"
 eq "resources/read: no paths" "$(r 31 | jq -c '[.error.code, .error.message]')" '[-32002,"unknown resource: file:///etc/passwd"]'
 eq "vimado_contrast: another theme, worst first" "$(text 28 | jq -c '[.theme, (.pairs | length > 10), (.pairs[0].ratio <= .pairs[-1].ratio)]')" '["nahui-midnight",true,true]'
