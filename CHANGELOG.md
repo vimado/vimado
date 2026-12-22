@@ -10,8 +10,15 @@
   called with one ctx table. Every user function vimado calls runs guarded. See [docs/API.md](docs/API.md).
 - `notifications.template`'s ctx (#654): `look` (`skin`, `accent`, `bg`, `fg`, `edge`, `critical`, `width`) and
   `notification` (`app`, `title`, `message`, `icon`, `urgency`, `actions`). Part of 1.0.0, which is unreleased.
+- The gutter's ctx (#652): `gutter_sections` builders get `screen`, `orient`, `skin`, `size`; `minimap.labels`
+  functions `client`; `minimap.marks` functions `client`, `mark`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `gutter_sections` knob (#652): the gutter's sections in order, `"taglist"`, `"sys"`, `"player"` or your own
+  `function(ctx)` returning a widget (`ctx`: `screen`, `orient`, `skin`, `size`), in the left column and the portrait
+  bottom bar. `minimap.labels` takes `function(ctx)` entries among its rules and `minimap.marks` a `function(ctx)`
+  (`ctx.client`, and `ctx.mark` for marks). A raising builder leaves its section out; a raising label or mark
+  falls back to vimado's; each toasted once. `gutter` stays the boolean it was.
 - `notifications` knob (#654): per-app `rules` (match `app`, `title` pattern, `urgency`; first match sets
   `preset`, `ink`, `timeout` or `ignore`) and a `template` per skin, `fn(ctx)` returning the toast's widget or `nil`
   for vimado's own. On awesome 4.3 and somewm; a raising template falls back to vimado's toast, toasted once.

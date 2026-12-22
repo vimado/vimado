@@ -63,6 +63,10 @@ return {
     full  = "wallpapers/city.svg",
   },
   gutter           = true,   -- left side wibar at startup; Zb (mod+shift+z b) toggles
+  -- the gutter's sections in order (#652): "taglist" (the minimap), "sys",
+  -- "player", or function(ctx) -> widget for your own (docs/CUSTOMIZING.md).
+  -- Those after "taglist" sit at the bar's end (bottom; right when portrait)
+  gutter_sections  = { "taglist", "sys", "player" },
   keyhint           = false,  -- bottom-centre key hint strip while no client has focus, or a modal mode holds
   -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
   -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md
@@ -193,6 +197,7 @@ return {
   -- label 1-2 columns; the first match wins, the class initial shows small.
   -- rows: a line's cells wrap to this many rows of 3, then +n (#325; the
   -- portrait bar keeps 1); marks: a client's mark letter on its cell;
+  -- labels entries and marks may also be functions (#652, docs/CUSTOMIZING.md);
   -- line_names: "off" | "named": a line you named (`t r`) shows its first 3
   -- columns under its number (#638; the hover tip always has the whole title)
   minimap = { labels = {}, rows = 2, marks = true, line_names = "off" },

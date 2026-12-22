@@ -389,3 +389,65 @@ describe("minimap viewport mark (#610)", function()
     assert.are_not.equal(minimap.key(minimap.row(w, 10, 6)), k1)
   end)
 end)
+
+describe("minimap.label functions (#652)", function()
+  local guard = require("vimado.guard")
+  local rules = { { class = "firefox", label = "ff" } }
+
+  it("asks a function with ctx before and after the rules, nil moving on", function()
+    local seen
+    local fn = function(ctx) seen = ctx.client; if ctx.client == "mpv-c" then return "MV" end end
+    local list = { fn, rules[1] }
+    assert.are.equal("MV", minimap.label(list, "mpv", "x", { client = "mpv-c" }))
+    assert.are.equal("mpv-c", seen)
+    assert.are.equal("ff", minimap.label(list, "firefox", "x", { client = "ff-c" }))
+    assert.is_nil(minimap.label(list, "kitty", "x", { client = "k" }))
+  end)
+
+  it("runs a function for a client without a class", function()
+    assert.are.equal("n", minimap.label({ function() return "n" end }, nil, nil, {}))
+  end)
+
+  it("cuts a returned label to 2 columns and ignores non-strings", function()
+    assert.are.equal("ab", minimap.label({ function() return "abc" end }, "a", "", {}))
+    assert.are.equal("漫", minimap.label({ function() return "漫画" end }, "a", "", {}))
+    assert.is_nil(minimap.label({ function() return 3 end }, "a", "", {}))
+    assert.is_nil(minimap.label({ function() return "" end }, "a", "", {}))
+  end)
+
+  it("falls back to vimado's label when a guarded function raises, toasting once", function()
+    guard.reset()
+    local toasts, warns = 0, 0
+    local opts = { toast = function() toasts = toasts + 1 end, warn = function() warns = warns + 1 end }
+    local bad = guard.wrap(function() error("boom") end, "minimap.labels[1]", opts)
+    local list = { bad, rules[1] }
+    assert.are.equal("ff", minimap.label(list, "firefox", "", {}))
+    assert.is_nil(minimap.label(list, "kitty", "", {}))
+    assert.are.equal(1, toasts)
+    assert.are.equal(2, warns)
+  end)
+end)
+
+describe("minimap.letter (#652)", function()
+  local guard = require("vimado.guard")
+
+  it("keeps vimado's letter for true and none for false", function()
+    assert.are.equal("a", minimap.letter(true, {}, "a"))
+    assert.is_nil(minimap.letter(true, {}, nil))
+    assert.is_nil(minimap.letter(false, {}, "a"))
+  end)
+
+  it("takes a function's first character, false for none, nil for vimado's", function()
+    assert.are.equal("x", minimap.letter(function() return "xy" end, {}, "a"))
+    assert.are.equal("将", minimap.letter(function() return "将棋" end, {}, nil))
+    assert.is_nil(minimap.letter(function() return false end, {}, "a"))
+    assert.are.equal("a", minimap.letter(function() end, {}, "a"))
+    assert.are.equal("b", minimap.letter(function(ctx) return ctx.mark:upper() == "B" and "b" end, { mark = "b" }, "b"))
+  end)
+
+  it("falls back to vimado's letter when the guarded function raises", function()
+    guard.reset()
+    local fn = guard.wrap(function() error("x") end, "minimap.marks", { toast = function() end, warn = function() end })
+    assert.are.equal("a", minimap.letter(fn, {}, "a"))
+  end)
+end)

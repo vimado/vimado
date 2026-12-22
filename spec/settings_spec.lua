@@ -1237,7 +1237,7 @@ describe("settings minimap.rows and minimap.marks (#325)", function()
     for _, bad in ipairs({ 0, -1, 1.5, "2" }) do
       assert.matches("'minimap.rows' must be a whole number", check{ minimap = { rows = bad } })
     end
-    assert.matches("'minimap.marks' must be true or false", check{ minimap = { marks = "yes" } })
+    assert.matches("'minimap.marks' must be true, false or a function", check{ minimap = { marks = "yes" } })
   end)
 end)
 
@@ -1302,5 +1302,40 @@ describe("settings rules (#657)", function()
   it("checks the shape only", function()
     assert.matches("'rules' must be a table", check{ rules = "x" })
     assert.matches("callback must be a function", check{ rules = { { callback = "x" } } })
+  end)
+end)
+
+describe("settings gutter_sections and minimap functions (#652)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local function fn() end
+
+  it("defaults to the three built-in sections and keeps gutter a boolean", function()
+    assert.are.same({ "taglist", "sys", "player" }, defaults.gutter_sections)
+    assert.is_true(defaults.gutter)
+    assert.is_nil(check{ gutter = false })
+  end)
+
+  it("takes built-in ids and functions, in any order, the list replacing the default", function()
+    assert.is_nil(check{ gutter_sections = { "taglist", fn, "player" } })
+    assert.is_nil(check{ gutter_sections = { fn } })
+    local cfg = settings.merge(defaults, { gutter_sections = { fn, "taglist" } })
+    assert.are.same({ fn, "taglist" }, cfg.gutter_sections)
+  end)
+
+  it("rejects unknown ids, repeats, other values and non-lists", function()
+    assert.matches("'gutter_sections%[2%]': unknown section \"clock\"", check{ gutter_sections = { "taglist", "clock" } })
+    assert.matches("lists \"sys\" twice", check{ gutter_sections = { "sys", "sys" } })
+    assert.matches("'gutter_sections%[1%]' must be a section id or a function, got number", check{ gutter_sections = { 1 } })
+    assert.matches("'gutter_sections' must be a list", check{ gutter_sections = { a = fn } })
+    assert.matches("'gutter_sections' must be a table", check{ gutter_sections = "taglist" })
+  end)
+
+  it("takes a function among minimap.labels' rules and as minimap.marks", function()
+    assert.is_nil(check{ minimap = { labels = { { class = "a", label = "a" }, fn } } })
+    assert.is_nil(check{ minimap = { marks = fn } })
+    assert.matches("'minimap.marks' must be true, false or a function", check{ minimap = { marks = "a" } })
+    assert.matches("or a function%(ctx%) %-> label", check{ minimap = { labels = { 3 } } })
   end)
 end)

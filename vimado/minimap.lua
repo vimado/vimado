@@ -72,17 +72,46 @@ function M.num_width(t)
   return math.max(t.min, t.digits, t.fold or 0, t.name or 0)
 end
 
+-- a user function's label as a cell takes it (#652): a non-empty string, cut
+-- to 2 columns as settings caps a rule's; anything else is no label
+function M.fn_label(v)
+  if type(v) ~= "string" then return nil end
+  local cut = M.cut(v, 2)
+  return cut ~= "" and cut or nil
+end
+
 -- the label of the first rule matching a client, or nil (#275). rules:
--- { { class, name?, label }, ... } (minimap.labels): class matches exactly,
--- case-insensitive; name is a Lua pattern on the title (settings checks it)
-function M.label(rules, class, name)
-  if type(class) ~= "string" then return nil end
-  local lc = class:lower()
+-- { { class, name?, label } | fn, ... } (minimap.labels): class matches
+-- exactly, case-insensitive; name is a Lua pattern on the title (settings
+-- checks it). A function (#652) is fn(ctx) -> label | nil, ctx = { client };
+-- nil (or a raise, which the caller's guard turns into nil) moves on to the
+-- next rule, then the class initial
+function M.label(rules, class, name, ctx)
+  local lc = type(class) == "string" and class:lower() or nil
   for _, r in ipairs(rules or {}) do
-    if r.class:lower() == lc and (r.name == nil or (name and name:find(r.name))) then
+    if type(r) == "function" then
+      local l = M.fn_label(r(ctx))
+      if l then return l end
+    elseif lc and r.class:lower() == lc and (r.name == nil or (name and name:find(r.name))) then
       return r.label
     end
   end
+end
+
+-- a cell's mark letter (#325, #652): marks (the minimap.marks knob) false
+-- shows none; true vimado's own (`own`, the client's first letter or nil); a
+-- function fn(ctx) -> letter | false | nil, ctx = { client, mark = own }: a
+-- string's first character, false none, nil (or a raise) vimado's own
+function M.letter(marks, ctx, own)
+  if marks == false then return nil end
+  if type(marks) == "function" then
+    local v = marks(ctx)
+    if v == false then return nil end
+    if type(v) == "string" and v ~= "" then
+      return v:match("^[%z\1-\127\194-\244][\128-\191]*") or own
+    end
+  end
+  return own
 end
 
 -- the promotion a cell draws in (vimado/states.lua's order: agent > urgent > marked)

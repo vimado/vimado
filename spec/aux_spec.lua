@@ -77,3 +77,43 @@ describe("aux.tasklist_shown (#168)", function()
     assert.is_true(aux.tasklist_shown(0, {}))
   end)
 end)
+
+describe("aux.sections (#652)", function()
+  local tall, short = { sys = true }, { sys = false }
+  local function fn() end
+  local function ids(secs)
+    local out = {}
+    for k, s in ipairs(secs) do out[k] = s.id or ("fn" .. s.i) end
+    return out
+  end
+
+  it("puts the minimap in the head and what follows it in the tail, as always", function()
+    local head, tail = aux.sections({ "taglist", "sys", "player" }, tall)
+    assert.are.same({ "taglist" }, ids(head))
+    assert.are.same({ "sys", "player" }, ids(tail))
+  end)
+
+  it("drops sys on a screen too short for it", function()
+    local _, tail = aux.sections({ "taglist", "sys", "player" }, short)
+    assert.are.same({ "player" }, ids(tail))
+  end)
+
+  it("places user builders by their index around the minimap", function()
+    local head, tail = aux.sections({ fn, "taglist", fn, "player" }, tall)
+    assert.are.same({ "fn1", "taglist" }, ids(head))
+    assert.are.same({ "fn3", "player" }, ids(tail))
+    assert.are.equal(fn, tail[1].fn)
+  end)
+
+  it("puts everything in the head without the minimap", function()
+    local head, tail = aux.sections({ "player", fn }, tall)
+    assert.are.same({ "player", "fn2" }, ids(head))
+    assert.are.same({}, tail)
+  end)
+
+  it("checks the knob", function()
+    assert.is_nil(aux.check_sections({}))
+    assert.is_nil(aux.check_sections({ "player", fn }))
+    assert.matches("unknown section", aux.check_sections({ "minimap" }))
+  end)
+end)

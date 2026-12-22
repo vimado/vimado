@@ -44,6 +44,21 @@ local function focus_cell(c)
   if c and c.valid then c:emit_signal("request::activate", "vimado.minimap", { raise = true }) end
 end
 
+-- a user function vimado calls (#652, ADR 0029): logged, toasted once per site,
+-- nil on a raise (a label then falls back to vimado's, a section stays empty)
+local function guarded(fn, knob)
+  return require("vimado.guard").wrap(fn, knob, { title = "vimado · gutter" })
+end
+
+-- minimap.labels with its function entries guarded, rules as they are
+local function guarded_list(list, knob)
+  local out = {}
+  for i, r in ipairs(list) do
+    out[i] = type(r) == "function" and guarded(r, ("%s[%d]"):format(knob, i)) or r
+  end
+  return out
+end
+
 -- the skin's gutter weights (skin.traits): the strip's edge and the section
 -- rules, 1.5px (2) in manga, a hairline in nahui
 local function edge_px() return skin.traits[palette.skin].gutter_edge end
@@ -168,9 +183,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- a cell's label (minimap.labels, #275), kept per client: a browser
   -- retitles on every page, which costs one compare and repaints only when
   -- the resolved label changes
-  local rules, labels = config.minimap.labels, setmetatable({}, { __mode = "k" })
+  local rules, labels = guarded_list(config.minimap.labels, "minimap.labels"), setmetatable({}, { __mode = "k" })
   local function label_of(c)
-    if labels[c] == nil then labels[c] = minimap.label(rules, c.class, c.name) or false end
+    if labels[c] == nil then labels[c] = minimap.label(rules, c.class, c.name, { client = c }) or false end
     return labels[c] or nil
   end
   local function relabel(c)
@@ -193,6 +208,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
     trash[#trash + 1] = function() client.disconnect_signal(sig, restate) end
   end
   local show_marks = config.minimap.marks
+  if type(show_marks) == "function" then show_marks = guarded(show_marks, "minimap.marks") end
+  local function letter_of(c)
+    local own = c.vimado_mark and c.vimado_mark:sub(1, 1) or nil
+    return minimap.letter(show_marks, { client = c, mark = own }, own)
+  end
   local function words_of(t)
     if not words then
       words = {}
@@ -202,7 +222,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           for _, ct in ipairs(c:tags()) do
             local l = words[ct] or {}
             l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
-              letter = show_marks and c.vimado_mark and c.vimado_mark:sub(1, 1) or nil, agent = c.vimado_agent,
+              letter = letter_of(c), agent = c.vimado_agent,
               urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen }
             words[ct] = l
           end
@@ -870,12 +890,28 @@ local function build(s, mode, visible)
       to = horiz and { 0, 0 } or { len, 0 }, stops = stops }, palette.role.aux_bg)
   end
 
-  local tail = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
-  if mode.sys then tail[#tail + 1] = build_sys(s, horiz, trash, pause) end
-  tail[#tail + 1] = build_player(mode, horiz, trash, pause)
+  -- the sections (gutter_sections, #652): the head up to the minimap, the
+  -- tail at the bar's end; a user builder that raises or returns nil is left out
+  local ctx = { screen = s, orient = mode.orient, skin = palette.skin,
+    size = horiz and palette.metrics.aux_height or palette.metrics.sidebar_width }
+  local function built(sec)
+    if sec.id == "taglist" then return build_taglist(s, mode, horiz, trash, bar) end
+    if sec.id == "sys" then return build_sys(s, horiz, trash, pause) end
+    if sec.id == "player" then return build_player(mode, horiz, trash, pause) end
+    local w = guarded(sec.fn, ("gutter_sections[%d]"):format(sec.i))(ctx)
+    return w and section(w, horiz)
+  end
+  local function group(secs)
+    local box = { layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+    for _, sec in ipairs(secs) do box[#box + 1] = built(sec) end
+    -- the minimap alone stays the align's own child, as it always was
+    if #secs == 1 and secs[1].id == "taglist" then return box[1] end
+    return box
+  end
+  local head, tail = aux.sections(config.gutter_sections, mode)
 
   bar:setup{
-    { build_taglist(s, mode, horiz, trash, bar), nil, tail,
+    { group(head), nil, group(tail),
       layout = horiz and wibox.layout.align.horizontal or wibox.layout.align.vertical },
     -- 1.5px ink edge against the desktop (border-right / border-top)
     right = horiz and 0 or edge_px(), top = horiz and edge_px() or 0,
