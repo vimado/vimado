@@ -127,6 +127,9 @@ function S.minimap(over, cfg)
     return "'minimap.rows' must be a whole number of rows, 1 or more"
   end
   if type(cfg.marks) ~= "boolean" then return "'minimap.marks' must be true or false" end
+  if cfg.line_names ~= "off" and cfg.line_names ~= "named" then
+    return "'minimap.line_names' must be \"off\" or \"named\""
+  end
   local labels = cfg.labels
   if type(labels) ~= "table" then return "'minimap.labels' must be a list of rules" end
   local n = 0

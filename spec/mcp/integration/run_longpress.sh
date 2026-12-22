@@ -83,6 +83,9 @@ c1=$(xid)
 mcp move_window "{\"id\":$c1,\"x\":400,\"y\":200}" >/dev/null
 mcp resize_window "{\"id\":$c1,\"width\":400,\"height\":300}" >/dev/null
 sleep 0.3
+# off the gutter: its number's hover tip (#638) is a drawin while the pointer is on it
+xdotool mousemove 700 600
+sleep 0.5
 n=$(drawins)
 hold 1100 650
 eq "touch: a hold on the desktop opens the desk menu" "$(drawins)" $((n + 1))

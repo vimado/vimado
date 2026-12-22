@@ -21,6 +21,22 @@ function U.hard_shadow(child, off)
   return draw.box(child, off, function() return palette.role.fg_1 end)
 end
 
+-- a tooltip in the skin's look (.wm-tooltip-tip, the gutter's number tip and
+-- the agent cell's): manga an ink block, nahui a raised surface with rounded
+-- corners. opts go to awful.tooltip (objects, timer_function, mode ...)
+function U.tooltip(opts)
+  local manga = palette.skin == "manga"
+  local role = palette.role
+  local t = {
+    font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
+    bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
+    border_color = manga and role.fg_1 or role.border_raised, border_width = palette.dpx(1),
+    shape = (not manga) and function(cr, w, h) gears.shape.rounded_rect(cr, w, h, palette.dpx(4)) end or nil,
+    margin_leftright = palette.px(9), margin_topbottom = palette.px(4) }
+  for k, v in pairs(opts) do t[k] = v end
+  return awful.tooltip(t)
+end
+
 -- swap bg/fg on hover; `on_hover(hot)` lets callers recolor inner markup
 function U.hover(bgw, normal, hot, on_hover)
   local function paint(h)

@@ -259,10 +259,43 @@ describe("minimap.row labels and states (#275)", function()
     assert.are_not.equal(key(1), key(1, blue))
     assert.are_not.equal(key(7), key(7, blue)) -- folded into the +n cell
     for _, o in ipairs({ { label = "2" }, { num_w = 20 }, { fg = "#111111" }, { fill = "#222222" },
-        { stripe = "#222222" }, { last = true }, { fold = true } }) do
+        { stripe = "#222222" }, { last = true }, { fold = true }, { name = "web" }, { tip = "2 web" } }) do
       assert.are_not.equal(key(nil), key(nil, o))
     end
     assert.are_not.equal(key(nil, { fill = "#222222" }), key(nil, { stripe = "#222222" }))
+  end)
+
+  it("cuts a line's name to 3 display columns with no ellipsis (#638)", function()
+    assert.are.equal("mus", minimap.cut("music", 3))
+    assert.are.equal("ab", minimap.cut("ab", 3))
+    assert.are.equal("漫", minimap.cut("漫画", 3))     -- 2 + 2 > 3: the wide one is dropped
+    assert.are.equal("a漫", minimap.cut("a漫画", 3))
+    assert.are.equal("é", minimap.cut("é", 1))         -- a combining mark has no width
+    assert.are.equal("", minimap.cut("", 3))
+    assert.is_nil(minimap.cut("\255", 3))
+  end)
+
+  it("shows a name only for a named line with line_names = named (#638)", function()
+    assert.are.equal("web", minimap.line_name("named", "web"))
+    assert.are.equal("mus", minimap.line_name("named", "music"))
+    assert.is_nil(minimap.line_name("off", "web"))
+    assert.is_nil(minimap.line_name("named", nil))   -- a class title is no name
+    assert.is_nil(minimap.line_name("named", ""))
+    assert.is_nil(minimap.line_name("named", 5))
+  end)
+
+  it("lists one label a row in the hover tip, none for a bare line (#638)", function()
+    assert.are.equal("2 web", minimap.tip({ { label = "2 web", title = "web" } }))
+    assert.are.equal("3 a\n4 b", minimap.tip({ { label = "3 a", title = "a" }, { label = "4 b", title = "b" } }))
+    assert.are.equal("4 b", minimap.tip({ { label = "3", title = "" }, { label = "4 b", title = "b" } }))
+    assert.is_nil(minimap.tip({ { label = "5", title = "" } }))
+    assert.is_nil(minimap.tip({}))
+  end)
+
+  it("takes the widest term for the number column (#638)", function()
+    assert.are.equal(10, minimap.num_width{ min = 10, digits = 8 })
+    assert.are.equal(15, minimap.num_width{ min = 10, digits = 8, name = 15 })
+    assert.are.equal(20, minimap.num_width{ min = 10, digits = 8, fold = 20, name = 15 })
   end)
 
   it("keys change with a label, a state or a freeze", function()

@@ -71,7 +71,7 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
   `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
   installed, awesome's log says `idle` and `blank` aren't applied.
 - `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
-- `minimap` — `{ labels = {}, rows = 2, marks = true }`: the gutter's minimap cells.
+- `minimap` — `{ labels = {}, rows = 2, marks = true, line_names = "off" }`: the gutter's minimap cells.
   `rows` (whole number, 1 or more): a line's cells wrap to this many rows of 3; a longer line
   fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one
   row). `rows = 1` is the old single row of 3. `marks`: a client's letter mark (`m{a-z}`) shows on
@@ -91,6 +91,12 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
   ```
   A retitle repaints a cell only when its label changes. MCP's widget tree reads the labels and
   initials, never the titles.
+  `line_names` (`"off"` | `"named"`, default `"off"`): with `"named"`, a line you named (`t r`) shows
+  its name under its number, cut to 3 display columns (a wide character counts 2: `漫画` shows `漫`)
+  with no ellipsis, in 8px type. Unnamed lines keep the bare number, even with a class title, and a
+  closed fold shows its range only. Hovering a line's number always shows the whole `2 web` label in
+  a tip (a fold lists its lines; an empty unnamed line has none), whatever this knob says.
+  MCP's widget tree reads the shown name.
 - `reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
   else `~/.config/vimado/config.lua`) is saved, about 0.3 s after the last write. vimado first loads and
   validates it as a restart would: a file that doesn't load or validate shows a toast with the error and
