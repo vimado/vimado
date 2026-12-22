@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- `rules` knob (#657): raw awful rules appended after vimado's own and `client_rules`, for callbacks and properties
+  `client_rules` refuses. Unvalidated beyond their shape; every function in them runs through the new `vimado/guard.lua`
+  (a raising one is skipped, toasted once per site).
 - Themes `nahui-aero` (light, Frutiger Aero glass) and `nahui-vaporwave` (dark, sunset pink and cyan) (#512),
   from the Cool Chess design system, each with its own wallpaper: the meadow and the sunset. Text holds 4.5:1;
   kitty, GTK, Qt and Onboard themes come with them. `{ day = "nahui-aero", night = "nahui-vaporwave" }` pairs them.

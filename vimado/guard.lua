@@ -38,6 +38,11 @@ local function default_toast(title, text)
     title = title, text = text }
 end
 
+-- Why wrap a rule callback: awesome 4.3's awful.rules.execute already runs
+-- callbacks under gears.protected_call, so a raising one never aborts the
+-- manage chain there. The wrap adds the site name and the one toast. Function-
+-- valued rule *properties* are called unprotected on 4.3: one raising aborts
+-- that client's remaining rule run, so those are wrapped too.
 -- fn, knob [, { title, warn, toast }] -> function(...) running fn guarded.
 -- A function vimado calls (not one the user pressed) toasts once per site.
 function M.wrap(fn, knob, opts)

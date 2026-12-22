@@ -33,7 +33,7 @@ refuses the restart with a toast, keeping the running session on the old config.
 |---------------------|---------|
 | `awful.key` globals, `root.keys(globals)` | `keys`: a combo to a global's id, a key path of normal mode, or an action of yours |
 | `awful.key` client keys, `clientkeys` | vimado's client mode (`mod+z`) and `^W` key paths; `mode_keys`/`keys` for yours |
-| `awful.rules.rules`, `require("rules")` | `client_rules` (window properties, #639), `line_rules` (route to a line), `scratch` (toggled windows); a raw `rules = {...}` passthrough is not here yet (#657) |
+| `awful.rules.rules`, `require("rules")` | `client_rules` (window properties, #639), `line_rules` (route to a line), `scratch` (toggled windows); `rules = {...}`, raw awful rules appended last, for callbacks and the rest (#657) |
 | `tags`, `app_tags`, `tag_inks`, `awful.tag.add` | lines (ADR 0015): dynamic and unnamed; `line_rules` names them, `global_ink` inks paragraphs |
 | `awful.layout.layouts`, lain layouts | vimado's layouts; `mod+space`, `t l` |
 | `menubar`, `menubar.show()`, `mymainmenu`, `mylauncher` | the command palette (`mod+:`) and the launcher (`mod+r`); the desk menu |
@@ -158,11 +158,9 @@ scratch = {
 
 The full field tables are in [CUSTOMIZING.md](CUSTOMIZING.md#scratchpads).
 
-A rule that needs a function or an object (`callback`, `keys`, `buttons`, a raw tag
-object, `focus`/`unfocus` hooks) has no data form yet. Keep the Lua escape hatch: append
-to `awful.rules.rules` (4.3) or call `ruled.client.append_rules` (awesome git / somewm)
-after `require("vimado").setup()`. A plain `rules = {...}` passthrough merged after vimado's
-own is not here yet (#657 below), so this append is the only route for those today.
+A rule that needs a function or an object (`callback`, function-valued properties, `keys`,
+`buttons`) goes in `rules = {...}`: raw awful rules, appended after vimado's own and `client_rules`
+(#657). They are unvalidated and their functions run guarded; see CUSTOMIZING.
 
 ## Tags become lines
 
@@ -264,7 +262,7 @@ means no extension point exists yet, and the section below names it.
 | `menubar` + `menubar.show()` | dropped: palette `mod+:`, launcher `mod+r` | dropped |
 | `awful.hotkeys_popup` | dropped: `Zs`, `?`, palette `modes` | dropped |
 | `awful.autofocus`, manage/focus/unfocus signals | dropped: vimado's focus and state colours | dropped |
-| `require("rules")`, `awful.rules.rules` | `client_rules` + `line_rules` + `scratch`; a raw `rules` passthrough is #657 | gap |
+| `require("rules")`, `awful.rules.rules` | `client_rules` + `line_rules` + `scratch`, and raw `rules` for callbacks (#657) | ported |
 | `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules are #648/#649 | gap |
 | `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules are #648 | gap |
 | `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are #648/#649 | gap |
@@ -321,8 +319,6 @@ no API yet. Don't invent one: keep the feature in the old rc, or drop it knowing
   planned; today the bar's cells are fixed. This blocks the vivid status bar.
 - **#655, user cells.** `watchers.add` + the `vimado::*` refresh is not a public extension
   point yet, so a lain/vicious replacement can't register a widget.
-- **#657, the rules passthrough.** `rules = {...}` merged after vimado's own is planned; today
-  only the `awful.rules.rules` / `ruled.client.append_rules` escape hatch exists.
 - **#658, `examples/`.** The finished vivid port has no home in the repo until this lands.
 
 The epic's other children are the same kind of gap: **#652** (gutter sections), **#654**
