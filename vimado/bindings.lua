@@ -279,7 +279,7 @@ end
 -- the undo stack (vimado/modal record).
 local function user_spec(v, runner)
   return { function(ctx) runner(v, ctx) end, label = v.label, global = v.global, group = "user action",
-           user_action = true }
+           user_action = true, exit = v.exit }
 end
 
 -- the `keys` actions (["mod+F12"] = { label, run }) -> key-path entries
@@ -311,9 +311,11 @@ end
 -- action, one key). A key vimado binds (or a pattern / `*` would take, or one
 -- in `reserved`, or a normal-root digit: a count) is skipped, never
 -- overridden. Into a sub-state of vimado's the user's keys merge; its label
--- and global stay vimado's. -> the skipped keys' messages, in key order
-function M.user_merge(kt, frag, mode, runner, reserved)
+-- and global stay vimado's. prefix: the knob the messages name (default
+-- "mode_keys.<mode>"; a user mode's keys, #656). -> the skipped keys' messages, in key order
+function M.user_merge(kt, frag, mode, runner, reserved, prefix)
   reserved = reserved or {}
+  prefix = prefix or ("mode_keys." .. mode)
   local errors = {}
   local function walk(into, from, path)
     local keys = {}
@@ -324,7 +326,7 @@ function M.user_merge(kt, frag, mode, runner, reserved)
       p[#p + 1] = k
       local shown, have = table.concat(p, " "), into[k]
       local function skip(why)
-        errors[#errors + 1] = ("mode_keys.%s: %s %s; not bound"):format(mode, shown, why)
+        errors[#errors + 1] = ("%s: %s %s; not bound"):format(prefix, shown, why)
       end
       if reserved[k] then
         skip("is kept by every mode")

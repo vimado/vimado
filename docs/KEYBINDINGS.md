@@ -20,7 +20,8 @@ every action lives in exactly one of them
 ([ADR 0016](https://github.com/vimado/vimado/blob/docs/adr/0016-one-action-one-key.md),
 amending [ADR 0014](https://github.com/vimado/vimado/blob/docs/adr/0014-one-keybinding-source-modal-by-default.md)).
 Your own actions join the keytables the same way (`mode_keys`, and `keys` actions on a combo:
-[CUSTOMIZING.md](CUSTOMIZING.md#keys)); a key vimado binds already stays vimado's.
+[CUSTOMIZING.md](CUSTOMIZING.md#keys)); a key vimado binds already stays vimado's. A whole mode of your own
+(`modes`) is a keytable like media mode's, listed by the keyhint and the palette's `modes` section.
 
 **A global is `mod` + its normal-mode key.** `mod+<key>` does what `<key>` does in
 [normal mode](#normal-mode), from anywhere (`vimado/bindings.lua`):

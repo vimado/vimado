@@ -288,6 +288,28 @@ function M.setup(opts)
   user_keys("normal", normal_kt)
   user_keys("media", media_kt)
   user_keys("client", follow.client)
+  -- whole user modes (#656): their key-path entries merge into normal's keytable
+  -- here (before the derive); their combos bind below, after the modal key
+  local usermodes = require("vimado.usermodes")
+  local uplans = {}
+  if config.modes and config.modal then
+    local msgs
+    uplans, msgs = usermodes.plan(config.modes, userkeys.run,
+      function(name) require("vimado.modes").enter(name) end, kept)
+    for _, m in ipairs(msgs) do gears.debug.print_warning("vimado: " .. m); user_note(m) end
+    for _, p in ipairs(uplans) do
+      if p.path_frag then
+        for _, m in ipairs(bindings.user_merge(normal_kt, p.path_frag, "normal", userkeys.run, kept,
+            usermodes.path_prefix(p.name))) do
+          gears.debug.print_warning("vimado: " .. m); user_note(m)
+        end
+      end
+    end
+  elseif config.modes then
+    local m = "modes: the modal layer is off (modal = false); user modes not bound"
+    gears.debug.print_warning("vimado: " .. m)
+    user_note(m)
+  end
   local user_paths, id_keys, path_warnings = bindings.user_paths(normal_kt, config.keys, follow)
   local paths = normal.globals()
   for _, p in ipairs(user_paths) do paths[#paths + 1] = p end
@@ -353,6 +375,10 @@ function M.setup(opts)
     require("vimado.clientmode").register(modes, cmd)
     -- kept by every mode, as Escape is (ADR 0016): ? opens the palette on the
     -- mode's own keys; the keyhint knob's key toggles its panel (#220)
+    -- user modes (#656): a clash is skipped and toasted like mode_keys'
+    for _, p in ipairs(uplans) do
+      modes.register(p.name, p.keytable, { parent = "normal" })
+    end
     modes.reserve("?", function(info) require("vimado.cmdpalette").open({ mode = info }) end)
     for _, m in ipairs(hint_key and modes.modes() or {}) do
       if hint_key and modal.uses(m.keytable, hint_key) then
@@ -379,6 +405,22 @@ function M.setup(opts)
     local enter = modes.entry_key(config.modal.key, "normal", taken)
     if enter then globalkeys = gears.table.join(globalkeys, enter) end
     modes.follow_layout(enter, config.modal.key, "normal", taken)
+    for _, p in ipairs(uplans) do
+      if p.combo then
+        -- a snapshot: each entry is checked against the keys bound before it
+        local seen = { globalkeys, clientkeys }
+        -- entry_key reads a combo without `mod`: spell it with modkey first
+        local mods, k = settings.key_combo(p.combo, modkey)
+        local combo = table.concat(mods, "+") .. "+" .. k
+        local key = modes.entry_key(combo, p.name, seen)
+        if key then
+          globalkeys = gears.table.join(globalkeys, key)
+          modes.follow_layout(key, combo, p.name, seen)
+        else
+          user_note(("modes.%s.enter: %s is bound already; not bound"):format(p.name, p.combo))
+        end
+      end
+    end
   end
 
   if not config.modal then
