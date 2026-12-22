@@ -31,11 +31,20 @@ describe("normal mode scroll keys", function()
     assert.is_true(found)
   end)
 
-  it("gh / gl scroll the strip, with a count", function()
+  it("gh / gl scroll the horizontal strip, with a count", function()
     keys("g", "h")
     keys("g", "l")
     keys("3", "g", "l")
-    assert.same({ { "scroll_view", -1 }, { "scroll_view", 1 }, { "scroll_view", 3 } }, calls)
+    assert.same({ { "scroll_view", -1, "horizontal" }, { "scroll_view", 1, "horizontal" },
+      { "scroll_view", 3, "horizontal" } }, calls)
+  end)
+
+  it("gk / gj scroll the vertical strip, with a count (#630)", function()
+    keys("g", "k")
+    keys("g", "j")
+    keys("2", "g", "k")
+    assert.same({ { "scroll_view", -1, "vertical" }, { "scroll_view", 1, "vertical" },
+      { "scroll_view", -2, "vertical" } }, calls)
   end)
 
   it("gs / ge / gm align the cursor's word", function()

@@ -755,6 +755,12 @@ In both skins the strip runs **left to right** (manga switched to LTR when ADR 0
 its start / end, `gs` / `ge` / `gm` put the focused column at the start / end edge or centre it, and client
 mode `z H` / `z L` step the focused column through the width presets.
 
+On a **portrait** screen (taller than wide, read from the live geometry, so `xrandr` flips it) the strip
+runs **top to bottom** in both skins, one window per row across the full width (#630). `gk` / `gj` scroll
+it one row up / down (`{n}gk`: n rows; `gh` / `gl` act only on a horizontal strip, `gk` / `gj` only on a
+vertical one), `gs` / `ge` / `gm` align the focused row, and `z K` / `z J` (or `z H` / `z L`) step its
+height through the same presets. The edge tabs sit on the top and bottom edges, `hit_min` high.
+
 - `scroll = { edge = "tabs", widths = { 1/3, 1/2, 2/3 }, sidescrolloff = 0 }`
   - `edge`: `"tabs"` (default) shows only whole columns and reserves a tab at any edge with hidden
     columns; the tab is `hit_min` wide (so it follows `density`) and shows the next column's gutter piece

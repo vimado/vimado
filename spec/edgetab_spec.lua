@@ -29,6 +29,17 @@ describe("vimado.edgetab", function()
     assert.are.same({ x = 100, y = 20, width = 44, height = 600 }, edgetab.rect(area, "after", true, 44))
   end)
 
+  it("sits on the top and bottom edges of a vertical strip, never mirrored (#630)", function()
+    for _, rtl in ipairs({ false, true }) do
+      assert.are.equal("top", edgetab.screen_side("before", rtl, true))
+      assert.are.equal("bottom", edgetab.screen_side("after", rtl, true))
+      assert.are.equal("⌃", edgetab.chevron("before", rtl, true))
+      assert.are.equal("⌄", edgetab.chevron("after", rtl, true))
+    end
+    assert.are.same({ x = 100, y = 20, width = 800, height = 22 }, edgetab.rect(area, "before", false, 22, true))
+    assert.are.same({ x = 100, y = 598, width = 800, height = 22 }, edgetab.rect(area, "after", false, 22, true))
+  end)
+
   describe("tabs", function()
     local words = {
       a = { class = "nvim" }, b = { class = "firefox", label = "GH" },
@@ -52,6 +63,7 @@ describe("vimado.edgetab", function()
       assert.are.equal("f", t.after.cell.mark)
       assert.are.equal("› GH/f +1", edgetab.text(t.after, false))
       assert.are.equal("‹ GH/f +1", edgetab.text(t.after, true))
+      assert.are.equal("⌄ GH/f +1", edgetab.text(t.after, false, true))
     end)
     it("promotes agent over marked", function()
       local t = edgetab.tabs({ after = { "d" } }, words, "a", "tabs")
