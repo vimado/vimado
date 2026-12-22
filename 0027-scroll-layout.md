@@ -6,6 +6,7 @@ Date: 2026-12-19
 
 Accepted (decisions by the human on 2026-12-18 and 2026-12-19, epic #593, #606).
 Amended 2026-12-19: both skins run the strip left to right (#610), superseding "Direction per skin".
+Amended 2026-12-22: a vertical strip on portrait screens, top to bottom in both skins (#630).
 
 ## Context
 
@@ -88,3 +89,26 @@ the tasklist's highlight moved right. Consistency wins over the manga reading di
 - The edge tabs and the minimap's viewport mark follow: the start tab is on the left.
 - `vimado/scroller.lua` keeps its `rtl` mirroring (pure, specced); no skin sets it and there is
   no knob for it (YAGNI).
+
+## Amendment: a vertical strip on portrait screens (2026-12-22, #630)
+
+Decided by the human (2026-12-19 and 2026-12-21). Portrait screens default to `scroll` (#610),
+and a strip of columns there leaves each word a sliver of a narrow screen.
+
+1. **Axis and direction.** A screen taller than it is wide runs the strip top to bottom, one
+   window per row across the full width; a landscape one keeps the horizontal strip. The axis
+   follows the live screen geometry, so an `xrandr` change or rotation flips it at the next
+   arrange. Both skins run it top to bottom: Japanese vertical text runs top to bottom too, so
+   manga's right to left mirror (kept unused in `vimado/scroller.lua`) applies only to the
+   horizontal axis, and never to the vertical one.
+2. **Keys.** `gk` / `gj` scroll the vertical strip one row toward its start / end (`{n}gk`: n
+   rows), as `gh` / `gl` do horizontally; each pair acts only on its own axis. `gs` / `ge` / `gm`
+   align the focused row to the top / bottom edge or the centre. Client mode `z K` / `z J` step the
+   row's height through the `scroll.widths` presets, matching client mode's `K` / `J`
+   (shorter / taller); `z H` / `z L` keep stepping the same size.
+
+Consequences: `vimado/scroller.lua` stays one-dimensional and pure: it transposes the work area on
+the way in and the rects on the way out (specced on both axes). The edge tabs turn 90 degrees,
+`hit_min` high on the top and bottom edges. Parking is unchanged: below the screen first, then
+above, then the sides (#593 S0), on one head or several. Several windows stacked in one row
+(niri's columns) stay out of scope.
