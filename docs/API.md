@@ -59,6 +59,9 @@ return {
 
 The settings check refuses a non-list or a non-function entry (the whole file, as any bad knob).
 
+Other knobs that take a function document their ctx with the knob, and those fields are promised too:
+`notifications.template` ([CUSTOMIZING.md "Notifications"](CUSTOMIZING.md#notifications)).
+
 ## Entries
 
 ### api.version

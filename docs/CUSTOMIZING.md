@@ -398,6 +398,72 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
   "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.
 
+## Notifications
+
+`notifications` (#654) holds per-app rules and a toast template per skin. Both apply on awesome 4.3 and
+somewm alike, to every toast: an app's over D-Bus (`notify-send`) and vimado's own.
+
+```lua
+local api = require("vimado.api")
+return {
+  notifications = {
+    rules = {
+      { app = "Slack", preset = "low", ink = "blue", timeout = 5 },
+      { title = "^Build failed", preset = "critical" },
+      { app = "Spotify", ignore = true },
+    },
+    template = { manga = require("mine.toast").draw },
+  },
+}
+```
+
+**Rules** are a list; the first rule all of whose matchers hold wins, the rest are not looked at.
+
+| Field | Kind | Meaning |
+|---|---|---|
+| `app` | matcher | the sender's app name, exactly (`notify-send -a`); vimado's own toasts have none, so only a rule without `app` reaches them |
+| `title` | matcher | a Lua pattern searched in the title (`"^Build failed"`) |
+| `urgency` | matcher | `"low"`, `"normal"` or `"critical"` (the D-Bus hint; `normal` when unset) |
+| `preset` | sets | the look and default timeout of that urgency: `"low"`, `"normal"`, `"critical"` (critical stays until clicked) |
+| `ink` | sets | one of the 8 inks (`global_ink`'s names): the toast's accent (dot, ✦, critical frame; nahui's edge and tile) |
+| `timeout` | sets | seconds on screen, `0` stays; over the sender's own and the preset's (a rule's `preset` alone brings the preset's) |
+| `ignore` | sets | `true` drops the toast: never shown, the sender still gets an id |
+
+A rule without matchers matches every toast. The settings check refuses an unknown field, a wrong type, a
+broken pattern, an unknown urgency, preset or ink, a negative timeout (the whole file, as any bad knob).
+
+**Templates** draw the toast yourself: `template = { manga = fn, nahui = fn }`, used under that skin only.
+vimado calls `fn(ctx)` for every toast; return a widget (an [`api.draw`](API.md#apidraw) canvas or row) to
+show it in place of vimado's, or `nil` to keep vimado's for that toast. The widget is laid out at
+`ctx.look.width` px wide and as tall as it asks; a click on it closes the toast. A template that raises is
+logged with your file and line, toasted once per session, and that toast falls back to vimado's own (ADR 0029).
+
+- `ctx.look`: the colours vimado would use, after the rules. `skin` (`"manga"` | `"nahui"`), `accent` (the
+  ink), `bg`, `fg`, `edge` (the frame), `critical` (boolean), `width` (px).
+- `ctx.notification`: what it says. `app` (`"awesome"` for vimado's own), `title`, `message` (may hold Pango
+  markup), `icon` (a cairo surface or `nil`), `urgency` (`"low"` | `"normal"` | `"critical"`), `actions` (a list
+  of `{ name, run }`; `run()` invokes it).
+
+```lua
+-- ~/.config/vimado/mine/toast.lua
+local api = require("vimado.api")
+local M = {}
+local lbl = api.draw.label{ font = "monospace 10" }
+function M.draw(ctx)
+  local n = ctx.notification
+  if n.app ~= "Slack" then return nil end   -- vimado's toast for the others
+  return api.draw.canvas{
+    size = function(w) return w, 32 end,
+    paint = function(_, cr, w, h, pctx)
+      cr:set_source(require("gears").color(ctx.look.accent)); cr:paint()
+      cr:set_source(require("gears").color(ctx.look.bg))
+      lbl:draw(cr, pctx, n.title or "", 8, 0, w - 16, h)
+    end,
+  }
+end
+return M
+```
+
 ## vimado AI
 - `ai` — `false` (default), `true`, or vimado AI's options table (`{ ollama = { model = "…" } }`).
   Needs a local Ollama; `mod+g` toggles the chat. All options: [ai.md](ai.md).

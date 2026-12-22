@@ -301,6 +301,7 @@ function S.validate(over, cfg)
       or require("vimado.rawrules").check(cfg.rules)
       or autostart.check(cfg.autostart) or oskcmd.check(cfg.osk)
       or require("vimado.api").check_init(cfg.init)
+      or require("vimado.notifyrules").check(cfg.notifications, palette.ansi)
     if err then return err end
   end
 
