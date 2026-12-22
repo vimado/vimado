@@ -13,6 +13,7 @@ local G = {}
 G.tokens = require("vimado.tokens")
 local palette = require("vimado.palette")
 local contrast = require("vimado.contrast")
+local luacompat = require("vimado.luacompat")
 
 G.SLOTS = { "vimado-a", "vimado-b" }
 -- a file whose first line is this one is vimado's to rewrite; any other is the user's
@@ -452,7 +453,7 @@ function G.gtk4_theme(id, opts)
   local r = roles(id, opts)
   local function rgba(hex, a)
     return ("rgba(%d, %d, %d, %s)"):format(tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16),
-      tonumber(hex:sub(6, 7), 16), a)
+      tonumber(hex:sub(6, 7), 16), luacompat.float_str(a))
   end
   for _, a in ipairs({ 0, 20, 30, 50, 70 }) do r["accent_a" .. a] = rgba(r.accent, a / 100) end
   r.accent_hover = palette.blend(r.accent_fg, r.accent, 0.12)
