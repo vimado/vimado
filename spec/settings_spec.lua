@@ -385,6 +385,94 @@ describe("settings.load_user", function()
   end)
 end)
 
+describe("config modules (#648)", function()
+  local dir, saved_path
+  local function write(rel, body)
+    os.execute("mkdir -p '" .. (dir .. "/" .. rel):match("^(.*)/") .. "'")
+    local f = assert(io.open(dir .. "/" .. rel, "w")); f:write(body); f:close()
+  end
+  before_each(function()
+    saved_path = package.path
+    local p = os.tmpname(); os.remove(p)
+    dir = p .. ".d"
+    assert(os.execute("mkdir -p '" .. dir .. "'"))
+  end)
+  after_each(function()
+    package.path = saved_path
+    package.loaded["mine.bar"], package.loaded["mine.baz"], package.loaded["mine"] = nil, nil, nil
+    os.execute("rm -rf '" .. dir .. "'")
+  end)
+
+  it("builds the module path and prepends it once", function()
+    assert.are.equal("/c/?.lua;/c/?/init.lua", settings.module_path("/c"))
+    local mp = settings.module_path("/c")
+    local once = settings.prepend_path("./?.lua", mp)
+    assert.are.equal(mp .. ";./?.lua", once)
+    assert.are.equal(once, settings.prepend_path(once, mp))
+  end)
+
+  it("refuses a vimado/ directory only", function()
+    local function exists(set) return function(p) return set[p] == true end end
+    assert.is_nil(settings.reserved("/c", exists{}))
+    assert.is_nil(settings.reserved("/c", exists{ ["/c/vimado"] = true }))
+    assert.matches("vimado%.%* is vimado's namespace", settings.reserved("/c", exists{ ["/c/vimado/."] = true }))
+  end)
+
+  it("loads a module beside config.lua and lists its file", function()
+    write("mine/bar.lua", "return { theme = 'manga-yoru' }")
+    write("mine/init.lua", "return { n = 1 }")
+    write("config.lua", "local m = require('mine'); return { theme = require('mine.bar').theme }")
+    local t, err, mods = settings.load_user(dir .. "/config.lua")
+    assert.is_nil(err)
+    assert.are.same({ theme = "manga-yoru" }, t)
+    assert.are.same({ dir .. "/mine/bar.lua", dir .. "/mine/init.lua" }, mods)
+    -- startup keeps them loaded: a later require gets the same table
+    assert.is_table(package.loaded["mine.bar"])
+  end)
+
+  it("refuses the config when the dir holds vimado/", function()
+    write("vimado/api.lua", "return {}")
+    write("config.lua", "return {}")
+    local t, err = settings.load_user(dir .. "/config.lua")
+    assert.is_nil(t)
+    assert.matches("vimado's namespace", err)
+  end)
+
+  it("names a failing module's path", function()
+    write("mine/bar.lua", "return {")
+    write("config.lua", "return require('mine.bar')")
+    local _, err, mods = settings.load_user(dir .. "/config.lua")
+    assert.truthy(err:find(dir .. "/mine/bar.lua", 1, true))
+    assert.are.same({ dir .. "/mine/bar.lua" }, mods)
+    write("mine/bar.lua", "error('boom')")
+    _, err = settings.load_user(dir .. "/config.lua")
+    assert.truthy(err:find("mine/bar.lua:1: boom", 1, true))
+  end)
+
+  it("check_user reads modules as saved now and leaves package.loaded alone", function()
+    write("mine/bar.lua", "return { theme = 'manga-yoru' }")
+    write("config.lua", "return { theme = require('mine.bar').theme }")
+    assert.is_table((settings.load_user(dir .. "/config.lua")))
+    local live = package.loaded["mine.bar"]
+    write("mine/bar.lua", "return { theme = 1 }")
+    write("mine/baz.lua", "return {}")
+    write("config.lua", "require('mine.baz'); return { theme = require('mine.bar').theme }")
+    local err, mods = settings.check_user(dir .. "/config.lua")
+    assert.is_string(err)
+    assert.are.same({ dir .. "/mine/bar.lua", dir .. "/mine/baz.lua" }, mods)
+    assert.are.equal(live, package.loaded["mine.bar"])
+    assert.is_nil(package.loaded["mine.baz"])
+  end)
+
+  it("resolve() records the modules for reload_on_save", function()
+    write("mine/bar.lua", "return {}")
+    write("config.lua", "require('mine.bar'); return {}")
+    local cfg = settings.resolve(nil, { root = "/r/", path = dir .. "/config.lua" })
+    assert.are.same({ dir .. "/mine/bar.lua" }, cfg.user_modules)
+    assert.are.same({}, settings.resolve(nil, { root = "/r/" }).user_modules)
+  end)
+end)
+
 describe("settings.user_path", function()
   local function env(t) return function(k) return t[k] end end
 

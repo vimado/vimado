@@ -6,6 +6,8 @@ local M = {}
 
 M.unpack = table.unpack or rawget(_G, "unpack")
 M.pack = table.pack or function(...) return { n = select("#", ...), ... } end
+-- require's searchers: package.searchers on 5.3, package.loaders on 5.1
+M.searchers = package.searchers or rawget(package, "loaders")
 
 ---- integers ----------------------------------------------------------------
 
