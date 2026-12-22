@@ -91,7 +91,7 @@ local function pass(s, list)
       c:geometry(g)
       local strut = dock.strut(st.edge, g, bw, s.geometry)
       c:struts(dock.struts(st.edge, strut))
-      sig[#sig + 1] = ("%s:%d,%d,%d,%d,%d"):format(tostring(c.window), g.x, g.y, g.width, g.height, strut)
+      sig[#sig + 1] = ("%s:%d,%d,%d,%d,%d"):format(tostring(compat.client_id(c)), g.x, g.y, g.width, g.height, strut)
       local ext = dock.extent(g, st.edge, bw)
       local fraction = dock.fraction(ext, st.edge, area)
       if math.abs(fraction - st.fraction) > 1e-3 or ext ~= st.extent then
