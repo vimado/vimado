@@ -15,7 +15,8 @@ Validation: an unknown key, wrong type or unknown theme/ink skips the *whole use
 file* with a critical notification (the rice still starts on defaults + `setup` opts).
 The same mistake in `setup{}` opts raises: awesome falls back to its default config.
 
-Restart awesome (`ZR`, `mod+shift+z R`) after changes.
+Restart awesome (`ZR`, `mod+shift+z R`) after changes. Moving an existing awesome `rc.lua`
+onto these knobs: [MIGRATING.md](MIGRATING.md).
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
@@ -200,8 +201,8 @@ Restart awesome (`ZR`, `mod+shift+z R`) after changes.
   new lines start at `on`, and switching lines applies it); `titlebar` puts the strip at the `"top"` or `"bottom"`;
   `size` is its height in px (4 to 64, scaled with density and DPI). The flags survive `awesome.restart()`.
 - `docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
-  `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES and mcp (and MIGRATING once it
-  exists) from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
+  `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES, mcp and MIGRATING
+  from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
   e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`); no shell runs, so a pipe needs a script of your own. Unset: `$PAGER`, else
   `less -R`. A section (`help customizing scratch`) opens a `less` viewer at the shortest heading holding
   those words; other viewers open the top.
@@ -273,7 +274,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 
   ```lua
   client_rules = {
-    { class = "Pavucontrol", properties = { floating = true, screen = "DP-2" } },
+    { rule = { class = "Pavucontrol" }, properties = { floating = true, screen = "DP-2" } },
     { rule_any = { class = { "firefox", "Thunderbird" } },
       properties = { titlebars_enabled = false } },
     { rule = { class = "mpv" }, properties = { floating = true, placement = "centered" } },
@@ -537,6 +538,7 @@ so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } 
   wait 1.5 s for another key first ([KEYBINDINGS.md](KEYBINDINGS.md#one-source)).
 
 ### Migrating (ADR 0016)
+- Moving a whole rc.lua: [MIGRATING.md](MIGRATING.md).
 - Globals are `mod` + their normal-mode key now: about 25 old globals moved or changed meaning
   (`mod+j` is the next line, fullscreen is `mod+z y`, the palette is `mod+:`). The full table:
   [KEYBINDINGS.md](KEYBINDINGS.md#global-keys).
