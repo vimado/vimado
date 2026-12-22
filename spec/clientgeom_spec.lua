@@ -115,8 +115,8 @@ describe("client mode keytable", function()
     assert.same({ { "move", "right", 12 } }, calls)
   end)
 
-  it("leaves the dropped and #217 keys unbound", function()
-    for _, k in ipairs({ "p", "/", "`", "d", "u" }) do assert.is_nil(kt[k]) end
+  it("leaves the dropped and #217 keys unbound (p docks, #646)", function()
+    for _, k in ipairs({ "/", "`", "d", "u" }) do assert.is_nil(kt[k]) end
   end)
 end)
 

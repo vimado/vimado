@@ -549,6 +549,7 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | `-` / `=` | opacity −/+ 10 % (needs a compositor, picom) |
 | `,` | toggle the titlebar (shown or hidden again when the client floats or tiles) |
 | `r` / `i` | re-apply the rules / toast the client's class, title and state |
+| `p` `h` `j` `k` `l` | dock the client to the left / bottom / top / right screen edge: it floats, the layout tiles the rest (`dock.size`, 1/3, for a tiled client; a floating one keeps its size); the same key or `pp` undocks. `H` `L` / `K` `J` resize it at its edge; `h` `j` `k` `l` and `g1`…`g9` leave a dock be |
 <!-- gen:keys:client:end -->
 
 ![Client mode chip, manga-kami](screens/modal-manga-kami-client.png)

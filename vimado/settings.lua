@@ -17,6 +17,7 @@ local clientactions = require("vimado.clientactions")
 local longpress = require("vimado.longpress")
 local fold = require("vimado.fold")
 local zen = require("vimado.zen")
+local dock = require("vimado.dock")
 local help = require("vimado.help")
 local lines = require("vimado.lines")
 local client_rules = require("vimado.client_rules")
@@ -394,6 +395,8 @@ function S.validate(over, cfg)
   bad = fold.check(over.fold, cfg.fold)
   if bad then return bad end
   bad = zen.check(over.zen, cfg.zen)
+  if bad then return bad end
+  bad = dock.check(over.dock, cfg.dock)
   if bad then return bad end
   bad = osk.check(over.osk, cfg.osk)
   if bad then return bad end

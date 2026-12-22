@@ -136,6 +136,11 @@ return {
   -- titlebar: the strip's side, "top" | "bottom"; size: its height (px)
   zen = { on = false, scope = "global", titlebar = "top", size = 14 },
 
+  -- a client docked to a screen edge with struts (#646, ADR 0028; client mode `z p`
+  -- + h / j / k / l): size is the fraction of the workarea a tiled client takes when
+  -- it docks (a floating one keeps its size)
+  dock = { size = 1 / 3 },
+
   -- the docs `help` (palette) and Zh open (#509), in a `terminal`: viewer is any pager or
   -- markdown viewer, "glow -p" or "mdcat %s" (%s places the file; without it
   -- the path comes last; no shell runs, so no pipes: wrap one in a script). Unset: $PAGER, else "less -R"
