@@ -19,7 +19,7 @@ end
 
 -- over: the user's `dock` part (unknown keys), cfg: the merged one -> nil, or the error naming the key
 function M.check(over, cfg)
-  local known = { size = true }
+  local known = { size = true, snap = true }
   for _, k in ipairs(sorted_keys(over or {})) do
     if not known[k] then
       return ("unknown key 'dock.%s' (one of: %s)"):format(k, table.concat(sorted_keys(known), ", "))
@@ -29,6 +29,28 @@ function M.check(over, cfg)
   if type(n) ~= "number" or n ~= n or n < M.MIN_SIZE or n > M.MAX_SIZE then
     return ("'dock.size' must be a number from %s to %s (a fraction of the workarea)"):format(M.MIN_SIZE, M.MAX_SIZE)
   end
+  if type(cfg.snap) ~= "boolean" then return "'dock.snap' must be true or false" end
+end
+
+-- Mouse snap (#653): the edge a dropped client is within `dist` px of, or nil. geo is the
+-- client's geometry (bw: its border), areas the rects it may snap to (the workarea, the
+-- screen), whose edges count alike; the nearest wins, a tie goes left, right, top, bottom.
+-- A client dragged well past an edge (|gap| > dist) is not near it.
+function M.snap_edge(geo, bw, areas, dist)
+  local x0, y0 = geo.x, geo.y
+  local x1, y1 = x0 + geo.width + 2 * bw, y0 + geo.height + 2 * bw
+  local best, best_d
+  for _, a in ipairs(areas) do
+    local gaps = {
+      { "left", x0 - a.x }, { "right", a.x + a.width - x1 },
+      { "top", y0 - a.y }, { "bottom", a.y + a.height - y1 },
+    }
+    for _, g in ipairs(gaps) do
+      local d = math.abs(g[2])
+      if d <= dist and (not best_d or d < best_d) then best, best_d = g[1], d end
+    end
+  end
+  return best
 end
 
 -- which axis an edge's size runs along: left / right take a width, top / bottom a height

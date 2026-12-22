@@ -138,8 +138,9 @@ return {
 
   -- a client docked to a screen edge with struts (#646, ADR 0028; client mode `z p`
   -- + h / j / k / l): size is the fraction of the workarea a tiled client takes when
-  -- it docks (a floating one keeps its size)
-  dock = { size = 1 / 3 },
+  -- it docks (a floating one keeps its size); snap: a floating client dropped by the
+  -- mouse within awful.mouse.snap's distance of a screen edge docks there (#653)
+  dock = { size = 1 / 3, snap = false },
 
   -- the docs `help` (palette) and Zh open (#509), in a `terminal`: viewer is any pager or
   -- markdown viewer, "glow -p" or "mdcat %s" (%s places the file; without it

@@ -1,7 +1,7 @@
 local dock = require("vimado.dock")
 
 local function knob(t)
-  local cfg = { size = 1 / 3 }
+  local cfg = { size = 1 / 3, snap = false }
   for k, v in pairs(t or {}) do cfg[k] = v end
   return cfg
 end
@@ -9,7 +9,13 @@ end
 describe("dock.check", function()
   it("takes the default", function() assert.is_nil(dock.check({}, knob())) end)
   it("names an unknown key", function()
-    assert.matches("unknown key 'dock.snap'", dock.check({ snap = true }, knob()))
+    assert.matches("unknown key 'dock.snp'", dock.check({ snp = true }, knob()))
+  end)
+  it("takes snap as a boolean (#653)", function()
+    assert.is_nil(dock.check({ snap = true }, knob{ snap = true }))
+    for _, v in ipairs({ "yes", 1, 8 }) do
+      assert.matches("'dock.snap' must be true or false", dock.check({ snap = v }, knob{ snap = v }))
+    end
   end)
   it("refuses a bad size", function()
     for _, n in ipairs({ 0, 1, -1, "0.3", 0 / 0 }) do
@@ -124,5 +130,39 @@ describe("dock state", function()
     assert.is_true(dock.skips({ fullscreen = true }))
     assert.is_true(dock.skips({ maximized_vertical = true }))
     assert.is_false(dock.skips({}))
+  end)
+end)
+
+-- mouse snap (#653): the prototype's screen and workarea, 8 px (awful's default distance)
+describe("dock.snap_edge", function()
+  local areas = { area, screen }
+  local function edge(x, y, w, h) return dock.snap_edge({ x = x, y = y, width = w, height = h }, 2, areas, 8) end
+  it("finds the workarea's edge a drop is within the distance of", function()
+    assert.are.equal("left", edge(44, 300, 400, 300))      -- 4 px from the workarea's left (x 40)
+    assert.are.equal("right", edge(872, 300, 400, 300))    -- outer right 1276: 4 px short of 1280
+    assert.are.equal("top", edge(300, 30, 400, 300))
+    assert.are.equal("bottom", edge(300, 716, 400, 300))
+  end)
+  it("takes the screen's edge too", function()
+    assert.are.equal("left", edge(2, 300, 400, 300))       -- 2 px from the screen's x 0, 38 from the workarea's
+    assert.are.equal("top", edge(300, 3, 400, 300))
+  end)
+  it("counts the border: the outer rect is what meets the edge", function()
+    assert.are.equal("left", edge(48, 300, 400, 300))      -- exactly 8 px: within
+    assert.is_nil(edge(49, 300, 400, 300))                 -- 9 px: not
+  end)
+  it("is nil away from every edge", function()
+    assert.is_nil(edge(300, 300, 400, 300))
+  end)
+  it("does not take a client dragged far past an edge", function()
+    assert.is_nil(dock.snap_edge({ x = -300, y = 300, width = 400, height = 300 }, 2, { screen }, 8))
+    assert.are.equal("left", dock.snap_edge({ x = -5, y = 300, width = 400, height = 300 }, 2, { screen }, 8))
+  end)
+  it("picks the nearest edge, a tie left, right, top, bottom", function()
+    assert.are.equal("top", edge(60, 29, 400, 300))        -- left 20 away, top 1
+    assert.are.equal("left", edge(44, 32, 400, 300))       -- 4 and 4
+  end)
+  it("takes a nearer edge of the screen over a farther one of the workarea", function()
+    assert.are.equal("left", dock.snap_edge({ x = 1, y = 300, width = 400, height = 300 }, 2, areas, 8))
   end)
 end)

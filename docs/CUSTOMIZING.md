@@ -206,12 +206,15 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
   show. `on` starts in zen; `scope` is `"global"` (one flag, every screen) or `"line"` (each line remembers its own,
   new lines start at `on`, and switching lines applies it); `titlebar` puts the strip at the `"top"` or `"bottom"`;
   `size` is its height in px (4 to 64, scaled with density and DPI). The flags survive `awesome.restart()`.
-- `dock` — `{ size = 1/3 }`: client mode's dock (#646, ADR 0028): `z p` then `h` / `j` / `k` / `l` (`mod+z p h` ...)
+- `dock` — `{ size = 1/3, snap = false }`: client mode's dock (#646, ADR 0028): `z p` then `h` / `j` / `k` / `l` (`mod+z p h` ...)
   floats the client flush to the left / bottom / top / right edge of the screen and gives that strip up as a strut,
   so the layout tiles the rest like a manga panel; the same key or `z p p` undocks. `size` is the fraction of the
   workarea (0.05 to 0.95) a tiled client takes; a floating one keeps its size. `H` `L` / `K` `J` resize a dock at its
   edge. It stays a floating word on its line: another line, a cut or minimize give the strip back. Two docks on an
-  edge sit side by side, the older at the edge. It survives `awesome.restart()`.
+  edge sit side by side, the older at the edge. It survives `awesome.restart()`. `snap = true` (opt-in) also docks a
+  floating client the mouse drops within 8 px (awful's `awful.mouse.snap.default_distance`, the distance its own edge
+  snap uses) of an edge of the workarea or the screen; off, a drop changes nothing. Never `c.dockable`: its strut
+  ignores the gutter.
 - `docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
   `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES, mcp and MIGRATING
   from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
