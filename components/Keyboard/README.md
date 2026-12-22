@@ -26,7 +26,7 @@ vimado's on-screen keyboard: a strip docked at the bottom of one screen, with a 
 
 Keys stretch to fill the screen's width; the sizes above are their minimum and their height. Sizes are 96 dpi; vimado scales them with `palette.px`. In awesome: `vimado/osk.lua` (the model, the geometry, the hit test) and `vimado/oskbar.lua` (the wibox, drawn with vimado/draw).
 
-**Bar button.** On the bar at `touch` and `tv` density, before the keyboard-layout cell: nahui a 24-grid keyboard pictogram in `fg-2`, manga the word `kbd` in mono. It is a `wm-widget`-sized hit (`--wm-task-ctl-hit` wide). With the keyboard shown the glyph turns `fg-1`.
+**Bar button.** On the bar at `touch` and `tv` density, before the keyboard-layout cell: nahui a 24-grid keyboard pictogram in `fg-2`, manga the word `kbd` in mono in `task-fg-normal`, the tray's ink (`fg-2` is ink on the ink bar, 1.26 to 1.42:1; `skin.traits.bar_button_ink`, #634). It is a `wm-widget`-sized hit (`--wm-task-ctl-hit` wide). With the keyboard shown the glyph turns `fg-1` (manga `wibar-fg`).
 
 **External keyboard.** With `osk = { cmd = ... }` (Onboard on X11, wvkbd on somewm) vimado draws none of this: the toggle shows and hides that program, themed from the same tokens, and there is no vimado row.
 
