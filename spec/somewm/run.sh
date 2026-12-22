@@ -53,9 +53,7 @@ SOMEWM_BINARY=$(command -v somewm)
 root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
-# the config dir is not the runtime dir: its vimado/ (sockets) would be refused (#648)
-mkdir -p "$tmp/cfg"
-export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/cfg/config.lua VIMADO_SESSION=0
+export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
 # vimado AI against the integration tests' mock Ollama, on a free port
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 ai="ai = { ollama = { host = \"127.0.0.1\", port = $port, model = \"mock\" } }"
