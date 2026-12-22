@@ -326,6 +326,12 @@ function TB.setup()
   local has_bottom = #clientbar.positions(config.titlebar.foot, config.zen.titlebar) > 1
   local top_for = palette.skin == "nahui" and nahui_top or manga_top
   client.connect_signal("request::titlebars", function(c)
+    -- once per client (#676): a new client's first property::screen runs
+    -- vimado/init.lua's update_titlebar, whose awful.titlebar.show requests the
+    -- bars, and awful.rules (titlebars_enabled) requests them again on manage.
+    -- A rebuild cost a second build per spawn and left the first one's
+    -- handlers painting widgets no bar showed.
+    if TB.drawables[c] then return end
     TB.drawables[c] = {}
     local role = palette.role
     local drag = drag_buttons(c)
