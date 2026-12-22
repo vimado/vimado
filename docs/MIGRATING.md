@@ -33,20 +33,20 @@ refuses the restart with a toast, keeping the running session on the old config.
 |---------------------|---------|
 | `awful.key` globals, `root.keys(globals)` | `keys`: a combo to a global's id, a key path of normal mode, or an action of yours |
 | `awful.key` client keys, `clientkeys` | vimado's client mode (`mod+z`) and `^W` key paths; `mode_keys`/`keys` for yours |
-| `awful.rules.rules`, `require("rules")` | `client_rules` (window properties, #639), `line_rules` (route to a line), `scratch` (toggled windows); a raw `rules = {...}` passthrough is not here yet (X9) |
+| `awful.rules.rules`, `require("rules")` | `client_rules` (window properties, #639), `line_rules` (route to a line), `scratch` (toggled windows); a raw `rules = {...}` passthrough is not here yet (#657) |
 | `tags`, `app_tags`, `tag_inks`, `awful.tag.add` | lines (ADR 0015): dynamic and unnamed; `line_rules` names them, `global_ink` inks paragraphs |
 | `awful.layout.layouts`, lain layouts | vimado's layouts; `mod+space`, `t l` |
 | `menubar`, `menubar.show()`, `mymainmenu`, `mylauncher` | the command palette (`mod+:`) and the launcher (`mod+r`); the desk menu |
 | `awful.hotkeys_popup` | `Zs`, `?` in any mode, the palette's `modes` section |
-| `wibox`, a status bar, `mytaglist`, `mytasklist`, their `.buttons` | vimado's bars and gutter; user bar slots are not here yet (X4) |
-| dev/status widgets (lain, vicious, a theme's `widget.*`) | vimado's cells; user cells are not here yet (X7) |
+| `wibox`, a status bar, `mytaglist`, `mytasklist`, their `.buttons` | vimado's bars and gutter; user bar slots are not here yet (#650) |
+| dev/status widgets (lain, vicious, a theme's `widget.*`) | vimado's cells; user cells are not here yet (#655) |
 | `awful.autofocus`, `client.connect_signal("manage"/"focus"/"unfocus", ...)` | vimado's own focus, placement and state colours |
 | `awful.titlebar`, a titlebar module | vimado's titlebars (`titlebar.props`) |
 | `run_once`, `run_background`, background timers | `autostart` (#458); daemons as systemd user units |
 | a wallpaper script | `wallpaper_mode` / `wallpaper_images` (directory rotation, #289) |
 | `beautiful.init`, a theme module | `theme` and the design tokens; a whole skin is not a knob |
-| `require("moonscript")`, `.moon` files, custom modules | compile to Lua (below); a config dir on `package.path` is not here yet (X2) |
-| `naughty.config.*` | vimado's notifications; user rules and templates are not here yet (X6) |
+| `require("moonscript")`, `.moon` files, custom modules | compile to Lua (below); a config dir on `package.path` is not here yet (#648) |
+| `naughty.config.*` | vimado's notifications; user rules and templates are not here yet (#654) |
 
 ## Keys
 
@@ -162,7 +162,7 @@ A rule that needs a function or an object (`callback`, `keys`, `buttons`, a raw 
 object, `focus`/`unfocus` hooks) has no data form yet. Keep the Lua escape hatch: append
 to `awful.rules.rules` (4.3) or call `ruled.client.append_rules` (awesome git / somewm)
 after `require("vimado").setup()`. A plain `rules = {...}` passthrough merged after vimado's
-own is not here yet (X9 below), so this append is the only route for those today.
+own is not here yet (#657 below), so this append is the only route for those today.
 
 ## Tags become lines
 
@@ -217,7 +217,7 @@ worst a second focus/border/wallpaper handler fighting vimado.
   `theme` and `wallpaper_mode`/`wallpaper_images` replace them; colors come from the
   design tokens and must not be hardcoded.
 - **Notifications** — `naughty.config.defaults`. vimado themes and positions its own toasts;
-  user rules are a later extension point (X6).
+  user rules are a later extension point (#654).
 
 ## MoonScript and Fennel
 
@@ -230,7 +230,7 @@ fennel --compile config.fnl > config.lua
 ```
 
 Point vimado at the result (`VIMADO_CONFIG=~/.config/vimado/config.lua`, or the file's default
-path) and keep the source next to it. The config dir is not on `package.path` yet (X2), so
+path) and keep the source next to it. The config dir is not on `package.path` yet (#648), so
 a config that `require`s its own modules fails; you can work around it one file at a time by
 prepending the dir yourself in the compiled config and keeping the modules precompiled:
 
@@ -240,7 +240,7 @@ return require("mine.config")   -- a compiled mine/config.lua
 ```
 
 With `reload_on_save = true`, vimado watches only the config file, not the modules it
-`dofile`s or `require`s (also X2): recompiling the source is a step of your build, so
+`dofile`s or `require`s (also #648): recompiling the source is a step of your build, so
 either write the compiled file over `config.lua` (which triggers the restart) or reload by
 hand.
 
@@ -250,7 +250,7 @@ The reference is a real ~2900-line config: `rc.custom.lua` (imperative awesome),
 `vdesk.moon` (MoonScript), and custom modules (`sublimetag`, `project_tag`, `rc_utils`,
 `lain`, `keymaps/extra`, `virtual_keyboard`, `vdesk`). Its vimado port is a single
 `config.vivid.lua`. That port is the user's private config and is not in this repo; the
-`examples/` directory that should hold the finished version is X11 below.
+`examples/` directory that should hold the finished version is #658 below.
 
 The table says how each feature of the old rc fared. **ported** means a knob already does
 it (the port uses it); **dropped** means vimado replaces it and the code should go; **gap**
@@ -258,25 +258,25 @@ means no extension point exists yet, and the section below names it.
 
 | vivid feature (old rc / `vdesk.moon`) | vimado now | status |
 |--------------------------------------|----------|--------|
-| `require("moonscript")`, `vdesk.moon` | compile to Lua; a config dir on `package.path` is X2 | gap |
-| `lain` widgets (`lain.util.markup`, cpu/mem/battery/mpd cells) | vimado's cells and OSD; user cells are X7 | gap |
+| `require("moonscript")`, `vdesk.moon` | compile to Lua; a config dir on `package.path` is #648 | gap |
+| `lain` widgets (`lain.util.markup`, cpu/mem/battery/mpd cells) | vimado's cells and OSD; user cells are #655 | gap |
 | `lain.layout.*` | dropped: vimado's layouts | dropped |
 | `menubar` + `menubar.show()` | dropped: palette `mod+:`, launcher `mod+r` | dropped |
 | `awful.hotkeys_popup` | dropped: `Zs`, `?`, palette `modes` | dropped |
 | `awful.autofocus`, manage/focus/unfocus signals | dropped: vimado's focus and state colours | dropped |
-| `require("rules")`, `awful.rules.rules` | `client_rules` + `line_rules` + `scratch`; a raw `rules` passthrough is X9 | gap |
-| `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules are X2/X3 | gap |
-| `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules are X2 | gap |
-| `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are X2/X3 | gap |
+| `require("rules")`, `awful.rules.rules` | `client_rules` + `line_rules` + `scratch`; a raw `rules` passthrough is #657 | gap |
+| `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules are #648/#649 | gap |
+| `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules are #648 | gap |
+| `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are #648/#649 | gap |
 | `virtual_keyboard` | `osk` (#464), or `osk.cmd` for an external one | ported |
-| `vivid.widget.statusbar()` | vimado's bars; user bar slots are X4 | gap |
+| `vivid.widget.statusbar()` | vimado's bars; user bar slots are #650 | gap |
 | `vivid.titlebar` | vimado's titlebars (`titlebar.props`, `titlebar.foot`) | dropped |
 | `scratchdrop`/`drop{...}` | `scratch` (the port's terminal, htop, glances, llm, py, note, qute, line) | ported |
 | `beautiful.init(vivid.vital.theme)` | `theme` + the design tokens | ported |
 | `run_once`, `run_background`, `background_timers` | `autostart` (#458); daemons as systemd units | ported |
 | `startup_errors`, `debug::error` handling | dropped: vimado's own error handling and `ZR` | dropped |
 | `border_colors`/`random_color`, opacity, `solid` | dropped: vimado's palette and states; the port keeps opacity as a `mode_keys` action | dropped |
-| `naughty.config.defaults` | vimado's notifications; user rules/templates are X6 | gap |
+| `naughty.config.defaults` | vimado's notifications; user rules/templates are #654 | gap |
 | `screen_gammas`, `set_gamma_cmd`, `gammaupdate` | a `keys`/`mode_keys` action on the focused screen (the port keeps it) | ported |
 | `awful.layout.layouts` and the `layouts` list | dropped: vimado's layouts (incl. `bsp`, `scroll`) | dropped |
 | `tags`, `tag_names`, volatile tags, `shifty` | lines (ADR 0015); `line_rules` names them; retired `tags`/`app_tags`/`tag_inks` | ported |
@@ -308,25 +308,25 @@ keys = {
 
 ## Not yet
 
-The pluggable epic (#504) covers the rest; its children below are not filed, so they carry
+The pluggable epic (#504) covers the rest; its children below are filed but not built, so they carry
 no API yet. Don't invent one: keep the feature in the old rc, or drop it knowingly.
 
-- **X2, a modular config.** The config dir is not on `package.path`, so `require("mine/bar")`
+- **#648, a modular config.** The config dir is not on `package.path`, so `require("mine/bar")`
   fails and `reload_on_save` watches only the config file. This blocks every "move this
   custom module to the config dir" row above.
-- **X3, the public API (`vimado.api`).** `vimado::*` signals are internal, and there are no
+- **#649, the public API (`vimado.api`).** `vimado::*` signals are internal, and there are no
   documented client/line/toast/palette/spawn/draw helpers. This blocks custom modules and
   the richer `vdesk` menus.
-- **X4, bar slots.** `wibar = { left = {...}, center = {...}, right = {...} }` as data is
+- **#650, bar slots.** `wibar = { left = {...}, center = {...}, right = {...} }` as data is
   planned; today the bar's cells are fixed. This blocks the vivid status bar.
-- **X7, user cells.** `watchers.add` + the `vimado::*` refresh is not a public extension
+- **#655, user cells.** `watchers.add` + the `vimado::*` refresh is not a public extension
   point yet, so a lain/vicious replacement can't register a widget.
-- **X9, the rules passthrough.** `rules = {...}` merged after vimado's own is planned; today
+- **#657, the rules passthrough.** `rules = {...}` merged after vimado's own is planned; today
   only the `awful.rules.rules` / `ruled.client.append_rules` escape hatch exists.
-- **X11, `examples/`.** The finished vivid port has no home in the repo until this lands.
+- **#658, `examples/`.** The finished vivid port has no home in the repo until this lands.
 
-The epic's other children are the same kind of gap: **X5** (gutter sections), **X6**
-(notification rules and templates, which the vivid table's `naughty` row needs) and **X8**
+The epic's other children are the same kind of gap: **#652** (gutter sections), **#654**
+(notification rules and templates, which the vivid table's `naughty` row needs) and **#656**
 (whole user modes).
 
 ## Verifying the port
