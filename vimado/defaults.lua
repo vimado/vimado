@@ -204,6 +204,10 @@ return {
   -- docs/CUSTOMIZING.md
   client_rules = {},
 
+  -- raw awful rules (#657): appended after client_rules, checked for shape
+  -- only; callbacks are guarded. Prefer client_rules; see docs/CUSTOMIZING.md
+  rules = {},
+
   -- big SFX word -> JP kana (wallpaper)
   wallpaper_sfx_jp = {
     ["ZAWA ZAWA"] = "ザワザワ",

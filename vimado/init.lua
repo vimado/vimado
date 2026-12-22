@@ -447,8 +447,12 @@ function M.setup(opts)
   -- user rules (#639) appended after vimado's own so compat.rules() / MCP
   -- list_rules see the whole set on every backend.
   local user_rules = client_rules.resolve(config.client_rules, awful, screen)
-  for _, r in ipairs(user_rules) do vimado_rules[#vimado_rules + 1] = r end
-  compat.client_rules(vimado_rules)
+  -- raw `rules` (#657) last, callbacks guarded (vimado/guard.lua)
+  local rawrules = require("vimado.rawrules")
+  local raw = rawrules.guarded(config.rules, function(fn, knob)
+    return require("vimado.guard").wrap(fn, knob, { title = T("t_rules") })
+  end)
+  compat.client_rules(rawrules.merge(vimado_rules, user_rules, raw))
 
   -- titlebars (+ the opt-in foot): floating clients always show them; tiled
   -- honor titlebars_on_tiled. Clients that ask for no decorations (Motif

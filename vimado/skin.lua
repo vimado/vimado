@@ -141,6 +141,7 @@ S.strings = {
     t_client        = "client",
     t_scratch       = "scratch %s",
     t_keys          = "vimado · keys",
+    t_rules         = "vimado · rules",
     t_reload_refused = "vimado: config.lua not reloaded",
     t_notifications = "vimado · notifications",
     -- palette chrome and menus (#478)
@@ -340,6 +341,7 @@ S.strings = {
     t_client        = "Client",
     t_scratch       = "Scratchpad %s",
     t_keys          = "Keys",
+    t_rules         = "Rules",
     t_reload_refused = "config.lua wasn't reloaded",
     t_notifications = "Notifications",
     -- palette chrome and menus (#478)
