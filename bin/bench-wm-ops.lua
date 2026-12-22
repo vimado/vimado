@@ -121,6 +121,27 @@ local function line1_client()
   for _, c in ipairs(tags()[1]:clients()) do if c.valid then return c end end
 end
 
+-- line 1 in scroll with its strip arranged (the cursor set): scroll.scroll and
+-- scroll.align return false on a strip that was never arranged, so the op did
+-- nothing and no event came (#682). wide widens the cursor's column one
+-- preset and starts at the first column: the default 3 columns of 1/3 fill
+-- the view exactly, and the last has nothing to its right, so scroll(1)
+-- moves neither view nor cursor. A no-op when scroll_bench already did it
+function B.to_scroll(wide)
+  local t = tags()[1]
+  if t.layout == klayouts.by_name.scroll and kscroll.active(s) then return end
+  awful.layout.set(klayouts.by_name.scroll, t)
+  awful.layout.arrange(s)
+  if not wide then return end
+  -- the cursor starts on the strip's last column, which has nothing to its
+  -- right: put it on the first, widen it, view at the start
+  local first = awful.client.tiled(s)[1]
+  if first then client.focus = first end
+  awful.layout.arrange(s)
+  kscroll.step_width(s, 1)
+  kscroll.align(s, "start")
+end
+
 -- view line 1, tile everywhere, focus its first client: every batch starts here
 function B.prep()
   s = screen.primary
@@ -176,10 +197,10 @@ local OPS = {
   scroll_focus  = { "focus", function() if klayouts then awful.layout.set(klayouts.by_name.scroll, tags()[1]); awful.client.focus.byidx(1) end end },
   scroll_swap   = { "swap",  function() if klayouts then awful.layout.set(klayouts.by_name.scroll, tags()[1]); awful.client.swap.byidx(1, client.focus) end end },
   -- scrolling moves the cursor to the next in-view column, so focus fires
-  scroll_right  = { "focus", function() if kscroll then awful.layout.set(klayouts.by_name.scroll, tags()[1]); kscroll.scroll(s, 1) end end },
-  scroll_left   = { "focus", function() if kscroll then awful.layout.set(klayouts.by_name.scroll, tags()[1]); kscroll.scroll(s, -1) end end },
+  scroll_right  = { "focus", function() if kscroll then B.to_scroll(true); kscroll.scroll(s, 1) end end },
+  scroll_left   = { "focus", function() if kscroll then B.to_scroll(true); kscroll.scroll(s, -1) end end },
   -- align moves the view without moving the cursor; emits vimado::strip
-  scroll_align  = { "strip", function() if kscroll then awful.layout.set(klayouts.by_name.scroll, tags()[1]); kscroll.align(s, "end") end end },
+  scroll_align  = { "strip", function() if kscroll then B.to_scroll(true); kscroll.align(s, "end") end end },
   -- a pair: odd runs spawn, even runs close that client, so the line never
   -- holds more than one extra xterm (a batch of spawns would pile up 200,
   -- grow the tasklist under the timing and overflow tile's geometry).
@@ -397,6 +418,8 @@ function B.scroll_bench(tag_, phase, n, warm, gap)
       B.prep()
       if name == "scroll_focus" or name == "scroll_swap" then
         awful.layout.set(klayouts.by_name.scroll, tags()[1])
+      elseif name == "scroll_right" or name == "scroll_align" then
+        B.to_scroll(true)
       end
       gears.timer.start_new(0.05, function()
         run_op(name, 1, round <= warm and 1 or 0, gap, phase, 0, function()
