@@ -29,8 +29,11 @@ function M.of(c)
   return dock.decode(awful.client.property.get(c, PROP))
 end
 
+-- c.vimado_docked mirrors the state for vimado/clientprops.lua and the minimap (#651): a plain
+-- field emits property::vimado_docked, and the persisted property is unread after a restart
 local function set(c, st)
   awful.client.property.set(c, PROP, st and dock.encode(st) or "")
+  c.vimado_docked = st and true or nil
 end
 
 -- docks vimado has taken over: a client of the last run waits for its manage to finish, since its
@@ -170,7 +173,7 @@ end
 local function on_manage(c)
   if not M.of(c) then return end
   -- awesome.restart() keeps the strut and floating, not the placement
-  restored[c], c.floating = true, true
+  restored[c], c.floating, c.vimado_docked = true, true, true
   -- when this manage is over: its border and the rules' placement are in
   gears.timer.delayed_call(function()
     if not c.valid then return end

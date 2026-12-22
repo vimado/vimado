@@ -673,7 +673,7 @@ local function build_tasklist(s, undo)
   -- (#164), the class, and a bare client's glyphs and titlebar (#322)
   local function refresh() tl._do_tasklist_update() end
   local watched = { "property::vimado_mark", "property::class", "property::fullscreen", "property::marked",
-    "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent", "vimado::titlebar" }
+    "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent", "property::vimado_docked", "vimado::titlebar" }
   for _, name in ipairs(watched) do client.connect_signal(name, refresh) end
   -- the master is no client property: re-check it per layout pass, update on a change
   local master

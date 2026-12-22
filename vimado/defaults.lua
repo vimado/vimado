@@ -181,7 +181,7 @@ return {
   -- props: the glyphs that may show, any of these ids; they always draw in
   -- this order, master first. {} = none
   titlebar = { foot = false,
-               props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
+               props = { "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen",
                          "frozen", "marked", "scratch", "agent" } },
 
   -- middle-click on a tasklist task or a gutter minimap cell: that client's
