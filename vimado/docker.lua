@@ -58,6 +58,7 @@ end
 
 -- docks whose next placement takes their fraction of the workarea, not the size they
 -- have: a new dock of a tiled client, another edge, another screen, a restart
+local placed = setmetatable({}, { __mode = "k" })  -- dock -> the geometry its last pass gave it
 local fresh = setmetatable({}, { __mode = "k" })
 -- docks the next placement puts back at the size they were persisted with (restart)
 local restored = setmetatable({}, { __mode = "k" })
@@ -89,6 +90,7 @@ local function pass(s, list)
       -- a terminal's cell steps would leave a gap between the dock and its strut
       c.size_hints_honor = false
       c:geometry(g)
+      placed[c] = g
       local strut = dock.strut(st.edge, g, bw, s.geometry)
       c:struts(dock.struts(st.edge, strut))
       sig[#sig + 1] = ("%s:%d,%d,%d,%d,%d"):format(tostring(compat.client_id(c)), g.x, g.y, g.width, g.height, strut)
@@ -147,7 +149,7 @@ end
 
 function M.undock(c)
   if not M.of(c) then return end
-  fresh[c] = nil
+  fresh[c], placed[c] = nil, nil
   set(c, nil)
   c.size_hints_honor = true
   c:struts(dock.struts())
@@ -190,16 +192,18 @@ local function settle_all()
   end)
 end
 
--- dock.snap (#653): a floating client the mouse drops within awful.mouse.snap's distance
+-- A mouse drop (#653, #669): with dock.snap a floating client dropped within awful.mouse.snap's distance
 -- of an edge docks through vimado's dock. Never c.dockable: its strut is the client's
 -- width alone and the gutter's strut swallows it (ADR 0028). The distance is awful's own,
 -- so a drop that awful snapped flush to the edge is the one that docks.
 local function snap_drop(c, geo)
   if c.valid and c.floating and not dock.skips(c) and c.screen then
-    local s = c.screen
-    local edge = dock.snap_edge(c:geometry(), bw_of(c), { s.workarea, s.geometry },
-      awful.mouse.snap.default_distance)
-    if edge then M.dock(c, edge) end
+    local s, st = c.screen, M.of(c)
+    local act = dock.drop(st and st.edge, c:geometry(), placed[c], bw_of(c), { s.workarea, s.geometry },
+      awful.mouse.snap.default_distance, require("vimado.config").dock.snap)
+    if act == "undock" then M.undock(c)
+    elseif act then M.dock(c, act)
+    elseif st then M.settle(s) end  -- dropped back at its edge: flush again
   end
   return geo
 end
@@ -207,9 +211,8 @@ end
 local function connect()
   if connected then return end
   connected = true
-  if require("vimado.config").dock.snap then
-    awful.mouse.resize.add_leave_callback(snap_drop, "mouse.move")
-  end
+  -- always: a dock dragged away undocks whatever dock.snap says (#669)
+  awful.mouse.resize.add_leave_callback(snap_drop, "mouse.move")
   -- class-level: a screen RandR replaces needs nothing undone (ADR 0028)
   screen.connect_signal("property::workarea", function(s) M.settle(s) end)
   -- The dock's own strut hides a change of the gutter's or a bar's (struts combine by max

@@ -53,6 +53,22 @@ function M.snap_edge(geo, bw, areas, dist)
   return best
 end
 
+-- What a mouse drop does to a client (#669): own = its dock edge (nil: no dock), placed = the
+-- geometry the dock was last placed at, snap = the `dock.snap` knob. -> an edge to dock to,
+-- "undock", or nil (nothing changes). A dock dropped within `dist` of where it was placed
+-- along its own axis stays (settle puts it flush again); farther, it docks to a nearer edge
+-- when snapping, else gives its strip back. Placed, not the workarea: that one still holds the
+-- dock's own strut when the drop is read.
+function M.drop(own, geo, placed, bw, areas, dist, snap)
+  local near = M.snap_edge(geo, bw, areas, dist)
+  if not (own and placed) then return snap and near or nil end
+  local gap = ({ left = geo.x - placed.x, right = geo.x + geo.width - placed.x - placed.width,
+                 top = geo.y - placed.y, bottom = geo.y + geo.height - placed.y - placed.height })[own]
+  if gap and math.abs(gap) <= dist then return nil end
+  if snap and near then return near end
+  return "undock"
+end
+
 -- which axis an edge's size runs along: left / right take a width, top / bottom a height
 local function horizontal(edge)
   if edge == "left" or edge == "right" then return true end
