@@ -112,3 +112,15 @@ Options for the model:
 - Children: X2 (#648) gets the `vimado/` refusal, the load rule and possibly the guard; X3 (#649)
   the signal list, `api.version` and `init`; X4-X7 (#650, #652, #654, #655) the ctx signature and
   their fallbacks; X9 (#657) keeps a separate unvalidated `rules` knob whose callbacks are guarded.
+
+## Amendment: the `vimado::battery` payload (2026-12-22, #649)
+
+The Decision promised `vimado::battery` as (b): `level`, `status`. The signal never carried `status`:
+`vimado/widgets/battery.lua` emits `{ pct, charging, level }` (`level` is `"ok"`, `"low"` or
+`"critical"`), and the cells already read those. The promised payload is `level`, `pct`, `charging`,
+as docs/API.md (vimado.api 1.0.0) lists it.
+
+- Fix the promise, not the signal: `charging` is the boolean a handler needs (the sysfs status
+  string would leak a kernel detail into the API), and renaming the emitted fields would break the
+  bar's cells for no gain (YAGNI).
+- No API bump: nothing could rely on `status`, since it was never emitted.
