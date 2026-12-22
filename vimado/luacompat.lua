@@ -36,6 +36,13 @@ function M.idiv(a, b)
   return q
 end
 
+--- tostring of a float as 5.3 prints it: an integral value keeps its ".0" (LuaJIT prints "0")
+function M.float_str(x)
+  local s = tostring(x)
+  if s:find("^-?%d+$") then s = s .. ".0" end
+  return s
+end
+
 ---- utf8 --------------------------------------------------------------------
 
 local function build_utf8()
