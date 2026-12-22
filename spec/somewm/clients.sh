@@ -26,7 +26,15 @@ root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
 export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
-echo 'return { mcp = true, modal = true }' >"$VIMADO_CONFIG"
+# raw `rules` (#657): a raising callback, then one that must still run
+cat >"$VIMADO_CONFIG" <<EOF
+local out = "$tmp/rules.log"
+return { mcp = true, modal = true, rules = {
+  { rule = { class = "kitty" }, callback = function() error("rules test: raising on purpose", 0) end },
+  { rule = { class = "kitty" }, callback = function(c)
+      local f = io.open(out, "a"); f:write(c.class, "\n"); f:close() end },
+} }
+EOF
 name=vimado-mcp-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -68,6 +76,8 @@ for _ in $(seq 50); do
   sleep 0.2
 done
 check "two Wayland clients map (kitty, gtk3-demo)" test "$(ev 'return #client.get()')" = 2
+
+eq "rules: a raising callback is skipped, the next one runs" "$(cat "$tmp/rules.log" 2>/dev/null)" kitty
 
 read_session() {
   req 2 tools/list
@@ -224,7 +234,8 @@ holds "output 2 off: the words move to head 1, none lost" \
   "(function() $strip"' if #cs ~= 4 then return false end
     for _, c in ipairs(cs) do if c.screen.index ~= 1 or c.minimized or c.hidden then return false end end
     return true end)()'
-check "no Lua error on the two outputs" bash -c "! grep -qE 'error executing|luaA_dofunction|stack traceback' '$log'"
+# the guarded callback of the rules test logs one traceback on purpose
+check "no Lua error on the two outputs" bash -c "! grep -qE 'error executing|luaA_dofunction' '$log' && [[ \$(grep -c 'stack traceback' '$log') -le 1 ]]"
 
 # the on-screen keyboard (#464) types through root.fake_input: on this host it
 # reaches no client, so vimado's keyboard is off on somewm (#467 tracks a real output)

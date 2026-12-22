@@ -22,13 +22,13 @@ function M.run(action, ctx)
   for k, v in pairs(ctx or {}) do c[k] = v end
   c.client = c.client or client.focus
   c.screen = awful.screen.focused()
-  local ok, err = xpcall(function()
+  local ok, err = require("vimado.guard").protect(function()
     local run = action.run
     if type(run) == "function" then return run(c) end
     -- the user's own command line, nothing interpolated into it
     local pid = require("vimado.spawn").spawn(run, type(run) == "string")
     if type(pid) == "string" then error(pid, 0) end
-  end, function(e) return { msg = tostring(e), trace = debug.traceback(tostring(e), 2) } end)
+  end)
   if not ok then
     gears.debug.print_warning(("vimado: keys: %s: %s"):format(action.label, err.trace))
     toast(T("t_keys"), ("%s: %s"):format(action.label, err.msg))

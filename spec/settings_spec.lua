@@ -1108,3 +1108,21 @@ describe("settings client_rules (#639)", function()
       check{ client_rules = { { properties = { placement = "nowhere" } } } })
   end)
 end)
+
+describe("settings rules (#657)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("defaults to an empty list and accepts raw awful rules", function()
+    assert.are.same({}, defaults.rules)
+    assert.is_nil(check{ rules = {
+      { rule = { class = "mpv" }, properties = { floating = true }, callback = function() end },
+    } })
+  end)
+
+  it("checks the shape only", function()
+    assert.matches("'rules' must be a table", check{ rules = "x" })
+    assert.matches("callback must be a function", check{ rules = { { callback = "x" } } })
+  end)
+end)

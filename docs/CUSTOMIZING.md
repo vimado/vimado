@@ -303,10 +303,25 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   when a client is managed, so unplugging or re-arranging outputs does not use a stale screen.
   Unknown rule fields, matchers or property keys are refused with a toast.
 
-  `client_rules` sets client properties; use `line_rules` above to route a client to a line. For
-  properties that need a function or object (a callback, `keys`, `buttons`, a raw tag object),
-  keep using the Lua escape hatch: append to `awful.rules.rules` (4.3) or call
-  `ruled.client.append_rules` (git / somewm) after `require("vimado").setup()`.
+  `client_rules` sets client properties; use `line_rules` above to route a client to a line.
+  For what it refuses (a `callback`, function-valued or arbitrary properties, `awful.placement`
+  functions, `keys`, `buttons`), use `rules`.
+- `rules = {}` — raw awful rules (#657), appended after vimado's own and `client_rules`, so a later
+  rule wins a property. **Unvalidated:** only the shape is checked (a list of tables with `rule`,
+  `rule_any`, `except`, `except_any`, `properties`, `callback`); matchers and property names go
+  to awesome as written. Prefer `client_rules` for plain properties: it checks every name and
+  value at load and survives awesome git / somewm, where raw properties may differ.
+  ```lua
+  rules = {
+    { rule = { class = "mpv" }, callback = function(c) c:move_to_tag(c.screen.tags[3]) end },
+    { rule = { class = "Gimp" }, properties = { floating = true, placement = awful.placement.centered } },
+  },
+  ```
+  `awful` and `ruled` come from `require`, as in any config. Every function in a rule runs
+  guarded: one that raises is skipped, the traceback goes to stderr (and the MCP log), and the
+  first error per rule toasts its knob path and `file:line`. The rest of the rules go on. Loading
+  the config must stay free of side effects: build nothing at the top level, only inside
+  the functions. An endless loop in a callback still freezes awesome.
 
 ## Wallpaper modes
 - `wallpaper_mode` — the screen default:
