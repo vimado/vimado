@@ -21,6 +21,8 @@ What the keys do, at the bottom centre of the screen: a one-line strip, or a pan
 
 **In a mode** (#162): the strip shows that mode's keys, or the open sub-state's, taken from the keytable labels. Those keys have no `Mod`, so drop the `.mod` span and the `+` and keep `.k` and `.sep`. It shows whether or not a client has focus, and goes away with the mode. See Modal.
 
+**Tap** (#465, code #632). Every strip item and panel row takes a tap: the idle globals run their key, a mode's items feed theirs to the mode. While the finger is down the item is held: add `is-pressed` to its span. Lifting over the same item acts; sliding off and lifting does nothing. The held look is the Keyboard card's pressed key: nahui `accent-soft` under `fg-1`, manga the ink strip inverted (`wibar-fg` ground, `wibar-bg` text). In the strip one ground covers the whole item (keys, `+`, label); in the panel the key and the label take it each, the gap between them stays unlit. No corner and no padding: vimado draws it as a Pango span background. The panel's `.head` and pattern keys (`0-9`, `{c}`: a tap can't say which key) never hold.
+
 **Mode palette.** `?` in any mode opens the Palette with only that mode's keys, as runnable rows: the same list as the panel, searchable.
 
 **Tokens:** `wibar-bg`, `wibar-fg`, `fg-3`, `task-fg-minimized`, `accent`, `border-default`.
