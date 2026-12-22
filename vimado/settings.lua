@@ -502,70 +502,84 @@ function S.user_path(getenv)
   return config_home(getenv) .. "/vimado/config.lua"
 end
 
--- package.path templates for the modules beside a user file (#648):
+-- the search templates for the modules beside a user file (#648):
 -- require("mine.bar") loads <dir>/mine/bar.lua or <dir>/mine/bar/init.lua
 function S.module_path(dir)
   return dir .. "/?.lua;" .. dir .. "/?/init.lua"
 end
 
--- `current` (a package.path) with `mpath` in front, once: check_user loads
--- the config again in the live session
-function S.prepend_path(current, mpath)
-  if (";" .. current .. ";"):find(";" .. mpath .. ";", 1, true) then return current end
-  return mpath .. ";" .. current
+-- true for a name in vimado's namespace (ADR 0029): never a config-dir module
+function S.reserved(name)
+  return name:match("^([^./]+)") == "vimado"
 end
 
--- nil, or why the config dir can't be used: vimado.* is vimado's namespace
--- (ADR 0029), and a <dir>/vimado/ would shadow vimado's own modules.
--- `exists(p)`: true for an existing file ("<dir>/." only for a directory)
-function S.reserved(dir, exists)
-  if exists(dir .. "/vimado/.") then
-    return ("%s/vimado: vimado.* is vimado's namespace (ADR 0029); rename it"):format(dir)
+-- name -> file of the config-dir modules found while load_user runs, else nil
+local noting
+
+-- require's searcher for the config dir's templates `mpath`. Not package.path:
+-- a config kept beside a vimado/ directory (the checkout, a dir holding vimado's
+-- runtime dir) would shadow vimado's own modules there, so vimado.* is skipped.
+function S.config_searcher(mpath)
+  return function(name)
+    if S.reserved(name) then return "\n\tno config-dir module: vimado.* is vimado's namespace" end
+    local file, err = package.searchpath(name, mpath)
+    if not file then return err end
+    if noting then noting[name] = file end
+    local chunk, lerr = loadfile(file)
+    if not chunk then
+      error(("error loading module '%s' from file '%s':\n\t%s"):format(name, file, lerr), 2)
+    end
+    return chunk, file
   end
 end
 
-local function exists(p)
-  local f = io.open(p, "r")
-  if f then f:close() end
-  return f ~= nil
+-- mpath -> its searcher, installed once per Lua state (right after preload,
+-- so the config's modules come before the system's, as a prepended path would)
+local installed = {}
+
+local function install(mpath)
+  if installed[mpath] then return end
+  installed[mpath] = S.config_searcher(mpath)
+  table.insert(luacompat.searchers, 2, installed[mpath])
+end
+
+-- forget installed searchers (specs: each test has its own dir)
+function S.uninstall_searchers()
+  for _, fn in pairs(installed) do
+    for i, s in ipairs(luacompat.searchers) do
+      if s == fn then table.remove(luacompat.searchers, i); break end
+    end
+  end
+  installed = {}
 end
 
 -- the table a user file returns; nil, nil if it doesn't exist; nil, err if
--- it doesn't load, raises or returns something else. Its dir goes on
--- package.path first. Third value: the files of the config dir's modules it
--- required (reload_on_save watches them), sorted. `fresh` (check_user):
--- read those modules from disk, not package.loaded, and leave package.loaded
--- as it was, so a check has no side effects on the live session.
+-- it doesn't load, raises or returns something else. Its dir's modules become
+-- requirable (config_searcher). Third value: the files of the config dir's
+-- modules it required (reload_on_save watches them), sorted. `fresh`
+-- (check_user): read those modules from disk, not package.loaded, and leave
+-- package.loaded as it was, so a check has no side effects on the live session.
 function S.load_user(path, fresh)
-  if not exists(path) then return nil, nil, {} end
-  local dir = path:match("^(.*)/[^/]*$") or "."
-  local err = S.reserved(dir, exists)
-  if err then return nil, err, {} end
-  local mpath = S.module_path(dir)
-  package.path = S.prepend_path(package.path, mpath)
-  local chunk
-  chunk, err = loadfile(path)
+  local f = io.open(path, "r")
+  if not f then return nil, nil, {} end
+  f:close()
+  local mpath = S.module_path(path:match("^(.*)/[^/]*$") or ".")
+  install(mpath)
+  local chunk, err = loadfile(path)
   if not chunk then return nil, err, {} end
   local hidden = {}
   if fresh then
     for name, mod in pairs(package.loaded) do
-      if type(name) == "string" and package.searchpath(name, mpath) then hidden[name] = mod end
+      if type(name) == "string" and not S.reserved(name) and package.searchpath(name, mpath) then
+        hidden[name] = mod
+      end
     end
     for name in pairs(hidden) do package.loaded[name] = nil end
   end
-  -- a searcher that only notes the files: require runs the next one, which
-  -- loads them as it always does
   local found = {}
-  local function note(name)
-    local file = package.searchpath(name, mpath)
-    if file then found[name] = file end
-  end
-  local searchers = luacompat.searchers
-  table.insert(searchers, 1, note)
+  noting = found
   local ok, t = guard.protect(chunk)
-  for i, s in ipairs(searchers) do
-    if s == note then table.remove(searchers, i); break end
-  end
+  noting = nil
   local modules = {}
   for name, file in pairs(found) do
     modules[#modules + 1] = file
