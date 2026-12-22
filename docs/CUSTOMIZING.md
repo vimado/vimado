@@ -18,6 +18,30 @@ The same mistake in `setup{}` opts raises: awesome falls back to its default con
 Restart awesome (`ZR`, `mod+shift+z R`) after changes. Moving an existing awesome `rc.lua`
 onto these knobs: [MIGRATING.md](MIGRATING.md).
 
+## Config modules
+
+`config.lua` can `require` its own modules from its directory (#648): the config dir goes first
+on `package.path`, so `require("mine.bar")` loads `<config dir>/mine/bar.lua` (or
+`mine/bar/init.lua`):
+
+```
+~/.config/vimado/
+├── config.lua        return { scratch = require("mine.scratch"), keys = require("mine.keys") }
+└── mine/
+    ├── scratch.lua   return { term = { key = "t", cmd = "kitty --class vimado-term", class = "vimado-term" } }
+    └── keys.lua
+```
+
+- `vimado.*` is vimado's namespace (ADR 0029): a `vimado/` directory in the config dir skips the
+  whole user file with a toast. Pick another name (`mine`, your handle).
+- Loading the config has no side effects: `reload_on_save` loads it again inside the running
+  session to check a save, so a module only defines tables and functions. It never connects
+  signals, spawns or builds widgets when it is required.
+- A module that fails to load or raises skips the user file like any other error, and the
+  toast names the module's file and line.
+- `reload_on_save` watches `config.lua` and the modules it required while loading, not the
+  whole directory. A module required later, from inside a function, isn't watched.
+
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
 - `terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps while it runs or within 5 s of it exiting 0; a non-zero exit, such as rofi's Escape, places nothing).
@@ -98,7 +122,8 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
   a tip (a fold lists its lines; an empty unnamed line has none), whatever this knob says.
   MCP's widget tree reads the shown name.
 - `reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
-  else `~/.config/vimado/config.lua`) is saved, about 0.3 s after the last write. vimado first loads and
+  else `~/.config/vimado/config.lua`), or a [config module](#config-modules) it required, is saved,
+  about 0.3 s after the last write. vimado first loads and
   validates it as a restart would: a file that doesn't load or validate shows a toast with the error and
   the session keeps running on the old config. Saving the same bytes, or deleting the file, restarts
   nothing. It watches the file's directory (and a symlink target's), so editors that save by renaming a

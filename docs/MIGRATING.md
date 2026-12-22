@@ -45,7 +45,7 @@ refuses the restart with a toast, keeping the running session on the old config.
 | `run_once`, `run_background`, background timers | `autostart` (#458); daemons as systemd user units |
 | a wallpaper script | `wallpaper_mode` / `wallpaper_images` (directory rotation, #289) |
 | `beautiful.init`, a theme module | `theme` and the design tokens; a whole skin is not a knob |
-| `require("moonscript")`, `.moon` files, custom modules | compile to Lua (below); a config dir on `package.path` is not here yet (#648) |
+| `require("moonscript")`, `.moon` files, custom modules | compile to Lua (below); modules go in the config dir, `require("mine.bar")` ([CUSTOMIZING](CUSTOMIZING.md#config-modules)) |
 | `naughty.config.*` | vimado's notifications; user rules and templates are not here yet (#654) |
 
 ## Keys
@@ -228,19 +228,10 @@ fennel --compile config.fnl > config.lua
 ```
 
 Point vimado at the result (`VIMADO_CONFIG=~/.config/vimado/config.lua`, or the file's default
-path) and keep the source next to it. The config dir is not on `package.path` yet (#648), so
-a config that `require`s its own modules fails; you can work around it one file at a time by
-prepending the dir yourself in the compiled config and keeping the modules precompiled:
-
-```lua
-package.path = (os.getenv("HOME") .. "/.config/vimado/?.lua;" .. package.path)
-return require("mine.config")   -- a compiled mine/config.lua
-```
-
-With `reload_on_save = true`, vimado watches only the config file, not the modules it
-`dofile`s or `require`s (also #648): recompiling the source is a step of your build, so
-either write the compiled file over `config.lua` (which triggers the restart) or reload by
-hand.
+path) and keep the source next to it. Compile the modules too: the config dir is on
+`package.path` ([CUSTOMIZING](CUSTOMIZING.md#config-modules)), so `require("mine.bar")` loads the
+compiled `mine/bar.lua`. With `reload_on_save = true`, writing a compiled file the config
+required restarts vimado; recompiling is a step of your build (`moonc mine/` writes them all).
 
 ## Worked example: the vivid rc
 
@@ -256,16 +247,16 @@ means no extension point exists yet, and the section below names it.
 
 | vivid feature (old rc / `vdesk.moon`) | vimado now | status |
 |--------------------------------------|----------|--------|
-| `require("moonscript")`, `vdesk.moon` | compile to Lua; a config dir on `package.path` is #648 | gap |
+| `require("moonscript")`, `vdesk.moon` | compile to Lua; the compiled modules load from the config dir | ported |
 | `lain` widgets (`lain.util.markup`, cpu/mem/battery/mpd cells) | vimado's cells and OSD; user cells are #655 | gap |
 | `lain.layout.*` | dropped: vimado's layouts | dropped |
 | `menubar` + `menubar.show()` | dropped: palette `mod+:`, launcher `mod+r` | dropped |
 | `awful.hotkeys_popup` | dropped: `Zs`, `?`, palette `modes` | dropped |
 | `awful.autofocus`, manage/focus/unfocus signals | dropped: vimado's focus and state colours | dropped |
 | `require("rules")`, `awful.rules.rules` | `client_rules` + `line_rules` + `scratch`, and raw `rules` for callbacks (#657) | ported |
-| `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules are #648/#649 | gap |
-| `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules are #648 | gap |
-| `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are #648/#649 | gap |
+| `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules load from the config dir, their helpers are #649 | gap |
+| `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules load from the config dir | ported |
+| `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are #649 | gap |
 | `virtual_keyboard` | `osk` (#464), or `osk.cmd` for an external one | ported |
 | `vivid.widget.statusbar()` | vimado's bars; user bar slots are #650 | gap |
 | `vivid.titlebar` | vimado's titlebars (`titlebar.props`, `titlebar.foot`) | dropped |
@@ -309,9 +300,6 @@ keys = {
 The pluggable epic (#504) covers the rest; its children below are filed but not built, so they carry
 no API yet. Don't invent one: keep the feature in the old rc, or drop it knowingly.
 
-- **#648, a modular config.** The config dir is not on `package.path`, so `require("mine/bar")`
-  fails and `reload_on_save` watches only the config file. This blocks every "move this
-  custom module to the config dir" row above.
 - **#649, the public API (`vimado.api`).** `vimado::*` signals are internal, and there are no
   documented client/line/toast/palette/spawn/draw helpers. This blocks custom modules and
   the richer `vdesk` menus.
