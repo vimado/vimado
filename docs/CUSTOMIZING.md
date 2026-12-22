@@ -37,7 +37,7 @@ same name:
   (`mine`, your handle).
 - Loading the config has no side effects: `reload_on_save` loads it again inside the running
   session to check a save, so a module only defines tables and functions. It never connects
-  signals, spawns or builds widgets when it is required.
+  signals, spawns or builds widgets when it is required: startup code goes in [`init`](API.md#init).
 - A module that fails to load or raises skips the user file like any other error, and the
   toast names the module's file and line.
 - `reload_on_save` watches `config.lua` and the modules it required while loading, not the
