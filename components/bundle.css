@@ -1081,6 +1081,15 @@
   gap: 3px 22px; justify-content: start;
 }
 .wm-keyhint.is-panel > .cols .k { display: inline-block; min-width: 3ch; }
+/* tap held (vimado #465): the item under the finger, until it lifts. One ground under the whole strip item
+   (keys, +, label); in the panel the key and the label each, the gap between them unlit. No corner: Pango span
+   background. nahui accent-soft under fg-1; manga the ink strip inverted (paper ground, ink text). */
+[data-theme^="nahui"] { --wm-kh-press-bg: var(--accent-soft); --wm-kh-press-fg: var(--fg-1); }
+[data-theme^="manga"] { --wm-kh-press-bg: var(--wibar-fg); --wm-kh-press-fg: var(--wibar-bg); }
+.wm-keyhint > span.is-pressed,
+.wm-keyhint.is-panel > .cols > span.is-pressed .k,
+.wm-keyhint.is-panel > .cols > span.is-pressed .sep { background: var(--wm-kh-press-bg); color: var(--wm-kh-press-fg); }
+.wm-keyhint > span.is-pressed .mod, .wm-keyhint > span.is-pressed .k, .wm-keyhint > span.is-pressed .sep { color: inherit; }
 .wm-ai-dot { width: 6px; height: 6px; background: var(--wibar-ai-dot); box-shadow: 0 0 0 3px var(--wibar-ai-pulse); border-radius: var(--wm-r-pill); }
 
 /* ── Glyph slot: nahui draws a 1.5px line SVG, manga an ASCII glyph ── */
@@ -2942,6 +2951,19 @@
 .wm-task-ctls .wm-ctl[data-ctl="maximize"]::before { content: "□"; }
 .wm-task-ctls .wm-ctl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wm-task-ctls .wm-ctl[data-ctl="close"]:hover { background: var(--wm-close-hover-bg); color: var(--wm-close-hover-fg); }
+/* touch buttons (vimado #464, #465): at touch / tv only, after the tray: the palette (nahui the palette
+   pictogram, manga `cmd`), then the on-screen keyboard (nahui the keyboard pictogram, manga `kbd`). hit_min wide.
+   manga's bar is ink, so its idle ink is the tray's task-fg-normal, not fg-2. is-on: the keyboard shown. */
+[data-theme^="nahui"] { --wm-bar-touch-fg: var(--fg-2); --wm-bar-touch-on: var(--fg-1); }
+[data-theme^="manga"] { --wm-bar-touch-fg: var(--task-fg-normal); --wm-bar-touch-on: var(--wibar-fg); }
+.wm-bar-touch { display: none; }
+[data-density="touch"] .wm-bar-touch, [data-density="tv"] .wm-bar-touch {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; align-self: stretch;
+  min-width: var(--wm-task-ctl-hit); padding: 0; border: 0; background: none;
+  color: var(--wm-bar-touch-fg); font-family: var(--wm-font-mono); font-size: 10px; letter-spacing: 0;
+}
+.wm-bar-touch.is-on { color: var(--wm-bar-touch-on); }
+.wm-bar-touch svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── Keyboard: vimado's on-screen keyboard (decided; #462, ADR 0026, code #463-#465) ──
    A strip docked at the bottom of one screen: the vimado row on top, then the character rows. Caps follow
