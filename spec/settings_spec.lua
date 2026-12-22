@@ -204,6 +204,13 @@ describe("settings.validate", function()
     end
   end)
 
+  it("takes the dock knob (#646), merged over its defaults", function()
+    assert.are.same({ size = 1 / 3 }, defaults.dock)
+    assert.is_nil(check{ dock = { size = 0.5 } })
+    assert.matches("unknown key 'dock.snap'", check{ dock = { snap = true } })
+    assert.matches("'dock.size' must be a number", check{ dock = { size = 2 } })
+  end)
+
   it("takes the zen knob (#331), merged over its defaults", function()
     assert.are.same({ on = false, scope = "global", titlebar = "top", size = 14 }, defaults.zen)
     assert.is_nil(check{ zen = { scope = "line", titlebar = "bottom" } })

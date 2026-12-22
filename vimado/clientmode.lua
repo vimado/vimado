@@ -21,7 +21,8 @@
 --   ,         toggle the titlebar (until the client floats or tiles again)
 --   r         re-apply the rules
 --   i         info toast: class, title, state
--- Not ported: p pinned, / hide on hover (vivid's own properties), ` shapes
+--   p h/j/k/l dock to the left / bottom / top / right screen edge (#646); p p undocks
+-- Not ported: p pinned (p docks), / hide on hover (vivid's own properties), ` shapes
 -- (the skin owns them), g focusable (a client that can't take focus can't be
 -- toggled back from here and leaves the document), d kill (<C-w>c: no
 -- destructive single key, ADR 0012).
@@ -50,7 +51,7 @@ end
 
 M.AFTER_TIMEOUT = 1.5  -- s: a once-run's idle time before insert
 
--- fx: move(dir, n), resize(dir, n), float(), raise(), place(n), toggle(prop),
+-- fx: move(dir, n), resize(dir, n), dock(edge), undock(), float(), raise(), place(n), toggle(prop),
 -- fullscreen(), mark(), minimize(), freeze(), opacity(sign), titlebar(), rules(), info()
 function M.keytable(fx)
   local function times(ctx) return ctx.count or 1 end
@@ -78,6 +79,12 @@ function M.keytable(fx)
   kt[","] = { function() fx.titlebar() end, label = "toggle titlebar" }
   kt.r = { function() fx.rules() end, label = "re-apply rules" }
   kt.i = { function() fx.info() end, label = "client info" }
+  -- z p + h j k l docks to that edge of the screen (#646, ADR 0028); the same edge or p again undocks
+  kt.p = { label = "dock" }
+  for key, edge in pairs({ h = "left", j = "bottom", k = "top", l = "right" }) do
+    kt.p[key] = { function() fx.dock(edge) end, label = "dock " .. edge }
+  end
+  kt.p.p = { function() fx.undock() end, label = "undock" }
   local CELLS = { "top left", "top", "top right", "left", "centre", "right", "bottom left", "bottom", "bottom right" }
   kt.g = { label = "place" }
   for n = 1, 9 do
@@ -103,6 +110,10 @@ function M.keytable(fx)
     kt[r[3]].doc = r[2]
     for i = 3, #r do kt[r[i]].row = r[1] end
   end
+  kt.p.row = "`p` `h` `j` `k` `l`"
+  kt.p.doc = "dock the client to the left / bottom / top / right screen edge: it floats, the layout tiles the "
+    .. "rest (`dock.size`, 1/3, for a tiled client; a floating one keeps its size); the same key or `pp` "
+    .. "undocks. `H` `L` / `K` `J` resize it at its edge; `h` `j` `k` `l` and `g1`…`g9` leave a dock be"
   kt.g.row = "`g1` … `g9`"
   kt.g.doc = "place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client "
     .. "floats first)"
@@ -130,14 +141,16 @@ function M.effects(cmd)
     move = with_client(function(c, dir, n)
       local awful = require("awful")
       if not free(awful, c) or c.maximized or c.fullscreen then return end
+      if require("vimado.docker").of(c) then return end  -- a dock stays at its edge (undock: z p p)
       local step = require("vimado.palette").px(M.STEP)
       apply(awful, c, require("vimado.clientgeom").move(c:geometry(), dir, n, step))
     end),
     resize = with_client(function(c, dir, n)
       local awful = require("awful")
       if c.maximized or c.fullscreen then return end
+      local palette = require("vimado.palette")
+      if require("vimado.docker").resize(c, dir, n, palette.px(M.STEP), palette.px(M.MIN)) then return end
       if free(awful, c) then
-        local palette = require("vimado.palette")
         apply(awful, c, require("vimado.clientgeom").resize(c:geometry(), dir, n,
           palette.px(M.STEP), palette.px(M.MIN)))
       elseif dir == "left" or dir == "right" then
@@ -151,6 +164,8 @@ function M.effects(cmd)
         awful.client.incwfact((dir == "down" and 1 or -1) * M.WFACT * n, c)
       end
     end),
+    dock = with_client(function(c, edge) require("vimado.docker").toggle(c, edge) end),
+    undock = with_client(function(c) require("vimado.docker").undock(c) end),
     float = function() cmd.float() end,
     mark = function() cmd.mark() end,
     minimize = function() cmd.minimize() end,
@@ -159,7 +174,7 @@ function M.effects(cmd)
     -- a tiled client floats first (like MCP move_window): the layout would take it back
     place = with_client(function(c, n)
       local awful = require("awful")
-      if c.maximized or c.fullscreen then return end
+      if c.maximized or c.fullscreen or require("vimado.docker").of(c) then return end
       if not free(awful, c) then c.floating = true end
       c:geometry(require("vimado.clientgeom").place(c:geometry(), c.screen.workarea, n, c.border_width))
     end),
