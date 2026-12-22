@@ -171,8 +171,8 @@ function D.pictogram(o)
     end }
 end
 
--- row{ layout, fit, spacing }: a horizontal fixed layout whose children vimado
--- places itself; layout(self, ctx, width, height) -> placements, as a
+-- row{ layout, fit, spacing }: a horizontal fixed layout, children `spacing`
+-- apart, or placed by vimado itself: layout(self, ctx, width, height) -> placements, as a
 -- layout's :layout (the tasklist's overflow plan); fit(self, ctx, width,
 -- height) -> w, h when the row's size isn't its children's (the player stack:
 -- as tall as its track, not its bar). Clay offers a row no width to plan
@@ -182,10 +182,10 @@ end
 -- solved box instead, compat.on_solved, #414).
 function D.row(o)
   local l = require("wibox").layout.fixed.horizontal()
-  if compat.somewm then
-    l.spacing = o.spacing or 0
-  else
-    l.layout = o.layout
+  l.spacing = o.spacing or 0
+  -- only when given: `l.layout = nil` shadows the fixed layout's own (vimado.api's row, #649)
+  if not compat.somewm then
+    if o.layout then l.layout = o.layout end
     if o.fit then l.fit = o.fit end
   end
   return l
