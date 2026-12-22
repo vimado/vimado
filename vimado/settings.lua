@@ -299,6 +299,7 @@ function S.validate(over, cfg)
     local err = lines.check_rules(cfg.line_rules) or client_rules.check(cfg.client_rules)
       or require("vimado.rawrules").check(cfg.rules)
       or autostart.check(cfg.autostart) or oskcmd.check(cfg.osk)
+      or require("vimado.api").check_init(cfg.init)
     if err then return err end
   end
 

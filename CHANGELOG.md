@@ -2,7 +2,16 @@
 
 ## Unreleased
 
+### API
+- `vimado.api` 1.0.0 (#649, ADR 0029): the one module promised to user code, semver'd by `api.version`. Entries:
+  `version`, `on`, `ink.current`, `ink.subscribe`, `client.focused`, `client.move`, `line.active`, `line.new`,
+  `toast`, `pick`, `spawn`, `draw.canvas`, `draw.row`, `draw.spark`, `draw.label`. Public signals through `api.on`:
+  `vimado::modal`, `vimado::lines`, `vimado::line_moved`, `vimado::zen`, `vimado::battery`, `vimado::registers`, each handler
+  called with one ctx table. Every user function vimado calls runs guarded. See [docs/API.md](docs/API.md).
+
 ### Added
+- `init` knob (#649): a list of functions, each `fn(ctx)` run after setup on every start and restart; where a
+  module's subscriptions go. A raising one is logged and toasted once, the rest still run.
 - `rules` knob (#657): raw awful rules appended after vimado's own and `client_rules`, for callbacks and properties
   `client_rules` refuses. Unvalidated beyond their shape; every function in them runs through the new `vimado/guard.lua`
   (a raising one is skipped, toasted once per site).

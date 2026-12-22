@@ -21,6 +21,7 @@ end
 return {
   doc("mcp.md", "vimado's MCP server: tiers, threat model, live config, testing."),
   doc("CUSTOMIZING.md", "Every config.lua key, themes, inks, density, tags."),
+  doc("API.md", "vimado.api, the public API for user modules: entries, signals, ctx, versioning."),
   {
     uri = "vimado://tokens", name = "tokens", mimeType = "application/json",
     description = "The design tokens of all themes (vimado/tokens.lua, generated from the design system).",

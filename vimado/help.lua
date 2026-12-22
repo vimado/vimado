@@ -8,6 +8,7 @@ M.DOCS = {
   { name = "readme", file = "README.md", label = "README" },
   { name = "install", file = "INSTALL.md", label = "INSTALL" },
   { name = "customizing", file = "docs/CUSTOMIZING.md", label = "CUSTOMIZING" },
+  { name = "api", file = "docs/API.md", label = "API" },
   { name = "keybindings", file = "docs/KEYBINDINGS.md", label = "KEYBINDINGS" },
   { name = "themes", file = "docs/THEMES.md", label = "THEMES" },
   { name = "mcp", file = "docs/mcp.md", label = "mcp" },

@@ -515,6 +515,9 @@ function M.setup(opts)
       awful.placement.no_offscreen(c)
     end
   end)
+
+  -- the user's `init` functions last, guarded (vimado/api.lua, ADR 0029)
+  require("vimado.api").run_init(config.init)
 end
 
 return M
