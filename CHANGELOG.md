@@ -15,6 +15,10 @@
 - `notifications` knob (#654): per-app `rules` (match `app`, `title` pattern, `urgency`; first match sets
   `preset`, `ink`, `timeout` or `ignore`) and a `template` per skin, `fn(ctx)` returning the toast's widget or `nil`
   for vimado's own. On awesome 4.3 and somewm; a raising template falls back to vimado's toast, toasted once.
+- `modes` knob (#656): whole user modes. A name maps to `{ label, enter, timeout, keys }`: a keytable of your
+  `{ label, run [, exit] }` actions, entered from a combo or a key path under normal mode, with the keyhint, the
+  mode chip and the palette's `modes` section like vimado's own; Escape and `timeout` leave it. A clashing `enter`
+  is skipped and toasted (ADR 0016).
 - `init` knob (#649): a list of functions, each `fn(ctx)` run after setup on every start and restart; where a
   module's subscriptions go. A raising one is logged and toasted once, the rest still run.
 - `rules` knob (#657): raw awful rules appended after vimado's own and `client_rules`, for callbacks and properties

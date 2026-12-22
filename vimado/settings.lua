@@ -34,8 +34,9 @@ local S = {}
 -- launch: letter | role -> desktop ID | command | false (vimado/launchroles.lua, #266)
 -- scratch: name -> scratchpad entry (vimado/scratch.lua, #287)
 -- mode_keys: mode -> keytable fragment of user actions (S.check_mode_keys, #288)
+-- modes: name -> a whole user mode (S.check_modes, #656)
 local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table",
-  scratch = "table", mode_keys = "table" }
+  scratch = "table", mode_keys = "table", modes = "table" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
@@ -198,17 +199,21 @@ function S.check_action(v, where, fields, modkey)
 end
 
 -- a mode_keys node: an action { label, run } or a sub-state { [label], <key> = node... }
-local function check_node(t, mode, path, modkey)
-  local where = ("'mode_keys.%s' key '%s'"):format(mode, table.concat(path, " "))
+-- own: nil for mode_keys, else { name, fields } for a user mode's keys (#656)
+local function check_node(t, mode, path, modkey, own)
+  local where = own and ("'modes.%s.keys' key '%s'"):format(own.name, table.concat(path, " "))
+    or ("'mode_keys.%s' key '%s'"):format(mode, table.concat(path, " "))
+  local fields = own and own.fields or MODE_ACTION_KEYS
   if type(t) ~= "table" then
     return ("%s must be an action { label = ..., run = ... } or a sub-state of keys"):format(where)
   end
-  if t.run ~= nil then return S.check_action(t, where, MODE_ACTION_KEYS, modkey) end
+  if t.run ~= nil then return S.check_action(t, where, fields, modkey) end
   if t.label ~= nil and (type(t.label) ~= "string" or t.label == "") then
     return ("%s: label must be a non-empty string"):format(where)
   end
   local err = check_global(t.global, where, modkey)
   if err then return err end
+  if own and t.global ~= nil then return ("%s: a user mode's keys take no global"):format(where) end
   local keys = {}
   for k in pairs(t) do
     if type(k) ~= "string" or k == "" then
@@ -222,7 +227,7 @@ local function check_node(t, mode, path, modkey)
   for _, k in ipairs(keys) do
     local p = { luacompat.unpack(path) }
     p[#p + 1] = k
-    err = check_node(t[k], mode, p, modkey)
+    err = check_node(t[k], mode, p, modkey, own)
     if err then return err end
   end
 end
@@ -244,6 +249,70 @@ function S.check_mode_keys(mk, modkey)
     end
     for _, k in ipairs(sorted_keys(t)) do
       local err = check_node(t[k], mode, { k }, modkey)
+      if err then return err end
+    end
+  end
+end
+
+-- ── user modes (#656) ───────────────────────────────────────────────────
+-- modes = { music = { label = "music", enter = "mod+y" | { "Z", "m" }, timeout = 3,
+--   keys = { p = { label = "play", run = ..., [exit = true] } } } }
+-- A user mode's keys are mode_keys' nodes without `global`, plus `exit`.
+local MODE_FIELDS = { label = true, enter = true, timeout = true, keys = true }
+local USER_MODE_ACTION = { label = true, run = true, exit = true }
+-- names a user mode can't take: vimado's registered modes, the query's mode, the
+-- transient close? question
+local RESERVED_MODES = { normal = true, visual = true, media = true, client = true, pointer = true,
+                         cmdline = true, close = true, insert = true }
+
+-- -> nil or why. Shape only: a clashing key is skipped and toasted at startup
+-- (vimado/bindings.lua user_merge, vimado/init.lua).
+function S.check_modes(modes, modkey)
+  for _, name in ipairs(sorted_keys(modes)) do
+    local where = ("'modes.%s'"):format(tostring(name))
+    if type(name) ~= "string" or not name:match("^[%a_][%w_%-]*$") then
+      return ("'modes.%s' isn't a mode name (letters, digits, _ and -)"):format(tostring(name))
+    end
+    if RESERVED_MODES[name] then
+      return ("%s is vimado's own mode; add keys to it with mode_keys"):format(where)
+    end
+    local m = modes[name]
+    if type(m) ~= "table" then return ("%s must be a table"):format(where) end
+    for _, k in ipairs(sorted_keys(m)) do
+      if not MODE_FIELDS[k] then
+        return ("%s: unknown field '%s' (one of: %s)"):format(where, tostring(k), one_of(MODE_FIELDS))
+      end
+    end
+    if m.label ~= nil and (type(m.label) ~= "string" or m.label == "") then
+      return ("%s.label must be a non-empty string"):format(where)
+    end
+    if m.timeout ~= nil and (type(m.timeout) ~= "number" or m.timeout <= 0) then
+      return ("%s.timeout must be a positive number of seconds"):format(where)
+    end
+    local e = m.enter
+    if type(e) == "string" then
+      local ok, why = S.key_combo(e, modkey)
+      if not ok then return ("%s.enter %s"):format(where, why) end
+    elseif type(e) == "table" and #e > 0 then
+      for i, k in pairs(e) do
+        if type(i) ~= "number" or type(k) ~= "string" or k == "" then
+          return ("%s.enter must be a combo or a list of key names, like { \"Z\", \"m\" }"):format(where)
+        end
+      end
+    else
+      return ("%s needs enter: a combo (\"mod+y\") or a key path under normal mode ({ \"Z\", \"m\" })"):format(where)
+    end
+    if type(m.keys) ~= "table" or next(m.keys) == nil then
+      return ("%s needs keys: at least one key of yours"):format(where)
+    end
+    local own = { name = name, fields = USER_MODE_ACTION }
+    for k in pairs(m.keys) do
+      if type(k) ~= "string" or k == "" or k == "label" or k == "global" or KEYTABLE_FIELDS[k] then
+        return ("'modes.%s.keys': %s isn't a key name"):format(name, tostring(k))
+      end
+    end
+    for _, k in ipairs(sorted_keys(m.keys)) do
+      local err = check_node(m.keys[k], name, { k }, modkey, own)
       if err then return err end
     end
   end
@@ -480,6 +549,10 @@ function S.validate(over, cfg)
   end
   if cfg.mode_keys then
     local err = S.check_mode_keys(cfg.mode_keys, cfg.modkey)
+    if err then return err end
+  end
+  if cfg.modes then
+    local err = S.check_modes(cfg.modes, cfg.modkey)
     if err then return err end
   end
   if cfg.launch then

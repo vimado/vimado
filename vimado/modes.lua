@@ -557,7 +557,8 @@ function M.entry_key(combo, mode, taken, at)
   for _, set in ipairs(taken or {}) do
     for _, k in ipairs(set) do
       if keymap.combo(k.modifiers, keysym(k.key), ignore) == want then
-        gears.debug.print_warning(("vimado: modal.key %s is bound already; modal entry not bound"):format(combo))
+        local knob = mode == "normal" and "modal.key" or ("modes." .. mode .. ".enter")
+        gears.debug.print_warning(("vimado: %s %s is bound already; entry not bound"):format(knob, combo))
         return nil
       end
     end

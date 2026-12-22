@@ -1021,6 +1021,52 @@ describe("settings user actions (#288)", function()
     assert.are.same({ "a", "b" }, { cfg.mode_keys.normal.a.label, cfg.mode_keys.media.b.label })
   end)
 
+  describe("modes (#656)", function()
+    local function mode(over)
+      local m = { enter = "mod+y", keys = { p = { label = "play", run = fn } } }
+      for k, v in pairs(over or {}) do m[k] = v end
+      return { modes = { music = m } }
+    end
+
+    it("takes a whole mode: a combo or a key path, timeout, actions, sub-states, exit", function()
+      assert.is_nil(check(mode{ label = "music", timeout = 3 }))
+      assert.is_nil(check(mode{ enter = { "Z", "m" } }))
+      assert.is_nil(check(mode{ keys = { p = { label = "p", run = "mpc toggle", exit = true },
+                                         v = { label = "vol", u = { label = "up", run = { "x" } } } } }))
+    end)
+
+    it("rejects a bad shape, naming the mode and key", function()
+      assert.are.equal("'modes' must be a table", check{ modes = true })
+      assert.matches("'modes.normal' is vimado's own mode", check{ modes = { normal = {} } })
+      assert.matches("isn't a mode name", check{ modes = { ["a b"] = {} } })
+      assert.are.equal("'modes.music' must be a table", check{ modes = { music = "x" } })
+      assert.matches("'modes.music': unknown field 'exit' %(one of: enter, keys, label, timeout%)",
+        check(mode{ exit = true }))
+      assert.are.equal("'modes.music'.timeout must be a positive number of seconds", check(mode{ timeout = 0 }))
+      assert.are.equal("'modes.music'.label must be a non-empty string", check(mode{ label = "" }))
+      assert.matches("'modes.music' needs enter", check(mode{ enter = false }))
+      assert.matches("'modes.music'.enter ", check(mode{ enter = "mod+" }))
+      assert.matches("'modes.music'.enter must be a combo or a list", check(mode{ enter = { "Z", 1 } }))
+      assert.matches("'modes.music' needs keys", check(mode{ keys = {} }))
+      assert.are.equal("'modes.music.keys' key 'p' needs a label (the keyhint and Zs text)",
+        check(mode{ keys = { p = { run = fn } } }))
+      assert.matches("'modes.music.keys' key 'p': unknown field 'global'",
+        check(mode{ keys = { p = { label = "p", run = fn, global = "mod+p" } } }))
+      assert.matches("a user mode's keys take no global",
+        check(mode{ keys = { v = { label = "v", global = "mod+v", u = { label = "u", run = fn } } } }))
+      assert.matches("'modes.music.keys' key 'v u': unknown field 'x'",
+        check(mode{ keys = { v = { u = { label = "u", run = fn, x = 1 } } } }))
+    end)
+
+    it("merges across layers", function()
+      local user = settings.merge(defaults, mode{})
+      local cfg = settings.merge(user, { modes = { music = { timeout = 5 }, other = mode{}.modes.music } })
+      assert.are.equal(5, cfg.modes.music.timeout)
+      assert.are.equal("play", cfg.modes.music.keys.p.label)
+      assert.is_not_nil(cfg.modes.other)
+    end)
+  end)
+
   it("rejects a bad mode_keys shape, naming the mode and key path", function()
     assert.are.equal("'mode_keys' must be a table", check{ mode_keys = true })
     assert.matches("unknown mode 'mode_keys.insert' %(one of: client, media, normal, pointer, visual%)",

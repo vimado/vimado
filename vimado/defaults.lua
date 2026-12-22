@@ -87,6 +87,9 @@ return {
   -- mode_keys: unset. A mode (normal, visual, media, client, pointer) -> keys of
   -- your actions and sub-states, merged strictly into its keytable (ADR 0016):
   -- mode_keys = { media = { o = { label = "open with", run = "..." } } }
+  -- modes: unset. Whole modes of your own: name -> { label, enter, timeout, keys }; enter is a
+  -- combo or a key path under normal mode, keys the same actions as mode_keys (+ exit = true):
+  -- modes = { music = { enter = "mod+y", timeout = 3, keys = { p = { label = "play", run = "mpc toggle" } } } }
 
   -- power dialog / launcher fallback commands (logout = awesome.quit)
   power = {

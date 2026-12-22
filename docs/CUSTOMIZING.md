@@ -532,6 +532,23 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   the rest still bind. A bad shape (no label, an unknown mode or field) skips the user config, like any
   bad value. With `modal = false` the modes don't run: normal mode's root actions still bind as
   globals and key paths reach the rest; visual and pointer keys are skipped (listed in the toast).
+- `modes` — unset by default. Whole modes of your own (#656): a name maps to a keytable entered from a
+  key, with the keyhint, the bar's mode chip and the palette's `modes` section like vimado's own:
+  `modes = { music = { label = "music", enter = "mod+y", timeout = 3, keys = { p = { label = "play / pause",
+  run = { "mpc", "toggle" } }, n = { label = "next", run = "mpc next" }, q = { label = "quit", run = "true",
+  exit = true } } } }`.
+  - `enter` (required): a combo (a global, like `modal.key`) or a key path under normal mode
+    (`{ "Z", "m" }`, which also gets its `mod+...` global as vimado's keys do).
+  - `keys` (required): the actions and sub-states of `mode_keys`: `{ label, run }` with `run` a function
+    (`function(ctx)`), a shell command or an argv list. `exit = true` leaves the mode after the action; there is
+    no `global` here. Every key runs through the same guard as `keys` actions: an error is caught and toasted.
+  - `timeout`: seconds without a key before the mode leaves (unset: it stays until Escape). `label`: the
+    word on the bar's chip and in the keyhint (default the name).
+  - Escape leaves it (to normal mode), `?` opens its keys in the palette. Its chip takes normal mode's colour.
+  - A mode can't be named like vimado's own (`normal`, `visual`, `media`, `client`, `pointer`; add keys to those
+    with `mode_keys`). One action, one key (ADR 0016): an `enter` combo or path another binding holds, and a
+    key the mode can't take (Escape, `?`, `keyhint.key`), are skipped, never overridden, and listed in the
+    startup `vimado · keys` toast; a mode left with no key is not registered. With `modal = false` no user mode runs.
 
 ## Launch substate
 
