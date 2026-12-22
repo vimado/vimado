@@ -2,10 +2,13 @@ local grad = require("vimado.wibar_gradient")
 local tokens = require("vimado.tokens")
 
 describe("vimado.wibar_gradient (#158)", function()
-  it("is flat in every theme but the vivid ones", function()
+  -- aero's edge is its glass sheen, vaporwave's the sunset's horizon line (#512)
+  local EDGED = { ["nahui-vivid"] = true, ["nahui-vivid-light"] = true,
+                  ["nahui-aero"] = true, ["nahui-vaporwave"] = true }
+
+  it("is flat in every theme but the edged ones", function()
     for id, t in pairs(tokens.themes) do
-      local vivid = id:match("^nahui%-vivid")
-      assert.are.equal(vivid and "table" or "nil", type(grad.stops(t)), id)
+      assert.are.equal(EDGED[id] and "table" or "nil", type(grad.stops(t)), id)
     end
   end)
 

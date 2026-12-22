@@ -85,7 +85,7 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
 | ![manga-kami](docs/screens/theme-manga-kami.png) | ![manga-yoru](docs/screens/theme-manga-yoru.png) | ![nahui-midnight](docs/screens/theme-nahui-midnight.png) |
 | `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `nahui-midnight` amber on near-black |
 
-All ten themes, density, DPI, portrait screens and the rest of the tour: [docs/THEMES.md](docs/THEMES.md).
+All twelve themes, density, DPI, portrait screens and the rest of the tour: [docs/THEMES.md](docs/THEMES.md).
 
 ## Quick start
 
@@ -106,7 +106,7 @@ env: [INSTALL.md](INSTALL.md).
 | [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | every `config.lua` key, lines, wallpaper, themes, kitty/GTK/Qt, library use |
 | [docs/MIGRATING.md](docs/MIGRATING.md) | moving an existing awesome `rc.lua` to vimado: keys, rules, lines, what vimado replaces, a worked vivid example |
 | [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md) | global keys, mouse, popups, the modal layer (normal, visual, client, media, pointer) |
-| [docs/THEMES.md](docs/THEMES.md) | the ten themes, density, DPI, portrait and short screens, screenshot tour |
+| [docs/THEMES.md](docs/THEMES.md) | the twelve themes, density, DPI, portrait and short screens, screenshot tour |
 | [docs/ai.md](docs/ai.md) | vimado AI: the Ollama chat, options, actions, security |
 | [docs/mcp.md](docs/mcp.md) | MCP: setup, tool tiers, dev tier, threat model |
 | [docs/ASSETS.md](docs/ASSETS.md) | fonts, programs per distro, session daemons |

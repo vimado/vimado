@@ -187,6 +187,16 @@ local ALLOW = {
   { "nahui-vivid-light", "aux_tag_fg_focus", "aux_tag_bg_focus", 4.44, "NAHUI" },
   { "nahui-vivid-light", "menu_active_fg", "menu_active_bg", 4.44, "NAHUI" },
   { "nahui-vivid-light", "tag_fg_focus", "tag_bg_focus", 4.44, "NAHUI" },
+  { "nahui-aero", "surface_3", "aux_tag_bg_focus", 1.03, "NAHUI" },
+  { "nahui-aero", "tag_fg_occupied", "fg_1", 1.22, "NAHUI" },
+  { "nahui-aero", "task_fg_minimized", "surface_3", 1.78, "MINIMIZED" },
+  { "nahui-aero", "fg_4", "aux_bg", 1.90, "EMPTY" },
+  { "nahui-aero", "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", 3.81, "TITLEBAR" },
+  { "nahui-aero", "mix(titlebar_fg_focus,titlebar_bg_focus,70)", "titlebar_bg_focus", 4.38, "TITLEBAR" },
+  { "nahui-vaporwave", "surface_3", "aux_tag_bg_focus", 1.01, "NAHUI" },
+  { "nahui-vaporwave", "tag_fg_occupied", "fg_1", 1.46, "NAHUI" },
+  { "nahui-vaporwave", "task_fg_minimized", "surface_3", 2.48, "MINIMIZED" },
+  { "nahui-vaporwave", "fg_4", "aux_bg", 2.93, "EMPTY" },
 }
 
 describe("token contrast, all themes (#69)", function()
@@ -202,7 +212,7 @@ describe("token contrast, all themes (#69)", function()
   for id in pairs(tokens.themes) do ids[#ids + 1] = id end
   table.sort(ids)
 
-  it("covers all 10 themes", function() assert.are.equal(10, #ids) end)
+  it("covers all 12 themes", function() assert.are.equal(12, #ids) end)
 
   for _, id in ipairs(ids) do
     it(id .. ": every pair meets its level or is allowlisted", function()

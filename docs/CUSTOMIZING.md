@@ -628,7 +628,7 @@ its keys are pressed through XTEST, so they reach the focused client, or a mode'
 ## Themes
 Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
 `manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
-`nahui-paper`, `nahui-vivid` and `nahui-vivid-light` select the nahui skin, which so far changes the colours, the launcher accent, the
+`nahui-paper`, `nahui-vivid`, `nahui-vivid-light`, `nahui-aero` and `nahui-vaporwave` select the nahui skin, which so far changes the colours, the launcher accent, the
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and
 `manga-yoru`; using them skips your config with a notification naming the new id. `nahui-forest` and `nahui-forest-light`
 (#520) still load as `nahui-vivid` and `nahui-vivid-light`, with a toast naming the new id, until a later release.

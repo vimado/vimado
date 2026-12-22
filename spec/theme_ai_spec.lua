@@ -52,7 +52,7 @@ describe("AI bar pill label contrast", function()
       assert.is_true(contrast(t.wibar_fg, t.wibar_bg) >= 4.5)
     end)
   end
-  it("covers all 10 themes", function() assert.are.equal(10, n) end)
+  it("covers all 12 themes", function() assert.are.equal(12, n) end)
 
   it("theme.ai hands the pill the bar's own ink", function()
     local t, p = load_theme("manga-kami")
