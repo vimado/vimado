@@ -110,3 +110,16 @@ describe("skin", function()
     assert.are.equal(12, t.gap_outer)
   end)
 end)
+
+-- #634: the bar's palette / keyboard buttons idle in a role that reads on the bar
+describe("bar_button_ink (#634)", function()
+  local tokens, contrast = require("vimado.tokens"), require("vimado.contrast")
+  for id, t in pairs(tokens.themes) do
+    it(id .. ": the button ink reaches 4.5:1 on wibar_bg", function()
+      local role = skin.traits[skin.of(id)].bar_button_ink
+      assert.is_string(t[role])
+      local r = contrast.ratio(t[role], t.wibar_bg)
+      assert.is_true(r >= 4.5, ("%s %s on wibar_bg is %.2f"):format(id, role, r))
+    end)
+  end
+end)

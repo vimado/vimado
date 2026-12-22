@@ -735,20 +735,21 @@ end
 
 -- the on-screen keyboard's button (#464), before the keyboard layout chip, at
 -- touch / tv only: nahui the 24-grid keyboard pictogram, manga the word `kbd`;
--- fg-2, fg-1 while the keyboard is shown. A hit_min-wide target.
+-- idle in skin.traits.bar_button_ink (#634), fg-1 / wibar-fg while the keyboard is shown. A hit_min-wide target.
 local function osk_slot(undo)
   local oskbar = require("vimado.oskbar")
   local d = palette.metrics.density
   if (d ~= "touch" and d ~= "tv") or not oskbar.toggles() then return wibox.layout.fixed.horizontal() end
   local role, manga = palette.role, palette.skin == "manga"
+  local idle = role[require("vimado.skin").traits[palette.skin].bar_button_ink]
   local mark
   if manga then
     mark = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
   else
-    mark = lineicon.new("keyboard", role.fg_2, palette.px(14))
+    mark = lineicon.new("keyboard", idle, palette.px(14))
   end
   local function paint(shown)
-    local col = shown and (manga and role.wibar_fg or role.fg_1) or role.fg_2
+    local col = shown and (manga and role.wibar_fg or role.fg_1) or idle
     if manga then mark.markup = span(col, esc(require("vimado.skin").t("osk_button"))) else mark.color = col end
   end
   paint(oskbar.shown())
@@ -762,18 +763,19 @@ local function osk_slot(undo)
 end
 
 -- the palette's touch button (#465), before the keyboard's, at touch / tv
--- only: nahui the 24-grid palette pictogram, manga the word `cmd`, in fg-2.
+-- only: nahui the 24-grid palette pictogram, manga the word `cmd`, idle in skin.traits.bar_button_ink (#634).
 -- A hit_min-wide target; it opens the command palette.
 local function palette_slot()
   local d = palette.metrics.density
   if d ~= "touch" and d ~= "tv" then return wibox.layout.fixed.horizontal() end
   local role = palette.role
+  local idle = role[require("vimado.skin").traits[palette.skin].bar_button_ink]
   local mark
   if palette.skin == "manga" then
     mark = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox,
-      markup = span(role.fg_2, esc(require("vimado.skin").t("palette_button"))) }
+      markup = span(idle, esc(require("vimado.skin").t("palette_button"))) }
   else
-    mark = lineicon.new("palette", role.fg_2, palette.px(14))
+    mark = lineicon.new("palette", idle, palette.px(14))
   end
   local cell = wibox.widget{
     { mark, halign = "center", valign = "center", widget = wibox.container.place },

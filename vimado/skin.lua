@@ -10,9 +10,12 @@ S.NAMES = { "manga", "nahui" }
 -- launcher rows' hint, a category word (manga) or GenericName (nahui, #248).
 S.traits = {
   -- gutter: the strip's edge and section rules (px; manga 1.5px rounds to 2), the state bar
-  -- (--wm-aux-mark, dpx), dashed rules (--wm-aux-rule-style); nahui: hairline, 2px, solid
-  manga = { tag_inks = true, app_hint = "category", gutter_edge = 2, gutter_mark = 3, gutter_dashed = true },
-  nahui = { tag_inks = false, app_hint = "generic", gutter_edge = 1, gutter_mark = 2, gutter_dashed = false },
+  -- (--wm-aux-mark, dpx), dashed rules (--wm-aux-rule-style); nahui: hairline, 2px, solid.
+  -- bar_button_ink: the role of the bar's palette / keyboard buttons idle (#634); manga fg_2 is ink on the ink bar
+  manga = { tag_inks = true, app_hint = "category", gutter_edge = 2, gutter_mark = 3, gutter_dashed = true,
+            bar_button_ink = "task_fg_normal" },
+  nahui = { tag_inks = false, app_hint = "generic", gutter_edge = 1, gutter_mark = 2, gutter_dashed = false,
+            bar_button_ink = "fg_2" },
 }
 
 -- chrome copy. A table per skin rather than one string transformed (design
