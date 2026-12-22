@@ -171,8 +171,10 @@ return {
   -- exact (case-insensitive), name an optional Lua pattern on the title,
   -- label 1-2 columns; the first match wins, the class initial shows small.
   -- rows: a line's cells wrap to this many rows of 3, then +n (#325; the
-  -- portrait bar keeps 1); marks: a client's mark letter on its cell
-  minimap = { labels = {}, rows = 2, marks = true },
+  -- portrait bar keeps 1); marks: a client's mark letter on its cell;
+  -- line_names: "off" | "named": a line you named (`t r`) shows its first 3
+  -- columns under its number (#638; the hover tip always has the whole title)
+  minimap = { labels = {}, rows = 2, marks = true, line_names = "off" },
 
   -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
   -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text.

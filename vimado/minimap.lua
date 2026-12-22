@@ -32,6 +32,46 @@ function M.columns(s)
   return n
 end
 
+M.NAME_COLS = 3 -- display columns of a line's name under its number (#638)
+
+-- the first `cols` display columns of s, no ellipsis (the hover tip has the
+-- whole name): a wide character that would cross the cut is dropped, so
+-- "漫画" cuts to "漫" and "music" to "mus"; nil if s is not valid UTF-8
+function M.cut(s, cols)
+  if not utf8.len(s) then return nil end
+  local n = 0
+  for pos, cp in utf8.codes(s) do
+    n = n + lineedit.width(cp)
+    if n > cols then return s:sub(1, pos - 1) end
+  end
+  return s
+end
+
+-- the name drawn under a line's number (#638): the user's name (`t r`) cut to
+-- NAME_COLS when the knob is "named", else nil. A class title is no name.
+function M.line_name(mode, name)
+  if mode ~= "named" or type(name) ~= "string" or name == "" then return nil end
+  local cut = M.cut(name, M.NAME_COLS)
+  return cut ~= "" and cut or nil
+end
+
+-- the hover tip over a number (#638): one `lines.label` per line, one a row.
+-- lines = { { label, title }, ... } (a closed fold has several); a line with
+-- no title would only repeat its number, so it adds nothing. nil = no tip
+function M.tip(lines_)
+  local out = {}
+  for _, l in ipairs(lines_) do
+    if l.title ~= "" then out[#out + 1] = l.label end
+  end
+  return #out > 0 and table.concat(out, "\n") or nil
+end
+
+-- the number column's width: the widest of its terms (the number's 1.4ch
+-- minimum, the widest number, a fold's range, the line's name)
+function M.num_width(t)
+  return math.max(t.min, t.digits, t.fold or 0, t.name or 0)
+end
+
 -- the label of the first rule matching a client, or nil (#275). rules:
 -- { { class, name?, label }, ... } (minimap.labels): class matches exactly,
 -- case-insensitive; name is a Lua pattern on the title (settings checks it)
@@ -122,14 +162,14 @@ function M.key(row)
 end
 
 -- a whole line's key (#527): its row and its look = { label, num_w, fg, fill?,
--- stripe?, accent, last?, fold? }. The accent only inks the cursor's cell (or
+-- stripe?, accent, last?, fold?, name?, tip? } (name: #638). The accent only inks the cursor's cell (or
 -- the +n holding it); a line without it draws the same under any accent, so a
 -- new ink leaves it alone (fill and stripe already carry their own colour)
 function M.line_key(row, look)
   local lit = row.more_cursor
   for _, c in ipairs(row.cells) do lit = lit or c.cursor end
   return table.concat({ M.key(row), look.label, look.num_w, look.fg, look.fill or "", look.stripe or "",
-    lit and look.accent or "", look.last and "p" or "", look.fold and "z" or "" }, "\1")
+    lit and look.accent or "", look.last and "p" or "", look.fold and "z" or "", look.name or "", look.tip or "" }, "\1")
 end
 
 -- a row as words for the MCP widget tree: "HA/f" (label/mark), "k" (an

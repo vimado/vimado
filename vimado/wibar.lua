@@ -884,12 +884,7 @@ local function agent_slot(undo)
   end
 
   -- hover: who, what is allowed, the last tool (names only, never arguments)
-  local tip = awful.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end,
-    font = manga and palette.fonts.mono_sm or palette.fonts.shell_sm,
-    bg = manga and role.fg_1 or role.surface_4, fg = manga and role.bg or role.fg_1,
-    border_color = manga and role.fg_1 or role.border_raised, border_width = palette.dpx(1),
-    shape = (not manga) and function(cr, w, h) gears.shape.rounded_rect(cr, w, h, palette.dpx(4)) end or nil,
-    margin_leftright = palette.px(9), margin_topbottom = palette.px(4) }
+  local tip = ui.tooltip{ objects = { cell }, timer_function = function() return esc(ack.tooltip()) end }
   undo[#undo + 1] = function()
     tip:remove_from_object(cell)
     tip.visible = false

@@ -1061,6 +1061,14 @@ describe("settings minimap.rows and minimap.marks (#325)", function()
     assert.is_nil(check{ minimap = { rows = 3 } })
   end)
 
+  it("takes minimap.line_names off | named, off by default (#638)", function()
+    assert.are.equal("off", defaults.minimap.line_names)
+    assert.is_nil(check{ minimap = { line_names = "named" } })
+    for _, bad in ipairs({ "on", "all", true, 1 }) do
+      assert.matches("'minimap.line_names' must be", check{ minimap = { line_names = bad } })
+    end
+  end)
+
   it("rejects a row count that is not a whole number from 1, and a non-boolean marks", function()
     for _, bad in ipairs({ 0, -1, 1.5, "2" }) do
       assert.matches("'minimap.rows' must be a whole number", check{ minimap = { rows = bad } })

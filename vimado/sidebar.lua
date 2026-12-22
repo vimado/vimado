@@ -283,19 +283,28 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- first row of a wrapped line (.is-wrap); the portrait bar centres it
   local function num_widget()
     local lb = draw.label{ font = palette.fonts.gutter, markup = true }
-    local markup, fg, num_w = "", palette.role.aux_fg, 0
+    -- a named line (#638): its name under the number, on an 8px line below the
+    -- 9px one, together one cell's 17px
+    local nm = draw.label{ font = palette.fonts.gutter_xs }
+    local num_h = palette.px(9)
+    local markup, fg, num_w, name, name_fg, name_alpha = "", palette.role.aux_fg, 0, nil, nil, 1
     local self = draw.canvas{ name = "vimado.sidebar.num", screen = s,
       size = function(width, height)
         return math.min(num_w, width), math.min(horiz and palette.metrics.aux_height - 2 or cell_px, height)
       end,
       paint = function(_, cr, w, h, context)
-        label_at(lb, cr, context, markup, 0, horiz and math.max(0, (h - cell_px) / 2) or 0, w, cell_px, fg)
+        local y = horiz and math.max(0, (h - cell_px) / 2) or 0
+        if not name then return label_at(lb, cr, context, markup, 0, y, w, cell_px, fg) end
+        label_at(lb, cr, context, markup, 0, y, w, num_h, fg)
+        label_at(nm, cr, context, name, 0, y + num_h, w, cell_px - num_h, name_fg, name_alpha)
       end }
-    -- str: the number as vimado_widget_tree reads it; m: as Pango markup
-    function self:show(str, m, w, f)
+    -- str: the number as vimado_widget_tree reads it; m: as Pango markup; nme:
+    -- the shown name (#638) in nme_fg at nme_alpha
+    function self:show(str, m, w, f, nme, nme_fg, nme_alpha)
       local grown = w ~= num_w
       markup, num_w, fg = m, w, f
-      rawset(self, "vimado_text", str)
+      name, name_fg, name_alpha = nme, nme_fg, nme_alpha or 1
+      rawset(self, "vimado_text", nme and (str .. " " .. nme) or str)
       if grown then self:relayout() else self:redraw() end
     end
     return self
@@ -527,6 +536,17 @@ local function build_taglist(s, mode, horiz, trash, bar)
         end
         local hover = false
         local num, box, stripe_w, pad = one("num"), one("cells"), one("bar"), one("pad")
+        -- the number's hover tip (#638), on the number only: right of the side
+        -- bar, above the portrait one. Added while the line has a label to show
+        local tip = ui.tooltip{ objects = {}, mode = "outside",
+          preferred_positions = horiz and { "top" } or { "right" }, preferred_alignments = { "middle" } }
+        local tipped
+        local function tip_for(text)
+          if text then tip.text = esc(text); tip.markup = esc(text) end
+          if text and not tipped then tip:add_to_object(num); tipped = true
+          elseif not text and tipped then tip:remove_from_object(num); tip.visible = false; tipped = false end
+        end
+        trash[#trash + 1] = function() tip:remove_from_object(num); tip.visible = false end
         -- the last render's look: a render that would draw the same touches
         -- no widget, so nothing is redrawn (#253)
         local last_key
@@ -569,13 +589,23 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if not stripe and para.ink and not nahui then stripe = palette.ansi[para.ink] end
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
-          local num_w = math.max(palette.px(10), text_w(tostring(#s.tags), palette.fonts.gutter),
-            fold and text_w((chevron or "") .. label, palette.fonts.gutter) or 0)
+          -- a named line's name (#638) may be wider still: a closed fold has none
+          local name = not fold and minimap.line_name(config.minimap.line_names, t.vimado_name) or nil
+          local num_w = minimap.num_width{ min = palette.px(10), digits = text_w(tostring(#s.tags), palette.fonts.gutter),
+            fold = fold and text_w((chevron or "") .. label, palette.fonts.gutter) or nil,
+            name = name and text_w(name, palette.fonts.gutter_xs) or nil }
+          -- the hover tip (#638): every line's label, a fold's lines one a row
+          local tip_lines = {}
+          for i = fold and fold.first or t.index, fold and fold.last or t.index do
+            local ft = s.tags[i]
+            if ft then tip_lines[#tip_lines + 1] = { label = liner.label(ft), title = liner.title(ft) } end
+          end
+          local tip_text = minimap.tip(tip_lines)
           local focus = client.focus
           -- a scroll line with hidden words marks its cells on screen (#610)
           local row = minimap.row(list, focus and compat.client_id(focus), cap, not fold and scroll.shown(t) or nil)
           local key = minimap.line_key(row, { label = label, num_w = num_w, fg = fg, fill = fill, stripe = stripe,
-            accent = accent.color, last = para.last, fold = fold })
+            accent = accent.color, last = para.last, fold = fold, name = name, tip = tip_text })
           -- targets before the key check: the key knows a client by its XID,
           -- which a new client can reuse at the same spot with the same look
           -- every client, past the shown cells too: the +n cell's middle-click lists those
@@ -584,7 +614,12 @@ local function build_taglist(s, mode, horiz, trash, bar)
           if key == last_key then return end
           last_key = key
 
-          num:show((chevron or "") .. label, (chevron and span(palette.role.aux_label, chevron) or "") .. esc(label), num_w, fg)
+          -- the name's ink: aux-label, the row's own colour at 0.75 on a lit row
+          -- (focus / selected), so it reads on manga's ink block
+          local lit = active or sel
+          num:show((chevron or "") .. label, (chevron and span(palette.role.aux_label, chevron) or "") .. esc(label), num_w, fg,
+            name, lit and fg or palette.role.aux_label, lit and 0.75 or 1)
+          tip_for(tip_text)
           local cells_w = box:show(row, fg, accent.color)
           -- the mark's rule takes its height from the row's bottom padding
           if not horiz then pad.bottom = row.view and math.max(0, pad_v - view_px) or pad_v end
