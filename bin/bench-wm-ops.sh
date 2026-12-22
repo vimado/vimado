@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# bin/bench-wm-ops.sh — window-management latency: vimado vs stock awesome 4.3.
+# bin/bench-wm-ops.sh — window-management latency: vimado vs stock awesome 4.3
+# and vivid (the user's previous setup, #514).
 #
 # Each WM runs in its own nested Xephyr with a private D-Bus (awesome-client
 # then reaches that awesome only), a scratch XDG + vimado config (terminal xterm,
@@ -23,14 +24,19 @@
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
-#          [-w vimado|vanilla|both] [-o outdir] [-p phases] [-x hold_ms] [-i idle_s]
-#          [-M rss_mib] [-f felt_rounds] [-T restarts] [-a apps]
+#          [-w vimado|vanilla|vivid|both|all|LIST] [-o outdir] [-p phases] [-x hold_ms]
+#          [-i idle_s] [-M rss_mib] [-f felt_rounds] [-T restarts] [-a apps]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
 #             -w both -p cold,warm,keys,tail,profile,felt -x 40 (key hold, bench-xprobe -H)
 #             -i 30 -M 1024 -f 30 -T 10 -a 2000
+#   -w takes one WM, the aliases both (vanilla vimado) and all (vanilla vimado
+#   vivid), or a space/comma list; vivid is never in the aliases.
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
-#   AWESOME (env): the awesome binary for both WMs (default: awesome on PATH),
+#   AWESOME (env): the awesome binary for every WM (default: awesome on PATH),
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
+#   VIVID_PATH (env): the vivid checkout, put on package.path/moonpath
+#   (default: $HOME/dev/vivid). VIVID_RC (env): the vivid rc to load
+#   (default: $VIVID_PATH/rc.vivid.lua).
 # Requires: a host X display, Xephyr, awesome 4.3, awesome-client, xterm,
 # dbus-daemon, cc + libX11 + libXtst headers, python3.
 set -euo pipefail
@@ -41,9 +47,11 @@ LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,ta
 NFELT=30 NRESTART=10 NAPPS=2000
 AWESOME="${AWESOME:-awesome}"
 VANILLA_RC="${VANILLA_RC:-/etc/xdg/awesome/rc.lua}"
+VIVID_PATH="${VIVID_PATH:-$HOME/dev/vivid}"
+VIVID_RC="${VIVID_RC:-$VIVID_PATH/rc.vivid.lua}"
 
 usage() {
-  sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:h" opt; do
@@ -80,10 +88,22 @@ done
 [[ -n "$HOST" ]] || die "no host display: set DISPLAY or pass -H"
 [[ "$LINES_" -ge 3 ]] || die "-l must be 3 or more (tag_index views line 3)"
 [[ "$PER" -ge 2 ]] || die "-c must be 2 or more (focus and swap need a neighbour)"
-case "$WMS" in both) WMS="vanilla vimado" ;; vimado | vanilla) ;; *) die "bad -w '$WMS'" ;; esac
+# -w: one WM, both / all, or a space/comma list
+case "$WMS" in
+  both) WMS="vanilla vimado" ;;
+  all) WMS="vanilla vimado vivid" ;;
+  *) WMS="${WMS//,/ }" ;;
+esac
+for wm in $WMS; do
+  case "$wm" in vimado | vanilla | vivid) ;; *) die "bad -w '$wm' (vimado|vanilla|vivid|both|all)" ;; esac
+done
 [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && die "display $DISP is in use; pick another with -d"
 [[ "$RSS_MAX" =~ ^[0-9]+$ && "$RSS_MAX" -gt 0 ]] || die "-M must be a positive MiB count"
 [[ -r "$VANILLA_RC" ]] || die "no stock rc.lua at $VANILLA_RC"
+if [[ " $WMS " == *" vivid "* ]]; then
+  [[ -r "$VIVID_RC" ]] || die "no vivid rc at $VIVID_RC (set VIVID_RC)"
+  [[ -d "$VIVID_PATH" ]] || die "no vivid checkout at $VIVID_PATH (set VIVID_PATH)"
+fi
 
 [[ -n "$OUT" ]] || OUT="$(mktemp -d -t vimado-bench.XXXX)"
 mkdir -p "$OUT"
@@ -111,10 +131,25 @@ for ((i = 1; i <= NAPPS; i++)); do
     >"$ENVD/felt-data/applications/bench-$i.desktop"
 done
 
-for wm in vanilla vimado; do
-  if [[ "$wm" == vimado ]]; then rc="$SRC/rc.lua"; else rc="$VANILLA_RC"; fi
+for wm in $WMS; do
   # a failing rc would make awesome fall back to the stock one silently:
   # the bench must not load then, so the start check catches it
+  if [[ "$wm" == vivid ]]; then
+    cat >"$OUT/rc-$wm.lua" <<EOF
+require("awful.remote")
+require("moonscript")
+local vp = os.getenv("VIVID_PATH")
+if vp and vp ~= "" then
+  package.moonpath = vp .. "/?.moon;" .. vp .. "/?/init.moon;" .. (package.moonpath or "")
+  package.path = vp .. "/?.lua;" .. vp .. "/?/init.lua;" .. package.path
+end
+dofile("$VIVID_RC")
+assert(package.loaded["vivid"], "vivid did not load")
+dofile("$SRC/bin/bench-wm-ops.lua")
+EOF
+    continue
+  fi
+  if [[ "$wm" == vimado ]]; then rc="$SRC/rc.lua"; else rc="$VANILLA_RC"; fi
   cat >"$OUT/rc-$wm.lua" <<EOF
 require("awful.remote")
 dofile("$rc")
@@ -206,12 +241,13 @@ start_wm() { # wm run [felt]
   dbus-daemon --session --nofork --nopidfile --address="$BUS" >/dev/null 2>&1 &
   BPID=$!
   wait_for "$RUND/bus-$wm" 10
-  # vimado resolves vimado.* from ./ (bin/test-xephyr.sh); vanilla must not see it
+  # vimado resolves vimado.* from ./ (bin/test-xephyr.sh); the others must not see it
   if [[ "$wm" == vimado ]]; then cwd="$SRC"; else cwd="$OUT"; fi
   local before=0
   [[ -e "$OUT/$wm.log" ]] && before=$(wc -l <"$OUT/$wm.log")
   (cd "$cwd" && exec env DISPLAY="$DISP" DBUS_SESSION_BUS_ADDRESS="$BUS" \
-    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" VIMADO_SESSION=0 VIMADO_NESTED=1 \
+    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" VIMADO_SESSION=0 VIMADO_NESTED=1 \
+    VIVID_PATH="$VIVID_PATH" VIVID_RC="$VIVID_RC" \
     VIMADO_CONFIG="$ENVD/vimado-config.lua" SHELL=/bin/sh PATH="$ENVD/bin:$PATH" \
     XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$data" \
     XDG_CACHE_HOME="$ENVD/cache" XDG_RUNTIME_DIR="$RUND" \
@@ -249,6 +285,16 @@ key_ops() {
       'swap swap super+w,x super+w,shift+x' \
       'spawn_close manage,unmanage super+Return super+w,c' \
       'layout_cycle layout super+space'
+  elif [[ "$1" == vivid ]]; then
+    # vivid's own bindings (rc.custom.lua); layout_cycle has none (mod+space
+    # is commented out), so it is left to the api layer
+    printf '%s\n' \
+      'tag_nextprev tag super+Right super+Left' \
+      'tag_index tag super+3 super+1' \
+      'move_client move super+shift+2' \
+      'focus focus alt+Tab super+shift+Tab' \
+      'swap swap super+shift+k super+shift+j' \
+      'spawn_close manage,unmanage super+Return super+shift+c'
   else
     printf '%s\n' \
       'tag_nextprev tag super+Right super+Left' \
