@@ -250,7 +250,7 @@ same name:
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
   (click it to focus the next folded client).
-- `titlebar` — `{ foot = false, props = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen", "frozen",
+- `titlebar` — `{ foot = false, props = { "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen", "frozen",
   "marked", "scratch", "agent" } }`: a client has one titlebar, with its property glyphs on the left and its title
   centred. `props` picks the glyphs that may show (each id at most once; `{}` = none); they always draw in this order,
   whatever the list's. `foot = true` adds a second bar under each client with its class, the layout and the glyphs,

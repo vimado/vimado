@@ -9,7 +9,7 @@ local M = {}
 -- (accent, agent); nil = the surface's own secondary text (ctl_fg in the
 -- titlebar, fg_3 in its foot, task_fg_minimized on a task). Frozen and marked stay secondary on purpose
 -- (their border inks miss the 3:1 an icon needs on some themes).
-M.ORDER = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
+M.ORDER = { "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen",
             "frozen", "marked", "scratch", "agent" }
 M.INKS = { master = "accent", agent = "agent" }
 
@@ -45,13 +45,15 @@ end
 
 -- state(c, is_master) -> the list() state of a client (or a table with its
 -- fields). is_master: vimado.master.pick(awful.client.tiled(s)) == c; a floating client is
--- never the master (the titlebars' rule). A maximized or fullscreen client
--- shows no floating glyph: awful 4.3 reports c.floating true for both, and
--- their own glyph says it (#321). Reads only, so it stays pure.
+-- never the master (the titlebars' rule). A maximized, fullscreen or docked
+-- client shows no floating glyph: awful 4.3 reports c.floating true for the
+-- first two and docking floats (ADR 0028); their own glyph says it (#321, #651).
+-- c.vimado_docked: vimado/docker.lua keeps it. Reads only, so it stays pure.
 function M.state(c, is_master)
   return {
     master = (is_master and not c.floating) or nil,
-    floating = (c.floating and not c.maximized and not c.fullscreen) or nil,
+    floating = (c.floating and not c.maximized and not c.fullscreen and not c.vimado_docked) or nil,
+    docked = c.vimado_docked or nil,
     sticky = c.sticky or nil,
     ontop = c.ontop or nil,
     maximized = c.maximized or nil,

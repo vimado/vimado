@@ -51,6 +51,9 @@
   On by default for `density = "touch"` and `"tv"` only; there a tap acts on release. `true` / `false` force it.
 - `keyhint = { show = "palette", timeout = 600 }` (#511, opt-in): a mode or sub-state that holds with no key for
   `timeout` ms opens the command line on its keys, as `?` does. Enter runs the key in the mode, Escape returns to it.
+- A docked client (`z p`, ADR 0028) shows the `docked` property glyph (#651) in place of `floating`: manga `⊏`,
+  nahui a panel-left pictogram, in the titlebar and a titlebar-less task. Its gutter piece has a wall on its left
+  side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Breaking
 - Themes `nahui-forest` and `nahui-forest-light` are `nahui-vivid` and `nahui-vivid-light` now (#520), "nahui ·

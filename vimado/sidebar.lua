@@ -203,7 +203,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local function restate(c) stale(); repaint_client(c) end
   -- and the mark letter on the cell (#325; vimado_mark: the letters, sorted)
   for _, sig in ipairs({ "property::urgent", "property::marked", "property::vimado_agent", "property::vimado_frozen",
-      "property::vimado_mark" }) do
+      "property::vimado_mark", "property::vimado_docked" }) do
     client.connect_signal(sig, restate)
     trash[#trash + 1] = function() client.disconnect_signal(sig, restate) end
   end
@@ -223,7 +223,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
             local l = words[ct] or {}
             l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
               letter = letter_of(c), agent = c.vimado_agent,
-              urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen }
+              urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked }
             words[ct] = l
           end
         end
@@ -380,7 +380,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
         cr:push_group()
         local strong
         if c then
-          strong = c.cursor or c.master or c.state or c.frozen or c.view
+          strong = c.cursor or c.master or c.state or c.frozen or c.docked or c.view
           painter:draw(context, cr, c, r, fg, accent)
           if c.view then
             cr:rectangle(r.x, r.y + r.h, r.w, view_px)

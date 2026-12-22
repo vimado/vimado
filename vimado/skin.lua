@@ -96,6 +96,7 @@ S.strings = {
     pal_ai_hint      = "ask <question> · ai <question>",
     prop_master      = "master",  -- client property labels (#320)
     prop_floating    = "floating",
+    prop_docked      = "docked",
     prop_sticky      = "sticky",
     prop_ontop       = "on top",
     prop_maximized   = "maximized",
@@ -296,6 +297,7 @@ S.strings = {
     pal_ai_hint      = "ask <question> · ai <question>",
     prop_master      = "Master",
     prop_floating    = "Floating",
+    prop_docked      = "Docked",
     prop_sticky      = "Sticky",
     prop_ontop       = "On top",
     prop_maximized   = "Maximized",
@@ -433,7 +435,7 @@ S.strings = {
 -- vimado/clientprops.lua.
 S.prop_glyphs = {
   manga = {
-    master = "\u{2605}", floating = "\u{29C9}", sticky = "\u{25AA}", ontop = "\u{2303}",
+    master = "\u{2605}", floating = "\u{29C9}", docked = "\u{228F}", sticky = "\u{25AA}", ontop = "\u{2303}",
     maximized = "\u{2922}", fullscreen = "\u{26F6}", frozen = "\u{2744}", marked = "\u{2713}",
     scratch = "\u{224B}", agent = "\u{21C4}",
   },

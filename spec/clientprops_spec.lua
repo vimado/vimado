@@ -1,8 +1,8 @@
 local clientprops = require("vimado.clientprops")
 
-local MANGA = { master = "★", floating = "⧉", sticky = "▪", ontop = "⌃", maximized = "⤢",
+local MANGA = { master = "★", floating = "⧉", docked = "⊏", sticky = "▪", ontop = "⌃", maximized = "⤢",
                 fullscreen = "⛶", frozen = "❄", marked = "✓", scratch = "≋", agent = "⇄" }
-local IDS = { "master", "floating", "sticky", "ontop", "maximized", "fullscreen",
+local IDS = { "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen",
               "frozen", "marked", "scratch", "agent" }
 
 local function ids(list)
@@ -95,5 +95,13 @@ describe("clientprops.state", function()
       ids(clientprops.list(clientprops.state({ floating = true, maximized = true }, false), "manga")))
     assert.are.same({ "fullscreen" },
       ids(clientprops.list(clientprops.state({ floating = true, fullscreen = true }, false), "manga")))
+  end)
+
+  it("shows docked in place of floating on a docked client (#651)", function()
+    -- docking floats the client (ADR 0028); vimado/docker.lua sets vimado_docked
+    assert.are.same({ "docked", "ontop" },
+      ids(clientprops.list(clientprops.state({ floating = true, vimado_docked = true, ontop = true }, false), "manga")))
+    assert.are.same({ "docked" },
+      ids(clientprops.list(clientprops.state({ floating = true, vimado_docked = true }, true), "nahui")))
   end)
 end)

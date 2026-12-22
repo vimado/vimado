@@ -319,7 +319,7 @@ end
 -- what the bars draw that no arrange pass announces
 local SIGNALS = { "focus", "unfocus", "property::name", "property::class", "property::sticky",
   "property::ontop", "property::maximized", "property::fullscreen", "property::marked",
-  "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent" }
+  "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent", "property::vimado_docked" }
 
 function TB.setup()
   local head_shown, foot_shown = clientbar.split(config.titlebar)

@@ -12,6 +12,7 @@ M.STROKE = 1.75
 M.ICONS = {
   master     = { "M3 7l4 4 5-7 5 7 4-4-2 11H5Z", "M5 21h14" },
   floating   = { { rect = { 2, 4, 20, 16, 2 } }, { rect = { 12, 11, 7, 6, 0 } } },
+  docked     = { { rect = { 3, 3, 18, 18, 2 } }, "M9 3v18" },
   sticky     = { "M12 17v5", "M5 17h14l-2-5V4H7v8Z" },
   ontop      = { "M5 3h14", "M12 21V7", "m6 13 6-6 6 6" },
   maximized  = { "M15 3h6v6", "M9 21H3v-6", "M21 3l-7 7", "M3 21l7-7" },
