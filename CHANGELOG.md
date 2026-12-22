@@ -17,7 +17,7 @@
   (a raising one is skipped, toasted once per site).
 - A modular config (#648): `config.lua` can `require` its own modules from the config dir
   (`require("mine.bar")` loads `~/.config/vimado/mine/bar.lua`), and `reload_on_save` restarts on a save to
-  any module it required. A `vimado/` dir there is refused: `vimado.*` is vimado's namespace (ADR 0029).
+  any module it required. `vimado.*` always resolves to vimado's own modules (ADR 0029).
 - Themes `nahui-aero` (light, Frutiger Aero glass) and `nahui-vaporwave` (dark, sunset pink and cyan) (#512),
   from the Cool Chess design system, each with its own wallpaper: the meadow and the sunset. Text holds 4.5:1;
   kitty, GTK, Qt and Onboard themes come with them. `{ day = "nahui-aero", night = "nahui-vaporwave" }` pairs them.

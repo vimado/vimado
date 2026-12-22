@@ -20,9 +20,9 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
 
 ## Config modules
 
-`config.lua` can `require` its own modules from its directory (#648): the config dir goes first
-on `package.path`, so `require("mine.bar")` loads `<config dir>/mine/bar.lua` (or
-`mine/bar/init.lua`):
+`config.lua` can `require` its own modules from its directory (#648): `require("mine.bar")`
+loads `<config dir>/mine/bar.lua` (or `mine/bar/init.lua`), ahead of the system's modules of the
+same name:
 
 ```
 ~/.config/vimado/
@@ -32,8 +32,9 @@ on `package.path`, so `require("mine.bar")` loads `<config dir>/mine/bar.lua` (o
     └── keys.lua
 ```
 
-- `vimado.*` is vimado's namespace (ADR 0029): a `vimado/` directory in the config dir skips the
-  whole user file with a toast. Pick another name (`mine`, your handle).
+- `vimado.*` is vimado's namespace (ADR 0029): `require("vimado.…")` always loads vimado's own module,
+  never one from the config dir, so a config kept in the checkout works. Name yours otherwise
+  (`mine`, your handle).
 - Loading the config has no side effects: `reload_on_save` loads it again inside the running
   session to check a save, so a module only defines tables and functions. It never connects
   signals, spawns or builds widgets when it is required.

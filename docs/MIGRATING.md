@@ -228,8 +228,8 @@ fennel --compile config.fnl > config.lua
 ```
 
 Point vimado at the result (`VIMADO_CONFIG=~/.config/vimado/config.lua`, or the file's default
-path) and keep the source next to it. Compile the modules too: the config dir is on
-`package.path` ([CUSTOMIZING](CUSTOMIZING.md#config-modules)), so `require("mine.bar")` loads the
+path) and keep the source next to it. Compile the modules too: `require` searches the config dir
+([CUSTOMIZING](CUSTOMIZING.md#config-modules)), so `require("mine.bar")` loads the
 compiled `mine/bar.lua`. With `reload_on_save = true`, writing a compiled file the config
 required restarts vimado; recompiling is a step of your build (`moonc mine/` writes them all).
 
