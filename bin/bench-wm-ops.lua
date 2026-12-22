@@ -367,8 +367,11 @@ end
 
 -- scroll-vs-tile interleaved rounds (#612). Each round runs the same action
 -- under tile then scroll (or scroll then tile) so per-round deltas cancel
--- host load. B.prep() runs before every op so state is predictable.
--- Also counts arranges per op to verify a scroll costs one.
+-- host load. B.prep() runs before every op so state is predictable; scroll
+-- focus and swap then start from line 1 already arranged in scroll, outside
+-- the timed window, so they time the op and not the tile -> scroll switch
+-- (#643; that switch is what scroll_set times). Also counts arranges per
+-- op: a scroll costs one at most.
 local SCROLL_PAIRS = { { "tile_focus", "scroll_focus" },
                        { "tile_swap", "scroll_swap" },
                        { "scroll_set", "scroll_right" },
@@ -392,6 +395,9 @@ function B.scroll_bench(tag_, phase, n, warm, gap)
       if round % 2 == 0 then a, b = b, a end
       local name = (i % 2 == 1) and a or b
       B.prep()
+      if name == "scroll_focus" or name == "scroll_swap" then
+        awful.layout.set(klayouts.by_name.scroll, tags()[1])
+      end
       gears.timer.start_new(0.05, function()
         run_op(name, 1, round <= warm and 1 or 0, gap, phase, 0, function()
           gears.timer.start_new(gap, function() step(); return false end)
