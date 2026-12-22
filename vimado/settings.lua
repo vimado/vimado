@@ -14,6 +14,7 @@ local scratch = require("vimado.scratch")
 local palettegrid = require("vimado.palettegrid")
 local daynight = require("vimado.daynight")
 local minimap = require("vimado.minimap")
+local aux = require("vimado.aux")
 local clientactions = require("vimado.clientactions")
 local longpress = require("vimado.longpress")
 local fold = require("vimado.fold")
@@ -128,7 +129,9 @@ function S.minimap(over, cfg)
   if luacompat.math_type(cfg.rows) ~= "integer" or cfg.rows < 1 then
     return "'minimap.rows' must be a whole number of rows, 1 or more"
   end
-  if type(cfg.marks) ~= "boolean" then return "'minimap.marks' must be true or false" end
+  if type(cfg.marks) ~= "boolean" and type(cfg.marks) ~= "function" then
+    return "'minimap.marks' must be true, false or a function(ctx) -> letter"
+  end
   if cfg.line_names ~= "off" and cfg.line_names ~= "named" then
     return "'minimap.line_names' must be \"off\" or \"named\""
   end
@@ -139,18 +142,22 @@ function S.minimap(over, cfg)
   if n ~= #labels then return "'minimap.labels' must be a list of rules, like { { class = \"firefox\", label = \"ff\" } }" end
   for i, r in ipairs(labels) do
     local at = ("'minimap.labels[%d]'"):format(i)
-    if type(r) ~= "table" then return at .. " must be a table { class, name?, label }" end
-    for _, k in ipairs(sorted_keys(r)) do
-      if not LABEL_KEYS[k] then return ("%s: unknown key '%s' (one of: %s)"):format(at, tostring(k), one_of(LABEL_KEYS)) end
+    if type(r) == "function" then -- fn(ctx) -> label (#652), resolved per cell
+    elseif type(r) ~= "table" then
+      return at .. " must be a table { class, name?, label } or a function(ctx) -> label"
+    else
+      for _, k in ipairs(sorted_keys(r)) do
+        if not LABEL_KEYS[k] then return ("%s: unknown key '%s' (one of: %s)"):format(at, tostring(k), one_of(LABEL_KEYS)) end
+      end
+      if type(r.class) ~= "string" or r.class == "" then return at .. ": class must be a non-empty string" end
+      if r.name ~= nil and (type(r.name) ~= "string" or not pcall(string.find, "", r.name)) then
+        return at .. ": name is not a valid Lua pattern"
+      end
+      if type(r.label) ~= "string" or r.label == "" then return at .. ": label must be a non-empty string" end
+      local cols = minimap.columns(r.label)
+      if not cols then return ("%s: label %q is not valid UTF-8"):format(at, r.label) end
+      if cols > 2 then return ("%s: label \"%s\" is %d columns wide (at most 2)"):format(at, r.label, cols) end
     end
-    if type(r.class) ~= "string" or r.class == "" then return at .. ": class must be a non-empty string" end
-    if r.name ~= nil and (type(r.name) ~= "string" or not pcall(string.find, "", r.name)) then
-      return at .. ": name is not a valid Lua pattern"
-    end
-    if type(r.label) ~= "string" or r.label == "" then return at .. ": label must be a non-empty string" end
-    local cols = minimap.columns(r.label)
-    if not cols then return ("%s: label %q is not valid UTF-8"):format(at, r.label) end
-    if cols > 2 then return ("%s: label \"%s\" is %d columns wide (at most 2)"):format(at, r.label, cols) end
   end
 end
 
@@ -465,6 +472,8 @@ function S.validate(over, cfg)
     return "'wibar.clock_format' must be a non-empty strftime string"
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
+  if bad then return bad end
+  bad = aux.check_sections(cfg.gutter_sections)
   if bad then return bad end
   bad = clientactions.check(cfg.client_actions)
   if bad then return bad end

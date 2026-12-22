@@ -56,4 +56,46 @@ function A.client_by_window(id)
   end
 end
 
+-- the gutter's sections (#652, the gutter_sections knob): built-in ids and
+-- user builders, function(ctx) -> widget (ADR 0029)
+A.SECTIONS = { taglist = true, sys = true, player = true }
+
+-- nil if `list` is a valid gutter_sections value, else the error
+function A.check_sections(list)
+  local hint = "a list of \"taglist\", \"sys\", \"player\" or function(ctx) -> widget"
+  if type(list) ~= "table" then return "'gutter_sections' must be " .. hint end
+  local n, seen = 0, {}
+  for _ in pairs(list) do n = n + 1 end
+  if n ~= #list then return "'gutter_sections' must be " .. hint end
+  for i, v in ipairs(list) do
+    if type(v) == "string" then
+      if not A.SECTIONS[v] then
+        return ("'gutter_sections[%d]': unknown section %q (one of: player, sys, taglist)"):format(i, v)
+      end
+      if seen[v] then return ("'gutter_sections' lists %q twice"):format(v) end
+      seen[v] = true
+    elseif type(v) ~= "function" then
+      return ("'gutter_sections[%d]' must be a section id or a function, got %s"):format(i, type(v))
+    end
+  end
+end
+
+-- where each section goes: the bar's head (up to and with the minimap, at the
+-- top / left) and its tail (after it, at the bottom / right), as the sys
+-- column and the player always were; without "taglist" all go in the head.
+-- `sys` drops while the screen is too short for it (mode.sys) -> head, tail:
+-- { { id = "taglist" | ..., i } | { fn, i }, ... } (i: the knob index)
+function A.sections(list, mode)
+  local cut = #list
+  for i, v in ipairs(list) do if v == "taglist" then cut = i end end
+  local head, tail = {}, {}
+  for i, v in ipairs(list) do
+    if not (v == "sys" and not mode.sys) then
+      local into = i <= cut and head or tail
+      into[#into + 1] = type(v) == "function" and { fn = v, i = i } or { id = v, i = i }
+    end
+  end
+  return head, tail
+end
+
 return A

@@ -96,6 +96,36 @@ same name:
   `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
   installed, awesome's log says `idle` and `blank` aren't applied.
 - `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+- `gutter_sections` (default `{ "taglist", "sys", "player" }`) — the gutter's sections in order (#652): `"taglist"`
+  (the minimap), `"sys"` (cpu, mem, gpu, net, vol, battery; left out on a screen under 540px tall), `"player"`, and
+  your own as `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas or row). Each id at most
+  once; the list replaces the default whole, so leave an id out to drop that section. Sections up to and with
+  `"taglist"` sit at the bar's start (top; left on the portrait bottom bar), those after it at its end; without
+  `"taglist"` all sit at the start. A user section gets the gutter's rule before it, as the others do.
+  vimado calls the builder once per screen each time it builds the gutter (startup, and again when a screen
+  crosses the portrait / compact breakpoints), and never undoes what it did: subscribe once in an `init` function
+  and update the widgets your builder keeps (a weak-keyed table), not from the builder. A builder that raises or returns `nil`
+  leaves its section out; the raise is logged with your file and line and toasted once per session (ADR 0029).
+  - `ctx.screen`: the screen. `ctx.orient`: `"vertical"` (the left column) or `"horizontal"` (the portrait bottom
+    bar). `ctx.skin`: `"manga"` | `"nahui"`. `ctx.size`: the bar's thickness in px (the column's width, the row's
+    height): fit your widget to it across the bar.
+  ```lua
+  -- ~/.config/vimado/mine/gutter.lua
+  local api = require("vimado.api")
+  local M = {}
+  function M.dot(ctx)
+    return api.draw.canvas{
+      size = function() return ctx.size, ctx.size end,
+      paint = function(_, cr, w, h)
+        cr:set_source(require("gears").color(api.ink.current().color))
+        cr:arc(w / 2, h / 2, w / 4, 0, 2 * math.pi)
+        cr:fill()
+      end,
+    }
+  end
+  return M
+  -- config.lua: gutter_sections = { "taglist", require("mine.gutter").dot, "sys", "player" }
+  ```
 - `minimap` — `{ labels = {}, rows = 2, marks = true, line_names = "off" }`: the gutter's minimap cells.
   `rows` (whole number, 1 or more): a line's cells wrap to this many rows of 3; a longer line
   fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one
@@ -116,6 +146,20 @@ same name:
   ```
   A retitle repaints a cell only when its label changes. MCP's widget tree reads the labels and
   initials, never the titles.
+  A rule may also be a `function(ctx)` (#652), asked in its place in the list: return a label (cut to 2
+  display columns) or `nil` to go on to the next rule, then the class initial. `ctx.client` is the window. It
+  is asked again when the window's title or class changes. One that raises counts as `nil` (vimado's label), is
+  logged with your file and line and toasted once per session (ADR 0029).
+  ```lua
+  minimap = { labels = {
+    function(ctx) return (ctx.client.name or ""):match("^%[(%u%u)%]") end, -- "[PR] fix ..." -> PR
+    { class = "firefox", name = "GitHub", label = "GH" },
+  } }
+  ```
+  `marks` may also be a `function(ctx)` (#652): `ctx.client` is the window, `ctx.mark` vimado's letter (or
+  `nil`); return a letter (its first character shows), `false` for none, or `nil` for vimado's. It is asked
+  when the window's marks, urgency or the minimap's words change. One that raises shows vimado's letter, toasted
+  once as above.
   `line_names` (`"off"` | `"named"`, default `"off"`): with `"named"`, a line you named (`t r`) shows
   its name under its number, cut to 3 display columns (a wide character counts 2: `漫画` shows `漫`)
   with no ellipsis, in 8px type. Unnamed lines keep the bare number, even with a class title, and a

@@ -308,8 +308,6 @@ no API yet. Don't invent one: keep the feature in the old rc, or drop it knowing
   point yet, so a lain/vicious replacement can't register a widget.
 - **#658, `examples/`.** The finished vivid port has no home in the repo until this lands.
 
-The epic's other child is the same kind of gap: **#652** (gutter sections).
-
 ## Verifying the port
 
 - `make check` — syntax, luacheck, generated-file drift and the unit specs (no X server).
