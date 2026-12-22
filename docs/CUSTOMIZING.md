@@ -114,6 +114,10 @@ onto these knobs: [MIGRATING.md](MIGRATING.md).
   string's own errors go to awesome's stderr). vimado doesn't stop them on quit: apps end with the display,
   but run a daemon as a `.desktop` entry or a systemd unit instead. XDG autostart entries need no knob:
   [INSTALL.md](../INSTALL.md#autostart). A nested session with `VIMADO_SESSION=0` runs none.
+- `init` (default `{}`) — your startup code (#649): a list of functions, each called as `fn(ctx)` once vimado's
+  setup is done, on every start including a restart (unlike `autostart`). Subscriptions (`api.on`), timers and
+  widgets go here, never in a module's body: vimado loads your config again on every save to check it. A function
+  that raises is logged and toasted once; the others still run. See [API.md](API.md#init).
 - `osk.cmd` (unset by default) — an external on-screen keyboard instead of vimado's own (#466, ADR 0026; vimado's:
   [On-screen keyboard](#on-screen-keyboard)). `osk.cmd` is a
   program name or an argv list (a string with spaces is refused: use the list):

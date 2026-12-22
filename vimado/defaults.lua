@@ -107,6 +107,11 @@ return {
   -- XDG autostart entries (.desktop) start by themselves: INSTALL.md#autostart
   autostart = {},
 
+  -- your startup code (#649, ADR 0029): a list of functions, each fn(ctx) run
+  -- after setup on every start, a restart too; where api.on / subscribe calls
+  -- go, never in a module's body. See docs/API.md
+  init = {},
+
   -- the on-screen keyboard (#464, ADR 0026): Zk, the palette's `osk` and the bar
   -- button at touch / tv show it docked under the focused screen. enabled: false
   -- drops all three; layout: "terminal" (the only one). Its size is the density's.

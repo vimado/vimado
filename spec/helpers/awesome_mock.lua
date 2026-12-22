@@ -151,6 +151,11 @@ do
       if not _signals[name] then _signals[name] = {} end
       table.insert(_signals[name], fn)
     end,
+    disconnect_signal = function(name, fn)
+      for i, f in ipairs(_signals[name] or {}) do
+        if f == fn then table.remove(_signals[name], i); return end
+      end
+    end,
     emit_signal = function(name, ...)
       if _signals[name] then
         for _, fn in ipairs(_signals[name]) do fn(...) end
