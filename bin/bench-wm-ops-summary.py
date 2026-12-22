@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """bin/bench-wm-ops-summary.py OUTDIR — markdown tables from bin/bench-wm-ops.sh.
 
-Reads OUTDIR/{vimado,vanilla}.tsv (layer phase op iter wall_us cpu_us tail_us
-[first_us]) and prints per-operation median / p95 (ms) for vimado vs vanilla and
-the vimado / vanilla ratio of medians, vimado's felt scenarios (key to last and
-first repaint), plus the top sampler roots per op from *-prof-*.txt.
+Reads OUTDIR/<wm>.tsv for every wm present (vimado, vanilla, vivid; layer phase
+op iter wall_us cpu_us tail_us [first_us]) and prints per-operation median /
+p95 (ms) for each WM, the ratio of every WM's median to vanilla's, vimado's felt
+scenarios (key to last and first repaint), plus the top sampler roots per op
+from *-prof-*.txt.
 """
 
 import csv
@@ -14,6 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 TAIL_S = 0.35  # bench.run(..., tail) in bin/bench-wm-ops.sh
+WMS = ("vimado", "vanilla", "vivid")  # order of the columns; vanilla is the baseline
 
 
 def pct(xs, p):
@@ -55,6 +57,11 @@ def cell(xs, fn):
     return f"{fn(xs):.2f}" if xs else "–"
 
 
+def mp(xs):
+    """median / p95"""
+    return f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}" if xs else "–"
+
+
 def ratio(a, b):
     return (
         f"{statistics.median(a) / statistics.median(b):.1f}x"
@@ -65,107 +72,82 @@ def ratio(a, b):
 
 def main():
     out = Path(sys.argv[1])
+    wms = [w for w in WMS if (out / f"{w}.tsv").exists()]
+    if not wms:
+        return
     d, miss = {}, {}
-    for wm in ("vimado", "vanilla"):
+    for wm in wms:
         d[wm], miss[wm] = load(out, wm)
-    k, v = d["vimado"], d["vanilla"]
+    base = "vanilla" if "vanilla" in wms else wms[0]
     ops = sorted(
-        {key[2] for wm in d for key in d[wm] if key[0] != "idle"},
-        key=lambda o: [key[2] for wm in d for key in d[wm]].index(o),
+        {key[2] for wm in wms for key in d[wm] if key[0] != "idle"},
+        key=lambda o: [key[2] for wm in wms for key in d[wm]].index(o),
     )
 
     def idle_rate(dd):  # CPU ms per s while idle, over every baseline (tail, idle)
         row = dd.get(("idle", "baseline", "idle"))
         return sum(row["cpu"]) / (sum(row["wall"]) / 1e3) if row else 0.0
 
+    ratios = [wm for wm in wms if wm != base]
     print("## warm: median / p95 (ms)\n")
-    print(
-        "| layer | op | vimado wall | vanilla wall | ratio | vimado cpu | vanilla cpu | cpu ratio |"
-    )
-    print("|---|---|---|---|---|---|---|---|")
+    head = [f"{wm} wall" for wm in wms] + [f"{wm}/{base}" for wm in ratios] \
+        + [f"{wm} cpu" for wm in wms]
+    print("| layer | op | " + " | ".join(head) + " |")
+    print("|---" * (2 + len(head)) + "|")
     for layer in ("api", "key"):
         for op in ops:
-            kk, vv = k.get((layer, "warm", op)), v.get((layer, "warm", op))
-            if not kk and not vv:
+            rows = {wm: d[wm].get((layer, "warm", op), {}) for wm in wms}
+            if not any(rows.values()):
                 continue
-            kk, vv = kk or {}, vv or {}
-            kw, vw, kc, vc = (
-                kk.get("wall", []),
-                vv.get("wall", []),
-                kk.get("cpu", []),
-                vv.get("cpu", []),
-            )
-            fmt = lambda xs: (
-                f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}"
-                if xs
-                else "–"
-            )
             extra = ""
-            for wm in ("vimado", "vanilla"):
+            for wm in wms:
                 m = miss[wm].get((layer, "warm", op))
                 if m:
                     extra += f" ({wm}: {m} timeouts)"
-            print(
-                f"| {layer} | {op}{extra} | {fmt(kw)} | {fmt(vw)} | {ratio(kw, vw)} "
-                f"| {fmt(kc)} | {fmt(vc)} | {ratio(kc, vc)} |"
-            )
+            cols = [mp(rows[wm].get("wall", [])) for wm in wms]
+            cols += [ratio(rows[wm].get("wall", []), rows[base].get("wall", [])) for wm in ratios]
+            cols += [mp(rows[wm].get("cpu", [])) for wm in wms]
+            print(f"| {layer} | {op}{extra} | " + " | ".join(cols) + " |")
 
     print("\n## cold (first run in a fresh WM): median / max wall (ms), n = starts\n")
-    print("| layer | op | vimado | vanilla | ratio | n |")
-    print("|---|---|---|---|---|---|")
+    print("| layer | op | " + " | ".join(wms) + " | "
+          + " | ".join(f"{wm}/{base}" for wm in ratios) + (" | " if ratios else "") + "n |")
+    print("|---" * (3 + len(wms) + len(ratios) + 1) + "|")
     for layer in ("api", "key"):
         for op in ops:
-            kw = k.get((layer, "cold", op), {}).get("wall", [])
-            vw = v.get((layer, "cold", op), {}).get("wall", [])
-            if not kw and not vw:
+            rows = {wm: d[wm].get((layer, "cold", op), {}).get("wall", []) for wm in wms}
+            if not any(rows.values()):
                 continue
-            fmt = lambda xs: (
-                f"{cell(xs, statistics.median)} / {cell(xs, max)}" if xs else "–"
-            )
-            print(
-                f"| {layer} | {op} | {fmt(kw)} | {fmt(vw)} | {ratio(kw, vw)} | {len(kw)}/{len(vw)} |"
-            )
+            cols = [f"{cell(rows[wm], statistics.median)} / {cell(rows[wm], max)}" for wm in wms]
+            cols += [ratio(rows[wm], rows[base]) for wm in ratios]
+            print(f"| {layer} | {op} | " + " | ".join(cols) + " | "
+                  + "/".join(str(len(rows[wm])) for wm in wms) + " |")
 
-    scroll(k, miss["vimado"])
+    if "vimado" in wms:
+        scroll(d["vimado"], miss["vimado"])
 
     print(
         f"\n## tail: awesome CPU from op start to +{int(TAIL_S * 1e3)} ms, idle baseline removed (median ms)\n"
     )
-    print(f"idle CPU: vimado {idle_rate(k):.2f} ms/s, vanilla {idle_rate(v):.2f} ms/s\n")
-    print(
-        "| op | vimado pass cpu | vimado tail cpu | vanilla pass cpu | vanilla tail cpu |"
-    )
-    print("|---|---|---|---|---|")
+    print("idle CPU: " + ", ".join(f"{wm} {idle_rate(d[wm]):.2f} ms/s" for wm in wms) + "\n")
+    print("| op | " + " | ".join(f"{wm} pass | {wm} tail" for wm in wms) + " |")
+    print("|---" * (1 + 2 * len(wms)) + "|")
     for op in ops:
-        kk, vv = k.get(("api", "tail", op)), v.get(("api", "tail", op))
-        if not kk and not vv:
+        rows = {wm: d[wm].get(("api", "tail", op)) for wm in wms}
+        if not any(rows.values()):
             continue
-        row = [op]
-        for dd, r in ((kk or {}, idle_rate(k)), (vv or {}, idle_rate(v))):
-            tail = [t - r * TAIL_S for t in dd.get("tail", [])]
-            row += [
-                cell(dd.get("cpu", []), statistics.median),
-                cell(tail, statistics.median),
-            ]
-        print("| " + " | ".join(row) + " |")
+        cols = []
+        for wm in wms:
+            dd = rows[wm] or {}
+            tail = [t - idle_rate(d[wm]) * TAIL_S for t in dd.get("tail", [])]
+            cols += [cell(dd.get("cpu", []), statistics.median), cell(tail, statistics.median)]
+        print(f"| {op} | " + " | ".join(cols) + " |")
 
-    felt(k, miss["vimado"])
+    if "vimado" in wms:
+        felt(d["vimado"], miss["vimado"])
+        scroll_idle(d["vimado"])
 
-    # parked-client idle cost (#612)
-    tile_idle = k.get(("idle", "tile_visible", "idle"))
-    scroll_idle = k.get(("idle", "scroll_parked", "idle"))
-    if tile_idle or scroll_idle:
-        print("\n## idle CPU: tiled visible vs scroll parked (#612)\n")
-        print("| state | wall (s) | cpu (ms) | ms/s |")
-        print("|---|---|---|---|")
-        for label, dd in (("tile_visible", tile_idle), ("scroll_parked", scroll_idle)):
-            if not dd:
-                continue
-            wall = sum(dd.get("wall", [])) / 1e3
-            cpu = sum(dd.get("cpu", []))
-            print(f"| {label} | {wall:.1f} | {cpu:.2f} | {cpu / wall:.2f} |")
-
-    for wm in ("vimado", "vanilla"):
+    for wm in wms:
         profs = sorted(out.glob(f"{wm}-prof-*.txt"))
         if not profs:
             continue
@@ -227,16 +209,11 @@ def scroll(k, miss):
         mt = statistics.median(wt) if wt else float("nan")
         msc = statistics.median(wsc) if wsc else float("nan")
         delta = f"{msc - mt:+.2f}" if wt and wsc else "–"
-        fmt = lambda xs: (
-            f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}"
-            if xs
-            else "–"
-        )
         an = arr[sc].get("n", [])
         acnt = f"{statistics.median(an):.0f}" if an else "–"
         m = miss.get(("api", "scroll", t), 0) + miss.get(("api", "scroll", sc), 0)
         print(
-            f"| {sc} | {t} | {fmt(wsc)} | {fmt(wt)} | {delta} | {acnt} | {m} |"
+            f"| {sc} | {t} | {mp(wsc)} | {mp(wt)} | {delta} | {acnt} | {m} |"
         )
 
 
@@ -255,11 +232,6 @@ def felt(k, miss):
         w, c = k.get(("felt", "warm", op), {}), k.get(("felt", "cold", op), {})
         if not w and not c:
             continue
-        mp = lambda xs: (
-            f"{cell(xs, statistics.median)} / {cell(xs, lambda x: pct(x, 95))}"
-            if xs
-            else "–"
-        )
         mm = lambda xs: (
             f"{cell(xs, statistics.median)} / {cell(xs, max)}" if xs else "–"
         )
@@ -268,6 +240,23 @@ def felt(k, miss):
             f"| {op} | {mp(w.get('wall', []))} | {mp(w.get('first', []))} "
             f"| {mm(c.get('wall', []))} | {len(c.get('wall', []))} | {m} |"
         )
+
+
+def scroll_idle(k):
+    """parked-client idle cost (#612); vimado only"""
+    tile_idle = k.get(("idle", "tile_visible", "idle"))
+    parked = k.get(("idle", "scroll_parked", "idle"))
+    if not (tile_idle or parked):
+        return
+    print("\n## idle CPU: tiled visible vs scroll parked (#612)\n")
+    print("| state | wall (s) | cpu (ms) | ms/s |")
+    print("|---|---|---|---|")
+    for label, dd in (("tile_visible", tile_idle), ("scroll_parked", parked)):
+        if not dd:
+            continue
+        wall = sum(dd.get("wall", [])) / 1e3
+        cpu = sum(dd.get("cpu", []))
+        print(f"| {label} | {wall:.1f} | {cpu:.2f} | {cpu / wall:.2f} |")
 
 
 def prof_sections(path):
