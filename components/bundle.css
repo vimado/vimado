@@ -1029,14 +1029,16 @@
    the class initial small at its base (<small>); no label, the initial alone. Painted by two masks:
    ::before the fill (roof + body + the master's apex dot), ::after the outline. */
 .wm-aux-cell {
-  --roof: transparent; --body: transparent; --dot: transparent; --line: currentColor; --line-mask: var(--wm-aux-piece-line);
+  --roof: transparent; --body: transparent; --dot: transparent; --wall: transparent; --line: currentColor; --line-mask: var(--wm-aux-piece-line);
   width: 17px; height: 17px; flex-shrink: 0; position: relative; isolation: isolate; box-sizing: border-box; padding-top: 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 10px; line-height: 8px; color: inherit; opacity: .75; white-space: nowrap;
 }
 .wm-aux-cell::before, .wm-aux-cell::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .wm-aux-cell::before {
-  background: radial-gradient(circle at 50% 15.9%, var(--dot) 1.05px, transparent 1.6px), linear-gradient(var(--roof) 0 23.5%, var(--body) 23.5%);
+  background: radial-gradient(circle at 50% 15.9%, var(--dot) 1.05px, transparent 1.6px),
+    linear-gradient(90deg, var(--wall) 0 3px, transparent 3px) 0 4px / 100% 13px no-repeat,
+    linear-gradient(var(--roof) 0 23.5%, var(--body) 23.5%);
   -webkit-mask-image: var(--wm-aux-piece-fill); mask-image: var(--wm-aux-piece-fill);
 }
 .wm-aux-cell::after { background: var(--line); -webkit-mask-image: var(--line-mask); mask-image: var(--line-mask); }
@@ -1044,6 +1046,8 @@
 .wm-aux-cell > small { font-size: 8px; line-height: 5px; opacity: .7; text-transform: lowercase; }
 /* the master: a dot at the roof's apex (no rank size: every piece is 17 tall) */
 .wm-aux-cell.is-master { opacity: 1; --dot: currentColor; }
+/* docked (ADR 0028, #651): a 3px wall on the piece's left side under the roof, whatever the edge */
+.wm-aux-cell.is-docked { opacity: 1; --wall: currentColor; }
 /* frozen: a dashed outline, its own ink unless a promotion below colours it */
 .wm-aux-cell.is-frozen { opacity: 1; color: var(--client-border-frozen); --line-mask: var(--wm-aux-piece-dash); }
 /* promoted (vimado/states.lua order: agent > urgent > marked, so the later rule wins): glyphs, outline and a solid roof
