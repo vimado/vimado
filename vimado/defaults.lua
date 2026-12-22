@@ -42,6 +42,12 @@ return {
   -- warn (log + toast) when another daemon owns the notification D-Bus name;
   -- false for a deliberate dunst/mako setup. The check still runs (#78)
   warn_notify_owner = true,
+
+  -- notification rules and per-skin toast templates (#654): rules is a list,
+  -- first match wins; template = { manga = fn, nahui = fn }, each fn(ctx)
+  -- returns the toast's widget. See docs/CUSTOMIZING.md
+  notifications = { rules = {}, template = {} },
+
   -- restart awesome when the user config file is saved, if it validates; a bad
   -- save toasts the error and keeps the session (vimado/reloader.lua, #290)
   reload_on_save    = false,

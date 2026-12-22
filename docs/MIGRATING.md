@@ -46,7 +46,6 @@ refuses the restart with a toast, keeping the running session on the old config.
 | a wallpaper script | `wallpaper_mode` / `wallpaper_images` (directory rotation, #289) |
 | `beautiful.init`, a theme module | `theme` and the design tokens; a whole skin is not a knob |
 | `require("moonscript")`, `.moon` files, custom modules | compile to Lua (below); modules go in the config dir, `require("mine.bar")` ([CUSTOMIZING](CUSTOMIZING.md#config-modules)) |
-| `naughty.config.*` | vimado's notifications; user rules and templates are not here yet (#654) |
 
 ## Keys
 
@@ -214,8 +213,9 @@ worst a second focus/border/wallpaper handler fighting vimado.
 - **Wallpaper and theme** — a `beautiful.init` theme module and a wall-rotating script.
   `theme` and `wallpaper_mode`/`wallpaper_images` replace them; colors come from the
   design tokens and must not be hardcoded.
-- **Notifications** — `naughty.config.defaults`. vimado themes and positions its own toasts;
-  user rules are a later extension point (#654).
+- **Notifications** — `naughty.config.defaults` and `naughty.config.presets`. vimado themes and
+  positions its own toasts; per-app rules and a skin's toast template are the `notifications`
+  knob (docs/CUSTOMIZING.md "Notifications").
 
 ## MoonScript and Fennel
 
@@ -265,7 +265,6 @@ means no extension point exists yet, and the section below names it.
 | `run_once`, `run_background`, `background_timers` | `autostart` (#458); daemons as systemd units | ported |
 | `startup_errors`, `debug::error` handling | dropped: vimado's own error handling and `ZR` | dropped |
 | `border_colors`/`random_color`, opacity, `solid` | dropped: vimado's palette and states; the port keeps opacity as a `mode_keys` action | dropped |
-| `naughty.config.defaults` | vimado's notifications; user rules/templates are #654 | gap |
 | `screen_gammas`, `set_gamma_cmd`, `gammaupdate` | a `keys`/`mode_keys` action on the focused screen (the port keeps it) | ported |
 | `awful.layout.layouts` and the `layouts` list | dropped: vimado's layouts (incl. `bsp`, `scroll`) | dropped |
 | `tags`, `tag_names`, volatile tags, `shifty` | lines (ADR 0015); `line_rules` names them; retired `tags`/`app_tags`/`tag_inks` | ported |
@@ -309,8 +308,7 @@ no API yet. Don't invent one: keep the feature in the old rc, or drop it knowing
   point yet, so a lain/vicious replacement can't register a widget.
 - **#658, `examples/`.** The finished vivid port has no home in the repo until this lands.
 
-The epic's other children are the same kind of gap: **#652** (gutter sections), **#654**
-(notification rules and templates, which the vivid table's `naughty` row needs) and **#656**
+The epic's other children are the same kind of gap: **#652** (gutter sections) and **#656**
 (whole user modes).
 
 ## Verifying the port

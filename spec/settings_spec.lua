@@ -1219,6 +1219,28 @@ describe("settings client_rules (#639)", function()
   end)
 end)
 
+describe("settings notifications (#654)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+
+  it("merges a template map over the default and keeps the functions", function()
+    local fn = function() end
+    local over = { notifications = { rules = { { app = "Slack", ink = "blue" } }, template = { manga = fn } } }
+    assert.is_nil(check(over))
+    local cfg = settings.merge(defaults, over)
+    assert.equal(fn, cfg.notifications.template.manga)
+    assert.equal("Slack", cfg.notifications.rules[1].app)
+  end)
+
+  it("rejects bad rules via the notifyrules module", function()
+    assert.matches("'notifications.rules%[1%].ink' must be one of",
+      check{ notifications = { rules = { { ink = "teal" } } } })
+    assert.matches("'notifications.template.manga' must be a function",
+      check{ notifications = { template = { manga = true } } })
+  end)
+end)
+
 describe("settings rules (#657)", function()
   local function check(over)
     return settings.validate(over, settings.merge(defaults, over))

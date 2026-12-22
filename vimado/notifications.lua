@@ -11,6 +11,11 @@
 -- On awesome 4.3 each naughty.notify box is restyled after the fact; somewm and
 -- awesome's development branch (#589) have no use for it, so a request::display
 -- handler builds the same toast (#398).
+-- The `notifications` knob (#654, vimado/notifyrules.lua): the first matching
+-- rule sets a toast's preset, ink, timeout or drops it, before naughty builds
+-- it (4.3: in the notify wrapper; somewm, git: request::preset); the skin's
+-- template, when set, draws the toast instead, vimado's own when it raises or
+-- returns nil.
 local naughty = require("naughty")
 local T = require("vimado.skin").t
 local compat = require("vimado.compat")
@@ -24,6 +29,8 @@ local ink = require("vimado.ink")
 local ui = require("vimado.ui")
 local owner = require("vimado.notify_owner")
 local config = require("vimado.config")
+local nrules = require("vimado.notifyrules")
+local guard = require("vimado.guard")
 
 local N = {}
 
@@ -109,7 +116,9 @@ end
 -- a toast's colours and parts from its notify args, on both backends. somewm's
 -- D-Bus side names the preset by args.urgency only; 4.3 never sets it.
 local function look(args)
-  local accent = ink.current().color
+  -- a rule's ink (#654) over the tag's
+  local cur = args.vimado_ink or ink.current()
+  local accent = cur.color
   local presets = naughty.config.presets
   -- the box's bg getter hands back a cairo pattern; resolve the preset's color
   local preset = args.preset or presets[args.urgency] or presets.normal
@@ -137,7 +146,7 @@ local function look(args)
     if palette.skin ~= "manga" then tile = { glyph = "⇄", fg = palette.role.fg_1, bg = palette.role.agent_soft } end
   end
   local lk = { preset = preset, bg = bg, app = app, ai = ai, mark = mark, edge = edge, tile = tile,
-    toast = toast, head_style = head_style }
+    toast = toast, head_style = head_style, critical = critical }
   if palette.skin ~= "manga" then
     -- nahui's card (#479): surface-4 body, border-strong frame, an accent left
     -- edge (ai and agent keep their own inks), the icon tile in the soft wash
@@ -148,7 +157,7 @@ local function look(args)
     lk.bar = ai and ai.fg or app == AGENT_APP and role.agent or accent
     lk.badge = ai and { icon = "spark", fg = ai.fg, bg = ai.soft }
       or app == AGENT_APP and { icon = "agent", fg = role.fg_1, bg = role.agent_soft }
-      or { icon = "notify", fg = accent, bg = ink.current().soft }
+      or { icon = "notify", fg = accent, bg = cur.soft }
   end
   return lk
 end
@@ -239,18 +248,21 @@ local function nahui_card(n, c, lk)
   }
 end
 
--- nahui on 4.3: the card replaces naughty's box widget and sizes it from its
--- own fit (naughty's sizing knows only its textbox)
-local function restyle_nahui(n, args, lk)
+-- 4.3: a box's actions (name -> fn) as a list in name order
+local function box_actions(args)
   local actions = {}
   for name, run in pairs(args.actions or {}) do actions[#actions + 1] = { name = name, run = run } end
   table.sort(actions, function(a, b) return a.name < b.name end)
-  local card = nahui_card(n, { title = args.title, message = args.text, actions = actions,
-    icon = n.iconbox and n.iconbox.image }, lk)
+  return actions
+end
+
+-- 4.3: a widget of vimado's (the nahui card) or the user's template replaces
+-- naughty's box widget, sized from its own fit (naughty's sizing knows only
+-- its textbox); a click on it closes the toast
+local function replace_box(n, args, card, width)
   card:buttons(gears.table.join(abutton({}, 1, nil, function()
     naughty.destroy(n, naughty.notificationClosedReason.dismissedByUser)
   end)))
-  local width = NAHUI_WIDTH
   local scr = n.screen
   local _, h = compat.fit({ screen = scr, dpi = scr.dpi }, card, width, 100000)
   n.box.border_width = 0
@@ -260,10 +272,57 @@ local function restyle_nahui(n, args, lk)
   naughty.replace_text(n, args.title, args.text or "")
 end
 
+-- nahui on 4.3: the card in place of naughty's box widget
+local function restyle_nahui(n, args, lk)
+  local card = nahui_card(n, { title = args.title, message = args.text, actions = box_actions(args),
+    icon = n.iconbox and n.iconbox.image }, lk)
+  replace_box(n, args, card, NAHUI_WIDTH)
+end
+
+-- the user's template for this skin (#654), guarded in setup()
+local template
+
+-- the template's ctx (docs/CUSTOMIZING.md "Notifications"): look, the toast's
+-- colours; notification, what it says. Plain tables on both backends.
+local function template_ctx(lk, note)
+  return {
+    look = { skin = palette.skin, accent = lk.mark, bg = lk.bg, fg = lk.preset.fg or palette.role.fg_1,
+      edge = lk.edge, critical = lk.critical, width = lk.nahui and NAHUI_WIDTH or WIDTH },
+    notification = note,
+  }
+end
+
+-- 4.3: a toast's urgency name: the D-Bus hint, else which preset it names
+local function urgency_of(args)
+  local u = args.urgency or args.freedesktop_hints and args.freedesktop_hints.urgency
+  if u == nil then
+    for name in pairs(nrules.URGENCIES) do
+      if args.preset == naughty.config.presets[name] then return name end
+    end
+  end
+  return nrules.urgency(u)
+end
+
+-- what a matched rule sets, into a copy of the notify args (both backends);
+-- args itself when no rule matched
+local function ruled(args, r)
+  if not r then return args end
+  local out = {}
+  for k, v in pairs(args) do out[k] = v end
+  -- a preset brings its timeout, over the sender's (as on somewm); a rule's own beats both
+  if r.preset then out.preset, out.timeout = naughty.config.presets[r.preset], nil end
+  if r.timeout then out.timeout = r.timeout end
+  if r.ink then out.vimado_ink = { color = palette.ansi[r.ink], soft = palette.ansi_soft[r.ink] } end
+  return out
+end
+
 -- 4.3 naughty has no widget template (request::display is 4.4+), so restyle
 -- each box after notify() built it, then rerun its sizing.
 local function restyle(n, args)
   local lk = look(args)
+  local w = template and template(template_ctx(lk, { app = lk.app, title = args.title, message = args.text,
+    icon = n.iconbox and n.iconbox.image, urgency = urgency_of(args), actions = box_actions(args) }))
+  if w then return replace_box(n, args, w, lk.nahui and NAHUI_WIDTH or WIDTH) end
   if lk.nahui then return restyle_nahui(n, args, lk) end
   local bg, app, ai, edge, toast = lk.bg, lk.app, lk.ai, lk.edge, lk.toast
   local star = lk.mark
@@ -321,11 +380,19 @@ end
 -- the preset's colours, framed and shadowed (vimado/draw, via ui.hard_shadow)
 local function toast_widget(n, args, close)
   local lk = look(args)
+  local actions = {}
+  for _, a in ipairs(n.actions or {}) do
+    actions[#actions + 1] = { name = a.name, run = function() close(function() a:invoke(n) end) end }
+  end
+  local own = template and template(template_ctx(lk, { app = n.app_name or lk.app, title = n.title, message = n.message,
+    icon = n.icon, urgency = nrules.urgency(n.urgency or args.urgency), actions = actions }))
+  if own then
+    return wibox.widget{
+      { own, width = lk.nahui and NAHUI_WIDTH or WIDTH, strategy = "exact", widget = wibox.container.constraint },
+      widget = wibox.container.background,
+    }
+  end
   if lk.nahui then
-    local actions = {}
-    for _, a in ipairs(n.actions or {}) do
-      actions[#actions + 1] = { name = a.name, run = function() close(function() a:invoke(n) end) end }
-    end
     return wibox.widget{
       { nahui_card(n, { title = n.title, message = n.message, icon = n.icon, actions = actions }, lk),
         width = NAHUI_WIDTH, strategy = "exact", widget = wibox.container.constraint },
@@ -381,6 +448,8 @@ end
 -- gutter; 4.3 kept them in the workarea. naughty rewrites every box's
 -- attachment whenever one opens or closes, so inset them again after it.
 local boxes = setmetatable({}, { __mode = "k" })
+-- somewm, git: the rule request::preset matched per notification, for display
+local rules_of = setmetatable({}, { __mode = "k" })
 local function inset()
   local pad = naughty.config.padding
   for b in pairs(boxes) do
@@ -412,7 +481,7 @@ local function display(n, _, args)
   end)
   local function close(run) if not gone then run() end end
   local reasons = naughty.notification_closed_reason
-  local ok, w = pcall(toast_widget, n, args or {}, close)
+  local ok, w = pcall(toast_widget, n, ruled(args or {}, rules_of[n]), close)
   if not ok then
     io.stderr:write("vimado.notifications: ", tostring(w), "\n")
     return naughty.layout.box{ notification = n }
@@ -460,7 +529,25 @@ function N.setup()
   naughty.config.presets.low.fg           = palette.role.fg_3
   naughty.config.presets.low.border_color = palette.role.border_subtle
 
+  local cfg = config.notifications or {}
+  local rules = cfg.rules or {}
+  local tpl = (cfg.template or {})[palette.skin]
+  template = tpl and guard.wrap(tpl, "notifications.template." .. palette.skin, { title = "vimado · notifications" })
+
   if compat.objects() then
+    -- the rules apply before naughty decides to show the toast at all. Not
+    -- request::preset: a handler there turns naughty's own preset choice off
+    if #rules > 0 then
+      naughty.connect_signal("new", function(n, args)
+        local r = nrules.match(rules, { app = n.app_name, title = n.title,
+          urgency = nrules.urgency(n.urgency or args and args.urgency) })
+        if not r then return end
+        if r.ignore then n.ignore = true return end
+        local t = r.timeout or r.preset and naughty.config.presets[r.preset].timeout
+        if t then n.timeout = t end
+        rules_of[n] = r
+      end)
+    end
     -- the box's column: as wide as the toast with its frame and shadow
     beautiful.notification_width   = WIDTH + EXTRA
     beautiful.notification_padding = naughty.config.padding
@@ -470,6 +557,9 @@ function N.setup()
   else
     local notify = naughty.notify
     naughty.notify = function(args)
+      local r = nrules.match(rules, { app = args.appname, title = args.title, urgency = urgency_of(args) })
+      if r and r.ignore then return nil end
+      args = ruled(args, r)
       local n = notify(args)
       if n and n.box and n.textbox then  -- nil when rejected or no screen
         local ok, err = pcall(restyle, n, args)

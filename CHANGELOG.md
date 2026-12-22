@@ -8,8 +8,13 @@
   `toast`, `pick`, `spawn`, `draw.canvas`, `draw.row`, `draw.spark`, `draw.label`. Public signals through `api.on`:
   `vimado::modal`, `vimado::lines`, `vimado::line_moved`, `vimado::zen`, `vimado::battery`, `vimado::registers`, each handler
   called with one ctx table. Every user function vimado calls runs guarded. See [docs/API.md](docs/API.md).
+- `notifications.template`'s ctx (#654): `look` (`skin`, `accent`, `bg`, `fg`, `edge`, `critical`, `width`) and
+  `notification` (`app`, `title`, `message`, `icon`, `urgency`, `actions`). Part of 1.0.0, which is unreleased.
 
 ### Added
+- `notifications` knob (#654): per-app `rules` (match `app`, `title` pattern, `urgency`; first match sets
+  `preset`, `ink`, `timeout` or `ignore`) and a `template` per skin, `fn(ctx)` returning the toast's widget or `nil`
+  for vimado's own. On awesome 4.3 and somewm; a raising template falls back to vimado's toast, toasted once.
 - `init` knob (#649): a list of functions, each `fn(ctx)` run after setup on every start and restart; where a
   module's subscriptions go. A raising one is logged and toasted once, the rest still run.
 - `rules` knob (#657): raw awful rules appended after vimado's own and `client_rules`, for callbacks and properties
