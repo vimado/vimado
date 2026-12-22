@@ -119,21 +119,28 @@ local function layoutbox(s, undo)
   -- the tasklist on every layout change, a relayout and repaint of the whole bar
   local pglyph, plabel = text(palette.fonts.mono), text(palette.fonts.mono_xs)
   local probe = wibox.widget{ pglyph, plabel, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
+  local cell = wibox.widget{ glyph, label, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
+  local base = wibox.widget.base
   local widest = {}  -- dpi -> px
-  local box = draw.row{ layout = wibox.layout.fixed.layout, fit = function(self, ctx, width, height)
-    local w, h = wibox.layout.fixed.fit(self, ctx, width, height)
-    if not widest[ctx.dpi] then
-      local max = 0
-      for _, l in ipairs(awful.layout.layouts) do
-        layout_cell(l, pglyph, plabel)
-        max = math.max(max, (compat.fit(ctx, probe, math.huge, height)))
+  -- the cell centred in that width: the slack splits evenly on both sides
+  local box = draw.row{
+    fit = function(self, ctx, width, height)
+      local w, h = base.fit_widget(self, ctx, cell, width, height)
+      if not widest[ctx.dpi] then
+        local max = 0
+        for _, l in ipairs(awful.layout.layouts) do
+          layout_cell(l, pglyph, plabel)
+          max = math.max(max, (compat.fit(ctx, probe, math.huge, height)))
+        end
+        widest[ctx.dpi] = max
       end
-      widest[ctx.dpi] = max
-    end
-    return math.min(width, math.max(w, widest[ctx.dpi])), h
-  end }
-  box:add(glyph, label)
-  box.spacing = palette.dpx(6)
+      return math.min(width, math.max(w, widest[ctx.dpi])), h
+    end,
+    layout = function(self, ctx, width, height)
+      local w = math.min(width, (base.fit_widget(self, ctx, cell, width, height)))
+      return { base.place_widget_at(cell, math.floor((width - w) / 2), 0, w, height) }
+    end }
+  box:add(cell)
   local function upd() layout_cell(awful.layout.get(s), glyph, label) end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)
