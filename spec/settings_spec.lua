@@ -205,9 +205,11 @@ describe("settings.validate", function()
   end)
 
   it("takes the dock knob (#646), merged over its defaults", function()
-    assert.are.same({ size = 1 / 3 }, defaults.dock)
+    assert.are.same({ size = 1 / 3, snap = false }, defaults.dock)
     assert.is_nil(check{ dock = { size = 0.5 } })
-    assert.matches("unknown key 'dock.snap'", check{ dock = { snap = true } })
+    assert.is_nil(check{ dock = { snap = true } })
+    assert.matches("'dock.snap' must be true or false", check{ dock = { snap = 1 } })
+    assert.matches("unknown key 'dock.snp'", check{ dock = { snp = true } })
     assert.matches("'dock.size' must be a number", check{ dock = { size = 2 } })
   end)
 
