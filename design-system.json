@@ -156,6 +156,8 @@
       "order": [
         "wallpaper-midnight.svg",
         "wallpaper-paper.svg",
+        "wallpaper-aero.svg",
+        "wallpaper-vaporwave.svg",
         "manga-cat-warrior.svg",
         "manga-city.svg"
       ],
@@ -183,6 +185,18 @@
           "blob": "b2512de57fffec4db1938e4f2d3f804f",
           "size": 33560,
           "type": "image/svg+xml"
+        },
+        "wallpaper-aero.svg": {
+          "name": "wallpaper-aero.svg",
+          "blob": "6ee1364dcc1150b7fee25d8f6227c60e",
+          "size": 3796,
+          "type": "image/svg+xml"
+        },
+        "wallpaper-vaporwave.svg": {
+          "name": "wallpaper-vaporwave.svg",
+          "blob": "ac09470dd1ca02d350ef4d645231def9",
+          "size": 2967,
+          "type": "image/svg+xml"
         }
       }
     }
@@ -193,8 +207,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-22T06:39:00Z",
+    "at": "2026-12-22T07:10:00Z",
     "via": "Claude Code",
-    "note": "Gutter card: line names, the hover tip and minimap.line_names (#637)"
+    "note": "nahui-aero and nahui-vaporwave themes from Cool Chess, their wallpapers (#512)"
   }
 }

@@ -9,7 +9,7 @@
 Three layers, top to bottom:
 
 1. **The WM contract.** The shell vocabulary is the same in both skins: bar, taglist, tasklist, tray, clock, clients, titlebar controls, layouts, launcher, notifications. Its colour tokens are named for awesomewm `beautiful.*` keys (`wibar-bg` → `bg_normal`, `client-border-focus` → `border_focus`, `tag-bg-focus` → `taglist_bg_focus`), so a `theme.lua` per skin is a straight copy.
-2. **Themes = skin × mode.** `tokens.json` has ten themes: `nahui-midnight` (default), `nahui-paper`, `nahui-vivid`, `nahui-vivid-light`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
+2. **Themes = skin × mode.** `tokens.json` has twelve themes: `nahui-midnight` (default), `nahui-paper`, `nahui-vivid`, `nahui-vivid-light`, `nahui-aero`, `nahui-vaporwave`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
 3. **The `--wm-*` layer** (`components/bundle.css`). This maps the active skin's raw tokens onto one set of semantic variables (`--wm-bar-h`, `--wm-client-bw`, `--wm-font-chrome`, `--wm-ctl-close` …). Components read only `--wm-*` and the shared colour names. They never test which skin is active.
 
 Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all ten themes on one review sheet.
@@ -107,7 +107,7 @@ Example (empty state): nahui says "Nothing here yet. Drop files in, or press `N`
 
 ## Visual foundations
 
-**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). **nahui-vivid** and **nahui-vivid-light** keep the nahui skin on vivid's vital palette, Atelier Forest (Bram de Haan, MIT): base00–07 make the neutral spine, the accent is the blue base0D (`#4b85e7`, deepened to `#3664b1` on light), and the state colours come from base08–0C. Each was lifted or deepened just far enough for 4.5:1 on `surface-1` / `surface-0`. manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
+**Colour.** nahui uses a warm near-black/near-white neutral spine with four tonal surface steps and a single amber accent (`#f5a524`, darkened to `#b87516` on paper). **nahui-vivid** and **nahui-vivid-light** keep the nahui skin on vivid's vital palette, Atelier Forest (Bram de Haan, MIT): base00–07 make the neutral spine, the accent is the blue base0D (`#4b85e7`, deepened to `#3664b1` on light), and the state colours come from base08–0C. Each was lifted or deepened just far enough for 4.5:1 on `surface-1` / `surface-0`. **nahui-aero** (light) and **nahui-vaporwave** (dark) keep the nahui skin on the two skins of the Cool Chess design system (#512). Aero is Frutiger Aero glass: the `#eaf8ff` board-light ground, a `#0d3b66` text-shadow navy for `fg-1`, the `#2f9be0` glow as `accent-hover`, deepened to `#1769aa` for the accent, and a white `wibar-edge` sheen (the board gloss). Vaporwave is the sunset: a `#12051f` floor ground with surfaces climbing the violet sky bands, `#fff3ff` text, the `#ff71ce` glow as the accent and the bar's edge, `#21e6ff` frame cyan as `teal`, `#ffe66b` headline yellow as `warn`, and the `#ff2f5f` K.O. red lifted to `#ff5c80` for `danger`. Their tag inks and ANSI hues follow the same source; in aero every ink is deepened to 4.5:1 on `surface-1`. manga uses `paper` with `ink` and an ANSI spot-ink accent, default `ansi-red`, across six themes:
 
 | id | ground | ink | for |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (
 | Window | 2px border, amber on focus, 2px corner | 2.5px `ink`, hard shadow |
 | Accent per tag | — | `data-ink` on the desktop, per tag |
 | Key hints | bottom-centre strip when nothing is focused | — (available) |
-| Wallpaper | `full` + 4% grain (`wallpaper-midnight` / `-paper`) | `pattern` (screentone), `panel` (tilted koma, caption) or `full` (inked, screentone); per tag |
+| Wallpaper | `full` + 4% grain (`wallpaper-midnight` / `-paper` / `-aero` / `-vaporwave`) | `pattern` (screentone), `panel` (tilted koma, caption) or `full` (inked, screentone); per tag |
 | Desk decoration | none | wall SFX mood word + kana, print registration marks, page mark, margin notes |
 | Portrait | — | `data-aux="bottom"`: the side wibar becomes a bottom bar |
 | Palette / power | Launcher / Dialog | `mod+p` palette with sections and key chips; power dialog on a screentone scrim |
@@ -207,5 +207,6 @@ Measured on the generated tokens (WCAG 2.x; 4.5:1 for text, 3:1 for marks and bo
 - **nahui `fg-3` metadata** is 3.8:1. `success` text is 4.1–4.4:1 in nahui-paper.
 - **Agent chrome.** `agent` is 4.5:1 on the nahui-paper bar only by rounding, so it marks (the dot, borders) and never sets text. On the manga bar it is 1.6–2.9:1, so manga carries agent state in words on an inverted chip. The manga-kami denied chip (paper on `danger`) is 4.2:1: bold label only.
 - **nahui-vivid.** `rose` is 3.0:1 and `violet` 3.6:1 on `surface-1`: tag inks and marks only, never text. **nahui-vivid-light:** `fg-3` is 4.1:1 on `surface-0` (4.6:1 on `bg`), and `teal` and `lime` are 3.4:1 (marks only).
+- **nahui-aero / nahui-vaporwave.** Every accent, state and tag ink is 4.5:1 or more on `surface-1` (aero 5.0–6.7:1, vaporwave 6.1–14.5:1), and `fg-3` on `surface-0` is 4.5:1 in aero, 7.0:1 in vaporwave. Aero's titlebar path (`titlebar-fg` at .7 over `surface-0`) is 3.8:1, the same kind of gap as paper's and vivid-light's; the white `wibar-edge` is a sheen, never a mark.
 - **Mode colours** (`mode-*`) are marks, at 3:1 or more on `surface-0` in every nahui theme. In nahui-paper they are deepened per theme, because the tag-ink hues they alias have no Paper values. On the manga bar they are rules on an inverted chip, like `agent`.
 - nahui's `violet`, `teal`, `rose` and `lime` have no Paper values in the source (about 2–2.6:1 on paper).
