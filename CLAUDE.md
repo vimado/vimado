@@ -8,7 +8,7 @@ fllowm is merged in (vimado AI).
 - `vimado/palette.lua` — design tokens (themes, 8 ANSI inks, fonts). Pure.
 - `vimado/tokens.lua` — GENERATED from docs/vimado-design tokens.json (`make gen-tokens`); never edit. Pure.
 - `vimado/defaults.lua` — built-in knobs. Pure data.
-- `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Pure.
+- `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Config-dir modules load through `settings.config_searcher` (#648; `vimado.*` skipped). Pure.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
@@ -35,6 +35,10 @@ fllowm is merged in (vimado AI).
   `vimado/appscan.lua` scans them async through menubar.utils.parse_dir, caches, keeps menu_count_file (runtime).
 - `vimado/client_rules.lua` — the `client_rules` knob (#639): matcher/property/placement
   whitelists, validation, lazy screen-index resolution. Pure; `vimado/init.lua` appends them.
+- `vimado/rawrules.lua` — the `rules` knob (#657, ADR 0029): raw awful rules after vimado's own, shape-checked only; functions guarded. Pure.
+- `vimado/guard.lua` — user functions guarded (ADR 0029): `protect` (xpcall) / `wrap` (for awesome's callbacks); logs every error, toasts once per site. Pure, log + toast injected.
+- `vimado/api.lua` — `vimado.api` (#649, ADR 0029, docs/API.md): the one `vimado.*` module promised stable, semver'd `version`; one ctx table per user function,
+  public signals' payloads. Pure; a CHANGELOG `### API` line per change.
 - `vimado/clientprops.lua` — client state -> ordered property glyphs `{ id, glyph, icon, label, ink }` for the titlebar,
   tasklist, gutter (#320); glyphs/labels per skin in `vimado/skin.lua`. Pure.
 - `vimado/clientbar.lua` — what the titlebars draw (#321, #522): the head's title and `titlebar.props`-filtered glyphs,
@@ -63,6 +67,7 @@ fllowm is merged in (vimado AI).
 - `vimado/xkb.lua` — keyboard layout groups from `xkb_get_group_names` (bar chip, `mod+i`). Pure.
 - `vimado/skin.lua` — skin (manga|nahui) from the theme id prefix; per-skin traits, strings, metrics. Pure.
 - `vimado/notify_owner.lua` — who owns `org.freedesktop.Notifications` (busctl reply -> state, warning). Pure.
+- `vimado/notifyrules.lua` — the `notifications` knob (#654): per-app rules, per-skin toast templates, urgency names. Pure; `vimado/notifications.lua` applies it.
 - `vimado/idle.lua` — DPMS blank argv + `xset q` guard, somewm's swayidle argv (#403), logind idle hints -> suspend_after, critical-battery command (#141). Pure;
   `vimado/autosuspend.lua` polls loginctl (runtime).
 - `vimado/inhibit.lua` — org.freedesktop.ScreenSaver cookies, caller-vanished drop, restart file, nested-bus gate (#146, ADR 0019). Pure;
@@ -80,7 +85,7 @@ fllowm is merged in (vimado AI).
   `vimado/docstate.lua` the document kept across `awesome.restart()` (JSON in `$XDG_RUNTIME_DIR/vimado/`, #225). Pure.
   `vimado/linefold.lua` folds of lines (#231, ADR 0021): runs of one `t.vimado_fold` id, closed ones hidden (`t.hide`),
   j/k step, foldopen. Pure; `liner.folds` applies them, `t z` keys; `:g` is `lines.parse_global` + `rowsrc.global`.
-  `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one vimado/draw canvas (#393).
+  `vimado/minimap.lua` the gutter's minimap rows: cells per client, labels from `minimap.labels` rules, `+n` overflow, bar width, cell rects + hit test, paragraph marks, closed fold rows (#226, #262, #275, #361, #371). Pure; `vimado/sidebar.lua` draws a line's cells (shogi pieces, #274) as one vimado/draw canvas (#393); `gutter_sections` (#652) place user sections.
 - `vimado/longpress.lua` — long press as right click (#575): press/move/timeout/release -> click | long | drag, the
   `long_press` knob (auto = touch, tv). Pure; `vimado/hold.lua` wraps a target's button 1 (off: plain awful.button).
 - `vimado/osk.lua` — the on-screen keyboard's model (#463, ADR 0026): the vimado row, terminal layout + symbols layer as data,
@@ -114,6 +119,8 @@ fllowm is merged in (vimado AI).
 - `vimado/keys/vanilla.lua` — opt-in `keys` preset: awesome's stock combos as key paths (#269). Pure data.
 - User actions (#288): `keys` combo -> `{ label, run }` and `mode_keys` (settings.lua `check_mode_keys`);
   `bindings.user_merge` / `user_actions` (pure, strict: clashes skipped + toasted); `vimado/userkeys.lua` runs them (runtime).
+- `vimado/usermodes.lua` — whole user modes from the `modes` knob (#656, ADR 0029): `{ label, run }` actions -> keytables, combo or key path. Pure;
+  `vimado/init.lua` registers them on `vimado/modes.lua`.
 - `vimado/mediamode.lua` — the media mode keytable (#165); `vimado/media.lua` holds its argv builders. Keytable pure, effects runtime.
 - `vimado/tagmove.lua` — tags across screens for the `t` leader (`vimado/modes/normal/tag.lua`) and screen swap (#218). Pure.
 - `vimado/clientgeom.lua` — client mode's move / resize / grid steps (#161, #218). Pure; `vimado/clientmode.lua` its keytable and effects (runtime).
@@ -134,6 +141,8 @@ fllowm is merged in (vimado AI).
 - `vimado/tagfocus.lua` — a tag switch focuses before the bars update, so they draw once (#524). Runtime.
 - `vimado/scratch.lua` — scratchpads (#287): entry validation, %line, per_line keys, claims, geometry. Pure;
   `vimado/scratchpad.lua` toggles them (runtime); `c.vimado_scratch` keeps them off the words.
+- `vimado/dock.lua` — a floating client docked to a screen edge (#646, #653, #669, ADR 0028): flush geometry, strut, anchored resize,
+  state string, `dock` check. Pure; `vimado/docker.lua` applies it, sets the strut itself (never `c.dockable`) (runtime).
 - `vimado/daynight.lua` — day/night theme pairs (#286): knob check, schedule, override file, color-scheme. Pure;
   `vimado/daynightsync.lua` resolves the id before palette.apply, polls, restarts, sets gsettings (runtime); `bin/vimado-theme`.
 - `vimado/reload.lua` — reload_on_save (#290): watched paths, event filter, debounce, restart/refuse. Pure;
