@@ -2,7 +2,9 @@
 -- artifact's Layouts card, .wm-edge-tab): vimado's chrome at a screen edge with
 -- hidden words. A tab is hit_min wide and runs the strip's height; it shows a
 -- chevron pointing out, the next hidden word as a gutter piece and "+n", the
--- hidden words on that side. A tap scrolls one column that way. Pure;
+-- hidden words on that side. A tap scrolls one column that way. On a vertical
+-- strip (#630) the tabs are the same turned 90 degrees: hit_min high, across
+-- the strip's width at the top and bottom edges. Pure;
 -- vimado/edgetabs.lua draws them, vimado/layouts/scroll.lua lays the strip out.
 local minimap = require("vimado.minimap")
 
@@ -11,22 +13,31 @@ local M = {}
 M.SIDES = { "before", "after" } -- in strip terms: toward its start, its end
 
 -- the screen side a strip side sits on: the start is the left edge, the right
--- one for a right to left strip
-function M.screen_side(side, rtl)
+-- one for a right to left strip, the top one for a vertical strip (never
+-- mirrored)
+function M.screen_side(side, rtl, vertical)
+  if vertical then return side == "before" and "top" or "bottom" end
   if side == "before" then return rtl and "right" or "left" end
   return rtl and "left" or "right"
 end
 
+local CHEVRONS = { left = "‹", right = "›", top = "⌃", bottom = "⌄" }
+
 -- the chevron points out of the screen (--wm-chev-before / -after)
-function M.chevron(side, rtl)
-  return M.screen_side(side, rtl) == "left" and "‹" or "›"
+function M.chevron(side, rtl, vertical)
+  return CHEVRONS[M.screen_side(side, rtl, vertical)]
 end
 
 -- a tap: one column toward that side (vimado/layouts/scroll.lua M.scroll's n)
 function M.step(side) return side == "before" and -1 or 1 end
 
--- the tab's rect on `area` (the strip's area: the workarea), w px wide
-function M.rect(area, side, rtl, w)
+-- the tab's rect on `area` (the strip's area: the workarea), w px wide (w px
+-- high, the area's width, when vertical)
+function M.rect(area, side, rtl, w, vertical)
+  if vertical then
+    local y = side == "before" and area.y or area.y + area.height - w
+    return { x = area.x, y = y, width = area.width, height = w }
+  end
   local x = M.screen_side(side, rtl) == "left" and area.x or area.x + area.width - w
   return { x = x, y = area.y, width = w, height = area.height }
 end
@@ -63,9 +74,9 @@ function M.key(tab)
 end
 
 -- a tab as words for the MCP widget tree: "‹ k +2" (labels and initials only)
-function M.text(tab, rtl)
+function M.text(tab, rtl, vertical)
   local c = tab.cell
-  return ("%s %s +%d"):format(M.chevron(tab.side, rtl), c.mark and c.text .. "/" .. c.mark or c.text, tab.count)
+  return ("%s %s +%d"):format(M.chevron(tab.side, rtl, vertical), c.mark and c.text .. "/" .. c.mark or c.text, tab.count)
 end
 
 -- the ids on screen, as a set, for the gutter's viewport mark: nil when every

@@ -117,6 +117,70 @@ describe("vimado.scroller", function()
     end)
   end)
 
+  describe("layout, vertical (#630)", function()
+    -- a portrait work area: the strip runs top to bottom along its height
+    local TALL = { x = 10, y = 20, width = 800, height = 1200 }
+    local V = { vertical = true }
+    local function row(y, h) return { x = 10, y = y, width = 800, height = h } end
+
+    it("stacks rows from the top edge, whole width, fractions of the height", function()
+      local out = scroller.layout(strip({ "a", "b" }), TALL, V)
+      assert.same(row(20, 600), out.rects.a)
+      assert.same(row(620, 600), out.rects.b)
+      assert.same({ a = 600, b = 600 }, out.widths)
+    end)
+
+    it("hides rows below the view and lists them after, nearest first", function()
+      local out = scroller.layout(strip({ "a", "b", "c", "d" }), TALL, V)
+      assert.same({ "a", "b" }, keys(out.rects))
+      assert.same({ "c", "d" }, out.after)
+      assert.same({}, out.before)
+    end)
+
+    it("ignores rtl: both skins run top to bottom", function()
+      local out = scroller.layout(strip({ "a", "b" }), TALL, { vertical = true, rtl = true })
+      assert.same(row(20, 600), out.rects.a)
+    end)
+
+    it("reserves the tabs at the top and bottom once the strip overflows", function()
+      local st = strip({ "a", "b", "c", "d" })
+      st.offset, st.unit = 550, 1100
+      local out = scroller.layout(st, TALL, { vertical = true, tab = 50 })
+      -- unit 1100: rows 550 high, b just below the top tab, c above the bottom one
+      assert.same(row(70, 550), out.rects.b)
+      assert.same(row(620, 550), out.rects.c)
+      assert.same({ "a" }, out.before)
+      assert.same({ "d" }, out.after)
+    end)
+
+    it("cuts a straddling row at its true y", function()
+      local st = strip({ "a", "b", "c" })
+      st.offset = 300
+      local out = scroller.layout(st, TALL, { vertical = true, edge = "cut" })
+      assert.same(row(-280, 600), out.rects.a)
+      assert.is_true(out.cut.a and out.cut.c)
+    end)
+
+    it("scrolls, follows and aligns along the height", function()
+      local st = strip({ "a", "b", "c", "d" })
+      assert.equal("c", scroller.scroll(st, 2, "a", TALL, V))
+      assert.equal(1200, st.offset)
+      assert.equal(0, scroller.follow(st, "a", TALL, V))
+      assert.equal(300, scroller.align(st, "b", "centre", TALL, V))
+      -- the same strip on a landscape area of that size would clamp at 1200
+      -- px wide: the vertical axis measures the height
+      assert.equal(1200, scroller.align(st, "d", "end", TALL, V))
+    end)
+  end)
+
+  describe("vertical", function()
+    it("is the axis of a screen taller than it is wide", function()
+      assert.is_true(scroller.vertical({ width = 800, height = 1280 }))
+      assert.is_false(scroller.vertical({ width = 1280, height = 800 }))
+      assert.is_false(scroller.vertical({ width = 1000, height = 1000 }))
+    end)
+  end)
+
   describe("tabs", function()
     local opts = { tab = 50 }
 
@@ -315,6 +379,15 @@ describe("vimado.scroller", function()
     it("parks sideways in a column of three stacked heads", function()
       local geoms = { g(0, 0), g(0, 600), g(0, 1200) }
       assert.same({ -30000, 600 }, { scroller.park_point(geoms, 2) })
+    end)
+
+    it("parks below or above two portrait heads, side by side or stacked (#630)", function()
+      local side = { { x = 0, y = 0, width = 800, height = 1280 }, { x = 800, y = 0, width = 800, height = 1280 } }
+      assert.same({ 0, scroller.FAR }, { scroller.park_point(side, 1) })
+      assert.same({ 800, scroller.FAR }, { scroller.park_point(side, 2) })
+      local stack = { { x = 0, y = 0, width = 800, height = 1280 }, { x = 0, y = 1280, width = 800, height = 1280 } }
+      assert.same({ 0, -scroller.FAR }, { scroller.park_point(stack, 1) })
+      assert.same({ 0, scroller.FAR }, { scroller.park_point(stack, 2) })
     end)
 
     it("finds no point for the boxed-in middle of a 3x3 wall", function()

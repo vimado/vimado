@@ -3,7 +3,11 @@
 -- order, each with a width fraction; the view is a px offset into the strip,
 -- kept per tag (S3 keeps one state per tag). Strip coordinates run from the
 -- strip's start; screen rects can be mirrored for right to left (rtl; both
--- skins run left to right since ADR 0027's amendment).
+-- skins run left to right since ADR 0027's amendment). The vertical axis
+-- (#630, a portrait screen) is the same strip turned: the area is transposed
+-- on the way in and the rects on the way out, so "width" below is a column's
+-- length along the strip (a row's height when vertical); it runs top to bottom
+-- in both skins and never mirrors.
 -- Edges: "tabs" (default) shows only whole columns and, once the strip
 -- overflows, reserves `tab` px at each edge for vimado's edge tabs; "cut" shows
 -- every column that meets the screen, cut by its edge. Off-screen columns are
@@ -16,6 +20,14 @@ M.FRAC = 1 / 2 -- a new column's width
 M.FAR = 30000 -- park distance: X11 window origins are int16
 
 local EPS = 1e-6
+
+-- x <-> y, width <-> height
+local function transpose(r) return { x = r.y, y = r.x, width = r.height, height = r.width } end
+
+-- an area in strip terms: the strip runs along its width
+local function along(area, opts)
+  return (opts and opts.vertical) and transpose(area) or area
+end
 
 local function clampfrac(f) return math.max(EPS, math.min(1, f or M.FRAC)) end
 
@@ -91,7 +103,7 @@ end
 -- scroll just enough to show the cursor's column and up to `sidescrolloff`
 -- columns either side (fewer when they do not fit). -> offset
 function M.follow(st, cursor, area, opts)
-  local m = measure(st, area, opts)
+  local m = measure(st, along(area, opts), opts)
   local i = m.index[cursor]
   if not i then return st.offset end
   local cols, n = m.cols, #m.cols
@@ -109,7 +121,7 @@ end
 -- put the cursor's column at the view's "start" or "end" edge, or "centre" it
 -- (vim's zs / ze, gm). -> offset
 function M.align(st, cursor, where, area, opts)
-  local m = measure(st, area, opts)
+  local m = measure(st, along(area, opts), opts)
   local c = m.cols[m.index[cursor] or 0]
   if not c then return st.offset end
   if where == "start" then return set_offset(st, m, c.x) end
@@ -120,7 +132,7 @@ end
 -- scroll n columns toward the strip's end (n > 0) or start; a cursor left
 -- outside the view moves to the nearest whole column in it. -> cursor
 function M.scroll(st, n, cursor, area, opts)
-  local m = measure(st, area, opts)
+  local m = measure(st, along(area, opts), opts)
   local cols = m.cols
   for _ = 1, math.abs(n) do
     local to
@@ -144,15 +156,19 @@ function M.scroll(st, n, cursor, area, opts)
 end
 
 -- the strip on `area` ({x, y, width, height}) at st.offset; opts: rtl, edge
--- ("tabs" | "cut"), tab (px), sidescrolloff. -> {
---   rects  = { [id] = rect } on screen (whole height),
+-- ("tabs" | "cut"), tab (px), sidescrolloff, vertical (rows top to bottom;
+-- rtl is ignored). -> {
+--   rects  = { [id] = rect } on screen (whole height; whole width if vertical),
 --   before = ids hidden toward the strip's start, nearest first,
 --   after  = ids hidden toward its end, nearest first,
 --   cut    = { [id] = true } shown but straddling an edge ("cut" only),
---   widths = { [id] = px } every column's width (a parked client keeps its own),
+--   widths = { [id] = px } every column's width, a row's height when vertical
+--            (a parked client keeps its own),
 -- }; a tab is drawn on a side whose list is not empty ("tabs" only)
 function M.layout(st, area, opts)
   opts = opts or {}
+  local screen_area = area
+  area = along(area, opts)
   local m = measure(st, area, opts)
   local off, t, cut = st.offset, m.tab, opts.edge == "cut"
   -- the start tab shows once anything lies before the view, the end tab once
@@ -168,10 +184,13 @@ function M.layout(st, area, opts)
     local meets = a < len and b > 0
     if whole or (cut and meets) then
       local lx = shift + a
-      out.rects[c.id] = {
-        x = opts.rtl and area.x + area.width - lx - c.width or area.x + lx,
-        y = area.y, width = c.width, height = area.height,
-      }
+      local r = { x = area.x + lx, y = area.y, width = c.width, height = area.height }
+      if opts.vertical then
+        r = transpose(r)
+      elseif opts.rtl then
+        r.x = screen_area.x + screen_area.width - lx - c.width
+      end
+      out.rects[c.id] = r
       if not whole then out.cut[c.id] = true end
     elseif a < 0 then
       table.insert(out.before, 1, c.id)
@@ -264,6 +283,10 @@ function M.check(over, cfg)
     end
   end
 end
+
+-- the strip's axis follows the live screen geometry (#630): a screen taller
+-- than it is wide runs it top to bottom
+function M.vertical(geo) return geo.height > geo.width end
 
 -- "cut" holds on one screen only (decision 2): with several, a straddling
 -- column would show on the neighbour head

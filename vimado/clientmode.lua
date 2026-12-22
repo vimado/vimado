@@ -94,8 +94,8 @@ function M.keytable(fx)
   local ROWS = {
     { "`h` `j` `k` `l`", "move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing)",
       "h", "j", "k", "l" },
-    { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width, next preset", "H", "L" },
-    { "`K` / `J`", "floating: shorter / taller; tiled: the client's share of its column −/+ 5 %", "K", "J" },
+    { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width (a vertical strip's row height), next preset", "H", "L" },
+    { "`K` / `J`", "floating: shorter / taller; tiled: the client's share of its column −/+ 5 %; vertical scroll: row height, next preset", "K", "J" },
     { "`f` / `o`", "toggle floating / raise (maximize is `^W o`)", "f", "o" },
     { "`m` / `n`", "toggle the mark (the visual-mode selection) / minimize", "m", "n" },
     { "`z`", "freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed "
@@ -160,6 +160,9 @@ function M.effects(cmd)
           return
         end
         cmd.mwfact(dir == "right" and n or -n)
+      elseif require("vimado.layouts.scroll").active(c.screen) and require("vimado.layouts.scroll").vertical(c.screen) then
+        -- a vertical strip's rows step through the same presets (#630)
+        for _ = 1, n do cmd.scroll_width(dir == "down" and 1 or -1) end
       else
         awful.client.incwfact((dir == "down" and 1 or -1) * M.WFACT * n, c)
       end

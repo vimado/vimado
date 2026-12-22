@@ -400,7 +400,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `Zz` | zen mode: hide the bars, the gutter and the idle keyhint; a hover on the screen edge or any mode brings them back, clients keep one slim title strip. Global, or per line with `zen.scope = "line"` ([CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z z`) |
 | `Zh` | open vimado's docs (README first) in the `docs.viewer`, in the `terminal`; the palette's `help [doc [section]]` picks one ([CUSTOMIZING.md](CUSTOMIZING.md)) |
 | `Zk` | show / hide the on-screen keyboard, docked under the focused screen (`mod+shift+z k`; also the palette's `osk` and the bar button at touch / tv; [CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)) |
-| `gh` / `gl` / `gs` / `ge` / `gm` | scroll layout: scroll the strip one column toward its start / end (`{n}gh`: n columns), put the cursor's word at the start / end edge, centre it (no-op in other layouts; width: client mode `z H` / `z L`) |
+| `gh` / `gl` / `gk` / `gj` / `gs` / `ge` / `gm` | scroll layout: scroll the strip one column left / right (`{n}gh`: n columns), one row up / down on a portrait screen's vertical strip (`{n}gk`: n rows), put the cursor's word at the start / end edge, centre it (no-op in other layouts; width: client mode `z H` / `z L`, a row's height also `z K` / `z J`) |
 <!-- gen:keys:normal:end -->
 
 `a` `A` `I` `o` `O`, then a window: the launcher also lists the windows once a query is typed (below
@@ -539,8 +539,8 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | keys | action |
 |------|--------|
 | `h` `j` `k` `l` | move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing) |
-| `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width, next preset |
-| `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 % |
+| `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width (a vertical strip's row height), next preset |
+| `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 %; vertical scroll: row height, next preset |
 | `f` / `o` | toggle floating / raise (maximize is `^W o`) |
 | `m` / `n` | toggle the mark (the visual-mode selection) / minimize |
 | `z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
