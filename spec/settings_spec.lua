@@ -189,7 +189,9 @@ describe("settings.validate", function()
   end)
 
   it("takes wibar.tasklist_min as a whole client count, default 2 (#168)", function()
-    assert.are.same({ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true }, defaults.wibar)
+    assert.are.equal(2, defaults.wibar.tasklist_min)
+    assert.are.equal("%d %b %H:%M", defaults.wibar.clock_format)
+    assert.is_true(defaults.wibar.focus_edge)
     assert.is_nil(check{ wibar = { tasklist_min = 0 } })
     assert.is_nil(check{ wibar = { tasklist_min = 3 } })
     for _, bad in ipairs{ -1, 1.5, "2", false } do
@@ -1302,6 +1304,26 @@ describe("settings rules (#657)", function()
   it("checks the shape only", function()
     assert.matches("'rules' must be a table", check{ rules = "x" })
     assert.matches("callback must be a function", check{ rules = { { callback = "x" } } })
+  end)
+end)
+
+describe("settings wibar slots (#650)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local function fn() end
+
+  it("replaces one side's list whole, keeping the others and the other wibar keys", function()
+    local cfg = settings.merge(defaults, { wibar = { right = { fn, "clock" } } })
+    assert.are.same({ fn, "clock" }, cfg.wibar.right)
+    assert.are.same(defaults.wibar.left, cfg.wibar.left)
+    assert.are.equal(2, cfg.wibar.tasklist_min)
+    assert.is_nil(check{ wibar = { right = { fn, "clock" } } })
+    assert.are.same({}, settings.merge(defaults, { wibar = { center = {} } }).wibar.center)
+  end)
+
+  it("refuses the file on an unknown cell id", function()
+    assert.matches("'wibar.left%[1%]': unknown cell \"nope\"", check{ wibar = { left = { "nope" } } })
   end)
 end)
 

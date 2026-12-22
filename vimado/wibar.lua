@@ -27,6 +27,8 @@ local lineicon = require("vimado.lineicon")
 local draw = require("vimado.draw")
 local hold = require("vimado.hold")
 local compat = require("vimado.compat")
+local guard = require("vimado.guard")
+local barslots = require("vimado.barslots")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
 
@@ -1454,29 +1456,125 @@ local function nahui_edge(s, undo, fx, mx, cells)
   paint()
 end
 
+-- the built-in cells (#650): id -> function(s, o) -> widget, o = { opts, undo, fx, edge };
+-- an id missing from a skin's table (vimado/barslots.lua IDS) draws nothing on it.
+-- nahui's launcher and clock have opaque grounds: they join o.edge (nahui_edge).
+local BOTH = {
+  mode = function(_, o) return mode_slot(o.undo) end,
+  reg = function(_, o) return reg_slot(o.undo) end,
+  ctls = function(s, o) return task_ctls(s, o.undo) end,
+  palette = function() return palette_slot() end,
+  osk = function(_, o) return osk_slot(o.undo) end,
+  kbd = function(_, o) return kbd_slot(o.undo) end,
+  agent = function(_, o) return agent_slot(o.undo) end,
+  ai = function(_, o) return ai_pill_slot(o.undo) end,
+}
+local CELLS = {
+  manga = {
+    launcher = function(_, o) return launcher_button(o.opts.on_launcher or function() end, o.undo) end,
+    aux = function(_, o) return aux_toggle(o.undo) end,
+    taglist = function(s, o)
+      s.mytaglist = settle(build_taglist(s, o.undo, o.fx), "_do_taglist_update")
+      return sep(s.mytaglist)
+    end,
+    layout = function(s, o) return sep(layoutbox(s, o.undo)) end,
+    tasks = function(s, o)
+      s.mytasklist = settle(build_tasklist(s, o.undo), "_do_tasklist_update")
+      return s.mytasklist
+    end,
+    tray = function() return wibox.widget.systray() end,
+    clock = function(_, o) return clockw(o.undo) end,
+  },
+  nahui = {
+    launcher = function(_, o)
+      local w, bg = nahui_launch(o.opts.on_launcher or function() end)
+      o.edge[#o.edge + 1] = { bg, "launch_bg" }
+      return w
+    end,
+    taglist = function(s)
+      s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
+      return rule_r(s.mytaglist)
+    end,
+    layout = function(s, o) return nahui_layout(s, o.undo) end,
+    hint = function() return nahui_hint() end,
+    tasks = function(s, o) return nahui_title(s, o.undo, o.fx) end,
+    sys = function(s, o) return nahui_widgets(s, o.undo, o.fx) end,
+    tray = function()
+      return rule_l(wibox.widget{
+        { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
+        left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
+    end,
+    clock = function(_, o)
+      local w, bg = nahui_clock(o.undo)
+      o.edge[#o.edge + 1] = { bg, "clock_bg" }
+      return w
+    end,
+  },
+}
+for _, cells in pairs(CELLS) do
+  for id, f in pairs(BOTH) do cells[id] = f end
+end
+
+-- a user cell (#650): fn(ctx) -> widget | nil, guarded (ADR 0029): a raise or a
+-- non-widget leaves the slot empty, logged with the user's file:line, toasted once
+local function user_cell(e, ctx)
+  local site = guard.site(e.fn, ("wibar.%s[%d]"):format(e.side, e.i))
+  return guard.wrap(function(c)
+    local w = e.fn(c)
+    if w ~= nil and type(w) ~= "table" then
+      error(("must return a widget or nil, got %s"):format(type(w)), 0)
+    end
+    return w
+  end, nil, { title = "vimado · bar", site = site })(ctx)
+end
+
+-- the bar's three groups from config.wibar's lists, built in list order
+-- (barslots.plan) -> left, center, right: left / right fixed groups as they
+-- always were, the center an align (first, middle, third), each part nil when
+-- empty and the widget itself when alone (today's align(nil, tasklist, ctls))
+local function slots(s, o)
+  local cells = CELLS[palette.skin]
+  s.mytaglist, s.mytasklist = nil, nil -- set by their cells, when listed
+  local function built(e)
+    if e.id then return cells[e.id] and cells[e.id](s, o) end
+    return user_cell(e, { screen = s, skin = palette.skin, side = e.side,
+      size = palette.metrics.wibar_height })
+  end
+  local function list(es)
+    local out = {}
+    for _, e in ipairs(es) do out[#out + 1] = built(e) end
+    return out
+  end
+  local function part(es)
+    local ws = list(es)
+    if #ws <= 1 then return ws[1] end
+    ws.layout = wibox.layout.fixed.horizontal
+    return wibox.widget(ws)
+  end
+  local plan = barslots.plan(config.wibar)
+  local left = list(plan.left)
+  left.layout = wibox.layout.fixed.horizontal
+  local c = plan.center
+  local first, middle, third = part(c.first), part(c.middle), part(c.third)
+  local center = wibox.layout.align.horizontal(first, middle, third)
+  local right = list(plan.right)
+  right.layout = wibox.layout.fixed.horizontal
+  return left, center, right
+end
+
 local function nahui_setup(s, opts, undo, fx, mx)
   local role = palette.role
-  s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = role.wibar_bg, fg = role.wibar_fg }
   s.mywibar:connect_signal("mouse::enter", barfocus.queue) -- the pointer may have changed screens (#519)
-  local launch, launch_bg = nahui_launch(opts.on_launcher or function() end)
-  local clock, clock_bg = nahui_clock(undo)
-  nahui_edge(s, undo, fx, mx, { { launch_bg, "launch_bg" }, { clock_bg, "clock_bg" } })
-  local tray = rule_l(wibox.widget{
-    { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
-    left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
+  local o = { opts = opts, undo = undo, fx = fx, edge = {} }
+  -- hint + title in the middle: align sizes the left group first, so on
+  -- a narrow bar these give way rather than the clock
+  local left, center, right = slots(s, o)
+  nahui_edge(s, undo, fx, mx, o.edge)
   s.mywibar:setup{
     { -- 1px wibar-border rule along the bottom, inside the bar height
-      layout = wibox.layout.align.horizontal,
-      { launch, rule_r(s.mytaglist),
-        nahui_layout(s, undo), mode_slot(undo), reg_slot(undo), layout = wibox.layout.fixed.horizontal },
-      -- hint + title in the middle: align sizes the left group first, so on
-      -- a narrow bar these give way rather than the clock
-      wibox.layout.align.horizontal(nahui_hint(), nahui_title(s, undo, fx), task_ctls(s, undo)),
-      { nahui_widgets(s, undo, fx), tray, palette_slot(), osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clock,
-        layout = wibox.layout.fixed.horizontal },
-    },
+      layout = wibox.layout.align.horizontal, left, center, right },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
   }
   compat.ignore_wallpaper(s.mywibar)
@@ -1514,26 +1612,18 @@ function W.setup(s, opts)
   local fx = bar_focus(s, undo)
   local mx = bar_mode(s, undo)
   if palette.skin == "nahui" then return nahui_setup(s, opts, undo, fx, mx) end
-  s.mytaglist  = settle(build_taglist(s, undo, fx), "_do_taglist_update")
-  s.mytasklist = settle(build_tasklist(s, undo), "_do_tasklist_update")
-
   s.mywibar = awful.wibar{ position = "top", screen = s,
     height = palette.metrics.wibar_height, bg = palette.role.wibar_bg, fg = palette.role.wibar_fg }
   s.mywibar:connect_signal("mouse::enter", barfocus.queue) -- the pointer may have changed screens (#519)
 
+  local left, center, right = slots(s, { opts = opts, undo = undo, fx = fx })
   s.mywibar:setup{
-    { layout = wibox.layout.align.horizontal,
-      { launcher_button(opts.on_launcher or function() end, undo),
-        aux_toggle(undo), sep(s.mytaglist), sep(layoutbox(s, undo)), mode_slot(undo),
-        reg_slot(undo), layout = wibox.layout.fixed.horizontal },
-      wibox.layout.align.horizontal(nil, s.mytasklist, task_ctls(s, undo)),
-      { wibox.widget.systray(), palette_slot(), osk_slot(undo), kbd_slot(undo), agent_slot(undo), ai_pill_slot(undo), clockw(undo), layout = wibox.layout.fixed.horizontal },
-    },
+    { layout = wibox.layout.align.horizontal, left, center, right },
     id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
   }
   manga_focus_rule(s, s.mywibar:get_children_by_id("focus_rule")[1], fx, mx)
   compat.ignore_wallpaper(s.mywibar)
-  if s.mytasklist.vimado_plan then
+  if s.mytasklist and s.mytasklist.vimado_plan then
     undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
   end
   return s.mywibar

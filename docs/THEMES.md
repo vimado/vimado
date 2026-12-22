@@ -31,6 +31,25 @@ still load, with a startup toast naming the new one; they will be dropped in a l
 chrome and faces; each brings its own wallpaper (`wallpapers/nahui-aero.svg`, the meadow, and
 `wallpapers/nahui-vaporwave.svg`, the sunset), shown unless you set your own image.
 
+### The top bar per skin
+
+Both skins read one set of bar lists, `wibar.left` / `center` / `right` (#650,
+[CUSTOMIZING.md](CUSTOMIZING.md#wibar-slots)); each id draws in the skin's own look, and an id a skin has no
+cell for draws nothing there, so one config works across a day / night pair of different skins.
+
+| id | manga | nahui |
+|---|---|---|
+| `launcher` | the launcher square | the compass square on the launch ground |
+| `aux` | the gutter toggle (▮ / ▯) | — |
+| `taglist` | tag numerals, ruled | tags with the focus bracket and occupied dot |
+| `layout` | the layout cell (fixed width, centred) | the layout pictogram |
+| `mode`, `reg` | the mode chip, the register chip | the same, in nahui's look |
+| `hint` | — | `Mod+r launcher` |
+| `tasks` | the tasklist | the focused client's `app · title` |
+| `ctls` | the focused client's □ × | the same |
+| `sys` | — (the gutter holds them) | the cpu / mem / net / vol / battery cells |
+| `tray`, `palette`, `osk`, `kbd`, `agent`, `ai`, `clock` | the tray, the touch buttons, the keyboard chip, the agent cell, the AI pill, the clock | the same, in nahui's look |
+
 ## Day and night
 
 A light and a dark theme can share the day (#286), the way KDE switches by time of day:

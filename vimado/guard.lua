@@ -43,11 +43,12 @@ end
 -- manage chain there. The wrap adds the site name and the one toast. Function-
 -- valued rule *properties* are called unprotected on 4.3: one raising aborts
 -- that client's remaining rule run, so those are wrapped too.
--- fn, knob [, { title, warn, toast }] -> function(...) running fn guarded.
+-- fn, knob [, { title, warn, toast, site }] -> function(...) running fn guarded.
 -- A function vimado calls (not one the user pressed) toasts once per site.
+-- `site` names it instead (fn being vimado's wrapper around the user's function).
 function M.wrap(fn, knob, opts)
   opts = opts or {}
-  local site = M.site(fn, knob)
+  local site = opts.site or M.site(fn, knob)
   return function(...)
     local res = { M.protect(fn, ...) }
     if res[1] then return unpack(res, 2) end

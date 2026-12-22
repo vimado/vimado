@@ -471,6 +471,10 @@ function S.validate(over, cfg)
   if type(cf) ~= "string" or cf == "" then
     return "'wibar.clock_format' must be a non-empty strftime string"
   end
+  do
+    local err = require("vimado.barslots").check(cfg.wibar)
+    if err then return err end
+  end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
   bad = aux.check_sections(cfg.gutter_sections)

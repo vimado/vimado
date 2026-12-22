@@ -13,7 +13,15 @@
 - The gutter's ctx (#652): `gutter_sections` builders get `screen`, `orient`, `skin`, `size`; `minimap.labels`
   functions `client`; `minimap.marks` functions `client`, `mark`. Part of 1.0.0, which is unreleased.
 
+- The bar's ctx (#650): `wibar.left` / `center` / `right` builders get `screen`, `skin`, `side`, `size`. Part of
+  1.0.0, which is unreleased.
+
 ### Added
+- Bar slots (#650): `wibar.left`, `wibar.center` and `wibar.right` list the top bar's cells in order, one set for
+  both skins: built-in ids (`launcher`, `aux`, `taglist`, `layout`, `mode`, `reg`, `hint`, `tasks`, `ctls`, `sys`,
+  `tray`, `palette`, `osk`, `kbd`, `agent`, `ai`, `clock`) or your own `function(ctx)` returning a widget. Add,
+  drop and reorder cells; the defaults draw the bars as before. An unknown or repeated id refuses the config; a
+  raising builder leaves its slot empty, toasted once.
 - `gutter_sections` knob (#652): the gutter's sections in order, `"taglist"`, `"sys"`, `"player"` or your own
   `function(ctx)` returning a widget (`ctx`: `screen`, `orient`, `skin`, `size`), in the left column and the portrait
   bottom bar. `minimap.labels` takes `function(ctx)` entries among its rules and `minimap.marks` a `function(ctx)`
