@@ -16,7 +16,9 @@ done
 root=$(pwd)
 tmp=$(mktemp -d)
 chmod 700 "$tmp"
-export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
+# the config dir is not the runtime dir: its vimado/ (sockets) would be refused (#648)
+mkdir -p "$tmp/cfg"
+export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/cfg/config.lua VIMADO_SESSION=0
 log=$tmp/awesome.log
 sock=$tmp/vimado/mcp-${DISPLAY##*:}.sock
 pids=()
