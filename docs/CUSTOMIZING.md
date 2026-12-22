@@ -274,7 +274,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 
   ```lua
   client_rules = {
-    { class = "Pavucontrol", properties = { floating = true, screen = "DP-2" } },
+    { rule = { class = "Pavucontrol" }, properties = { floating = true, screen = "DP-2" } },
     { rule_any = { class = { "firefox", "Thunderbird" } },
       properties = { titlebars_enabled = false } },
     { rule = { class = "mpv" }, properties = { floating = true, placement = "centered" } },

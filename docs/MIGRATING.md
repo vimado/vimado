@@ -22,7 +22,10 @@ bin/test-xephyr.sh                                    # ~/.config/vimado/config.
 VIMADO_CONFIG=$PWD/config.test.lua bin/test-xephyr.sh   # a config elsewhere
 ```
 
-Reload a live session with `ZR` (`mod+shift+z R`); a bad config keeps the old one.
+Reload a live session with `ZR` (`mod+shift+z R`, a plain `awesome.restart()`). A user file
+that doesn't load or validate is skipped, so a bad edit still restarts, on defaults plus any
+`setup{}` opts. `reload_on_save = true` is the exception: it validates the file first and
+refuses the restart with a toast, keeping the running session on the old config.
 
 ## The map
 
@@ -111,15 +114,16 @@ Three knobs replace most of an `awful.rules.rules` list, and each one draws a li
 between data and code:
 
 - `client_rules` (#639) — window **properties** for a matcher. An ordered list of
-  `{ rule | rule_any, except?, except_any?, properties }`. Matchers are `class`,
-  `instance`, `name`, `role`, `type` (string or list, matched exactly, case-insensitive
-  like awesome). Properties are data only: booleans, numbers, strings, plus `screen`
-  (index or RandR name) and `placement` (an argument-free name such as `"centered"` or
-  `"under_mouse"`). Unknown fields are refused with a toast.
+  `{ rule | rule_any, except?, except_any?, properties }`. The matchers `class`, `instance`,
+  `name`, `role`, `type` (string or list, matched exactly, case-insensitive like awesome) go
+  inside `rule` (all must match), `rule_any` (any matches), `except` / `except_any` (exclude).
+  Properties are data only: booleans, numbers, strings, plus `screen` (index or RandR name)
+  and `placement` (an argument-free name such as `"centered"` or `"under_mouse"`). Unknown
+  fields are refused with a toast.
 
 ```lua
 client_rules = {
-  { class = "Pavucontrol", properties = { floating = true, screen = "DP-2" } },
+  { rule = { class = "Pavucontrol" }, properties = { floating = true, screen = "DP-2" } },
   { rule_any = { class = { "firefox", "Thunderbird" } }, properties = { titlebars_enabled = false } },
   { rule = { class = "mpv" }, properties = { floating = true, placement = "centered" } },
 }

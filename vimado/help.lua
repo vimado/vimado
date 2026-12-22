@@ -3,7 +3,7 @@
 -- opens one in the terminal. Pure; vimado/modes/cmd.lua's open_doc runs it, vimado/rowsrc.lua shows the rows.
 local M = {}
 
--- name: what `help <name>` takes; file: relative to the checkout. MIGRATING.md is listed once it exists.
+-- name: what `help <name>` takes; file: relative to the checkout.
 M.DOCS = {
   { name = "readme", file = "README.md", label = "README" },
   { name = "install", file = "INSTALL.md", label = "INSTALL" },
