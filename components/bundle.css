@@ -2818,6 +2818,16 @@
 .wm-aux-line.is-wrap { align-items: flex-start; }
 .wm-aux-line > .cells { display: flex; flex-wrap: wrap; gap: 2px; max-width: calc(3 * 17px + 2 * 2px); max-height: calc(2 * 17px + 2px); }
 .wm-aux-line.is-wrap > .num { line-height: 17px; }
+/* line names (#637): with minimap.line_names = "named" a line the user named stacks its name,
+   cut to 3 display columns, under its number: 9px + 8px lines = one piece's 17px, so the row keeps
+   its height; the column is as wide as the wider of the two. aux-label, never the paragraph ink. */
+.wm-aux-line.is-named > .num { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 17px; line-height: 9px; }
+.wm-aux-line > .num > .nm { display: block; font-size: 8px; line-height: 8px; font-weight: inherit; color: var(--aux-label); white-space: nowrap; }
+.wm-aux-line.is-focus > .num > .nm, .wm-aux-line.is-selected > .num > .nm { color: inherit; opacity: .75; }
+/* the hover tip (every line with a title, knob or not): lines.label, the Tooltip's look */
+.wm-aux-tip { position: absolute; z-index: 40; padding: 4px 9px; white-space: nowrap; pointer-events: none;
+  background: var(--wm-tip-bg); color: var(--wm-tip-fg); border: var(--wm-tip-border); border-radius: var(--wm-tip-r); box-shadow: var(--wm-tip-shadow);
+  font-family: var(--wm-tip-font); font-weight: var(--wm-weight-ui); font-size: var(--wm-tip-fs); letter-spacing: var(--wm-tip-ls); line-height: 1.4; }
 /* paragraphs (#361, ADR 0020): runs of lines in one ink, marked only with 2+ paragraphs.
    manga: an ink rail + a solid rule at each break; nahui (one accent): a 4px blank-line band. */
 .wm-aux-line[data-para="red"]     { --para: var(--ansi-red); }
