@@ -33,6 +33,12 @@ local OSD_ARGS = { "kind", "level", "muted" }
 -- chrome vimado_ui holds up (no keygrabber or timer closes it): module names
 local HELD = { layoutswitcher = "vimado.layoutswitcher", osd = "vimado.osd" }
 
+-- the palette announces itself (vimado::palette): MCP never calls into it
+local palette_up = false
+if awesome and awesome.connect_signal then
+  awesome.connect_signal("vimado::palette", function(on) palette_up = on end)
+end
+
 -- what is held up now; a module never loaded holds nothing
 local function held()
   local out = {}
@@ -66,7 +72,7 @@ return {
     description = "vimado's live state: theme, skin, density, the accent ink, the focused "
       .. "screen's lines (index, name, label, layout), wallpaper, max_lines, keyhint, vimado AI on, which MCP tiers/tools this "
       .. "agent is allowed, the bar's agent cell state, held: the vimado_ui chrome held up "
-      .. "(layoutswitcher, osd), and overlay: the keys a vimado_restart overlay set (nested "
+      .. "(layoutswitcher, osd), palette_open: whether the command palette is up, and overlay: the keys a vimado_restart overlay set (nested "
       .. "sessions), and modal: the running mode of the modal layer (mode, pending keys, "
       .. "count, the keys it offers), absent when none runs.",
     inputSchema = schema.object({}),
@@ -86,6 +92,7 @@ return {
         overlay = config.overlaid,  -- keys vimado_restart layered over config.lua
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
         agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
+        palette_open = palette_up,  -- the command palette is up (#763)
         held = held(),  -- vimado_ui chrome held up: layoutswitcher, osd
         modal = require("vimado.mcp.modalstate").project(require("vimado.modes").info(),
           require("vimado.modal").help, require("vimado.bindings").installed),
