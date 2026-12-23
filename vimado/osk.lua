@@ -1,6 +1,6 @@
 -- vimado/osk.lua — the on-screen keyboard's model (#463, ADR 0026). Pure: the
 -- widget (vimado/oskbar.lua, #464) draws `rows`' keys at `geometry`'s rects and
--- sends the `ops` a tap returns through root.fake_input.
+-- sends the `ops` a tap returns through compat.fake_key (root.fake_input).
 --
 -- A key has a kind:
 --   char    a keysym the active xkb group may lack (sym; `optional`: the key is

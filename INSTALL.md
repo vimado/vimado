@@ -219,7 +219,7 @@ What is on main works on a touch screen with a keyboard-less session:
   while a mode holds, the same tap presses Esc. Tap a keyhint strip or panel item to run its
   key, and tap the bar's palette button (`cmd` in manga, the palette pictogram in nahui) to
   open the command palette.
-- vimado's own on-screen keyboard, X11 only, nothing to install ([docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#on-screen-keyboard)).
+- vimado's own on-screen keyboard, on X11 and somewm, nothing to install ([docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#on-screen-keyboard)).
 
 ```lua
 -- ~/.config/vimado/config.lua
@@ -236,7 +236,7 @@ features that are not built, so vimado does not use them yet:
 | package | for |
 |---------|-----|
 | onboard | `osk = { cmd = "onboard" }` on X11: word suggestions, themed from the tokens |
-| wvkbd | `osk = { cmd = { "wvkbd-mobintl" } }` on somewm, themed by flags |
+| wvkbd | `osk = { cmd = { "wvkbd-mobintl" } }` on Wayland, themed by flags (0.21 loops on somewm, #467) |
 | iio-sensor-proxy | later: rotation (#468), tablet mode (#470) |
 | xf86-input-wacom | later: stylus and touch mapping (#469) |
 

@@ -229,7 +229,7 @@ same name:
   program name or an argv list (a string with spaces is refused: use the list):
   ```lua
   osk = { cmd = "onboard" },                              -- X11
-  osk = { cmd = { "wvkbd-mobintl", "-L", "300" } },       -- somewm
+  osk = { cmd = { "wvkbd-mobintl", "-L", "300" } },       -- Wayland
   ```
   With `cmd` set vimado draws no keyboard, so there is no vimado row (`mod`, `Esc`, normal mode, palette, launcher):
   the modal layer is not reachable by touch alone. The program starts at the first show and vimado stops it on
@@ -241,7 +241,8 @@ same name:
     a flag you pass yourself is kept. Shown by `SIGUSR2`, hidden by `SIGUSR1`.
   - Any other program is started and stopped, not themed.
   `Zk`, the palette's `osk` row and the bar's keyboard button show and hide it (`osk.enabled = false` drops
-  them). Not yet run against a real Onboard or wvkbd.
+  them). Not yet run against a real Onboard or wvkbd. wvkbd 0.21 does not settle on somewm: it sizes itself from a
+  probe surface somewm configures a frame later, so it remaps its surface forever (#467); vimado's own keyboard types there.
 - `keyhint` (default `false`) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
@@ -886,7 +887,10 @@ exactly as before: button 1 acts on press. Buttons 2 and 3 work either way. Tabl
 (`mod+shift+z k`), the palette's `osk` row and the bar's keyboard button (at `touch` and `tv` only: the word
 `kbd` in manga, a keyboard pictogram in nahui) show it docked at the bottom of the focused screen, holding its
 height as a strut, until the same toggle, its `▾` key or that screen going away hides it. It never takes focus:
-its keys are pressed through XTEST, so they reach the focused client, or a mode's grabber while one holds.
+its keys are pressed through XTEST, so they reach the focused client, or a mode's grabber while one holds. On somewm
+(#467) they go through `root.fake_input` to the focused Wayland client, and to a mode's grabber by somewm's
+`_keygrabber.inject`; a press first taps a modifier nobody holds, because a virtual keyboard that quit (wtype, wvkbd)
+leaves the seat without a keyboard until a modifier changes.
 - Rows: the vimado row (`mod`, `esc`, normal mode, the palette, the launcher, the keyboard layout, hide), then the
   terminal layout: digits, three letter rows, and `?123` (the symbol layer), `ctrl`, `alt`, space and the arrows.
   The caps show the active xkb group's keysyms (with `es` the home row gains `ñ`).
@@ -895,7 +899,6 @@ its keys are pressed through XTEST, so they reach the focused client, or a mode'
 - The key size is the density's `hit_min`: 44px at `touch`, 56px at `tv` (the strip is 300px / 386px tall).
 - `enabled = false` drops the toggle, the palette row and the button. `layout` has one value for now.
 - `cmd` (an external keyboard, [above](#core)): with it set vimado draws nothing, and the toggle shows and hides that program.
-- X11 only: on somewm vimado's keyboard is off (#467).
 
 ## Themes
 Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
