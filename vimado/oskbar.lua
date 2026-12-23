@@ -2,8 +2,9 @@
 -- at the bottom of the screen focused when it was shown, holding its height
 -- as a strut, drawn as one vimado/draw canvas. vimado/osk.lua is the model: the
 -- rows, the geometry, the hit test, the taps' ops. A wibox never takes focus,
--- so the keys pressed and released here through root.fake_input reach the
--- focused client, or a mode's grabber while one holds, like hardware keys.
+-- so the keys pressed and released here through compat.fake_key reach the
+-- focused client, or a mode's grabber while one holds, like hardware keys
+-- (somewm too, #467).
 -- Runtime; toggled by `Zk`, the palette's `osk` row and the bar's button at
 -- touch / tv (vimado/wibar.lua), which follows "vimado::osk" (shown).
 local awful = require("awful")
@@ -22,11 +23,10 @@ local M = {}
 local kb        -- the shown keyboard: { s, wb, canvas, state, geo, pressed, look, undo }
 local hooked    -- the keymap's change hook is connected (once; it can't be undone)
 
--- vimado draws a keyboard: the knob on, no external one (`osk.cmd`, #466), and
--- X11: on somewm root.fake_input types nothing (#467)
+-- vimado draws a keyboard: the knob on, no external one (`osk.cmd`, #466)
 function M.available()
   local o = config.osk
-  return o ~= nil and o.enabled and not o.cmd and not compat.somewm
+  return o ~= nil and o.enabled and not o.cmd
 end
 
 -- the toggle does something here: vimado's keyboard, or the external one
@@ -49,10 +49,12 @@ local function font(px)
   return ("%s %s"):format(face, px * 0.75)
 end
 
-local function send(ops)
+-- the ops of a tap; `state` names the keycodes' keysyms (somewm's grabbers)
+local function send(ops, state)
   for _, op in ipairs(ops or {}) do
-    if op[1] == "down" then root.fake_input("key_press", op[2])
-    elseif op[1] == "up" then root.fake_input("key_release", op[2])
+    if op[1] == "down" or op[1] == "up" then
+      local syms = state.index.code[op[2]]
+      compat.fake_key(op[1] == "down", op[2], syms and syms[1])
     elseif op[1] == "action" then M.run(op[2]) end
   end
 end
@@ -164,16 +166,16 @@ local function press(x, y)
   local state, ops, again = osk.tap(kb.state, rect.key)
   kb.state = state
   local rows = #kb.geo.rows
-  send(ops)
+  send(ops, state)
   if not kb then return end -- hide
   if rect.key.kind == "layer" or #osk.rows(kb.state) ~= rows then relayout() else kb.canvas:redraw() end
   if again then
     kb.timer = gears.timer{ timeout = osk.REPEAT.delay / 1000, single_shot = true, autostart = true,
       callback = function()
         if not kb then return end
-        send(again)
+        send(again, kb.state)
         kb.timer = gears.timer{ timeout = osk.repeat_interval() / 1000, autostart = true,
-          callback = function() if kb then send(again) end end }
+          callback = function() if kb then send(again, kb.state) end end }
       end }
   end
 end
@@ -223,7 +225,7 @@ function M.hide()
   stop_repeat()
   local _, ops = osk.reset(k.state)
   kb = nil
-  send(ops)
+  send(ops, k.state)
   for _, f in ipairs(k.undo) do f() end
   k.wb:struts{ left = 0, right = 0, top = 0, bottom = 0 }
   k.wb.visible = false

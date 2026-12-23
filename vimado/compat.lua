@@ -473,4 +473,43 @@ function C.autofocus()
   end
 end
 
+-- the on-screen keyboard's key event (#464, #467): `code` an X keycode, `sym`
+-- its level-0 keysym name. 4.3: root.fake_input, which XTest routes like a
+-- hardware key (grabbers, then the focused client). somewm's root.fake_input
+-- notifies the seat directly (root.c), so a running keygrabber gets the key by
+-- _keygrabber.inject (input.c's own path) instead. A virtual keyboard leaving
+-- (wtype, wvkbd) unsets the seat's keyboard and clients then get keys without
+-- a keymap; a fake modifier nobody holds changes the modifiers, and that sets
+-- the seat's keyboard again (keypressmod), so a press comes after one. A key
+-- the grabber does not take goes on to the client, as input.c passes it.
+-- Modifiers always go by root.fake_input: it also updates the xkb state that
+-- _keygrabber.inject reads the modifiers from.
+local PRIMES = { { "Shift", "Shift_L" }, { "Control", "Control_L" } }
+
+local function modifier(sym)
+  return sym:match("^Shift_") or sym:match("^Control_") or sym:match("^Alt_") or sym:match("^Super_")
+end
+
+function C.fake_key(press, code, sym)
+  local event = press and "key_press" or "key_release"
+  if not C.somewm then return root.fake_input(event, code) end
+  local kg = rawget(_G, "keygrabber")
+  local inject = rawget(_G, "_keygrabber")
+  if sym and not modifier(sym) and kg and kg.isrunning() and inject then
+    local ok, consumed = pcall(inject.inject, sym, press)
+    if ok and consumed then return end
+  end
+  if press then
+    local held = {}
+    for _, m in ipairs(awesome._active_modifiers or {}) do held[m] = true end
+    for _, p in ipairs(PRIMES) do
+      if not held[p[1]] then
+        if pcall(root.fake_input, "key_press", p[2]) then root.fake_input("key_release", p[2]) end
+        break
+      end
+    end
+  end
+  root.fake_input(event, code)
+end
+
 return C

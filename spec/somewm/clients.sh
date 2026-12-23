@@ -2,8 +2,8 @@
 # spec/somewm/clients.sh — vimado's MCP tools and modal keys under somewm with real
 # Wayland clients (make test-somewm runs it after run.sh, #389). The headless
 # test host as in run.sh; kitty and gtk3-demo (GDK_BACKEND=wayland) are the
-# clients; keys go by wtype (zwp_virtual_keyboard_v1): root.fake_input does
-# nothing on somewm's headless host. The X-only checks of
+# clients; keys go by wtype (zwp_virtual_keyboard_v1), and vimado's on-screen
+# keyboard by compat.fake_key (#467). The X-only checks of
 # spec/mcp/integration (xdotool, xrandr, Xephyr heads, dmenu) stay there.
 set -euo pipefail
 
@@ -237,12 +237,41 @@ holds "output 2 off: the words move to head 1, none lost" \
 # the guarded callback of the rules test logs one traceback on purpose
 check "no Lua error on the two outputs" bash -c "! grep -qE 'error executing|luaA_dofunction' '$log' && [[ \$(grep -c 'stack traceback' '$log') -le 1 ]]"
 
-# the on-screen keyboard (#464) types through root.fake_input: on this host it
-# reaches no client, so vimado's keyboard is off on somewm (#467 tracks a real output)
+# vimado's on-screen keyboard (#464, #467): compat.fake_key types through
+# root.fake_input, which wtype's exits above left without a seat keyboard (a
+# modifier sets it again), and feeds a running grabber by _keygrabber.inject.
+# The headless host has no pointer buttons, so a tap is the wibox's own press
+# on the key's box (the bar presses the gutter so too).
 focus_reader >/dev/null
-ev 'for _, c in ipairs({ 39, 36 }) do root.fake_input("key_press", c); root.fake_input("key_release", c) end' >/dev/null
-sleep 0.5
-printf 'note: root.fake_input reached the client: %s\n' "$([[ $(tail -n 1 "$typed") == s ]] && echo yes || echo no)"
-eq "osk: vimado's keyboard is off on somewm" "$(ev 'local o = require("vimado.oskbar") return tostring(o.available()) .. "/" .. tostring(o.toggle())')" false/false
+eq "osk: vimado's keyboard shows on somewm" "$(ev 'local o = require("vimado.oskbar") return tostring(o.available()) .. "/" .. tostring(o.toggle())')" true/true
+# tap keys by keysym, action or mod id (eval takes one line)
+tap() {
+  local want
+  want=$(printf '"%s",' "$@")
+  ev 'local _, kb = debug.getupvalue(require("vimado.oskbar").shown, 1)
+local d = kb.wb._drawable.drawable
+for _, w in ipairs({ '"$want"' }) do
+  for _, r in ipairs(kb.geo.rects) do
+    local k = r.key
+    if k.sym == w or k.action == w or (k.kind == "mod" and k.id == w) then
+      d:emit_signal("button::press", r.x + 2, r.y + 2, 1, {})
+      d:emit_signal("button::release", r.x + 2, r.y + 2, 1, {})
+      break
+    end
+  end
+end return "ok"' >/dev/null
+  sleep 0.4
+}
+tap l Return
+eq "osk: a tap types into the Wayland client (after wtype left)" "$(tail -n 1 "$typed")" l
+tap shift k Return
+eq "osk: a latched shift" "$(tail -n 1 "$typed")" K
+tap normal
+eq "osk: the vimado row's normal" "$(mode)" normal
+tap Escape
+eq "osk: esc reaches the grabber, not the client" "$(mode)/$(tail -n 1 "$typed")" insert/K
+tap m Return
+eq "osk: back in insert, keys reach the client" "$(tail -n 1 "$typed")" m
+eq "osk: the toggle hides it" "$(ev 'local o = require("vimado.oskbar") o.toggle() return tostring(o.shown())')" false
 
 finish

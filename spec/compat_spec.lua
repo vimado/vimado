@@ -649,3 +649,69 @@ describe("compat on the development branch (#589)", function()
     end)
   end)
 end)
+
+describe("compat.fake_key", function()
+  -- run fn with the globals root, awesome, keygrabber and _keygrabber set
+  local function with_globals(g, fn)
+    local names = { "root", "awesome", "keygrabber", "_keygrabber" }
+    local saved = {}
+    for _, n in ipairs(names) do saved[n] = rawget(_G, n); rawset(_G, n, g[n]) end
+    local ok, err = pcall(fn)
+    for _, n in ipairs(names) do rawset(_G, n, saved[n]) end
+    assert(ok, err)
+  end
+  local function recorder(log, missing)
+    return { fake_input = function(e, d)
+      if missing and d == missing then error("not in the keymap") end
+      log[#log + 1] = e .. " " .. tostring(d)
+    end }
+  end
+
+  it("is root.fake_input on 4.3", function()
+    local log = {}
+    with_globals({ root = recorder(log) }, function()
+      as(false, function() compat.fake_key(true, 38, "a"); compat.fake_key(false, 38, "a") end)
+    end)
+    assert.are.same({ "key_press 38", "key_release 38" }, log)
+  end)
+
+  it("sets the seat's keyboard again with a free modifier before a press on somewm", function()
+    local log = {}
+    with_globals({ root = recorder(log), awesome = { _active_modifiers = { "Shift" } } }, function()
+      as(true, function() compat.fake_key(true, 38, "a"); compat.fake_key(false, 38, "a") end)
+    end)
+    assert.are.same({ "key_press Control_L", "key_release Control_L", "key_press 38", "key_release 38" }, log)
+  end)
+
+  it("skips a modifier the keymap lacks", function()
+    local log = {}
+    with_globals({ root = recorder(log, "Shift_L"), awesome = {} }, function()
+      as(true, function() compat.fake_key(true, 38, "a") end)
+    end)
+    assert.are.same({ "key_press 38" }, log)
+  end)
+
+  it("gives a running grabber the key by keysym on somewm, modifiers by fake_input", function()
+    local log, injected = {}, {}
+    local g = { root = recorder(log), awesome = {},
+      keygrabber = { isrunning = function() return true end },
+      _keygrabber = { inject = function(sym, press) injected[#injected + 1] = sym .. tostring(press) return sym ~= "x" end } }
+    with_globals(g, function()
+      as(true, function()
+        compat.fake_key(true, 9, "Escape")
+        compat.fake_key(true, 50, "Shift_L")
+      end)
+    end)
+    assert.are.same({ "Escapetrue" }, injected)
+    assert.are.same({ "key_press Shift_L", "key_release Shift_L", "key_press 50" }, log)
+  end)
+
+  it("passes a key the grabber does not take on to the client", function()
+    local log = {}
+    local g = { root = recorder(log), awesome = { _active_modifiers = {} },
+      keygrabber = { isrunning = function() return true end },
+      _keygrabber = { inject = function() return false end } }
+    with_globals(g, function() as(true, function() compat.fake_key(false, 53, "x") end) end)
+    assert.are.same({ "key_release 53" }, log)
+  end)
+end)
