@@ -86,6 +86,13 @@
   nahui a panel-left pictogram, in the titlebar and a titlebar-less task. Its gutter piece has a wall on its left
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
+### Changed
+- Mark letters are easier to see (#705). The gutter's minimap draws each one as a solid `task-mark` badge with a bold
+  `task-mark-fg` letter, 11x12 px at normal density and scaled with it, cut off the cell it overhangs by a 1px
+  `aux-bg` halo. The bar tabs, chips and the mark bubble (nahui titlebar, old tasklist) draw the same badge.
+  New `task-mark-fg` token (paper; `fg-1` on nahui Paper and Vivid); `task-mark` on nahui Vivid and Vivid Light
+  darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
+
 ### Fixed
 - nahui's bar gives the focus tab the room it wasted (#707): the `Mod+r launcher` hint shortens to `Mod+r`, then
   hides, while the tabs want more; an empty tray takes no cell; a chip centres its name in the room its hover `×`

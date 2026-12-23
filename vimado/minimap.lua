@@ -252,6 +252,16 @@ function M.hit(rects, x, y)
   end
 end
 
+-- a mark letter's badge on cell box r (#705): a solid box at least min_w wide
+-- (wider for a wide glyph: text_w plus pad each side), h tall, its top-right
+-- corner dx right of and dy over the cell's; kept inside the widget's width w
+-- and its top, as 4.3 clips a widget to its box. All device px -> { x, y, w, h }
+function M.badge(r, t)
+  local bw = math.max(t.min_w, t.text_w + 2 * t.pad)
+  local x = math.max(math.min(r.x + r.w + t.dx, t.w) - bw, 0)
+  return { x = x, y = math.max(r.y - t.dy, 0), w = bw, h = t.h }
+end
+
 -- a row's width in device px, summed from the same rounded terms the row is
 -- drawn with (each px() rounds on its own: rounding the total once came out
 -- 1-3px short at non-integer scales). t = { pad_l, num (the number's width:

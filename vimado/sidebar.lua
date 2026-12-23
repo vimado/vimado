@@ -343,9 +343,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- pieces are vimado/piece (.wm-aux-cell, #274), shared with the edge tabs.
   -- .is-more: a dashed box, 8px text, as wide as its text (min 17px).
   -- .is-view (#610): a scroll line's cells on screen, at full strength over
-  -- a 2px rule, nahui in the accent, manga in the line's fg. .mark: the letter
-  -- in 7px bold on the cell's top-right corner, ringed in task-mark
-  local mark_font = density.scale_font(palette.fonts.gutter_2xs, 7 / 8)
+  -- a 2px rule, nahui in the accent, manga in the line's fg. .mark (#705): the
+  -- letter in 9px bold task-mark-fg on a solid task-mark badge, on the cell's
+  -- top-right corner; the font and palette.px follow the density
+  local mark_font = density.scale_font(palette.fonts.gutter_2xs, 9 / 8)
   local nahui = palette.skin == "nahui"
   local view_px = palette.px(2)
   local function cells_widget()
@@ -366,19 +367,16 @@ local function build_taglist(s, mode, horiz, trash, bar)
       cr:set_source(gears.color(col))
       cr:fill()
     end
-    -- .mark: the letter's box, its top-right corner 3px right of and 2px
-    -- over the cell's, kept inside the widget (4.3 clips a widget to its box)
+    -- .mark: the badge (minimap.badge), 11x12 with its top-right corner 4px
+    -- right of and 3px over the cell's; a 1px aux-bg halo cuts it off the
+    -- cell it overhangs
     local function draw_letter(context, cr, r, str, w)
-      local bw, bh = math.max(palette.px(8), text_w(str, mark_font) + 2 * palette.dpx(1)), palette.px(9)
-      local x = math.min(r.x + r.w + palette.px(3), w) - bw
-      local y = math.max(r.y - palette.px(2), 0)
-      local lw = palette.dpx(1)
-      cr:rectangle(x, y, bw, bh); fill(cr, palette.role.aux_bg)
-      cr:rectangle(x + lw / 2, y + lw / 2, bw - lw, bh - lw)
-      cr:set_source(gears.color(palette.role.task_mark))
-      cr:set_line_width(lw)
-      cr:stroke()
-      label_at(letter, cr, context, str, x, y, bw, bh, palette.role.aux_fg)
+      local b = minimap.badge(r, { text_w = text_w(str, mark_font), w = w, min_w = palette.px(11),
+        h = palette.px(12), pad = palette.px(2), dx = palette.px(4), dy = palette.px(3) })
+      local halo = palette.dpx(1)
+      cr:rectangle(b.x - halo, b.y - halo, b.w + 2 * halo, b.h + 2 * halo); fill(cr, palette.role.aux_bg)
+      cr:rectangle(b.x, b.y, b.w, b.h); fill(cr, palette.role.task_mark)
+      label_at(letter, cr, context, str, b.x, b.y, b.w, b.h, palette.role.task_mark_fg)
     end
     local function paint(_, cr, w, _, context)
       for i, r in ipairs(rects) do

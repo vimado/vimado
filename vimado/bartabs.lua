@@ -203,15 +203,11 @@ local function make_tab(self, c, s)
     if r.mark then
       local mh = palette.px(14)
       local my = math.floor((h - mh) / 2)
-      cr:set_source(gears.color(role.surface_3))
+      -- the mark badge (#705): bold task-mark-fg on solid task-mark, as the gutter's
+      cr:set_source(gears.color(role.task_mark))
       cr:rectangle(r.mark.x, my, r.mark.w, mh)
       cr:fill()
-      local b = palette.dpx(1)
-      cr:set_source(gears.color(role.task_mark))
-      cr:set_line_width(b)
-      cr:rectangle(r.mark.x + b / 2, my + b / 2, r.mark.w - b, mh - b)
-      cr:stroke()
-      mark_l:draw(cr, ctx, "<span font_weight='700'>" .. span(role.fg_1, esc(st.mark)) .. "</span>",
+      mark_l:draw(cr, ctx, "<span font_weight='700'>" .. span(role.task_mark_fg, esc(st.mark)) .. "</span>",
         r.mark.x, my, r.mark.w, mh)
     end
     if r.close then

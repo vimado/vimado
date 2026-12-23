@@ -494,3 +494,39 @@ describe("minimap.letter (#652)", function()
     assert.are.equal("a", minimap.letter(fn, {}, "a"))
   end)
 end)
+
+describe("minimap.badge (#705)", function()
+  local t = { text_w = 5, w = 200, min_w = 11, h = 12, pad = 2, dx = 4, dy = 3 }
+  local function with(over)
+    local o = {}
+    for k, v in pairs(t) do o[k] = v end
+    for k, v in pairs(over) do o[k] = v end
+    return o
+  end
+
+  it("sits 4px right of and 3px over the cell's top-right corner", function()
+    assert.are.same({ x = 33, y = 17, w = 11, h = 12 }, minimap.badge({ x = 20, y = 20, w = 20, h = 20 }, t))
+  end)
+
+  it("widens for a wide glyph, a pad each side", function()
+    local b = minimap.badge({ x = 20, y = 20, w = 20, h = 20 }, with({ text_w = 10 }))
+    assert.are.equal(14, b.w)
+    assert.are.equal(44 - 14, b.x)
+  end)
+
+  it("stays inside the widget's right edge and top", function()
+    assert.are.same({ x = 39, y = 0, w = 11, h = 12 }, minimap.badge({ x = 30, y = 0, w = 20, h = 20 }, with({ w = 50 })))
+  end)
+
+  it("never starts left of the widget", function()
+    assert.are.equal(0, minimap.badge({ x = 0, y = 5, w = 4, h = 4 }, with({ w = 6 })).x)
+  end)
+
+  it("scales with the density's px", function()
+    local k = 14 / 11 -- touch
+    local function px(n) return math.floor(n * k + 0.5) end
+    local b = minimap.badge({ x = 0, y = 20, w = 25, h = 25 },
+      { text_w = 6, w = 300, min_w = px(11), h = px(12), pad = px(2), dx = px(4), dy = px(3) })
+    assert.are.same({ x = 25 + px(4) - px(11), y = 20 - px(3), w = px(11), h = px(12) }, b)
+  end)
+end)
