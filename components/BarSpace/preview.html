@@ -1,0 +1,422 @@
+<!-- @dsCard group="Shell" height=3400 subtitle="Bar & gutter space (#764, epic #762): gutter items, a stacked-card bar minimap, a crowded line, nahui's bar, the auto gutter; both skins, light and dark, 1280 and 1920 px" -->
+<style>
+.bs-page{padding:16px;display:flex;flex-direction:column;gap:18px;font-family:var(--wm-font-ui);color:var(--fg-1)}
+.bs-page h3{margin:0;font:600 14px/1.3 var(--wm-font-ui);color:var(--fg-1)}
+.bs-page h4{margin:0;font:600 12.5px/1.3 var(--wm-font-ui);color:var(--fg-1)}
+.bs-note{margin:4px 0 0;font:400 12px/1.5 var(--wm-font-ui);color:var(--fg-2);max-width:1040px}
+.bs-note b{font-weight:600;color:var(--fg-1)}
+.bs-note code,.bs-cap code{font:400 11px/1 var(--wm-font-mono)}
+.bs-tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.bs-seg{display:inline-flex;border:1px solid var(--border-default)}
+.bs-seg button{all:unset;cursor:pointer;padding:4px 10px;font:500 11.5px/1.2 var(--wm-font-ui);color:var(--fg-2);border-right:1px solid var(--border-subtle)}
+.bs-seg button:last-child{border-right:0}
+.bs-seg button.on{background:var(--accent);color:var(--accent-fg)}
+.bs-seg button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.bs-var{display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--border-subtle)}
+.bs-rec{font:600 10.5px/1 var(--wm-font-mono);color:var(--accent);margin-left:6px}
+.bs-rows{display:flex;flex-direction:column;gap:10px}
+.bs-theme{background:var(--bg);padding:8px;border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:5px;min-width:0}
+.bs-tname{font:600 10.5px/1 var(--wm-font-mono);color:var(--fg-2)}
+.bs-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.bs-cap{font:400 10.5px/1.35 var(--wm-font-mono);color:var(--fg-3)}
+.bs-fit{position:relative;overflow:hidden;width:100%}
+.bs-fit.is-one{overflow-x:auto}
+.bs-fit>.bs-desk{transform-origin:0 0}
+.bs-zoom{overflow:hidden;max-width:100%;border:1px solid var(--border-subtle);margin-top:4px}
+.bs-fit:not(.is-one)>.bs-desk{position:absolute;left:0;top:0}
+
+/* ---------- the desk: bar on top (full width), gutter left, page ---------- */
+.bs-desk{position:relative;background:var(--bg);border:1px solid var(--border-subtle);box-sizing:border-box;overflow:hidden;display:grid;grid-template-columns:auto 1fr}
+.bs-bar{grid-column:1/3;display:flex;align-items:stretch;background:var(--wibar-bg);color:var(--wibar-fg);font:500 11px/1 var(--wm-font-mono);overflow:hidden;position:relative;z-index:3}
+.bs-side{display:flex;align-items:stretch;flex:0 0 auto}
+.bs-mid{display:flex;align-items:stretch;flex:1 1 auto;min-width:0}
+.bs-cell{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;white-space:nowrap;overflow:hidden;box-sizing:border-box;padding:0 6px}
+.bs-dim{color:var(--task-fg-normal)}
+.bs-launch{background:var(--launch-bg);color:var(--launch-fg);font-weight:700}
+.bs-skin-nahui .bs-launch{background:transparent;color:var(--accent)}
+.bs-tag{color:var(--tag-num)}
+.bs-tag.is-focus{background:var(--tag-bg-focus);color:var(--tag-fg-focus)}
+.bs-skin-nahui .bs-tag.is-focus{box-shadow:inset 0 2px 0 var(--accent)}
+.bs-tag small{font:400 9px/1 var(--wm-font-ui);color:var(--fg-3);margin-left:3px}
+.bs-skin-nahui .bs-tag.is-focus small{color:var(--tag-fg-focus)}
+.bs-clock{background:var(--clock-bg);color:var(--clock-fg);font-weight:700}
+.bs-clock .d{background:var(--clock-day-bg);color:var(--clock-day);padding:1px 4px;font-weight:500}
+.bs-skin-nahui .bs-clock{background:transparent;color:var(--wibar-fg);font:500 11px/1 var(--wm-font-ui)}
+.bs-skin-nahui .bs-clock .d{background:transparent;color:var(--clock-day);padding:0}
+.bs-tray i{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;opacity:.75;box-sizing:border-box}
+.bs-tray i:nth-child(2){border-radius:50%}
+.bs-hint b{color:var(--accent);font-weight:600}.bs-hint{color:var(--fg-3);font-family:var(--wm-font-ui)}
+.bs-sysw{font:400 10px/1 var(--wm-font-mono);color:var(--fg-3)} .bs-sysw b{color:var(--wibar-fg);font-weight:500}
+.bs-spark{display:inline-flex;align-items:flex-end;gap:1px;height:12px}.bs-spark i{width:2px;background:var(--accent);display:block}
+.bs-kbd{border:1px solid var(--border-default);padding:2px 4px;font:500 10px/1 var(--wm-font-mono);color:var(--fg-2)}
+.bs-btnc{border:1px dashed var(--fg-4);color:var(--task-fg-normal);font:500 10px/1 var(--wm-font-mono)}
+.bs-new{box-shadow:inset 0 0 0 1.5px var(--info)}
+
+/* bar tabs (BarTabs card, simplified): focus tab + chips + `+n` */
+.bs-tab{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;box-sizing:border-box;padding:0 7px;color:var(--task-fg-normal);border-right:1px dashed var(--fg-4);white-space:nowrap;overflow:hidden;font:400 11px/1 var(--wm-font-ui)}
+.bs-skin-nahui .bs-tab{border-right:1px solid var(--border-subtle)}
+.bs-tab .g{font-family:var(--wm-font-mono);opacity:.85;flex:0 0 auto}
+.bs-tab .n{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bs-tab.is-glyph{justify-content:center;padding:0 3px;gap:2px}
+.bs-tab.is-glyph .n{font:500 10px/1 var(--wm-font-mono);overflow:visible}
+.bs-tab.is-focus{background:var(--task-bg-focus);color:var(--task-fg-focus);justify-content:center}
+.bs-skin-manga .bs-tab.is-focus{box-shadow:inset 0 -2px 0 var(--task-rule-focus)}
+.bs-skin-manga .bs-tab.is-focus .n{text-transform:uppercase;font-family:var(--wm-font-mono)}
+.bs-skin-nahui .bs-tab.is-focus{box-shadow:inset 0 2px 0 var(--accent)}
+.bs-tab.is-focus .ctl{margin-left:auto;padding-left:8px;letter-spacing:3px;font-family:var(--wm-font-mono)}
+.bs-tab.is-focus .n{flex:1;text-align:center}
+.bs-tab.is-more{justify-content:center;border:1px dashed var(--fg-3);margin:4px 2px;font:500 10px/1 var(--wm-font-mono)}
+.bs-tab.is-more.is-open{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.bs-tab.is-group .cnt{font:600 9px/1 var(--wm-font-mono);background:var(--fg-3);color:var(--bg);padding:2px 3px}
+.bs-tab.is-urgent{color:var(--client-border-urgent)}
+.bs-mk{display:inline-flex;align-items:center;justify-content:center;width:11px;height:12px;background:var(--task-mark);color:var(--task-mark-fg);font:700 9px/1 var(--wm-font-mono);flex:0 0 auto}
+.bs-tabrow{display:flex;align-items:stretch;min-width:0}
+.bs-mid.is-two{flex-direction:column}.bs-mid.is-two>.bs-tabrow{flex:1 1 0}
+.bs-mid.is-two>.bs-tabrow+.bs-tabrow{border-top:1px dashed var(--fg-4)}
+.bs-skin-nahui .bs-mid.is-two>.bs-tabrow+.bs-tabrow{border-top:1px solid var(--border-subtle)}
+.bs-drop{position:absolute;z-index:6;background:var(--wibar-bg);color:var(--wibar-fg);border:1px solid var(--fg-1);display:flex;flex-direction:column;padding:3px 0;min-width:150px;font:400 11px/1 var(--wm-font-ui)}
+.bs-skin-manga .bs-drop{box-shadow:4px 4px 0 var(--fg-1)}
+.bs-skin-nahui .bs-drop{border-color:var(--border-strong)}
+.bs-drop span{display:flex;gap:6px;align-items:center;padding:5px 9px;color:var(--task-fg-normal)}
+.bs-drop span .g{font-family:var(--wm-font-mono);width:12px}
+.bs-drop span.is-cur{background:var(--row-active-bg);color:var(--row-active-fg)}
+
+/* gutter (Gutter card, simplified) */
+.bs-gut{background:var(--aux-bg);color:var(--aux-fg);border-right:1px solid var(--aux-border);display:flex;flex-direction:column;box-sizing:border-box;min-height:0;overflow:hidden;font:500 10px/1 var(--wm-font-mono)}
+.bs-gline{display:flex;gap:2px;padding:4px 3px 4px 6px;border-bottom:1px dashed var(--aux-rule);align-items:flex-start;position:relative}
+.bs-skin-nahui .bs-gline{border-bottom:1px solid var(--border-subtle)}
+.bs-gline .num{width:12px;padding-top:4px;color:var(--aux-label)}
+.bs-gline.is-focus{box-shadow:inset 3px 0 0 var(--accent)}
+.bs-gline.is-focus .num{color:var(--accent);font-weight:700}
+.bs-gline .cells{display:grid;grid-template-columns:repeat(3,17px);gap:2px}
+.bs-pc{position:relative;width:var(--pc,17px);height:var(--pc,17px);flex:0 0 auto}
+.bs-pc::before,.bs-pc::after{content:"";position:absolute;clip-path:polygon(50% 0,100% calc(var(--pc,17px)*.24),100% 100%,0 100%,0 calc(var(--pc,17px)*.24))}
+.bs-pc::before{inset:0;background:var(--aux-fg);opacity:.75}
+.bs-pc::after{inset:1px;background:var(--aux-bg)}
+.bs-pc>b{position:absolute;inset:3px 0 0;display:flex;align-items:center;justify-content:center;z-index:1;font:500 calc(var(--pc,17px)*.55)/1 var(--wm-font-mono);color:var(--aux-fg)}
+.bs-pc.is-cur::after{background:var(--accent)}.bs-pc.is-cur::before{background:var(--accent);opacity:1}
+.bs-pc.is-cur>b{color:var(--accent-fg)}
+.bs-pc.is-urg::before{background:var(--client-border-urgent);opacity:1}
+.bs-pc.is-urg>b{color:var(--client-border-urgent)}
+.bs-pc.is-more{border:1px dashed var(--aux-fg);box-sizing:border-box}
+.bs-pc.is-more::before,.bs-pc.is-more::after{display:none}
+.bs-pc>.bs-mk{position:absolute;right:-4px;top:-3px;z-index:2;width:9px;height:10px;font-size:7.5px;box-shadow:0 0 0 1px var(--aux-bg)}
+.bs-gsp{flex:1 1 auto}
+.bs-gsys{display:flex;flex-direction:column;gap:3px;padding:6px;border-top:1px dashed var(--aux-rule)}
+.bs-gsys span{display:flex;justify-content:space-between;color:var(--aux-label)}.bs-gsys b{color:var(--aux-fg);font-weight:500}
+.bs-gplay{padding:4px 6px;color:var(--aux-label);border-top:1px dashed var(--aux-rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bs-skin-nahui .bs-gsys,.bs-skin-nahui .bs-gplay,.bs-skin-nahui .bs-gfoot,.bs-skin-nahui .bs-ghead{border-color:var(--border-subtle);border-style:solid}
+.bs-ghead{display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px dashed var(--aux-rule)}
+.bs-gfoot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 4px;border-top:1px dashed var(--aux-rule)}
+.bs-gbtn{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:22px;box-sizing:border-box;padding:0 3px;font:600 9.5px/1 var(--wm-font-mono)}
+.bs-gbtns{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.bs-gtray{display:grid;grid-template-columns:16px;gap:4px;justify-content:center}
+.bs-gtray i{width:13px;height:13px;border:1.5px solid var(--aux-fg);border-radius:3px;opacity:.7;box-sizing:border-box;display:block}
+.bs-gtray i:nth-child(3n+2){border-radius:50%}
+.bs-vclock{display:flex;flex-direction:column;align-items:center;line-height:.95}
+.bs-vclock b{font:700 20px/.95 var(--wm-font-mono);color:var(--aux-fg)}
+.bs-vclock small{font:500 9px/1.3 var(--wm-font-mono);color:var(--aux-label);margin-top:2px}
+.bs-skin-manga .bs-vclock.is-block{background:var(--clock-bg);padding:4px 7px 3px}
+.bs-skin-manga .bs-vclock.is-block b{color:var(--clock-fg)}
+.bs-skin-manga .bs-vclock.is-block small{background:var(--clock-day-bg);color:var(--clock-day);padding:0 3px}
+.bs-hclock{font:700 13px/1 var(--wm-font-mono)}.bs-hclock small{display:block;font:500 9px/1.3 var(--wm-font-mono);color:var(--aux-label)}
+.bs-folio{font:600 10px/1 var(--wm-font-mono);color:var(--aux-fg);border-top:1.5px solid var(--aux-fg);padding-top:4px;width:62%;text-align:center}
+.bs-skin-nahui .bs-folio{border-top:1px solid var(--border-default)}
+.bs-rail{position:absolute;left:0;bottom:0;width:3px;background:var(--aux-border);z-index:2}
+.bs-skin-manga .bs-rail{background:var(--fg-1)}
+
+/* page: tiled terminals, sketched */
+.bs-pg{position:relative;display:flex;gap:4px;padding:4px;min-width:0;min-height:0}
+.bs-pane{flex:1;border:1px solid var(--client-border-normal);background:var(--surface-0);padding:6px;display:flex;flex-direction:column;gap:5px;min-width:0;overflow:hidden}
+.bs-pane.is-focus{border-color:var(--client-border-focus)}
+.bs-pane i{display:block;height:4px;background:var(--fg-4);opacity:.55}
+
+/* ---------- stacked cards (point 2), drawn in the bar's left ---------- */
+.bs-deck{position:relative;flex:0 0 auto;align-self:stretch}
+.bs-card{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 3px;background:var(--aux-bg);color:var(--aux-fg);border:1px solid var(--aux-fg);font:600 9.5px/1 var(--wm-font-mono);--pc:13px;overflow:hidden}
+.bs-skin-nahui .bs-card{border-color:var(--border-strong);border-radius:2px}
+.bs-card .num{color:var(--aux-label);min-width:7px;text-align:center}
+.bs-card.is-top{z-index:5;border-width:1.5px}
+.bs-card.is-top .num{color:var(--accent);font-weight:700}
+.bs-skin-manga .bs-card.is-top{box-shadow:2px 2px 0 var(--fg-1)}
+.bs-card.is-urg{border-color:var(--client-border-urgent);color:var(--client-border-urgent)}
+.bs-card.is-urg .num{color:var(--client-border-urgent)}
+.bs-card[data-ink]{box-shadow:inset 0 2px 0 var(--ink)}
+.bs-skin-manga .bs-card.is-top[data-ink]{box-shadow:inset 0 2px 0 var(--ink),2px 2px 0 var(--fg-1)}
+.bs-card.is-fold{outline:1px solid var(--aux-fg);outline-offset:-4px}
+.bs-card .bs-mk{position:absolute;right:0;top:0;width:8px;height:9px;font-size:7px}
+.bs-card .dots{display:flex;gap:1.5px}.bs-card .dots i{width:3px;height:3px;background:var(--aux-fg);opacity:.7;display:block}
+.bs-card .dots i.u{background:var(--client-border-urgent);opacity:1}
+.bs-cnt{position:absolute;font:500 9px/1 var(--wm-font-mono);color:var(--task-fg-normal)}
+</style>
+<div class="bs-page" id="bs-root"></div>
+<script>
+(function(){
+var root=document.getElementById("bs-root");
+var THEMES={"manga-kami":"manga · Kami (light)","manga-yoru":"manga · Yoru (dark)","nahui-paper":"nahui · Paper (light)","nahui-midnight":"nahui · Midnight (dark)"};
+// mixed: each skin at both widths, a light and a dark theme
+var MIXED=[["manga-kami",1280],["manga-yoru",1920],["nahui-paper",1920],["nahui-midnight",1280]];
+var st={pt:"1",w:"mixed",fit:true};
+try{var sv=JSON.parse(localStorage.getItem("bs-state")||"null");if(sv)for(var k in sv)st[k]=sv[k];}catch(e){}
+function save(){try{localStorage.setItem("bs-state",JSON.stringify(st));}catch(e){}}
+
+// ---------- data ----------
+var GL={kitty:"❯",firefox:"◎",mpv:"▶",gimp:"✎",zathura:"▤",signal:"◌",thunderbird:"✉",imv:"◧",btop:"▦"};
+function C(cls,name,lab,x){var c={cls:cls,name:name,lab:lab};for(var k in x||{})c[k]=x[k];return c;}
+// the desk of the most points: four lines, line 2 viewed
+var LINES=[
+ {n:1,ink:"red",cl:[C("firefox","firefox","ff"),C("kitty","nvim","nv",{mk:"a"})]},
+ {n:2,ink:"red",cl:[C("kitty","nvim","nv",{cur:1}),C("kitty","zsh","zs"),C("btop","btop","bt"),C("firefox","firefox","fx")],view:1},
+ {n:3,ink:"blue",cl:[C("mpv","mpv","mp"),C("kitty","k","k")]},
+ {n:4,ink:"blue",cl:[C("thunderbird","thunderbird","tb",{urg:1})],urg:1}];
+var ONE=[{n:1,cl:[C("kitty","nvim","nv",{cur:1}),C("kitty","zsh","zs"),C("firefox","firefox","ff")],view:1}];
+var CROWD=[C("kitty","nvim","nv",{cur:1}),C("kitty","zsh","zs"),C("btop","btop","bt"),C("kitty","lf","lf"),C("kitty","mutt","mu",{mk:"m"}),C("kitty","irc","ir"),
+ C("firefox","firefox","ff"),C("firefox","firefox","fx"),C("mpv","mpv","mp"),C("gimp","gimp","gi"),C("zathura","zathura","za"),C("signal","signal","si",{urg:1}),C("thunderbird","thunderbird","tb"),C("imv","imv","iv")];
+var CROWD_LINES=[{n:1,cl:LINES[0].cl},{n:2,cl:CROWD,view:1},{n:3,cl:LINES[2].cl}];
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function cw(txt,px){return Math.round(String(txt).length*(px||6.4));}
+
+// ---------- bar cells: [html, width] per id and skin ----------
+function cell(cls,inner,w,extra){return {h:'<span class="bs-cell '+cls+'" style="width:'+w+'px'+(extra||"")+'">'+inner+'</span>',w:w};}
+function tray(){return '<span class="bs-tray">'+'<i></i><i></i><i></i>'.replace(/<\/i><i>/g,'</i> <i>')+'</span>';}
+function spark(){return '<span class="bs-spark">'+[4,7,5,9,6,3,8,11,7,5].map(function(h){return '<i style="height:'+h+'px"></i>';}).join("")+'</span>';}
+function cells(skin,id,o){
+ var M=skin==="manga";
+ switch(id){
+ case "launcher": return M?cell("bs-launch","▣",28):cell("bs-launch","✦",26,";font-size:14px");
+ case "aux": return M?cell("bs-dim",o.gutter?"▮":"▯",20):null;
+ case "taglist":
+  if(o.deck) return deck(skin,o);
+  var ls=o.lines, out=[], w=0;
+  ls.forEach(function(l){ if(o.gutter&&!l.view) return;
+   var name=o.gutter||!M?(l.n===2?"dev":l.n===1?"web":l.n===3?"media":"mail"):"";
+   if(o.lines===ONE) name="dev";
+   var tw=M?(o.gutter?22+cw(name,6.6):22):(26+cw(name,5.2));
+   out.push('<span class="bs-cell bs-tag'+(l.view?" is-focus":"")+'" style="width:'+tw+'px">'+l.n+(name?'<small>'+name+'</small>':'')+'</span>'); w+=tw;});
+  return {h:out.join(""),w:w};
+ case "layout": return M?cell("bs-dim","田 MASTER",78):cell("bs-dim","▥",26);
+ case "hint": return M?null:(o.hint==="none"?null:o.hint==="short"?cell("bs-hint","<b>Mod</b>+r",48):o.hint==="glyph"?cell("bs-hint bs-new",'<b style="font:600 13px/1 var(--wm-font-mono)">⊞</b>',26):o.hint==="key"?cell("bs-hint bs-new",'<span class="bs-kbd">⌘r</span>',34):cell("bs-hint","<b>Mod</b>+r launcher",104));
+ case "sys": return M?null:(o.sys==="none"?null:o.sys==="spark"?cell("bs-sysw bs-new",spark(),34):cell("bs-sysw",'cpu '+spark()+' <b>12%</b> &nbsp;mem <b>41%</b> &nbsp;net <b>1.2M</b>',196));
+ case "tray": return cell("bs-dim",tray(),58);
+ case "kbd": return M?cell("bs-dim","es",24):cell("",'<span class="bs-kbd">es</span>',30);
+ case "clock": return M?cell("bs-clock",'14:22 <span class="d">23 DEC</span>',100,";gap:6px"):cell("bs-clock",'<span class="d">Wed, Dec 23 ·</span> 14:22',132);
+ }
+ return null;
+}
+function tight(o,skin){return skin==="nahui"&&o.tight;}
+
+// ---------- bar tabs plan (vimado/bartab.plan, simplified) ----------
+function natural(c,skin){return Math.min(skin==="manga"?200:220,14+12+cw(c.name,6.2)+(c.mk?15:0)+14);}
+function tabHtml(c,w,kind,skin){
+ var g='<span class="g">'+(GL[c.cls]||"·")+'</span>', mk=c.mk?'<span class="bs-mk">'+c.mk+'</span>':'';
+ if(kind==="focus") return '<span class="bs-tab is-focus" style="width:'+w+'px">'+g+'<span class="n">'+esc(c.cls==="kitty"?"kitty · "+c.name+" — ~/src/vimado":c.name)+'</span>'+mk+'<span class="ctl">– □ ×</span></span>';
+ if(kind==="glyph") return '<span class="bs-tab is-glyph'+(c.urg?" is-urgent":"")+'" style="width:'+w+'px" title="'+esc(c.name)+'">'+g+'<span class="n">'+esc(c.lab)+'</span>'+mk+'</span>';
+ return '<span class="bs-tab'+(c.urg?" is-urgent":"")+'" style="width:'+w+'px">'+g+'<span class="n">'+esc(c.name)+'</span>'+mk+'</span>';
+}
+// mode: "fold" (today: shrink to min, fold into +n), "glyph" (A), "two" (B), "group" (C)
+function plan(list,avail,skin,mode){
+ var fi=0; list.forEach(function(c,i){if(c.cur)fi=i;});
+ var MIN=56, MORE=34, GLY=40, fmin=Math.max(skin==="manga"?220:200,Math.floor(avail*.4));
+ var chips=list.filter(function(c,i){return i!==fi;});
+ var room=avail-fmin, nat=chips.map(function(c){return natural(c,skin);});
+ // the focus tab sits at its line position: before the first chip whose line index is past it
+ var inject=function(ks,f,fh){var h="",done=false;ks.forEach(function(k){if(!done&&k>=fi){h+=fh;done=true;}h+=f(k);});return done?h:h+fh;};
+ var sum=function(a){return a.reduce(function(s,x){return s+x;},0);};
+ var kinds=chips.map(function(){return "chip";}), ws=nat.slice(), folded=[];
+ if(mode==="group"){
+  var groups=[], by={};
+  chips.forEach(function(c){var k=c.cls; if(!by[k]){by[k]={c:c,n:0,urg:0,mk:0};groups.push(by[k]);} by[k].n++; if(c.urg)by[k].urg=1; if(c.mk)by[k].mk=c.mk;});
+  var gh=groups.map(function(g){
+   if(g.n===1) return {h:tabHtml(g.c,natural(g.c,skin),"chip",skin),w:natural(g.c,skin)};
+   var w=14+12+cw(g.c.cls,6.2)+22+(g.mk?15:0);
+   return {h:'<span class="bs-tab is-group'+(g.urg?" is-urgent":"")+'" style="width:'+w+'px"><span class="g">'+GL[g.c.cls]+'</span><span class="n">'+g.c.cls+'</span><span class="cnt">'+g.n+'</span>'+(g.mk?'<span class="bs-mk">'+g.mk+'</span>':'')+'</span>',w:w};});
+  var used=sum(gh.map(function(x){return x.w;}));
+  return {rows:[tabHtml(list[fi],avail-used,"focus",skin)+gh.map(function(x){return x.h;}).join("")],folded:[]};
+ }
+ if(mode==="two"&&sum(nat)>room){
+  // row 1: the focus tab and the chips that fit at natural width; row 2: the rest, natural, then shrink
+  var r1=[],r2=[],acc=0;
+  chips.forEach(function(c,i){ if(r2.length===0&&acc+nat[i]<=room){r1.push(i);acc+=nat[i];} else r2.push(i);});
+  var h1=inject(r1,function(i){return tabHtml(chips[i],nat[i],"chip",skin);},tabHtml(list[fi],avail-acc,"focus",skin));
+  var w2=r2.map(function(i){return nat[i];}), tot=sum(w2), sc=tot>avail?avail/tot:1;
+  var h2=r2.map(function(i,k){return tabHtml(chips[i],Math.floor(w2[k]*sc),"chip",skin);}).join("");
+  return {rows:[h1,h2],folded:[]};
+ }
+ // shrink the widest toward MIN
+ while(sum(ws)>room){var mx=0;for(var i=1;i<ws.length;i++)if(ws[i]>ws[mx])mx=i; if(ws[mx]<=MIN)break; ws[mx]=Math.max(MIN,ws[mx]-4);}
+ if(mode==="glyph"&&sum(ws)>room){
+  // A: chips go glyph-only (glyph + minimap label), from the tail, before anything folds
+  for(var j=ws.length-1;j>=0&&sum(ws)>room;j--){kinds[j]="glyph";ws[j]=GLY;}
+ }
+ // fold the tail into +n
+ var shown=chips.map(function(_,i){return i;});
+ while(shown.length&&sum(shown.map(function(i){return ws[i];}))+(folded.length?MORE:0)>room){folded.unshift(shown.pop());}
+ if(folded.length&&sum(shown.map(function(i){return ws[i];}))+MORE>room){folded.unshift(shown.pop());}
+ var usedw=sum(shown.map(function(i){return ws[i];}))+(folded.length?MORE+4:0);
+ var h=inject(shown,function(i){return tabHtml(chips[i],ws[i],kinds[i],skin);},tabHtml(list[fi],avail-usedw,"focus",skin));
+ if(folded.length) h+='<span class="bs-tab is-more'+(mode==="glyph"?" is-open":"")+'" style="width:'+MORE+'px">+'+folded.length+'</span>';
+ return {rows:[h],folded:folded.map(function(i){return chips[i];})};
+}
+
+// ---------- the stacked-card minimap (point 2) ----------
+function piece(c,small){
+ return '<span class="bs-pc'+(c.cur?" is-cur":"")+(c.urg?" is-urg":"")+'"><b>'+esc(c.lab)+'</b>'+(c.mk&&!small?'<span class="bs-mk">'+c.mk+'</span>':'')+'</span>';
+}
+function deck(skin,o){
+ var H=o.barH, ch=H-8, top=4, ls=o.lines, v=o.deck, x=4, out=[], vi=0;
+ ls.forEach(function(l,i){if(l.view)vi=i;});
+ var inkv=function(l){return o.inks&&l.ink?' data-ink="1" style="--ink:var(--ansi-'+l.ink+')"':'';};
+ var cardStyle=function(left,w,t,z){return 'left:'+left+'px;top:'+t+'px;width:'+w+'px;height:'+ch+'px;z-index:'+z;};
+ var mk=function(l){var m=null;l.cl.forEach(function(c){if(c.mk)m=c.mk;});return m?'<span class="bs-mk">'+m+'</span>':'';};
+ var viewW=function(l){return 6+9+l.cl.length*15+4;};
+ var topCard=function(l,left){return '<span class="bs-card is-top'+(l.urg?" is-urg":"")+'"'+inkv(l).replace(/style="/,'style="'+cardStyle(left,viewW(l),top,5)+';')+(inkv(l)?'':' style="'+cardStyle(left,viewW(l),top,5)+'"')+'><span class="num">'+l.n+'</span>'+l.cl.map(function(c){return piece(c,1);}).join("")+'</span>';};
+ if(v==="spine"||v==="dots"){
+  // A spine: lines before the viewed one peek out on its left, those after on its right, 15px slivers with the number
+  // C dots: the same, each sliver widened by one 3px dot per client
+  var sl=function(l){return v==="dots"?13+l.cl.length*4.5:15;};
+  ls.forEach(function(l,i){
+   if(i===vi){out.push(topCard(l,x)); x+=viewW(l)-3; return;}
+   var w=sl(l)+(i<vi?0:0), t=top+(i<vi?(vi-i):(i-vi))*1.5;
+   var left=i<vi?x:x, cw_=sl(l)+6;
+   var inner='<span class="num">'+(l.fold||l.n)+'</span>'+(v==="dots"?'<span class="dots">'+l.cl.map(function(c){return '<i'+(c.urg?' class="u"':'')+'></i>';}).join("")+'</span>':'')+mk(l);
+   var z=i<vi?1+i:4-(i-vi);
+   var st_=cardStyle(left,cw_,t,z)+(o.inks&&l.ink?';--ink:var(--ansi-'+l.ink+')':'');
+   out.push('<span class="bs-card'+(l.urg?" is-urg":"")+(l.fold?" is-fold":"")+'"'+(o.inks&&l.ink?' data-ink="1"':'')+' style="'+st_+'">'+inner+'</span>');
+   x+=i<vi?(mk(l)?cw_-1:sl(l)-2):sl(l)+2;
+  });
+  return {h:'<span class="bs-deck" style="width:'+(x+8)+'px">'+out.join("")+'</span>',w:x+8};
+ }
+ // B pile: the other lines are a pile behind the viewed card, 3px edges up-right; urgent / ink on the edges; a count
+ var others=ls.filter(function(l,i){return i!==vi;}), n=Math.min(others.length,4), vw=viewW(ls[vi]);
+ others.slice(0,n).forEach(function(l,k){var d=(n-k)*3;
+  out.push('<span class="bs-card'+(l.urg?" is-urg":"")+'"'+(o.inks&&l.ink?' data-ink="1"':'')+' style="'+cardStyle(4+d,vw,top-d/3*1,1+k)+(o.inks&&l.ink?';--ink:var(--ansi-'+l.ink+')':'')+'"></span>');});
+ out.push(topCard(ls[vi],4));
+ var tw=4+vw+n*3+4;
+ out.push('<span class="bs-cnt" style="left:'+tw+'px;top:'+(H/2-4)+'px">/'+ls.length+'</span>');
+ return {h:'<span class="bs-deck" style="width:'+(tw+18)+'px">'+out.join("")+'</span>',w:tw+18};
+}
+
+// ---------- gutter ----------
+function gline(l){
+ var cl=l.cl, shown=cl.length>6?cl.slice(0,5):cl, more=cl.length>6?cl.length-5:0;
+ return '<div class="bs-gline'+(l.view?" is-focus":"")+'"><span class="num">'+l.n+'</span><span class="cells">'+shown.map(function(c){return piece(c);}).join("")+(more?'<span class="bs-pc is-more" style="display:flex;align-items:center;justify-content:center;font:500 8px/1 var(--wm-font-mono)">+'+more+'</span>':'')+'</span></div>';
+}
+function launchMark(skin){return skin==="manga"?'<span class="bs-gbtn" style="background:var(--launch-bg);color:var(--launch-fg)">▣</span>':'<span class="bs-gbtn" style="color:var(--accent);font-size:14px">✦</span>';}
+function gutter(skin,o){
+ var g=o.gutter, M=skin==="manga", head="", foot="";
+ var btns='<span class="bs-gbtns"><span class="bs-gbtn bs-btnc" title="palette (touch, tv)">'+(M?"cmd":"⌕")+'</span><span class="bs-gbtn bs-btnc" title="on-screen keyboard (touch, tv)">'+(M?"kbd":"⌨")+'</span><span class="bs-gbtn bs-kbd" style="height:auto;padding:3px 4px">es</span></span>';
+ var tr='<span class="bs-gtray"><i></i><i></i><i></i><i></i></span>';
+ if(g==="A"){
+  head='<div class="bs-ghead" style="justify-content:center">'+launchMark(skin)+'</div>';
+  foot='<div class="bs-gfoot bs-new">'+btns+tr+'<span class="bs-vclock'+(M?" is-block":"")+'"><b>14</b><b>22</b><small>WED 23</small></span></div>';
+ } else if(g==="B"){
+  head='<div class="bs-ghead bs-new" style="justify-content:space-between">'+launchMark(skin)+'<span class="bs-hclock">14:22<small>Wed 23</small></span></div>';
+  foot='<div class="bs-gfoot bs-new">'+tr+btns+'</div>';
+ } else if(g==="C"){
+  foot='<div class="bs-gfoot bs-new">'+tr+'<span class="bs-gbtns">'+launchMark(skin)+'<span class="bs-gbtn bs-btnc">'+(M?"cmd":"⌕")+'</span><span class="bs-gbtn bs-btnc">'+(M?"kbd":"⌨")+'</span><span class="bs-gbtn bs-kbd" style="height:auto;padding:3px 4px">es</span></span><span class="bs-folio">14:22 · 23</span></div>';
+ }
+ var sys='<div class="bs-gsys"><span>cpu<b>12%</b></span><span>mem<b>41%</b></span><span>bat<b>87%</b></span></div>';
+ var play='<div class="bs-gplay">▶ <b style="color:var(--aux-fg);font-weight:500">Kikuo</b> · 角砂糖</div>';
+ return '<aside class="bs-gut" style="width:'+o.gw+'px">'+head+o.lines.map(gline).join("")+'<div class="bs-gsp"></div>'+(o.gsys===false?"":sys)+play+foot+'</aside>';
+}
+
+// ---------- desk ----------
+function desk(theme,W,o){
+ var skin=theme.split("-")[0], M=skin==="manga";
+ var barH=(M?28:26)*(o.two?1.75:1);
+ o=Object.assign({lines:LINES,gw:80},o,{barH:M?28:26});
+ var L=o.left||(M?["launcher","aux","taglist","layout"]:["launcher","taglist","layout"]);
+ var R=o.right||(M?["tray","kbd","clock"]:["sys","tray","kbd","clock"]);
+ var C_=M?[]:["hint"];
+ var pad=tight(o,skin)?";padding:0 3px":"";
+ var sideHtml=function(ids){var h="",w=0;ids.forEach(function(id){var c=cells(skin,id,o);if(!c)return;
+   if(pad)c.h=c.h.replace(/style="width:(\d+)px/,function(_,n){var nw=Math.round(n*0.86);c.w=c.w-(n-nw);return 'style="width:'+nw+'px'+pad;});
+   h+=c.h;w+=c.w;});return {h:h,w:w};};
+ var l=sideHtml(L), r=sideHtml(R), cpre=sideHtml(o.center||C_);
+ var list=o.tabs||o.lines.filter(function(x){return x.view;})[0].cl;
+ var avail=W-l.w-r.w-cpre.w-2;
+ var p=plan(list,avail,skin,o.tabmode||"fold");
+ var mid=p.rows.length>1?'<span class="bs-mid is-two">'+p.rows.map(function(r_){return '<span class="bs-tabrow">'+r_+'</span>';}).join("")+'</span>':'<span class="bs-mid">'+cpre.h+p.rows[0]+'</span>';
+ if(p.rows.length>1) mid='<span class="bs-side">'+cpre.h+'</span>'+mid;
+ var drop="";
+ if(p.folded.length&&o.tabmode==="glyph"){
+  drop='<div class="bs-drop" style="right:'+(r.w+2)+'px;top:'+(barH+2)+'px">'+p.folded.map(function(c){return '<span'+(c.urg?' style="color:var(--client-border-urgent)"':'')+'><span class="g">'+GL[c.cls]+'</span>'+esc(c.name)+(c.mk?' <span class="bs-mk">'+c.mk+'</span>':'')+'</span>';}).join("")+'</div>';
+ }
+ var bh=p.rows.length>1?Math.round(barH):(o.two?(M?28:26):(M?28:26));
+ var gut=o.gutter?gutter(skin,o):"";
+ var rail=o.rail&&!o.gutter?'<span class="bs-rail" style="top:'+bh+'px"></span>':'';
+ var page='<div class="bs-pg">'+list.slice(0,Math.min(3,list.length)).map(function(c,i){return '<div class="bs-pane'+(c.cur?" is-focus":"")+'">'+'<i style="width:40%"></i><i style="width:70%"></i><i style="width:55%"></i><i style="width:30%"></i>'+'</div>';}).join("")+'</div>';
+ return '<div class="wm-root bs-desk bs-skin-'+skin+'" data-theme="'+theme+'" style="width:'+W+'px;height:'+o.H+'px;grid-template-rows:'+bh+'px 1fr">'
+  +'<div class="bs-bar"><span class="bs-side">'+l.h+'</span>'+mid+'<span class="bs-side">'+r.h+'</span></div>'
+  +(gut||'')+(gut?page:'<div style="grid-column:1/3;display:flex;min-height:0">'+page.replace('class="bs-pg"','class="bs-pg" style="flex:1"')+'</div>')+drop+rail+'</div>';
+}
+function fitWrap(html,W,H){return '<div class="bs-fit'+(st.fit?"":" is-one")+'" data-w="'+W+'" data-h="'+H+'">'+html+'</div>';}
+function rowsFor(skins){
+ var all=st.w==="mixed"?MIXED:[["manga-kami",+st.w],["manga-yoru",+st.w],["nahui-paper",+st.w],["nahui-midnight",+st.w]];
+ if(skins==="nahui") all=st.w==="mixed"?[["nahui-paper",1280],["nahui-midnight",1920]]:[["nahui-paper",+st.w],["nahui-midnight",+st.w]];
+ return all;
+}
+function variant(title,rec,note,skins,mk){
+ return '<section class="bs-var"><h4>'+title+(rec?'<span class="bs-rec">picked</span>':'')+'</h4><p class="bs-note">'+note+'</p><div class="bs-rows">'+rowsFor(skins).map(function(r){
+  return '<div class="bs-theme wm-root" data-theme="'+r[0]+'"><div class="bs-tname">'+THEMES[r[0]]+' · '+r[1]+' px</div>'+mk(r[0],r[1])+'</div>';}).join("")+'</div></section>';
+}
+// a crop of the bar at a larger scale, so its cells read: [x0, width, scale]
+function zoom(theme,W,o,z){var M=theme.split("-")[0]==="manga",bh=(M?28:26)*(o.two?1.75:1),x0=z[0]<0?W+z[0]:z[0];
+ return '<div class="bs-zoom" style="width:'+Math.round(z[1]*z[2])+'px;height:'+Math.round((bh+4)*z[2])+'px"><div style="transform:scale('+z[2]+') translateX(-'+x0+'px);transform-origin:0 0">'+desk(theme,W,Object.assign({},o,{H:bh+4}))+'</div></div>';}
+function one(theme,W,o,cap){return fitWrap(desk(theme,W,o),W,o.H)+(o.zoom||[]).map(function(z){return zoom(theme,W,o,z);}).join("")+(cap?'<div class="bs-cap">'+cap+'</div>':'');}
+function pair(theme,W,a,b,ca,cb){return '<div class="bs-pair"><div>'+one(theme,W,a,ca)+'</div><div>'+one(theme,W,b,cb)+'</div></div>';}
+
+// the bar's sides once the gutter carries the items (1)
+function movedL(skin){return skin==="manga"?["aux","taglist","layout"]:["taglist","layout"];}
+var MOVED_R=[];
+
+var POINTS={
+ "1":{t:"1 · Gutter items",n:'While the gutter shows, the launcher, clock, tray, the keyboard-layout cell and the palette / osk buttons (drawn dashed: they exist at <code>touch</code> / <code>tv</code> density only) leave the bar for the gutter. The bar keeps the viewed line, the layout, the tabs (and mode, reg, agent, AI when they show). The tray is one <code>wibox.widget.systray</code> turned vertical (<code>set_horizontal(false)</code>, <code>set_base_size(16)</code>, <code>systray_icon_spacing</code> 4): one column of 16px icons, as 4.3 draws it (checked under Xvfb); somewm\'s SNI systray takes the same calls. Moved items are outlined in <code>info</code> on this card only. nahui here already drops the bar\'s sys (4A). Screen height is cut: the foot is the gutter\'s bottom. <b>Not taken:</b> B a head clock beside the launcher, C one button row with a folio clock.',
+  v:[["A · Foot block: launcher at the head, buttons, tray and a vertical clock at the foot",1,"The launcher crowns the minimap; the foot stacks the buttons, the tray and the clock as two lines of digits (<code>14</code> / <code>22</code>) with the day under them: manga the <code>clock-bg</code> block with its day badge, nahui plain. The clock sits where the eye ends, like a page number; the head stays the document. Its format is fixed (<code>%H</code> / <code>%M</code> / <code>%a %d</code>): <code>wibar.clock_format</code> stays the bar\'s, used when the gutter hides. The palette and osk buttons follow the bar\'s rule: <code>touch</code> / <code>tv</code> only.",{gutter:"A"}]],
+  mk:function(v){return function(th,W){var skin=th.split("-")[0];return one(th,W,{H:470,gutter:v[3].gutter,left:movedL(skin),right:MOVED_R,sys:"none",hint:"none"},"the bar keeps: "+(skin==="manga"?"▮ · 2 dev · 田 MASTER":"2 dev · ▥")+" | tabs |  (agent, AI when on)");};}},
+ "2":{t:"2 · Bar minimap with the gutter off",n:'With the gutter hidden (<code>Zb</code> with several lines; the auto gutter hides it only with one) the bar\'s numbers become a stacked-card minimap: each line a small card (<code>aux-bg</code>, the gutter\'s paper) offset over the previous one, the viewed line on top with its client pieces (13px shogi pieces, the gutter\'s at bar scale). Line 1 holds a mark <code>a</code>, lines 1-2 and 3-4 are two paragraphs (red, blue), line 4 is urgent. A click on a card views its line; a scroll over the deck steps lines. One vimado/draw canvas: boxes, text, the piece pictogram. With one line (the auto gutter hidden) the deck is that line\'s single card. <b>Not taken:</b> B a pile with a count, C dotted slivers.',
+  v:[["A · Spine: the other lines peek out as numbered slivers",1,"Lines before the viewed one stack on its left, those after on its right, 15px slivers with the line number (a closed fold its range), each 1.5px lower the farther it is: every line has a click target and a number. Ink: a 2px top edge (manga; nahui one accent, so a 3px gap between paragraphs instead). Urgent: the card in <code>client-border-urgent</code>. Marks: the badge on the sliver. Width with four lines and four clients ≈ 140px.","spine"]],
+  mk:function(v){return function(th,W){var skin=th.split("-")[0];return one(th,W,{H:96,zoom:[[0,440,2.3]],deck:v[3],inks:true,left:skin==="manga"?["launcher","aux","taglist","layout"]:["launcher","taglist","layout"]});};}},
+ "3":{t:"3 · Crowded line (14 clients)",n:'Line 2 holds 14 clients (six kittys, two firefoxes, mpv, gimp, zathura, signal urgent, thunderbird, imv; <code>mutt</code> marked <code>m</code>), nvim focused. Gutter on, items moved (1A): the bar\'s middle has the room. Today (BarTabs): chips shrink to 56px, the tail folds into <code>+n</code>. <b>Not taken:</b> B two-row tabs, C class groups.',
+  v:[["A · Glyph chips, then +n opens a drop list",1,"Past their 56px floor chips go glyph-only from the tail: the app glyph and the minimap label (2 columns, 40px), name in the tooltip, mark and urgent kept. Only then the tail folds into <code>+n</code>, which opens a drop list under the bar of the folded clients (click focuses, as a chip; shown open here). With the items moved, 14 clients already fit at 1280 on the 56px floor (names cut); with the items in the bar they go glyph-only and, at 1280, a few fold. Reuses bartab.plan with one more shrink step.","glyph"]],
+  mk:function(v){return function(th,W){var skin=th.split("-")[0],base={gutter:"A",lines:CROWD_LINES,tabs:CROWD,tabmode:v[3],two:v[3]==="two"};
+   return one(th,W,Object.assign({H:150,left:movedL(skin),right:MOVED_R,sys:"none",hint:"none"},base),"items moved to the gutter (1A)")
+    +one(th,W,Object.assign({H:v[3]==="glyph"?250:110},base,{gutter:"today"}),"items still in the bar (as today): the plan has to work here too");};}},
+ "4":{t:"4 · nahui bar compaction",n:'nahui with the gutter on: the bar\'s sys repeats the gutter\'s, and the <code>Mod+r launcher</code> hint takes 104px. Shown with the items still in the bar (a user who keeps them there, or 1 not taken), so the bar is at its fullest. Top row of each theme: today. manga already keeps sys in the gutter only. <b>Not taken:</b> B no launcher cell at all, C sys as a bare spark with a keycap hint.',
+  v:[["A · No sys, the launcher a glyph, tighter cells",1,"sys leaves the bar while the gutter shows it (back when the gutter hides). The hint becomes one 24-grid launcher glyph (click: the launcher, tooltip <code>Mod+r</code>). Cell padding 8 → 6px, gaps 4 → 2px (<code>wibar-pad</code>, <code>wibar-gap</code> stay; the compaction is a gutter-on rule).",{sys:"none",hint:"glyph",tight:1}]],
+  skins:"nahui",
+  mk:function(v){return function(th,W){var z=[[0,420,2.2],[-500,500,2]];return one(th,W,{H:84,gutter:"today",zoom:z},"today: left and right ends, enlarged")+one(th,W,Object.assign({H:84,gutter:"today",zoom:z},v[3]),"this variant");};}},
+ "5":{t:"5 · Auto gutter (one line → two)",n:'<code>gutter = "auto"</code>: hidden with one line, shown with two or more (decided). Left: one line, gutter hidden, every item in the bar and the minimap one card. Right: a second line appears (<code>t o</code>, a client sent to a new line): the gutter shows in the same repaint, the items move into it (1A), the bar\'s deck gives way to the viewed line\'s tag. No animation. <code>Zb</code> pins the choice until the next <code>Zb</code>; manga\'s <code>▮</code> cell then reads pinned. Only lines with clients count: an empty line does not show the gutter. <b>Not taken:</b> B a 3px rail while hidden, C the bar dropping its tag while the gutter shows.',
+  v:[["A · Plain swap",1,"Nothing marks the hidden gutter. Everything that moved goes back to its bar slot, in the <code>wibar.*</code> order; the page widens by the gutter's width (80px) in one re-tile.",{}]],
+  mk:function(v){return function(th,W){var skin=th.split("-")[0],M=skin==="manga",x=v[3];
+   var a={H:200,lines:ONE,deck:"spine",rail:x.rail,left:M?["launcher","aux","taglist","layout"]:["launcher","taglist","layout"]};
+   var b={H:200,gutter:"A",lines:[{n:1,cl:ONE[0].cl,view:1},{n:2,cl:[C("firefox","firefox","ff")]}],left:x.notag?(M?["aux","layout"]:["layout"]):movedL(skin),right:MOVED_R,sys:"none",hint:"none"};
+   return pair(th,W,a,b,"1 line: gutter hidden"+(x.rail?", rail":""),"2 lines: gutter shown, items in it");};}}
+};
+
+function render(){
+ var P=POINTS[st.pt];
+ var seg=function(key,opts){return '<span class="bs-seg" data-k="'+key+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(String(st[key])===String(o[0])?"on":"")+'">'+o[1]+'</button>';}).join("")+'</span>';};
+ var h='<section><h3>Bar &amp; gutter space · picked (#764, epic #762)</h3><p class="bs-note">The bar and the gutter share the screen\'s chrome: with the gutter on, the bar gives it the clock, tray, buttons and launcher (1), so a crowded line has room (3) and nahui stops showing sys twice (4); with the gutter off, the bar\'s numbers grow into a stacked-card minimap (2); <code>gutter = "auto"</code> flips between them by line count (5). <b>Picked (2026-12-23): 1A, 2A, 3A, 4A, 5A.</b> The variants not taken are named under each point. Normal density, 96 dpi. Everything is vimado/draw boxes, text, pieces and pictograms.</p></section>'
+  +'<div class="bs-tools">'+seg("pt",[["1","1 gutter items"],["2","2 bar minimap"],["3","3 crowded line"],["4","4 nahui bar"],["5","5 auto gutter"]])
+  +seg("w",[["mixed","mixed widths"],["1280","1280"],["1920","1920"]])+seg("fit",[[true,"fit"],[false,"1:1"]])+'</div>'
+  +'<section><h3>'+P.t+'</h3><p class="bs-note">'+P.n+'</p></section>'
+  +P.v.map(function(v){return variant(v[0],v[1],v[2],P.skins,P.mk(v));}).join("");
+ root.innerHTML=h;
+ fit();
+}
+function fit(){
+ root.querySelectorAll(".bs-fit").forEach(function(f){
+  var d=f.firstChild, W=+f.dataset.w, H=+f.dataset.h;
+  if(!st.fit){d.style.transform="";f.style.height="";return;}
+  var s=Math.min(1,f.clientWidth/W); d.style.transform="scale("+s+")"; f.style.height=Math.ceil(H*s)+"px";});
+}
+root.addEventListener("click",function(e){
+ var b=e.target.closest(".bs-seg button"); if(!b) return;
+ var k=b.parentNode.dataset.k, v=b.dataset.v; st[k]=k==="fit"?v==="true":v; save(); render();
+});
+if(window.ResizeObserver) new ResizeObserver(function(){fit();}).observe(root); else window.addEventListener("resize",fit);
+render();
+})();
+</script>
