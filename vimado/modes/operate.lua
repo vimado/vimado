@@ -519,10 +519,16 @@ end
 
 -- unpin (#737): the focused sticky client (how.id: that one) lands after the
 -- cursor's word on the cursor line, as `a` and :term place (vimado/placement
--- anchor: with the sticky client focused, the line's last focused word)
+-- anchor: with the sticky client focused, the line's last focused word).
+-- how.line (a pin board cell dropped on a line, #734): that line instead,
+-- after its last focused word
 local function unpin(s, doc, cur, by_id, how)
   local c = how.id and (by_id[how.id] or by_window(how.id)) or client.focus
   if not (c and c.valid and c.sticky and not c.vimado_scratch) then return nil end
+  if how.line then
+    if not doc.lines[how.line] then return nil end
+    cur = { line = how.line }
+  end
   return place(s, doc, placement.anchor(doc, cur), by_id, { kind = "a", id = compat.client_id(c) })
 end
 
@@ -580,7 +586,7 @@ M.last = nil
 -- how: a vimado/operators target (cut, change, yank, close, pin: `confirmed` skips
 -- the question, the palette asked already), { where = "after" | "before" }
 -- (put), { count } (join), { by = "class" | "name" | "client" } (explode) or
--- { kind, id, copy? } (place, #282), { id? } (unpin, #737); register: "a" .. "z", "A" .. "Z" (append) or nil;
+-- { kind, id, copy? } (place, #282), { id?, line? } (unpin, #737; line: #734); register: "a" .. "z", "A" .. "Z" (append) or nil;
 -- key: the keyname that ran it (a close's question takes it again, #595).
 -- -> the undo closure, or nil when nothing changed (or a close asks first).
 -- A change that happened (not a yank) becomes M.last.

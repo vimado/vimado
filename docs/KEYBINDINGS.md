@@ -186,6 +186,7 @@ works with `modal = false`. To extend it, merge your own table over it.
 | taglist (top bar), minimap line number (gutter) | left-click | view only that line |
 | minimap cell (gutter) | left-click | view its line and focus that client |
 | minimap ghost cell (gutter: a minimized client, dashed and faded at its place) | left-click | restore and focus that client; middle-click / long press: its actions |
+| pin board cell (gutter: a sticky client, the dog-eared row above line 1) | left-click / left-drag onto a line | focus that client / unpin it onto that line, after the line's last focused client (`u` undoes); middle-click / long press: its actions |
 | taglist | `shift` / `ctrl` + click, right-click | view the tag alongside |
 | layout cell | left / right-click | next / previous layout |
 | tasklist | left-click | focus the client; on the focused one, minimize it |

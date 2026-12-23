@@ -78,6 +78,7 @@ outside in: lift, border, titlebar, mat (an inset's), keyline, app.
 | title rule (floating) | 2px `fg-1` under a 1px `bg` line; 3px ontop | 1px `border-strong`; 2px ontop |
 | pin (sticky) | a 9px dog-ear at the top-right, folded in `fg-1` | the same in the line's accent |
 | bar chip | the sticky glyph after the floating one | the same |
+| pin board (gutter, #734) | a row above line 1: a dog-ear where a line's number sits, each cell a 5px dog-ear in its top-right corner, in `fg-1`, a solid rule under it | the same in the line's accent, a blank-line band under it |
 
 The lift and the fold cut the frame's corners with the client's shape, so the page shows through;
 somewm 2.1 ignores client shapes, so there the lift is a notchless block (the corners filled in the

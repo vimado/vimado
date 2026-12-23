@@ -43,6 +43,10 @@
   both, `.` repeats them. Client mode's `s` and the client menu's sticky toggle unpin the same way, and moving a
   pinned client with the insert keys' picker unpins it. The palette's windows list marks sticky clients (`▪`,
   hint `sticky · class`) and drops their `mod+n` keys.
+- The pin board (#734, epic #731): sticky clients get one row above line 1 in the gutter's minimap, the same
+  on every line and gone while nothing is pinned, both skins: a dog-ear heads it, each cell carries one. A click
+  focuses the client, a middle-click or long press opens its actions, marks show as on any cell, and dragging a
+  cell onto a line unpins it there, after the line's last focused client (`u` undoes). Scratchpads stay off it.
 - Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
   cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
   (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes
