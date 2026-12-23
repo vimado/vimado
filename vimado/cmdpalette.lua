@@ -28,6 +28,7 @@ local appscan = require("vimado.appscan")
 local lineedit = require("vimado.lineedit")
 local linenormal = require("vimado.linenormal")
 local modal = require("vimado.modal")
+local excmd = require("vimado.excmd")
 
 local M = {}
 -- how many times the palette opened: an async caller (media `/`) that took
@@ -228,6 +229,12 @@ local function run_op(op)
   elseif op.kind == "ai" then
     -- after the grabber is gone: the chat's prompt grabs the keyboard
     gears.timer.delayed_call(function() require("vimado.ai").ask(op.text) end)
+  elseif op.kind == "sh" then
+    -- :! (#709): detached, its output toasts
+    gears.timer.delayed_call(function() require("vimado.exrun").sh(op.line) end)
+  elseif op.kind == "term" then
+    -- :term (#709): after the grabber is gone, as an insert key's launch
+    gears.timer.delayed_call(function() require("vimado.exrun").term(op.line) end)
   end
 end
 
@@ -926,6 +933,28 @@ local function line_name()
   return t and t.vimado_name or ""
 end
 
+-- :! / :term's completion sources (#709): the history, and the $PATH names
+-- (scanned once per open; the scan landing re-renders)
+local function ex_ctx()
+  if not state.ex then
+    local mine, exrun = state, require("vimado.exrun")
+    state.ex = { history = exrun.history() }
+    state.ex.names = exrun.names(function(names)
+      if state ~= mine then return end
+      state.ex.names = names
+      if excmd.parse(state.query) then M.render(flat(state.groups or {})[state.sel]) end
+    end)
+  end
+  return state.ex
+end
+
+-- the plain palette only: a pick list or a mode's palette keeps its query as text
+local function ex_rows()
+  if state.rows or state.confirm or state.mode or state.pick then return nil end
+  if not (config.palette.shell and excmd.parse(state.query)) then return nil end
+  return excmd.rows(state.query, ex_ctx(), strings())
+end
+
 -- `keep`: an item to stay selected across the rebuild (rowsrc.find_row), for a
 -- re-render the user didn't cause
 function M.render(keep)
@@ -936,7 +965,7 @@ function M.render(keep)
   -- every other row, in the plain palette only (a pick list or a mode's
   -- palette keeps its query as text)
   local plain = not (state.rows or state.confirm or state.mode or state.pick)
-  local only = plain and (config.palette.lua and rowsrc.lua(state.query, strings())
+  local only = plain and (ex_rows() or config.palette.lua and rowsrc.lua(state.query, strings())
     or config.ai and rowsrc.ai(state.query, strings()))
   if only then
     groups = only
@@ -1053,6 +1082,8 @@ local function accept(shift)
   local it = flat(state.groups or {})[state.sel]
   -- a free pick list (#249's dmenu): the typed query, on no match or Shift
   if state.free and (shift or not it) then return run(nil, shift) end
+  -- the launcher's unmatched Enter (palette.launcher_run, #709): the typed text
+  if state.unmatched and not it and excmd.launcher_line(state.query) then return run(nil, shift) end
   if it and runnable(it) then run(it, shift) end
 end
 
@@ -1187,6 +1218,15 @@ local function key(mods, k)
   if k == "Up" or (ctrl and k == "p") then state.sel = math.max(1, state.sel - 1); M.render(); return end
   if state.normal and state.grid and grid_normal(ctrl, k) then return end
   if state.normal then return normal_key(mods, k) end
+  -- Tab completes an ex command (#709): the selected completion row, else
+  -- $PATH / history's common prefix
+  if k == "Tab" and not ctrl and ex_rows() then
+    local it = flat(state.groups or {})[state.sel]
+    local ex = ex_ctx()
+    local text = it and it.complete or excmd.complete(state.query, ex.names, ex.history)
+    if text then set_line(lineedit.new(text)); M.render() end
+    return
+  end
   local line, act = lineedit.feed(state.line, mods, k)
   if act == "cancel" then M.hide(); return end
   if act == "accept" then return accept(shift) end
@@ -1216,6 +1256,8 @@ end
 -- rows shown, at most the palette's own. opts.title (the section),
 -- opts.placeholder, opts.key (the search box's right hint), opts.note (foot).
 -- opts.source: launcher | dmenu | media, the pick list's `palette.view` key (#510).
+-- opts.unmatched: Enter with no match calls on_pick(nil, query, alt) (the launcher's
+-- `palette.launcher_run`, #709).
 -- opts.windows: the window rows follow the matches once a query is typed
 -- (rowsrc.insert_windows, #282); on_pick gets them too (row.op.kind "place").
 function M.open(opts)
@@ -1247,7 +1289,7 @@ function M.open(opts)
     state.rows, state.pos, state.counts = opts.rows, pos, opts.counts
     state.on_pick, state.on_cancel = assert(opts.on_pick, "cmdpalette: rows need on_pick"), opts.on_cancel
     state.title, state.placeholder, state.key, state.note = opts.title or "matches", opts.placeholder, opts.key, opts.note
-    state.windows, state.free = opts.windows, opts.free
+    state.windows, state.free, state.unmatched = opts.windows, opts.free, opts.unmatched
     state.lines = opts.lines and math.max(1, math.min(opts.lines, LINES))
     state.grid = palettegrid.grid(config.palette.view, opts.source)
   end

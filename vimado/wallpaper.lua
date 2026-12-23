@@ -141,11 +141,13 @@ end
 -- zen (#331): no wibar either, the desk is the whole screen
 local function desk_area(w, h, aux_on, zen)
   local m = palette.metrics
-  local x, y, bottom = 0, zen and 0 or m.wibar_height, 0
+  local x, right, y, bottom = 0, 0, zen and 0 or m.wibar_height, 0
   if aux_on then
-    if aux.mode(w, h).orient == "horizontal" then bottom = m.aux_height else x = m.sidebar_width end
+    local orient = aux.mode(w, h).orient
+    if orient == "horizontal" then bottom = m.aux_height end
+    x, right = aux.inset(orient, config.gutter_side, m.sidebar_width) -- its side (#706)
   end
-  return x, y, w - x, h - y - bottom
+  return x, y, w - x - right, h - y - bottom
 end
 
 local function draw_full(cr, img, x, y, w, h)
@@ -339,7 +341,7 @@ local function set_stamp(s, label, mode, accent)
     -- the tilt lifts the tail by adv*sin(15deg) above the baseline, plus the
     -- ascent; size the drop to the label so long tag names clear the wibar
     local lift = ext.x_advance * math.sin(STAMP_TILT) - ext.y_bearing * math.cos(STAMP_TILT)
-    local ox = palette.metrics.sidebar_width + 28
+    local ox = (config.gutter_side == "right" and 0 or palette.metrics.sidebar_width) + 28 -- clear of a left gutter
     local oy = palette.metrics.wibar_height + 12 + lift
     -- the stroke and the shadow reach past the glyphs
     local pad = (st.style.stroke_width or 0) + (st.style.shadow_off or 0) + 1

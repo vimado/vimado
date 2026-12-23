@@ -36,7 +36,18 @@ function L.open(opts)
     rows = rows(), source = "launcher",
     title = T("menu_apps"), placeholder = T("launcher_ph"), key = "mod+r", note = T("launcher_note"),
     windows = opts.on_window ~= nil,
-    on_pick = function(row, _, alt)
+    unmatched = config.palette.launcher_run,
+    on_pick = function(row, query, alt)
+      -- text that matched nothing (palette.launcher_run, #709): by `sh -c`
+      if not row then
+        local pid, snid = require("vimado.exrun").launch(require("vimado.excmd").launcher_line(query))
+        if type(pid) ~= "number" then
+          if opts.on_cancel then opts.on_cancel() end
+        elseif opts.on_spawn then
+          opts.on_spawn(pid, snid)
+        end
+        return
+      end
       if row.op and row.op.kind == "place" then
         if row.op.client.valid then opts.on_window(row.op.client, alt)
         elseif opts.on_cancel then opts.on_cancel() end

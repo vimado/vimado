@@ -131,6 +131,19 @@ local function make_tab(self, c, s)
       close = (st.wide or (placed and not (hover or close_always()))) and 0 or close_w }
   end
 
+  -- the focus tab's "app · title" (its look: an other screen's dim bar)
+  local function wide_markup(fg, look)
+    local app = nahui() and st.label.app or st.label.app:upper()
+    local title = st.label.title or ""
+    local markup = "<span font_weight='500'>" .. span(fg, esc(app)) .. "</span>"
+    if title ~= "" then
+      local sep = nahui() and role.fg_4 or role.task_fg_minimized
+      local name = (nahui() and look) and role.fg_3 or fg
+      markup = markup .. span(sep, "  \u{00B7}  ") .. span(name, esc(title))
+    end
+    return markup
+  end
+
   local function paint(_, cr, w, h, ctx)
     local accent = ink.current().color
     local look = st.look
@@ -180,14 +193,7 @@ local function make_tab(self, c, s)
       local label = st.wide and wide_l or title_l
       local markup
       if st.wide then
-        local app = nahui() and st.label.app or st.label.app:upper()
-        local title = st.label.title or ""
-        markup = "<span font_weight='500'>" .. span(fg, esc(app)) .. "</span>"
-        if title ~= "" then
-          local sep = nahui() and role.fg_4 or role.task_fg_minimized
-          local name = (nahui() and look) and role.fg_3 or fg
-          markup = markup .. span(sep, "  \u{00B7}  ") .. span(name, esc(title))
-        end
+        markup = wide_markup(fg, look)
       else
         markup = span(fg, esc(st.text))
         if c.minimized then markup = "<i>" .. markup .. "</i>" end
@@ -242,6 +248,14 @@ local function make_tab(self, c, s)
   -- focus tab's controls (its width beside the body)
   function self.vimado_natural(ctx)
     return math.min(palette.metrics.task_max, bartab.natural(sizes(ctx)))
+  end
+  -- what this tab takes in full (bartab.hint's want): a chip its natural
+  -- width, the focus tab its whole title and controls
+  function self.vimado_want(ctx)
+    if not st.wide then return self.vimado_natural(ctx) end
+    local o2 = sizes(ctx)
+    o2.title = wide_l:width(ctx, wide_markup(role.fg_1, false))
+    return bartab.natural(o2) + self.vimado_ctls_w()
   end
   function self.vimado_ctls_w()
     if not ctls.visible then return 0 end
@@ -321,10 +335,24 @@ local function make_tab(self, c, s)
   self.render()
 end
 
+-- nahui's hint gives way to the tabs (#707): its level from what they want,
+-- on the room the two share (`width`: the tabs' own, the hint's beside it).
+-- -> the tabs' width once the hint has its new level
+local function give_way(s, ws, ctx, width)
+  local hint = s.vimado_hint
+  if not hint then return width end
+  local want = 0
+  for _, w in ipairs(ws) do want = want + w.vimado_want(ctx) end
+  local room = width + hint.levels[hint.level]
+  local level = bartab.hint(hint.levels, room, want)
+  hint.set(level)
+  return room - hint.levels[level]
+end
+
 -- the 4.3 row: chips at their natural widths, the focus tab the rest
 -- (bartab.plan), `+n` after them. `more` is not a child (awful resets the
 -- children on every update), only placed after them.
-local function tab_layout(more)
+local function tab_layout(more, s)
   local min = palette.px(56)
   return draw.row{ layout = function(self, ctx, width, height)
     local base = wibox.widget.base
@@ -337,6 +365,7 @@ local function tab_layout(more)
       nat[i] = w.vimado_natural(ctx)
       if w.vimado_wide then wide = i end
     end
+    give_way(s, ws, ctx, width)
     local wide_min = palette.px(180) + (wide and ws[wide].vimado_ctls_w() or 0)
     local p = bartab.plan(nat, width, min, more.measure(ctx, #ws, height), wide, wide_min)
     local res, x = {}, 0
@@ -386,8 +415,10 @@ local function somewm_plan(s, more)
       local ctx, h = { screen = s, dpi = s.dpi }, palette.metrics.wibar_height
       local nat = {}
       for i, w in ipairs(tasks) do nat[i] = w.vimado_natural(ctx) end
+      -- Clay holds a span as a minimum: plan on the room the hint leaves next
+      local room = give_way(s, tasks, ctx, width)
       local wide_min = palette.px(180) + (wide and tasks[wide].vimado_ctls_w() or 0)
-      local p = bartab.plan(nat, width, min, more.measure(ctx, #tasks, h), wide, wide_min)
+      local p = bartab.plan(nat, room, min, more.measure(ctx, #tasks, h), wide, wide_min)
       kids = {}
       for _, i in ipairs(p.order) do
         tasks[i].vimado_span(p.widths[i])
@@ -440,7 +471,7 @@ function B.build(s, undo, o)
   local tl = awful.widget.tasklist{
     screen = s,
     filter = awful.widget.tasklist.filter.currenttags,
-    layout = compat.somewm and wibox.layout.fixed.horizontal() or tab_layout(more),
+    layout = compat.somewm and wibox.layout.fixed.horizontal() or tab_layout(more, s),
     update_function = o.keep(set),
     widget_template = {
       layout = wibox.layout.align.horizontal,

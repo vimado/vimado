@@ -102,6 +102,9 @@ same name:
   `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
   installed, awesome's log says `idle` and `blank` aren't applied.
 - `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+- `gutter_side` (default `"left"`) — the screen edge the side gutter sits on, `"left"` or `"right"` (#706). Its
+  strut, ink edge, zen's edge hover, the scroll layout's edge tabs, docks, the registration marks and the wallpaper's
+  desk area and line stamp follow it, on every head. The portrait gutter stays at the bottom either way. Restart to apply.
 - `gutter_sections` (default `{ "taglist", "sys", "player" }`) — the gutter's sections in order (#652): `"taglist"`
   (the minimap), `"sys"` (cpu, mem, gpu, net, vol, battery; left out on a screen under 540px tall), `"player"`, and
   your own as `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas or row). Each id at most
@@ -270,10 +273,15 @@ same name:
   `0-9` or `{c}` doesn't), an idle strip item runs its global. The bar's mode chip is a tap target too:
   it enters normal mode, and in a mode it is `esc`. At `touch` / `tv` density the bar also has a palette
   button (`cmd` in manga).
-- `palette` — `{ lua = true, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
+- `palette` — `{ lua = true, shell = true, launcher_run = false, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
+  `shell` (#709): the `!<command>` and `term <command>` queries (vim's `:!` and `:term`; see
+  [KEYBINDINGS](KEYBINDINGS.md#popups)) run a shell line by `sh -c`, toasting its output, or
+  in a new `terminal` after the cursor's word; `false` makes them plain query text.
+  `launcher_run` (default off): `enter` in the launcher (`mod+r`) on text that matches no app or
+  window runs the text by `sh -c`, as awesome's own `mod+r` prompt did; the window is placed like a pick's.
   `view` (#510): how a pick list shows its matches, `"list"` (rows) or `"grid"` (cells, row-major in rank order,
   the card widened to up to 8 columns). One string for every pick list, or a table by source: `launcher` (`mod+r`),
   `dmenu` (`vimado-dmenu`), `media` (the media mode's library). The table merges over the default: a source
@@ -290,7 +298,7 @@ same name:
 
   <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins
   (defaults below reproduce the stock bars). Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
-  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
+  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`; it shortens to `Mod+r`, then hides, while the bar tabs want its room; leave it out to never show it), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
   `ctls` (the focused client's □ ×; empty with bar tabs, whose focus tab carries them), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
   `ai`, `clock`; an id the active skin has no cell for draws nothing there (per-skin looks:
   [THEMES.md](THEMES.md#the-top-bar-per-skin)). Each id at most once across the three lists; `tasks` only in

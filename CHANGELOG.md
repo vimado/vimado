@@ -20,9 +20,16 @@
 
 ### Added
 - `terminal_cwd` (#711, default `true`): `mod+enter` and the launch `t` role open the terminal in the focused terminal's foreground process's directory (`/proc`), in `$HOME` over anything else. The directory goes as argv (`--directory` for kitty, `--working-directory` for foot and alacritty, a `cd` wrapper otherwise).
+- Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
+  and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the
+  cursor's word. `tab` completes from `$PATH` and a command history. Knobs: `palette.shell` (on),
+  `palette.launcher_run` (off: `mod+r` runs text that matches nothing, as awesome's prompt did).
 - `minimap.cols` knob (#704): the gutter minimap's cells per row (1 to 8, default 3, so nothing changes by
   default). The slot cap, the cell rects and hit test, and the gutter's width follow it, both skins.
   With `line_names = "named"` a wider gutter shows longer names (#704).
+- `gutter_side = "left" | "right"` (#706): the side gutter on the screen's right edge, both skins, every head; the
+  strut, ink edge, zen's edge hover, edge tabs, docks, registration marks and wallpaper desk follow. Portrait keeps
+  it at the bottom.
 - Bar tabs (#701, ADR 0030), both skins: tiled clients drop their titlebars and the bar's middle is a row of
   tabs. The focused client's tab takes the rest of the bar as its inlaid titlebar (glyph, property glyphs,
   `app · title`, mark, `– □ ×`); the others are chips (name, `×` on hover) that shrink, then fold into `+n`. A
@@ -79,6 +86,11 @@
 - A docked client (`z p`, ADR 0028) shows the `docked` property glyph (#651) in place of `floating`: manga `⊏`,
   nahui a panel-left pictogram, in the titlebar and a titlebar-less task. Its gutter piece has a wall on its left
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
+
+### Fixed
+- nahui's bar gives the focus tab the room it wasted (#707): the `Mod+r launcher` hint shortens to `Mod+r`, then
+  hides, while the tabs want more; an empty tray takes no cell; a chip centres its name in the room its hover `×`
+  keeps (both skins), so its sides match.
 
 ### Breaking
 - `titlebars_on_tiled` defaults to `false` (#701): bar tabs out of the box. `titlebars_on_tiled = true` brings

@@ -65,7 +65,8 @@ return {
     panel = "wallpapers/cat-warrior.svg",
     full  = "wallpapers/city.svg",
   },
-  gutter           = true,   -- left side wibar at startup; Zb (mod+shift+z b) toggles
+  gutter           = true,   -- side wibar at startup; Zb (mod+shift+z b) toggles
+  gutter_side      = "left", -- the side bar's screen edge: "left" | "right" (portrait: bottom either way)
   -- the gutter's sections in order (#652): "taglist" (the minimap), "sys",
   -- "player", or function(ctx) -> widget for your own (docs/CUSTOMIZING.md).
   -- Those after "taglist" sit at the bar's end (bottom; right when portrait)
@@ -219,8 +220,11 @@ return {
   -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
   -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text.
   -- view: pick lists as rows or a grid of cells (#510), "list" | "grid" for
-  -- all, or by source { launcher =, dmenu =, media = }; C-t toggles while open
-  palette = { lua = true, view = { launcher = "grid" } },
+  -- all, or by source { launcher =, dmenu =, media = }; C-t toggles while open.
+  -- shell: the ":!cmd" (output as a toast) and ":term cmd" queries (#709);
+  -- launcher_run: Enter on launcher text that matches nothing runs it by
+  -- `sh -c`, as awesome's mod+r prompt did
+  palette = { lua = true, shell = true, launcher_run = false, view = { launcher = "grid" } },
 
   -- titlebars on tiled clients? false (#701, ADR 0030): bar tabs, the focused
   -- client's tab its inlaid titlebar; true: titlebars and the old tasklist.

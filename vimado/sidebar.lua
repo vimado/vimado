@@ -565,7 +565,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
         -- the number's hover tip (#638), on the number only: right of the side
         -- bar, above the portrait one. Added while the line has a label to show
         local tip = ui.tooltip{ objects = {}, mode = "outside",
-          preferred_positions = horiz and { "top" } or { "right" }, preferred_alignments = { "middle" } }
+          preferred_positions = horiz and { "top" } or { config.gutter_side == "right" and "left" or "right" },
+          preferred_alignments = { "middle" } }
         local tipped
         local function tip_for(text)
           if text then tip.text = esc(text); tip.markup = esc(text) end
@@ -856,10 +857,11 @@ end
 
 local function build(s, mode, visible)
   local horiz = mode.orient == "horizontal"
+  local right = not horiz and config.gutter_side == "right" -- the side bar on the right (#706)
   local trash, pause = {}, {}
 
   local bar = awful.wibar{
-    position = horiz and "bottom" or "left", screen = s,
+    position = aux.position(mode.orient, config.gutter_side), screen = s,
     width  = (not horiz) and palette.metrics.sidebar_width or nil,
     height = horiz and palette.metrics.aux_height or nil,
     bg = palette.role.aux_bg, fg = palette.role.aux_fg, visible = visible }
@@ -891,9 +893,9 @@ local function build(s, mode, visible)
   local stops = wibar_gradient.stops(palette.role, "aux_bg")
   if stops then
     local len = horiz and palette.metrics.aux_height or palette.metrics.sidebar_width
-    -- the edge sits against the screen edge: left for the side bar, bottom for the portrait one
-    draw.bg(bar, { type = "linear", from = horiz and { 0, len } or { 0, 0 },
-      to = horiz and { 0, 0 } or { len, 0 }, stops = stops }, palette.role.aux_bg)
+    -- the edge sits against the screen edge: the side bar's side, bottom for the portrait one
+    draw.bg(bar, { type = "linear", from = horiz and { 0, len } or { right and len or 0, 0 },
+      to = horiz and { 0, 0 } or { right and 0 or len, 0 }, stops = stops }, palette.role.aux_bg)
   end
 
   -- the sections (gutter_sections, #652): the head up to the minimap, the
@@ -923,8 +925,8 @@ local function build(s, mode, visible)
   bar:setup{
     { group(head), nil, group(tail),
       layout = horiz and wibox.layout.align.horizontal or wibox.layout.align.vertical },
-    -- 1.5px ink edge against the desktop (border-right / border-top)
-    right = horiz and 0 or edge_px(), top = horiz and edge_px() or 0,
+    -- 1.5px ink edge against the desktop (border-right / border-left on the right / border-top)
+    right = (horiz or right) and 0 or edge_px(), left = right and edge_px() or 0, top = horiz and edge_px() or 0,
     color = palette.role.aux_border, widget = wibox.container.margin,
   }
   compat.ignore_wallpaper(bar) -- else every tag switch repaints it whole (#527)
