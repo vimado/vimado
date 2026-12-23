@@ -23,6 +23,11 @@
   (manga screentone, nahui hatch), a hairline border unfocused, a toned bar chip and minimap cell;
   fullscreen and maximized clients drop it. `insets = false` turns it off; `insets.terminals` names
   the terminal classes. See [docs/THEMES.md](docs/THEMES.md#insets).
+- Float layer keys (#736, epic #731): `^H` `^J` `^K` `^L` move and `M-h` `M-j` `M-k` `M-l` resize the focused
+  floating client without client mode (globals `mod+ctrl+hjkl`, `mod+alt+hjkl`); `^W tab` focuses the other layer
+  (tiled / floating), `^W f` / `F` cycle the floating clients, `^W s` / `S` the sticky ones, `^W g` / `G` gather
+  strayed floating clients into the workarea (`G`: from every screen), `^W z` hides or shows the line's floating
+  clients, kept across a restart. The vanilla preset drops the four moves (its `mod+ctrl+hjkl` stay).
 - Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
   cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
   (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes
@@ -103,6 +108,9 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- somewm: tiled clients stop above vimado's on-screen keyboard (#729). somewm reads no drawin struts, only bars in
+  its frame, so the keyboard is a reserving bottom bar there (`compat.edge_strut`), and the somewm gutter (#435)
+  leaves its band free instead of pushing it off the screen.
 - nahui's bar gives the focus tab the room it wasted (#707): the `Mod+r launcher` hint shortens to `Mod+r`, then
   hides, while the tabs want more; an empty tray takes no cell; a chip centres its name in the room its hover `×`
   keeps (both skins), so its sides match.

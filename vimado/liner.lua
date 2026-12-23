@@ -366,9 +366,12 @@ local function save()
   for s in screen do
     local lines, viewed = {}, {}
     for i, t in ipairs(s.tags) do
-      local ws = {}
-      for _, c in ipairs(t:clients()) do ws[#ws + 1] = compat.client_id(c) end
-      lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws,
+      local ws, st = {}, {}
+      for _, c in ipairs(t:clients()) do
+        ws[#ws + 1] = compat.client_id(c)
+        if c.vimado_stashed then st[#st + 1] = compat.client_id(c) end
+      end
+      lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws, stashed = st,
                    pinned = t.vimado_pinned, zen = t.vimado_zen, ink = t.vimado_ink,
                    fold = t.vimado_fold, closed = t.vimado_fold_closed,
                    mwfact = t.master_width_factor, nmaster = t.master_count }
@@ -457,6 +460,7 @@ local function restore(c)
   if #ts == 0 then return end
   if c.screen ~= s then c.screen = s end
   c:tags(ts)
+  if e.stashed then require("vimado.floater").restash(c) end
 end
 
 -- line rules (#228): a new client a rule matches goes to its named line on

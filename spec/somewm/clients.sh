@@ -173,6 +173,21 @@ focus_reader >/dev/null
 key c -k Return
 eq "nothing typed in normal mode reached the client" "$(tail -n 1 "$typed")" c
 
+# ── the float layer's keys (#736): kitty floats (move_window), reader tiles ──
+kitty_x() { ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return c.x end end'; }
+ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then c:jump_to() end end' >/dev/null
+x0=$(kitty_x)
+key -M logo -M ctrl -k l -m ctrl -m logo
+eq "float: mod+ctrl+l moves the floating client right" "$(( $(kitty_x) > x0 ))" 1
+key -M logo -k w -m logo -k Tab
+eq "float: mod+w tab focuses the tiled layer" "$(ev 'return client.focus and client.focus.class')" reader
+key -M logo -k w -m logo -k z
+eq "float: mod+w z hides the line's floating client" \
+  "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" true
+key -M logo -k w -m logo -k z
+eq "float: mod+w z again shows it" \
+  "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" false
+
 # ── the scroll layout on two outputs (#608) ───────────────────────────────
 # head 2's strip overflows toward head 1: every word stays on head 2's line,
 # the off-strip ones parked far off (never minimized, never hidden)
@@ -248,6 +263,28 @@ source "$root/spec/somewm/ex.sh"
 # on the key's box (the bar presses the gutter so too).
 focus_reader >/dev/null
 eq "osk: vimado's keyboard shows on somewm" "$(ev 'local o = require("vimado.oskbar") return tostring(o.available()) .. "/" .. tostring(o.toggle())')" true/true
+
+# the keyboard's band (#729): somewm reads no drawin struts, only a bar in its
+# flow, which the somewm gutter's height (#435) must leave room for. The
+# workarea stops at the keyboard, at the screen's bottom, and so do the tiled
+# clients on screen 1 (the scroll strip's parked words aside); hidden, the
+# workarea reaches the bottom again
+osk_band='(function()
+local _, kb = debug.getupvalue(require("vimado.oskbar").shown, 1)
+local s, wa = screen[1], screen[1].workarea
+local g, k = s.geometry, kb.wb:geometry()
+if k.y + k.height ~= g.y + g.height or wa.y + wa.height > k.y then return false end
+for _, c in ipairs(require("awful").client.tiled(s)) do
+  local cg = c:geometry()
+  if cg.y < 20000 and cg.y + cg.height + 2 * c.border_width > k.y then return false end
+end
+return true end)()'
+holds "osk: the workarea and tiled clients stop above the keyboard" "$osk_band"
+ev 'require("vimado.oskbar").toggle() return "ok"' >/dev/null
+holds "osk: hidden, the workarea reaches the screen's bottom again" \
+  '(function() local wa, g = screen[1].workarea, screen[1].geometry return wa.y + wa.height == g.y + g.height end)()'
+ev 'require("vimado.oskbar").toggle() return "ok"' >/dev/null
+holds "osk: shown again, it reserves its band again" "$osk_band"
 # tap keys by keysym, action or mod id (eval takes one line)
 tap() {
   local want

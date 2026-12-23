@@ -375,6 +375,24 @@ function C.reattach(bar)
   bar.position = position
 end
 
+-- reserve `size` px of wibox `wb`'s screen at edge `side` (bottom, top, left,
+-- right; 0 frees it) so tiled clients stop at it. somewm keeps drawin:struts()
+-- but never reads it: its workarea is solved from drawins declared as bars,
+-- and only a bar that is not ontop reserves (declare.c bar_flows), so there
+-- `wb` becomes a reserving bar at that edge, below ontop wiboxes (#729)
+function C.edge_strut(wb, side, size)
+  local s = { left = 0, right = 0, top = 0, bottom = 0 }
+  s[side] = size
+  wb:struts(s)
+  if not C.somewm then return end
+  if size > 0 then
+    wb.ontop = false
+    wb.drawin.bar = { edge = side, reserve = true }
+  else
+    wb.drawin.bar = nil
+  end
+end
+
 -- a widget's class name as 4.3 gives it (wibox.layout.align, vimado.draw):
 -- somewm's still has the install or checkout path in front (#399)
 function C.widget_name(name)

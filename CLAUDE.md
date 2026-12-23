@@ -70,6 +70,8 @@ fllowm is merged in (vimado AI).
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.
 - `vimado/luacompat.lua` — 5.3 / LuaJIT seam (#451): `unpack`, `pack`, `utf8` (pure subset when missing), `math_type` / `tointeger` / `is_integer`;
   pure modules take these from it, never `table.unpack`, `utf8.*` or `math.type` directly. Pure.
+- `vimado/floatlayer.lua` — the float layer's keys (#736): which clients (floating, pinned = sticky; scratchpads and docks aside), cycle, layer toggle, gather (inside / clamp into the workarea), `^W z` stash. Pure;
+  `vimado/floater.lua` runs them (`c.vimado_stashed`, docstate `stashed` across restart); keys in `vimado/modes/normal/float.lua`.
 - `vimado/gutter.lua` — the side gutter's drawn width (`fit`, `width(s)`; #721): the bar's widest row, so marks, desk inset and stamp clear a `minimap.cols`-widened gutter. Pure; `vimado/sidebar.lua` sets `s.vimado_gutter_w`, signals `vimado::gutter_width`.
 - `vimado/inset.lua` — GUI clients as insets (#712, ADR 0031): `insets` check, terminal classes, which clients get the mat, side sizes, keyline, tones per skin, border. Pure; `vimado/insetmat.lua` paints the mat in four side titlebars (`vimado/titlebars.lua`), sets borders (runtime).
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
