@@ -41,13 +41,18 @@ end
 
 local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 
--- Windows and tags. `data` = { clients = { { name, class, app?, label?, tag = index?, ref } },
+-- a sticky client's row (#737): the sticky property glyph (vimado/skin
+-- prop_glyphs), its hint "sticky · class"
+local PIN, PINNED = "\u{25AA}", "%s · %s"
+
+-- Windows and tags. `data` = { clients = { { name, class, app?, label?, tag = index?, sticky?, ref } },
 -- tags = { { name, index, ref } } } in the order the runtime lists them; a
 -- tag's name is its line title (vimado/lines.title: the user's name or the
 -- master's class, "" when empty), shown and matched as its label "2 firefox".
 -- Clients sort by score (desc), then name, then input order; tags keep their
 -- order. Sections drop when empty. A terminal (vimado/termname, #710): app its
 -- program, matched as the class; label its row ("ssh garden", the cwd).
+-- A sticky client is marked (glyph, hint) and has no mod+n keys.
 function M.windows(data, query, T)
   local q = trim(query or "")
   if #q < M.MIN_WINDOWS then return {} end
@@ -67,9 +72,12 @@ function M.windows(data, query, T)
     local items = {}
     for _, r in ipairs(ranked) do
       local c = r.c
-      local keys = (c.tag and c.tag >= 1 and c.tag <= 9) and { "mod", tostring(c.tag) } or {}
-      items[#items + 1] = { glyph = "▢", label = (c.label and c.label ~= "" and c.label) or (c.name ~= "" and c.name) or (c.class or "?"),
-        hint = c.class, keys = keys, op = { kind = "jump", client = c.ref } }
+      -- a sticky client (#737) is on every line: no mod+n reaches it
+      local keys = (not c.sticky and c.tag and c.tag >= 1 and c.tag <= 9) and { "mod", tostring(c.tag) } or {}
+      local hint = c.sticky and PINNED:format(T.prop_sticky or "sticky", c.class or "?") or c.class
+      items[#items + 1] = { glyph = c.sticky and PIN or "▢",
+        label = (c.label and c.label ~= "" and c.label) or (c.name ~= "" and c.name) or (c.class or "?"),
+        hint = hint, keys = keys, op = { kind = "jump", client = c.ref } }
     end
     out[#out + 1] = { title = T.pal_windows, note = T.pal_note_jump, items = items }
   end

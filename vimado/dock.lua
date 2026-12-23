@@ -81,6 +81,16 @@ function M.extent(geo, edge, bw)
   return (horizontal(edge) and geo.width or geo.height) + 2 * bw
 end
 
+-- `area` with its `edge` moved out by n px (in for a negative n): somewm's pass
+-- gives the docks' reserves back to the workarea, then takes each placed one (#742)
+function M.grow(area, edge, n)
+  local h = horizontal(edge)
+  local a = { x = area.x, y = area.y, width = area.width, height = area.height }
+  if h then a.width = a.width + n else a.height = a.height + n end
+  if edge == "left" then a.x = a.x - n elseif edge == "top" then a.y = a.y - n end
+  return a
+end
+
 -- extent <-> fraction of `area` (the workarea without the dock's own strut)
 function M.fraction(extent, edge, area)
   return extent / (horizontal(edge) and area.width or area.height)

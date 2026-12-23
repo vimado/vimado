@@ -132,8 +132,8 @@ local function state_of(s, clients)
   for _, c in ipairs(clients) do
     local tags = {}
     for i, t in ipairs(c:tags()) do tags[i] = tostring(t) end
-    parts[#parts + 1] = ("%d:%s:%s:%s"):format(compat.client_id(c), tostring(c.screen), table.concat(tags, ","),
-      tostring(held[c] or false))
+    parts[#parts + 1] = ("%d:%s:%s:%s:%s"):format(compat.client_id(c), tostring(c.screen), table.concat(tags, ","),
+      tostring(held[c] or false), tostring(c.sticky))
   end
   return table.concat(parts, ";")
 end
@@ -161,14 +161,14 @@ end
 local unsealed = {}
 
 -- -> undo closure for what happens next to `clients` (screen, tags, hiding,
--- screen s's lines and order, the focus), and changed() telling whether
+-- stickiness, screen s's lines and order, the focus), and changed() telling whether
 -- anything did
 -- later: the caller seals it itself (a close, whose lines go only once its
 -- clients have unmanaged), returned third
 local function checkpoint(s, clients, later)
   local was, order, focused = {}, client.get(s), client.focus
   for _, c in ipairs(clients) do
-    was[c] = { screen = c.screen, tags = c:tags(), held = held[c] or false }
+    was[c] = { screen = c.screen, tags = c:tags(), held = held[c] or false, sticky = c.sticky }
   end
   local lines_was = {}
   for i, t in ipairs(s.tags) do
@@ -211,6 +211,7 @@ local function checkpoint(s, clients, later)
         if #tags == 0 then tags = live_tags(c:tags()) end
         if #tags == 0 and s.tags[1] then tags = { s.tags[1] } end
         c:tags(tags)
+        c.sticky = w.sticky
         if w.held then hide(c) elseif held[c] then unhide(c) end
       end
     end
@@ -476,12 +477,14 @@ end
 -- (a A I o O, vimado/placement.put), as a launch would. A move leaves its
 -- other lines (a cut plus a put); a copy (how.copy) gains the line and keeps
 -- its place in the mod+j order, as a yank plus a put does. No register is
--- touched: `.` places the same client again from the new cursor.
+-- touched: `.` places the same client again from the new cursor. A move
+-- unpins a sticky client (#737): it lands on the line, a word again.
 local function place(s, doc, cur, by_id, how)
   local c = by_id[how.id] or by_window(how.id)
   if not (c and c.valid) then return nil end
   local plan = placement.put(doc, cur, how.kind, compat.client_id(c))
   local undo, changed = checkpoint(s, { c })
+  if not how.copy then c.sticky = false end
   local t = plan.insert and liner.insert(s, plan.line, { ink = liner.ink(s.tags[cur.line]) }) or s.tags[plan.line]
   if not t then return nil end
   if c.screen ~= s then
@@ -504,6 +507,25 @@ local function place(s, doc, cur, by_id, how)
   return undo
 end
 
+-- pin (#737): the range's clients leave the line's words for the pin board
+-- (sticky). They keep their tags, so u (and unpin's fallback) has them; a
+-- line left holding only pinned clients stays, as after M.sticky did.
+local function pin(s, by_id, r)
+  local list = clients_of(r.words, by_id)
+  local undo, changed = checkpoint(s, list)
+  for _, c in ipairs(list) do c.sticky = true end
+  return changed() and undo or nil
+end
+
+-- unpin (#737): the focused sticky client (how.id: that one) lands after the
+-- cursor's word on the cursor line, as `a` and :term place (vimado/placement
+-- anchor: with the sticky client focused, the line's last focused word)
+local function unpin(s, doc, cur, by_id, how)
+  local c = how.id and (by_id[how.id] or by_window(how.id)) or client.focus
+  if not (c and c.valid and c.sticky and not c.vimado_scratch) then return nil end
+  return place(s, doc, placement.anchor(doc, cur), by_id, { kind = "a", id = compat.client_id(c) })
+end
+
 -- a change as `.` repeats it: a close's target, without what the confirm added
 local function record(op, how, register)
   if op == "close" then
@@ -522,6 +544,7 @@ local function operate(op, how, register, key)
   if op == "join" then return join(s, doc, cur, by_id, how.count) end
   if op == "explode" then return explode(s, doc, cur, by_id, how.by) end
   if op == "place" then return place(s, doc, cur, by_id, how) end
+  if op == "unpin" then return unpin(s, doc, cur, by_id, how) end
   local r = operators.range(doc, cur, how)
   if r and #r.words == 0 and r.linewise and op == "cut" then return cut_empty(s, r) end
   if not r or #r.words == 0 then return nil end
@@ -533,6 +556,7 @@ local function operate(op, how, register, key)
     return nil
   end
   if op == "cut" or op == "change" then return cut(s, doc, cur, by_id, r, register, op == "change") end
+  if op == "pin" then return pin(s, by_id, r) end
   if op == "close" then
     local n = #operators.closes(r)
     if how.confirmed or not operators.asks(n) then return close(s, r) end
@@ -552,11 +576,11 @@ end
 -- (normal's, #160's visual), so one record serves them all
 M.last = nil
 
--- op: "cut" | "change" | "yank" | "put" | "join" | "explode" | "place" | "close";
--- how: a vimado/operators target (cut, change, yank, close: `confirmed` skips
+-- op: "cut" | "change" | "yank" | "put" | "join" | "explode" | "place" | "close" | "pin" | "unpin";
+-- how: a vimado/operators target (cut, change, yank, close, pin: `confirmed` skips
 -- the question, the palette asked already), { where = "after" | "before" }
 -- (put), { count } (join), { by = "class" | "name" | "client" } (explode) or
--- { kind, id, copy? } (place, #282); register: "a" .. "z", "A" .. "Z" (append) or nil;
+-- { kind, id, copy? } (place, #282), { id? } (unpin, #737); register: "a" .. "z", "A" .. "Z" (append) or nil;
 -- key: the keyname that ran it (a close's question takes it again, #595).
 -- -> the undo closure, or nil when nothing changed (or a close asks first).
 -- A change that happened (not a yank) becomes M.last.

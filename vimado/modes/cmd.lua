@@ -716,9 +716,13 @@ function M.ontop(c)
   c = c or client.focus
   if c then c.ontop = not c.ontop end
 end
+-- pin or unpin (#737): unpinning places the client after the cursor's word,
+-- as ^W U does (vimado/modes/operate.lua), never where its old tags were
 function M.sticky(c)
   c = c or client.focus
-  if c then c.sticky = not c.sticky end
+  if not c then return end
+  if c.sticky then return M.operate("unpin", { id = compat.client_id(c) }) end
+  c.sticky = true
 end
 function M.freeze(c)
   c = c or client.focus

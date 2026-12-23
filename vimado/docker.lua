@@ -70,13 +70,18 @@ local restored = setmetatable({}, { __mode = "k" })
 -- dock keeps its own), then each dock in order reads the workarea the earlier
 -- ones left, takes its edge and sets its strut. A settled dock keeps its size in px
 -- (a gutter change does not resize it); the stored fraction follows the geometry.
+-- somewm's workarea is solved later, in its frame (#742): the pass starts from the
+-- last solve's, the docks' reserves given back, and takes each placed dock itself.
 local function pass(s, list)
   local sig = {}
   local extents = {}
+  local free = compat.somewm and s.workarea or nil
   for _, d in ipairs(list) do
     local c = d.key
     if not dock.skips(c) then
       extents[c] = dock.extent(c:geometry(), d.st.edge, bw_of(c))
+      local r = free and compat.client_reserve(c, s)
+      if r then free = dock.grow(free, r.side, r.size) end
       c:struts(dock.struts())
     end
   end
@@ -84,7 +89,7 @@ local function pass(s, list)
     local c, st = d.key, d.st
     if extents[c] then
       local bw = bw_of(c)
-      local area = s.workarea
+      local area = free or s.workarea
       local extent = extents[c]
       if fresh[c] then extent = dock.extent_of(st.fraction, st.edge, area)
       elseif restored[c] and st.extent then extent = st.extent end
@@ -95,9 +100,10 @@ local function pass(s, list)
       c:geometry(g)
       placed[c] = g
       local strut = dock.strut(st.edge, g, bw, s.geometry)
-      c:struts(dock.struts(st.edge, strut))
-      sig[#sig + 1] = ("%s:%d,%d,%d,%d,%d"):format(tostring(compat.client_id(c)), g.x, g.y, g.width, g.height, strut)
       local ext = dock.extent(g, st.edge, bw)
+      compat.client_strut(c, st.edge, strut, ext)
+      if free then free = dock.grow(free, st.edge, -ext) end
+      sig[#sig + 1] = ("%s:%d,%d,%d,%d,%d"):format(tostring(compat.client_id(c)), g.x, g.y, g.width, g.height, strut)
       local fraction = dock.fraction(ext, st.edge, area)
       if math.abs(fraction - st.fraction) > 1e-3 or ext ~= st.extent then
         st.fraction, st.extent = fraction, ext
@@ -155,7 +161,7 @@ function M.undock(c)
   fresh[c], placed[c] = nil, nil
   set(c, nil)
   c.size_hints_honor = true
-  c:struts(dock.struts())
+  compat.client_strut(c)
 end
 
 -- z H / L / K / J on a dock: the strut follows the geometry (settle reads it); false for
