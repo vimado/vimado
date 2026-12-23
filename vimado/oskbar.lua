@@ -37,6 +37,10 @@ end
 
 function M.shown() return kb ~= nil end
 
+-- the px the keyboard holds at the bottom of screen `s` (0 when not there):
+-- somewm's side gutter leaves them free (vimado/sidebar.lua, #729)
+function M.height(s) return kb and kb.s == s and kb.geo.height or 0 end
+
 local function group()
   return awesome.xkb_get_layout_group and awesome.xkb_get_layout_group() or 0
 end
@@ -82,14 +86,17 @@ end
 local function place()
   local g, h = kb.s.geometry, kb.geo.height
   kb.wb:geometry{ x = g.x, y = g.y + g.height - h, width = g.width, height = h }
-  kb.wb:struts{ left = 0, right = 0, top = 0, bottom = h }
+  compat.edge_strut(kb.wb, "bottom", h)
 end
 
 local function relayout()
   if not kb then return end
   local h = kb.geo and kb.geo.height
   layout()
-  if kb.geo.height ~= h then place() end
+  if kb.geo.height ~= h then
+    place()
+    awesome.emit_signal("vimado::osk", true, kb.s)
+  end
   kb.canvas:relayout()
   kb.canvas:redraw()
 end
@@ -227,7 +234,7 @@ function M.hide()
   kb = nil
   send(ops, k.state)
   for _, f in ipairs(k.undo) do f() end
-  k.wb:struts{ left = 0, right = 0, top = 0, bottom = 0 }
+  compat.edge_strut(k.wb, "bottom", 0)
   k.wb.visible = false
   awesome.emit_signal("vimado::osk", false, k.s)
 end
