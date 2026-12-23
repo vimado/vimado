@@ -130,6 +130,7 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- A long press no longer logs awesome's "timer not started": the hold timer is stopped once, by gears (#752).
 - somewm: tiled clients stop at a docked client and above an external on-screen keyboard (`osk.cmd`, wvkbd's
   exclusive zone) (#742). somewm reads no client struts: a dock holds its strip with an invisible reserving bar
   (`compat.client_strut`), and the gutter leaves every bottom reserve free (`compat.edge_reserve`), so a bottom
