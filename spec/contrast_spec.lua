@@ -266,11 +266,9 @@ end)
 
 -- #158: the mode-* marks and task-mark are drawn as borders, rules and rings,
 -- never as text, so they need 3:1 (WCAG 1.4.11) on surface_0 in every nahui theme.
--- Known gap at the source: nahui-paper's task-mark (the violet, 1px ring) is 2.42:1;
--- the Modal card only claims 3:1 for the mode-* tokens. Recorded as a floor.
 describe("mode and task-mark tokens (#158)", function()
   local MARKS = { "mode_normal", "mode_visual", "mode_client", "mode_media", "mode_pointer", "task_mark" }
-  local GAP = { ["nahui-paper|task_mark"] = 2.4 }
+  local GAP = {}
   for id, t in pairs(tokens.themes) do
     if skin.of(id) == "nahui" then
       it(id .. ": marks reach 3:1 on surface_0", function()
@@ -290,6 +288,26 @@ describe("mode and task-mark tokens (#158)", function()
       assert.is_string(tokens.themes[id].client_border_frozen)
     end
   end)
+end)
+
+-- #727: the solid mark badge (#705) is a task-mark fill with a task-mark-fg letter,
+-- on the gutter (aux_bg, its 1px halo) and the titlebar (surface_0) in every
+-- theme, and the bar (wibar_bg) on nahui: fill 3:1 on each ground (non-text),
+-- letter 4.5:1 on the fill. manga's bar is inverted and takes no hue at 3:1
+-- (as the mode edge, #518): not asserted here.
+describe("mark badge (#727)", function()
+  for id, t in pairs(tokens.themes) do
+    it(id .. ": badge fill reaches 3:1, its letter 4.5:1", function()
+      local grounds = { "aux_bg", "surface_0" }
+      if skin.of(id) == "nahui" then grounds[#grounds + 1] = "wibar_bg" end
+      for _, g in ipairs(grounds) do
+        local r = contrast.ratio(t.task_mark, t[g])
+        assert.is_true(r >= 3, ("%s task_mark on %s is %.2f"):format(id, g, r))
+      end
+      local r = contrast.ratio(t.task_mark_fg, t.task_mark)
+      assert.is_true(r >= 4.5, ("%s task_mark_fg on task_mark is %.2f"):format(id, r))
+    end)
+  end
 end)
 
 -- #518: the mode edge is a mark on the bar ground (wibar_bg), never under text

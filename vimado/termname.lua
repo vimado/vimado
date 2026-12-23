@@ -151,6 +151,14 @@ function M.client(c, cfg)
   return M.of(c.class, c.name, cfg.terminal, cfg.minimap and cfg.minimap.labels)
 end
 
+-- line(c, cfg) -> the name an unnamed line takes from its master c (#730):
+-- a terminal's program ("nvim", "ssh garden") or its prompt's cwd, else the
+-- class (nil when it has none)
+function M.line(c, cfg)
+  local n = M.client(c, cfg)
+  return n and (n.app or n.cwd) or c.class
+end
+
 -- the glyph of a client: its program's (vimado/glyphs.lua apps) when it has
 -- one, else its class's
 function M.glyph(class, n)

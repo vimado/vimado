@@ -46,8 +46,10 @@ function H.press(click, long, opts, ...)
   local at = mouse.coords()
   local st = longpress.feed(longpress.IDLE, { "press", at.x, at.y }, longpress.slop(palette.metrics.hit_min))
   local timer
-  local function settle(outcome)
-    if timer then timer:stop() end
+  -- `fired`: gears' single_shot handler stops the timer after this callback, so a
+  -- stop here would make that one log "timer not started" (#752)
+  local function settle(outcome, fired)
+    if timer and not fired and timer.started then timer:stop() end
     local h = held
     held = nil
     if not h then return end
@@ -63,7 +65,7 @@ function H.press(click, long, opts, ...)
       st, outcome = longpress.feed(st, { "timeout" })
       if outcome then
         mousegrabber.stop()
-        settle(outcome)
+        settle(outcome, true)
       end
     end }
   mousegrabber.run(function(m)

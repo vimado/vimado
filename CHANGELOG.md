@@ -19,6 +19,11 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- TUI first docs (#713, ADR 0031, epic #714): a README paragraph and a "TUI first" section in
+  docs/CUSTOMIZING.md naming the knobs and keys that serve it.
+- Line titles from terminals (#730, ADR 0031): a line not named with `t r` or `line_rules` whose master is a
+  `terminal` reads its program (`1 nvim`, `1 ssh garden`) or its prompt's cwd (`1 ~/src/x`) in the bar, the
+  palette and the MCP tools, not `1 kitty`; named lines stay. `terminal_names = false` keeps the class.
 - Raised cells (#735): a floating client's minimap cell is lifted like the client on screen, manga a 2px
   ink offset, nahui a hairline echo in the cell's ink, at its mod+j place. Docked, maximized and fullscreen clients stay flat;
   `layers = false` turns it off. The MCP widget tree marks them `^`.
@@ -130,6 +135,13 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- nahui-paper's mark badge is visible on the gutter (#727): its `task-mark` fill darkens from violet `#b488e8`
+  (2.42:1 on `aux-bg`) to `#9b75c8` (3.2:1); the `fg-1` letter on it stays above 4.5:1.
+- Client mode's `K` / `J` on a tiled client (#753) no longer raise in `awful.client.incwfact` (arithmetic on nil):
+  in fair, fairh, bsp, spiral, dwindle, max and scroll (no column factors) they do nothing; in the tile layouts a
+  column tile has not seeded yet (a client just re-tiled or opened) is seeded as tile would, and a counted step
+  stops at a 5 % share instead of driving a factor negative.
+- A long press no longer logs awesome's "timer not started": the hold timer is stopped once, by gears (#752).
 - somewm: tiled clients stop at a docked client and above an external on-screen keyboard (`osk.cmd`, wvkbd's
   exclusive zone) (#742). somewm reads no client struts: a dock holds its strip with an invisible reserving bar
   (`compat.client_strut`), and the gutter leaves every bottom reserve free (`compat.edge_reserve`), so a bottom

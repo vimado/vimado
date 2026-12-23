@@ -56,6 +56,72 @@ describe("clientgeom.place", function()
   end)
 end)
 
+describe("clientgeom.wfact (#753)", function()
+  local function sum(col, num)
+    local s = 0
+    for i = 1, num do s = s + col[i] end
+    return s
+  end
+  it("names the layouts whose columns have window factors", function()
+    for _, name in ipairs({ "tile", "tileleft", "tilebottom", "tiletop" }) do
+      assert.is_true(geom.COLUMN_LAYOUTS[name], name)
+    end
+    for _, name in ipairs({ "fairv", "fairh", "bsp", "spiral", "dwindle", "max", "fullscreen", "scroll", "floating" }) do
+      assert.is_nil(geom.COLUMN_LAYOUTS[name], name)
+    end
+  end)
+  it("seeds missing entries as tile's arrange does, then steps the share", function()
+    -- a column that grew by two since its last arrange: awful's normalize met nil here
+    local col = geom.wfact({ 1 }, 3, 3, 0.05, 0.05)
+    assert.are.equal(3, #col)
+    assert.near(1, sum(col, 3), 1e-9)
+    assert.near(1 / 3 + 0.05, col[3], 1e-9)
+    assert.near(col[1], col[2], 1e-9)
+  end)
+  it("seeds a missing entry with the smallest factor before it", function()
+    local col = geom.wfact({ 0.5, 0.2 }, 1, 3, 0, 0.05)
+    assert.near(0.5 / 0.9, col[1], 1e-9)
+    assert.near(0.2 / 0.9, col[3], 1e-9)
+  end)
+  it("re-seeds factors that are not positive numbers", function()
+    local col = geom.wfact({ -12, 7, 6 }, 2, 3, 0, 0.05)
+    for i = 1, 3 do assert.is_true(col[i] > 0, i) end
+    assert.near(1, sum(col, 3), 1e-9)
+  end)
+  it("keeps the others' proportions", function()
+    local col = geom.wfact({ 0.25, 0.5, 0.25 }, 1, 3, 0.25, 0.05)
+    assert.near(0.5, col[1], 1e-9)
+    assert.near(1 / 3, col[2], 1e-9)
+    assert.near(1 / 6, col[3], 1e-9)
+  end)
+  it("clamps a counted step to [min, 1 - min * (num - 1)]", function()
+    local up = geom.wfact({ 1, 1, 1 }, 2, 3, -0.95, 0.05)
+    assert.near(0.05, up[2], 1e-9)
+    local down = geom.wfact({ 1, 1, 1 }, 2, 3, 0.95, 0.05)
+    assert.near(0.9, down[2], 1e-9)
+    assert.near(0.05, down[1], 1e-9)
+    assert.near(0.05, down[3], 1e-9)
+  end)
+  it("lowers min when the column cannot give every client min", function()
+    local col = geom.wfact({}, 1, 25, -1, 0.05)
+    assert.near(1 / 25, col[1], 1e-9)
+    assert.near(1, sum(col, 25), 1e-9)
+  end)
+  it("leaves entries past num alone and does not touch the input", function()
+    local input = { 1, 1, 0.3 }
+    local col = geom.wfact(input, 1, 2, 0.1, 0.05)
+    assert.are.equal(0.3, col[3])
+    assert.same({ 1, 1, 0.3 }, input)
+  end)
+  it("returns nil when there is nothing to share", function()
+    assert.is_nil(geom.wfact({ 1 }, 1, 1, 0.05, 0.05))
+    assert.is_nil(geom.wfact({}, 1, 0, 0.05, 0.05))
+    assert.is_nil(geom.wfact({}, 0 / 0, 0, 0.05, 0.05))  -- awful.client.idx when column_count > clients
+    assert.is_nil(geom.wfact({}, 4, 3, 0.05, 0.05))
+    assert.is_nil(geom.wfact({}, 1.5, 3, 0.05, 0.05))
+  end)
+end)
+
 describe("client mode keytable", function()
   local calls, st, kt
 
