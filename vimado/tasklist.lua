@@ -2,6 +2,7 @@
 -- design Tasklist). Pure: no awful/wibox/gears/beautiful; vimado/wibar.lua
 -- measures the tasks and places what plan() returns.
 local utf8 = require("vimado.luacompat").utf8
+local termname = require("vimado.termname")
 local M = {}
 
 local ELLIPSIS = "\u{2026}"
@@ -27,13 +28,16 @@ function M.shorten(s, n)
   return cut(s, n)
 end
 
--- label(c, focused, max_chars) -> the task's text. c: { class, name }.
--- Focused: the class alone, lower-case (the titlebar already shows the title).
--- Others: the name, or the class without one, cut to max_chars.
-function M.label(c, focused, max_chars)
+-- label(c, focused, max_chars, n) -> the task's text. c: { class, name }; n:
+-- a terminal's vimado/termname name or nil (#710).
+-- Focused: the class alone, lower-case (the titlebar already shows the title),
+-- a terminal's program ("nvim", "ssh garden").
+-- Others: the name, or the class without one, cut to max_chars; a
+-- terminal's program and the rest of its line.
+function M.label(c, focused, max_chars, n)
   local class = (c.class and c.class ~= "") and c.class:lower() or "?"
-  if focused then return class end
-  local name = M.shorten(c.name, max_chars)
+  if focused then return (n and n.app) or class end
+  local name = M.shorten(termname.chip(n, c.name), max_chars)
   if name == "" then return M.shorten(class, max_chars) end
   return name
 end

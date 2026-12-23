@@ -17,6 +17,7 @@ local aux = require("vimado.aux")
 local gutter = require("vimado.gutter")
 local states = require("vimado.states")
 local minimap = require("vimado.minimap")
+local termname = require("vimado.termname")
 local liner = require("vimado.liner")
 local density = require("vimado.density")
 local wibar_gradient = require("vimado.wibar_gradient")
@@ -186,13 +187,17 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- the resolved label changes
   local rules, labels = guarded_list(config.minimap.labels, "minimap.labels"), setmetatable({}, { __mode = "k" })
   local function label_of(c)
-    if labels[c] == nil then labels[c] = minimap.label(rules, c.class, c.name, { client = c }) or false end
+    if labels[c] == nil then
+      -- the user's rules first, then what runs in a terminal (#710)
+      local tn = termname.client(c, config)
+      labels[c] = minimap.label(rules, c.class, c.name, { client = c }) or (tn and tn.label) or false
+    end
     return labels[c] or nil
   end
   local function relabel(c)
     local was = labels[c]
     labels[c] = nil
-    if #rules > 0 and (label_of(c) or false) ~= was then stale(); repaint_client(c) end
+    if (#rules > 0 or config.terminal_names) and (label_of(c) or false) ~= was then stale(); repaint_client(c) end
   end
   for _, sig in ipairs({ "property::name", "property::class" }) do
     client.connect_signal(sig, relabel)

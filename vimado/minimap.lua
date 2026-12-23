@@ -96,14 +96,15 @@ end
 -- exactly, case-insensitive; name is a Lua pattern on the title (settings
 -- checks it). A function (#652) is fn(ctx) -> label | nil, ctx = { client };
 -- nil (or a raise, which the caller's guard turns into nil) moves on to the
--- next rule, then the class initial
+-- next rule, then the class initial. A `program` rule (#710) has no class:
+-- vimado/termname.lua matches it against what runs in a terminal
 function M.label(rules, class, name, ctx)
   local lc = type(class) == "string" and class:lower() or nil
   for _, r in ipairs(rules or {}) do
     if type(r) == "function" then
       local l = M.fn_label(r(ctx))
       if l then return l end
-    elseif lc and r.class:lower() == lc and (r.name == nil or (name and name:find(r.name))) then
+    elseif lc and r.class and r.class:lower() == lc and (r.name == nil or (name and name:find(r.name))) then
       return r.label
     end
   end
