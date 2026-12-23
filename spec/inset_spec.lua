@@ -142,3 +142,13 @@ describe("vimado.inset chip and cell tones", function()
     assert.equal("hatch", inset.cell_tone("nahui").kind)
   end)
 end)
+
+describe("vimado.inset same", function()
+  it("tells unchanged parts from moved ones (#770)", function()
+    local a = inset.sizes{ top = 20, bottom = 0, mat = 6, edge = { top = 2, right = 5 } }
+    local b = inset.sizes{ top = 20, bottom = 0, mat = 6, edge = { top = 2, right = 5 } }
+    assert.is_true(inset.same(a, b))
+    assert.is_false(inset.same(a, inset.sizes{ top = 20, bottom = 0, mat = 6, edge = { top = 3, right = 5 } }))
+    assert.is_false(inset.same(nil, b))
+  end)
+end)

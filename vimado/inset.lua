@@ -76,6 +76,16 @@ function M.sizes(o)
   return out
 end
 
+-- do a and b (M.sizes' parts, or nil) give every side the same parts?
+function M.same(a, b)
+  if not a or not b then return false end
+  for _, side in ipairs({ "top", "bottom", "left", "right" }) do
+    local x, y = a[side], b[side]
+    if x.bar ~= y.bar or x.mat ~= y.mat or x.edge ~= y.edge then return false end
+  end
+  return true
+end
+
 -- the mat's tone: kind dots (screentone) | hatch (135° hairlines), its pitch,
 -- dot radius or line width in 96-dpi px, fg / bg as palette.role keys
 -- ("accent": the line's ink). manga: ht-15, ht-30 on focus; nahui has no

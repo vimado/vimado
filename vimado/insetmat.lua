@@ -76,6 +76,7 @@ end
 -- what update_titlebar placed: { [c] = inset.sizes' parts }
 local parts = {}
 function M.place(c, p) parts[c] = p end
+function M.placed(c) return parts[c] end
 
 -- layer.frame's input for c as its titlebars stand, or nil
 local function frame(c)
@@ -195,18 +196,53 @@ local function shape_fn(c)
   end
 end
 
--- cut c's notches and fold (4.3), or give the shape back
-function M.reshape(c)
-  if not c.valid or not notches() then return end
-  local want = M.framed(c)
-  if want and not c.vimado_layer_shape then
-    c.vimado_layer_shape = true
-    c.shape = shape_fn(c)
-  elseif want then
-    require("awful").client.shape.update.all(c)
+-- c's mask as layer.shape_key: what it was last rastered from
+local function mask_key(c)
+  return layer.shape_key(frame(c), c.border_width or 0)
+end
+
+-- the mask, once a tick: placing the four sides resizes the client up to four
+-- times, each a shape.update.all (an A1 raster of the whole frame); a focus
+-- change that moves nothing rasters none (#771)
+local due = {}
+-- clients whose sizes or mask wait for them to show (setup's arrange): a line
+-- switch unfocuses the line's client as it hides, and focuses it again as it
+-- comes back, so neither needs the in-between frame
+local hidden = {}
+local function shape_now(c)
+  due[c] = nil
+  if not c.valid then return end
+  if not c:isvisible() then hidden[c] = true; return end
+  if M.framed(c) then
+    local k = mask_key(c)
+    if c.vimado_layer_shape == k then return end
+    local first = not c.vimado_layer_shape
+    c.vimado_layer_shape = k
+    if first then c.shape = shape_fn(c) else require("awful").client.shape.update.all(c) end
   elseif c.vimado_layer_shape then
     c.vimado_layer_shape = nil
     c.shape = nil
+  end
+end
+
+-- cut c's notches and fold (4.3), or give the shape back
+function M.reshape(c)
+  if not c.valid or not notches() or due[c] then return end
+  due[c] = true
+  require("gears").timer.delayed_call(shape_now, c)
+end
+
+-- awful.client.shape rasters every shaped client's mask on each property::size
+-- and property::border_width: a framed client's goes through reshape (keyed,
+-- once a tick), every other client's stays as awful does it
+local function own_resizes()
+  local update = require("awful").client.shape.update
+  local function resized(c)
+    if c.vimado_layer_shape then M.reshape(c) else update.all(c) end
+  end
+  for _, sig in ipairs({ "property::size", "property::border_width" }) do
+    client.disconnect_signal(sig, update.all)
+    client.connect_signal(sig, resized)
   end
 end
 
@@ -227,19 +263,44 @@ end
 
 -- the strips repaint on focus and the line's ink; the border, sizes and shape
 -- follow focus and what decides the mat and the layers. update: vimado/init.lua's
--- update_titlebar (sizes).
-function M.setup(update)
+-- update_titlebar (sizes); refocus: the same on focus, a no-op while the sizes
+-- stay (#770).
+function M.setup(update, refocus)
   if not M.frames() then return end
+  if notches() then own_resizes() end
   local function both(c)
     if not c.valid then return end
     update(c); M.border(c); M.reshape(c)
   end
-  -- focus changes a framed mat client's drawn border width, so its sizes
+  -- focus changes a framed mat client's drawn border width, so maybe its
+  -- sizes (a resize reshapes it, own_resizes): once a tick, once it shows
+  local settling = {}
+  local function settle(c)
+    settling[c] = nil
+    if not c.valid then return end
+    if not c:isvisible() then hidden[c] = true; return end
+    if M.framed(c) and M.applies(c) then refocus(c) end
+  end
   local function focus(c)
-    if M.framed(c) and M.applies(c) then both(c) else M.border(c) end
+    if not c.valid then return end
+    M.border(c)
+    if M.framed(c) and M.applies(c) and not settling[c] then
+      settling[c] = true
+      require("gears").timer.delayed_call(settle, c)
+    end
   end
   client.connect_signal("focus", focus)
   client.connect_signal("unfocus", focus)
+  -- every way a client comes into view (a line, a minimized or moved client)
+  -- arranges its screen, after the focus it lands on
+  require("awful").screen.connect_for_each_screen(function(s)
+    s:connect_signal("arrange", function()
+      for c in pairs(hidden) do
+        if not c.valid then hidden[c] = nil
+        elseif c:isvisible() then hidden[c] = nil; settle(c); M.reshape(c) end
+      end
+    end)
+  end)
   for _, sig in ipairs({ "property::fullscreen", "property::maximized", "property::maximized_horizontal",
       "property::maximized_vertical", "property::class", "property::transient_for", "property::type",
       "property::floating", "property::sticky", "property::ontop", "property::vimado_docked",
@@ -253,7 +314,9 @@ function M.setup(update)
       both(c)
     end)
   end)
-  client.connect_signal(require("vimado.compat").signal("unmanage"), function(c) parts[c] = nil end)
+  client.connect_signal(require("vimado.compat").signal("unmanage"), function(c)
+    parts[c], hidden[c], due[c], settling[c] = nil, nil, nil, nil
+  end)
 end
 
 return M

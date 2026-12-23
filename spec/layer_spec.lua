@@ -134,3 +134,16 @@ describe("vimado.layer frame", function()
     assert.same({}, over)
   end)
 end)
+
+describe("vimado.layer shape_key", function()
+  local f = { w = 300, h = 200, off = 4, pin = 9, lift = { echoes = nil } }
+  it("changes with what the mask is cut from, not the paint (#771)", function()
+    local k = layer.shape_key(f, 0)
+    assert.equal(k, layer.shape_key({ w = 300, h = 200, off = 4, pin = 9, bw = 3, mat = 6 }, 0))
+    assert.not_equal(k, layer.shape_key({ w = 301, h = 200, off = 4, pin = 9 }, 0))
+    assert.not_equal(k, layer.shape_key({ w = 300, h = 200, off = 4, pin = 0 }, 0))
+    assert.not_equal(k, layer.shape_key(f, 2))
+    assert.not_equal(layer.shape_key({ w = 300, h = 200, off = 6, pin = 0, lift = { echoes = { 6, 3 } } }, 0),
+      layer.shape_key({ w = 300, h = 200, off = 6, pin = 0, lift = { echoes = { 6 } } }, 0))
+  end)
+end)
