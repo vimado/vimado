@@ -1,6 +1,6 @@
 -- vimado/clientmenu.lua — a client's action list (#323) in the command
 -- palette's pick list: middle-click on a manga tasklist task or a gutter
--- minimap cell (vimado/wibar.lua, vimado/sidebar.lua). Rows from the pure
+-- minimap cell (vimado/wibar.lua, vimado/sidebar.lua); `t r`'s minimized clients (#738). Rows from the pure
 -- vimado/clientactions.lua; every action is a vimado/modes/cmd.lua command.
 -- Runtime: awful is required inside functions only.
 local actions = require("vimado.clientactions")
@@ -66,6 +66,18 @@ function M.open_folded(clients)
     on_pick = function(row)
       require("gears").timer.delayed_call(M.open, live[row.client])
     end }
+end
+
+-- minimized clients back (`t r`, #738): one at once, several from a pick list
+function M.restore(clients)
+  local function back(c)
+    if not (c and c.valid) then return end
+    c.minimized = false
+    c:emit_signal("request::activate", "key.unminimize", { raise = true })
+  end
+  if #clients <= 1 then return back(clients[1]) end
+  palette().open{ rows = actions.folded_rows(clients), title = skin.t("act_minimized"),
+    placeholder = skin.t("act_client_ph"), on_pick = function(row) back(clients[row.client]) end }
 end
 
 return M

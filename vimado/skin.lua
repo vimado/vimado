@@ -207,6 +207,7 @@ S.strings = {
     act_line_ph     = "move to line",
     act_ph          = "client action",
     act_folded      = "folded",
+    act_minimized   = "minimized",
     act_client_ph   = "client",
     mark_none       = "no marks",
     -- vimado AI (#478)
@@ -421,6 +422,7 @@ S.strings = {
     act_line_ph     = "Move to line",
     act_ph          = "Client action",
     act_folded      = "Folded",
+    act_minimized   = "Minimized",
     act_client_ph   = "Client",
     mark_none       = "No marks",
     -- vimado AI (#478)
