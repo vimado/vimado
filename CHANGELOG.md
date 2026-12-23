@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- The bar's launcher, clock, tray and palette / osk / keyboard-layout buttons move into the side gutter while it
+  shows (#766, epic #762): the launcher above line 1, the rest in a foot block (the tray one column of 16px icons,
+  the clock `%H` over `%M` with the day under them), back in the bar when `Zb` hides the gutter. An item moves only
+  while both `wibar.*` and `gutter_sections` list it; the default `gutter_sections` now lists them. Both skins.
 - TUI first docs (#713, ADR 0031, epic #714): a README paragraph and a "TUI first" section in
   docs/CUSTOMIZING.md naming the knobs and keys that serve it.
 - Line titles from terminals (#730, ADR 0031): a line not named with `t r` or `line_rules` whose master is a

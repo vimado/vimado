@@ -74,6 +74,8 @@ fllowm is merged in (vimado AI).
   `vimado/floater.lua` runs them (`c.vimado_stashed`, docstate `stashed` across restart); keys in `vimado/modes/normal/float.lua`.
 - `vimado/modes/normal/pin.lua` — pin / unpin as verbs (#737): `^W P{motion}` / `^W PP` pin (sticky), `^W U` unpins after the cursor's word (`placement.anchor`); `vimado/modes/operate.lua` runs them (undo). Pure.
 - `vimado/gutter.lua` — the side gutter's drawn width (`fit`, `width(s)`; #721): the bar's widest row, so marks, desk inset and stamp clear a `minimap.cols`-widened gutter. Pure; `vimado/sidebar.lua` sets `s.vimado_gutter_w`, signals `vimado::gutter_width`.
+- `vimado/gutteritems.lua` — the bar's items in the side gutter while it shows (#766): which move (both `wibar.*` and `gutter_sections` list them), runs as blocks, the bar's hide test, the systray's look, the clock's pad. Pure;
+  `vimado/gutterfoot.lua` draws the head launcher and the foot block, flips the one systray's look; `sidebar.show(s, on)` is the one "gutter shown" change point (`vimado::gutter_shown`).
 - `vimado/inset.lua` — GUI clients as insets (#712, ADR 0031): `insets` check, terminal classes, which clients get the mat, side sizes, keyline, tones per skin, border. Pure; `vimado/insetmat.lua` paints the mat in four side titlebars (`vimado/titlebars.lua`), sets borders (runtime).
 - `vimado/layer.lua` — client layers (#733): which clients are lifted (floating) or pinned (sticky), lift / title rule / dog-ear per skin, the frame's edges, outline + shape, paint ops. Pure;
   `vimado/insetmat.lua` paints the frame (mat + layers) in the four side titlebars, sets the border and the client shape (none on somewm).
