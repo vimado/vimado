@@ -1180,10 +1180,22 @@ local function dispose(s)
   s.manga_aux_trash = {}
 end
 
+-- the gutter shown on s: the one setter (#766's change point; this is its
+-- shim until #766 lands). Emits vimado::gutter_shown (s, on) on a change only;
+-- zen / revealer hides stay on bar.visible and do not go through it.
+function S.shown(s) return s.vimado_gutter_shown end
+
+function S.show(s, on)
+  if s.vimado_gutter_shown == on then return end
+  s.vimado_gutter_shown = on
+  if s.mygutter then s.mygutter.visible = on end
+  awesome.emit_signal("vimado::gutter_shown", s, on)
+end
+
 function S.setup(s)
   local g = s.geometry
   s.manga_aux_mode = aux.mode(g.width, g.height)
-  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, config.gutter)
+  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, S.shown(s))
 
   -- some RandR changes replace the screen object outright (a fresh setup()
   -- runs for the new one), so the old bar's timers/watchers must die here

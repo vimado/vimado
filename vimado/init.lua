@@ -61,6 +61,7 @@ function M.setup(opts)
   local wallcycle = require("vimado.wallcycle")
   local wibar     = require("vimado.wibar")
   local sidebar   = require("vimado.sidebar")
+  local autogutter = require("vimado.autogutter")
   local decor     = require("vimado.decor")
   local launcher  = require("vimado.launcher")
   local deskmenu  = require("vimado.deskmenu")
@@ -134,7 +135,7 @@ function M.setup(opts)
     local wall = settings.wallpaper(config, os.getenv("HOME"))
     -- zen (#331): no gutter beside the desk, no corner stamp
     local zen = require("vimado.zenmode").on(s)
-    wall.tag, wall.aux, wall.zen = t and t.index, not wibar.show_all and not zen, zen
+    wall.tag, wall.aux, wall.zen = t and t.index, sidebar.shown(s) and not zen, zen
     wallcycle.apply(s, wall, paint_wall)
     wallpaper.set(s, { color = palette.ansi[tag_ink(t)] }, t and t.manga_sfx,
       not zen and glyphs.desk(t and t.index, t and t.name), wall)
@@ -155,8 +156,9 @@ function M.setup(opts)
   end)
   -- the image modes fit the desk beside the gutter: refit when it toggles.
   -- Wallpaper only: re-inking every screen would leave the last one's ink.
-  awesome.connect_signal("manga::aux_toggled", function()
-    for s in screen do paint_wall(s) end
+  -- Per screen since #765.
+  awesome.connect_signal("manga::aux_toggled", function(s)
+    if s and s.valid then paint_wall(s) end
   end)
   awesome.connect_signal("vimado::zen", function(s) paint_wall(s) end)
   -- an MCP agent applied live keys (vimado_config_apply, settings.LIVE): refresh
@@ -240,6 +242,7 @@ function M.setup(opts)
     wallpaper.setup(s)  -- before the bars, which stack over its stamp
     wibar.setup(s, { on_launcher = function() launcher.open() end })
     sidebar.setup(s)
+    autogutter.setup() -- gutter = "auto" (#765): once, after the first bars
     decor.setup(s)
     if config.keyhint then require("vimado.keyhint").setup(s) end
 
