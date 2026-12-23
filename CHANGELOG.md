@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- GUI clients as insets (#712, ADR 0031): a 5px tone mat round every client that is not a terminal
+  (manga screentone, nahui hatch), a hairline border unfocused, a toned bar chip and minimap cell;
+  fullscreen and maximized clients drop it. `insets = false` turns it off; `insets.terminals` names
+  the terminal classes. See [docs/THEMES.md](docs/THEMES.md#insets).
 - `terminal_cwd` (#711, default `true`): `mod+enter` and the launch `t` role open the terminal in the focused terminal's foreground process's directory (`/proc`), in `$HOME` over anything else. The directory goes as argv (`:term cmd` too; `--directory` for kitty, `--working-directory` for foot and alacritty, a `cd` wrapper otherwise).
 - Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
   and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the

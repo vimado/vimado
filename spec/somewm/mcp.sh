@@ -73,9 +73,10 @@ mcp_kept() {
     '["wibox.container.margin",true,true,false]' || return 1
   mcp_eq "vimado_widget_tree: a sidebar subtree by id" \
     "$(text 4 | jq -c '[.root.id, (.nodes < 10), (.root.text | test("^[0-9]$"))]')" '["num",true,true]' || return 1
-  # built but hidden: bar tabs (#701) leave a tiled client bare
+  # bar tabs (#701) leave a tiled client's head hidden, but the probe is a
+  # GUI client: its top titlebar shows, holding the inset mat (#712)
   mcp_eq "vimado_widget_tree: the probe's titlebar" \
-    "$(text 5 | jq -c '[.window, .visible, .nodes > 1, .root.width > 0]')" "[$id,false,true,true]" || return 1
+    "$(text 5 | jq -c '[.window, .visible, .nodes > 1, .root.width > 0]')" "[$id,true,true,true]" || return 1
   mcp_eq "list_keys: mod + the normal key, no conflicts" \
     "$(text 6 | jq -c '[([.keys[] | select(.combo == "Mod4+j") | [.scope, .modal.mode]] | .[0]), .conflicts]')" \
     '[["global","normal"],[]]' || return 1

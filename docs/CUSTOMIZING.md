@@ -537,6 +537,14 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `true` brings back the titlebars on tiled clients, the old tasklist (nahui: the focused
   title) and the `ctls` cell; `wibar.tasklist_min` applies to that look only. Clients that
   request no titlebar (Motif hints, e.g. frameless Electron apps) never get a titlebar.
+- `insets` (default `{ terminals = { "Alacritty", "foot", "org.wezfurlong.wezterm", "XTerm", "st" } }`):
+  GUI clients as insets in a terminal page (#712, ADR 0031). Every client whose class is not a
+  terminal gets a 5px tone mat round it (manga: screentone dots; nahui: a 135° hatch, in the line's
+  ink on focus), a 1px keyline on its edge, a hairline border unfocused (its own width on focus);
+  its bar chip and minimap cell are toned the same way. Tiled and floating clients both; fullscreen
+  and maximized ones drop the mat, scratchpads never get it; a terminal's dialogs and transients
+  count as GUI. `terminals` lists the terminal classes (case-insensitive; the `terminal` knob's
+  program is always one); a list here replaces the default. `false` turns insets off. Restarts.
 - `warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
   name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
   "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.

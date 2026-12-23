@@ -231,6 +231,12 @@ return {
   -- Floating clients always get one (their drag handle).
   titlebars_on_tiled = false,
 
+  -- GUI clients as insets (#712, ADR 0031 TUI first): a client whose class isn't
+  -- a terminal's sits in a tone mat (manga screentone, nahui a hatch), as do its
+  -- bar chip and minimap cell; fullscreen and maximized ones drop it. Terminals:
+  -- the `terminal` knob's class plus `terminals`. false: no mat. Restart to apply.
+  insets = { terminals = { "Alacritty", "foot", "org.wezfurlong.wezterm", "XTerm", "st" } },
+
   -- lines (tags) are dynamic (ADR 0015): a screen starts with one and grows
   -- up to max_lines, a guard against runaway growth only
   max_lines = 20,

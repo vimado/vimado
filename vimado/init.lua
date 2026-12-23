@@ -507,6 +507,7 @@ function M.setup(opts)
   -- only the bars vimado/titlebars.lua builds: awful.titlebar.show on a missing
   -- one runs new(c, nil), which rebuilds "top" at the default, font-derived size
   local titlebar_positions = require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)
+  local inset, insetmat = require("vimado.inset"), require("vimado.insetmat")
   local zenmode = require("vimado.zenmode")
   local function update_titlebar(c)
     -- a scratchpad (#287) is a bare dropdown, floating or not
@@ -519,10 +520,26 @@ function M.setup(opts)
     show = show or (decorated and zon)
     local sizes = show and zen.sizes(zon, zcfg.titlebar, palette.px(zcfg.size))
     titlebars.zen(c, sizes ~= nil, zcfg.titlebar)
-    for _, pos in ipairs(titlebar_positions) do
-      if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
-      -- show re-applies the skin's size first; the strip sizes it after
-      if sizes then c["titlebar_" .. pos](c, sizes[pos]) end
+    -- the mat needs all four bars: show() requests them (vimado/titlebars.lua) if not built yet
+    if insetmat.on() and not titlebars.bar_sizes(c) then awful.titlebar.show(c, "top") end
+    local built = insetmat.on() and titlebars.bar_sizes(c)
+    if built then
+      -- insets (#712): every side holds the mat beside the app, top and bottom
+      -- their bar too; built only once the bars are (request::titlebars)
+      local bars = sizes or built
+      local parts = inset.sizes{ top = show and bars.top or 0, bottom = show and bars.bottom or 0,
+        mat = insetmat.applies(c) and insetmat.size() or 0 }
+      for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
+        local n = parts[pos].size
+        if n > 0 then awful.titlebar.show(c, pos); c["titlebar_" .. pos](c, n) else awful.titlebar.hide(c, pos) end
+      end
+      titlebars.place(c, parts)
+    else
+      for _, pos in ipairs(titlebar_positions) do
+        if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
+        -- show re-applies the skin's size first; the strip sizes it after
+        if sizes then c["titlebar_" .. pos](c, sizes[pos]) end
+      end
     end
     -- awful emits nothing on show / hide; a bare client's task carries its controls (#322)
     c:emit_signal("vimado::titlebar")
@@ -535,6 +552,7 @@ function M.setup(opts)
   awesome.connect_signal("vimado::zen", function(s)
     for _, c in ipairs(s.all_clients) do update_titlebar(c) end
   end)
+  insetmat.setup(update_titlebar)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)

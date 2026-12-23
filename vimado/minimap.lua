@@ -130,11 +130,11 @@ local function promotion(w)
   return w.agent and "agent" or w.urgent and "urgent" or w.marked and "marked" or nil
 end
 
--- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen?, docked? },
+-- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen?, docked?, inset? },
 -- ... } (the line's visible clients, mod+j order); cursor: the focused
 -- client's id or nil; cap: the slots (cols * rows); view: the ids on screen
 -- of a scroll line with hidden words (vimado/edgetab.shown), else nil -> { cells
--- = { { id, text, label?, mark?, big, letter?, master, cursor, state?, frozen?, docked?,
+-- = { { id, text, label?, mark?, big, letter?, master, cursor, state?, frozen?, docked?, inset? (#712),
 -- view? } }, more = n? (clients past the shown ones), more_cursor = bool,
 -- view = bool }. text is the label, else the class initial; mark the initial
 -- under a label; big a one-column text (set larger, .is-big); letter the
@@ -150,7 +150,7 @@ function M.row(words, cursor, cap, view)
     local text = w.label or initial
     out.cells[i] = { id = w.id, text = text, label = w.label, mark = w.label and initial or nil,
       big = M.columns(text) == 1, letter = w.letter, master = i == 1, cursor = w.id == cursor, state = promotion(w), frozen = w.frozen or nil,
-      docked = w.docked or nil,
+      docked = w.docked or nil, inset = w.inset or nil,
       view = view and view[w.id] or nil }
   end
   if shown < #words then
@@ -197,7 +197,7 @@ function M.key(row)
   local parts = {}
   for i, c in ipairs(row.cells) do
     parts[i] = table.concat({ tostring(c.id), c.text, c.mark or "", c.letter or "", c.state or "",
-      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") .. (c.docked and "d" or "") .. (c.view and "v" or "") }, "\0")
+      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") .. (c.docked and "d" or "") .. (c.view and "v" or "") .. (c.inset and "i" or "") }, "\0")
   end
   return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "") .. (row.view and "v" or "")
 end

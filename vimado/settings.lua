@@ -20,6 +20,7 @@ local longpress = require("vimado.longpress")
 local fold = require("vimado.fold")
 local zen = require("vimado.zen")
 local dock = require("vimado.dock")
+local inset = require("vimado.inset")
 local help = require("vimado.help")
 local lines = require("vimado.lines")
 local client_rules = require("vimado.client_rules")
@@ -43,7 +44,7 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
   theme = { string = true, table = true }, client_actions = { boolean = true, table = true },
-  long_press = { string = true, boolean = true } }
+  long_press = { string = true, boolean = true }, insets = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; line_rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -501,6 +502,8 @@ function S.validate(over, cfg)
   if bad then return bad end
   bad = dock.check(over.dock, cfg.dock)
   if bad then return bad end
+  bad = inset.check(cfg.insets)
+  if bad then return bad end
   bad = osk.check(over.osk, cfg.osk)
   if bad then return bad end
   bad = scroller.check(over.scroll, cfg.scroll)
@@ -757,7 +760,8 @@ S.RESTART_KEYS = { theme = true, density = true, long_press = true, max_lines = 
   gutter_side = true, keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
-  show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true, fold = true, zen = true }
+  show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true, fold = true, zen = true,
+  insets = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

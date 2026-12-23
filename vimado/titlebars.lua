@@ -28,6 +28,7 @@ local density = require("vimado.density")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
 local hold = require("vimado.hold")
+local insetmat = require("vimado.insetmat")
 
 local TB = {}
 
@@ -38,6 +39,9 @@ local arranged = setmetatable({}, { __mode = "k" })
 TB.drawables = setmetatable({}, { __mode = "k" })
 -- client -> fn(on, side): swaps its bars between the skin's and the zen strip
 local zen_swap = setmetatable({}, { __mode = "k" })
+-- c -> { size = { top, bottom }, place = fn(parts) }: the bars' own sizes and
+-- how the head, foot and mat strips share each titlebar (#712)
+local slots = setmetatable({}, { __mode = "k" })
 
 local function span(color, text)
   return "<span foreground='" .. color .. "'>" .. ui.esc(text) .. "</span>"
@@ -368,7 +372,12 @@ function TB.setup()
       paint()
       for _, flush in ipairs(flushes) do flush() end
     end
-    local function on_change() if shown() then paint() end end
+    local mats = insetmat.on() and {} or nil
+    local function on_change()
+      if not shown() then return end
+      paint()
+      for _, m in pairs(mats or {}) do m:redraw() end
+    end
     for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, on_change) end
     -- manga's close control and the master glyph follow the line's ink
     ink.subscribe(on_change)
@@ -376,7 +385,7 @@ function TB.setup()
     -- ephemeron tables, so it would keep every closed client (#454)
     c:connect_signal(compat.signal("unmanage"), function()
       ink.unsubscribe(on_change)
-      arranged[c], zen_swap[c], TB.drawables[c] = nil, nil, nil
+      arranged[c], zen_swap[c], TB.drawables[c], slots[c] = nil, nil, nil, nil
     end)
 
     local top = awful.titlebar(c, { size = size, bg_focus = role.titlebar_bg_focus, bg_normal = role.titlebar_bg,
@@ -385,18 +394,53 @@ function TB.setup()
     flushes[1] = compat.defer_draw(top, shown)
     compat.ignore_wallpaper(top)
     local top_slot = wibox.container.margin(top_widget)
-    top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
+    -- insets (#712): the head over the mat's strip, each sized by place()
+    local top_box, foot_box
+    if mats then
+      top_box = wibox.container.constraint(top_slot, "exact", nil, size)
+      mats.top = insetmat.strip(c, "top")
+      top:setup{ top_box, mats.top, layout = wibox.layout.align.vertical }
+    else
+      top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
+    end
 
-    -- without a foot the bottom bar is there for zen's strip only: size 0
+    -- without a foot the bottom bar is there for zen's strip (or the mat) only: size 0
     local foot_slot
-    if has_bottom then
-      local bottom = awful.titlebar(c, { position = "bottom", size = foot_size or 0, bg_focus = foot_bg, bg_normal = foot_bg })
+    if has_bottom or mats then
+      local bottom_bg = mats and (foot_bg or role.bg) or foot_bg
+      local bottom = awful.titlebar(c, { position = "bottom", size = foot_size or 0,
+        bg_focus = bottom_bg, bg_normal = bottom_bg })
       TB.drawables[c].bottom = bottom
       flushes[2] = compat.defer_draw(bottom, shown)
       compat.ignore_wallpaper(bottom)
-      foot_slot = wibox.container.margin(foot_widget)
-      bottom:setup{ foot_slot, layout = wibox.layout.flex.horizontal }
+      if has_bottom then foot_slot = wibox.container.margin(foot_widget) end
+      if mats then
+        mats.bottom = insetmat.strip(c, "bottom")
+        foot_box = foot_slot and wibox.container.constraint(foot_slot, "exact", nil, foot_size or 0)
+        bottom:setup{ nil, mats.bottom, foot_box, layout = wibox.layout.align.vertical }
+      else
+        bottom:setup{ foot_slot, layout = wibox.layout.flex.horizontal }
+      end
     end
+    if mats then
+      for i, side in ipairs({ "left", "right" }) do
+        local bar = awful.titlebar(c, { position = side, size = 0, bg_focus = role.bg, bg_normal = role.bg })
+        TB.drawables[c][side] = bar
+        flushes[2 + i] = compat.defer_draw(bar, shown)
+        compat.ignore_wallpaper(bar)
+        mats[side] = insetmat.strip(c, side)
+        bar:setup{ mats[side], layout = wibox.layout.flex.horizontal }
+      end
+    end
+    slots[c] = { size = { top = size, bottom = foot_size or 0 }, place = function(parts)
+      if not mats then return end
+      top_box.visible, top_box.height = parts.top.bar > 0, parts.top.bar
+      if foot_box then foot_box.visible, foot_box.height = parts.bottom.bar > 0, parts.bottom.bar end
+      -- somewm: the strips raster at their new sizes (draw.canvas); 4.3 relayouts anyway
+      if compat.somewm then
+        for _, m in pairs(mats) do m:relayout() end
+      end
+    end }
 
     -- zen: the strip takes the side's slot; the other bar is sized 0
     local strip, paint_strip = zen_strip(c, drag)
@@ -413,6 +457,15 @@ function TB.setup()
   awful.screen.connect_for_each_screen(function(s)
     s:connect_signal("arrange", function() refresh(s) end)
   end)
+end
+
+-- c's head and foot sizes as built ({ top, bottom }; 0: no foot), or nil
+-- before its titlebars are
+function TB.bar_sizes(c) return slots[c] and slots[c].size end
+
+-- share c's titlebars between its bars and the mat (vimado/inset.lua sizes)
+function TB.place(c, parts)
+  if slots[c] then slots[c].place(parts) end
 end
 
 -- show c's zen strip on `side` ("top" | "bottom"), or its skin's bars again
