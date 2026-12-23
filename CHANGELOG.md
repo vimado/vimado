@@ -19,6 +19,11 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Bar tabs (#701, ADR 0030), both skins: tiled clients drop their titlebars and the bar's middle is a row of
+  tabs. The focused client's tab takes the rest of the bar as its inlaid titlebar (glyph, property glyphs,
+  `app · title`, mark, `– □ ×`); the others are chips (name, `×` on hover) that shrink, then fold into `+n`. A
+  click on a chip focuses it, the focused tab ignores one; long press or middle-click opens the actions. Each
+  tab is one vimado/draw canvas (#697). Floating clients keep their titlebar.
 - vimado's on-screen keyboard on somewm (#467): `Zk`, the palette's `osk` row and the bar button show it there too; its
   keys type into the focused Wayland client and a mode's grabber (`compat.fake_key`). wvkbd 0.21 loops on somewm.
 - `cells` knob (#655): polled cells of your own, `{ name, command = argv | fn = function(ctx), interval, parse }`,
@@ -72,6 +77,8 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Breaking
+- `titlebars_on_tiled` defaults to `false` (#701): bar tabs out of the box. `titlebars_on_tiled = true` brings
+  back the titlebars on tiled clients, the old tasklist (nahui: the focused title) and the `ctls` cell.
 - Themes `nahui-forest` and `nahui-forest-light` are `nahui-vivid` and `nahui-vivid-light` now (#520), "nahui ·
   Vivid" and "nahui · Vivid Light" in the pickers; the palette (Atelier Forest) is unchanged. An old id in `theme` or
   a day/night pair still loads, with a startup toast naming the new one; it goes in a later release. The kitty,

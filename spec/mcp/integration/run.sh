@@ -104,6 +104,8 @@ act_session() {
   call 15 resize_window "{\"id\":$xid,\"width\":400,\"height\":300}"
   call 16 move_to_tag "{\"id\":$xid,\"tag\":1}"
   call 17 focus_window "{\"id\":$xid}"
+  # tabs by default (#701): this titlebar was first shown by call 37, and paints a refresh later
+  sleep 0.3
   call 34 vimado_widget_tree '{"bar":"titlebar"}'
   call 18 vimado_config_apply '{"overlay":{"global_ink":"cyan","wallpaper_mode":"panel"}}'
   sleep 0.3

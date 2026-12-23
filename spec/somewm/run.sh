@@ -287,6 +287,12 @@ wibar_kept() {
   [[ -s $log ]] || die "no log at $log"
   ! grep -E 'wibox\.clay: [^ ]*(vimado\.wibar|wibox\.layout\.fixed) (draws itself|defines )' "$log"
 }
+# bar tabs (#701) leave tiled clients bare: titlebars_on_tiled flips live (the
+# tasks cell swaps to the old look and back, as vimado_config_apply does)
+tiled_titlebars() {
+  ev "require('vimado.config').titlebars_on_tiled = $1 awesome.emit_signal('vimado::config_changed') return 'ok'" >/dev/null
+  sleep 0.5
+}
 # the titlebars draw through vimado/draw (#392): no refused centred title or
 # dot, and the top bar's solved node holds at least $1 images (nahui's dot)
 titlebars_kept() {
@@ -456,8 +462,13 @@ echo "ok   a user bar cell (wibar.right) draws under Clay"
 wait_for 'vimado_cell_runs and vimado_cell_runs > 2' || die "the config cell never polled"
 ! grep -E 'wibox\.clay: [^ ]*vimado\.(usercell|sysmon)' "$log" || die "Clay left part of the config cell out"
 echo "ok   a config cell (cells) polls in the bar and the gutter under Clay"
+tiled_titlebars true
 titlebars_kept 0 || die "Clay left part of the manga titlebars out"
-echo "ok   the manga titlebars pass Clay"
+wibar_kept || die "Clay left part of the manga wibar's old look out"
+tiled_titlebars false
+wait_for "screen[1].mytasklist.vimado_tabs and #screen[1].mytasklist._private.base_layout.children == 1" ||
+  die "the bar tabs never came back"
+echo "ok   the manga titlebars and the old look pass Clay, the tabs come back"
 sidebar_kept || die "Clay left part of the manga sidebar out"
 echo "ok   the manga sidebar passes Clay"
 mcp_kept || die "vimado's MCP tools on somewm"
@@ -567,7 +578,7 @@ r='local s = screen[1] local tl = s.mytasklist local kids = tl._private.base_lay
 r=$(ev "${r//$'\n'/ }")
 read -r ok shown folded <<<"$r"
 [[ $ok == ok && $((shown + folded)) == 25 ]] || die "the manga tasklist overflow: $r"
-echo "ok   the manga tasklist folds into +$folded past $shown tasks"
+echo "ok   the manga bar tabs fold into +$folded past $shown tabs"
 # the gutter fits the screen with those 25 clients (#435): somewm's frame grows
 # the workarea past the screen for a tile column of them, and a stretched side
 # bar grew along; the minimap's +n caps the line's cells
@@ -606,8 +617,11 @@ NO_AT_BRIDGE=1 somewm-client test run --name "$name" -- python3 "$tmp/probe.py" 
   die "somewm-client test run (nahui)"
 wait_for '#client.get() == 1' || die "probe client never mapped (nahui)"
 sleep 1
+wait_for "#screen[1].mytasklist._private.base_layout.children == 1" || die "the probe client has no tab (nahui)"
+tiled_titlebars true
 titlebars_kept 1 || die "Clay left part of the nahui titlebars out"
-echo "ok   the nahui titlebars pass Clay"
+tiled_titlebars false
+echo "ok   the nahui bar tab and titlebars pass Clay"
 sidebar_kept || die "Clay left part of the nahui sidebar out"
 echo "ok   the nahui sidebar passes Clay"
 # nahui's palette (#483): its own head, prompt, count box, rows and keycaps
