@@ -176,3 +176,18 @@ describe("tasklist.task_close", function()
     assert.is_false(tasklist.task_close(false, true))
   end)
 end)
+
+describe("tasklist.label with a terminal's name (#710)", function()
+  local termname = require("vimado.termname")
+  local tasklist = require("vimado.tasklist")
+  it("is the program when focused, its line otherwise", function()
+    local c = { class = "kitty", name = "ssh -p 22 me@garden" }
+    local n = termname.of(c.class, c.name, "kitty")
+    assert.are.equal("ssh garden", tasklist.label(c, true, 20, n))
+    assert.are.equal("ssh garden", tasklist.label(c, false, 20, n))
+    local sh = { class = "kitty", name = "~/dev/vimado" }
+    local sn = termname.of(sh.class, sh.name, "kitty")
+    assert.are.equal("kitty", tasklist.label(sh, true, 20, sn))
+    assert.are.equal("~/dev/vimado", tasklist.label(sh, false, 20, sn))
+  end)
+end)

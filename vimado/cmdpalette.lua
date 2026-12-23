@@ -18,6 +18,7 @@ local layouts = require("vimado.layouts")
 local ui = require("vimado.ui")
 local aux = require("vimado.aux")
 local rowsrc = require("vimado.rowsrc")
+local termname = require("vimado.termname")
 local palettebody = require("vimado.palettebody")
 local palettegrid = require("vimado.palettegrid")
 local density = require("vimado.density")
@@ -119,7 +120,9 @@ local function dynamic()
   for _, c in ipairs(client.get()) do
     if c.valid and not c.skip_taskbar then
       local t = c.first_tag
-      data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, tag = t and t.index, ref = c,
+      local n = termname.client(c, config) -- a terminal's program (#710)
+      data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, app = n and n.app,
+        label = n and termname.chip(n, c.name), tag = t and t.index, ref = c,
         cut = c.vimado_cut }
     end
   end

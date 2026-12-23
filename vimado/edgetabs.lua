@@ -109,7 +109,8 @@ local function words_of(v)
     local id = (v[side] or {})[1]
     local c = id and v.clients[id]
     if c and c.valid then
-      out[id] = { class = c.class, label = minimap.label(config.minimap.labels, c.class, c.name),
+      local tn = require("vimado.termname").client(c, config) -- a terminal's program (#710)
+      out[id] = { class = c.class, label = minimap.label(config.minimap.labels, c.class, c.name) or (tn and tn.label),
         agent = c.vimado_agent, urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen }
     end
   end

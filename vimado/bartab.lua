@@ -66,15 +66,19 @@ function M.plan(widths, avail, min, more_w, wide, wide_min)
   return out
 end
 
--- label(c, wide, max_chars) -> the tab's text parts. c: { class, name }.
--- The focus tab: { app = class lower-case, title = name }; a chip: { title =
--- the name cut to max_chars, else the class }.
-function M.label(c, wide, max_chars)
+-- label(c, wide, max_chars, n) -> the tab's text parts. c: { class, name };
+-- n: a terminal's vimado/termname name or nil (#710).
+-- The focus tab: { app = class lower-case, title = name }, a terminal's
+-- { app = program, title = the rest of its line }; a chip: { title =
+-- tasklist.label's }.
+function M.label(c, wide, max_chars, n)
   if wide then
+    if n and n.app then return { app = n.app, title = n.rest or "" } end
+    if n and n.cwd then return { app = (c.class or "?"):lower(), title = n.cwd } end
     local class = (c.class and c.class ~= "") and c.class:lower() or "?"
     return { app = class, title = c.name or "" }
   end
-  return { title = tasklist.label(c, false, max_chars) }
+  return { title = tasklist.label(c, false, max_chars, n) }
 end
 
 -- text(label) -> one line: "app · title", either part alone without the other

@@ -223,3 +223,22 @@ describe("bartab.controls", function()
     assert.is_true(bartab.CONTROLS[3].danger)
   end)
 end)
+
+describe("bartab.label with a terminal's name (#710)", function()
+  local termname = require("vimado.termname")
+  local bartab = require("vimado.bartab")
+  it("puts the program in the focus tab's app, the rest as its title", function()
+    local c = { class = "kitty", name = "nvim vimado/minimap.lua" }
+    local n = termname.of(c.class, c.name, "kitty")
+    assert.are.same({ app = "nvim", title = "vimado/minimap.lua" }, bartab.label(c, true, 20, n))
+    assert.are.equal("nvim · vimado/minimap.lua", bartab.text(bartab.label(c, true, 20, n)))
+    assert.are.same({ title = "nvim vimado/minim…" }, bartab.label(c, false, 18, n))
+    local h = { class = "kitty", name = "htop" }
+    assert.are.equal("htop", bartab.text(bartab.label(h, true, 20, termname.of(h.class, h.name, "kitty"))))
+  end)
+  it("keeps the class at a prompt and for other clients", function()
+    local sh = { class = "kitty", name = "me@box: ~/dev" }
+    assert.are.same({ app = "kitty", title = "~/dev" }, bartab.label(sh, true, 20, termname.of(sh.class, sh.name, "kitty")))
+    assert.are.same({ app = "firefox", title = "x" }, bartab.label({ class = "Firefox", name = "x" }, true, 20, nil))
+  end)
+end)
