@@ -89,10 +89,13 @@ describe("normal mode keytable", function()
       { "ncol", 1 }, { "ncol", -1 }, { "reset" },
       { "client_to_screen" }, { "pointer" }, { "swap_master" },
     }, calls)
-    -- one home each (ADR 0016): q (close), f (client mode), space (root), m (z)
-    for _, k in ipairs({ "q", "f", "space", "Shift+space", "m" }) do
-      assert.is_nil(normal.keytable(setmetatable({}, { __index = function() return function() end end }))["Control+w"][k], k)
+    -- one home each (ADR 0016): q (close), f (client mode), space (root), m (z);
+    -- ^W f is the float layer's next floating client since #736, not the toggle
+    local cw = normal.keytable(setmetatable({}, { __index = function() return function() end end }))["Control+w"]
+    for _, k in ipairs({ "q", "space", "Shift+space", "m" }) do
+      assert.is_nil(cw[k], k)
     end
+    assert.equal("next floating client", cw.f.label)
   end)
 
   it("{n}^Ww goes to client n (vim's window n), a count reaches ^W j", function()

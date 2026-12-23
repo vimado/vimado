@@ -477,6 +477,15 @@ function M.fold_toggle() require("vimado.folder").toggle() end
 function M.zen_toggle() require("vimado.zenmode").toggle() end
 function M.wallpaper_next() require("vimado.wallcycle").next(awful.screen.focused()) end
 function M.scratch(name) require("vimado.scratchpad").toggle(name) end
+-- the float layer (#736): vimado/floater.lua; a key with nothing to reach fails
+function M.float_layer() return require("vimado.floater").toggle() end
+function M.float_cycle(n) return require("vimado.floater").cycle(n) end
+function M.pin_cycle(n) return require("vimado.floater").pin_cycle(n) end
+function M.float_move(dir, n) return require("vimado.floater").move(dir, n) end
+function M.float_resize(dir, n) return require("vimado.floater").resize(dir, n) end
+function M.float_gather() return require("vimado.floater").gather(false) end
+function M.float_gather_all() return require("vimado.floater").gather(true) end
+function M.float_stash() return require("vimado.floater").stash() end
 function M.ai_toggle() require("vimado.ai").toggle() end
 -- the user config in the configured editor, in a terminal (argv: the path is never shell-parsed)
 function M.open_config()

@@ -19,6 +19,11 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Float layer keys (#736, epic #731): `^H` `^J` `^K` `^L` move and `M-h` `M-j` `M-k` `M-l` resize the focused
+  floating client without client mode (globals `mod+ctrl+hjkl`, `mod+alt+hjkl`); `^W tab` focuses the other layer
+  (tiled / floating), `^W f` / `F` cycle the floating clients, `^W s` / `S` the sticky ones, `^W g` / `G` gather
+  strayed floating clients into the workarea (`G`: from every screen), `^W z` hides or shows the line's floating
+  clients, kept across a restart. The vanilla preset drops the four moves (its `mod+ctrl+hjkl` stay).
 - Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
   cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
   (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes
