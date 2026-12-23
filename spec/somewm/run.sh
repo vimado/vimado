@@ -75,12 +75,17 @@ function clay.ignore(w, p, what)
   end
   return ignore(w, p, what)
 end'
-# a user bar cell (#650): an api.draw canvas at the right's end, which notes its paint
+# a user bar cell (#650): an api.draw canvas at the right's end, which notes its paint;
+# a config cell (#655), "hello", in the bar and the gutter, which counts its polls
 wibar='wibar = { tasklist_min = 0,
   right = { "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock", function(ctx)
     return require("vimado.api").draw.canvas{ size = function() return 12, ctx.size end,
       paint = function(_, cr, w, h) vimado_user_cell = ctx.skin .. ":" .. ctx.side; cr:rectangle(0, 0, w, h); cr:fill() end }
-  end } }'
+  end, "hello" } },
+  cells = { { name = "hello", interval = 1,
+    fn = function(ctx) vimado_cell_runs = (vimado_cell_runs or 0) + 1; ctx.report(tostring(vimado_cell_runs)) end,
+    parse = function(ctx) return { text = ctx.output, level = 40 } end } },
+  gutter_sections = { "taglist", "sys", "player", "hello" }'
 printf '%s\n' "$runs_hook" "return { $wibar, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
@@ -448,6 +453,9 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
 echo "ok   the manga wibar passes Clay"
 wait_for 'vimado_user_cell == "manga:right"' || die "Clay drew no user cell in the manga wibar"
 echo "ok   a user bar cell (wibar.right) draws under Clay"
+wait_for 'vimado_cell_runs and vimado_cell_runs > 2' || die "the config cell never polled"
+! grep -E 'wibox\.clay: [^ ]*vimado\.(usercell|sysmon)' "$log" || die "Clay left part of the config cell out"
+echo "ok   a config cell (cells) polls in the bar and the gutter under Clay"
 titlebars_kept 0 || die "Clay left part of the manga titlebars out"
 echo "ok   the manga titlebars pass Clay"
 sidebar_kept || die "Clay left part of the manga sidebar out"

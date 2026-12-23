@@ -34,7 +34,10 @@ source "$(dirname "$0")/lib.sh"
 pids+=("$xephyr_pid")
 # nahui: the other skin's bar has its own polling cell.
 # act: vimado_ui toggles the gutter for screenshot_diff (no send_keys combo does)
-start_vimado 'return { theme = "nahui-midnight", mcp = { allow = { "read", "act", "dev" } } }'
+# a user cell (#655) in nahui's bar
+start_vimado 'return { theme = "nahui-midnight", mcp = { allow = { "read", "act", "dev" } },
+  cells = { { name = "hello", command = { "echo", "hi" }, interval = 1 } },
+  wibar = { right = { "hello", "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" } } }'
 
 dev_session() {
   req 2 tools/list
@@ -58,8 +61,9 @@ eq "list_screens: awesome sees 1024x768" "$(size 4)" '[1024,768]'
 eq "set_screen_size: unlisted mode refused" "$(text 5)" \
   "xrandr -s 1000x700 failed: Size 1000x700 not found in available modes"
 eq "list_screens: portrait 480x640" "$(size 7)" '[480,640]'
-eq "vimado_widgets_state: the nahui wibar's sys cell" \
-  "$(text 8 | jq -c '[.watchers[] | select(.bar == "wibar") | [.name, .runs > 0, .screen, .error]]')" '[["sys",true,1,null]]'
+eq "vimado_widgets_state: the nahui wibar's user cell (#655) and sys cell" \
+  "$(text 8 | jq -c '[.watchers[] | select(.bar == "wibar") | [.name, .runs > 0, .screen, .error]]')" \
+  '[["hello",true,1,null],["sys",true,1,null]]'
 eq "vimado_widget_tree: the nahui wibar" "$(text 9 | jq -c '[.bar, .nodes > 10, .truncated]')" '["wibar",true,false]'
 # vimado_restart: the connection drops while awesome execs itself; wait for the
 # new socket, then look again

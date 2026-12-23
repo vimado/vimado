@@ -15,8 +15,9 @@ for _, id in ipairs(M.IDS) do KNOWN[id] = true end
 -- the cell that takes the bar's free width: only in the center list
 M.FILL = "tasks"
 
--- wibar (the merged knob) -> nil | error string
-function M.check(wibar)
+-- wibar (the merged knob), cells (set of `cells` names, #655) -> nil | error string
+function M.check(wibar, cells)
+  cells = cells or {}
   local seen = {}
   for _, side in ipairs(M.SIDES) do
     local list, knob = wibar[side], "wibar." .. side
@@ -27,8 +28,9 @@ function M.check(wibar)
     if n ~= #list then return hint end
     for i, v in ipairs(list) do
       if type(v) == "string" then
-        if not KNOWN[v] then
-          return ("'%s[%d]': unknown cell %q (one of: %s)"):format(knob, i, v, table.concat(M.IDS, ", "))
+        if not KNOWN[v] and not cells[v] then
+          return ("'%s[%d]': unknown cell %q (one of: %s, or a 'cells' name)"):format(knob, i, v,
+            table.concat(M.IDS, ", "))
         end
         if seen[v] then return ("'wibar' lists %q twice (%s and %s)"):format(v, seen[v], knob) end
         if v == M.FILL and side ~= "center" then
@@ -47,6 +49,7 @@ local function entry(v, side, i)
   return { id = v, side = side, i = i }
 end
 
+-- a `cells` name is an id here too: vimado/wibar.lua draws it with vimado/widgets/usercell.lua
 -- wibar (checked) -> { left = { e }, right = { e }, center = { first, middle, third } },
 -- e = { id, side, i } | { fn, side, i } (i: the knob index). The center is an
 -- align: cells before "tasks" go first, "tasks" in the middle (it fills),

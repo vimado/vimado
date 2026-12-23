@@ -1361,3 +1361,25 @@ describe("settings gutter_sections and minimap functions (#652)", function()
     assert.matches("or a function%(ctx%) %-> label", check{ minimap = { labels = { 3 } } })
   end)
 end)
+
+describe("settings cells (#655)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local mpd = { name = "mpd", command = { "mpc", "current" }, interval = 5 }
+
+  it("defaults to none and places a cell by name in the bar and the gutter", function()
+    assert.are.same({}, defaults.cells)
+    assert.is_nil(check{ cells = { mpd } })
+    assert.is_nil(check{ cells = { mpd }, wibar = { right = { "mpd", "clock" } } })
+    assert.is_nil(check{ cells = { mpd }, gutter_sections = { "taglist", "mpd" } })
+  end)
+
+  it("refuses a bad spec, a built-in name and a placement of an undefined cell", function()
+    assert.matches("'cells%[1%]' %(mpd%) needs either command or fn", check{ cells = { { name = "mpd" } } })
+    assert.matches("\"clock\" is a built%-in cell", check{ cells = { { name = "clock", command = { "date" } } } })
+    assert.matches("\"player\" is a built%-in cell", check{ cells = { { name = "player", command = { "mpc" } } } })
+    assert.matches("unknown cell \"mpd\"", check{ wibar = { right = { "mpd" } } })
+    assert.matches("unknown section \"mpd\"", check{ gutter_sections = { "mpd" } })
+  end)
+end)

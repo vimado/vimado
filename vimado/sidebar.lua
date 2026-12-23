@@ -898,6 +898,10 @@ local function build(s, mode, visible)
     if sec.id == "taglist" then return build_taglist(s, mode, horiz, trash, bar) end
     if sec.id == "sys" then return build_sys(s, horiz, trash, pause) end
     if sec.id == "player" then return build_player(mode, horiz, trash, pause) end
+    if sec.id then -- a `cells` name (#655)
+      local spec = require("vimado.usercells").find(config.cells, sec.id)
+      return spec and section(require("vimado.widgets.usercell").gutter(s, spec, horiz, trash, pause), horiz)
+    end
     local w = guarded(sec.fn, ("gutter_sections[%d]"):format(sec.i))(ctx)
     return w and section(w, horiz)
   end

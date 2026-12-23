@@ -471,13 +471,22 @@ function S.validate(over, cfg)
   if type(cf) ~= "string" or cf == "" then
     return "'wibar.clock_format' must be a non-empty strftime string"
   end
+  local cells
   do
-    local err = require("vimado.barslots").check(cfg.wibar)
+    -- user cells (#655) first: the bar and the gutter place them by name
+    local barslots, usercells = require("vimado.barslots"), require("vimado.usercells")
+    local reserved = {}
+    for _, id in ipairs(barslots.IDS) do reserved[id] = true end
+    for id in pairs(aux.SECTIONS) do reserved[id] = true end
+    local err = usercells.check(cfg.cells, reserved)
+    if err then return err end
+    cells = usercells.names(cfg.cells)
+    err = barslots.check(cfg.wibar, cells)
     if err then return err end
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
-  bad = aux.check_sections(cfg.gutter_sections)
+  bad = aux.check_sections(cfg.gutter_sections, cells)
   if bad then return bad end
   bad = clientactions.check(cfg.client_actions)
   if bad then return bad end

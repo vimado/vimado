@@ -31,6 +31,12 @@ describe("barslots.check (#650)", function()
     assert.matches("'wibar.left' must be a list", barslots.check(with{ left = false }))
   end)
 
+  it("takes a 'cells' name as an id (#655)", function()
+    assert.is_nil(barslots.check(with{ right = { "mpd", "clock" } }, { mpd = true }))
+    assert.matches("unknown cell \"mpd\" %(one of: .*, or a 'cells' name%)", barslots.check(with{ right = { "mpd" } }))
+    assert.matches("lists \"mpd\" twice", barslots.check(with{ left = { "mpd" }, right = { "mpd" } }, { mpd = true }))
+  end)
+
   it("keeps tasks in the center", function()
     assert.matches("'wibar.left%[1%]': \"tasks\" fills the bar's middle",
       barslots.check(with{ left = { "tasks" }, center = { "ctls" } }))

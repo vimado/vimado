@@ -60,8 +60,10 @@ end
 -- user builders, function(ctx) -> widget (ADR 0029)
 A.SECTIONS = { taglist = true, sys = true, player = true }
 
--- nil if `list` is a valid gutter_sections value, else the error
-function A.check_sections(list)
+-- nil if `list` is a valid gutter_sections value, else the error; `cells`:
+-- the set of `cells` names (#655), sections too
+function A.check_sections(list, cells)
+  cells = cells or {}
   local hint = "a list of \"taglist\", \"sys\", \"player\" or function(ctx) -> widget"
   if type(list) ~= "table" then return "'gutter_sections' must be " .. hint end
   local n, seen = 0, {}
@@ -69,8 +71,8 @@ function A.check_sections(list)
   if n ~= #list then return "'gutter_sections' must be " .. hint end
   for i, v in ipairs(list) do
     if type(v) == "string" then
-      if not A.SECTIONS[v] then
-        return ("'gutter_sections[%d]': unknown section %q (one of: player, sys, taglist)"):format(i, v)
+      if not A.SECTIONS[v] and not cells[v] then
+        return ("'gutter_sections[%d]': unknown section %q (one of: player, sys, taglist, or a 'cells' name)"):format(i, v)
       end
       if seen[v] then return ("'gutter_sections' lists %q twice"):format(v) end
       seen[v] = true

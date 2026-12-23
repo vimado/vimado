@@ -15,8 +15,14 @@
 
 - The bar's ctx (#650): `wibar.left` / `center` / `right` builders get `screen`, `skin`, `side`, `size`. Part of
   1.0.0, which is unreleased.
+- The cells' ctx (#655): a `cells` entry's `fn` gets `name`, `report`; its `parse` gets `name`, `output` and returns
+  text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `cells` knob (#655): polled cells of your own, `{ name, command = argv | fn = function(ctx), interval, parse }`,
+  placed by name in `wibar.left` / `center` / `right` and `gutter_sections` and drawn with vimado's look on both skins
+  (a level sparkline in the bar). Each run shows in MCP's `vimado_widgets_state`; a raising `fn` or `parse` keeps the
+  last value, toasted once.
 - Bar slots (#650): `wibar.left`, `wibar.center` and `wibar.right` list the top bar's cells in order, one set for
   both skins: built-in ids (`launcher`, `aux`, `taglist`, `layout`, `mode`, `reg`, `hint`, `tasks`, `ctls`, `sys`,
   `tray`, `palette`, `osk`, `kbd`, `agent`, `ai`, `clock`) or your own `function(ctx)` returning a widget. Add,

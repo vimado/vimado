@@ -126,6 +126,37 @@ same name:
   return M
   -- config.lua: gutter_sections = { "taglist", require("mine.gutter").dot, "sys", "player" }
   ```
+- <a id="user-cells"></a>`cells` (default `{}`) — polled cells of your own (#655), a lain / vicious replacement drawn
+  with vimado's look. Each entry is `{ name, command | fn, interval, parse }`; place it by `name` in
+  [`wibar.left` / `center` / `right`](#wibar-slots) or `gutter_sections`, as a built-in id. A cell listed nowhere
+  never runs; each placement on each screen polls on its own and stops with its bar (a hidden gutter pauses it).
+  - `name`: a word (letters, digits, `_`, `-`), not a built-in bar or gutter id; nahui's bar and the gutter show it as
+    the cell's label.
+  - `command`: an argv list run every `interval` s, no shell (`{ "mpc", "current" }`; wrap a pipeline in
+    `{ "sh", "-c", "..." }` yourself). A run still going when the next is due skips that beat.
+  - `fn(ctx)` instead of `command`: called every `interval` s; hand it the output with `ctx.report(output)`, now or
+    later (from an [`api.spawn`](API.md#apispawnargv-on_exit) callback). `ctx.name`: the cell's name.
+  - `interval`: seconds, 1 or more (default 5).
+  - `parse(ctx)` (optional): `ctx.output` is the run's stdout (or what `fn` reported), `ctx.name` the cell's name.
+    Return the text, or `{ text, alert, level }`: `alert = true` draws the value in the accent, `level` (0..100) adds a
+    sample to the bar cell's sparkline (the gutter shows the text only). `nil` keeps the last value. Without `parse`
+    the cell shows the output's first non-blank line.
+  - A raising `fn` or `parse` (or a table without `text`) keeps the last value; it is logged with your file and line on
+    every run and toasted once per session (ADR 0029). Each run, its output and error show in MCP's
+    `vimado_widgets_state` (the output only with the `private` tier: it may be yours, a track or a mail count).
+  - A bad spec, a repeated or built-in name, or a placed name with no cell refuses the config file.
+  ```lua
+  cells = {
+    { name = "mpd", command = { "mpc", "current" }, interval = 5 },
+    { name = "load", command = { "cat", "/proc/loadavg" }, interval = 2,
+      parse = function(ctx)
+        local l = tonumber(ctx.output:match("^(%S+)")) or 0
+        return { text = ("%.2f"):format(l), level = math.min(100, l * 25), alert = l > 4 }
+      end },
+  },
+  wibar = { right = { "mpd", "load", "tray", "clock" } },
+  gutter_sections = { "taglist", "load", "sys", "player" },
+  ```
 - `minimap` — `{ labels = {}, rows = 2, marks = true, line_names = "off" }`: the gutter's minimap cells.
   `rows` (whole number, 1 or more): a line's cells wrap to this many rows of 3; a longer line
   fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one

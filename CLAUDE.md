@@ -45,6 +45,9 @@ fllowm is merged in (vimado AI).
   the opt-in foot's (`titlebar.foot`) class / layout / glyphs, their repaint keys, the sides. Pure; `vimado/titlebars.lua` draws both skins' bars.
 - `vimado/clientactions.lua` — a client's middle-click action list (tasklist task, minimap cell; #323): rows, line rows,
   `client_actions` check. Pure; `vimado/clientmenu.lua` shows it in the palette's pick list, runs `vimado/modes/cmd.lua`.
+- `vimado/barslots.lua` — the top bar's slots (#650): `wibar.left` / `center` / `right` check (ids, repeats, `tasks` only in center) and plan (center split around `tasks`). Pure; `vimado/wibar.lua` builds each skin's cells from it, user cells guarded.
+- `vimado/usercells.lua` — the `cells` knob (#655): check, parse result, runner (argv / fn, watcher report, guarded fn / parse). Pure;
+  `vimado/widgets/usercell.lua` draws one in the bar or the gutter on its own timer (runtime).
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
 - `vimado/help.lua` — the docs opened from the palette (`help [doc [section]]`, `Zh`, #509): doc list, `docs` knob check, viewer
