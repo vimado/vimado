@@ -15,6 +15,7 @@
 -- show. Runtime.
 local awful = require("awful")
 local gears = require("gears")
+local cairo = require("lgi").cairo
 local wibox = require("wibox")
 local palette = require("vimado.palette")
 local config = require("vimado.config")
@@ -97,6 +98,7 @@ function B.new(s, undo)
 
   -- the model: the deck's lines, the viewed line's row, their key and boxes
   local model, row, plan = { lines = {}, view = 1 }, { cells = {} }, { cards = {}, width = 0 }
+  local extent_w = 0 -- the canvas's width (render)
   local targets = {} -- each entry's tag
   local accent, key, shown = nil, nil, false
 
@@ -112,6 +114,7 @@ function B.new(s, undo)
       local word = awful.client.focus.filter(c) and not (c.hidden or c.sticky or c.vimado_scratch)
       for _, ct in ipairs(c:tags()) do
         local p = ct.index and per[ct.index]
+        if p and word then p.n = (p.n or 0) + 1 end
         if p and ct ~= view_t then
           if c.urgent and not c.vimado_cut then p.urgent = true end
           if word and not p.letter then p.letter = letter_of(c) end
@@ -127,9 +130,11 @@ function B.new(s, undo)
     for i, t in ipairs(s.tags) do
       tags[i] = { fold = t.vimado_fold, closed = t.vimado_fold_closed, urgent = per[i].urgent, letter = per[i].letter }
     end
+    local most = 0 -- the most words a line has: the width the deck keeps (deck.extent)
+    for i in ipairs(s.tags) do most = math.max(most, per[i].n or 0) end
     local focus = client.focus
     return deck.lines(tags, liner.inks(s), view_t and view_t.index, palette.skin),
-      minimap.row(words, focus and compat.client_id(focus), cap)
+      minimap.row(words, focus and compat.client_id(focus), cap), most
   end
 
   local painter = piece.new(piece_px / palette.px(17))
@@ -154,6 +159,50 @@ function B.new(s, undo)
     cr:set_source(gears.color(col))
     lb:draw(cr, context, markup, x, y, w, h)
     cr:restore()
+  end
+
+  -- the viewed card's pieces and +n, painted at (ox, oy) -> cr's offset
+  local function paint_pieces(cr, context, c, ox, oy)
+    for i, p in ipairs(c.pieces) do
+      local cell = row.cells[i]
+      cr:push_group()
+      painter:draw(context, cr, cell, { x = p.x - ox, y = p.y - oy, w = p.w }, role.aux_fg, accent)
+      cr:pop_group_to_source()
+      local strong = cell.cursor or cell.master or cell.state or cell.frozen or cell.docked
+      cr:paint_with_alpha(cell.ghost and 0.4 or strong and 1 or 0.75)
+    end
+    if c.more then -- +n: the gutter's dashed box, filled while the cursor is in it
+      local r, lw = c.more, dk
+      local x, y = r.x - ox, r.y - oy
+      local lit = row.more_cursor
+      if lit then cr:rectangle(x, y, r.w, r.h); fill(cr, accent) end
+      text_at(more_label, cr, context, "+" .. row.more, x, y, r.w, r.h, lit and piece.on_fg() or role.aux_fg)
+      cr:set_source(gears.color(lit and accent or role.aux_fg))
+      cr:set_line_width(lw); cr:set_dash({ 2 * lw, lw }, 0)
+      cr:rectangle(x + lw / 2, y + lw / 2, r.w - lw, r.h - lw); cr:stroke()
+      cr:set_dash({}, 0)
+    end
+  end
+  -- the pieces as one image per row look (#767): a switch back to a line
+  -- whose clients look the same paints it, not each piece. A few rows kept
+  local images, n_images = {}, 0
+  local function pieces_of(context, c)
+    local last = c.more or c.pieces[#c.pieces]
+    if not last then return nil end
+    local first = c.pieces[1] or c.more
+    local x0, y0 = math.floor(first.x), math.floor(first.y)
+    local w, h = math.ceil(last.x + last.w) - x0, math.ceil(first.y + first.h) - y0
+    -- the pieces sit the same relative to the first wherever the card is
+    local k2 = table.concat({ minimap.key(row), accent, w, h, first.x - x0, first.y - y0 }, "\1")
+    local img = images[k2]
+    if not img then
+      if n_images >= 12 then images, n_images = {}, 0 end
+      local surf = cairo.ImageSurface(cairo.Format.ARGB32, w, h)
+      paint_pieces(cairo.Context(surf), context, c, x0, y0)
+      img = surf
+      images[k2], n_images = img, n_images + 1
+    end
+    return img, x0, y0
   end
 
   local function paint_card(cr, context, c)
@@ -185,24 +234,8 @@ function B.new(s, undo)
     text_at(num_label, cr, context, c.top and "<b>" .. esc(l.label) .. "</b>" or esc(l.label),
       c.num.x, c.y, c.num.w, c.h, num_col)
     if c.top then
-      for i, r in ipairs(c.pieces) do
-        local cell = row.cells[i]
-        cr:push_group()
-        painter:draw(context, cr, cell, r, role.aux_fg, accent)
-        cr:pop_group_to_source()
-        local strong = cell.cursor or cell.master or cell.state or cell.frozen or cell.docked
-        cr:paint_with_alpha(cell.ghost and 0.4 or strong and 1 or 0.75)
-      end
-      if c.more then -- +n: the gutter's dashed box, filled while the cursor is in it
-        local r, lw = c.more, dk
-        local lit = row.more_cursor
-        if lit then cr:rectangle(r.x, r.y, r.w, r.h); fill(cr, accent) end
-        text_at(more_label, cr, context, "+" .. row.more, r.x, r.y, r.w, r.h, lit and piece.on_fg() or role.aux_fg)
-        cr:set_source(gears.color(lit and accent or role.aux_fg))
-        cr:set_line_width(lw); cr:set_dash({ 2 * lw, lw }, 0)
-        cr:rectangle(r.x + lw / 2, r.y + lw / 2, r.w - lw, r.h - lw); cr:stroke()
-        cr:set_dash({}, 0)
-      end
+      local img, x, y = pieces_of(context, c)
+      if img then cr:set_source_surface(img, x, y); cr:paint() end
     elseif l.letter then
       local b = deck.badge(c, border, math.max(badge_w, text_w(l.letter, badge_font) + palette.px(2)), badge_h)
       cr:rectangle(b.x, b.y, b.w, b.h); fill(cr, role.task_mark)
@@ -211,33 +244,43 @@ function B.new(s, undo)
   end
 
   local self = draw.canvas{ name = "vimado.bardeck", screen = s,
-    size = function(_, height) return plan.width, math.min(height, bar_h) end,
+    size = function(_, height) return extent_w, math.min(height, bar_h) end,
     paint = function(_, cr, _, _, context)
       for _, c in ipairs(plan.cards) do paint_card(cr, context, c) end
     end }
 
+  local function more_w(n)
+    return math.max(piece_px, text_w("+" .. n, palette.fonts.gutter_2xs) + 2 * palette.px(1) + 2 * dk)
+  end
+  local shape -- the key extent_w was taken for: the lines and the most words, not the view
   local function render()
     if not shown or not s.valid then return end
-    local d, r = gather()
+    local d, r, most = gather()
     accent = ink.current().color
-    local k2 = deck.key(d, r, { accent })
+    local k2 = deck.key(d, r, { accent, most })
     if k2 == key then return end
     key, model, row = k2, d, r
     local num = {}
     for _, l in ipairs(d.lines) do num[l.label] = num[l.label] or text_w(l.label, num_font) end
-    local more
-    if r.more then
-      more = math.max(piece_px, text_w("+" .. r.more, palette.fonts.gutter_2xs) + 2 * palette.px(1) + 2 * dk)
-    end
     local t = {}
     for name, v in pairs(metrics) do t[name] = v end
-    t.num, t.cells, t.more = num, #r.cells, more
-    local old_w = plan.width
+    t.num, t.cells, t.more = num, #r.cells, r.more and more_w(r.more) or nil
     plan = deck.layout(d, t)
+    -- the width the cell keeps: the widest view at the most words (#767: a
+    -- switch must not relay out the bar), taken again only when that changes
+    local old_w = extent_w
+    local sk = deck.key({ lines = d.lines, view = 0 }, { cells = {} }, { most })
+    if sk ~= shape then
+      shape = sk
+      local over = most > cap
+      t.cells, t.more = over and cap - 1 or most, over and more_w(most - cap + 1) or nil
+      extent_w = math.max(deck.extent(d, t), plan.width)
+    end
+    extent_w = math.max(extent_w, plan.width)
     for i, l in ipairs(d.lines) do targets[i] = s.tags[l.index] end
     for i = #d.lines + 1, #targets do targets[i] = nil end
     rawset(self, "vimado_text", deck.text(d, r)) -- labels and initials only, never a title (#275)
-    if plan.width ~= old_w then self:relayout() else self:redraw() end
+    if extent_w ~= old_w then self:relayout() else self:redraw() end
   end
 
   local pending = false

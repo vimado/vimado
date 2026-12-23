@@ -176,3 +176,18 @@ describe("deck.text", function()
     assert.are.equal("1'a [2] 3!", deck.text(d, { cells = {} }))
   end)
 end)
+
+describe("deck.extent", function()
+  it("is the widest layout over every viewed line, so a switch keeps the width", function()
+    local t = with{ cells = 4 }
+    local ls = deck.lines(tags(4, { { letter = "a" } }), { "red", "red", "red", "red" }, 1, "manga")
+    local w = deck.extent(ls, t)
+    for v = 1, 4 do
+      local p = deck.layout({ lines = ls.lines, view = v }, t)
+      assert.is_true(p.width <= w)
+    end
+    assert.are.equal(w, math.max(deck.layout({ lines = ls.lines, view = 1 }, t).width,
+      deck.layout({ lines = ls.lines, view = 4 }, t).width, deck.layout({ lines = ls.lines, view = 2 }, t).width,
+      deck.layout({ lines = ls.lines, view = 3 }, t).width))
+  end)
+end)

@@ -118,6 +118,18 @@ function M.layout(deck, t)
   return { cards = cards, width = width + t.right }
 end
 
+-- the deck's widest extent over every viewed line, the viewed card at
+-- cells / more pieces (the most any line shows): a bar cell this wide keeps
+-- its width across line switches, so a switch repaints the deck and never
+-- relays out the bar. t as M.layout's
+function M.extent(deck, t)
+  local w = 0
+  for v = 1, #deck.lines do
+    w = math.max(w, M.layout({ lines = deck.lines, view = v }, t).width)
+  end
+  return w
+end
+
 -- the card under (x, y): the topmost (painted last) holding the point, or nil
 function M.hit(plan, x, y)
   for k = #plan.cards, 1, -1 do
