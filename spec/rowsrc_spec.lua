@@ -586,18 +586,24 @@ describe("rowsrc.rank_from (#580)", function()
     assert.are.same(rowsrc.rank(other, "fire"), (rowsrc.rank_from(prev, other, "fire")))
   end)
 
-  it("ranks a 30k list's second key from the first key's hits, faster than from scratch", function()
+  it("ranks a 30k list's second key from the first key's hits only", function()
+    -- spies on the pool rank_from hands to rank: work done, not wall-clock time (#693).
+    -- Row reads can't be counted: rank caches each row's lowered text.
     local rows = pool(30000)
-    local _, _, prev = rowsrc.rank_from(nil, rows, "f")
-    local t0 = os.clock()
-    local hits = rowsrc.rank_from(prev, rows, "fi")
-    local narrow = os.clock() - t0
-    t0 = os.clock()
-    local want = rowsrc.rank(rows, "fi")
-    local full = os.clock() - t0
-    assert.are.same(want, hits)
-    assert.is_true(narrow < 0.030, "second key " .. narrow)
-    assert.is_true(narrow <= full)
+    local rank, pools = rowsrc.rank, {}
+    rowsrc.rank = function(p, ...)
+      pools[#pools + 1] = #p
+      return rank(p, ...)
+    end
+    local ok, err = pcall(function()
+      local _, _, prev = rowsrc.rank_from(nil, rows, "f")
+      local hits = rowsrc.rank_from(prev, rows, "fi")
+      assert.are.same(rank(rows, "fi"), hits)
+      assert.are.same({ #rows, #prev.hits }, pools, "pool sizes of the first and second key")
+      assert.is_true(#prev.hits < #rows / 2)
+    end)
+    rowsrc.rank = rank
+    assert(ok, err)
   end)
 end)
 
