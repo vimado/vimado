@@ -10,7 +10,7 @@ return {
   -- long_press = "auto",   -- held button 1 = right click on the chrome: "auto" (touch, tv) | true | false
   -- keyhint  = false,     -- true shows a bottom-centre strip of key hints while no client has focus
   -- global_ink = "blue",   -- the lines' default ink: red (default), green, yellow, blue, magenta, cyan, white, black
-  -- gutter  = false,      -- start without the left side bar (Zb toggles it)
+  -- gutter  = true,       -- "auto" (default): the left side bar shows with 2+ lines that hold clients; true | false pin it (Zb toggles)
   -- qt       = true,       -- theme Qt 6 apps via qt6ct (docs/CUSTOMIZING.md#qt)
   -- terminal = "alacritty",  -- also what `s t` launches
   -- editor   = "hx",         -- also what `s e` launches, in the terminal

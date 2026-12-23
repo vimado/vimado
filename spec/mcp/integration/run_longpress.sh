@@ -44,7 +44,7 @@ glyph_at() {
 }
 
 # the gutter starts at the minimap (no head launcher, #766): the holds below aim at its rows
-start_vimado "return { density = 'touch', mcp = { allow = { 'read', 'act' } },
+start_vimado "return { gutter = true, density = 'touch', mcp = { allow = { 'read', 'act' } },
   gutter_sections = { 'taglist', 'sys', 'player', 'palette', 'osk', 'kbd', 'tray', 'clock' } }"
 bar_h=$(mcp vimado_widget_tree '{"bar":"wibar"}' | jq '.geometry.height')
 read -r gx gy <<<"$(glyph_at)"
@@ -142,7 +142,7 @@ check "touch: a long press stops no stopped timer (#752)" quiet "timer not start
 kill "$awesome_pid"
 wait "$awesome_pid" 2>/dev/null || true
 rm -f "$sock"
-start_vimado "return { density = 'normal', mcp = { allow = { 'read', 'act' } } }"
+start_vimado "return { gutter = true, density = 'normal', mcp = { allow = { 'read', 'act' } } }"
 read -r gx gy <<<"$(glyph_at)"
 first=$(layout)
 xdotool mousemove "$gx" "$gy" mousedown 1

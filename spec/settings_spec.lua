@@ -1365,10 +1365,10 @@ describe("settings gutter_sections and minimap functions (#652)", function()
   end
   local function fn() end
 
-  it("defaults to the built-in sections, the bar's moving items around them (#766), and keeps gutter a boolean", function()
+  it("defaults to the built-in sections, the bar's moving items around them (#766), and defaults gutter to auto (#778)", function()
     assert.are.same({ "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" },
       defaults.gutter_sections)
-    assert.is_true(defaults.gutter)
+    assert.are.equal("auto", defaults.gutter)
     assert.is_nil(check{ gutter = false })
   end)
 

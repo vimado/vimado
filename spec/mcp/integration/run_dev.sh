@@ -35,7 +35,7 @@ pids+=("$xephyr_pid")
 # nahui: the other skin's bar has its own polling cell.
 # act: vimado_ui toggles the gutter for screenshot_diff (no send_keys combo does)
 # a user cell (#655) in nahui's bar
-start_vimado 'return { theme = "nahui-midnight", mcp = { allow = { "read", "act", "dev" } },
+start_vimado 'return { gutter = true, theme = "nahui-midnight", mcp = { allow = { "read", "act", "dev" } },
   cells = { { name = "hello", command = { "echo", "hi" }, interval = 1 } },
   wibar = { right = { "hello", "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" } } }'
 
@@ -186,7 +186,7 @@ check "awesome still alive" alive
 # with the screen tier too, screenshot_diff also returns the diff image
 kill "$awesome_pid"
 wait "$awesome_pid" 2>/dev/null || true
-start_vimado 'return { mcp = { allow = { "read", "dev", "screen" } } }'
+start_vimado 'return { gutter = true, mcp = { allow = { "read", "dev", "screen" } } }'
 pixels_session() {
   # s0 exists: a new name would hit the cap the cases above filled
   call 60 screenshot_diff '{"target":"wibar","save":"s0"}'

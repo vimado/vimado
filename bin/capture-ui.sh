@@ -159,7 +159,7 @@ EOF
 
 # ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it.
 # the demo kittys' htop and nvim read "ht" and "vi" by their program (#710)
-set_theme() { printf 'return { theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
+set_theme() { printf 'return { gutter = true, theme = "%s", ai = {} }\n' "$1" > "$USERCONF"; }
 
 # ── session control ─────────────────────────────────────────────────────────
 start() { # start WxH [rc file in the scratch copy]
@@ -256,7 +256,7 @@ if ((${#PROFILES[@]})); then
     DISPLAY="$NDISP" xdotool mousemove $((w / 4)) $((h / 5)) click 3; sleep 1; shot "$p-desk-menu"
     key Escape; sleep 1
     # key hint on the empty first line, then the power dialog opens over it (power-rc.lua)
-    printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' >"$USERCONF"
+    printf 'return { gutter = true, theme = "manga-kami", ai = {}, keyhint = true }\n' >"$USERCONF"
     start "$res" power-rc.lua
     settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
     sleep 7; shot "$p-power"   # power-rc.lua opens it 12s in
@@ -332,27 +332,27 @@ for theme in manga-kami manga-yoru; do
 done
 
 # image wallpapers on the empty first line, so no client covers them
-printf 'return { wallpaper_mode = "panel" }\n' > "$USERCONF"
+printf 'return { gutter = true, wallpaper_mode = "panel" }\n' > "$USERCONF"
 start 1440x900
 settle 1430 890; shot wall-panel
-printf 'return { wallpaper_mode = "full" }\n' > "$USERCONF"
+printf 'return { gutter = true, wallpaper_mode = "full" }\n' > "$USERCONF"
 start 1440x900
 settle 1430 890; shot wall-full
 
 # key hint strip: off by default, shown while no client has focus
-printf 'return { theme = "manga-kami", ai = {}, keyhint = true }\n' > "$USERCONF"
+printf 'return { gutter = true, theme = "manga-kami", ai = {}, keyhint = true }\n' > "$USERCONF"
 start 1440x900
 settle 1430 890; shot keyhint
 
 # tv density: larger bar, type and gaps for a couch-distance screen
-printf 'return { theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF"
+printf 'return { gutter = true, theme = "manga-kami", ai = {}, density = "tv" }\n' > "$USERCONF"
 start 1440x900
 settle 1430 890; shot density-tv
 
 # the on-screen keyboard at touch density (#464): docked with its strut, the
 # bar's keyboard button lit; toggled by its global (Zk)
 for theme in manga-kami nahui-midnight; do
-  printf 'return { theme = "%s", ai = {}, density = "touch" }\n' "$theme" > "$USERCONF"
+  printf 'return { gutter = true, theme = "%s", ai = {}, density = "touch" }\n' "$theme" > "$USERCONF"
   start 1440x900
   settle 1430 10; key --delay 100 super+shift+z k; sleep 1; shot "osk-$theme"
 done
@@ -390,7 +390,7 @@ stop
 # the keygrabber needs a gap between keys (xdotool's default 12ms drops them)
 mkey() { DISPLAY="$NDISP" xdotool key --delay 100 "$@"; }
 for theme in manga-kami nahui-midnight; do
-  printf 'return { theme = "%s", ai = {}, modal = true }\n' "$theme" > "$USERCONF"
+  printf 'return { gutter = true, theme = "%s", ai = {}, modal = true }\n' "$theme" > "$USERCONF"
   start 1440x900
   apps
   settle 1430 890
@@ -413,7 +413,7 @@ done
 # the key hint in normal mode and in the <C-w> submap (#162, #190): the real
 # normal keytable (plain rc.lua), both skins; keyhint-mode-<theme>-{normal,window}
 for theme in manga-kami nahui-midnight; do
-  printf 'return { theme = "%s", ai = {}, modal = true, keyhint = true }\n' "$theme" > "$USERCONF"
+  printf 'return { gutter = true, theme = "%s", ai = {}, modal = true, keyhint = true }\n' "$theme" > "$USERCONF"
   start 1440x900
   apps
   settle 1430 890
@@ -428,7 +428,7 @@ done
 # the full-mode key hint panel (#220): every key of normal mode, then of <C-w>,
 # on the keyhint key; keyhint-panel-<theme>-{normal,window}
 for theme in manga-kami nahui-midnight; do
-  printf 'return { theme = "%s", ai = {}, modal = true, keyhint = { show = "key" } }\n' "$theme" > "$USERCONF"
+  printf 'return { gutter = true, theme = "%s", ai = {}, modal = true, keyhint = { show = "key" } }\n' "$theme" > "$USERCONF"
   start 1440x900
   apps
   settle 1430 890

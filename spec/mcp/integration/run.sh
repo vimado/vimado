@@ -10,7 +10,7 @@ unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado 'return {
+start_vimado 'return { gutter = true,
   mcp = true, modal = true,
   client_rules = {
     { rule = { class = "NoSuchApp" }, properties = { ontop = true, placement = "centered" } },
