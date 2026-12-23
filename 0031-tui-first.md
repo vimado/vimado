@@ -4,8 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Proposed (#708, epic #714). The human accepts it; until then later TUI-first children cite it as
-proposed.
+Accepted (#708, epic #714), 2026-12-23.
 
 ## Context
 
