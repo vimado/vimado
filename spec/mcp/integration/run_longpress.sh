@@ -43,7 +43,9 @@ glyph_at() {
     jq -r --arg l "$label" '[.. | objects | select(.text == $l)][0] | "\(.x + 4) \(.y + (.height / 2 | floor))"'
 }
 
-start_vimado "return { gutter = true, density = 'touch', mcp = { allow = { 'read', 'act' } } }"
+# the gutter starts at the minimap (no head launcher, #766): the holds below aim at its rows
+start_vimado "return { gutter = true, density = 'touch', mcp = { allow = { 'read', 'act' } },
+  gutter_sections = { 'taglist', 'sys', 'player', 'palette', 'osk', 'kbd', 'tray', 'clock' } }"
 bar_h=$(mcp vimado_widget_tree '{"bar":"wibar"}' | jq '.geometry.height')
 read -r gx gy <<<"$(glyph_at)"
 

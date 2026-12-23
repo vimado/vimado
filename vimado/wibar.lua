@@ -29,6 +29,7 @@ local hold = require("vimado.hold")
 local compat = require("vimado.compat")
 local guard = require("vimado.guard")
 local barslots = require("vimado.barslots")
+local gutteritems = require("vimado.gutteritems")
 local bartab = require("vimado.bartab")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
@@ -751,25 +752,34 @@ function W.next_keyboard_layout()
   if n > 1 then awesome.xkb_set_layout_group(xkb.next(awesome.xkb_get_layout_group(), n)) end
 end
 
-local function kbd_slot(undo)
+local function kbd_slot(undo, gutter)
   local role, manga = palette.role, palette.skin == "manga"
-  local val = wibox.widget{ font = manga and palette.fonts.mono_xs or palette.fonts.shell_sm,
+  local val = wibox.widget{ font = (manga or gutter) and palette.fonts.mono_xs or palette.fonts.shell_sm,
     widget = wibox.widget.textbox }
   local row = val
-  if not manga then
+  if not manga and not gutter then
     local lbl = wibox.widget{ font = palette.fonts.shell_2xs, widget = wibox.widget.textbox }
     ui.set_caps(lbl, span(role.fg_3, "KEY"), 690)
     row = wibox.widget{ lbl, val, spacing = palette.px(5), layout = wibox.layout.fixed.horizontal }
   end
-  local cell = wibox.widget{
-    { row, valign = "center", widget = wibox.container.place },
-    left = palette.pad(manga and 8 or 10), right = palette.pad(manga and 8 or 10),
-    widget = wibox.container.margin }
+  local cell
+  if gutter then
+    -- the gutter's foot (#766, BarSpace .bs-kbd): the name alone in a 1px border-default box
+    cell = wibox.widget{
+      { val, left = palette.px(4), right = palette.px(4), top = palette.px(2), bottom = palette.px(2),
+        widget = wibox.container.margin },
+      margins = palette.dpx(1), color = role.border_default, widget = wibox.container.margin }
+  else
+    cell = wibox.widget{
+      { row, valign = "center", widget = wibox.container.place },
+      left = palette.pad(manga and 8 or 10), right = palette.pad(manga and 8 or 10),
+      widget = wibox.container.margin }
+  end
   local function paint()
     local groups, n = xkb.groups(awesome.xkb_get_group_names())
     cell.visible = n > 1
     local name = groups[awesome.xkb_get_layout_group() + 1] or "?"
-    val.markup = span(manga and role.wibar_fg or role.fg_1, esc(name))
+    val.markup = span(gutter and role.fg_2 or manga and role.wibar_fg or role.fg_1, esc(name))
   end
   paint()
   for _, sig in ipairs{ "xkb::group_changed", "xkb::map_changed" } do
@@ -1099,6 +1109,8 @@ local function compass(col)
     cr:stroke()
   end }
 end
+
+W.compass = compass -- the gutter's head launcher (#766)
 
 local function nahui_launch(open_cb)
   local bg = wibox.widget{ square(compass(palette.role.launch_fg)),
@@ -1598,6 +1610,35 @@ for _, cells in pairs(CELLS) do
   for id, f in pairs(BOTH) do cells[id] = f end
 end
 
+-- the gutter's foot draws these bar cells as they are (#766, vimado/gutterfoot.lua)
+function W.gutter_cell(id, undo)
+  if id == "palette" then return palette_slot() end
+  if id == "osk" then return osk_slot(undo) end
+  if id == "kbd" then return kbd_slot(undo, true) end
+end
+
+-- a cell the gutter may take while it shows (#766, vimado/gutteritems.lua):
+-- wrapped so its own visibility (nahui's empty tray, a one-layout kbd) stays
+-- its own; hidden while the gutter on s shows and holds `id`. Runs on a
+-- gutter show / hide or rebuild only, never on a line switch.
+local function movable(s, id, w, undo)
+  if not (w and gutteritems.movable(id)) then return w end
+  local box = wibox.widget{ w, widget = wibox.container.margin }
+  local function apply(sc)
+    if sc ~= s or not s.valid then return end
+    local hide = gutteritems.in_gutter(s.vimado_gutter_shown, s.vimado_gutter_items, id)
+    if box.visible == hide then box.visible = not hide end
+  end
+  awesome.connect_signal("vimado::gutter_shown", apply)
+  awesome.connect_signal("vimado::gutter_items", apply)
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::gutter_shown", apply)
+    awesome.disconnect_signal("vimado::gutter_items", apply)
+  end
+  apply(s)
+  return box
+end
+
 -- a user cell (#650): fn(ctx) -> widget | nil, guarded (ADR 0029): a raise or a
 -- non-widget leaves the slot empty, logged with the user's file:line, toasted once
 local function user_cell(e, ctx)
@@ -1620,7 +1661,7 @@ local function slots(s, o)
   s.mytaglist, s.mytasklist, s.vimado_hint = nil, nil, nil -- set by their cells, when listed
   local function built(e)
     if e.id then
-      if cells[e.id] then return cells[e.id](s, o) end
+      if cells[e.id] then return movable(s, e.id, cells[e.id](s, o), o.undo) end
       -- a `cells` name (#655)
       local spec = require("vimado.usercells").find(config.cells, e.id)
       return spec and require("vimado.widgets.usercell").bar(s, spec, o)

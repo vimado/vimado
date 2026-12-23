@@ -1,0 +1,83 @@
+-- vimado/gutteritems.lua — the bar's items that move into the gutter while it
+-- shows (#766, BarSpace 1A): the launcher at the head, the palette / osk
+-- buttons, the keyboard-layout cell, the tray and the clock at the foot. An
+-- item moves only while both `wibar.*` and `gutter_sections` list it, so a
+-- user who drops one from either keeps it where they put it (a tray left out
+-- of the bar for another tray program never comes back in the gutter). Pure.
+local M = {}
+
+-- the movable ids, in the foot's top-to-bottom order after the head's launcher
+M.IDS = { "launcher", "palette", "osk", "kbd", "tray", "clock" }
+local MOVABLE = {}
+for _, id in ipairs(M.IDS) do MOVABLE[id] = true end
+
+function M.movable(id) return MOVABLE[id] == true end
+
+-- wibar (the merged knob), sections (gutter_sections), orient (vimado.aux
+-- mode's) -> the set of ids that sit in the gutter while it shows. The
+-- portrait gutter (a bottom row) keeps them in the bar: the card draws the
+-- side gutter only.
+function M.moved(wibar, sections, orient)
+  local out = {}
+  if orient == "horizontal" then return out end
+  local bar = {}
+  for _, side in ipairs{ "left", "center", "right" } do
+    for _, v in ipairs(wibar[side] or {}) do
+      if type(v) == "string" then bar[v] = true end
+    end
+  end
+  for _, v in ipairs(sections or {}) do
+    if MOVABLE[v] and bar[v] then out[v] = true end
+  end
+  return out
+end
+
+-- aux.sections' head or tail list -> the same with each run of moved ids
+-- folded into one block { block = { id, ... }, i } (i: the run's first
+-- knob index); movable ids not in `moved` drop out (they stay in the bar)
+function M.blocks(secs, moved)
+  local out, run = {}, nil
+  for _, sec in ipairs(secs) do
+    if sec.id and MOVABLE[sec.id] then
+      if moved[sec.id] then
+        if not run then
+          run = { block = {}, i = sec.i }
+          out[#out + 1] = run
+        end
+        run.block[#run.block + 1] = sec.id
+      end
+    else
+      run = nil
+      out[#out + 1] = sec
+    end
+  end
+  return out
+end
+
+-- whether the bar hides its `id` cell: the gutter on s shows and holds it
+-- (items: the set the gutter built, nil before it did)
+function M.in_gutter(shown, items, id)
+  return shown == true and items ~= nil and items[id] == true
+end
+
+-- the systray's look (4.3 keeps it in module globals, one for every systray
+-- widget): while it sits in the shown gutter one centred column of 16px
+-- icons, 4px apart, on the gutter's ground (aux_bg); else `bar`'s, the look
+-- the bar had ({ horizontal, base_size, spacing, bg }). px: 96-dpi px -> px.
+function M.tray_look(in_gutter, aux_bg, bar, px)
+  if in_gutter then
+    return { horizontal = false, base_size = px(16), spacing = px(4), bg = aux_bg }
+  end
+  return { horizontal = bar.horizontal, base_size = bar.base_size, spacing = bar.spacing, bg = bar.bg }
+end
+
+-- the manga clock block's side padding: 7px as drawn, giving way (to 1px)
+-- when the gutter's room `avail` is narrower than the digits plus 14px
+function M.clock_pad(avail, text_w)
+  local p = math.floor(((avail or 0) - (text_w or 0)) / 2)
+  if p > 7 then return 7 end
+  if p < 1 then return 1 end
+  return p
+end
+
+return M
