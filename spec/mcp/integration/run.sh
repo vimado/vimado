@@ -279,6 +279,43 @@ eq "vimado_state: Escape clears pending first" "$(text 84 | jq -c '.modal | [.mo
 eq "vimado_state: modal gone after the second Escape" "$(text 81 | jq -c '.modal')" null
 check "ui: awesome alive after the modal session" alive
 
+# #753: client mode's counted K / J on a tiled client, layouts with and without
+# columns (awful.client.incwfact raised in every non-tile one)
+for _ in 1 2 3; do
+  xterm -class Wfact -e sleep 60 &
+  pids+=($!)
+done
+sleep 1.5
+ids_session() { call 90 list_windows; }
+session ids_session "$tmp/wfact-ids.jsonl"
+wid=$(text 90 | jq -r '[.windows[] | select(.class == "Wfact")] | last | .id')
+wkeys() { # LAYOUT KEYS...: that layout, the Wfact window focused, client mode, the keys
+  local layout=$1
+  shift
+  call 91 set_layout "{\"layout\":\"$layout\"}"
+  call 92 focus_window "{\"id\":$wid}"
+  sleep 0.5
+  xdotool key super+z "$@" Escape
+  sleep 0.5
+}
+wfact_session() {
+  wkeys fair 1 9 K 3 J
+  wkeys max 1 9 K 3 J
+  wkeys tile
+  call 93 list_windows
+  wkeys tile 3 K
+  call 94 list_windows
+  wkeys tile 1 9 K
+  call 95 list_windows
+}
+session wfact_session "$tmp/wfact.jsonl"
+wh() { text "$1" | jq -r "[.windows[] | select(.id == $wid)] | .[0].geometry.height"; }
+h0=$(wh 93) h1=$(wh 94) h2=$(wh 95)
+check "K / J: no incwfact error in fair, max or tile" quiet "attempt to perform arithmetic on a nil value"
+check "K / J: 3K shrinks a tiled client ($h0 -> $h1)" test "$h1" -lt "$h0"
+check "K / J: 19K stops at the smallest share, no factor negative ($h1 -> $h2)" test "$h2" -gt 20 -a "$h2" -lt "$h1"
+check "K / J: awesome still alive" alive
+
 # a peer that never sends a newline is cut off at 1 MiB
 head -c 1100000 /dev/zero | tr '\0' 'a' | timeout 5 socat - UNIX-CONNECT:"$sock" >/dev/null 2>&1 || true
 check "line cap: awesome still alive" alive
@@ -362,9 +399,9 @@ eq "weak signals: live callback runs, dead one is dropped" "$(awesome-client 'lo
   return live .. ":" .. dead' | grep -oE '[0-9]+:[0-9]+')" 1:0
 
 check "audit log: calls by name" logged "vimado: mcp: call list_windows"
-# 8 sessions finish the handshake (7 + the deaf one); the stalled, capped and
+# 10 sessions finish the handshake (9 + the deaf one); the stalled, capped and
 # over-long connections never do, so they aren't agents (no wibar cell for a health check)
-eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 8
+eq "agents: only handshaken sessions" "$(grep -c 'vimado: mcp: agent connected' "$log")" 10
 check "audit log: never argument values" quiet pink
 check "awesome still alive" alive
 

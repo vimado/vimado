@@ -6,7 +6,7 @@
 --   h j k l   move a floating client (tiled: nothing; swaps are <C-w>HJKL)
 --   H J K L   resize it (H narrower, L wider, K shorter, J taller); a tiled
 --             client changes the master width (H / L) or its share of the
---             column (K / J)
+--             column (K / J; only the tile layouts have columns, #753)
 --   f o       toggle floating, raise (maximize is <C-w>o)
 --   m n z     toggle mark, minimize, freeze or thaw (#169)
 --   {n}       a count multiplies the step
@@ -95,7 +95,7 @@ function M.keytable(fx)
     { "`h` `j` `k` `l`", "move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing)",
       "h", "j", "k", "l" },
     { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width (a vertical strip's row height), next preset", "H", "L" },
-    { "`K` / `J`", "floating: shorter / taller; tiled: the client's share of its column −/+ 5 %; vertical scroll: row height, next preset", "K", "J" },
+    { "`K` / `J`", "floating: shorter / taller; tiled (tile layouts): the client's share of its column −/+ 5 %, never under 5 %; vertical scroll: row height, next preset", "K", "J" },
     { "`f` / `o`", "toggle floating / raise (maximize is `^W o`)", "f", "o" },
     { "`m` / `n`", "toggle the mark (the visual-mode selection) / minimize", "m", "n" },
     { "`z`", "freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed "
@@ -164,7 +164,22 @@ function M.effects(cmd)
         -- a vertical strip's rows step through the same presets (#630)
         for _ = 1, n do cmd.scroll_width(dir == "down" and 1 or -1) end
       else
-        awful.client.incwfact((dir == "down" and 1 or -1) * M.WFACT * n, c)
+        -- not awful.client.incwfact: it raises on a column tile has not seeded
+        -- yet and on every layout without columns (#753)
+        local geom = require("vimado.clientgeom")
+        local t = c.screen.selected_tag
+        if not t or not geom.COLUMN_LAYOUTS[awful.layout.getname(t.layout)] then return end
+        local w = awful.client.idx(c)
+        if not w then return end
+        local num = w.num
+        if w.col == 0 then num = math.min(num, #awful.client.tiled(c.screen)) end  -- tile caps nmaster too
+        local data = t.windowfact or {}
+        local col = geom.wfact(data[w.col] or {}, w.idx, num,
+          (dir == "down" and 1 or -1) * M.WFACT * n, M.WFACT)
+        if not col then return end
+        data[w.col] = col
+        t.windowfact = data
+        t:emit_signal("property::windowfact")  -- the same table: the setter alone stays quiet
       end
     end),
     dock = with_client(function(c, edge) require("vimado.docker").toggle(c, edge) end),
