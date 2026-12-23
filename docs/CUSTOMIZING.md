@@ -18,7 +18,7 @@ The same mistake in `setup{}` opts raises: awesome falls back to its default con
 Restart awesome (`ZR`, `mod+shift+z R`) after changes. Moving an existing awesome `rc.lua`
 onto these knobs: [MIGRATING.md](MIGRATING.md).
 
-Copyable configs in [`examples/`](../examples): `minimal/config.lua` (a handful of knobs). Try one in a
+Copyable configs in [`examples/`](../examples): `minimal/config.lua` (a handful of knobs) and `modular/` (a config dir with modules and a `cells` entry in `wibar.right`). Try one in a
 nested session with `VIMADO_CONFIG=examples/minimal/config.lua bin/test-xephyr.sh`; `make check-examples`
 loads and validates each.
 
@@ -42,6 +42,7 @@ same name:
 - Loading the config has no side effects: `reload_on_save` loads it again inside the running
   session to check a save, so a module only defines tables and functions. It never connects
   signals, spawns or builds widgets when it is required: startup code goes in [`init`](API.md#init).
+- A worked config dir: [`examples/modular/`](../examples/modular).
 - A module that fails to load or raises skips the user file like any other error, and the
   toast names the module's file and line.
 - `reload_on_save` watches `config.lua` and the modules it required while loading, not the
