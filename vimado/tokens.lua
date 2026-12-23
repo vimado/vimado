@@ -132,6 +132,7 @@ return {
       mode_pointer = "#e8b65a",
       client_border_frozen = "#4b4a46",
       task_mark = "#b488e8",
+      task_mark_fg = "#0e1012",
     },
     ["nahui-paper"] = {
       name = "nahui · Paper",
@@ -263,6 +264,7 @@ return {
       mode_pointer = "#a8780f",
       client_border_frozen = "#b5b3ac",
       task_mark = "#b488e8",
+      task_mark_fg = "#1a1815",
     },
     ["nahui-vivid"] = {
       name = "nahui · Vivid",
@@ -393,7 +395,8 @@ return {
       mode_media = "#919122",
       mode_pointer = "#c38418",
       client_border_frozen = "#68615e",
-      task_mark = "#6666ea",
+      task_mark = "#5c5cd3",
+      task_mark_fg = "#f1efee",
     },
     ["nahui-vivid-light"] = {
       name = "nahui · Vivid Light",
@@ -524,7 +527,8 @@ return {
       mode_media = "#858521",
       mode_pointer = "#875d18",
       client_border_frozen = "#a8a19f",
-      task_mark = "#6666ea",
+      task_mark = "#5c5cd3",
+      task_mark_fg = "#f1efee",
     },
     ["nahui-aero"] = {
       name = "nahui · Aero",
@@ -656,6 +660,7 @@ return {
       mode_pointer = "#8a5d00",
       client_border_frozen = "#93b2c8",
       task_mark = "#6a4cc0",
+      task_mark_fg = "#eaf8ff",
     },
     ["nahui-vaporwave"] = {
       name = "nahui · Vaporwave",
@@ -787,6 +792,7 @@ return {
       mode_pointer = "#ffe66b",
       client_border_frozen = "#6c5290",
       task_mark = "#c3a2ff",
+      task_mark_fg = "#12051f",
     },
     ["manga-kami"] = {
       name = "manga · Kami 紙",
@@ -918,6 +924,7 @@ return {
       mode_pointer = "#a07a18",
       client_border_frozen = "#968a76",
       task_mark = "#a23f7c",
+      task_mark_fg = "#efe7d2",
     },
     ["manga-yoru"] = {
       name = "manga · Yoru 夜",
@@ -1049,6 +1056,7 @@ return {
       mode_pointer = "#e9bc5c",
       client_border_frozen = "#69718c",
       task_mark = "#e293c6",
+      task_mark_fg = "#161e33",
     },
     ["manga-yami"] = {
       name = "manga · Yami 闇",
@@ -1180,6 +1188,7 @@ return {
       mode_pointer = "#dcae4c",
       client_border_frozen = "#6e675b",
       task_mark = "#d687bc",
+      task_mark_fg = "#16151b",
     },
     ["manga-kuro"] = {
       name = "manga · Kuro 黒",
@@ -1311,6 +1320,7 @@ return {
       mode_pointer = "#eab53c",
       client_border_frozen = "#5e5e5e",
       task_mark = "#e872c6",
+      task_mark_fg = "#000000",
     },
     ["manga-shiro"] = {
       name = "manga · Shiro 白",
@@ -1442,6 +1452,7 @@ return {
       mode_pointer = "#7d5800",
       client_border_frozen = "#8f8f8f",
       task_mark = "#8c2a6c",
+      task_mark_fg = "#ffffff",
     },
     ["manga-sakura"] = {
       name = "manga · Sakura 桜",
@@ -1573,6 +1584,7 @@ return {
       mode_pointer = "#86600e",
       client_border_frozen = "#9f7d84",
       task_mark = "#9b2f68",
+      task_mark_fg = "#f8e7ea",
     },
   },
   rgba = {

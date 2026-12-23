@@ -1,6 +1,6 @@
 -- vimado/markbubble.lua — the letter-mark bubble (#164): a small chip with the
--- client's mark letters, fg-1 on surface-3 in a task-mark ring (text never takes
--- task-mark), square in both skins. Hidden while the client has no mark.
+-- client's mark letters, bold task-mark-fg on solid task-mark (#705, the gutter's
+-- and bar tabs' badge), square in both skins. Hidden while the client has no mark.
 -- Runtime: requires wibox.
 -- template() is a widget template (a table, so each tasklist entry gets its own
 -- copy); set(root, letters) updates the copy inside `root`.
@@ -20,8 +20,7 @@ function B.template()
         { id = "mark_text", font = palette.fonts.mark, [compat.ALIGN] = "center", widget = wibox.widget.textbox },
         left = palette.px(3), right = palette.px(3), widget = wibox.container.margin,
       },
-      bg = palette.role.surface_3, shape = gears.shape.rectangle, forced_height = palette.px(14),
-      [compat.BORDER_W] = palette.dpx(1), [compat.BORDER_C] = palette.role.task_mark,
+      bg = palette.role.task_mark, shape = gears.shape.rectangle, forced_height = palette.px(14),
       widget = wibox.container.background,
     },
     id = "mark", valign = "center", visible = false, widget = wibox.container.place,
@@ -36,7 +35,7 @@ function B.set(root, letters)
   chip.visible = on
   -- one letter is narrower than the chip's 14px minimum: 8px + the 3px paddings
   text.forced_width = on and #letters == 1 and palette.px(8) or nil
-  text.markup = on and ("<span font_weight='700' foreground='" .. palette.role.fg_1 .. "'>" .. letters .. "</span>") or ""
+  text.markup = on and ("<span font_weight='700' foreground='" .. palette.role.task_mark_fg .. "'>" .. letters .. "</span>") or ""
 end
 
 -- the pick list (#330): while normal mode's `'` waits for a letter, a small box

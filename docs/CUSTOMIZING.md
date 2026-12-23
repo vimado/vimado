@@ -180,8 +180,8 @@ same name:
   fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one
   row). `rows = 1` is a single row. `cols` (whole number, 1 to 8): cells a row, 3 by default; the
   gutter's width follows it (never under the density's sidebar width), so `cols = 5` widens the bar and
-  `cols = 2` narrows it. `marks`: a client's letter mark (`m{a-z}`) shows on
-  the top-right corner of its cell (its first letter when it has several); `false` hides them.
+  `cols = 2` narrows it. `marks`: a client's letter mark (`m{a-z}`) shows as a
+  solid `task-mark` badge on the top-right corner of its cell (its first letter when it has several); `false` hides them.
   A one-character label or a class initial alone is set larger than a two-column label.
   `labels`: label rules, so windows of one app read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
   `class` matches the window class exactly, case-insensitive; `name` (optional) is a Lua pattern on
