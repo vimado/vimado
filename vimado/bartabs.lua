@@ -329,12 +329,9 @@ local function make_tab(self, c, s)
     local glyph = termname.glyph(c.class, n)
     local text = wide and bartab.text(label) or label.title
     local plist = clientprops.list(clientprops.state(c, mastermod.pick(awful.client.tiled(c.screen)) == c), palette.skin)
-    -- a chip shows only the floating glyph (design BarTabs)
-    if not wide then
-      local only = {}
-      for _, e in ipairs(plist) do if e.id == "floating" then only[1] = e end end
-      plist = only
-    end
+    -- a chip shows only the floating glyph (design BarTabs), and the sticky one
+    -- while layers pin (design Layers, #733)
+    if not wide then plist = bartab.chip_props(plist, config.layers ~= false) end
     local ids = {}
     for i, e in ipairs(plist) do ids[i] = e.id end
     local ctl_on = #bartab.controls(c, focus, s) > 0 and wide

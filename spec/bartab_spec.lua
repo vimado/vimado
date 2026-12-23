@@ -242,3 +242,12 @@ describe("bartab.label with a terminal's name (#710)", function()
     assert.are.same({ app = "firefox", title = "x" }, bartab.label({ class = "Firefox", name = "x" }, true, 20, nil))
   end)
 end)
+
+describe("bartab.chip_props (#733)", function()
+  local list = { { id = "master" }, { id = "floating" }, { id = "sticky" }, { id = "ontop" } }
+  it("keeps the floating glyph, the sticky one while layers pin", function()
+    assert.same({ { id = "floating" }, { id = "sticky" } }, bartab.chip_props(list, true))
+    assert.same({ { id = "floating" } }, bartab.chip_props(list, false))
+    assert.same({}, bartab.chip_props({ { id = "master" } }, true))
+  end)
+end)

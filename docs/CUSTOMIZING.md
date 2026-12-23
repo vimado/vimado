@@ -556,6 +556,12 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   and maximized ones drop the mat, scratchpads never get it; a terminal's dialogs and transients
   count as GUI. `terminals` lists the terminal classes (case-insensitive; the `terminal` knob's
   program is always one); a list here replaces the default. `false` turns insets off. Restarts.
+- `layers` (default `true`): floating clients lifted, sticky ones pinned (#733). A floating client
+  sits on an offset (manga: a hard ink offset, 4px, 6px ontop; nahui: a hairline echo 3px behind,
+  a second at 6px ontop) with a rule under its title; a sticky one gets a folded top-right corner
+  (a 9px band on top when it has no titlebar) and its bar chip shows the sticky glyph after the
+  floating one. Its border is drawn with the frame. Fullscreen and maximized clients drop both;
+  docked clients and scratchpads are never lifted. `false` turns layers off. Restarts.
 - `warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
   name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
   "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.

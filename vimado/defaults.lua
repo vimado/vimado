@@ -242,6 +242,13 @@ return {
   -- the `terminal` knob's class plus `terminals`. false: no mat. Restart to apply.
   insets = { terminals = { "Alacritty", "foot", "org.wezfurlong.wezterm", "XTerm", "st" } },
 
+  -- client layers (#733, epic #731): a floating client is lifted (manga a hard
+  -- ink offset, nahui a hairline echo; deeper ontop) with a rule under its
+  -- title, a sticky one pinned (its top-right corner folded, the sticky glyph
+  -- on its chip); fullscreen and maximized ones drop both. false: neither.
+  -- Restart to apply.
+  layers = true,
+
   -- lines (tags) are dynamic (ADR 0015): a screen starts with one and grows
   -- up to max_lines, a guard against runaway growth only
   max_lines = 20,
