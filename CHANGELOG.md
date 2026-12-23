@@ -19,6 +19,15 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Bar minimap (#767, epic #762): while the gutter hides, the bar's taglist is a deck of cards, the viewed line on
+  top with its clients as 13px pieces, earlier lines peeking out on its left and later ones on its right as
+  numbered slivers (a closed fold its range). Paragraph ink on the top edge (manga; nahui a gap between paragraphs),
+  urgent lines in the urgent border colour, a mark's badge on its sliver. Click a card to view its line, scroll to
+  step lines. With one line it is one card.
+- Auto gutter (#765, epic #762): `gutter = "auto"` shows the gutter on a screen with two or more lines that hold
+  clients (an empty line does not count) and hides it with one, per screen. `Zb` (or the bar's `▮` cell) flips it
+  on that screen and pins the choice (the cell in the theme accent); the next `Zb` goes back to auto when auto
+  disagrees with the pin, else flips and pins again. `true` / `false` keep today's every-screen toggle.
 - TUI first docs (#713, ADR 0031, epic #714): a README paragraph and a "TUI first" section in
   docs/CUSTOMIZING.md naming the knobs and keys that serve it.
 - Line titles from terminals (#730, ADR 0031): a line not named with `t r` or `line_rules` whose master is a

@@ -53,6 +53,8 @@ fllowm is merged in (vimado AI).
   `vimado/widgets/usercell.lua` draws one in the bar or the gutter on its own timer (runtime).
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
+- `vimado/deck.lua` — the bar's minimap while the gutter hides (#767, BarSpace 2A): which lines show (closed fold = its range), the spine's card boxes, hit test, key, MCP text. Pure;
+  `vimado/bardeck.lua` draws it on one vimado/draw canvas in the taglist's cell (`wibar.lua` `with_deck`, on `vimado::gutter_shown`).
 - `vimado/bartab.lua` — bar tabs (#701, ADR 0030): the focus tab (focused or last-focused client), its width plan over
   chips (`tasklist.plan` on the rest, never folds), a tab canvas's parts + hit test, `– □ ×`. Pure; `vimado/bartabs.lua`
   draws each tab as one vimado/draw canvas (#697), both skins; `vimado/wibar.lua`'s `tasks` cell swaps it with the old look (`titlebars_on_tiled`).
@@ -74,6 +76,7 @@ fllowm is merged in (vimado AI).
   `vimado/floater.lua` runs them (`c.vimado_stashed`, docstate `stashed` across restart); keys in `vimado/modes/normal/float.lua`.
 - `vimado/modes/normal/pin.lua` — pin / unpin as verbs (#737): `^W P{motion}` / `^W PP` pin (sticky), `^W U` unpins after the cursor's word (`placement.anchor`); `vimado/modes/operate.lua` runs them (undo). Pure.
 - `vimado/gutter.lua` — the side gutter's drawn width (`fit`, `width(s)`; #721): the bar's widest row, so marks, desk inset and stamp clear a `minimap.cols`-widened gutter. Pure; `vimado/sidebar.lua` sets `s.vimado_gutter_w`, signals `vimado::gutter_width`.
+- `vimado/autogutter.lua` — `gutter = "auto"` (#765): counts each screen's lines with clients on `vimado::lines` / client tag changes (coalesced, never per switch), Zb pins (`gutter.want` / `zb`, pure); drives `sidebar.show`. Runtime.
 - `vimado/inset.lua` — GUI clients as insets (#712, ADR 0031): `insets` check, terminal classes, which clients get the mat, side sizes, keyline, tones per skin, border. Pure; `vimado/insetmat.lua` paints the mat in four side titlebars (`vimado/titlebars.lua`), sets borders (runtime).
 - `vimado/layer.lua` — client layers (#733): which clients are lifted (floating) or pinned (sticky), lift / title rule / dog-ear per skin, the frame's edges, outline + shape, paint ops. Pure;
   `vimado/insetmat.lua` paints the frame (mat + layers) in the four side titlebars, sets the border and the client shape (none on somewm).

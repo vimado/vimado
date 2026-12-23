@@ -44,7 +44,7 @@ local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "t
 local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
   theme = { string = true, table = true }, client_actions = { boolean = true, table = true },
-  long_press = { string = true, boolean = true }, insets = { boolean = true, table = true } }
+  long_press = { string = true, boolean = true }, gutter = { boolean = true, string = true }, insets = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; line_rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
@@ -492,6 +492,8 @@ function S.validate(over, cfg)
     if err then return err end
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
+  if bad then return bad end
+  bad = require("vimado.gutter").check(cfg.gutter)
   if bad then return bad end
   bad = aux.check_side(cfg.gutter_side)
   if bad then return bad end

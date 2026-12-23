@@ -160,25 +160,42 @@ end
 
 -- gutter visible => list only the viewed tags (the side bar has them all);
 -- hidden => the deck in their place (with_deck, #767).
-W.show_all = nil -- set from config.gutter on the first setup()
+-- Per screen (#765): `s.vimado_gutter_shown`. gutter = true / false keep one
+-- state for every screen (`shown_all`, Zb flips them all); "auto" decides each
+-- screen in vimado/autogutter.lua.
+local shown_all = nil -- set from config.gutter on the first setup()
 local toggles = {}
+
+local function auto() return config.gutter == "auto" end
+local function shown(s) return require("vimado.sidebar").shown(s) end
+
+-- the gutter showed or hid on s (vimado/sidebar.lua show): the top taglist's
+-- filter, the aux cell, then manga::aux_toggled (s)
+local function on_gutter_shown(s)
+  if s.mytaglist then s.mytaglist._do_taglist_update() end
+  for _, t in ipairs(toggles) do if t.s == s then t.render() end end
+  awesome.emit_signal("manga::aux_toggled", s)
+end
 
 local function sep(w, col)
   return wibox.widget{ w, right = palette.dpx(1), color = col or palette.ink_3, widget = wibox.container.margin }
 end
 
-local function aux_toggle(undo)
+-- a Zb pin (gutter = "auto", #765) draws the glyph in the theme accent
+local function aux_toggle(s, undo)
   local tb = wibox.widget{ [compat.ALIGN] = "center", font = palette.fonts.mono, widget = wibox.widget.textbox }
   local bg = wibox.widget{ tb, forced_width = palette.pad(26), widget = wibox.container.background }
   local function render()
-    tb.markup = W.show_all and span(palette.ink_4, "▯") or span(palette.paper, "▮")
+    local on, pinned = shown(s), s.vimado_gutter_pin ~= nil
+    tb.markup = span(pinned and palette.role.accent or (on and palette.paper or palette.ink_4), on and "▮" or "▯")
   end
   bg:connect_signal("mouse::enter", function() bg.bg = palette.ink_2 end)
   bg:connect_signal("mouse::leave", function() bg.bg = nil end)
-  bg:buttons(gears.table.join(awful.button({}, 1, function() W.toggle_aux() end)))
-  toggles[#toggles + 1] = render
+  bg:buttons(gears.table.join(awful.button({}, 1, function() W.toggle_aux(s) end)))
+  local entry = { s = s, render = render }
+  toggles[#toggles + 1] = entry
   undo[#undo + 1] = function()
-    for i = #toggles, 1, -1 do if toggles[i] == render then table.remove(toggles, i) end end
+    for i = #toggles, 1, -1 do if toggles[i] == entry then table.remove(toggles, i) end end
   end
   render()
   return sep(bg)
@@ -228,7 +245,7 @@ local function build_taglist(s, undo, fx)
   undo[#undo + 1] = function() ink.unsubscribe(repaint) end
   return awful.widget.taglist{
     screen = s,
-    filter = function(t) return not W.show_all and t.selected end, -- hidden gutter: the deck (#767)
+    filter = function(t) return shown(t.screen) and t.selected end, -- hidden gutter: the deck (#767)
     buttons = gears.table.join(
       hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
@@ -711,15 +728,12 @@ local function build_tasklist(s, undo)
 end
 
 -- Zb (mod+shift+z b): show/hide the gutter on every screen; the top taglist flips
--- between viewed-only and all tags.
-function W.toggle_aux()
-  W.show_all = not W.show_all
-  for s in screen do
-    if s.mygutter then s.mygutter.visible = not W.show_all end
-    if s.mytaglist then s.mytaglist._do_taglist_update() end
-  end
-  for _, f in ipairs(toggles) do f() end
-  awesome.emit_signal("manga::aux_toggled")
+-- between viewed-only and all tags. gutter = "auto": s alone (default the
+-- focused screen), pinned (vimado/autogutter.lua).
+function W.toggle_aux(s)
+  if auto() then return require("vimado.autogutter").zb(s or awful.screen.focused()) end
+  shown_all = not shown_all
+  for sc in screen do require("vimado.sidebar").show(sc, shown_all) end
 end
 
 -- the taglist's cell (#767): the viewed line's tag while the gutter shows,
@@ -727,12 +741,14 @@ end
 -- one does no work (the taglist lists nothing, the deck skips its renders)
 local function with_deck(s, list, undo)
   local d = require("vimado.bardeck").new(s, undo)
-  local function flip()
-    list.visible, d.visible = not W.show_all, W.show_all
-    d:show(W.show_all)
+  local function flip(on_s)
+    if on_s and on_s ~= s then return end
+    local on = not shown(s)
+    list.visible, d.visible = not on, on
+    d:show(on)
   end
-  awesome.connect_signal("manga::aux_toggled", flip)
-  undo[#undo + 1] = function() awesome.disconnect_signal("manga::aux_toggled", flip) end
+  awesome.connect_signal("vimado::gutter_shown", flip)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::gutter_shown", flip) end
   flip()
   return wibox.widget{ list, d, layout = wibox.layout.fixed.horizontal }
 end
@@ -1123,7 +1139,7 @@ local function nahui_taglist(s)
   local role = palette.role
   return awful.widget.taglist{
     screen = s,
-    filter = function(t) return not W.show_all and t.selected end, -- hidden gutter: the deck (#767)
+    filter = function(t) return shown(t.screen) and t.selected end, -- hidden gutter: the deck (#767)
     buttons = gears.table.join(
       hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
@@ -1550,7 +1566,7 @@ local BOTH = {
 local CELLS = {
   manga = {
     launcher = function(_, o) return launcher_button(o.opts.on_launcher or function() end, o.undo) end,
-    aux = function(_, o) return aux_toggle(o.undo) end,
+    aux = function(s, o) return aux_toggle(s, o.undo) end,
     taglist = function(s, o)
       s.mytaglist = settle(build_taglist(s, o.undo, o.fx), "_do_taglist_update")
       return sep(with_deck(s, s.mytaglist, o.undo))
@@ -1695,7 +1711,14 @@ end
 
 function W.setup(s, opts)
   opts = opts or {}
-  if W.show_all == nil then W.show_all = not config.gutter end
+  if shown_all == nil then
+    shown_all = config.gutter == true
+    awesome.connect_signal("vimado::gutter_shown", on_gutter_shown)
+  end
+  if s.vimado_gutter_shown == nil then
+    if auto() then s.vimado_gutter_shown = require("vimado.autogutter").want(s)
+    else s.vimado_gutter_shown = shown_all end
+  end
   local undo = {}
   s:connect_signal("removed", function() for _, f in ipairs(undo) do f() end end)
   local fx = bar_focus(s, undo)
