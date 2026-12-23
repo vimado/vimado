@@ -95,6 +95,8 @@ function M.start(key, opts)
     toast(("%s: %s"):format(role and role.name or key, r.missing))
   elseif r.app then
     pid, snid = require("vimado.appscan").launch(r.app)
+  elseif key == "t" and role.name == "terminal" and r.cmd == require("vimado.config").terminal then
+    pid, snid = require("vimado.spawn").terminal()
   else
     pid, snid = require("vimado.spawn").spawn(r.cmd, r.shell)
   end
