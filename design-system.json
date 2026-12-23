@@ -207,8 +207,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-23T09:00:00Z",
+    "at": "2026-12-23T20:00:00Z",
     "via": "Claude Code",
-    "note": "Layers (#733): picked an offset lift for floating clients (manga shadow-md ink, ontop shadow-lg; nahui a border-strong hairline echo), a dog-ear pin for sticky ones, a title rule in the lift's ink, the sticky glyph on chips; composes with the #712 mat; no token change"
+    "note": "task-mark (#727): nahui-paper's badge fill darkened from violet #b488e8 (2.42:1 on aux-bg) to #9b75c8 (3.2:1), fg-1 letter 4.87:1; other themes unchanged"
   }
 }
