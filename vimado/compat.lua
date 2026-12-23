@@ -380,17 +380,189 @@ end
 -- but never reads it: its workarea is solved from drawins declared as bars,
 -- and only a bar that is not ontop reserves (declare.c bar_flows), so there
 -- `wb` becomes a reserving bar at that edge, below ontop wiboxes (#729)
+-- somewm: wibox -> { s, side, size } of each reserving bar edge_strut made,
+-- read by C.edge_reserve (#742)
+local reserving = setmetatable({}, { __mode = "k" })
+
+local function reserve_changed(s)
+  awesome.emit_signal("vimado::reserve", s)
+end
+
+local function bar_reserve(wb, side, size)
+  local was = reserving[wb]
+  if size > 0 then
+    wb.ontop = false
+    wb.drawin.bar = { edge = side, reserve = true }
+    reserving[wb] = { s = wb.screen, side = side, size = size }
+  else
+    wb.drawin.bar = nil
+    reserving[wb] = nil
+  end
+  if not was or not reserving[wb] or was.size ~= size or was.side ~= side then
+    reserve_changed(wb.screen)
+  end
+end
+
 function C.edge_strut(wb, side, size)
   local s = { left = 0, right = 0, top = 0, bottom = 0 }
   s[side] = size
   wb:struts(s)
-  if not C.somewm then return end
-  if size > 0 then
-    wb.ontop = false
-    wb.drawin.bar = { edge = side, reserve = true }
-  else
-    wb.drawin.bar = nil
+  if C.somewm then bar_reserve(wb, side, size) end
+end
+
+-- the edge a layer surface's exclusive zone reserves, as wlroots'
+-- wlr_layer_surface_v1_get_exclusive_edge: anchored to that edge alone, or to it
+-- and both sides across it; nil for no zone or any other anchor
+function C.exclusive_edge(anchor, zone)
+  if type(zone) ~= "number" or zone <= 0 or type(anchor) ~= "table" then return nil end
+  local t, b, l, r = anchor.top, anchor.bottom, anchor.left, anchor.right
+  local across_h, across_v = (l and r) or not (l or r), (t and b) or not (t or b)
+  if t and not b and across_h then return "top" end
+  if b and not t and across_h then return "bottom" end
+  if l and not r and across_v then return "left" end
+  if r and not l and across_v then return "right" end
+end
+
+-- somewm: layer surfaces (an external on-screen keyboard, a panel) come, go and
+-- change their zones; each change signals vimado::reserve on the next turn, when
+-- an unmanaged one has left layer_surface.get()
+local watching = false
+local function watch_layers()
+  local ls = rawget(_G, "layer_surface")
+  if watching or not (ls and ls.connect_signal) then return end
+  watching = true
+  local function changed(l)
+    local s = l and l.screen
+    require("gears").timer.delayed_call(function() reserve_changed(s) end)
   end
+  for _, name in ipairs{ "request::manage", "request::unmanage", "property::exclusive_zone",
+                         "property::anchor", "property::margin", "property::mapped" } do
+    ls.connect_signal(name, changed)
+  end
+end
+
+-- the px screen s holds reserved at edge `side` on somewm: vimado's reserving bars
+-- (C.edge_strut) and the layer surfaces' exclusive zones (plus their margin
+-- there), which the frame stacks there; 0 on awesome, whose struts the
+-- wibars already read. The first call starts watching the layer surfaces:
+-- vimado::reserve (s) tells a change (#742)
+function C.edge_reserve(s, side)
+  if not C.somewm then return 0 end
+  watch_layers()
+  local n = 0
+  for wb, r in pairs(reserving) do
+    if r.s == s and r.side == side then n = n + r.size end
+  end
+  local ls = rawget(_G, "layer_surface")
+  for _, l in ipairs(ls and ls.get() or {}) do
+    if l.screen == s and l.mapped and C.exclusive_edge(l.anchor, l.exclusive_zone) == side then
+      n = n + l.exclusive_zone + ((l.margin or {})[side] or 0)
+    end
+  end
+  return n
+end
+
+-- A docked client's strut (vimado/docker.lua, #646): `value` px from the screen's
+-- edge `side` (no side: none), the client `extent` px thick across it. somewm
+-- stores c:struts() and never reads it (#742): there an invisible reserving bar
+-- `extent` thick holds the client's place in the frame's flow, below it.
+local spacers = setmetatable({}, { __mode = "k" })  -- client -> its spacer wibox
+local wanted = setmetatable({}, { __mode = "k" })  -- spacer -> { side, size } while docked
+local watch_shown
+local committed = setmetatable({}, { __mode = "k" })  -- spacer -> { side, size } the last solve used
+
+local function spacer(c)
+  local wb = spacers[c]
+  if wb then return wb end
+  local wibox = require("wibox")
+  wb = wibox{ screen = c.screen, visible = false, ontop = false, bg = "#00000000",
+              input_passthrough = true, width = 1, height = 1, x = c.screen.geometry.x, y = c.screen.geometry.y,
+              widget = wibox.widget.textbox() }
+  spacers[c] = wb
+  c:connect_signal(C.signal("unmanage"), function()
+    wanted[wb] = nil
+    wb.visible = false
+    bar_reserve(wb, "left", 0)
+    spacers[c] = nil
+  end)
+  return wb
+end
+
+-- the frame's workarea is the last solve's: a spacer's thickness then is
+-- what C.client_reserve reports, on clay::_commit (after both settle)
+local committing = false
+local function watch_commit()
+  if committing then return end
+  committing = true
+  awesome.connect_signal("clay::_commit", function(s)
+    for wb in pairs(committed) do
+      local r = reserving[wb]
+      if wb.screen == s then
+        committed[wb] = (r and wb.visible) and { side = r.side, size = r.size, s = s } or false
+      end
+    end
+  end)
+end
+
+-- a strut counts while its client shows, as awesome's (a cut line, minimized):
+-- the spacer follows c:isvisible()
+local function show(c, wb)
+  local w = wanted[wb]
+  local on = w and c.valid and c:isvisible() or false
+  wb.visible = on
+  bar_reserve(wb, w and w.side or "left", on and w.size or 0)
+end
+
+local shown_watch = false
+watch_shown = function()
+  if shown_watch then return end
+  shown_watch = true
+  local function all()
+    for c, wb in pairs(spacers) do show(c, wb) end
+  end
+  local function one(c) if spacers[c] then show(c, spacers[c]) end end
+  tag.connect_signal("property::selected", all)
+  tag.connect_signal("property::activated", all)
+  for _, name in ipairs{ "property::minimized", "property::hidden", "tagged", "untagged", "property::sticky" } do
+    client.connect_signal(name, one)
+  end
+end
+
+function C.client_strut(c, side, value, extent)
+  local st = { left = 0, right = 0, top = 0, bottom = 0 }
+  if side then st[side] = value end
+  c:struts(st)
+  if not C.somewm then return end
+  if not side or not extent or extent <= 0 then
+    local wb = spacers[c]
+    if wb then
+      wanted[wb] = nil
+      show(c, wb)
+    end
+    return
+  end
+  watch_commit()
+  watch_shown()
+  local wb = spacer(c)
+  if committed[wb] == nil then committed[wb] = false end
+  if wb.screen ~= c.screen then
+    bar_reserve(wb, side, 0)
+    wb.screen = c.screen
+  end
+  local horiz = side == "left" or side == "right"
+  if horiz and wb.width ~= extent then wb.width = extent end
+  if not horiz and wb.height ~= extent then wb.height = extent end
+  wanted[wb] = { side = side, size = extent }
+  show(c, wb)
+end
+
+-- somewm: { side, size } the last solve of screen s reserved for client c's
+-- strut (s.workarea leaves it out), or nil; always nil on awesome, whose
+-- workarea reads c:struts() at once
+function C.client_reserve(c, s)
+  local wb = C.somewm and spacers[c]
+  local r = wb and committed[wb]
+  return r and r.s == s and r or nil
 end
 
 -- a widget's class name as 4.3 gives it (wibox.layout.align, vimado.draw):

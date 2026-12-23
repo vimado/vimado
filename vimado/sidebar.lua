@@ -882,14 +882,15 @@ local function build(s, mode, visible)
   -- somewm's frame grows a screen's workarea past the screen when the tiled
   -- clients' minimum heights overflow it (25 in a tile column), and a
   -- stretched side bar grows along (#435): hold it to the top of its slot,
-  -- as tall as the room from there to the screen's bottom, less the on-screen
-  -- keyboard's band: a taller gutter holds the frame's middle row down and
-  -- pushes the keyboard, a bottom bar, off the screen unreserved (#729)
+  -- as tall as the room from there to the screen's bottom, less what the
+  -- bottom edge reserves (vimado's on-screen keyboard, a bottom dock, a layer
+  -- surface's zone such as an external keyboard's): a taller gutter holds the
+  -- frame's middle row down and pushes them off the screen unreserved (#729, #742)
   if compat.somewm and not horiz then
     local function fit_screen()
       if not s.valid then return end
       local g = s.geometry
-      local h = g.y + g.height - bar.y - require("vimado.oskbar").height(s)
+      local h = g.y + g.height - bar.y - compat.edge_reserve(s, "bottom")
       if h > 0 and bar.height ~= h then bar.height = h end
     end
     bar.stretch = false
@@ -897,11 +898,11 @@ local function build(s, mode, visible)
     bar.height = s.workarea.height
     bar:connect_signal("property::y", fit_screen)
     s:connect_signal("property::geometry", fit_screen)
-    awesome.connect_signal("vimado::osk", fit_screen)
+    awesome.connect_signal("vimado::reserve", fit_screen)
     trash[#trash + 1] = function()
       bar:disconnect_signal("property::y", fit_screen)
       s:disconnect_signal("property::geometry", fit_screen)
-      awesome.disconnect_signal("vimado::osk", fit_screen)
+      awesome.disconnect_signal("vimado::reserve", fit_screen)
     end
   end
 

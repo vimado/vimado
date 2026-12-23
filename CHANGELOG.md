@@ -114,6 +114,10 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- somewm: tiled clients stop at a docked client and above an external on-screen keyboard (`osk.cmd`, wvkbd's
+  exclusive zone) (#742). somewm reads no client struts: a dock holds its strip with an invisible reserving bar
+  (`compat.client_strut`), and the gutter leaves every bottom reserve free (`compat.edge_reserve`), so a bottom
+  dock or the external keyboard is no longer pushed off the screen. See [docs/THEMES.md](docs/THEMES.md#somewm-wayland).
 - somewm: tiled clients stop above vimado's on-screen keyboard (#729). somewm reads no drawin struts, only bars in
   its frame, so the keyboard is a reserving bottom bar there (`compat.edge_strut`), and the somewm gutter (#435)
   leaves its band free instead of pushing it off the screen.
