@@ -162,10 +162,12 @@ same name:
   wibar = { right = { "mpd", "load", "tray", "clock" } },
   gutter_sections = { "taglist", "load", "sys", "player" },
   ```
-- `minimap` — `{ labels = {}, rows = 2, marks = true, line_names = "off" }`: the gutter's minimap cells.
-  `rows` (whole number, 1 or more): a line's cells wrap to this many rows of 3; a longer line
+- `minimap` — `{ labels = {}, rows = 2, cols = 3, marks = true, line_names = "off" }`: the gutter's minimap cells.
+  `rows` (whole number, 1 or more): a line's cells wrap to this many rows of `cols`; a longer line
   fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one
-  row). `rows = 1` is the old single row of 3. `marks`: a client's letter mark (`m{a-z}`) shows on
+  row). `rows = 1` is a single row. `cols` (whole number, 1 to 8): cells a row, 3 by default; the
+  gutter's width follows it (never under the density's sidebar width), so `cols = 5` widens the bar and
+  `cols = 2` narrows it. `marks`: a client's letter mark (`m{a-z}`) shows on
   the top-right corner of its cell (its first letter when it has several); `false` hides them.
   A one-character label or a class initial alone is set larger than a two-column label.
   `labels`: label rules, so windows of one app read apart. Each rule is `{ class = ..., name = ..., label = ... }`; the first match wins.
@@ -198,7 +200,8 @@ same name:
   once as above.
   `line_names` (`"off"` | `"named"`, default `"off"`): with `"named"`, a line you named (`t r`) shows
   its name under its number, cut to 3 display columns (a wide character counts 2: `漫画` shows `漫`)
-  with no ellipsis, in 8px type. Unnamed lines keep the bare number, even with a class title, and a
+  with no ellipsis; the length follows `cols`: each cell a row above 3 adds the columns that fit its width
+  (`cols = 5` shows about 9), fewer cells keep 3, in 8px type. Unnamed lines keep the bare number, even with a class title, and a
   closed fold shows its range only. Hovering a line's number always shows the whole `2 web` label in
   a tip (a fold lists its lines; an empty unnamed line has none), whatever this knob says.
   MCP's widget tree reads the shown name.

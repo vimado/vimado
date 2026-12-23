@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `minimap.cols` knob (#704): the gutter minimap's cells per row (1 to 8, default 3, so nothing changes by
+  default). The slot cap, the cell rects and hit test, and the gutter's width follow it, both skins.
+  With `line_names = "named"` a wider gutter shows longer names (#704).
 - Bar tabs (#701, ADR 0030), both skins: tiled clients drop their titlebars and the bar's middle is a row of
   tabs. The focused client's tab takes the rest of the bar as its inlaid titlebar (glyph, property glyphs,
   `app · title`, mark, `– □ ×`); the others are chips (name, `×` on hover) that shrink, then fold into `+n`. A

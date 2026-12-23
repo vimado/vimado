@@ -248,10 +248,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local pad_l, pad_r = horiz and palette.px(9) or palette.px(6), horiz and palette.px(9) or palette.px(3)
   local pad_v = horiz and 0 or palette.px(mode.compact and 4 or 5)
   local edge = horiz and 0 or edge_px() -- the bar's ink edge (build: margin right)
-  -- the cells wrap to minimap.rows rows of COLS (#325); the portrait bar is
+  -- the cells wrap to minimap.rows rows of minimap.cols (#325, #704); the portrait bar is
   -- one cell tall, so it keeps one row
   local rows = horiz and 1 or config.minimap.rows
-  local cap = minimap.COLS * rows
+  local cols = config.minimap.cols
+  local cap = cols * rows
   local row_rule = ui.rule(palette.role.aux_rule, horiz) -- a line's rule inside its paragraph
 
   -- text widths, measured in the font they are drawn with (colour aside)
@@ -264,6 +265,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
       measured[k] = (compat.preferred_size(measure, s))
     end
     return measured[k]
+  end
+
+  -- a wider gutter shows longer line names (#704)
+  local function name_cols()
+    return minimap.name_cols((cols - minimap.COLS) * (cell_px + gap_px), text_w("0", palette.fonts.gutter_xs))
   end
 
   local function fit_width()
@@ -347,11 +353,11 @@ local function build_taglist(s, mode, horiz, trash, bar)
     local painter = piece.new()
     local row, rects, fg, accent = { cells = {} }, { width = 0, height = 0 }, nil, nil
     -- the side bar's rows are as wide as the bar, so the widget keeps room
-    -- for COLS cells: a cell more or less (a move) repaints, not re-lays out
+    -- for `cols` cells: a cell more or less (a move) repaints, not re-lays out
     -- the bar, unless it adds or drops a row. The portrait row is as wide as its
     -- cells, and so is every row on somewm: Clay solves the whole tree on a
     -- change anyway, and an image can't shrink to the bar as a fit does
-    local reserve = (horiz or compat.somewm) and 0 or minimap.COLS * cell_px + (minimap.COLS - 1) * gap_px
+    local reserve = (horiz or compat.somewm) and 0 or cols * cell_px + (cols - 1) * gap_px
     -- a viewport mark (.is-view) under the last row adds its rule's height
     local function extent()
       return math.max(rects.width, reserve), math.max(rects.height, cell_px) + (row.view and view_px or 0)
@@ -421,7 +427,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       end
       local old_w, old_h = extent()
       row, fg, accent = r, f, a
-      rects = minimap.rects(r, { cell = cell_px, gap = gap_px, more = more, cols = minimap.COLS })
+      rects = minimap.rects(r, { cell = cell_px, gap = gap_px, more = more, cols = cols })
       -- vimado_widget_tree reads labels and initials, never a title (#275)
       rawset(self, "vimado_text", minimap.text(r))
       local new_w, new_h = extent()
@@ -610,7 +616,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           -- .num min-width 1.4ch: every number as wide as the widest (10..20
           -- take two digits), so the cells line up in a column
           -- a named line's name (#638) may be wider still: a closed fold has none
-          local name = not fold and minimap.line_name(config.minimap.line_names, t.vimado_name) or nil
+          local name = not fold and minimap.line_name(config.minimap.line_names, t.vimado_name, name_cols()) or nil
           local num_w = minimap.num_width{ min = palette.px(10), digits = text_w(tostring(#s.tags), palette.fonts.gutter),
             fold = fold and text_w((chevron or "") .. label, palette.fonts.gutter) or nil,
             name = name and text_w(name, palette.fonts.gutter_xs) or nil }

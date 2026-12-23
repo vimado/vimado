@@ -1227,6 +1227,15 @@ describe("settings minimap.rows and minimap.marks (#325)", function()
     assert.is_nil(check{ minimap = { rows = 3 } })
   end)
 
+  it("takes minimap.cols as a whole number from 1 to 8, 3 by default (#704)", function()
+    assert.are.equal(3, defaults.minimap.cols)
+    assert.is_nil(check{ minimap = { cols = 1 } })
+    assert.is_nil(check{ minimap = { cols = 8 } })
+    for _, bad in ipairs({ 0, 9, -1, 2.5, "3" }) do
+      assert.matches("'minimap.cols' must be a whole number", check{ minimap = { cols = bad } })
+    end
+  end)
+
   it("takes minimap.line_names off | named, off by default (#638)", function()
     assert.are.equal("off", defaults.minimap.line_names)
     assert.is_nil(check{ minimap = { line_names = "named" } })
