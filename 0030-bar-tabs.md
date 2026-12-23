@@ -4,8 +4,8 @@ Date: 2026-12-22
 
 ## Status
 
-Draft (#701, folds in #697). Three variants are drawn in the vimado artifact's BarTabs card;
-the human picks one, then this ADR records it as Proposed.
+Proposed (#701, folds in #697). The human picked variant B on 2026-12-22 from the three drawn
+in the vimado artifact's BarTabs card, with the open questions answered as below.
 
 ## Context
 
@@ -28,18 +28,18 @@ A titlebar-less client already has a partial tab: its task carries its glyphs an
 
 ## Decision
 
-Variants (one behaviour in both skins, each skin's own look):
+Variant B, focus tab + chips. Considered (one behaviour in both skins, each skin's own look):
 
 - **A. Equal tabs.** Every client on the viewed lines is a tab of equal width; one client fills
   the middle. The focused tab carries app glyph, property glyphs, `app · title`, `– □ ×`.
-- **B. Focus tab + chips (recommended).** The focused tab is the titlebar moved into the bar: it
+- **B. Focus tab + chips (taken).** The focused tab is the titlebar moved into the bar: it
   takes all the room the others leave, at least 40 % of the middle. Other tabs are chips at their
   natural width (glyph, name cut to `max_chars`, `×` on hover; always shown at touch / tv).
   Chips shrink to 56 px, then fold into `+n`; the focused tab never folds.
 - **C. Layout-aware strips.** B's bar; tiled clients keep the slim zen strip while the layout
   shows several clients, and lose it in `max`, `scroll` and one-client lines.
 
-Common to all three:
+What ships, from B and the human's answers:
 
 - Tabs follow the line's client order, the gutter minimap's, so tab *i* is minimap cell *i* and a
   focus change grows a tab in place.
@@ -51,15 +51,17 @@ Common to all three:
 - Each screen's bar shows its own last-focused client as the wide tab, dimmed and without
   controls when focus is on another screen.
 - Zen hides the bar, so tiled clients get the zen strip back; hover or a mode reveals the tabs.
-- Touch: tap focuses (a tap on the focused tab does nothing), long press or middle-click opens the
-  client actions, controls `hit_min` wide.
+- A click on a chip focuses it (a minimized one comes back); a click on the focused tab does
+  nothing; long press or middle-click opens the client actions; controls `hit_min` wide.
+- The chips stay with the gutter on, though the minimap lists the same clients: the bar is where
+  the eye already is, the gutter can be hidden (`Zb`).
 - Each tab is one vimado/draw canvas with hit rects (#697), so somewm draws it as an imagebox and
   the plan keeps running on the solved box (#414).
-- Knobs: tabs follow `titlebars_on_tiled`; its default becomes `false`. `true` restores the
-  titlebars, today's tasklist and the `ctls` cell. `wibar.tasklist_min` applies to the old look
-  only.
+- Knobs: tabs follow `titlebars_on_tiled`; its default becomes `false` (tabs out of the box).
+  `true` restores the titlebars, today's tasklist and the `ctls` cell. `wibar.tasklist_min` applies
+  to the old look only.
 
-Why B: it is the only variant where one client and many clients read the same way (the focused
+Why B over A and C: it is the only variant where one client and many clients read the same way (the focused
 tab is always "the titlebar", the rest a list of names); it keeps nahui's centred title as its
 focus tab, so nahui gains a tasklist without losing its identity; and it reuses the
 `tasklist.plan` water-fill with one change (the focused task's floor is the room left).
@@ -68,8 +70,8 @@ focus tab, so nahui gains a tasklist without losing its identity; and it reuses 
 
 - Tiled clients gain 22-26 px of height each; the window's title, glyphs and controls move to
   one place per screen.
-- A window no longer names itself where it sits (A, B): the focus border and the tab order
-  (= minimap order) must carry the mapping. C keeps names in place at the cost of the strips.
+- A window no longer names itself where it sits: the focus border and the tab order (= minimap
+  order) carry the mapping. C would have kept names in place at the cost of the strips.
 - nahui's bar grows a tasklist: its `tasks` cell changes from `nahui_title` to the tab row.
 - The `ctls` cell id stays valid in `wibar.center` and draws nothing in tab mode, so user
   configs that list it keep loading.
