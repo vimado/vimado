@@ -6,13 +6,17 @@
 -- roof, frozen dashes the outline, docked walls its left side (#651), an inset
 -- (#712) tones its body, the cursor
 -- fills it with the accent. A ghost (a minimized client, #738) is hollow:
--- dashed like a frozen one, faded by the caller's group alpha.
+-- dashed like a frozen one, faded by the caller's group alpha. A raised
+-- one (a floating client, #735) is lifted as on screen: the piece and an
+-- offset copy behind it share the cell's box (vimado/minimap.raised).
 -- .is-big (#325): a one-column text at 13px, not 10px. Runtime.
 local gears = require("gears")
+local cairo = require("lgi").cairo
 local palette = require("vimado.palette")
 local density = require("vimado.density")
 local draw = require("vimado.draw")
 local inset = require("vimado.inset")
+local minimap = require("vimado.minimap")
 
 local M = {}
 
@@ -78,12 +82,44 @@ function M.new()
     cr:fill()
   end
 
+  -- a raised cell's lift (#735) in box r, ink the cell's: draws the offset
+  -- copy, returns the piece's smaller box
+  local raise = minimap.raise(palette.skin)
+  local function lift(cr, r, ink)
+    local b = minimap.raised(r, palette.px(raise.off))
+    local cp = b.copy
+    if raise.kind == "echo" then
+      cr:save()
+      piece(cr, cp.x, cp.y, cp.w / 17)
+      cr:clip_preserve()
+      fill(cr, palette.role[raise.bg])
+      piece(cr, cp.x, cp.y, cp.w / 17)
+      cr:set_source(gears.color(raise.fg and palette.role[raise.fg] or ink))
+      cr:set_line_width(2 * raise.line * dpi)
+      cr:stroke()
+      cr:restore()
+    else
+      piece(cr, cp.x, cp.y, cp.w / 17)
+      fill(cr, ink)
+    end
+    -- the piece's body is open: knock it out of the copy, so the lift shows
+    -- only past its right and bottom and the label reads on the line's ground
+    local pc = b.piece
+    cr:save()
+    cr:set_operator(cairo.Operator.CLEAR)
+    piece(cr, pc.x, pc.y, pc.w / 17)
+    cr:fill()
+    cr:restore()
+    return pc
+  end
+
   local P = {}
   function P.draw(_, context, cr, c, r, fg, accent)
-    local k, y = r.w / 17, r.y
     local role = palette.role
     local state = c.state and role[promoted_ink[c.state]]
     local ink_c = c.cursor and M.on_fg() or state or (c.frozen and role.client_border_frozen) or fg
+    if c.raised then r = lift(cr, r, ink_c) end
+    local k, y = r.w / 17, r.y
     local roof = c.cursor and (state or accent) or state
     cr:save()
     piece(cr, r.x, y, k)
