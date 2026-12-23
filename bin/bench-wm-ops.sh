@@ -21,19 +21,30 @@
 # to the last repaint of the new start; with profile, the sampler per scenario).
 # RSS guard: a watcher kills the nested awesome past -M MiB resident and fails
 # the run, before the host's OOM killer picks a victim; summary.md notes the peak.
+# felt also times line switches (#749): line (mod+3 / mod+1) and line-next
+# (mod+j / mod+k), with the fold scenario's folds open. -s desk: a desk-like
+# scene instead of plain xterms: per line kittys (terminal = kitty, if
+# installed) whose long program titles are set after they start, an xterm and
+# two GUI-class clients (BenchGui: no terminal, so vimado's inset mat), the last
+# floating and each line's last focus; minimap.cols 4 and labels where the
+# checkout knows them; defaults -l 6 -c 7 -r 1920x1200. -F: the felt
+# scenarios to run (comma list).
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
 #          [-w vimado|vanilla|vivid|both|all|LIST] [-o outdir] [-p phases] [-x hold_ms]
 #          [-i idle_s] [-M rss_mib] [-f felt_rounds] [-T restarts] [-a apps]
+#          [-s plain|desk] [-F felt_names]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
 #             -w both -p cold,warm,keys,tail,profile,felt -x 40 (key hold, bench-xprobe -H)
-#             -i 30 -M 1024 -f 30 -T 10 -a 2000
+#             -i 30 -M 1024 -f 30 -T 10 -a 2000 -s plain -F all
 #   -w takes one WM, the aliases both (vanilla vimado) and all (vanilla vimado
 #   vivid), or a space/comma list; vivid is never in the aliases.
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
 #   AWESOME (env): the awesome binary for every WM (default: awesome on PATH),
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
+#   VIMADO_SRC (env): the vimado checkout to bench (default: this one), e.g. a
+#   worktree of an older commit; the bench files always come from this one.
 #   VIVID_PATH (env): the vivid checkout, put on package.path/moonpath
 #   (default: $HOME/dev/vivid). VIVID_RC (env): the vivid rc to load
 #   (default: $VIVID_PATH/rc.vivid.lua).
@@ -42,8 +53,9 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-HOST="${DISPLAY:-}" DISP=":31" RES="1280x800" DPI=96
-LINES_=4 PER=3 N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile,felt" HOLD=40 IDLE=30 RSS_MAX=1024
+VIMADO="${VIMADO_SRC:-$SRC}"
+HOST="${DISPLAY:-}" DISP=":31" RES="" DPI=96
+LINES_="" PER="" SCENE=plain FELT_ONLY=all N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile,felt" HOLD=40 IDLE=30 RSS_MAX=1024
 NFELT=30 NRESTART=10 NAPPS=2000
 AWESOME="${AWESOME:-awesome}"
 VANILLA_RC="${VANILLA_RC:-/etc/xdg/awesome/rc.lua}"
@@ -51,10 +63,10 @@ VIVID_PATH="${VIVID_PATH:-$HOME/dev/vivid}"
 VIVID_RC="${VIVID_RC:-$VIVID_PATH/rc.vivid.lua}"
 
 usage() {
-  sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
-while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:h" opt; do
+while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:h" opt; do
   case "$opt" in
     H) HOST="$OPTARG" ;;
     d) DISP="$OPTARG" ;;
@@ -74,6 +86,8 @@ while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:h" opt; do
     f) NFELT="$OPTARG" ;;
     T) NRESTART="$OPTARG" ;;
     a) NAPPS="$OPTARG" ;;
+    s) SCENE="$OPTARG" ;;
+    F) FELT_ONLY="$OPTARG" ;;
     *) usage ;;
   esac
 done
@@ -82,6 +96,16 @@ die() {
   printf 'bench-wm-ops: %s\n' "$*" >&2
   exit 1
 }
+case "$SCENE" in
+  plain) : "${LINES_:=4}" "${PER:=3}" "${RES:=1280x800}" ;;
+  desk) : "${LINES_:=6}" "${PER:=7}" "${RES:=1920x1200}" ;;
+  *) die "bad -s '$SCENE' (plain|desk)" ;;
+esac
+[[ -r "$VIMADO/rc.lua" ]] || die "no rc.lua in VIMADO_SRC '$VIMADO'"
+VIMADO="$(cd "$VIMADO" && pwd)"
+# the desk's terminal: kitty, vimado's default, when there is one
+KITTY=0
+if [[ "$SCENE" == desk ]] && command -v kitty >/dev/null; then KITTY=1; fi
 for cmd in Xephyr "$AWESOME" awesome-client xterm dbus-daemon cc python3; do
   command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
 done
@@ -110,6 +134,8 @@ mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 rm -f "$OUT/rss-killed"
 echo "output: $OUT ($("$AWESOME" --version | head -n 1))"
+# a shared host's load moves every number: summary.md notes it at both ends
+LOAD0="$(cut -d' ' -f1-3 /proc/loadavg)"
 
 # ── one-time scratch: probe binary, env dirs, configs ───────────────────────
 cc -O2 -Wall -o "$OUT/bench-xprobe" "$SRC/bin/bench-xprobe.c" -lX11 -lXtst
@@ -122,7 +148,22 @@ RUND="$(mktemp -d "${TMPDIR:-/tmp}/kbench.XXXX")"
 printf '#!/bin/sh\nexit 0\n' >"$ENVD/bin/pkill"
 chmod +x "$ENVD/bin/pkill"
 # defaults only, same terminal as the stock rc; the felt starts show the keyhint
-printf 'return { terminal = "xterm", keyhint = os.getenv("BENCH_FELT") == "1" }\n' >"$ENVD/vimado-config.lua"
+if [[ "$SCENE" == plain ]]; then
+  printf 'return { terminal = "xterm", keyhint = os.getenv("BENCH_FELT") == "1" }\n' >"$ENVD/vimado-config.lua"
+else
+  # the desk: kitty as the terminal, wider minimap rows and labels, each knob
+  # only where the checkout has it (an unknown key fails the config, and
+  # older commits are benched with this same file)
+  term=xterm
+  [[ "$KITTY" == 1 ]] && term=kitty
+  cat >"$ENVD/vimado-config.lua" <<EOF
+local d = require("vimado.defaults")
+local mm = { labels = { { class = "BenchGui", label = "Gu" } } }
+if d.minimap.cols ~= nil then mm.cols = 4 end
+if pcall(require, "vimado.termname") then table.insert(mm.labels, { program = "nvim", label = "nv" }) end
+return { terminal = "$term", keyhint = os.getenv("BENCH_FELT") == "1", minimap = mm }
+EOF
+fi
 # the felt starts' long app list: their own XDG_DATA_HOME, so the other phases'
 # startup scan stays as it was
 mkdir -p "$ENVD/felt-data/applications"
@@ -149,7 +190,7 @@ dofile("$SRC/bin/bench-wm-ops.lua")
 EOF
     continue
   fi
-  if [[ "$wm" == vimado ]]; then rc="$SRC/rc.lua"; else rc="$VANILLA_RC"; fi
+  if [[ "$wm" == vimado ]]; then rc="$VIMADO/rc.lua"; else rc="$VANILLA_RC"; fi
   cat >"$OUT/rc-$wm.lua" <<EOF
 require("awful.remote")
 dofile("$rc")
@@ -242,11 +283,11 @@ start_wm() { # wm run [felt]
   BPID=$!
   wait_for "$RUND/bus-$wm" 10
   # vimado resolves vimado.* from ./ (bin/test-xephyr.sh); the others must not see it
-  if [[ "$wm" == vimado ]]; then cwd="$SRC"; else cwd="$OUT"; fi
+  if [[ "$wm" == vimado ]]; then cwd="$VIMADO"; else cwd="$OUT"; fi
   local before=0
   [[ -e "$OUT/$wm.log" ]] && before=$(wc -l <"$OUT/$wm.log")
   (cd "$cwd" && exec env DISPLAY="$DISP" DBUS_SESSION_BUS_ADDRESS="$BUS" \
-    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" VIMADO_SESSION=0 VIMADO_NESTED=1 \
+    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" BENCH_SCENE="$SCENE" BENCH_KITTY="$KITTY" VIMADO_SESSION=0 VIMADO_NESTED=1 \
     VIVID_PATH="$VIVID_PATH" VIVID_RC="$VIVID_RC" \
     VIMADO_CONFIG="$ENVD/vimado-config.lua" SHELL=/bin/sh PATH="$ENVD/bin:$PATH" \
     XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$data" \
@@ -333,7 +374,10 @@ felt_ops() {
     'launcher-type super+r b r o w Escape' \
     'palette-type super+shift+semicolon b r o w Escape' \
     'mode super+z Escape' \
-    'fold super+j super+k'
+    'fold super+j super+k' \
+    'line super+3 super+1' \
+    'line-next super+j super+k' |
+    if [[ "$FELT_ONLY" == all ]]; then cat; else grep -E "^(${FELT_ONLY//,/|}) "; fi
 }
 
 run_felt() { # wm phase rounds [profile]
@@ -362,7 +406,7 @@ bench_felt() {
   local wm=vimado run i
   for ((run = 1; run <= RUNS; run++)); do
     start_wm "$wm" "felt $run" 1
-    lua "bench.setup('setup', $LINES_, $PER)" setup 60
+    lua "bench.setup('setup', $LINES_, $PER)" setup 120
     lua "bench.felt_setup('fsetup')" fsetup 30
     run_felt "$wm" cold 1
     if ((run == 1)); then
@@ -392,7 +436,7 @@ bench_wm() {
   [[ ",$PHASES," =~ ,(cold|warm|keys|tail|profile|idle|scroll), ]] || return 0
   for ((run = 1; run <= RUNS; run++)); do
     start_wm "$wm" "$run"
-    lua "bench.setup('setup', $LINES_, $PER)" setup 60
+    lua "bench.setup('setup', $LINES_, $PER)" setup 120
     # cold: keys first (the user's first press), then the API ops
     if has cold; then
       has keys && run_keys "$wm" cold 1
@@ -441,6 +485,9 @@ bench_wm() {
 for wm in $WMS; do bench_wm "$wm"; done
 {
   python3 "$SRC/bin/bench-wm-ops-summary.py" "$OUT"
+  printf '\n## Scene\n\n- %s: %s lines x %s, %s @ %s dpi, kitty %s, vimado %s (%s)\n' \
+    "$SCENE" "$LINES_" "$PER" "$RES" "$DPI" "$KITTY" "$VIMADO" "$(git -C "$VIMADO" rev-parse --short HEAD 2>/dev/null || echo '?')"
+  printf -- '- load average (1 5 15 min, %d cores): start %s, end %s\n' "$(nproc)" "$LOAD0" "$(cut -d' ' -f1-3 /proc/loadavg)"
   printf '\n## Peak RSS (guard -M %d MiB)\n\n' "$RSS_MAX"
   for wm in $WMS; do
     if [[ -e "$OUT/rss-$wm.kib" ]]; then

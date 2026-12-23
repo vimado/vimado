@@ -127,10 +127,18 @@ opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampl
 `felt` (vimado only, #505) times what a person waits for, from the key to the *last* repaint it set off
 (`bench-xprobe -S`: markers until 150 ms pass without one; the first repaint is kept too): launcher
 open, a typed key and backspace over `-a` fake apps, close; `launcher-type` / `palette-type` type `b r o w` (the ranking of a growing query, #580); palette open / close; client mode enter /
-exit with the keyhint; `mod+j` / `mod+k` onto a closed fold; and `-T` `awesome.restart()`s to the
+exit with the keyhint; `mod+j` / `mod+k` onto a closed fold; line switches (#749) `line` (`mod+3` /
+`mod+1`) and `line-next` (`mod+j` / `mod+k`) with the folds open; and `-T` `awesome.restart()`s to the
 new start's last repaint. Each `-R` start is a fresh vimado (keyhint on, own app dir), so its first
 press is the cold one; with `profile` the sampler runs per scenario (`vimado-prof-felt_*.txt`).
-It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio) to `-o`.
+`-F line,fold` runs only those felt scenarios. `-s desk` swaps the plain xterms for a desk-like scene
+(#749, defaults `-l 6 -c 7 -r 1920x1200`; `-D` for DPI): per line, kittys (the `terminal`, when kitty is
+installed) whose shells set long program titles once they run, one xterm and two `BenchGui` clients (no
+terminal: the inset mat), the last floating and each line's last focus (a line switch lands on it);
+`minimap.cols = 4` and labels where the checkout has them.
+`VIMADO_SRC=<checkout>` benches another vimado (a worktree of an older commit) with this checkout's bench.
+It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio, the scene and
+the load average at start and end) to `-o`.
 `AWESOME=/path/to/awesome` (and `VANILLA_RC=` for that build's stock rc) compares other builds.
 RSS guard: a watcher polls the nested awesome's resident memory every 0.5 s and, past `-M` MiB
 (default 1024), SIGKILLs it and fails the run with the reason, before the host's OOM killer picks a

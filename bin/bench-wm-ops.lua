@@ -547,22 +547,31 @@ function B.disarm() armed = nil; seen = {} end
 -- the shell injects each scenario's keys with bench-xprobe -S; armed on
 -- "paint", every refresh pass that repainted sets the marker. profile: the
 -- sampler runs over the scenario's keys, dumped on disarm
+-- the line switches (#749) want open lines: felt_setup's folds are erased
+-- while one is armed, and made again on disarm (the other scenarios keep them)
+local function line_scenario(name) return name == "line" or name:find("^line%-") ~= nil end
+local FOLD = { 2, 3 }
 function B.felt_arm(name, profile)
+  if line_scenario(name) then require("vimado.liner").folds(screen.primary, "erase") end
   B.prep()
   log("felt arm " .. name .. ": clients per tag " .. counts())
-  armed = { kinds = { "paint" } }
+  armed = { kinds = { "paint" }, name = name }
   if profile then prof_start(); armed.prof = name end
 end
 function B.felt_disarm()
   if armed and armed.prof then prof_dump(WM .. "-prof-felt_" .. armed.prof .. ".txt") end
+  local name = armed and armed.name
   B.disarm()
+  if name and line_scenario(name) then
+    require("vimado.liner").folds(screen.primary, "create", unpack(FOLD))
+  end
 end
 
 -- lines 2 and 3 folded closed, so j / k from line 1 land on a closed fold
 -- (vimado only; the gutter shows the fold row)
 function B.felt_setup(tag_)
   local liner = require("vimado.liner")
-  liner.folds(screen.primary, "create", 2, 3)
+  liner.folds(screen.primary, "create", unpack(FOLD))
   B.prep()
   gears.timer.start_new(0.5, function()
     log("felt setup: folds on lines 2-3, " .. #tags() .. " tags")
@@ -609,7 +618,46 @@ do
   end
 end
 
--- ── desktop setup: `lines` lines of `per` xterms each ──────────────────────
+-- ── desktop setup: `lines` lines of `per` clients each ──────────────────────
+-- plain: xterms. desk (#749): per line, kittys (xterms without kitty) whose
+-- shell sets a long program title once it runs (vimado names terminals from
+-- it, #710), one xterm, and two GUI-class xterms (BenchGui: not a terminal,
+-- so vimado's inset mat, #712) with long titles, the last one floating (#733)
+-- and the line's last focus.
+-- The client is told by its WM_CLASS instance bench-<k>, which no title
+-- change touches
+local DESK = os.getenv("BENCH_SCENE") == "desk"
+local KITTY = os.getenv("BENCH_KITTY") == "1"
+local TITLES = {
+  "nvim ~/dev/vimado/vimado/modes/normal/float.lua",
+  "htop --sort-key PERCENT_CPU",
+  "ssh me@garden.example.org -t tmux new-session -A -s main",
+  "~/dev/vimado/.claude/worktrees/perf-749-felt-line-switch",
+  "git log --oneline --graph --decorate --all",
+  "less /var/log/pacman.log",
+  "python3 -m http.server 8000 --bind 127.0.0.1",
+}
+local GUI_TITLES = {
+  "Window management latency: a very long document title - Bench Browser",
+  "~/Pictures/screenshots/2026-12-23 desk layout with many windows.png - Bench Viewer",
+}
+local function desk_argv(k, per)
+  local col = (k - 1) % per + 1
+  local inst = "bench-" .. k
+  if col > per - 2 then
+    local title = GUI_TITLES[col - (per - 2)]
+    return { "xterm", "-name", inst, "-class", "BenchGui", "-T", title, "-e", "sh" }
+  end
+  local title = TITLES[(k - 1) % #TITLES + 1]
+  -- the program title comes after the client is managed: a title change, as
+  -- kitty's shell integration makes one when a command starts
+  local sh = ("sleep 1; printf '\\033]2;%%s\\007' '%s'; exec sh"):format(title)
+  if col == per - 2 or not KITTY then
+    return { "xterm", "-name", inst, "-T", inst, "-e", "sh", "-c", sh }
+  end
+  return { "kitty", "--name", inst, "--title", inst, "sh", "-c", sh }
+end
+
 function B.setup(tag_, lines, per)
   s = screen.primary
   local liner_ok, liner = pcall(require, "vimado.liner")
@@ -617,31 +665,77 @@ function B.setup(tag_, lines, per)
     while #tags() < lines do liner.insert(s, #tags() + 1) end
   end
   assert(#tags() >= lines, "need " .. lines .. " tags, have " .. #tags())
-  local want, got = lines * per, {}
-  local function place()
-    for k = 1, want do
-      local line = math.ceil(k / per)
-      if line > 1 then got[k]:move_to_tag(tags()[line]) end
+  local want, got, n, placed = lines * per, {}, 0, false
+  local function argv(k)
+    return DESK and desk_argv(k, per) or { "xterm", "-T", "bench-" .. k, "-e", "sh" }
+  end
+  local function key(c)
+    return tonumber(((DESK and c.instance or c.name) or ""):match("^bench%-(%d+)$"))
+  end
+  local function put(k)
+    local line = math.ceil(k / per)
+    if line > 1 then got[k]:move_to_tag(tags()[line]) end
+    if DESK and k % per == 0 then got[k].floating = true end
+  end
+  local on_manage, on_unmanage
+  -- the desk's titles change a second after the shells start
+  local settle = DESK and 3 or 0.5
+  local function finish()
+    if n < want then -- a client that died is starting again
+      log(("setup: %d of %d clients, waiting"):format(n, want))
+      return true
+    end
+    client.disconnect_signal("manage", on_manage)
+    client.disconnect_signal("unmanage", on_unmanage)
+    -- the desk: each line's last focus is its floating GUI client, so a line
+    -- switch lands on (and leaves) it every start: otherwise focus history
+    -- is down to manage order and the switches' cost flips per start (#749)
+    if DESK then
+      for line = 1, lines do
+        tags()[line]:view_only()
+        client.focus = got[line * per]
+      end
     end
     B.prep()
-    gears.timer.start_new(0.5, function()
-      log("setup: " .. #tags() .. " tags, clients per tag " .. counts())
-      done(tag_)
-      return false
-    end)
+    log("setup: " .. #tags() .. " tags, clients per tag " .. counts())
+    done(tag_)
+    return false
   end
-  local n = 0
-  local function on_manage(c)
-    local k = tonumber((c.name or ""):match("^bench%-(%d+)$"))
+  on_manage = function(c)
+    local k = key(c)
     if not k then return end
     got[k], n = c, n + 1
+    if placed then return put(k) end
     if n == want then
-      client.disconnect_signal("manage", on_manage)
-      gears.timer.delayed_call(place)
+      placed = true
+      gears.timer.delayed_call(function()
+        for i = 1, want do put(i) end
+        B.prep()
+        gears.timer.start_new(settle, finish)
+      end)
     end
   end
+  -- a client that exits before setup is done (a loaded host's kitty can lose
+  -- its child, #749) starts again, so the scene keeps lines x per clients
+  local respawns = 0
+  on_unmanage = function(c)
+    local k = key(c)
+    if not (k and got[k] == c) then return end
+    got[k], n = nil, n - 1
+    respawns = respawns + 1
+    if respawns > want then return log("setup: too many clients exited; giving up") end
+    log(("setup: bench-%d exited, starting it again"):format(k))
+    awful.spawn(argv(k), false)
+  end
   client.connect_signal("manage", on_manage)
-  for k = 1, want do awful.spawn({ "xterm", "-T", "bench-" .. k, "-e", "sh" }, false) end
+  client.connect_signal("unmanage", on_unmanage)
+  for k = 1, want do awful.spawn(argv(k), false) end
+  -- a setup that hangs (a client that never maps) says how far it got
+  gears.timer.start_new(10, function()
+    if placed then return false end
+    log(("setup: %d of %d clients managed"):format(n, want))
+    return true
+  end)
 end
 
 _G.bench = B
