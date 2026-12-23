@@ -187,6 +187,17 @@ eq "float: mod+w z hides the line's floating client" \
 key -M logo -k w -m logo -k z
 eq "float: mod+w z again shows it" \
   "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" false
+# capitals by wtype's text, never -k / -M shift: its keymap gives each
+# keysym a one-level key, so Shift picks no level and -k P is p (#747).
+# The trace tells F from f, which do the same with one floating client.
+ev '_G.vimado_typed = {}
+awesome.connect_signal("vimado::keys", function(k) _G.vimado_typed[#_G.vimado_typed + 1] = table.concat(k, " ") end)' >/dev/null
+typed_keys() { ev 'local t = _G.vimado_typed _G.vimado_typed = {} return table.concat(t, ",")'; }
+focus_reader >/dev/null
+typed_keys >/dev/null
+key -M logo -k w -m logo F
+eq "float: mod+w F (typed) focuses the previous floating client" \
+  "$(typed_keys)/$(ev 'return client.focus and client.focus.class')" "Control+w,F/kitty"
 
 # ── ghost cells (#738): a minimized client keeps a hollow minimap cell, `t r`
 # brings one back, or picks among several in the palette ──────────────────
@@ -223,17 +234,15 @@ eq "ghost: the pick restores that client" "$(minimized)/$(ev 'return client.focu
 min_of kitty false
 
 # ── pin / unpin as verbs (#737): kitty pinned, u, unpinned after reader ──
-# P and U through modes.run_once (mod+w's path): wtype's capitals reach
-# the grabber unshifted here; u is typed
 kitty_sticky() { ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.sticky) end end'; }
-once() { ev 'require("vimado.modes").run_once({ "Control+w", '"$1"' })' >/dev/null; sleep 0.4; }
 ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then c:jump_to() end end' >/dev/null
-once '"P", "i", "w"'
-eq "pin: ^W P iw pins the focused client" "$(kitty_sticky)" true
+typed_keys >/dev/null
+key -M logo -k w -m logo Piw
+eq "pin: ^W P iw (typed) pins the focused client" "$(typed_keys)/$(kitty_sticky)" "Control+w,P,i,w/true"
 key -M logo -k u -m logo
 eq "pin: mod+u undoes it" "$(kitty_sticky)" false
-once '"P", "i", "w"'
-once '"U"'
+key -M logo -k w -m logo Piw
+key -M logo -k w -m logo U
 eq "unpin: ^W U unpins it after the line's last focused word" "$(kitty_sticky)/$(ev 'local s = client.focus.screen
 local cs = {}
 for _, c in ipairs(client.get(s)) do
