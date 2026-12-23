@@ -59,8 +59,9 @@ same name:
   program's first two columns, over the class initial; `minimap.labels` rules win, and a `{ program, label }`
   rule changes one program's label. The focus tab reads `nvim · file.lua` and `ssh garden` instead of
   `kitty · ...`, a chip `nvim file.lua` or the prompt's cwd, with the program's glyph when vimado has one; the
-  palette's windows list shows the same text and matches the program as it does a class. A title that says
-  nothing (empty, `kitty`) keeps the class. `false` names terminals by their class again.
+  palette's windows list shows the same text and matches the program as it does a class. A line not named
+  (`t r`, `line_rules`) takes its terminal master's program or prompt cwd as its title (`1 nvim`, `1 ~/src/x`,
+  #730). A title that says nothing (empty, `kitty`) keeps the class. `false` names terminals by their class again.
 - `file_manager` — default `"thunar"`; the "Files" entry in the desk menu and the palette. The palette pins `terminal`, `editor` (in the terminal) and `file_manager`
   above the installed apps. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
@@ -416,7 +417,7 @@ epic #714). The knobs and keys that serve it, each described under [Core](#core)
 | pick the terminal | `terminal` (`"kitty"`), `terminals` in `insets` for the other classes | `mod+enter`, `s t` ([launch substate](KEYBINDINGS.md#launch-substate)) |
 | run a shell line, or a program in a new terminal | `palette.shell` (`true`) | `mod+:` then `!cmd` or `term cmd`; `tab` completes from `$PATH` and the history ([popups](KEYBINDINGS.md#popups)) |
 | run unmatched launcher text as a command | `palette.launcher_run` (`false`) | `enter` in the launcher (`mod+r`) |
-| name a terminal by its program | `terminal_names` (`true`), `{ program, label }` rules in `minimap.labels` | none: the minimap, bar tabs and chips, the palette's windows list |
+| name a terminal, and a line of terminals, by its program | `terminal_names` (`true`), `{ program, label }` rules in `minimap.labels` | none: the minimap, bar tabs and chips, the palette's windows list, an unnamed line's title (`1 nvim`) |
 | open a terminal where the focused one is | `terminal_cwd` (`true`) | `mod+enter`, `s t`, `term cmd` |
 | set GUI clients off from terminals | `insets` (on, `false` turns it off) | none |
 

@@ -19,36 +19,53 @@ local lines = require("vimado.lines")
 local linefold = require("vimado.linefold")
 local master = require("vimado.master")
 local compat = require("vimado.compat")
+local termname = require("vimado.termname")
 
 local M = {}
 
 local function config() return require("vimado.config") end
 
--- the master's class on t: the tiled master of the screen's selected tags
+-- client id -> the name a line takes from it as its master (#730,
+-- vimado/termname.line: a terminal's program, else its class; false: none),
+-- kept so a line switch reads a field and parses no titles; a title or class
+-- change updates it
+local derived = {}
+
+local function derive(c)
+  local id = compat.client_id(c)
+  local n = derived[id]
+  if n == nil then
+    n = termname.line(c, config()) or false
+    derived[id] = n
+  end
+  return n or nil
+end
+
+-- the master's name on t: the tiled master of the screen's selected tags
 -- (getmaster may be a floating client, #355), so a line out of view (or viewed
 -- alongside another) falls back to its first focusable client in mod+j order
-local function master_class(t)
+local function master_name(t)
   local s = t.screen
   if t.selected and #s.selected_tags == 1 then
     local m = master.pick(awful.client.tiled(s))
-    if m and m.valid and not (m.vimado_cut or m.vimado_scratch) then return m.class end
+    if m and m.valid and not (m.vimado_cut or m.vimado_scratch) then return derive(m) end
   end
   for _, c in ipairs(client.get(s)) do
     if not (c.vimado_cut or c.sticky or c.vimado_scratch) and awful.client.focus.filter(c) then
-      for _, ct in ipairs(c:tags()) do if ct == t then return c.class end end
+      for _, ct in ipairs(c:tags()) do if ct == t then return derive(c) end end
     end
   end
   return nil
 end
 
--- t's title (no number): its name, else its master's class, else ""
+-- t's title (no number): its name, else its master's (vimado/termname.line)
 function M.title(t)
-  return lines.title(t.vimado_name, master_class(t))
+  return lines.title(t.vimado_name, master_name(t))
 end
 
--- t's label where it is printed alone: "2 firefox"
+-- t's label where it is printed alone: "2 firefox", "1 nvim"
 function M.label(t)
-  return lines.label(t.index, t.vimado_name, master_class(t))
+  return lines.label(t.index, t.vimado_name, master_name(t))
 end
 
 local function retitle(t)
@@ -494,13 +511,30 @@ function M.wire()
   client.connect_signal("untagged", function(_, t) M.mark(t); refresh_later(t.screen) end)
   client.connect_signal("tagged", function(_, t) refresh_later(t.screen) end)
   client.connect_signal(compat.signal("unmanage"), function(c)
+    derived[compat.client_id(c)] = nil
     for _, t in ipairs(c:tags()) do M.mark(t) end
     refresh_later(c.screen)
   end)
-  for _, sig in ipairs({ "swapped", "property::class", "property::minimized", "property::hidden",
+  for _, sig in ipairs({ "swapped", "property::minimized", "property::hidden",
       "property::vimado_scratch" }) do
     client.connect_signal(sig, function(c) refresh_later(c.screen) end)
   end
+  client.connect_signal("property::class", function(c)
+    derived[compat.client_id(c)] = nil
+    refresh_later(c.screen)
+  end)
+  -- a title (#730): a shell retitles on every command, some per keystroke;
+  -- only a client already derived (a line asked for it) whose derived name
+  -- changed retitles its own lines, and t.name is written only when it differs
+  client.connect_signal("property::name", function(c)
+    local id = compat.client_id(c)
+    local was = derived[id]
+    if was == nil then return end
+    local n = termname.line(c, config()) or false
+    if n == was then return end
+    derived[id] = n
+    for _, t in ipairs(c:tags()) do retitle(t) end
+  end)
   tag.connect_signal("property::selected", function(t)
     refresh_later(t.screen)
     -- foldopen (#231): a line viewed inside a closed fold opens it
