@@ -376,7 +376,12 @@ function TB.setup()
     local function on_change()
       if not shown() then return end
       paint()
-      for _, m in pairs(mats or {}) do m:redraw() end
+      -- only a framed (#733) or matted (#712) client's strips draw anything: a
+      -- plain one pays nothing on focus or a tag switch; losing either goes
+      -- through update_titlebar -> place(), which repaints them once
+      if mats and (insetmat.framed(c) or insetmat.applies(c)) then
+        for _, m in pairs(mats) do m:redraw() end
+      end
     end
     for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, on_change) end
     -- manga's close control and the master glyph follow the line's ink
