@@ -148,6 +148,29 @@ sleep 1
 enter "= 'chat ' .. tostring(require('vimado.ai')._chat._visible)"
 check "ask: the chat is up" grep -q 'chat true' <(toasts)
 
+# #763: a click or tap outside the popup closes it and reaches nothing under it
+up() { mcp vimado_state | jq -r .palette_open; }
+open_pal() { mcp vimado_ui '{"what":"cmdpalette","action":"open"}' >/dev/null; sleep 0.4; }
+open_pal
+eq "click away: the palette is up" "$(up)" true
+xdotool mousemove 20 400 click 1
+sleep 0.4
+eq "click away: the desktop / a client closes it" "$(up)" false
+open_pal
+# the bar's top-left (the launcher mark): the click closes the palette and
+# does not open the launcher in its place
+xdotool mousemove 10 6 click 1
+sleep 0.5
+eq "click away: the bar closes it, its button does not act" "$(up)" false
+open_pal
+# inside the popup (centred; its head): a click stays in it
+xdotool mousemove 640 290 click 1
+sleep 0.4
+eq "click inside: the palette stays up" "$(up)" true
+xdotool key Escape
+sleep 0.3
+eq "Escape still closes it" "$(up)" false
+
 check "no Lua error on the way" quiet 'attempt to\|stack traceback'
 check "awesome still alive" alive
 

@@ -36,6 +36,11 @@ local M = {}
 -- it before waiting drops its reply when another open came in between
 M.opened = 0
 local popup, grabber
+-- the pointer grab that closes the palette on a press outside the popup (#763)
+local grabbing = false
+-- somewm: a transparent wibox per screen instead (a pointer grab there moves the
+-- keyboard focus and closes the palette itself)
+local scrims = {}
 local leave_normal  -- C-f's normal mode back to editing (below)
 local toggle_view  -- a pick list's C-t: list <-> grid (below)
 local state  -- { sections, query, line (vimado.lineedit), sel, top, procs?, confirm?,
@@ -78,6 +83,10 @@ function M.hide()
   if state and state.normal then leave_normal() end
   if grabber then awful.keygrabber.stop(grabber); grabber = nil end
   if popup then popup.visible = false; popup = nil end
+  if grabbing then grabbing = false; mousegrabber.stop() end
+  for _, sc in ipairs(scrims) do sc.visible = false end
+  scrims = {}
+  awesome.emit_signal("vimado::palette", false)
   -- the mode palette held the mode's timeout: re-arm it
   if state and state.mode then require("vimado.modes").unhold("palette") end
   state = nil
@@ -1245,6 +1254,51 @@ local function key(mods, k)
   M.render()
 end
 
+-- A press outside the popup (desktop, bar, gutter, a client: it is on top of
+-- all of them) closes the palette and goes no further, since the pointer is
+-- grabbed (#763; the desk menu only closes on a focus change). A grab sees no
+-- widget events, so the pointer inside the popup is fed to it by hand: hover
+-- selects a row, a click runs it. A press (not a release) closes, and the
+-- buttons down when the grab starts are not edges: the click that opened it
+-- stays harmless, a second click on the bar's palette button toggles. It
+-- ends itself (false) and closes after, never inside its own callback.
+local function grab_pointer()
+  if compat.somewm then return end
+  if mousegrabber.isrunning() then return end
+  local mine, prev = popup, nil
+  grabbing = true
+  mousegrabber.run(function(m)
+    if popup ~= mine then grabbing = false; return false end
+    local down = { m.buttons[1], m.buttons[2], m.buttons[3] }
+    local edge
+    for i = 1, 3 do
+      if down[i] and prev and not prev[i] then edge = edge or i end
+    end
+    prev = down
+    local g = popup:geometry()
+    local x, y = m.x - g.x, m.y - g.y
+    if x >= 0 and y >= 0 and x < g.width and y < g.height then
+      if edge == 1 then
+        gears.timer.delayed_call(function()
+          if popup ~= mine or not state or not state.view then return end
+          for _, f in ipairs(popup:find_widgets(x, y)) do
+            if f.widget == state.view.canvas then
+              f.widget:emit_signal("button::press", x - f.x, y - f.y, 1)
+            end
+          end
+        end)
+      elseif not edge then
+        popup:emit_signal("mouse::move", x, y)
+      end
+    elseif edge then
+      grabbing = false
+      gears.timer.delayed_call(function() if popup == mine then M.hide() end end)
+      return false
+    end
+    return true
+  end, "left_ptr")
+end
+
 -- opts.pick(query, client) scopes it to the windows and returns the choice
 -- to the caller (normal mode's `/`, #193); no static rows, no process list.
 -- opts.mode (vimado.modes.info(), #220: ? in a mode) scopes it to that mode's
@@ -1325,7 +1379,23 @@ function M.open(opts)
     width = width, height = 1, ontop = true, visible = false, type = "dialog",
     bg = "#00000000" }
   M.render()
+  -- somewm composites the transparent ground: a click on it closes, and goes
+  -- no further. Shown before the popup, so the popup stacks above it
+  if compat.somewm then
+    for sc in screen do
+      local g = sc.geometry
+      local wb = wibox{ screen = sc, x = g.x, y = g.y, width = g.width, height = g.height,
+        ontop = true, visible = false, type = compat.cover_type(), bg = "#00000000" }
+      wb:buttons(gears.table.join(
+        awful.button({}, 1, function() M.hide() end),
+        awful.button({}, 2, function() M.hide() end),
+        awful.button({}, 3, function() M.hide() end)))
+      wb.visible = true
+      scrims[#scrims + 1] = wb
+    end
+  end
   popup.visible = true
+  awesome.emit_signal("vimado::palette", true)
   grabber = awful.keygrabber.run(function(mods, k, event)
     if not state then return end
     if event == "press" then
@@ -1342,6 +1412,7 @@ function M.open(opts)
       end)
     end
   end)
+  grab_pointer()
 end
 
 -- clicking into a window (focus moves) dismisses it, like the desk menu
