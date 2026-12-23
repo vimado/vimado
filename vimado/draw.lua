@@ -242,7 +242,7 @@ end
 -- box's top, :width(ctx, text) -> its natural width in px. On 4.3 a textbox's own draw, ctx the canvas's draw context;
 -- somewm's textbox has no draw (Clay draws it), so there a Pango layout set
 -- up as 4.3's textbox sets its own up, at ctx.dpi.
-function D.label(o)
+local function label(o)
   local align, valign = o.align or "center", o.valign or "center"
   local lgi = require("lgi")
   local Pango = lgi.Pango
@@ -306,6 +306,30 @@ function D.label(o)
       layout.width, layout.height = -1, -1
       local _, logical = layout:get_pixel_extents()
       return logical.width
+    end,
+  }
+end
+
+-- widths kept per text and dpi (#776): a label paints several texts (a tab's
+-- title, its glyph and ×), and measuring one set it on the layout, so each
+-- fit and paint shaped them all again. Not baselines: 4.3's depends on the
+-- box the last draw gave the layout. Bounded: titles change.
+local WIDTHS_MAX = 256
+function D.label(o)
+  local l = label(o)
+  local widths, n = {}, 0
+  return {
+    draw = l.draw,
+    baseline = l.baseline,
+    width = function(_, ctx, text)
+      local k = tostring(ctx and ctx.dpi) .. "\0" .. text
+      local v = widths[k]
+      if v == nil then
+        if n >= WIDTHS_MAX then widths, n = {}, 0 end
+        v = l:width(ctx, text)
+        widths[k], n = v, n + 1
+      end
+      return v
     end,
   }
 end

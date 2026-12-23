@@ -148,6 +148,9 @@
 - Line switches with a framed (floating or sticky) GUI client are fast again (#770, #771): focus no longer
   rebuilds its four titlebars, a hidden client's resize and shape mask wait until it shows, and the lift's mask
   is rastered once per real change instead of once per resize.
+- Line switches cost less again (#776): bar tabs (and every `draw.label`) measure a text once instead of on
+  every relayout and paint, and a lifted client's frame strips keep their raster, so a line switch away and back
+  copies them instead of drawing the frame again. Nothing looks different.
 - A click or tap outside the command palette closes it without reaching what is under it (desktop, bar, gutter, clients), and the bar's palette button toggles (#763).
 - nahui-paper's mark badge is visible on the gutter (#727): its `task-mark` fill darkens from violet `#b488e8`
   (2.42:1 on `aux-bg`) to `#9b75c8` (3.2:1); the `fg-1` letter on it stays above 4.5:1.
