@@ -71,17 +71,21 @@ end
 -- terminal command, dir -> argv starting it in `dir`. Known terminals take their
 -- flag; any other goes through a `cd` wrapper that gets dir and the command as
 -- positional parameters (nothing is interpolated).
-function M.argv(terminal, dir)
+-- `tail`: arguments after the terminal's own (`-e prog ...`), after the flag.
+function M.argv(terminal, dir, tail)
   local argv = split(terminal)
   local flag = FLAGS[program(terminal):lower()]
+  local out
   if flag then
-    argv[#argv + 1] = flag[1]
-    argv[#argv + 1] = dir
-    return argv
+    out = argv
+    out[#out + 1] = flag[1]
+    out[#out + 1] = dir
+  else
+    out = { "/bin/sh", "-c", 'cd -- "$1" && shift && exec "$@"', "vimado-termcwd", dir }
+    for _, w in ipairs(argv) do out[#out + 1] = w end
   end
-  local wrapped = { "/bin/sh", "-c", 'cd -- "$1" && shift && exec "$@"', "vimado-termcwd", dir }
-  for _, w in ipairs(argv) do wrapped[#wrapped + 1] = w end
-  return wrapped
+  for _, w in ipairs(tail or {}) do out[#out + 1] = w end
+  return out
 end
 
 -- an absolute directory, else `home`

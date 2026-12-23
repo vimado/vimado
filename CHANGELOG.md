@@ -19,7 +19,7 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
-- `terminal_cwd` (#711, default `true`): `mod+enter` and the launch `t` role open the terminal in the focused terminal's foreground process's directory (`/proc`), in `$HOME` over anything else. The directory goes as argv (`--directory` for kitty, `--working-directory` for foot and alacritty, a `cd` wrapper otherwise).
+- `terminal_cwd` (#711, default `true`): `mod+enter` and the launch `t` role open the terminal in the focused terminal's foreground process's directory (`/proc`), in `$HOME` over anything else. The directory goes as argv (`:term cmd` too; `--directory` for kitty, `--working-directory` for foot and alacritty, a `cd` wrapper otherwise).
 - Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
   and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the
   cursor's word. `tab` completes from `$PATH` and a command history. Knobs: `palette.shell` (on),

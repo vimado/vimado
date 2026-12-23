@@ -72,6 +72,12 @@ describe("vimado.termcwd", function()
       assert.same({ "/usr/bin/foot", "-o", "a=b", "--working-directory", "/d" }, t.argv("/usr/bin/foot -o a=b", "/d"))
     end)
 
+    it("puts a tail after the flag, or after the wrapped terminal", function()
+      assert.same({ "kitty", "--directory", "/d", "-e", "vim" }, t.argv("kitty", "/d", { "-e", "vim" }))
+      local a = t.argv("xterm", "/d", { "-e", "vim" })
+      assert.same({ "xterm", "-e", "vim" }, { table.unpack(a, 6) })
+    end)
+
     it("wraps an unknown terminal, the directory as a parameter", function()
       local a = t.argv("xterm -fg red", "/tmp/$(x)")
       assert.same({ "/bin/sh", "-c", 'cd -- "$1" && shift && exec "$@"', "vimado-termcwd", "/tmp/$(x)", "xterm", "-fg", "red" }, a)

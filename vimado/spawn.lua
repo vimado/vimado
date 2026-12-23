@@ -76,15 +76,21 @@ function M.terminal_cwd(c, terminal)
   return termcwd.dir(GLib.file_read_link(("/proc/%d/cwd"):format(pid)), nil)
 end
 
--- open a terminal (the `terminal` command line): with `terminal_cwd` on, in the
--- focused terminal's directory, else in $HOME. -> M.run's pid, snid
-function M.terminal(c)
+-- the argv of a new terminal (`terminal` plus `tail`, e.g. `-e prog`): with
+-- `terminal_cwd` on, in client `c`'s terminal directory, else in $HOME (#711).
+-- nil when the knob is off: the caller starts `terminal` as before.
+function M.terminal_argv(c, tail)
   local cfg = require("vimado.config")
-  if not cfg.terminal_cwd then return M.run(cfg.terminal) end
+  if not cfg.terminal_cwd then return nil end
   local termcwd = require("vimado.termcwd")
-  local home = os.getenv("HOME") or "/"
-  local dir = termcwd.dir(M.terminal_cwd(c or client.focus, cfg.terminal), home)
-  return M.run(termcwd.argv(cfg.terminal, dir))
+  local dir = termcwd.dir(M.terminal_cwd(c, cfg.terminal), os.getenv("HOME") or "/")
+  return termcwd.argv(cfg.terminal, dir, tail)
+end
+
+-- open a terminal (the `terminal` command line) in the focused terminal's
+-- directory (M.terminal_argv). -> M.run's pid, snid
+function M.terminal(c)
+  return M.run(M.terminal_argv(c or client.focus) or require("vimado.config").terminal)
 end
 
 -- is this the session's first start, not a restart (vimado/autostart.lua)? Asks
