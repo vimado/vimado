@@ -140,6 +140,11 @@ function M.setup(opts)
       not zen and glyphs.desk(t and t.index, t and t.name), wall)
   end
 
+  -- the gutter's width changed (#721): the desk's inset and the stamp follow
+  awesome.connect_signal("vimado::gutter_width", function(s)
+    if s.valid then paint_wall(s) end
+  end)
+
   local function apply_tag_ink(s)
     ink.set(tag_ink(aux.primary_tag(s)))
     paint_wall(s)
