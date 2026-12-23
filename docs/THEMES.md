@@ -175,6 +175,15 @@ vimado follows an output turned on, off or resized as on X (its bars and gutter 
 In a test session, `wlr-randr --output HEADLESS-1 --custom-mode WxH` resizes the headless screen
 (the MCP dev tools `set_screen_size` and `fake_screen` do it for an agent, [mcp.md](mcp.md)).
 
+**Struts** (#729, #742): somewm's frame solves the workarea from bars and layer surfaces' exclusive
+zones and never reads `struts` (stored, unread: somewm-git 37b71cc, `declare.c` `bar_flows` / `edge_items`).
+vimado's on-screen keyboard is a reserving bottom bar there (not ontop, so a floating or fullscreen client can
+cover it), and a dock holds its strip with an invisible reserving bar under it. Bars of one edge stack in the
+order they became visible, the top and bottom ones across the whole screen: a top or bottom dock leaves the
+strip below or above the gutter empty, where on X the gutter runs past it. The gutter, fixed-height since
+#435, leaves the bottom's reserves free (vimado's keyboard, a bottom dock, an external keyboard's zone such as
+wvkbd's), or it would push them off the screen. A layer-shell client sets its own zone; vimado only makes room.
+
 **Compositor effects**: what vimado used of picom, and where it comes from on somewm.
 
 | effect | vimado on X | on somewm |

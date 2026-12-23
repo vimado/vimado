@@ -315,4 +315,88 @@ tap m Return
 eq "osk: back in insert, keys reach the client" "$(tail -n 1 "$typed")" m
 eq "osk: the toggle hides it" "$(ev 'local o = require("vimado.oskbar") o.toggle() return tostring(o.shown())')" false
 
+
+# the bottom edge's reserves on somewm (#742): its frame reads bars and layer
+# surfaces' exclusive zones, never a struts table. The gutter's height (#435)
+# leaves room for the external keyboard's zone, and a docked client's strut is
+# an invisible reserving bar; tiled clients (parked words aside) stop at both
+tiled_clear='local function clear(s, x0, y0)
+for _, c in ipairs(require("awful").client.tiled(s)) do
+  local g, b = c:geometry(), 2 * c.border_width
+  if g.y < 20000 and g.y > -20000 and (g.y + g.height + b > y0 or g.x + g.width + b > x0) then return false end
+end return true end'
+if command -v wvkbd-mobintl >/dev/null; then
+  # wvkbd 0.21 may map no surface on somewm, on its first start above all
+  # (#467): a show that maps nothing is hidden and shown again, up to three
+  # times, then the checks are skipped (wvkbd's, not the reserve's)
+  zone='(function() for _, x in ipairs(layer_surface.get()) do if x.mapped and x.exclusive_zone > 0 then return true end end return false end)()'
+  ext_show() {
+    ev 'return tostring(require("vimado.oskext").show())' >/dev/null
+    for _ in 1 2 3; do
+      wait_for "$zone" && return 0
+      ev 'require("vimado.oskext").hide() return "ok"' >/dev/null
+      sleep 1
+      ev 'return tostring(require("vimado.oskext").show())' >/dev/null
+    done
+    wait_for "$zone"
+  }
+  ext_band='(function() '"$tiled_clear"'
+local s, l = screen[1]
+for _, x in ipairs(layer_surface.get()) do if x.mapped and x.exclusive_zone > 0 then l = x end end
+if not l then return false end
+local g, wa, k = s.geometry, s.workarea, l.geometry
+return k.y + k.height == g.y + g.height and wa.y + wa.height <= k.y and clear(s, g.x + g.width, k.y) end)()'
+  ev 'require("vimado.config").osk = { cmd = "wvkbd-mobintl" } return "ok"' >/dev/null
+  if ext_show; then
+    holds "osk.cmd: wvkbd's zone shows on the screen, the workarea and tiled clients stop above it" "$ext_band"
+    ev 'require("vimado.oskext").hide() return "ok"' >/dev/null
+    holds "osk.cmd: hidden, the workarea reaches the screen's bottom again" \
+      '(function() local wa, g = screen[1].workarea, screen[1].geometry return wa.y + wa.height == g.y + g.height end)()'
+    if ext_show; then
+      holds "osk.cmd: shown again, its zone is reserved again" "$ext_band"
+    else
+      echo "SKIP osk.cmd: shown again, wvkbd mapped no surface (#467)"
+    fi
+  else
+    echo "SKIP osk.cmd: wvkbd mapped no surface (#467)"
+  fi
+  ev 'require("vimado.oskext").hide() require("vimado.config").osk = {} return "ok"' >/dev/null
+else
+  echo "SKIP osk.cmd: wvkbd-mobintl not installed"
+fi
+
+spawn kitty --class kdock -e sleep 120
+dock='local d for _, c in ipairs(client.get()) do if c.class == "kdock" then d = c end end'
+holds "dock: the client maps" "(function() $dock return d ~= nil end)()"
+ev "$dock"' client.focus = d d:geometry{ width = 300, height = 200 } d.floating = true return "ok"' >/dev/null
+# $1: the edge; the dock is flush to the screen's edge there, the workarea and
+# tiled clients stop at it, and so does the gutter at the bottom
+dock_holds() {
+  holds "dock: $1, the workarea and tiled clients stop at it" '(function() '"$tiled_clear"' '"$dock"'
+local s = d.screen
+local g, wa, c, b = s.geometry, s.workarea, d:geometry(), 2 * d.border_width
+if "'"$1"'" == "right" then
+  return c.x + c.width + b == g.x + g.width and wa.x + wa.width <= c.x and clear(s, c.x, g.y + g.height)
+end
+for _, w in ipairs(drawin.get()) do
+  local e, wg = w.visible and w.bar and w.bar.edge, w:geometry()
+  if (e == "left" or e == "right") and wg.y + wg.height > c.y then return false end
+end
+return c.y + c.height + b == g.y + g.height and wa.y + wa.height <= c.y and clear(s, g.x + g.width, c.y) end)()'
+}
+ev "$dock"' require("vimado.docker").dock(d, "right") return "ok"' >/dev/null
+dock_holds right
+ev "$dock"' require("vimado.docker").dock(d, "bottom") return "ok"' >/dev/null
+dock_holds bottom
+ev "$dock"' d.minimized = true return "ok"' >/dev/null
+holds "dock: minimized, its strut is freed" \
+  '(function() local wa, g = screen[1].workarea, screen[1].geometry return wa.y + wa.height == g.y + g.height end)()'
+ev "$dock"' d.minimized = false return "ok"' >/dev/null
+dock_holds bottom
+ev "$dock"' require("vimado.docker").undock(d) return "ok"' >/dev/null
+holds "dock: undocked, the workarea reaches the screen's bottom again" \
+  '(function() local wa, g = screen[1].workarea, screen[1].geometry return wa.y + wa.height == g.y + g.height end)()'
+# (each kitty of class kitty logs the rules test's traceback on purpose)
+check "no Lua error after the reserves" bash -c "! grep -qE 'error executing|luaA_dofunction' '$log' && [[ \$(grep -c 'stack traceback' '$log') -le \$(grep -c 'raising on purpose' '$log') ]]"
+
 finish

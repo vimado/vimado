@@ -715,3 +715,79 @@ describe("compat.fake_key", function()
     assert.are.same({ "key_release 53" }, log)
   end)
 end)
+
+describe("compat.exclusive_edge (#742)", function()
+  local function a(t, b, l, r) return { top = t, bottom = b, left = l, right = r } end
+  it("is the edge anchored alone or with both sides across it", function()
+    assert.are.equal("bottom", compat.exclusive_edge(a(false, true, true, true), 120))
+    assert.are.equal("bottom", compat.exclusive_edge(a(false, true, false, false), 120))
+    assert.are.equal("top", compat.exclusive_edge(a(true, false, true, true), 30))
+    assert.are.equal("left", compat.exclusive_edge(a(true, true, true, false), 40))
+    assert.are.equal("right", compat.exclusive_edge(a(false, false, false, true), 40))
+  end)
+  it("is nil without a zone or for a corner or both opposite edges", function()
+    assert.is_nil(compat.exclusive_edge(a(false, true, true, true), 0))
+    assert.is_nil(compat.exclusive_edge(a(false, true, true, true), -1))
+    assert.is_nil(compat.exclusive_edge(a(false, true, true, false), 50))
+    assert.is_nil(compat.exclusive_edge(a(true, true, true, true), 50))
+    assert.is_nil(compat.exclusive_edge(nil, 50))
+  end)
+end)
+
+describe("compat.edge_strut and compat.edge_reserve (#729, #742)", function()
+  local s1, s2 = { index = 1 }, { index = 2 }
+  local function wb(s)
+    local w = { screen = s, visible = true, drawin = {}, ontop = true }
+    function w:struts(v) self.st = v end
+    return w
+  end
+  -- run fn with awesome's emit_signal counting vimado::reserve, a layer_surface
+  -- class listing `layers`, and gears' delayed_call running at once
+  local function env(layers, fn)
+    local saved_aw, saved_ls = rawget(_G, "awesome"), rawget(_G, "layer_surface")
+    local signals = 0
+    _G.awesome = { emit_signal = function(name) if name == "vimado::reserve" then signals = signals + 1 end end }
+    _G.layer_surface = { get = function() return layers end, connect_signal = function() end }
+    local ok, err = pcall(with_module, "gears", { timer = { delayed_call = function(f) f() end } },
+      function() fn(function() return signals end) end)
+    _G.awesome, _G.layer_surface = saved_aw, saved_ls
+    assert(ok, err)
+  end
+  it("sets the strut alone on 4.3, which reserves nothing more", function()
+    local w = wb(s1)
+    as(false, function()
+      compat.edge_strut(w, "bottom", 90)
+      assert.are.equal(0, compat.edge_reserve(s1, "bottom"))
+    end)
+    assert.are.same({ left = 0, right = 0, top = 0, bottom = 90 }, w.st)
+    assert.is_nil(w.drawin.bar)
+  end)
+  it("sums vimado's reserving bars and the layer surfaces' zones on somewm", function()
+    local layers = {
+      { screen = s1, mapped = true, exclusive_zone = 120, margin = { bottom = 4 },
+        anchor = { bottom = true, left = true, right = true } },
+      { screen = s2, mapped = true, exclusive_zone = 50, anchor = { bottom = true } },
+      { screen = s1, mapped = false, exclusive_zone = 70, anchor = { bottom = true } },
+      { screen = s1, mapped = true, exclusive_zone = 30, anchor = { top = true } },
+    }
+    env(layers, function(signals)
+      as(true, function()
+        local w, other = wb(s1), wb(s2)
+        compat.edge_strut(w, "bottom", 90)
+        compat.edge_strut(other, "bottom", 10)
+        assert.are.same({ edge = "bottom", reserve = true }, w.drawin.bar)
+        assert.is_false(w.ontop)
+        assert.are.equal(90 + 124, compat.edge_reserve(s1, "bottom"))
+        assert.are.equal(30, compat.edge_reserve(s1, "top"))
+        assert.are.equal(2, signals())
+        compat.edge_strut(w, "bottom", 90)  -- unchanged: no signal
+        assert.are.equal(2, signals())
+        compat.edge_strut(w, "bottom", 0)
+        assert.is_nil(w.drawin.bar)
+        assert.are.equal(124, compat.edge_reserve(s1, "bottom"))
+        assert.are.equal(3, signals())
+        compat.edge_strut(other, "bottom", 0)
+      end)
+    end)
+  end)
+end)
