@@ -56,6 +56,27 @@ function A.client_by_window(id)
   end
 end
 
+-- the gutter's side (#706, the gutter_side knob): the screen edge the side
+-- bar sits on; the portrait bar stays at the bottom whatever the side
+A.SIDES = { left = true, right = true }
+
+function A.check_side(v)
+  if not A.SIDES[v] then return ("'gutter_side' must be \"left\" or \"right\", got %s"):format(tostring(v)) end
+end
+
+-- the gutter wibar's position for a mode's orient and the side
+function A.position(orient, side)
+  if orient == "horizontal" then return "bottom" end
+  return side == "right" and "right" or "left"
+end
+
+-- the px a side bar of `width` takes off the screen's left and right ends
+function A.inset(orient, side, width)
+  if orient == "horizontal" then return 0, 0 end
+  if side == "right" then return 0, width end
+  return width, 0
+end
+
 -- the gutter's sections (#652, the gutter_sections knob): built-in ids and
 -- user builders, function(ctx) -> widget (ADR 0029)
 A.SECTIONS = { taglist = true, sys = true, player = true }

@@ -1357,6 +1357,12 @@ describe("settings gutter_sections and minimap functions (#652)", function()
     assert.are.same({ fn, "taglist" }, cfg.gutter_sections)
   end)
 
+  it("takes gutter_side left or right, left by default (#706)", function()
+    assert.are.equal("left", defaults.gutter_side)
+    assert.is_nil(check{ gutter_side = "right" })
+    assert.matches("'gutter_side' must be \"left\" or \"right\"", check{ gutter_side = "bottom" })
+  end)
+
   it("rejects unknown ids, repeats, other values and non-lists", function()
     assert.matches("'gutter_sections%[2%]': unknown section \"clock\"", check{ gutter_sections = { "taglist", "clock" } })
     assert.matches("lists \"sys\" twice", check{ gutter_sections = { "sys", "sys" } })

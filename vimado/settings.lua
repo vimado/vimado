@@ -489,6 +489,8 @@ function S.validate(over, cfg)
   end
   local bad = S.minimap(over.minimap, cfg.minimap)
   if bad then return bad end
+  bad = aux.check_side(cfg.gutter_side)
+  if bad then return bad end
   bad = aux.check_sections(cfg.gutter_sections, cells)
   if bad then return bad end
   bad = clientactions.check(cfg.client_actions)
@@ -752,7 +754,7 @@ end
 -- (power, terminal, editor, file_manager, screenshot_cmd), grants the agent more (mcp, ai),
 -- rebinds keys (modkey) or writes outside the session (kitty)
 S.RESTART_KEYS = { theme = true, density = true, long_press = true, max_lines = true, gutter = true,
-  keyhint = true, global_ink = true, wallpaper_mode = true,
+  gutter_side = true, keyhint = true, global_ink = true, wallpaper_mode = true,
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
   show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true, fold = true, zen = true }

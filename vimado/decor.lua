@@ -24,13 +24,16 @@ local function reg_mark(s, corner)
   local size = palette.dpx(28)
   local dp = palette.dpx
   local g = s.geometry
-  -- clear of the left gutter; no bottom bar anymore (styles.css .awm-reg)
-  local left = g.x + palette.metrics.sidebar_width + dp(14)
+  -- clear of the gutter on its side (#706); no bottom bar anymore (styles.css .awm-reg)
+  local gw = palette.metrics.sidebar_width
+  local on_right = config.gutter_side == "right"
+  local left = g.x + (on_right and 0 or gw) + dp(14)
+  local right = g.x + g.width - (on_right and gw or 0) - dp(42)
   local pos = {
-    tl = { x = left,                    y = g.y + dp(34) },
-    tr = { x = g.x + g.width - dp(42),   y = g.y + dp(34) },
-    bl = { x = left,                    y = g.y + g.height - dp(48) },
-    br = { x = g.x + g.width - dp(42),   y = g.y + g.height - dp(48) },
+    tl = { x = left,  y = g.y + dp(34) },
+    tr = { x = right, y = g.y + dp(34) },
+    bl = { x = left,  y = g.y + g.height - dp(48) },
+    br = { x = right, y = g.y + g.height - dp(48) },
   }
   local p = pos[corner]
   local w = wibox{ screen = s, x = p.x, y = p.y, width = size, height = size,
@@ -65,7 +68,8 @@ local function build(s)
     -- the mockup puts both this and the top-right reg mark in the corner
     -- (.awm-pagemark / .awm-reg.tr); with marks on, sit 8px left of the mark
     local dp = palette.dpx
-    local right = config.show_registration and dp(42 + 8) or dp(10)
+    local right = (config.show_registration and dp(42 + 8) or dp(10))
+      + (config.gutter_side == "right" and palette.metrics.sidebar_width or 0) -- clear of a right gutter (#706)
     local w = wibox{ screen = s, x = g.x + g.width - dp(140) - right, y = g.y + dp(40),
       width = dp(140), height = dp(44), bg = "#00000000", visible = true, type = "desktop" }
     w.input_passthrough = true
