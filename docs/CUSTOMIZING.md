@@ -111,12 +111,12 @@ same name:
   `SimulateUserActivity` restarts the idle timers. swaylock sets no `LockedHint`, so there
   `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
   installed, awesome's log says `idle` and `blank` aren't applied.
-- `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way, on every screen. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
-  `"auto"` (#765): each screen shows its gutter with two or more lines that hold clients and hides it with one
+- `gutter` (default `"auto"`, #778) — `true` shows the gutter at startup, `false` hides it; `Zb` (`mod+shift+z b`) toggles it either way, on every screen. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+  `"auto"` (#765, the default): each screen shows its gutter with two or more lines that hold clients and hides it with one
   (an empty line does not count; scratchpads and pinned clients are on no line). `Zb` and the bar's `▮` cell then
   act on one screen (`Zb` the focused one) and pin the choice, the cell drawn in the theme accent: every `Zb` flips
   what shows, so a pin that auto disagrees with is dropped (back to auto), otherwise the flip is pinned. Pins last
-  until the next `Zb` or a restart.
+  until the next `Zb` or a restart. A one-line session starts without the gutter; `gutter = true` keeps the old every-screen behaviour.
 - `gutter_side` (default `"left"`) — the screen edge the side gutter sits on, `"left"` or `"right"` (#706). Its
   strut, ink edge, zen's edge hover, the scroll layout's edge tabs, docks, the registration marks and the wallpaper's
   desk area and line stamp follow it, on every head. The portrait gutter stays at the bottom either way. Restart to apply.

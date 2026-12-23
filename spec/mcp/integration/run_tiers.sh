@@ -12,7 +12,7 @@ unset VIMADO_NESTED
 source "$(dirname "$0")/lib.sh"
 # titlebars_on_tiled off from the start: the tiled xterm's titlebar is never drawn
 # user cells (#655): one in the bar and the gutter, one whose parse raises
-start_vimado 'return { titlebars_on_tiled = false, mcp = { allow = { "read", "private", "screen", "danger", "dev", "vimado_notify" } },
+start_vimado 'return { gutter = true, titlebars_on_tiled = false, mcp = { allow = { "read", "private", "screen", "danger", "dev", "vimado_notify" } },
   cells = {
     { name = "hello", command = { "echo", "hi there" }, interval = 1,
       parse = function(ctx) return { text = ctx.output, level = 50 } end },

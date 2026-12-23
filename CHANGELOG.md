@@ -132,6 +132,8 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- `gutter` now defaults to `"auto"` (#778, epic #762): a one-line session starts without the gutter, which shows once a second line
+  holds a client. `gutter = true` keeps the old always-on gutter, `false` the always-off one.
 - Mark letters are easier to see (#705). The gutter's minimap draws each one as a solid `task-mark` badge with a bold
   `task-mark-fg` letter, 11x12 px at normal density and scaled with it, cut off the cell it overhangs by a 1px
   `aux-bg` halo. The bar tabs, chips and the mark bubble (nahui titlebar, old tasklist) draw the same badge.

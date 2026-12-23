@@ -29,7 +29,7 @@ export XDG_RUNTIME_DIR=$tmp VIMADO_CONFIG=$tmp/config.lua VIMADO_SESSION=0
 # raw `rules` (#657): a raising callback, then one that must still run
 cat >"$VIMADO_CONFIG" <<EOF
 local out = "$tmp/rules.log"
-return { mcp = true, modal = true, rules = {
+return { gutter = true, mcp = true, modal = true, rules = {
   { rule = { class = "kitty" }, callback = function() error("rules test: raising on purpose", 0) end },
   { rule = { class = "kitty" }, callback = function(c)
       local f = io.open(out, "a"); f:write(c.class, "\n"); f:close() end },
