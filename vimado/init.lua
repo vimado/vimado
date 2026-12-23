@@ -509,7 +509,10 @@ function M.setup(opts)
   local titlebar_positions = require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)
   local inset, insetmat = require("vimado.inset"), require("vimado.insetmat")
   local zenmode = require("vimado.zenmode")
-  local function update_titlebar(c)
+  -- focus (insetmat's refocus): a framed mat client's sizes follow its border
+  -- width; unchanged parts skip place() and the signal, the strips repaint on
+  -- focus themselves (vimado/titlebars.lua) (#770)
+  local function apply(c, focus)
     -- a scratchpad (#287) is a bare dropdown, floating or not
     local decorated = not c.requests_no_titlebar and not c.vimado_scratch
     local show = decorated and (c.floating or config.titlebars_on_tiled)
@@ -531,9 +534,13 @@ function M.setup(opts)
       local top, mat = show and bars.top or 0, insetmat.applies(c) and insetmat.size() or 0
       local parts = inset.sizes{ top = top, bottom = show and bars.bottom or 0, mat = mat,
         edge = insetmat.edges(c, top + mat) }
+      if focus and inset.same(insetmat.placed(c), parts) then return end
+      -- built: a side's size is all show / hide set, and 4.3's show resets it
+      -- to the build size first (new()), a second resize and shape pass (#770)
       for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
         local n = parts[pos].size
-        if n > 0 then awful.titlebar.show(c, pos); c["titlebar_" .. pos](c, n) else awful.titlebar.hide(c, pos) end
+        local _, now = c["titlebar_" .. pos](c)
+        if now ~= n then c["titlebar_" .. pos](c, n) end
       end
       insetmat.place(c, parts)
       titlebars.place(c, parts)
@@ -547,6 +554,8 @@ function M.setup(opts)
     -- awful emits nothing on show / hide; a bare client's task carries its controls (#322)
     c:emit_signal("vimado::titlebar")
   end
+  -- signals pass more than c (manage's context): never a focus flag
+  local function update_titlebar(c) apply(c) end
   client.connect_signal(compat.signal("manage"), update_titlebar)
   client.connect_signal("property::floating", update_titlebar)
   client.connect_signal("property::requests_no_titlebar", update_titlebar)
@@ -555,7 +564,7 @@ function M.setup(opts)
   awesome.connect_signal("vimado::zen", function(s)
     for _, c in ipairs(s.all_clients) do update_titlebar(c) end
   end)
-  insetmat.setup(update_titlebar)
+  insetmat.setup(update_titlebar, function(c) apply(c, true) end)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)

@@ -84,6 +84,16 @@ function M.shape(f)
   return polys
 end
 
+-- what M.shape draws for f, and bw (the X border the mask is cut with), as
+-- one string: the mask is rastered again only when it changes (#771)
+function M.shape_key(f, bw)
+  local parts = { f.w, f.h, f.off, f.pin, bw or 0 }
+  if f.off > 0 then
+    for _, d in ipairs(f.lift and f.lift.echoes or {}) do parts[#parts + 1] = d end
+  end
+  return table.concat(parts, " ")
+end
+
 -- paint ops for the frame, device px, frame coordinates (0, 0 = the top
 -- strip's corner). f = { w, h = the frame (geometry); l, t, r, b = the side
 -- titlebars' sizes; bw, off, pin, mat, lw (the keyline); head, foot = the
