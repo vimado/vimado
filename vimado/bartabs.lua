@@ -20,6 +20,7 @@ local mastermod = require("vimado.master")
 local bartab = require("vimado.bartab")
 local inset = require("vimado.inset")
 local insetmat = require("vimado.insetmat")
+local termname = require("vimado.termname")
 
 local B = {}
 
@@ -126,7 +127,7 @@ local function make_tab(self, c, s)
     end
     local title = st.wide and 0 or title_l:width(ctx, esc(st.text))
     local gw = nahui() and glyph_w
-      or math.max(glyph_w, text_l:width(ctx, esc(glyphs.app(c.class))))
+      or math.max(glyph_w, text_l:width(ctx, esc(st.glyph or glyphs.app(c.class))))
     return { pad = pad, gap = gap, glyph = gw,
       props = nprops > 0 and (nprops * prop_w + (nprops - 1) * palette.dpx(3)) or 0,
       mark = mark_w, title = title,
@@ -196,7 +197,7 @@ local function make_tab(self, c, s)
       cr:arc(r.glyph.x + r.glyph.w / 2, h / 2, d / 2, 0, 2 * math.pi)
       cr:fill()
     else
-      line(text_l, text_h, cr, ctx, span(look and accent or fg, esc(glyphs.app(c.class))), r.glyph.x, r.glyph.w, h)
+      line(text_l, text_h, cr, ctx, span(look and accent or fg, esc(st.glyph or glyphs.app(c.class))), r.glyph.x, r.glyph.w, h)
     end
     if r.props then
       local x = r.props.x
@@ -327,7 +328,9 @@ local function make_tab(self, c, s)
     local focus = client.focus
     local wide = self.vimado_wide or false
     local look = wide and focus == c
-    local label = bartab.label(c, wide, config.tasklist.max_chars)
+    local n = termname.client(c, config) -- a terminal's program (#710)
+    local label = bartab.label(c, wide, config.tasklist.max_chars, n)
+    local glyph = termname.glyph(c.class, n)
     local text = wide and bartab.text(label) or label.title
     local plist = clientprops.list(clientprops.state(c, mastermod.pick(awful.client.tiled(c.screen)) == c), palette.skin)
     -- a chip shows only the floating glyph (design BarTabs)
@@ -340,12 +343,13 @@ local function make_tab(self, c, s)
     for i, e in ipairs(plist) do ids[i] = e.id end
     local ctl_on = #bartab.controls(c, focus, s) > 0 and wide
     local key = table.concat({ tostring(wide), tostring(look), tostring(c.minimized), ink.current().color,
-      text, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on) }, "\0")
+      text, glyph, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on) }, "\0")
     if key == drawn then return end
-    local resized = not drawn or st.text ~= text or st.mark ~= (c.vimado_mark or "")
+    local resized = not drawn or st.text ~= text or st.glyph ~= glyph or st.mark ~= (c.vimado_mark or "")
       or #st.props ~= #plist or st.wide ~= wide or ctls.visible ~= ctl_on
     drawn = key
     st.wide, st.look, st.label, st.text, st.props, st.mark = wide, look, label, text, plist, c.vimado_mark or ""
+    st.glyph = glyph
     -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
     rawset(body, "vimado_text", text)
     rawset(body, "vimado_private", true)

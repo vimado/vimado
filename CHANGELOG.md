@@ -23,6 +23,10 @@
   (manga screentone, nahui hatch), a hairline border unfocused, a toned bar chip and minimap cell;
   fullscreen and maximized clients drop it. `insets = false` turns it off; `insets.terminals` names
   the terminal classes. See [docs/THEMES.md](docs/THEMES.md#insets).
+- Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
+  cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
+  (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes
+  `{ program, label }` rules; `terminal_names = false` turns it off.
 - `terminal_cwd` (#711, default `true`): `mod+enter` and the launch `t` role open the terminal in the focused terminal's foreground process's directory (`/proc`), in `$HOME` over anything else. The directory goes as argv (`:term cmd` too; `--directory` for kitty, `--working-directory` for foot and alacritty, a `cd` wrapper otherwise).
 - Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
   and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the

@@ -120,7 +120,7 @@ end
 
 -- minimap knobs (#275): over is the user's part (unknown keys), cfg the
 -- merged one -> nil or an error naming the rule
-local LABEL_KEYS = { class = true, name = true, label = true }
+local LABEL_KEYS = { class = true, name = true, label = true, program = true }
 function S.minimap(over, cfg)
   for _, k in ipairs(sorted_keys(over or {})) do
     if defaults.minimap[k] == nil then
@@ -148,12 +148,15 @@ function S.minimap(over, cfg)
     local at = ("'minimap.labels[%d]'"):format(i)
     if type(r) == "function" then -- fn(ctx) -> label (#652), resolved per cell
     elseif type(r) ~= "table" then
-      return at .. " must be a table { class, name?, label } or a function(ctx) -> label"
+      return at .. " must be a table { class, name?, label }, { program, label } or a function(ctx) -> label"
     else
       for _, k in ipairs(sorted_keys(r)) do
         if not LABEL_KEYS[k] then return ("%s: unknown key '%s' (one of: %s)"):format(at, tostring(k), one_of(LABEL_KEYS)) end
       end
-      if type(r.class) ~= "string" or r.class == "" then return at .. ": class must be a non-empty string" end
+      if r.program ~= nil then -- a terminal's program (#710, vimado/termname.lua)
+        if type(r.program) ~= "string" or r.program == "" then return at .. ": program must be a non-empty string" end
+        if r.class ~= nil or r.name ~= nil then return at .. ": a program rule takes no class or name" end
+      elseif type(r.class) ~= "string" or r.class == "" then return at .. ": class must be a non-empty string" end
       if r.name ~= nil and (type(r.name) ~= "string" or not pcall(string.find, "", r.name)) then
         return at .. ": name is not a valid Lua pattern"
       end

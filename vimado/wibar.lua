@@ -3,7 +3,6 @@ local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
 local palette = require("vimado.palette")
-local glyphs = require("vimado.glyphs")
 local ink = require("vimado.ink")
 local layouts = require("vimado.layouts")
 local config = require("vimado.config")
@@ -22,6 +21,7 @@ local wibar_gradient = require("vimado.wibar_gradient")
 local barfocus = require("vimado.barfocus")
 local screenfocus = require("vimado.screenfocus")
 local tasklist = require("vimado.tasklist")
+local termname = require("vimado.termname")
 local clientprops = require("vimado.clientprops")
 local lineicon = require("vimado.lineicon")
 local draw = require("vimado.draw")
@@ -621,15 +621,17 @@ local function build_tasklist(s, undo)
             and clientprops.list(clientprops.state(c, mastermod.pick(awful.client.tiled(c.screen)) == c), palette.skin) or {}
           local ids = {}
           for i, e in ipairs(list) do ids[i] = e.id end
-          local label = tasklist.label(c, f, config.tasklist.max_chars)
+          local n = termname.client(c, config) -- a terminal's program (#710)
+          local label = tasklist.label(c, f, config.tasklist.max_chars, n)
+          local glyph = termname.glyph(c.class, n)
           -- what this task draws; an unchanged update repaints nothing (#254)
-          local key = table.concat({ tostring(f), tostring(c.minimized), accent, label,
+          local key = table.concat({ tostring(f), tostring(c.minimized), accent, label, glyph,
             c.vimado_mark or "", tostring(is_bare), table.concat(ids, ",") }, "\0")
           if key == drawn then return end
           drawn = key
           local fg = f and palette.role.task_fg_focus
             or (c.minimized and palette.role.task_fg_minimized or palette.role.task_fg_normal)
-          one("icon").markup = span(f and accent or fg, glyphs.app(c.class))
+          one("icon").markup = span(f and accent or fg, glyph)
           name.markup = span(fg, esc(label))
           -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
           rawset(name, "vimado_private", not f or nil)
@@ -1229,8 +1231,10 @@ local function nahui_title(s, undo, fx)
     row.visible = c ~= nil and c.screen == s
     if not row.visible then return end
     local dim = fx.look and fx.look.dim -- an other screen's bar (#519)
-    app.markup = "<span font_weight='500'>" .. span(dim or role.fg_1, esc((c.class or "?"):lower())) .. "</span>"
-    title.markup = span(role.fg_3, esc(c.name or ""))
+    local n = termname.client(c, config) -- a terminal's program (#710)
+    local l = bartab.label(c, true, config.tasklist.max_chars, n)
+    app.markup = "<span font_weight='500'>" .. span(dim or role.fg_1, esc(l.app)) .. "</span>"
+    title.markup = span(role.fg_3, esc(l.title))
   end
   for _, sig in ipairs{ "focus", "unfocus", "property::name", "property::class" } do
     client.connect_signal(sig, upd)

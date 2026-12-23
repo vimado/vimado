@@ -30,33 +30,35 @@ local function lower(s) return (s or ""):lower() end
 local function has(hay, q) return lower(hay):find(q, 1, true) ~= nil end
 
 -- score of a client against a query: class match first (2), name second (1),
--- both 3, none nil. An empty query matches everything at 0.
-function M.score(query, class, name)
+-- both 3, none nil. An empty query matches everything at 0. app: a
+-- terminal's program (#710), matched as its class.
+function M.score(query, class, name, app)
   local q = lower(query)
   if q == "" then return 0 end
-  local s = (has(class, q) and 2 or 0) + (has(name, q) and 1 or 0)
+  local s = ((has(class, q) or (app and has(app, q))) and 2 or 0) + (has(name, q) and 1 or 0)
   return s > 0 and s or nil
 end
 
 local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 
--- Windows and tags. `data` = { clients = { { name, class, tag = index?, ref } },
+-- Windows and tags. `data` = { clients = { { name, class, app?, label?, tag = index?, ref } },
 -- tags = { { name, index, ref } } } in the order the runtime lists them; a
 -- tag's name is its line title (vimado/lines.title: the user's name or the
 -- master's class, "" when empty), shown and matched as its label "2 firefox".
 -- Clients sort by score (desc), then name, then input order; tags keep their
--- order. Sections drop when empty.
+-- order. Sections drop when empty. A terminal (vimado/termname, #710): app its
+-- program, matched as the class; label its row ("ssh garden", the cwd).
 function M.windows(data, query, T)
   local q = trim(query or "")
   if #q < M.MIN_WINDOWS then return {} end
   local ranked = {}
   for i, c in ipairs(data.clients or {}) do
-    local s = M.score(q, c.class, c.name)
+    local s = M.score(q, c.class, c.name, c.app)
     if s then ranked[#ranked + 1] = { c = c, s = s, i = i } end
   end
   table.sort(ranked, function(a, b)
     if a.s ~= b.s then return a.s > b.s end
-    local an, bn = lower(a.c.name), lower(b.c.name)
+    local an, bn = lower(a.c.label or a.c.name), lower(b.c.label or b.c.name)
     if an ~= bn then return an < bn end
     return a.i < b.i
   end)
@@ -66,7 +68,7 @@ function M.windows(data, query, T)
     for _, r in ipairs(ranked) do
       local c = r.c
       local keys = (c.tag and c.tag >= 1 and c.tag <= 9) and { "mod", tostring(c.tag) } or {}
-      items[#items + 1] = { glyph = "▢", label = c.name ~= "" and c.name or (c.class or "?"),
+      items[#items + 1] = { glyph = "▢", label = (c.label and c.label ~= "" and c.label) or (c.name ~= "" and c.name) or (c.class or "?"),
         hint = c.class, keys = keys, op = { kind = "jump", client = c.ref } }
     end
     out[#out + 1] = { title = T.pal_windows, note = T.pal_note_jump, items = items }

@@ -16,6 +16,10 @@ return {
   long_press = "auto",
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
+  -- name a `terminal` client by the program in it (#710, ADR 0031): from its
+  -- title (kitty's shell integration sets it), in the minimap ("vi" over
+  -- "k", "$" at a prompt), the bar's tabs and chips and the windows list
+  terminal_names = true,
   -- a new terminal (mod+enter, the launch role) starts in the focused terminal's
   -- working directory (its foreground process's), else in $HOME (#711)
   terminal_cwd = true,
@@ -209,6 +213,7 @@ return {
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,
   -- label 1-2 columns; the first match wins, the class initial shows small.
+  -- { program = "nvim", label = "nv" } labels a terminal running it (#710).
   -- rows: a line's cells wrap to this many rows of `cols`, then +n (#325; the
   -- portrait bar keeps 1); cols: cells a row, 3 by default, the gutter's
   -- width follows (#704); marks: a client's mark letter on its cell;
