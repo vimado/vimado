@@ -173,6 +173,21 @@ focus_reader >/dev/null
 key c -k Return
 eq "nothing typed in normal mode reached the client" "$(tail -n 1 "$typed")" c
 
+# ── the float layer's keys (#736): kitty floats (move_window), reader tiles ──
+kitty_x() { ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return c.x end end'; }
+ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then c:jump_to() end end' >/dev/null
+x0=$(kitty_x)
+key -M logo -M ctrl -k l -m ctrl -m logo
+eq "float: mod+ctrl+l moves the floating client right" "$(( $(kitty_x) > x0 ))" 1
+key -M logo -k w -m logo -k Tab
+eq "float: mod+w tab focuses the tiled layer" "$(ev 'return client.focus and client.focus.class')" reader
+key -M logo -k w -m logo -k z
+eq "float: mod+w z hides the line's floating client" \
+  "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" true
+key -M logo -k w -m logo -k z
+eq "float: mod+w z again shows it" \
+  "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" false
+
 # ── the scroll layout on two outputs (#608) ───────────────────────────────
 # head 2's strip overflows toward head 1: every word stays on head 2's line,
 # the off-strip ones parked far off (never minimized, never hidden)
