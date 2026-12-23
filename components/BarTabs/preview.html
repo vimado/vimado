@@ -34,6 +34,7 @@
 .bt-x{all:unset;display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center;color:var(--ctl-close-fg);font:400 11px/1 var(--wm-font-mono);visibility:hidden}
 .bt-x::before{content:"×"}
 .bt-tab:hover .bt-x,[data-density=touch] .bt-x{visibility:visible}
+.bt-tab.is-chip:not(:hover){padding:0 18px}.bt-tab.is-chip:not(:hover) .bt-x{display:none}.bt-touch .bt-tab.is-chip,[data-density=touch] .bt-tab.is-chip{padding:0 6px 0 10px}.bt-touch .bt-tab.is-chip .bt-x,[data-density=touch] .bt-tab.is-chip .bt-x{display:inline-flex}
 .bt-more{display:inline-flex;align-items:center;padding:0 8px;font-size:10px;color:var(--task-fg-minimized)}
 .bt-more.is-cursor{background:var(--accent);color:var(--accent-fg)}
 /* nahui: sentence case on the bar's ground; the focused tab takes the tag's bracket, not a fill */
@@ -75,4 +76,4 @@
 <li><b>Zen</b>: the bar hides, so tiled clients get the zen strip back; a hover or a mode reveals the tabs.</li>
 <li><b>Touch</b>: tap focuses (a tap on the focused tab does nothing), long press or middle-click opens the client actions, × always shown, controls hit_min wide.</li>
 <li><b>somewm</b>: each tab is one vimado/draw canvas (#697) with hit rects, planned on the solved box as today.</li>
-<li><b>Click</b>: a click on a chip focuses it; on the focused tab it does nothing; × closes, – minimizes (the chip stays, dimmed).</li><li><b>Old look</b>: titlebars_on_tiled = true brings back the titlebars and today's tasklist.</li></ul></section></div>
+<li><b>Click</b>: a click on a chip focuses it; on the focused tab it does nothing; × closes, – minimizes (the chip stays, dimmed).</li><li><b>Old look</b>: titlebars_on_tiled = true brings back the titlebars and today's tasklist.</li><li><b>Room</b> (#707): nahui's Mod+r launcher hint shortens to Mod+r, then hides, once the chips and the focus tab's whole title would not fit beside it; an empty tray takes no cell; a chip centres glyph and name in the room its hidden × keeps.</li></ul></section></div>
