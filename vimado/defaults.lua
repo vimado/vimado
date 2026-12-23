@@ -16,6 +16,9 @@ return {
   long_press = "auto",
   modkey   = "Mod4",          -- Super
   terminal = "kitty",
+  -- a new terminal (mod+enter, the launch role) starts in the focused terminal's
+  -- working directory (its foreground process's), else in $HOME (#711)
+  terminal_cwd = true,
   -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf
   -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
   kitty    = true,
