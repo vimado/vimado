@@ -263,7 +263,7 @@ return {
       mode_media = "#828f50",
       mode_pointer = "#a8780f",
       client_border_frozen = "#b5b3ac",
-      task_mark = "#b488e8",
+      task_mark = "#9b75c8",
       task_mark_fg = "#1a1815",
     },
     ["nahui-vivid"] = {
