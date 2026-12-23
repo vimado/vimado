@@ -87,6 +87,8 @@ M.SEND = {
   ["^next match$"] = "focus", ["^previous match$"] = "focus",
   ["^jump back$"] = "focus", ["^jump forward$"] = "focus", ["^focus previous client$"] = "focus",
   ["^move to tag %d+$"] = "focus",
+  -- the float layer (#736): the focused floating client's geometry
+  ["^move floating %a+$"] = "focus", ["^resize floating %a+$"] = "focus",
 }
 -- refused on purpose, by group or description (anything else unlisted is
 -- refused too, as "no send_keys decision")

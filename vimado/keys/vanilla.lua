@@ -18,6 +18,10 @@ return {
   ["tag keys"] = false,
   ["launch on the next empty line"] = false,
   ["undo"] = false,
+  ["move floating left"] = false,
+  ["move floating down"] = false,
+  ["move floating up"] = false,
+  ["move floating right"] = false,
 
   -- vanilla's client cluster (on the line: h / l don't wrap)
   ["mod+j"] = { "l" },

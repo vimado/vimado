@@ -8,11 +8,12 @@
 --   selected = line index, viewed = { line index, ... }, zen = boolean?,
 --   lines = { { name = string?, layout = awesome layout name?, mwfact = number?,
 --               nmaster = integer?, pinned = true?, zen = boolean?, ink = string?, fold = integer?,
---               closed = true?, windows = { X id, ... } }, ... } } } }
+--               closed = true?, windows = { X id, ... }, stashed = { X id, ... }? }, ... } } } }
 -- zen (#331, optional so version 2 files still read): a screen's the global
 -- flag, a line's its own (scope line); vimado/zen.lua reads them. ink (#229,
 -- optional too): the line's paragraph ink, nil for global_ink. fold / closed
 -- (#231, optional too): a line's fold id and whether it is closed (vimado/linefold).
+-- stashed (#736, optional too): its floating clients ^W z hid (vimado/floater).
 --
 -- The pid ties the file to the awesome that wrote it: restart execs in
 -- place, so only that process reads it back. A file left behind (the new
@@ -45,9 +46,15 @@ function M.encode(screens, pid)
     for i, l in ipairs(s.lines) do
       local ws = {}
       for k, id in ipairs(l.windows or {}) do ws[k] = id end
+      local st
+      if l.stashed and #l.stashed > 0 then
+        st = {}
+        for k, id in ipairs(l.stashed) do st[k] = id end
+        st = array(st)
+      end
       lines[i] = { name = l.name, layout = l.layout, mwfact = l.mwfact, nmaster = l.nmaster,
                    pinned = l.pinned or nil, zen = l.zen, ink = l.ink, fold = l.fold, closed = l.closed or nil,
-                   windows = array(ws) }
+                   windows = array(ws), stashed = st }
     end
     local viewed = {}
     for k, i in ipairs(s.viewed or { s.selected }) do viewed[k] = i end
@@ -67,10 +74,15 @@ local function valid_line(l)
   if l.ink ~= nil and type(l.ink) ~= "string" then return false end
   if l.fold ~= nil and (type(l.fold) ~= "number" or l.fold < 1 or l.fold % 1 ~= 0) then return false end
   if l.closed ~= nil and type(l.closed) ~= "boolean" then return false end
-  if type(l.windows) ~= "table" then return false end
-  for _, id in ipairs(l.windows) do
-    if luacompat.math_type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
+  local function ids(list)
+    if type(list) ~= "table" then return false end
+    for _, id in ipairs(list) do
+      if luacompat.math_type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
+    end
+    return true
   end
+  if not ids(l.windows) then return false end
+  if l.stashed ~= nil and not ids(l.stashed) then return false end
   return true
 end
 
@@ -132,8 +144,9 @@ function M.cap(screens, max)
   return dropped
 end
 
--- screens -> { [window id] = { screen = index, lines = { line index, ... } } }:
--- where each client goes back to (a yanked client is on several lines)
+-- screens -> { [window id] = { screen = index, lines = { line index, ... }, stashed = true? } }:
+-- where each client goes back to (a yanked client is on several lines), and
+-- whether ^W z had it hidden
 function M.index(screens)
   local out = {}
   for si, s in pairs(screens) do
@@ -142,6 +155,9 @@ function M.index(screens)
         local e = out[id]
         if not e then e = { screen = si, lines = {} }; out[id] = e end
         if e.screen == si then e.lines[#e.lines + 1] = i end
+      end
+      for _, id in ipairs(l.stashed or {}) do
+        if out[id] and out[id].screen == si then out[id].stashed = true end
       end
     end
   end

@@ -113,7 +113,7 @@ The rest are `mod` + the [normal-mode key](#normal-mode). Every global from befo
 | `mod+shift+c` | close the client | `^W c` | `mod+w c` |
 | `mod+ctrl+m` | maximize | `^W o` | `mod+w o` |
 | `mod+o` | move the client to the next screen | `^W T` | `mod+w T` (`mod+o`: launch on the line below) |
-| `mod+ctrl+j` / `mod+ctrl+k` | focus next / prev screen | `gt` / `gT` | `mod+g t` / `mod+g T` |
+| `mod+ctrl+j` / `mod+ctrl+k` | focus next / prev screen | `gt` / `gT` | `mod+g t` / `mod+g T` (`mod+ctrl+j` / `mod+ctrl+k`: move a floating client down / up) |
 | `mod+shift+p` | pointer mode | `^W p` | `mod+w p` (`mod+shift+p`: put before) |
 | `mod+shift+m` | media mode | `M` | `mod+shift+m` |
 | `mod+b` | toggle the gutter | `Zb` | `mod+shift+z b` (`mod+b`: previous client, across lines) |
@@ -170,7 +170,7 @@ client and layout keys: `mod+j` / `mod+k` focus, `mod+shift+j` / `mod+shift+k` s
 `mod+l` master width, `mod+shift+h` / `l` masters, `mod+ctrl+h` / `l` columns, `mod+ctrl+enter`,
 `mod+f` / `m` / `n` / `t`, `mod+ctrl+space`, `mod+ctrl+n`, `mod+shift+c`, `mod+o`, `mod+u` and
 `mod+ctrl+j` / `k`. Lines move to `mod+left` / `mod+right`. The vimado globals the preset takes over
-(join, find, mark, next match, the tag leader, `o`, undo) keep their normal-mode keys: with
+(join, find, mark, next match, the tag leader, `o`, undo, the floating moves `^H` `^J` `^K` `^L`) keep their normal-mode keys: with
 `modal = true`, `mod+;` then the key. Each one runs a key path ([CUSTOMIZING.md](CUSTOMIZING.md#keys)), so the preset also
 works with `modal = false`. To extend it, merge your own table over it.
 
@@ -412,6 +412,13 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `Zh` | open vimado's docs (README first) in the `docs.viewer`, in the `terminal`; the palette's `help [doc [section]]` picks one ([CUSTOMIZING.md](CUSTOMIZING.md)) |
 | `Zk` | show / hide the on-screen keyboard, docked under the focused screen (`mod+shift+z k`; also the palette's `osk` and the bar button at touch / tv; [CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)) |
 | `gh` / `gl` / `gk` / `gj` / `gs` / `ge` / `gm` | scroll layout: scroll the strip one column left / right (`{n}gh`: n columns), one row up / down on a portrait screen's vertical strip (`{n}gk`: n rows), put the cursor's word at the start / end edge, centre it (no-op in other layouts; width: client mode `z H` / `z L`, a row's height also `z K` / `z J`) |
+| `^H` `^J` `^K` `^L` | move the focused floating client left / down / up / right (`{n}`: n steps; tiled: nothing, a dock stays at its edge), as `z` `h` `j` `k` `l` without client mode |
+| `^W` `f` / `F` | next / previous floating client on the screen (`{n}`: n on), tiled ones skipped |
+| `^W` `g` / `G` | gather the line's floating clients that stray off the workarea back into it / also bring every other screen's floating clients to this line |
+| `^W` `s` / `S` | next / previous sticky client on the screen, the pin board |
+| `^W` `tab` | focus the other layer: from a floating client the last focused tiled one, from a tiled one the last floating one (i3's `focus mode_toggle`) |
+| `^W` `z` | hide the line's floating clients; again shows them (kept across a restart) |
+| `M-h` `M-j` `M-k` `M-l` | resize the focused floating client: narrower / taller / shorter / wider (`{n}`: n steps), as `z` `H` `J` `K` `L` without client mode |
 <!-- gen:keys:normal:end -->
 
 `a` `A` `I` `o` `O`, then a window: the launcher also lists the windows once a query is typed (below
