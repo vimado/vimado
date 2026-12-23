@@ -37,7 +37,7 @@ local function bars(s)
   local out = {}
   if s.mywibar then out[#out + 1] = { name = "wibar", bar = s.mywibar, own = true } end
   if s.mygutter then
-    out[#out + 1] = { name = "gutter", bar = s.mygutter, own = not require("vimado.wibar").show_all }
+    out[#out + 1] = { name = "gutter", bar = s.mygutter, own = require("vimado.sidebar").shown(s) }
   end
   return out
 end
