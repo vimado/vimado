@@ -130,3 +130,21 @@ describe("termname.chip / glyph", function()
     assert.are.equal(glyphs.apps.kitty, termname.glyph("kitty", nil))
   end)
 end)
+
+describe("termname.line", function()
+  local cfg = { terminal_names = true, terminal = "kitty" }
+  it("names an unnamed line by its terminal master's program or prompt cwd (#730)", function()
+    assert.are.equal("nvim", termname.line({ class = "kitty", name = "nvim a.lua" }, cfg))
+    assert.are.equal("ssh garden", termname.line({ class = "kitty", name = "ssh -p 22 me@garden" }, cfg))
+    assert.are.equal("~/src/x", termname.line({ class = "kitty", name = "me@box: ~/src/x" }, cfg))
+  end)
+
+  it("keeps the class when the title says nothing, for other clients, or when off", function()
+    assert.are.equal("kitty", termname.line({ class = "kitty", name = "zsh" }, cfg))
+    assert.are.equal("kitty", termname.line({ class = "kitty", name = "kitty" }, cfg))
+    assert.are.equal("firefox", termname.line({ class = "firefox", name = "nvim" }, cfg))
+    assert.are.equal("kitty", termname.line({ class = "kitty", name = "htop" },
+      { terminal_names = false, terminal = "kitty" }))
+    assert.is_nil(termname.line({ name = "x" }, cfg))
+  end)
+end)

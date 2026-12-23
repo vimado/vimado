@@ -59,8 +59,9 @@ same name:
   program's first two columns, over the class initial; `minimap.labels` rules win, and a `{ program, label }`
   rule changes one program's label. The focus tab reads `nvim · file.lua` and `ssh garden` instead of
   `kitty · ...`, a chip `nvim file.lua` or the prompt's cwd, with the program's glyph when vimado has one; the
-  palette's windows list shows the same text and matches the program as it does a class. A title that says
-  nothing (empty, `kitty`) keeps the class. `false` names terminals by their class again.
+  palette's windows list shows the same text and matches the program as it does a class. A line not named
+  (`t r`, `line_rules`) takes its terminal master's program or prompt cwd as its title (`1 nvim`, `1 ~/src/x`,
+  #730). A title that says nothing (empty, `kitty`) keeps the class. `false` names terminals by their class again.
 - `file_manager` — default `"thunar"`; the "Files" entry in the desk menu and the palette. The palette pins `terminal`, `editor` (in the terminal) and `file_manager`
   above the installed apps. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.

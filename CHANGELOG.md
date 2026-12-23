@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Line titles from terminals (#730, ADR 0031): a line not named with `t r` or `line_rules` whose master is a
+  `terminal` reads its program (`1 nvim`, `1 ssh garden`) or its prompt's cwd (`1 ~/src/x`) in the bar, the
+  palette and the MCP tools, not `1 kitty`; named lines stay. `terminal_names = false` keeps the class.
 - Raised cells (#735): a floating client's minimap cell is lifted like the client on screen, manga a 2px
   ink offset, nahui a hairline echo in the cell's ink, at its mod+j place. Docked, maximized and fullscreen clients stay flat;
   `layers = false` turns it off. The MCP widget tree marks them `^`.
