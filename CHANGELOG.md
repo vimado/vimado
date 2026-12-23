@@ -141,6 +141,8 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- `gutter` now defaults to `"auto"` (#778, epic #762): a one-line session starts without the gutter, which shows once a second line
+  holds a client. `gutter = true` keeps the old always-on gutter, `false` the always-off one.
 - Mark letters are easier to see (#705). The gutter's minimap draws each one as a solid `task-mark` badge with a bold
   `task-mark-fg` letter, 11x12 px at normal density and scaled with it, cut off the cell it overhangs by a 1px
   `aux-bg` halo. The bar tabs, chips and the mark bubble (nahui titlebar, old tasklist) draw the same badge.
@@ -151,6 +153,9 @@
 - Line switches with a framed (floating or sticky) GUI client are fast again (#770, #771): focus no longer
   rebuilds its four titlebars, a hidden client's resize and shape mask wait until it shows, and the lift's mask
   is rastered once per real change instead of once per resize.
+- Line switches cost less again (#776): bar tabs (and every `draw.label`) measure a text once instead of on
+  every relayout and paint, and a lifted client's frame strips keep their raster, so a line switch away and back
+  copies them instead of drawing the frame again. Nothing looks different.
 - A click or tap outside the command palette closes it without reaching what is under it (desktop, bar, gutter, clients), and the bar's palette button toggles (#763).
 - nahui-paper's mark badge is visible on the gutter (#727): its `task-mark` fill darkens from violet `#b488e8`
   (2.42:1 on `aux-bg`) to `#9b75c8` (3.2:1); the `fg-1` letter on it stays above 4.5:1.

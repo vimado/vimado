@@ -94,6 +94,18 @@ function M.shape_key(f, bw)
   return table.concat(parts, " ")
 end
 
+-- everything M.frame paints f from, as one string: a strip keeps its raster
+-- while it holds (#776)
+function M.frame_key(f)
+  local parts = { f.w, f.h, f.l, f.t, f.r, f.b, f.bw, f.off, f.pin, tostring(f.pin_ink), f.mat, f.lw,
+    f.head, f.foot, f.edge_top, tostring(f.notches) }
+  local L, R = f.lift, f.rule
+  parts[#parts + 1] = L and table.concat({ "lift", L.kind, L.off, tostring(L.fg), tostring(L.bg), L.line or 0,
+    table.concat(L.echoes or {}, ",") }, ",") or "-"
+  parts[#parts + 1] = R and table.concat({ "rule", R.width, tostring(R.fg), R.gap or 0, tostring(R.gap_bg) }, ",") or "-"
+  return table.concat(parts, " ")
+end
+
 -- paint ops for the frame, device px, frame coordinates (0, 0 = the top
 -- strip's corner). f = { w, h = the frame (geometry); l, t, r, b = the side
 -- titlebars' sizes; bw, off, pin, mat, lw (the keyline); head, foot = the

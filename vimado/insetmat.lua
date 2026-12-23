@@ -154,6 +154,16 @@ end
 -- gives it with the frame's part there; `over`: the top strip's overlay, drawn
 -- above the head (the title rule, the dog-ear)
 function M.strip(c, side, over)
+  local somewm = require("vimado.compat").somewm
+  -- 4.3: the strip's last raster and what it was painted from (#776). A
+  -- focus round trip (a line switch unfocuses the client as it hides and
+  -- focuses it again on return) repaints every titlebar in full; an
+  -- unchanged strip is then one copy, not the frame's ops again. Unpinned
+  -- frames only: their ops are whole-px boxes, so the copy is the same pixels;
+  -- the dog-ear's antialiased edge would round differently through it (and a
+  -- sticky client never hides on a line switch). somewm's canvas is a raster
+  -- already.
+  local kept, kept_key
   local w = draw.canvas{ name = "vimado.insetmat." .. side .. (over and ".over" or ""), screen = c.screen,
     size = function(width, height)
       -- somewm offers a surface no size (draw.canvas): the strip reads the
@@ -168,15 +178,29 @@ function M.strip(c, side, over)
       end
       return width, height
     end,
-    paint = function(_, cr)
+    paint = function(_, cr, width, height)
       if not c.valid then return end
       local f = frame(c)
-      local back, top = layer.frame(f)
       local x, y = origin(c, side)
-      cr:translate(-x, -y)
-      run(c, cr, over and top or back, f.w, f.h)
+      local function paint_on(to)
+        local back, top = layer.frame(f)
+        to:translate(-x, -y)
+        run(c, to, over and top or back, f.w, f.h)
+      end
+      if somewm or f.pin > 0 then return paint_on(cr) end
+      if width <= 0 or height <= 0 then return end
+      -- run's other inputs: the mat's tone (focus), the fills' colours
+      local key = table.concat({ layer.frame_key(f), x, y, width, height, tostring(c == client.focus),
+        tostring(c.border_color), ink.current().color, palette.skin }, "|")
+      if key ~= kept_key then
+        local cairo = require("lgi").cairo
+        kept = cairo.ImageSurface(cairo.Format.ARGB32, math.ceil(width), math.ceil(height))
+        paint_on(cairo.Context(kept))
+        kept_key = key
+      end
+      cr:set_source_surface(kept, 0, 0)
+      cr:paint()
     end }
-  local somewm = require("vimado.compat").somewm
   if somewm then
     c:connect_signal("property::size", function() if c.valid then w:relayout() end end)
   end

@@ -86,7 +86,7 @@ wibar='wibar = { tasklist_min = 0,
     fn = function(ctx) vimado_cell_runs = (vimado_cell_runs or 0) + 1; ctx.report(tostring(vimado_cell_runs)) end,
     parse = function(ctx) return { text = ctx.output, level = 40 } end } },
   gutter_sections = { "taglist", "sys", "player", "hello" }'
-printf '%s\n' "$runs_hook" "return { $wibar, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { gutter = true, $wibar, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -112,7 +112,7 @@ source "$root/spec/somewm/screens.sh"
 source "$root/spec/somewm/screenshot.sh"
 # shellcheck source=spec/somewm/autostart.sh
 source "$root/spec/somewm/autostart.sh"
-printf '%s\n' "$runs_hook" "return { $wibar, keyhint = { show = \"key\" }, $mcp, $ai, $autostart_knob }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { gutter = true, $wibar, keyhint = { show = \"key\" }, $mcp, $ai, $autostart_knob }" >"$VIMADO_CONFIG"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -612,7 +612,7 @@ echo "ok   autostart: nothing with VIMADO_SESSION=0"
 cp "$log" "$tmp/manga.log"
 somewm-client test stop --name "$name" >/dev/null
 # reload_on_save: the restart check below reloads with its monitors up (#426)
-printf '%s\n' "$runs_hook" "return { theme = \"nahui-vivid\", titlebar = { foot = true }, reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { gutter = true, theme = \"nahui-vivid\", titlebar = { foot = true }, reload_on_save = true, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=$name-nahui
 gtk_user_ini
 log=$tmp/somewm-test/$name/log

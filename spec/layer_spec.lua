@@ -147,3 +147,31 @@ describe("vimado.layer shape_key", function()
       layer.shape_key({ w = 300, h = 200, off = 6, pin = 0, lift = { echoes = { 6 } } }, 0))
   end)
 end)
+
+describe("vimado.layer frame_key", function()
+  local function f(o)
+    local base = { w = 300, h = 200, l = 7, t = 33, r = 11, b = 11, bw = 1, off = 4, pin = 9, pin_ink = "fg_1",
+      mat = 6, lw = 1, head = 26, foot = 0, edge_top = 1, notches = true,
+      lift = { kind = "solid", off = 4, fg = "fg_1", line = 0 },
+      rule = { width = 2, fg = "fg_1", gap = 1, gap_bg = "bg" } }
+    for k, v in pairs(o or {}) do base[k] = v end
+    return base
+  end
+  it("holds while nothing frame paints from changes (#776)", function()
+    assert.equal(layer.frame_key(f()), layer.frame_key(f()))
+  end)
+  it("changes with every input of frame", function()
+    local k = layer.frame_key(f())
+    for name, v in pairs({ w = 301, h = 201, l = 8, t = 34, r = 12, b = 12, bw = 2, off = 6, pin = 0,
+        pin_ink = "accent", mat = 0, lw = 2, head = 0, foot = 5, edge_top = 0, notches = false }) do
+      assert.not_equal(k, layer.frame_key(f({ [name] = v })), name)
+    end
+    assert.not_equal(k, layer.frame_key(f({ lift = false })))
+    assert.not_equal(k, layer.frame_key(f({ rule = false })))
+    assert.not_equal(k, layer.frame_key(f({ lift = { kind = "echo", off = 4, fg = "border_strong", bg = "bg",
+      line = 1, echoes = { 3 } } })))
+    assert.not_equal(layer.frame_key(f({ lift = { kind = "echo", off = 6, fg = "x", line = 1, echoes = { 6, 3 } } })),
+      layer.frame_key(f({ lift = { kind = "echo", off = 6, fg = "x", line = 1, echoes = { 6 } } })))
+    assert.not_equal(k, layer.frame_key(f({ rule = { width = 2, fg = "fg_1" } })))
+  end)
+end)

@@ -47,7 +47,7 @@ geoms() { text "$1" | jq -c '[.screens[] | [.geometry.x, .geometry.width]]'; }
 errors() { text "$1" | jq -c '[.lines[] | select(.level == "error")] | length'; }
 
 # a user cell (#655) in every gutter: it stops with its screen
-start_vimado 'return { mcp = { allow = { "read", "act", "dev" } },
+start_vimado 'return { gutter = true, mcp = { allow = { "read", "act", "dev" } },
   cells = { { name = "hello", command = { "echo", "hi" }, interval = 1 } },
   gutter_sections = { "taglist", "sys", "player", "hello" } }'
 
@@ -159,7 +159,7 @@ check "awesome alive after the screen changes" alive
 # the lines across a restart: two heads again (a restart rescans Xinerama)
 kill "$awesome_pid"
 wait "$awesome_pid" 2>/dev/null || true
-start_vimado 'return { mcp = { allow = { "read", "act", "dev" } } }'
+start_vimado 'return { gutter = true, mcp = { allow = { "read", "act", "dev" } } }'
 normal g t
 before_session() {
   call 40 spawn_test_client '{"class":"Stays"}'
