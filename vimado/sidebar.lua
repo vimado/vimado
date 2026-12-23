@@ -34,6 +34,8 @@ local draw = require("vimado.draw")
 local piece = require("vimado.piece")
 local scroll = require("vimado.layouts.scroll")
 local hold = require("vimado.hold")
+local longpress = require("vimado.longpress")
+local layer = require("vimado.layer")
 
 local S = {}
 
@@ -294,9 +296,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
     return minimap.name_cols((cols - minimap.COLS) * (cell_px + gap_px), text_w("0", palette.fonts.gutter_xs))
   end
 
+  local board_w -- the pin board row's width (#734), nil while it is empty
   local function fit_width()
     if dead or horiz then return end
-    local mine = {}
+    local mine = { board_w }
     for t, n in pairs(widths) do if alive(t) and t.screen == s then mine[#mine + 1] = n end end
     local w = gutter.fit(palette.metrics.sidebar_width, mine)
     -- the clearances (marks, desk inset, stamp) read it (#721)
@@ -379,7 +382,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
   local mark_font = density.scale_font(palette.fonts.gutter_2xs, 9 / 8)
   local nahui = palette.skin == "nahui"
   local view_px = palette.px(2)
-  local function cells_widget()
+  -- over(cr, rects, row): paints after the cells (the pin board's dog-ears,
+  -- #734); press(self, i, button) -> true takes a press on cell i over
+  local function cells_widget(over, press)
     local small, letter = label(palette.fonts.gutter_2xs), label(mark_font)
     local painter = piece.new()
     local row, rects, fg, accent = { cells = {} }, { width = 0, height = 0 }, nil, nil
@@ -436,6 +441,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
         cr:paint_with_alpha(c and c.ghost and 0.4 or strong and 1 or 0.75)
       end
       -- letters last: a corner overhangs the next cell
+      if over then over(cr, rects, row) end
       for i, c in ipairs(row.cells) do
         if c.letter then draw_letter(context, cr, rects[i], c.letter, w) end
       end
@@ -467,6 +473,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       if button ~= 1 and button ~= 2 then return end
       local i = minimap.hit(rects, x, y)
       if not i then return end
+      if press and press(self, i, button) then return end
       local function actions()
         if i <= #row.cells then require("vimado.clientmenu").open(self.targets[i])
         else require("vimado.clientmenu").open_folded({ luacompat.unpack(self.targets, i) }) end
@@ -531,7 +538,196 @@ local function build_taglist(s, mode, horiz, trash, bar)
       layout = wibox.layout.stack }
   end
 
-  return awful.widget.taglist{
+  -- the pin board (#734, epic #731): sticky clients' row above line 1, the
+  -- same on every line, none while no client is pinned. A dog-ear heads it
+  -- where a line's number sits, each cell carries one in its corner (the
+  -- artifact's Layers card), past them the cells are a line's: marks, the
+  -- cursor, promotions, ghosts, +n. A click focuses, a long press or
+  -- middle-click opens the actions, a drag onto a line unpins the client
+  -- there (#737's placement: after the line's last focused word).
+  -- Off the line-switch path: one pass over the screen's clients when a
+  -- client joins, leaves or changes on the board, never on a switch; a switch
+  -- costs a table lookup per focus change and, with clients pinned, one key
+  -- compare on the new ink: it repaints only when the board would look different
+  local function pin_board(list)
+    local header_w, flap_px, ear_px = palette.px(10), palette.px(9), palette.px(5)
+    local pin -- the dog-ears' colour (layer.pin_ink: manga fg-1, nahui the accent)
+    local function pin_col()
+      return layer.pin_ink(palette.skin) == "accent" and ink.current().color or palette.role.fg_1
+    end
+    local function fill_poly(cr, pts, col)
+      cr:new_path()
+      cr:move_to(pts[1], pts[2])
+      for i = 3, #pts, 2 do cr:line_to(pts[i], pts[i + 1]) end
+      cr:close_path()
+      cr:set_source(gears.color(col))
+      cr:fill()
+    end
+    local header = draw.canvas{ name = "vimado.sidebar.board", screen = s,
+      size = function(width, height)
+        return math.min(header_w, width), math.min(horiz and palette.metrics.aux_height - 2 or cell_px, height)
+      end,
+      paint = function(_, cr, w, h)
+        if not pin then return end
+        local d = minimap.dogear(math.max(0, (w - flap_px) / 2), math.max(0, (h - flap_px) / 2), flap_px, flap_px)
+        fill_poly(cr, d.flap, pin)
+      end }
+    rawset(header, "vimado_text", "pin")
+
+    -- a cell dropped on a line of this screen's gutter: unpinned there
+    local function drop(c)
+      if dead or not (c and c.valid and c.sticky) then return end
+      local w, m = mouse.current_wibox, mouse.coords()
+      if not w then return end
+      local bw = w.border_width or 0
+      local t = minimap.drop_line(w:find_widgets(m.x - w.x - bw, m.y - w.y - bw))
+      if not (t and t.activated and t.screen == c.screen) then return end
+      client.focus = c -- operate works on the focused client's screen
+      local undo = require("vimado.modes.cmd").operate("unpin", { id = compat.client_id(c), line = t.index })
+      if undo then require("vimado.modes").record_undo(undo) end
+    end
+    -- the drag, from past the slop until button 1 comes up
+    local function drag(c)
+      if mousegrabber.isrunning() then return end
+      mousegrabber.run(function(m)
+        if m.buttons[1] then return true end
+        gears.timer.delayed_call(drop, c)
+        return false
+      end, "fleur")
+    end
+    -- long press off: a release clicks, a move past the slop drags (hold.lua
+    -- does both with it on, and the long press besides)
+    local function track(click, on_drag)
+      local at = mouse.coords()
+      local st = longpress.feed(longpress.IDLE, { "press", at.x, at.y }, longpress.slop(palette.metrics.hit_min))
+      mousegrabber.run(function(m)
+        local outcome
+        st, outcome = longpress.feed(st, m.buttons[1] and { "move", m.x, m.y } or { "release", m.x, m.y })
+        if outcome ~= "click" and outcome ~= "drag" then return true end
+        gears.timer.delayed_call(outcome == "drag" and on_drag or click)
+        return false
+      end, "left_ptr")
+    end
+    local shown = 0 -- the cells drawn (past them: the +n cell)
+    local function press(self, i, button)
+      if button ~= 1 or i > shown then return false end
+      local c = self.targets[i]
+      local function click() focus_cell(c) end
+      local function on_drag() drag(c) end
+      if hold.on() then
+        hold.press(click, function() require("vimado.clientmenu").open(c) end, { drag = on_drag })
+      elseif mousegrabber.isrunning() then
+        click()
+      else
+        track(click, on_drag)
+      end
+      return true
+    end
+    local box = cells_widget(function(cr, rects, row)
+      for i = 1, #row.cells do
+        local r = rects[i]
+        fill_poly(cr, minimap.dogear(r.x, r.y, r.w, ear_px).cut, pin)
+      end
+    end, press)
+
+    -- the row, then a paragraph's break under it: manga a solid 1.5px rule,
+    -- nahui the 4px band between hairlines
+    local rule = nahui and 1 or palette.dpx(1.5)
+    local row_w = wibox.widget{
+      { { header, box, spacing = gap_px, layout = wibox.layout.fixed.horizontal },
+        top = pad_v, bottom = pad_v, left = pad_l, right = pad_r, widget = wibox.container.margin },
+      bottom = horiz and 0 or rule, right = horiz and rule or 0,
+      color = nahui and palette.role.aux_rule or palette.role.aux_fg, widget = wibox.container.margin }
+    local board = wibox.widget{ row_w, visible = false,
+      layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+    if nahui then
+      board:add(wibox.widget{
+        { wibox.widget.textbox(), bg = palette.role.surface_1, widget = wibox.container.background },
+        bottom = horiz and 0 or 1, right = horiz and 1 or 0, color = palette.role.aux_rule,
+        forced_height = not horiz and palette.px(4) + 1 or nil, forced_width = horiz and palette.px(4) + 1 or nil,
+        widget = wibox.container.margin })
+    end
+
+    -- the board's clients (minimap.on_board, mod+j order), from the last pass
+    local words, had, last_key = nil, setmetatable({}, { __mode = "k" }), nil
+    local function collect()
+      local out, on = {}, setmetatable({}, { __mode = "k" })
+      for _, c in ipairs(client.get(s)) do
+        if minimap.on_board(c) and awful.client.focus.filter(c) then
+          out[#out + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
+            ghost = c.minimized or nil, letter = letter_of(c), agent = c.vimado_agent, urgent = c.urgent,
+            marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked, inset = insetmat.is(c) or nil,
+            raised = insetmat.lifted(c) or nil }
+          on[c] = true
+        end
+      end
+      return out, on
+    end
+    local function render()
+      if dead then return end
+      if not words then words, had = collect() end
+      local focus = client.focus
+      local row = minimap.board(words, focus and compat.client_id(focus), cap)
+      if not row then
+        if board.visible then board.visible = false end
+        last_key = nil
+        if board_w then board_w = nil; resize() end
+        return
+      end
+      for i = 1, #words do box.targets[i] = words[i].c end
+      for i = #words + 1, #box.targets do box.targets[i] = nil end
+      shown = #row.cells
+      local accent, col = ink.current().color, pin_col()
+      local key = minimap.board_key(row, { fg = palette.role.aux_fg, accent = accent, pin = col })
+      if not board.visible then board.visible = true end
+      if key == last_key then return end
+      last_key = key
+      if col ~= pin then pin = col; header:redraw() end
+      local cells_w = box:show(row, palette.role.aux_fg, accent)
+      -- the gutter grows to it as to a line's row (vimado/gutter.fit)
+      local w = minimap.width{ pad_l = pad_l, num = header_w, gap = gap_px, cells = { cells_w },
+        cell_gap = gap_px, pad_r = pad_r, edge = edge }
+      if board_w ~= w then board_w = w; resize() end
+    end
+    local pending = false
+    local function schedule()
+      if dead or pending then return end
+      pending = true
+      gears.timer.delayed_call(function() pending = false; render() end)
+    end
+    -- a client that is, or was, on the board changed: a new pass
+    local function changed(c)
+      if had[c] or (c.valid and c.screen == s and minimap.on_board(c)) then words = nil; schedule() end
+    end
+    for _, sig in ipairs({ "manage", "unmanage", "swapped", "property::screen", "property::sticky",
+        "property::vimado_scratch", "property::hidden", "property::minimized", "property::class", "property::name",
+        "property::urgent", "property::marked", "property::vimado_agent", "property::vimado_frozen",
+        "property::vimado_mark", "property::vimado_docked" }) do
+      client.connect_signal(compat.signal(sig), changed)
+      trash[#trash + 1] = function() client.disconnect_signal(compat.signal(sig), changed) end
+    end
+    -- a floating pinned client's cell is raised as a line's (#735)
+    if insetmat.layers() then
+      for _, sig in ipairs({ "property::floating", "property::fullscreen", "property::maximized",
+          "property::maximized_horizontal", "property::maximized_vertical" }) do
+        client.connect_signal(sig, changed)
+        trash[#trash + 1] = function() client.disconnect_signal(sig, changed) end
+      end
+    end
+    -- the cursor: only a focus change on the board's own clients
+    local function focused(c) if had[c] then schedule() end end
+    for _, sig in ipairs({ "focus", "unfocus" }) do
+      client.connect_signal(sig, focused)
+      trash[#trash + 1] = function() client.disconnect_signal(sig, focused) end
+    end
+    -- a new ink: the lit cell (and nahui's pins) may change; an empty board skips it
+    local sub = ink.subscribe(function() if next(had) then schedule() end end)
+    trash[#trash + 1] = function() ink.unsubscribe(sub) end
+    schedule()
+    return wibox.widget{ board, list, layout = horiz and wibox.layout.fixed.horizontal or wibox.layout.fixed.vertical }
+  end
+
+  local taglist = awful.widget.taglist{
     screen = s,
     filter = awful.widget.taglist.filter.all,
     buttons = gears.table.join(
@@ -562,6 +758,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       color = row_rule, widget = wibox.container.margin,
       create_callback = function(self, t)
         local function one(id) return self:get_children_by_id(id)[1] end
+        rawset(self, "vimado_line", t) -- a pin board cell dropped here (#734)
         local bg = one("bg")
         -- under the line, in the tree only while it shows
         local under
@@ -703,6 +900,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
       update_callback = function(_, t) mark(t); schedule() end,
     },
   }
+  return pin_board(taglist)
 end
 
 -- pause: functions(hidden) the bar calls when it hides or shows (#255).

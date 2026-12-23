@@ -304,4 +304,56 @@ function M.width(t)
   return w
 end
 
+-- ── the pin board (#734, epic #731) ──────────────────────────────────────
+-- Sticky clients are off every line's words (vimado/document skips them: on
+-- every line, they would break counts and motions), so they get one row of
+-- their own at the top of the minimap, the same on every line: the pin board.
+-- Its header is a dog-ear where a line's number sits, its cells pieces with a
+-- dog-ear in the corner (the artifact's Layers card: pin = dog-ear).
+
+-- is c (sticky, hidden, vimado_scratch) on the board? A cut client (hidden) is
+-- in a register; a scratchpad (#287) has its own key
+function M.on_board(c)
+  return (c.sticky and not (c.hidden or c.vimado_scratch)) and true or false
+end
+
+-- the board's row: words as M.row takes them (the board's clients, mod+j
+-- order; a minimized one a ghost) -> M.row's row, board = true, no master
+-- (a board has no layout); nil when there are none: no row
+function M.board(words, cursor, cap)
+  if #words == 0 then return nil end
+  local row = M.row(words, cursor, cap)
+  row.board = true
+  for _, c in ipairs(row.cells) do c.master = false end
+  return row
+end
+
+-- the board's key: equal keys draw the same (look = { fg, accent, pin =
+-- the dog-ears' colour }). A line switch changes neither the sticky set nor,
+-- unless the cursor cell is lit or the pins take the accent, the look
+function M.board_key(row, look)
+  local lit = row.more_cursor
+  for _, c in ipairs(row.cells) do lit = lit or c.cursor end
+  return table.concat({ M.key(row), look.fg, lit and look.accent or "", look.pin }, "\1")
+end
+
+-- a dog-ear of side d with its corner at the top-right of the box at (x, y)
+-- of width w (layer.lua's pin, in the gutter): { cut = the corner's triangle
+-- (a cell's dog-ear, in the pin ink), flap = the fold turned down (the
+-- header's) }, flat point lists
+function M.dogear(x, y, w, d)
+  local r = x + w
+  return { cut = { r - d, y, r, y, r, y + d }, flap = { r - d, y, r, y + d, r - d, y + d } }
+end
+
+-- the line a board cell is dropped on: entries = wibox:find_widgets(x, y)
+-- (outermost first) -> the first entry's widget.vimado_line (a minimap row
+-- carries its tag), or nil (dropped elsewhere)
+function M.drop_line(entries)
+  for _, e in ipairs(entries or {}) do
+    local t = e.widget and rawget(e.widget, "vimado_line")
+    if t then return t end
+  end
+end
+
 return M

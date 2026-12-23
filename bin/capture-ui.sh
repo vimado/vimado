@@ -203,6 +203,15 @@ apps() { # demo clients on the current tag; the newest becomes master, so nvim g
 }
 
 layers() { # float and stick the focused client (nvim), shrunk off its tile, to show the lift and pin (#733)
+  # first the previous client (mod+h; mod+j / k move lines) floats, unpinned, so a raised minimap
+  # cell shows by the pin board's (#734, #735); back on nvim (mod+l) while it is still a word
+  # the pointer on the top bar: a client re-tiled under it would take the focus
+  DISPLAY="$NDISP" xdotool mousemove 720 2; sleep 0.3
+  key super+h; sleep 0.3
+  key super+z; sleep 0.3
+  key --delay 120 f 1 2 K 1 2 H Escape
+  sleep 1
+  key super+l; sleep 0.3
   key super+z; sleep 0.3
   key --delay 120 f s 1 9 K 2 1 h 1 5 j Escape
   sleep 1
