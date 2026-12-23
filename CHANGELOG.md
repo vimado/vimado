@@ -92,6 +92,9 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Fixed
+- somewm: tiled clients stop above vimado's on-screen keyboard (#729). somewm reads no drawin struts, only bars in
+  its frame, so the keyboard is a reserving bottom bar there (`compat.edge_strut`), and the somewm gutter (#435)
+  leaves its band free instead of pushing it off the screen.
 - nahui's bar gives the focus tab the room it wasted (#707): the `Mod+r launcher` hint shortens to `Mod+r`, then
   hides, while the tabs want more; an empty tray takes no cell; a chip centres its name in the room its hover `×`
   keeps (both skins), so its sides match.

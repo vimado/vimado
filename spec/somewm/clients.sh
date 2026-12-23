@@ -244,6 +244,28 @@ check "no Lua error on the two outputs" bash -c "! grep -qE 'error executing|lua
 # on the key's box (the bar presses the gutter so too).
 focus_reader >/dev/null
 eq "osk: vimado's keyboard shows on somewm" "$(ev 'local o = require("vimado.oskbar") return tostring(o.available()) .. "/" .. tostring(o.toggle())')" true/true
+
+# the keyboard's band (#729): somewm reads no drawin struts, only a bar in its
+# flow, which the somewm gutter's height (#435) must leave room for. The
+# workarea stops at the keyboard, at the screen's bottom, and so do the tiled
+# clients on screen 1 (the scroll strip's parked words aside); hidden, the
+# workarea reaches the bottom again
+osk_band='(function()
+local _, kb = debug.getupvalue(require("vimado.oskbar").shown, 1)
+local s, wa = screen[1], screen[1].workarea
+local g, k = s.geometry, kb.wb:geometry()
+if k.y + k.height ~= g.y + g.height or wa.y + wa.height > k.y then return false end
+for _, c in ipairs(require("awful").client.tiled(s)) do
+  local cg = c:geometry()
+  if cg.y < 20000 and cg.y + cg.height + 2 * c.border_width > k.y then return false end
+end
+return true end)()'
+holds "osk: the workarea and tiled clients stop above the keyboard" "$osk_band"
+ev 'require("vimado.oskbar").toggle() return "ok"' >/dev/null
+holds "osk: hidden, the workarea reaches the screen's bottom again" \
+  '(function() local wa, g = screen[1].workarea, screen[1].geometry return wa.y + wa.height == g.y + g.height end)()'
+ev 'require("vimado.oskbar").toggle() return "ok"' >/dev/null
+holds "osk: shown again, it reserves its band again" "$osk_band"
 # tap keys by keysym, action or mod id (eval takes one line)
 tap() {
   local want
