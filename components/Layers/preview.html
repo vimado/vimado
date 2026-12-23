@@ -1,0 +1,149 @@
+<!-- @dsCard group="Shell" height=2500 subtitle="Client layers (#733, epic #731): an offset lift for floating clients, a dog-ear pin for sticky ones, with the #712 mat; both skins, light and dark" -->
+<style>
+.ly-page{padding:16px;display:flex;flex-direction:column;gap:26px;font-family:var(--wm-font-ui)}
+.ly-page h3{margin:0;font:600 14px/1.3 var(--wm-font-ui);color:var(--fg-1)}
+.ly-page h4{margin:0 0 4px;font:600 12px/1.3 var(--wm-font-ui);color:var(--fg-1)}
+.ly-note{margin:4px 0 8px;font:400 12px/1.5 var(--wm-font-ui);color:var(--fg-2);max-width:1000px}
+.ly-note b{font-weight:600;color:var(--fg-1)}
+.ly-vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 14px;margin-bottom:8px}
+.ly-vars p{margin:0;font:400 11.5px/1.45 var(--wm-font-ui);color:var(--fg-2)}
+.ly-vars p b{color:var(--fg-1)}
+.ly-theme{background:var(--bg);padding:10px;border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:6px}
+.ly-tname{font:600 11px/1 var(--wm-font-mono);color:var(--fg-2)}
+.ly-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.ly-cap{font:400 10px/1.2 var(--wm-font-mono);color:var(--fg-3);margin-top:3px}
+.ly-rec{color:var(--accent)}
+/* the desktop: bar, gutter, page (as the Insets card) */
+.ly-desk{position:relative;height:214px;display:grid;grid-template-rows:20px 1fr;grid-template-columns:30px 1fr;background:var(--bg);overflow:hidden;border:1px solid var(--border-subtle)}
+.ly-bar{grid-column:1/3;display:flex;align-items:stretch;background:var(--wibar-bg);color:var(--wibar-fg);font:500 9.5px/20px var(--wm-font-mono);overflow:hidden}
+.ly-tag{padding:0 7px;flex:0 0 auto}
+.ly-tabs{display:flex;flex:1;min-width:0}
+.ly-tab{position:relative;display:inline-flex;align-items:center;gap:3px;padding:0 6px;color:var(--task-fg-normal);border-right:var(--wm-bar-sep, 1px solid var(--border-subtle));white-space:nowrap;overflow:hidden;flex:0 1 auto;max-width:74px}
+.ly-tab.is-focus{flex:1 1 auto;max-width:none;justify-content:safe center;background:var(--task-bg-focus);color:var(--task-fg-focus)}
+.ly-theme[data-theme^="manga"] .ly-tab.is-focus{box-shadow:inset 0 -2px 0 var(--task-rule-focus);text-transform:uppercase}
+.ly-theme[data-theme^="nahui"] .ly-tab.is-focus{box-shadow:inset 0 2px 0 var(--accent)}
+.ly-tab .ctl{margin-left:auto;padding-left:6px;opacity:.8;letter-spacing:2px}
+.ly-tab .g{opacity:.85}
+.ly-gut{background:var(--surface-1);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:6px}
+.ly-mm{display:grid;grid-template-columns:repeat(2,9px);gap:2px}
+.ly-cell{width:9px;height:9px;border:1px solid var(--fg-3);background:var(--surface-0);box-sizing:border-box}
+.ly-cell.is-focus{background:var(--accent);border-color:var(--accent)}
+.ly-lnum{font:500 8px/1 var(--wm-font-mono);color:var(--fg-3)}
+.ly-pg{position:relative;margin:4px}
+.ly-win{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;border:var(--wm-client-bw) solid var(--client-border-normal);border-radius:var(--wm-client-r);background:var(--surface-0)}
+.ly-win.is-focus{border-color:var(--client-border-focus)}
+.ly-win.is-tiled.is-focus{box-shadow:var(--shadow-client-focus)}
+.ly-tb{position:relative;flex:0 0 14px;display:flex;align-items:center;gap:4px;padding:0 5px;font:500 8.5px/14px var(--wm-font-mono);background:var(--titlebar-bg);color:var(--titlebar-fg);white-space:nowrap;overflow:hidden}
+.ly-win.is-focus>.ly-tb{background:var(--titlebar-bg-focus);color:var(--titlebar-fg-focus)}
+.ly-tb .t{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.ly-theme[data-theme^="manga"] .ly-tb{text-transform:uppercase}
+.ly-body{flex:1;min-height:0;overflow:hidden;position:relative}
+.ly-tty{font:400 7.5px/1.45 var(--wm-font-mono);color:var(--fg-1);background:var(--surface-0);padding:3px 5px;white-space:pre;height:100%;box-sizing:border-box}
+.ly-tty i{font-style:normal;color:var(--accent)} .ly-tty u{text-decoration:none;color:var(--fg-3)}
+.ly-web{height:100%;background:#fbfbfa;display:flex;flex-direction:column}
+.ly-web .u{height:9px;margin:3px;border-radius:5px;background:#e3e3e0}
+.ly-web .h{height:6px;width:55%;margin:5px 6px 3px;background:#3a3a3a}
+.ly-web .l{height:3px;margin:2px 6px;background:#c9c9c6}
+.ly-web .img{flex:1;margin:4px 6px 6px;background:linear-gradient(160deg,#8fb3cf,#d9c9a8 70%,#7d8c5a)}
+.ly-pic{height:100%;background:linear-gradient(180deg,#f2c79a 0%,#e48f6a 38%,#6b5c7a 62%,#2e3748 100%)}
+
+/* the #712 mat (picked variant A), unchanged */
+.ly-win.is-gui.has-mat{padding:5px;border-width:1px}
+.ly-theme[data-theme^="manga"] .ly-win.is-gui.has-mat{background:radial-gradient(circle,var(--halftone-ink) .7px,transparent .9px) 0 0/4px 4px,var(--bg)}
+.ly-theme[data-theme^="manga"] .ly-win.is-gui.has-mat.is-focus{border-width:var(--wm-client-bw);background:radial-gradient(circle,var(--halftone-ink) 1px,transparent 1.25px) 0 0/3px 3px,var(--bg)}
+.ly-theme[data-theme^="nahui"] .ly-win.is-gui.has-mat{background:repeating-linear-gradient(135deg,var(--fg-4) 0 1px,transparent 1px 4px),var(--surface-1)}
+.ly-theme[data-theme^="nahui"] .ly-win.is-gui.has-mat.is-focus{border-width:var(--wm-client-bw);background:repeating-linear-gradient(135deg,var(--accent) 0 1px,transparent 1px 4px),var(--surface-1)}
+.ly-win.is-gui.has-mat>.ly-body{outline:1px solid var(--fg-1)}
+.ly-theme[data-theme^="nahui"] .ly-win.is-gui.has-mat>.ly-body{outline-color:var(--border-default)}
+.ly-win.is-gui.has-mat>.ly-tb{margin:-5px -5px 5px}
+
+/* ---------- lift: a sibling behind the client (the frame strips + shape in vimado) ---------- */
+.ly-lift{position:absolute;box-sizing:border-box;pointer-events:none}
+/* offset: manga solid ink (shadow-md 4px, ontop shadow-lg 6px); nahui a hairline echo */
+.ly-theme[data-theme^="manga"] .ly-lift.v-a{background:var(--fg-1)}
+.ly-theme[data-theme^="nahui"] .ly-lift.v-a{background:var(--bg);border:1px solid var(--border-strong)}
+
+/* ---------- pin ---------- */
+.ly-pin{position:absolute;z-index:6;pointer-events:none}
+/* dog-ear: the top-right corner folded, in the frame (titlebar or a top strip) */
+.ly-pin.v-a{top:0;right:0;width:9px;height:9px}
+.ly-theme[data-theme^="manga"] .ly-pin.v-a{background:linear-gradient(225deg,var(--bg) 50%,var(--fg-1) 50%)}
+.ly-theme[data-theme^="nahui"] .ly-pin.v-a{background:linear-gradient(225deg,var(--bg) 50%,var(--accent) 50%)}
+
+/* ---------- floating titlebar matched to the lift ---------- */
+/* a rule under the title in the lift's ink, thicker ontop */
+.ly-theme[data-theme^="manga"] .ly-desk[data-tb="c"] .ly-win.is-float>.ly-tb{box-shadow:inset 0 -2px 0 var(--fg-1),inset 0 -3px 0 var(--bg)}
+.ly-theme[data-theme^="manga"] .ly-desk[data-tb="c"] .ly-win.is-float.is-top>.ly-tb{box-shadow:inset 0 -3px 0 var(--fg-1),inset 0 -4px 0 var(--bg)}
+.ly-theme[data-theme^="nahui"] .ly-desk[data-tb="c"] .ly-win.is-float>.ly-tb{box-shadow:inset 0 -1px 0 var(--border-strong)}
+.ly-theme[data-theme^="nahui"] .ly-desk[data-tb="c"] .ly-win.is-float.is-top>.ly-tb{box-shadow:inset 0 -2px 0 var(--border-strong)}
+
+</style>
+<div class="ly-page" id="ly-root"></div>
+<script>
+(function(){
+var THEMES=[["manga-kami","manga · Kami (light)"],["manga-yoru","manga · Yoru (dark)"],["nahui-paper","nahui · Paper (light)"],["nahui-midnight","nahui · Midnight (dark)"]];
+var TTY={nvim:'<u> 12</u> local M = {}\n<u> 13</u> function M.<i>lift</i>(c)\n<u> 14</u>   return c.floating\n<u> 15</u> end\n<u>~</u>\n<u>~</u>\n<i>NORMAL</i> layer.lua',
+ btop:'cpu <i>▇▇▅▃▂▂▃▅</i> 23%\nmem <i>▅▅▅▅▅</i>▂▂ 5.1G\nnet ▂▃▂▁▁▂▅ 1.2M\n  PID  CMD\n 4120 awesome',
+ zsh:'~/src/vimado <i>main</i>\n$ make check\nbusted: 2214 ok\n$ <i>▌</i>',
+ todo:'<i>todo</i>\n[x] mat #712\n[ ] lift\n[ ] pin\n[ ] chips'};
+var TITLE={nvim:"layer.lua - NVIM",btop:"btop",zsh:"~/src/vimado",todo:"todo.md",firefox:"vimado/vimado #733 — Firefox",imv:"panel-03.png — imv"};
+// glyphs as vimado/skin.lua has them (manga); nahui draws line icons, sketched with the same marks here
+var GF="⧉", GS="▪";
+// windows: x, y, w, h in % of the page; k t|g; f floating; o ontop; s sticky; m maximized
+var SC={
+ lift:{cap:"zsh floating, focused; imv floating ontop: deeper", focus:"zsh", wins:[
+  {id:"nvim",k:"t",x:0,y:0,w:56,h:100},{id:"btop",k:"t",x:57,y:0,w:43,h:100},
+  {id:"zsh",k:"t",f:1,x:8,y:10,w:44,h:52},{id:"imv",k:"g",f:1,o:1,x:48,y:38,w:44,h:54}]},
+ pin:{cap:"todo sticky (floating), focused: on every line", focus:"todo", wins:[
+  {id:"nvim",k:"t",x:0,y:0,w:56,h:100},{id:"btop",k:"t",x:57,y:0,w:43,h:100},
+  {id:"todo",k:"t",f:1,s:1,x:54,y:18,w:36,h:58}]},
+ mix:{cap:"firefox floating, sticky, ontop, focused; imv tiled", focus:"firefox", wins:[
+  {id:"nvim",k:"t",x:0,y:0,w:56,h:100},{id:"imv",k:"g",x:57,y:0,w:43,h:100},
+  {id:"firefox",k:"g",f:1,s:1,o:1,x:16,y:12,w:56,h:76}]},
+ max:{cap:"the same firefox maximized: lift, mat and pin drop", focus:"firefox", wins:[
+  {id:"firefox",k:"g",f:1,s:1,o:1,m:1,x:0,y:0,w:100,h:100}]},
+ chip:{cap:"bar: zsh floating, todo sticky, firefox focused", focus:"firefox", wins:[
+  {id:"firefox",k:"g",x:0,y:0,w:56,h:100},{id:"nvim",k:"t",x:57,y:0,w:43,h:100},
+  {id:"zsh",k:"t",f:1,x:10,y:40,w:40,h:46},{id:"todo",k:"t",f:1,s:1,x:60,y:14,w:34,h:52}]}};
+var REC={lift:"a",pin:"a",mix:"a",tb:"c",chip:"b"};
+function off(skin,v,top){
+ if(v==="c") return skin==="manga"?(top?6:4):(top?3:2);
+ if(skin==="nahui"&&v==="a") return top?6:3;
+ return top?6:4;
+}
+function liftEls(w,o,skin){
+ if(!w.f||w.m) return "";
+ var v=o.lift, n=off(skin,v,w.o), pos=function(d,extra){
+  return 'left:calc('+w.x+'% + '+(v==="c"?0:d)+'px);top:calc('+w.y+'% + '+(v==="c"?0:d)+'px);width:calc('+w.w+'% + '+(v==="c"?d:0)+'px);height:calc('+w.h+'% + '+(v==="c"?d:0)+'px)'+(extra||"");};
+ var z=';z-index:'+(w.o?4:2);
+ if(skin==="nahui"&&v==="a"&&w.o) return '<div class="ly-lift v-a" style="'+pos(6,z)+'"></div><div class="ly-lift v-a" style="'+pos(3,z)+'"></div>';
+ return '<div class="ly-lift v-'+v+(w.o?' is-top':'')+'" style="'+pos(n,z)+'"></div>';
+}
+function win(w,sc,o,skin){
+ var foc=w.id===sc.focus, gui=w.k==="g", mat=gui&&!w.m&&!w.nomat;
+ var cls="ly-win"+(gui?" is-gui":"")+(mat?" has-mat":"")+(foc?" is-focus":"")+(w.f&&!w.m?" is-float":" is-tiled")+(w.o?" is-top":"");
+ var body=gui?(w.id==="imv"?'<div class="ly-pic"></div>':'<div class="ly-web"><div class="u"></div><div class="h"></div><div class="l"></div><div class="l" style="width:70%"></div><div class="img"></div></div>'):'<div class="ly-tty">'+TTY[w.id]+'</div>';
+ var tb=(w.f&&!w.m)?'<div class="ly-tb"><span class="t">'+TITLE[w.id]+'</span><span>– □ ×</span></div>':'';
+ var pin=(w.s&&!w.m)?'<span class="ly-pin v-'+o.pin+'"></span>':'';
+ var z=w.f?(w.o?5:3):1; if(foc&&!w.f) z=2;
+ return liftEls(w,o,skin)+'<section class="'+cls+'" style="left:'+w.x+'%;top:'+w.y+'%;width:'+w.w+'%;height:'+w.h+'%;z-index:'+z+'">'+tb+'<div class="ly-body">'+body+'</div>'+pin+'</section>';
+}
+function chip(w,sc,o){
+ var foc=w.id===sc.focus, g="";
+ if(w.f&&!w.m) g+=GF;
+ if(w.s) g+=GS;
+ return '<span class="ly-tab'+(foc?" is-focus":"")+'">'+(g?'<span class="g">'+g+'</span>':'')+'<span>'+(foc?w.id+' · '+TITLE[w.id]:w.id)+'</span>'+(foc?'<span class="ctl">– □ ×</span>':'')+'</span>';
+}
+function desk(sc,o,skin){
+ var cells=sc.wins.map(function(w){return '<span class="ly-cell'+(w.id===sc.focus?" is-focus":"")+'"></span>';}).join("");
+ return '<div class="ly-desk" data-tb="'+o.tb+'" data-mix="'+o.mix+'"><div class="ly-bar"><span class="ly-tag">1 dev</span><span class="ly-tabs">'+sc.wins.map(function(w){return chip(w,sc,o);}).join("")+'</span></div><div class="ly-gut"><span class="ly-lnum">1</span><span class="ly-mm">'+cells+'</span></div><div class="ly-pg">'+sc.wins.map(function(w){return win(w,sc,o,skin);}).join("")+'</div></div>';
+}
+var ORDER=[["lift","1 · lift: zsh floating, focused; imv floating ontop: deeper"],["pin","2 · pin: todo sticky (floating), on every line"],["mix","3 · firefox floating, sticky, ontop: mat, lift, pin"],["max","4 · the same firefox maximized: all of it drops"],["chip","5 · bar: zsh ⧉, todo ⧉▪, firefox focused"]];
+var root=document.getElementById("ly-root");
+var html='<section><h3>Layers · floating, sticky, ontop (#733)</h3><p class="ly-note">Epic #731: where a client lives gets its own channel, beside the #712 mat (what it is). <b>Lift</b>: floating, a panel pasted over the page; <b>ontop</b> deepens it. <b>Pin</b>: sticky, a note pinned across every line. Tiled clients are the page and get neither. Maximized and fullscreen clients drop lift, pin and mat. <b>layers = false</b> turns it off.</p></section>'+
+ '<section><h3>Offset lift, dog-ear pin (picked)</h3><p class="ly-note"><b>Lift</b>: manga a solid <code>fg-1</code> offset, <code>shadow-md</code> 4px, ontop <code>shadow-lg</code> 6px; nahui (no soft shadow without a compositor) a hairline echo: a <code>border-strong</code> outline on <code>bg</code> 3px behind, ontop a second at 6px. Drawn in the client\'s own frame (right and bottom strips beside the mat strips), the corner notches cut by the client\'s shape so the page shows through; somewm without client shapes draws the notchless block instead. Applies to floating clients that are not maximized, fullscreen, docked or a scratchpad. <b>Pin</b>: the top-right corner folded, 9px, manga <code>fg-1</code>, nahui <code>accent</code>, the cut half the page\'s <code>bg</code>, in the floating titlebar\'s corner (a tiled sticky client: its border corner). <b>With the mat</b>: outside in, lift, border, titlebar, mat, keyline, app. <b>Floating titlebar</b>: a rule under the title in the lift\'s ink, manga 2px <code>fg-1</code> under a 1px <code>bg</code> line (3px ontop), nahui 1px <code>border-strong</code> (2px ontop). <b>Bar chips</b>: the sticky glyph after the floating one. Not taken: tone and block lifts, pushpin and tape pins, the lift replacing the mat, the titlebar inside the mat, a toned titlebar, chip dog-ears.</p><div style="display:flex;flex-direction:column;gap:10px">'+
+ THEMES.map(function(T){var skin=T[0].split("-")[0];
+  return '<div class="wm-root ly-theme" data-theme="'+T[0]+'"><div class="ly-tname">'+T[1]+'</div><div class="ly-row">'+ORDER.map(function(O){return '<div>'+desk(SC[O[0]],REC,skin)+'<div class="ly-cap">'+O[1]+'</div></div>';}).join("")+'</div></div>';}).join("")+'</div></section>';
+root.innerHTML=html;
+})();
+</script>
