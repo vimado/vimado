@@ -116,6 +116,7 @@ local FONTS = {
     hand  = "Caveat Brush 13",       -- margin notes
     gutter = iosevka(9), gutter_xs = iosevka(7.5), gutter_2xs = iosevka(6),
     strip = iosevka(7.5), pill = iosevka(8), mark = iosevka(7.5),
+    gutter_clock = iosevka(15), gutter_clock_day = iosevka(6.75), -- the gutter's foot clock (#766): 20px, 9px
     launcher = iosevka(9), launcher_query = iosevka(9), launcher_prompt = iosevka(9), launcher_sub = iosevka(9),
   },
   -- nahui: design px * 0.75 = pt
@@ -128,6 +129,7 @@ local FONTS = {
     gutter = "JetBrains Mono Medium 9", gutter_xs = "JetBrains Mono Medium 7.5",
     gutter_2xs = "JetBrains Mono Medium 6.75", strip = "JetBrains Mono Medium 6.75",
     pill = "JetBrains Mono Bold 8.25", mark = "JetBrains Mono Bold 7.5",
+    gutter_clock = "JetBrains Mono Bold 15", gutter_clock_day = "JetBrains Mono Medium 6.75",
     launcher = "JetBrains Mono 9.75", launcher_query = "JetBrains Mono 10.5",
     launcher_prompt = "JetBrains Mono Bold 10.5", launcher_sub = "JetBrains Mono 8.25",
   },
@@ -143,7 +145,7 @@ P.fonts = {}
 -- size, so repeated calls don't compound. Fonts are Pango strings.
 local CHROME = { "mono", "mono_sm", "mono_xs", "mono_2xs", "ui", "ui_md", "ui_sm", "ui_xs",
                  "shell", "shell_sm", "shell_xs", "shell_2xs",
-                 "gutter", "gutter_xs", "gutter_2xs", "strip", "pill", "mark",
+                 "gutter", "gutter_xs", "gutter_2xs", "gutter_clock", "gutter_clock_day", "strip", "pill", "mark",
                  "launcher", "launcher_query", "launcher_prompt", "launcher_sub" }
 local base_fonts, font_scale = {}, 1
 set_fonts = function(skin_id)
