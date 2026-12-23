@@ -56,6 +56,37 @@ function M.ancestors(pid)
   return out
 end
 
+-- the working directory of the focused client when it is a terminal (#711): the
+-- foreground process of c.pid's shell (vimado/termcwd.foreground), its /proc cwd. nil otherwise.
+function M.terminal_cwd(c, terminal)
+  local termcwd = require("vimado.termcwd")
+  if not (c and c.valid and c.pid and termcwd.is_terminal(c.class, terminal)) then return nil end
+  local function slurp(path)
+    local f = io.open(path)
+    if not f then return nil end
+    local text = f:read("a")
+    f:close()
+    return text
+  end
+  local pid = termcwd.foreground(c.pid,
+    function(p) return slurp(("/proc/%d/task/%d/children"):format(p, p)) end,
+    function(p) return slurp(("/proc/%d/stat"):format(p)) end)
+  if not pid then return nil end
+  local GLib = require("lgi").GLib
+  return termcwd.dir(GLib.file_read_link(("/proc/%d/cwd"):format(pid)), nil)
+end
+
+-- open a terminal (the `terminal` command line): with `terminal_cwd` on, in the
+-- focused terminal's directory, else in $HOME. -> M.run's pid, snid
+function M.terminal(c)
+  local cfg = require("vimado.config")
+  if not cfg.terminal_cwd then return M.run(cfg.terminal) end
+  local termcwd = require("vimado.termcwd")
+  local home = os.getenv("HOME") or "/"
+  local dir = termcwd.dir(M.terminal_cwd(c or client.focus, cfg.terminal), home)
+  return M.run(termcwd.argv(cfg.terminal, dir))
+end
+
 -- is this the session's first start, not a restart (vimado/autostart.lua)? Asks
 -- once: it leaves the marker that makes the next answer no. A marker that can't
 -- be kept is a no too: starting nothing beats starting it all on every restart.

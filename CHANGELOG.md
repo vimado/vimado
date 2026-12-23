@@ -19,6 +19,7 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `terminal_cwd` (#711, default `true`): `mod+enter` and the launch `t` role open the terminal in the focused terminal's foreground process's directory (`/proc`), in `$HOME` over anything else. The directory goes as argv (`--directory` for kitty, `--working-directory` for foot and alacritty, a `cd` wrapper otherwise).
 - `minimap.cols` knob (#704): the gutter minimap's cells per row (1 to 8, default 3, so nothing changes by
   default). The slot cap, the cell rects and hit test, and the gutter's width follow it, both skins.
   With `line_names = "named"` a wider gutter shows longer names (#704).
