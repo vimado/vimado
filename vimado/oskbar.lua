@@ -37,10 +37,6 @@ end
 
 function M.shown() return kb ~= nil end
 
--- the px the keyboard holds at the bottom of screen `s` (0 when not there):
--- somewm's side gutter leaves them free (vimado/sidebar.lua, #729)
-function M.height(s) return kb and kb.s == s and kb.geo.height or 0 end
-
 local function group()
   return awesome.xkb_get_layout_group and awesome.xkb_get_layout_group() or 0
 end

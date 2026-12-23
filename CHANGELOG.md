@@ -33,6 +33,12 @@
   (tiled / floating), `^W f` / `F` cycle the floating clients, `^W s` / `S` the sticky ones, `^W g` / `G` gather
   strayed floating clients into the workarea (`G`: from every screen), `^W z` hides or shows the line's floating
   clients, kept across a restart. The vanilla preset drops the four moves (its `mod+ctrl+hjkl` stay).
+- Pin and unpin as verbs (#737, epic #731): `^W P{motion}` pins the clients a motion or text object covers
+  (`^W P iw` the focused one), `^W PP` the cursor line: they leave the line's words for the pin board (sticky).
+  `^W U` unpins the focused sticky client after the cursor's word on the line, as `a` places a launch; `u` undoes
+  both, `.` repeats them. Client mode's `s` and the client menu's sticky toggle unpin the same way, and moving a
+  pinned client with the insert keys' picker unpins it. The palette's windows list marks sticky clients (`▪`,
+  hint `sticky · class`) and drops their `mod+n` keys.
 - Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
   cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
   (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes
@@ -113,6 +119,10 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- somewm: tiled clients stop at a docked client and above an external on-screen keyboard (`osk.cmd`, wvkbd's
+  exclusive zone) (#742). somewm reads no client struts: a dock holds its strip with an invisible reserving bar
+  (`compat.client_strut`), and the gutter leaves every bottom reserve free (`compat.edge_reserve`), so a bottom
+  dock or the external keyboard is no longer pushed off the screen. See [docs/THEMES.md](docs/THEMES.md#somewm-wayland).
 - somewm: tiled clients stop above vimado's on-screen keyboard (#729). somewm reads no drawin struts, only bars in
   its frame, so the keyboard is a reserving bottom bar there (`compat.edge_strut`), and the somewm gutter (#435)
   leaves its band free instead of pushing it off the screen.

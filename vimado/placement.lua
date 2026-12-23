@@ -15,6 +15,9 @@
 --
 -- put(doc, cur, kind, id) -> { line, insert?, order? }: the same place for an
 -- existing client `id` the insert keys' picker moves or copies (#282)
+--
+-- anchor(doc, cur) -> cur, or with a sticky client focused (no word) the
+-- line's last focused visible word as the word: where unpin (#737) lands
 local document = require("vimado.document")
 local lines = require("vimado.lines")
 local operators = require("vimado.operators")
@@ -52,6 +55,19 @@ function M.put(doc, cur, kind, id)
   local ids = {}
   for _, w in ipairs(document.words(doc, t.line)) do ids[#ids + 1] = w.id end
   return { line = t.line, order = operators.order(ids, { id }, t.after, t.after ~= nil and "after" or "start") }
+end
+
+-- the cursor unpin places after (#737): a focused sticky client leaves the
+-- cursor off the words, so the line's last focused word (`last`) stands in
+-- while it is still a visible word there
+function M.anchor(doc, cur)
+  if cur.word ~= nil then return cur end
+  local line = doc.lines[cur.line]
+  local last = line and line.last
+  for _, w in ipairs(document.words(doc, cur.line)) do
+    if w.id == last then return { line = cur.line, word = last } end
+  end
+  return cur
 end
 
 -- where a launch makes its line once the client appears: `off` lines from

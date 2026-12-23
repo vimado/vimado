@@ -101,7 +101,7 @@ function M.keytable(fx)
     { "`z`", "freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed "
       .. "border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart)", "z" },
     { "`\\` / `|`", "toggle maximized horizontally / vertically", "\\", "|" },
-    { "`y` / `t` / `b` / `s`", "toggle fullscreen / keep on top / keep below / sticky", "y", "t", "b", "s" },
+    { "`y` / `t` / `b` / `s`", "toggle fullscreen / keep on top / keep below / sticky (unpinning places it as `^W U`)", "y", "t", "b", "s" },
     { "`-` / `=`", "opacity −/+ 10 % (needs a compositor, picom)", "-", "=" },
     { "`,`", "toggle the titlebar (shown or hidden again when the client floats or tiles)", "," },
     { "`r` / `i`", "re-apply the rules / toast the client's class, title and state", "r", "i" },
@@ -181,7 +181,11 @@ function M.effects(cmd)
       if not free(awful, c) then c.floating = true end
       c:geometry(require("vimado.clientgeom").place(c:geometry(), c.screen.workarea, n, c.border_width))
     end),
-    toggle = with_client(function(c, prop) c[prop] = not c[prop] end),
+    -- sticky goes through cmd.sticky: an unpin places the client (#737)
+    toggle = with_client(function(c, prop)
+      if prop == "sticky" then return cmd.sticky(c) end
+      c[prop] = not c[prop]
+    end),
     fullscreen = function() cmd.fullscreen() end,
     opacity = with_client(function(c, sign)
       c.opacity = math.max(M.OPACITY, math.min(1, (c.opacity or 1) + sign * M.OPACITY))
