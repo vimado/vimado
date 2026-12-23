@@ -20,7 +20,7 @@
 
 ### Added
 - Raised cells (#735): a floating client's minimap cell is lifted like the client on screen, manga a 2px
-  ink offset, nahui a hairline echo, at its mod+j place. Docked, maximized and fullscreen clients stay flat;
+  ink offset, nahui a hairline echo in the cell's ink, at its mod+j place. Docked, maximized and fullscreen clients stay flat;
   `layers = false` turns it off. The MCP widget tree marks them `^`.
 - Ghost cells (#738): a line's minimized clients keep a dashed, faded minimap cell at their place in the
   gutter, both skins; a click restores one, a middle-click or long press opens its actions. `t r` with

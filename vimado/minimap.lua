@@ -258,10 +258,11 @@ end
 
 -- a raised cell's lift (#735; the Layers card's lift, scaled to a piece),
 -- 96-dpi px: manga a solid offset in the cell's ink, nahui a hairline echo,
--- a 1px border-strong outline on aux-bg. fg: a palette.role key, nil the
--- cell's ink; bg likewise
+-- a 1px outline in the cell's ink on aux-bg (the card's border-strong all
+-- but vanished at a piece's size and the cells' alpha). fg: a palette.role
+-- key, nil the cell's ink; bg likewise
 function M.raise(skin)
-  if skin == "nahui" then return { kind = "echo", off = 2, line = 1, fg = "border_strong", bg = "aux_bg" } end
+  if skin == "nahui" then return { kind = "echo", off = 2, line = 1, bg = "aux_bg" } end
   return { kind = "solid", off = 2 }
 end
 

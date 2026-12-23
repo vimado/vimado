@@ -615,7 +615,7 @@ describe("minimap raised cells (#735)", function()
     assert.are.equal("echo", n.kind)
     assert.are.equal(2, n.off)
     assert.are.equal(1, n.line)
-    assert.are.equal("border_strong", n.fg)
+    assert.is_nil(n.fg) -- the cell's ink
   end)
 
   it("keeps the piece and its offset copy inside the cell's box", function()
