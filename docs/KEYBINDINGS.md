@@ -561,7 +561,7 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 |------|--------|
 | `h` `j` `k` `l` | move a floating client left / down / up / right (tiled, maximized or fullscreen: nothing) |
 | `H` / `L` | floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width (a vertical strip's row height), next preset |
-| `K` / `J` | floating: shorter / taller; tiled: the client's share of its column −/+ 5 %; vertical scroll: row height, next preset |
+| `K` / `J` | floating: shorter / taller; tiled (tile layouts): the client's share of its column −/+ 5 %, never under 5 %; vertical scroll: row height, next preset |
 | `f` / `o` | toggle floating / raise (maximize is `^W o`) |
 | `m` / `n` | toggle the mark (the visual-mode selection) / minimize |
 | `z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
