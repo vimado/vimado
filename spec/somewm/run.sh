@@ -471,6 +471,16 @@ wait_for "screen[1].mytasklist.vimado_tabs and #screen[1].mytasklist._private.ba
 echo "ok   the manga titlebars and the old look pass Clay, the tabs come back"
 sidebar_kept || die "Clay left part of the manga sidebar out"
 echo "ok   the manga sidebar passes Clay"
+# the pin board (#734): a pinned client's row heads the minimap under Clay
+# (its dog-ear header found by Clay's hit test), and goes when it is unpinned
+# (eval takes one line)
+board_shown='(function() local g = screen[1].mygutter for y = 1, 80, 3 do for _, e in ipairs(g:find_widgets(12, y)) do if rawget(e.widget, "vimado_text") == "pin" then return true end end end return false end)()'
+ev 'client.get()[1].sticky = true return "ok"' >/dev/null
+wait_for "$board_shown" || die "Clay drew no pin board for a sticky client"
+! grep -E 'wibox\.clay: [^ ]*vimado\.sidebar' "$log" || die "Clay left part of the pin board out"
+ev 'client.get()[1].sticky = false return "ok"' >/dev/null
+wait_for "not $board_shown" || die "the pin board stayed with nothing pinned"
+echo "ok   the pin board draws under Clay, gone when empty"
 mcp_kept || die "vimado's MCP tools on somewm"
 screens_kept || die "screens through somewm's outputs"
 echo "ok   screens through somewm's outputs and wlr-randr"
