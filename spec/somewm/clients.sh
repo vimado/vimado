@@ -3,7 +3,7 @@
 # Wayland clients (make test-somewm runs it after run.sh, #389). The headless
 # test host as in run.sh; kitty and gtk3-demo (GDK_BACKEND=wayland) are the
 # clients; keys go by wtype (zwp_virtual_keyboard_v1), and vimado's on-screen
-# keyboard by compat.fake_key (#467). The X-only checks of
+# keyboard by compat.fake_key (#467), the palette's `:!` and `:term` (ex.sh, #728). The X-only checks of
 # spec/mcp/integration (xdotool, xrandr, Xephyr heads, dmenu) stay there.
 set -euo pipefail
 
@@ -236,6 +236,10 @@ holds "output 2 off: the words move to head 1, none lost" \
     return true end)()'
 # the guarded callback of the rules test logs one traceback on purpose
 check "no Lua error on the two outputs" bash -c "! grep -qE 'error executing|luaA_dofunction' '$log' && [[ \$(grep -c 'stack traceback' '$log') -le 1 ]]"
+
+# the palette's shell ex commands (#728)
+# shellcheck source=spec/somewm/ex.sh
+source "$root/spec/somewm/ex.sh"
 
 # vimado's on-screen keyboard (#464, #467): compat.fake_key types through
 # root.fake_input, which wtype's exits above left without a seat keyboard (a
