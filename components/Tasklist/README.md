@@ -1,6 +1,6 @@
 # Tasklist
 
-The manga bar's tasklist after the chrome refactor (#322): one task per client on the viewed line, centred text, no repeat of the titlebar. nahui draws no tasklist.
+The manga bar's tasklist after the chrome refactor (#322): one task per client on the viewed line, centred text, no repeat of the titlebar. nahui draws no tasklist. Since #701 this is the old look, with `titlebars_on_tiled` on; by default both skins draw BarTabs.
 
 **Provide** a `wm-tasklist` of `wm-task is-centered` cells: the app glyph slot, a `wm-task-text`, and for a client whose titlebar is hidden its `wm-props` (see PropGlyphs) and a `wm-task-close` button. The overflow is one `wm-task is-more` (`+n`, `is-cursor` when the focused client is among the hidden).
 
