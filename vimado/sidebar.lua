@@ -220,6 +220,16 @@ local function build_taglist(s, mode, horiz, trash, bar)
     client.connect_signal(sig, restate)
     trash[#trash + 1] = function() client.disconnect_signal(sig, restate) end
   end
+  -- raised cells (#735): a floating client's cell is lifted as the client is
+  -- on screen (vimado/layer.lifted: docks, scratchpads, maximized and
+  -- fullscreen ones are not, nor any with layers = false); read in the word pass
+  if insetmat.layers() then
+    for _, sig in ipairs({ "property::floating", "property::fullscreen", "property::maximized",
+        "property::maximized_horizontal", "property::maximized_vertical" }) do
+      client.connect_signal(sig, restate)
+      trash[#trash + 1] = function() client.disconnect_signal(sig, restate) end
+    end
+  end
   local show_marks = config.minimap.marks
   if type(show_marks) == "function" then show_marks = guarded(show_marks, "minimap.marks") end
   local function letter_of(c)
@@ -237,7 +247,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
             l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c), ghost = c.minimized or nil,
               letter = letter_of(c), agent = c.vimado_agent,
               urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked,
-              inset = insetmat.is(c) or nil }
+              inset = insetmat.is(c) or nil, raised = insetmat.lifted(c) or nil }
             words[ct] = l
           end
         end
@@ -646,7 +656,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
         if minimap.on_board(c) and awful.client.focus.filter(c) then
           out[#out + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
             ghost = c.minimized or nil, letter = letter_of(c), agent = c.vimado_agent, urgent = c.urgent,
-            marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked, inset = insetmat.is(c) or nil }
+            marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked, inset = insetmat.is(c) or nil,
+            raised = insetmat.lifted(c) or nil }
           on[c] = true
         end
       end
@@ -694,6 +705,14 @@ local function build_taglist(s, mode, horiz, trash, bar)
         "property::vimado_mark", "property::vimado_docked" }) do
       client.connect_signal(compat.signal(sig), changed)
       trash[#trash + 1] = function() client.disconnect_signal(compat.signal(sig), changed) end
+    end
+    -- a floating pinned client's cell is raised as a line's (#735)
+    if insetmat.layers() then
+      for _, sig in ipairs({ "property::floating", "property::fullscreen", "property::maximized",
+          "property::maximized_horizontal", "property::maximized_vertical" }) do
+        client.connect_signal(sig, changed)
+        trash[#trash + 1] = function() client.disconnect_signal(sig, changed) end
+      end
     end
     -- the cursor: only a focus change on the board's own clients
     local function focused(c) if had[c] then schedule() end end
