@@ -297,7 +297,7 @@ same name:
 
   <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins
   (defaults below reproduce the stock bars). Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
-  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
+  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`; it shortens to `Mod+r`, then hides, while the bar tabs want its room; leave it out to never show it), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
   `ctls` (the focused client's □ ×; empty with bar tabs, whose focus tab carries them), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
   `ai`, `clock`; an id the active skin has no cell for draws nothing there (per-skin looks:
   [THEMES.md](THEMES.md#the-top-bar-per-skin)). Each id at most once across the three lists; `tasks` only in

@@ -101,10 +101,18 @@ function M.natural(o)
 end
 
 -- body(width, o) -> { glyph, props, title, mark, close } as { x, w }: the
--- right parts flush right, the title the room between (never negative)
+-- right parts flush right, the title the room between (never negative). A
+-- chip without its close drawn (the room kept for a hover) centres glyph,
+-- props and title in what the title leaves, so its sides match (#707).
 function M.body(width, o)
-  local r = { glyph = { x = o.pad, w = o.glyph } }
-  local x = o.pad + o.glyph
+  local lead = 0
+  if o.close == 0 and o.title > 0 then
+    local room = width - 1 - o.pad - o.mark - (o.mark > 0 and o.gap or 0)
+      - (o.pad + o.glyph + (o.props > 0 and o.gap + o.props or 0) + o.gap)
+    lead = math.max(0, math.floor((room - o.title) / 2))
+  end
+  local r = { glyph = { x = o.pad + lead, w = o.glyph } }
+  local x = o.pad + lead + o.glyph
   if o.props > 0 then
     r.props = { x = x + o.gap, w = o.props }
     x = x + o.gap + o.props
@@ -118,8 +126,20 @@ function M.body(width, o)
     end
   end
   local tx = x + o.gap
-  r.title = { x = tx, w = math.max(0, right - tx) }
+  r.title = { x = tx, w = math.max(0, right - lead - tx) }
   return r
+end
+
+-- hint(levels, room, want) -> the index of the widest hint the bar keeps
+-- (#707). levels: the hint's widths, widest first, the last its smallest
+-- (0: hidden); room: the hint's and the tabs' width together; want: what
+-- the tabs would take in full (every chip and the focus tab's whole title).
+-- The hint gives way to the tabs: shortened, then hidden.
+function M.hint(levels, room, want)
+  for i, w in ipairs(levels) do
+    if room - w >= want then return i end
+  end
+  return #levels
 end
 
 -- hit(rects, x) -> "close" on the close box, else "tab"

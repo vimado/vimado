@@ -148,12 +148,48 @@ describe("bartab.body", function()
     assert.are.equal(0, r.title.w)
   end)
 
+  it("centres a chip's content in the room its hidden close keeps (#707)", function()
+    local q = { pad = 8, gap = 6, glyph = 10, props = 0, mark = 0, close = 14, title = 40 }
+    local w = bartab.natural(q)
+    q.close = 0 -- placed: the × hidden, its room kept
+    local r = bartab.body(w, q)
+    local right = w - 1 - (r.title.x + q.title)
+    assert.are.equal(r.glyph.x, right)
+    assert.are.equal(r.glyph.x + 10 + 6, r.title.x)
+    assert.are.equal(q.title, r.title.w)
+  end)
+
+  it("leads nothing with the close drawn or the title cut", function()
+    assert.are.equal(10, bartab.body(300, o).glyph.x)
+    local q = { pad = 8, gap = 6, glyph = 10, props = 0, mark = 0, close = 0, title = 400 }
+    assert.are.equal(8, bartab.body(120, q).glyph.x)
+  end)
+
   it("hits the close box, else the tab", function()
     local r = bartab.body(300, o)
     assert.are.equal("close", bartab.hit(r, r.close.x + 1))
     assert.are.equal("tab", bartab.hit(r, 20))
     assert.are.equal("tab", bartab.hit(bartab.body(300, { pad = 10, gap = 6, glyph = 12, props = 0,
       mark = 0, close = 0, title = 50 }), 290))
+  end)
+end)
+
+describe("bartab.hint", function()
+  local levels = { 120, 50, 0 }
+
+  it("keeps the whole hint while the tabs get what they want", function()
+    assert.are.equal(1, bartab.hint(levels, 600, 480))
+  end)
+
+  it("shortens it, then hides it, as the tabs want more", function()
+    assert.are.equal(2, bartab.hint(levels, 600, 481))
+    assert.are.equal(2, bartab.hint(levels, 600, 550))
+    assert.are.equal(3, bartab.hint(levels, 600, 551))
+    assert.are.equal(3, bartab.hint(levels, 600, 5000))
+  end)
+
+  it("is the last level with no levels to spare", function()
+    assert.are.equal(1, bartab.hint({ 0 }, 10, 50))
   end)
 end)
 
