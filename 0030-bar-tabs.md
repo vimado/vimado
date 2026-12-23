@@ -4,7 +4,7 @@ Date: 2026-12-22
 
 ## Status
 
-Proposed (#701, folds in #697). The human picked variant B on 2026-12-22 from the three drawn
+Accepted (merged in #703; #701, folds in #697). The human picked variant B on 2026-12-22 from the three drawn
 in the vimado artifact's BarTabs card, with the open questions answered as below.
 
 ## Context
