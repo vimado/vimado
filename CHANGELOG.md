@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- GUI clients as insets (#712, ADR 0031): a 5px tone mat round every client that is not a terminal
+  (manga screentone, nahui hatch), a hairline border unfocused, a toned bar chip and minimap cell;
+  fullscreen and maximized clients drop it. `insets = false` turns it off; `insets.terminals` names
+  the terminal classes. See [docs/THEMES.md](docs/THEMES.md#insets).
 - Float layer keys (#736, epic #731): `^H` `^J` `^K` `^L` move and `M-h` `M-j` `M-k` `M-l` resize the focused
   floating client without client mode (globals `mod+ctrl+hjkl`, `mod+alt+hjkl`); `^W tab` focuses the other layer
   (tiled / floating), `^W f` / `F` cycle the floating clients, `^W s` / `S` the sticky ones, `^W g` / `G` gather

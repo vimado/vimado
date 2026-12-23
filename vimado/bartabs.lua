@@ -18,6 +18,8 @@ local lineicon = require("vimado.lineicon")
 local clientprops = require("vimado.clientprops")
 local mastermod = require("vimado.master")
 local bartab = require("vimado.bartab")
+local inset = require("vimado.inset")
+local insetmat = require("vimado.insetmat")
 local termname = require("vimado.termname")
 
 local B = {}
@@ -158,12 +160,36 @@ local function make_tab(self, c, s)
       cr:rectangle(0, nahui() and 0 or h - rule, w, rule)
       cr:fill()
     end
+    local r = bartab.body(w, sizes(ctx, true))
+    local fg = colours(c, look)
+    -- an inset (#712): manga's tone behind the chip, the label on a plate of
+    -- its ground; nahui's hatched underline
+    if insetmat.is(c) then
+      local t = inset.chip_tone(palette.skin)
+      if t.band then
+        local band = palette.dpx(t.band)
+        insetmat.paint(cr, t, 0, h - band, w - palette.dpx(1), band, false)
+      else
+        insetmat.paint(cr, t, 0, 0, w - palette.dpx(1), h, false)
+        local ph = math.floor(h * 0.6)
+        local py = math.floor((h - ph) / 2)
+        local function plate(x, pw) cr:rectangle(x - gap / 2, py, pw + gap, ph) end
+        cr:set_source(gears.color(look and role.task_bg_focus or role.wibar_bg))
+        plate(r.glyph.x, r.glyph.w)
+        if r.props then plate(r.props.x, r.props.w) end
+        if r.title.w > 0 then
+          local tw = st.wide and math.min(r.title.w, wide_l:width(ctx, wide_markup(fg, look))) or r.title.w
+          plate(st.wide and r.title.x + (r.title.w - tw) / 2 or r.title.x, tw)
+        end
+        if r.mark then plate(r.mark.x, r.mark.w) end
+        if r.close then plate(r.close.x, r.close.w) end
+        cr:fill()
+      end
+    end
     local div = B.divider()
     cr:set_source(type(div) == "string" and gears.color(div) or div)
     cr:rectangle(w - palette.dpx(1), 0, palette.dpx(1), h)
     cr:fill()
-    local r = bartab.body(w, sizes(ctx, true))
-    local fg = colours(c, look)
     -- glyph: manga the app glyph, nahui the 5px focus dot
     if nahui() then
       local d = palette.px(5)

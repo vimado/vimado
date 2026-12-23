@@ -3,13 +3,15 @@
 -- canvas. The sidebar's minimap and the scroll layout's edge tabs (#610) draw
 -- it. Plain at .75 (the caller's group alpha), the master a dot at the apex,
 -- a promotion (agent > urgent > marked) inks glyphs, outline and a solid
--- roof, frozen dashes the outline, docked walls its left side (#651), the cursor
+-- roof, frozen dashes the outline, docked walls its left side (#651), an inset
+-- (#712) tones its body, the cursor
 -- fills it with the accent.
 -- .is-big (#325): a one-column text at 13px, not 10px. Runtime.
 local gears = require("gears")
 local palette = require("vimado.palette")
 local density = require("vimado.density")
 local draw = require("vimado.draw")
+local inset = require("vimado.inset")
 
 local M = {}
 
@@ -89,6 +91,15 @@ function M.new()
     if roof then cr:rectangle(r.x, y, r.w, 4 * k); fill(cr, roof) end
     -- docked (#651): a 3px wall on the left side under the roof, whatever the edge
     if c.docked then cr:rectangle(r.x, y + 4 * k, 3 * k, 13 * k); fill(cr, ink_c) end
+    -- an inset (#712): the body under the roof toned in the cell's ink, light
+    -- enough that its label reads
+    if c.inset then
+      local t = inset.cell_tone(palette.skin)
+      cr:push_group()
+      draw.tone(cr, t, ink_c, nil, r.x, y + 4 * k, r.w, 13 * k, palette.metrics.dpi_scale)
+      cr:pop_group_to_source()
+      cr:paint_with_alpha(t.alpha)
+    end
     if c.master then -- the apex dot, knocked out of a promoted roof
       cr:arc(r.x + 8.5 * k, y + 2.7 * k, 1.1 * k, 0, 2 * math.pi)
       fill(cr, (state and not c.cursor) and role.aux_bg or ink_c)

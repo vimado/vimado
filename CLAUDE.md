@@ -73,6 +73,7 @@ fllowm is merged in (vimado AI).
 - `vimado/floatlayer.lua` — the float layer's keys (#736): which clients (floating, pinned = sticky; scratchpads and docks aside), cycle, layer toggle, gather (inside / clamp into the workarea), `^W z` stash. Pure;
   `vimado/floater.lua` runs them (`c.vimado_stashed`, docstate `stashed` across restart); keys in `vimado/modes/normal/float.lua`.
 - `vimado/gutter.lua` — the side gutter's drawn width (`fit`, `width(s)`; #721): the bar's widest row, so marks, desk inset and stamp clear a `minimap.cols`-widened gutter. Pure; `vimado/sidebar.lua` sets `s.vimado_gutter_w`, signals `vimado::gutter_width`.
+- `vimado/inset.lua` — GUI clients as insets (#712, ADR 0031): `insets` check, terminal classes, which clients get the mat, side sizes, keyline, tones per skin, border. Pure; `vimado/insetmat.lua` paints the mat in four side titlebars (`vimado/titlebars.lua`), sets borders (runtime).
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
 - `vimado/widgets/watchers.lua` — polling cells' last runs (vimado_widgets_state); new cells `add` + `report`. Pure.

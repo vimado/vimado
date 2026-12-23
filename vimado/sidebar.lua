@@ -29,6 +29,7 @@ local linefold = require("vimado.linefold")
 local folder = require("vimado.folder")
 local ui = require("vimado.ui")
 local compat = require("vimado.compat")
+local insetmat = require("vimado.insetmat")
 local draw = require("vimado.draw")
 local piece = require("vimado.piece")
 local scroll = require("vimado.layouts.scroll")
@@ -229,7 +230,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
             local l = words[ct] or {}
             l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
               letter = letter_of(c), agent = c.vimado_agent,
-              urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked }
+              urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked,
+              inset = insetmat.is(c) or nil }
             words[ct] = l
           end
         end

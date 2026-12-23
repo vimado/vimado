@@ -50,6 +50,22 @@ cell for draws nothing there, so one config works across a day / night pair of d
 | `sys` | — (the gutter holds them) | the cpu / mem / net / vol / battery cells |
 | `tray`, `palette`, `osk`, `kbd`, `agent`, `ai`, `clock` | the tray, the touch buttons, the keyboard chip, the agent cell, the AI pill, the clock | the same, in nahui's look |
 
+### Insets
+
+TUI first (ADR 0031): terminals are the page, GUI clients insets pasted on it (#712, `insets` in
+[CUSTOMIZING.md](CUSTOMIZING.md#flavor-toggles)). Design: the vimado artifact's Insets card.
+
+| part | manga | nahui |
+|---|---|---|
+| mat (5px round the client) | screentone dots in `halftone-ink` on `bg`, pitch 4; focused pitch 3, larger dots | a 135° hatch in `fg-4` on `surface-1`, pitch 4; the line's accent on focus |
+| keyline (the app's edge) | 1px `fg-1` | 1px `border-default` |
+| border | a hairline unfocused, the client's own width on focus | the same |
+| bar chip / tab | the tone behind it, the label on a plate of the chip's ground | a 3px hatched underline in `fg-3` |
+| minimap cell | the piece's body toned in its ink | the same, hatched |
+
+Fullscreen and maximized clients drop the mat (and get their border back); so does a client whose
+class is a terminal again. The tone scales with DPI, not density.
+
 ## Day and night
 
 A light and a dark theme can share the day (#286), the way KDE switches by time of day:

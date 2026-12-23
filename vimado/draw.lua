@@ -154,6 +154,50 @@ function D.rule(o)
     end }
 end
 
+-- tone(cr, t, fg, bg, x, y, w, h, scale): fills the box with an inset's tone
+-- (vimado/inset.lua tone(): screentone dots or 135° hairlines; pitch, radius,
+-- line in 96-dpi px times `scale`) in fg over bg (nil: none) — a paint step
+-- for canvases (the mat, a chip, a minimap cell), not a widget. One
+-- repeating tile per look, kept: a mat repaints on every focus change.
+local tiles = {}
+function D.tone(cr, t, fg, bg, x, y, w, h, scale)
+  if w <= 0 or h <= 0 then return end
+  if bg then
+    cr:set_source(color(bg))
+    cr:rectangle(x, y, w, h)
+    cr:fill()
+  end
+  local p = math.max(2, math.floor(t.pitch * scale + 0.5))
+  local key = table.concat({ t.kind, p, t.radius or t.line, tostring(fg) }, "|")
+  local pat = tiles[key]
+  if not pat then
+    local cairo = require("lgi").cairo
+    local surf = cairo.ImageSurface.create(cairo.Format.ARGB32, p, p)
+    local tc = cairo.Context.create(surf)
+    tc:set_source(color(fg))
+    if t.kind == "dots" then
+      tc:arc(p / 2, p / 2, t.radius * scale, 0, 2 * math.pi)
+      tc:fill()
+    else -- x + y = c lines, the tile's corners too, so tiles join seamlessly
+      tc:set_line_width(t.line * scale)
+      for _, c in ipairs({ 0, p, 2 * p }) do
+        tc:move_to(c + 1, -1)
+        tc:line_to(-1, c + 1)
+      end
+      tc:stroke()
+    end
+    pat = cairo.Pattern.create_for_surface(surf)
+    pat:set_extend(cairo.Extend.REPEAT)
+    tiles[key] = pat
+  end
+  cr:save()
+  cr:translate(x, y)
+  cr:set_source(pat)
+  cr:rectangle(0, 0, w, h)
+  cr:fill()
+  cr:restore()
+end
+
 -- pictogram{ size, unit, paint, props, name }: a `unit`-square drawing fitted
 -- into a size x size box; paint(self, cr) draws in unit space with the
 -- source already set to the `color` property.
