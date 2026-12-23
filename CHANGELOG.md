@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Ghost cells (#738): a line's minimized clients keep a dashed, faded minimap cell at their place in the
+  gutter, both skins; a click restores one, a middle-click or long press opens its actions. `t r` with
+  several minimized clients picks one in the palette instead of restoring one blindly. Cut clients stay in
+  registers, unchanged.
 - GUI clients as insets (#712, ADR 0031): a 5px tone mat round every client that is not a terminal
   (manga screentone, nahui hatch), a hairline border unfocused, a toned bar chip and minimap cell;
   fullscreen and maximized clients drop it. `insets = false` turns it off; `insets.terminals` names

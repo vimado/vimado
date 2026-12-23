@@ -453,9 +453,19 @@ function M.focus_back()
   awful.client.focus.history.previous()
   if client.focus then client.focus:raise() end
 end
+-- `t r` (#738): the shown lines' minimized clients, mod+j order; one comes
+-- back, several open the palette's pick list
 function M.restore()
-  local c = awful.client.restore()
-  if c then c:emit_signal("request::activate", "key.unminimize", { raise = true }) end
+  local s = awful.screen.focused()
+  local list = {}
+  for _, c in ipairs(client.get(s)) do
+    if c.minimized then
+      for _, t in ipairs(s.selected_tags) do
+        if on_tag(c, t) then list[#list + 1] = c; break end
+      end
+    end
+  end
+  require("vimado.clientmenu").restore(list)
 end
 -- naughty's own sweep: every toast on every screen, suspended ones included
 function M.dismiss_all()

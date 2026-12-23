@@ -185,6 +185,7 @@ works with `modal = false`. To extend it, merge your own table over it.
 | titlebar | left-drag / right-drag | move / resize |
 | taglist (top bar), minimap line number (gutter) | left-click | view only that line |
 | minimap cell (gutter) | left-click | view its line and focus that client |
+| minimap ghost cell (gutter: a minimized client, dashed and faded at its place) | left-click | restore and focus that client; middle-click / long press: its actions |
 | taglist | `shift` / `ctrl` + click, right-click | view the tag alongside |
 | layout cell | left / right-click | next / previous layout |
 | tasklist | left-click | focus the client; on the focused one, minimize it |
@@ -454,7 +455,7 @@ are under `^W`.
 | `t s` | move the tag to the next screen and follow it (multi-head) |
 | `t o` | move every other tag of this screen to the next one (multi-head) |
 | `t n` | new line: stay on an empty line, else go to an empty next line, else insert one below |
-| `t r` | restore a minimized client (the only way back where there is no tasklist: nahui) |
+| `t r` | restore the line's minimized client; with several, pick one in the palette (a gutter ghost cell's click restores one too) |
 | `t 1` … `t 9` | view line n alongside this one |
 | `t c` | rename the line: the palette opens on `rename `; type a name, or `enter` on the bare row to clear it (the master's class labels it again) |
 | `t i` + `1` … `9` | move the line to line n (vim's `:m`; past the end: last) |

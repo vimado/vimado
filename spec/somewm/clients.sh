@@ -188,6 +188,40 @@ key -M logo -k w -m logo -k z
 eq "float: mod+w z again shows it" \
   "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" false
 
+# ── ghost cells (#738): a minimized client keeps a hollow minimap cell, `t r`
+# brings one back, or picks among several in the palette ──────────────────
+min_of() {
+  ev "for _, c in ipairs(client.get()) do if c.class == '$1' then c.minimized = $2 end end return 'ok'" >/dev/null
+}
+ghosts() {
+  ev 'local n = 0
+    for w in pairs(screen[1].mygutter._drawable._clay_wired) do
+      if rawget(w, "widget_name") == "vimado.sidebar.cells" then
+        for _ in (w.vimado_text or ""):gmatch("~") do n = n + 1 end end end
+    return n'
+}
+minimized() { ev 'local n = 0 for _, c in ipairs(client.get()) do if c.minimized then n = n + 1 end end return n'; }
+focus_reader >/dev/null
+min_of kitty true
+sleep 0.5
+eq "ghost: a minimized client keeps a ~ cell in the gutter" "$(ghosts)" 1
+key -M logo -k t -m logo -k r
+eq "ghost: mod+t r restores the line's one minimized client" "$(minimized)/$(ghosts)" "0/0"
+ev '_G.vimado_pick = nil
+  local p = require("vimado.cmdpalette") local open = p.open
+  p.open = function(a) _G.vimado_pick = a p.open = open return open(a) end return "ok"' >/dev/null
+min_of kitty true
+min_of reader true
+sleep 0.5
+eq "ghost: two minimized clients, two ghosts" "$(ghosts)" 2
+key -M logo -k t -m logo -k r
+eq "ghost: mod+t r with several opens the pick list" \
+  "$(ev 'return _G.vimado_pick and (_G.vimado_pick.title .. " " .. #_G.vimado_pick.rows) or "none"')/$(minimized)" "minimized 2/2"
+ev 'local a = _G.vimado_pick require("vimado.cmdpalette").hide()
+  for _, r in ipairs(a.rows) do if r.label == "reader" then a.on_pick(r) end end return "ok"' >/dev/null
+eq "ghost: the pick restores that client" "$(minimized)/$(ev 'return client.focus and client.focus.class')" "1/reader"
+min_of kitty false
+
 # ── pin / unpin as verbs (#737): kitty pinned, u, unpinned after reader ──
 # P and U through modes.run_once (mod+w's path): wtype's capitals reach
 # the grabber unshifted here; u is typed
