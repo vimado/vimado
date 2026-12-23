@@ -1,6 +1,7 @@
 -- vimado/minimap.lua — the gutter as the document's minimap (#226, ADR 0015):
 -- one row per line, the line number then one cell per word (client) in mod+j
--- order, master first and marked, the cursor's cell lit. The cells wrap to
+-- order, master first and marked, the cursor's cell lit; a minimized client
+-- is a hollow ghost cell at its place (#738), no word. The cells wrap to
 -- ROWS rows of COLS (#325); a longer line shows all but one slot and a "+n"
 -- cell in the last. Pure: vimado/sidebar.lua
 -- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
@@ -132,7 +133,7 @@ local function promotion(w)
 end
 
 -- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen?, docked?, inset?, ghost? },
--- ... } (the line's visible clients, mod+j order; ghost: a minimized one at
+-- ... } (the line's shown and minimized clients, mod+j order; ghost: a minimized one at
 -- its place, #738: a hollow cell, never the cursor nor the master, which is
 -- the first word that is no ghost); cursor: the focused
 -- client's id or nil; cap: the slots (cols * rows); view: the ids on screen
