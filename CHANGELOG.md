@@ -76,6 +76,11 @@
   nahui a panel-left pictogram, in the titlebar and a titlebar-less task. Its gutter piece has a wall on its left
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
+### Fixed
+- nahui's bar gives the focus tab the room it wasted (#707): the `Mod+r launcher` hint shortens to `Mod+r`, then
+  hides, while the tabs want more; an empty tray takes no cell; a chip centres its name in the room its hover `×`
+  keeps (both skins), so its sides match.
+
 ### Breaking
 - `titlebars_on_tiled` defaults to `false` (#701): bar tabs out of the box. `titlebars_on_tiled = true` brings
   back the titlebars on tiled clients, the old tasklist (nahui: the focused title) and the `ctls` cell.

@@ -44,7 +44,7 @@ cell for draws nothing there, so one config works across a day / night pair of d
 | `taglist` | tag numerals, ruled | tags with the focus bracket and occupied dot |
 | `layout` | the layout cell (fixed width, centred) | the layout pictogram |
 | `mode`, `reg` | the mode chip, the register chip | the same, in nahui's look |
-| `hint` | — | `Mod+r launcher` |
+| `hint` | — | `Mod+r launcher`, `Mod+r` or nothing, as the bar tabs leave room (#707) |
 | `tasks` | bar tabs (#701): the focus tab on `task-bg-focus` with the 2px `task-rule-focus` underline, the app upper-case, mono `– □ ×`; dashed `ink-3` dividers. Old look (`titlebars_on_tiled = true`): the tasklist | bar tabs: the focus tab on `task-bg-focus` with a 2px `accent` top bracket, the 5px focus dot, sentence case, line-pictogram `– □ ×`; `border-subtle` dividers. Old look: the focused client's `app · title` |
 | `ctls` | the old look's □ × (empty with bar tabs) | the same |
 | `sys` | — (the gutter holds them) | the cpu / mem / net / vol / battery cells |

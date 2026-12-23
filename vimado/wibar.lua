@@ -1182,12 +1182,36 @@ local function nahui_layout(s, undo)
   return rule_r(cell)
 end
 
--- "Mod+r launcher" (.wm-bar-prompt): Mod in accent, the rest fg-3
-local function nahui_hint()
-  return wibox.widget{
-    { markup = span(palette.role.accent, "Mod") .. span(palette.role.fg_3, "+r launcher"),
-      font = palette.fonts.shell_sm, widget = wibox.widget.textbox },
-    left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }
+-- "Mod+r launcher" (.wm-bar-prompt): Mod in accent, the rest fg-3. It gives
+-- way to the bar tabs (#707): "Mod+r", then nothing, as bartab.hint picks
+-- from s.vimado_hint's levels (their widths) on each tab plan.
+local function nahui_hint(s)
+  local tb = wibox.widget{ font = palette.fonts.shell_sm, widget = wibox.widget.textbox }
+  local w = wibox.widget{ tb, left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }
+  local texts = { "+r launcher", "+r" }
+  local function markup(i) return span(palette.role.accent, "Mod") .. span(palette.role.fg_3, texts[i]) end
+  local h = { levels = {}, level = 1 }
+  for i = 1, #texts do
+    tb.markup = markup(i)
+    h.levels[i] = math.ceil((compat.preferred_size(tb))) + 2 * palette.pad(10)
+  end
+  h.levels[#texts + 1] = 0
+  local want
+  -- called from a layout pass: the change waits for it to end
+  function h.set(i)
+    if i == h.level then return end
+    h.level = i
+    if want then return end
+    want = true
+    gears.timer.delayed_call(function()
+      want = nil
+      w.visible = h.level <= #texts
+      if w.visible then tb.markup = markup(h.level) end
+    end)
+  end
+  tb.markup = markup(1)
+  s.vimado_hint = h
+  return w
 end
 
 -- the focused client's "app · title", centred in the space between the
@@ -1530,13 +1554,20 @@ local CELLS = {
       return rule_r(s.mytaglist)
     end,
     layout = function(s, o) return nahui_layout(s, o.undo) end,
-    hint = function() return nahui_hint() end,
+    hint = function(s) return nahui_hint(s) end,
     tasks = function(s, o) return tasks_cell(s, o, function() return nahui_title(s, o.undo, o.fx) end) end,
     sys = function(s, o) return nahui_widgets(s, o.undo, o.fx) end,
-    tray = function()
-      return rule_l(wibox.widget{
+    tray = function(_, o)
+      local w = rule_l(wibox.widget{
         { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
         left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin })
+      -- no icons, no cell: its rule and pads would be a blank gap (#707)
+      if type(awesome.systray) ~= "function" then return w end
+      local function upd() w.visible = (awesome.systray()) > 0 end
+      awesome.connect_signal("systray::update", upd)
+      o.undo[#o.undo + 1] = function() awesome.disconnect_signal("systray::update", upd) end
+      upd()
+      return w
     end,
     clock = function(_, o)
       local w, bg = nahui_clock(o.undo)
@@ -1568,7 +1599,7 @@ end
 -- empty and the widget itself when alone (today's align(nil, tasklist, ctls))
 local function slots(s, o)
   local cells = CELLS[palette.skin]
-  s.mytaglist, s.mytasklist = nil, nil -- set by their cells, when listed
+  s.mytaglist, s.mytasklist, s.vimado_hint = nil, nil, nil -- set by their cells, when listed
   local function built(e)
     if e.id then
       if cells[e.id] then return cells[e.id](s, o) end
