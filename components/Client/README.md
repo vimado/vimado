@@ -15,5 +15,5 @@ A managed window: titlebar, body, optional footer. Tiled clients fill their cell
 - Emit every slot every time; the skin hides what it doesn't draw.
 - `is-frozen` (proposed, #169, from vivid): the client's process is stopped (SIGSTOP). Its border turns dashed `client-border-frozen`, and the titlebar carries the frozen glyph (`❄` / snowflake, in the bar's secondary ink; see PropGlyphs), which replaces the `wm-title-frozen` word. The state is never shown by colour alone. The client thaws on unmanage and on exit.
 - `data-mode` (proposed, #159): while a modal mode holds, the focused client's border takes that mode's `mode-*` colour instead of `client-border-focus`.
-- `wm-task-mark` (proposed, #164): a letter-mark bubble on the task (manga) and on the gutter cell (see Gutter): an `fg-1` letter on `surface-3`, ringed in `task-mark`.
+- `wm-task-mark` (proposed, #164): a letter-mark badge on the task (manga), the bar tabs and chips, the nahui titlebar and the gutter cell (see Gutter): a bold `task-mark-fg` letter on solid `task-mark` (#705).
 - `is-agent` (proposed): an 800ms `agent` border on a window an MCP agent just moved, resized, retagged or focused. It never overrides `is-focus`.
