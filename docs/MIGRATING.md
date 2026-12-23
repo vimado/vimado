@@ -238,8 +238,9 @@ required restarts vimado; recompiling is a step of your build (`moonc mine/` wri
 The reference is a real ~2900-line config: `rc.custom.lua` (imperative awesome), its
 `vdesk.moon` (MoonScript), and custom modules (`sublimetag`, `project_tag`, `rc_utils`,
 `lain`, `keymaps/extra`, `virtual_keyboard`, `vdesk`). Its vimado port is a single
-`config.vivid.lua`. That port is the user's private config and is not in this repo; the
-`examples/` directory that should hold the finished version is #658 below.
+`config.vivid.lua`. That port is the user's private config and stays out of this repo;
+copyable starting points are [`examples/minimal`](../examples/minimal) and
+[`examples/modular`](../examples/modular).
 
 The table says how each feature of the old rc fared. **ported** means a knob already does
 it (the port uses it); **dropped** means vimado replaces it and the code should go; **gap**
@@ -302,7 +303,6 @@ no API yet. Don't invent one: keep the feature in the old rc, or drop it knowing
 - **#649, the public API (`vimado.api`).** `vimado::*` signals are internal, and there are no
   documented client/line/toast/palette/spawn/draw helpers. This blocks custom modules and
   the richer `vdesk` menus.
-- **#658, `examples/`.** The finished vivid port has no home in the repo until this lands.
 
 ## Verifying the port
 
