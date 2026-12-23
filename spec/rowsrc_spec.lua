@@ -587,28 +587,23 @@ describe("rowsrc.rank_from (#580)", function()
   end)
 
   it("ranks a 30k list's second key from the first key's hits only", function()
-    -- counts the rows whose fields rank reads: work done, not wall-clock time (#693)
-    local data, touched = pool(30000), {}
-    local rows = {}
-    for i, d in ipairs(data) do
-      rows[i] = setmetatable({}, { __index = function(t, k)
-        touched[t] = true
-        return d[k]
-      end })
+    -- spies on the pool rank_from hands to rank: work done, not wall-clock time (#693).
+    -- Row reads can't be counted: rank caches each row's lowered text.
+    local rows = pool(30000)
+    local rank, pools = rowsrc.rank, {}
+    rowsrc.rank = function(p, ...)
+      pools[#pools + 1] = #p
+      return rank(p, ...)
     end
-    local function reads()
-      local n = 0
-      for _ in pairs(touched) do n = n + 1 end
-      touched = {}
-      return n
-    end
-    local _, _, prev = rowsrc.rank_from(nil, rows, "f")
-    assert.are.equal(#rows, reads(), "a first key reads every row")
-    local hits = rowsrc.rank_from(prev, rows, "fi")
-    local narrow = reads()
-    assert.is_true(narrow <= #prev.hits, "second key read " .. narrow .. " rows, pool " .. #prev.hits)
-    assert.is_true(narrow < #rows / 2, "second key read " .. narrow .. " of " .. #rows)
-    assert.are.same(rowsrc.rank(rows, "fi"), hits)
+    local ok, err = pcall(function()
+      local _, _, prev = rowsrc.rank_from(nil, rows, "f")
+      local hits = rowsrc.rank_from(prev, rows, "fi")
+      assert.are.same(rank(rows, "fi"), hits)
+      assert.are.same({ #rows, #prev.hits }, pools, "pool sizes of the first and second key")
+      assert.is_true(#prev.hits < #rows / 2)
+    end)
+    rowsrc.rank = rank
+    assert(ok, err)
   end)
 end)
 
