@@ -67,6 +67,10 @@ return {
   -- "player", or function(ctx) -> widget for your own (docs/CUSTOMIZING.md).
   -- Those after "taglist" sit at the bar's end (bottom; right when portrait)
   gutter_sections  = { "taglist", "sys", "player" },
+  -- your own polled cells (#655): { name, command = argv | fn = function(ctx),
+  -- interval, parse = function(ctx) }, placed by name in wibar.left / center /
+  -- right or gutter_sections (docs/CUSTOMIZING.md#user-cells)
+  cells            = {},
   keyhint           = false,  -- bottom-centre key hint strip while no client has focus, or a modal mode holds
   -- vimado AI (Ollama chat, mod+g): false, true (its defaults) or its options
   -- table, e.g. { ollama = { model = "qwen2.5:3b" } }; see docs/ai.md

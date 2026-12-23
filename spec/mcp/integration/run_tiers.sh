@@ -11,7 +11,16 @@ unset VIMADO_NESTED
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
 # titlebars_on_tiled off from the start: the tiled xterm's titlebar is never drawn
-start_vimado 'return { titlebars_on_tiled = false, mcp = { allow = { "read", "private", "screen", "danger", "dev", "vimado_notify" } } }'
+# user cells (#655): one in the bar and the gutter, one whose parse raises
+start_vimado 'return { titlebars_on_tiled = false, mcp = { allow = { "read", "private", "screen", "danger", "dev", "vimado_notify" } },
+  cells = {
+    { name = "hello", command = { "echo", "hi there" }, interval = 1,
+      parse = function(ctx) return { text = ctx.output, level = 50 } end },
+    { name = "boom", fn = function(ctx) ctx.report("x") end, interval = 1,
+      parse = function() error("kaboom") end },
+  },
+  wibar = { right = { "hello", "boom", "tray", "clock" } },
+  gutter_sections = { "taglist", "sys", "player", "hello" } }'
 
 list_session() { call 2 list_windows; }
 session list_session "$tmp/list.jsonl"
@@ -43,6 +52,8 @@ tiers_session() {
     it-app 0 '' 'over dbus' 'body' '[]' '{"urgency": <byte 2>}' 5000 >/dev/null
   sleep 0.2
   call 16 list_notifications '{"limit":1}'
+  sleep 1.5 # the cells' second runs
+  call 17 vimado_widgets_state
 }
 session tiers_session "$tmp/tiers.jsonl"
 
@@ -74,6 +85,14 @@ eq "list_notifications: a D-Bus toast, by its urgency" \
   "$(text 16 | jq -c '.notifications[0] | [.app, .title, .text, .preset, .active]')" \
   '["it-app","over dbus","body","critical",true]'
 eq "list_notifications: the daemon check ran" "$(text 15 | jq -r '.daemon.status | type')" string
+eq "vimado_widgets_state: the user cell in the bar and the gutter, with its output (#655)" \
+  "$(text 17 | jq -c '[.watchers[] | select(.name == "hello") | [.bar, .command, .runs > 1, .output, .error]]')" \
+  '[["wibar","echo hi there",true,"hi there\n",null],["sidebar","echo hi there",true,"hi there\n",null]]'
+eq "vimado_widgets_state: a raising parse still reports its runs" \
+  "$(text 17 | jq -c '[.watchers[] | select(.name == "boom") | [(.command | startswith("cells.boom.fn")), .runs > 1]]')" \
+  '[[true,true]]'
+eq "a raising parse is logged each run" "$(grep -c 'cells.boom.parse.*kaboom' "$log" | awk '{ print ($1 > 1) }')" 1
+check "awesome alive with a raising cell" alive
 check "agent connect logged" logged "vimado: mcp: agent connected"
 # #93: danger calls always toast; a refusal toasts and shows denied
 check "agent toast: spawn" logged "vimado: mcp: toast spawn"

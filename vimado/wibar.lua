@@ -1536,7 +1536,12 @@ local function slots(s, o)
   local cells = CELLS[palette.skin]
   s.mytaglist, s.mytasklist = nil, nil -- set by their cells, when listed
   local function built(e)
-    if e.id then return cells[e.id] and cells[e.id](s, o) end
+    if e.id then
+      if cells[e.id] then return cells[e.id](s, o) end
+      -- a `cells` name (#655)
+      local spec = require("vimado.usercells").find(config.cells, e.id)
+      return spec and require("vimado.widgets.usercell").bar(s, spec, o)
+    end
     return user_cell(e, { screen = s, skin = palette.skin, side = e.side,
       size = palette.metrics.wibar_height })
   end

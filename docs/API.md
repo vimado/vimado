@@ -61,7 +61,8 @@ The settings check refuses a non-list or a non-function entry (the whole file, a
 
 Other knobs that take a function document their ctx with the knob, and those fields are promised too:
 `notifications.template` ([CUSTOMIZING.md "Notifications"](CUSTOMIZING.md#notifications)), the bar's
-`wibar.left` / `center` / `right` cells ([CUSTOMIZING.md](CUSTOMIZING.md#wibar-slots)).
+`wibar.left` / `center` / `right` cells ([CUSTOMIZING.md](CUSTOMIZING.md#wibar-slots)), the `cells` knob's `fn` and
+`parse` ([CUSTOMIZING.md](CUSTOMIZING.md#user-cells)).
 
 ## Entries
 

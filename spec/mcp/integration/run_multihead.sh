@@ -46,7 +46,10 @@ per_screen() { text "$1" | jq -c '[.tags | group_by(.screen)[] | length]'; }
 geoms() { text "$1" | jq -c '[.screens[] | [.geometry.x, .geometry.width]]'; }
 errors() { text "$1" | jq -c '[.lines[] | select(.level == "error")] | length'; }
 
-start_vimado 'return { mcp = { allow = { "read", "act", "dev" } } }'
+# a user cell (#655) in every gutter: it stops with its screen
+start_vimado 'return { mcp = { allow = { "read", "act", "dev" } },
+  cells = { { name = "hello", command = { "echo", "hi" }, interval = 1 } },
+  gutter_sections = { "taglist", "sys", "player", "hello" } }'
 
 heads_session() {
   call 2 list_screens
@@ -124,15 +127,19 @@ add_session() {
   call 31 list_screens
   call 32 vimado_widget_tree '{"bar":"wibar","screen":3}'
   call 33 list_tags
+  call 40 vimado_widgets_state
 }
 session add_session "$tmp/add.jsonl"
 eq "fake_screen add: screen 3" "$(text 30 | jq -c '[.screen, .count]')" '[3,3]'
 eq "screen 3 has a gutter" "$(text 31 | jq -c '.screens[2].gutter')" true
 eq "screen 3 has a wibar" "$(text 32 | jq -r .bar)" wibar
+hellos() { text "$1" | jq -c '[.watchers[] | select(.name == "hello") | .screen] | sort'; }
+eq "a user cell per gutter, screen 3's too" "$(hellos 40)" '[1,2,3]'
 eq "screen 3 has lines" "$(text 33 | jq -c '[.tags[] | select(.screen == 3)] | length > 0')" true
 remove_session() {
   call 34 fake_screen '{"action":"remove","screen":3}'
   sleep 1
+  call 41 vimado_widgets_state
   call 35 fake_screen '{"action":"remove","screen":2}'
   sleep 1
   call 36 list_screens
@@ -142,6 +149,7 @@ remove_session() {
 }
 session remove_session "$tmp/remove.jsonl"
 eq "fake_screen remove: back to two, then one" "$(text 34 | jq .count),$(text 35 | jq .count)" "2,1"
+eq "screen 3's user cell stopped with it" "$(hellos 41)" '[1,2]'
 eq "one screen left" "$(geoms 36)" '[[0,960]]'
 eq "every window rehomed on screen 1" "$(text 37 | jq -c '[.windows[].screen] | unique')" '[1]'
 eq "the last screen stays" "$(text 38)" "won't remove the last screen"
