@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
+  cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
+  (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes
+  `{ program, label }` rules; `terminal_names = false` turns it off.
 - Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
   and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the
   cursor's word. `tab` completes from `$PATH` and a command history. Knobs: `palette.shell` (on),

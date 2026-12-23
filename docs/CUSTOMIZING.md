@@ -51,6 +51,15 @@ same name:
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
 - `terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps while it runs or within 5 s of it exiting 0; a non-zero exit, such as rofi's Escape, places nothing).
+- `terminal_names` (default `true`, #710, ADR 0031): a `terminal` window (its class is the `terminal` knob's
+  program, `kitty`) is named by the program running in it, read from its title (kitty's shell integration
+  sets it to the command line, and to the cwd at a prompt; a `user@host: ` prefix is dropped). The minimap
+  cell shows `vi` (nvim, vim), `ht` (htop), `bt` (btop), `@g` (`ssh garden`), `$` at a prompt, else the
+  program's first two columns, over the class initial; `minimap.labels` rules win, and a `{ program, label }`
+  rule changes one program's label. The focus tab reads `nvim · file.lua` and `ssh garden` instead of
+  `kitty · ...`, a chip `nvim file.lua` or the prompt's cwd, with the program's glyph when vimado has one; the
+  palette's windows list shows the same text and matches the program as it does a class. A title that says
+  nothing (empty, `kitty`) keeps the class. `false` names terminals by their class again.
 - `file_manager` — default `"thunar"`; the "Files" entry in the desk menu and the palette. The palette pins `terminal`, `editor` (in the terminal) and `file_manager`
   above the installed apps. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
@@ -197,6 +206,8 @@ same name:
     { class = "firefox", name = "GitHub", label = "GH" },
   } }
   ```
+  A rule `{ program = "nvim", label = "nv" }` (no `class` or `name`) labels a `terminal` running that
+  program; see `terminal_names` under [Core](#core). Your class, name and function rules still come first.
   `marks` may also be a `function(ctx)` (#652): `ctx.client` is the window, `ctx.mark` vimado's letter (or
   `nil`); return a letter (its first character shows), `false` for none, or `nil` for vimado's. It is asked
   when the window's marks, urgency or the minimap's words change. One that raises shows vimado's letter, toasted

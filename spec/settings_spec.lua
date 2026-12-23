@@ -1217,6 +1217,27 @@ describe("settings minimap.labels (#275)", function()
   end)
 end)
 
+describe("settings minimap.labels program rules and terminal_names (#710)", function()
+  local function check(over)
+    return settings.validate(over, settings.merge(defaults, over))
+  end
+  local function labels(...) return { minimap = { labels = { ... } } } end
+
+  it("takes { program, label } and terminal_names on by default", function()
+    assert.is_true(defaults.terminal_names)
+    assert.is_nil(check(labels({ program = "nvim", label = "nv" }, { class = "mpv", label = "m" })))
+    assert.is_nil(check{ terminal_names = false })
+  end)
+
+  it("rejects a program rule with a class or name, an empty program, a non-boolean knob", function()
+    assert.matches("'minimap.labels%[1%]': a program rule takes no class or name",
+      check(labels({ program = "nvim", class = "kitty", label = "nv" })))
+    assert.matches("program must be a non%-empty string", check(labels({ program = "", label = "nv" })))
+    assert.matches("is 3 columns wide", check(labels({ program = "nvim", label = "nvi" })))
+    assert.is_not_nil(check{ terminal_names = "yes" })
+  end)
+end)
+
 describe("settings minimap.rows and minimap.marks (#325)", function()
   local function check(over)
     return settings.validate(over, settings.merge(defaults, over))
