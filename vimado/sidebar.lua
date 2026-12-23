@@ -15,6 +15,7 @@ local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
 local gutter = require("vimado.gutter")
+local gutteritems = require("vimado.gutteritems")
 local states = require("vimado.states")
 local minimap = require("vimado.minimap")
 local termname = require("vimado.termname")
@@ -1137,6 +1138,9 @@ local function build(s, mode, visible)
     if sec.id == "taglist" then return build_taglist(s, mode, horiz, trash, bar) end
     if sec.id == "sys" then return build_sys(s, horiz, trash, pause) end
     if sec.id == "player" then return build_player(mode, horiz, trash, pause) end
+    if sec.block then -- the bar's items while the gutter shows (#766)
+      return require("vimado.gutterfoot").block(s, sec.block, sec.head, trash, edge_px(), palette.role.aux_border)
+    end
     if sec.id then -- a `cells` name (#655)
       local spec = require("vimado.usercells").find(config.cells, sec.id)
       return spec and section(require("vimado.widgets.usercell").gutter(s, spec, horiz, trash, pause), horiz)
@@ -1152,6 +1156,11 @@ local function build(s, mode, visible)
     return box
   end
   local head, tail = aux.sections(config.gutter_sections, mode)
+  -- the bar's items that move here (#766): runs of them as one block each
+  local moved = gutteritems.moved(config.wibar, config.gutter_sections, mode.orient)
+  head, tail = gutteritems.blocks(head, moved), gutteritems.blocks(tail, moved)
+  for _, sec in ipairs(head) do if sec.block then sec.head = true end end
+  s.vimado_gutter_items = moved
 
   bar:setup{
     { group(head), nil, group(tail),
@@ -1180,10 +1189,32 @@ local function dispose(s)
   s.manga_aux_trash = {}
 end
 
+-- whether the gutter on s shows: Zb's and gutter = "auto"'s (#765) state,
+-- not a zen / reveal hide of the bar
+function S.shown(s) return s.vimado_gutter_shown end
+
+-- the one change point for "the gutter shows on s" (#766): on a change sets
+-- the bar's visibility and signals vimado::gutter_shown (s, on); the bar's
+-- moving items (vimado/gutteritems.lua) follow it. Zen / revealer hides stay
+-- on bar.visible and do not go through it.
+function S.show(s, on)
+  if s.vimado_gutter_shown == on then return end
+  s.vimado_gutter_shown = on
+  if s.mygutter then s.mygutter.visible = on end
+  awesome.emit_signal("vimado::gutter_shown", s, on)
+end
+
+-- the gutter built: which bar items it holds changed (vimado::gutter_items, s)
+local function items_changed(s)
+  awesome.emit_signal("vimado::gutter_items", s)
+end
+
 function S.setup(s)
   local g = s.geometry
   s.manga_aux_mode = aux.mode(g.width, g.height)
-  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, config.gutter)
+  require("vimado.gutterfoot").wire()
+  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, S.shown(s))
+  items_changed(s)
 
   -- some RandR changes replace the screen object outright (a fresh setup()
   -- runs for the new one), so the old bar's timers/watchers must die here
@@ -1200,6 +1231,7 @@ function S.setup(s)
     s.mygutter:remove()
     s.manga_aux_mode = mode
     s.mygutter, s.manga_aux_trash = build(s, mode, visible)
+    items_changed(s)
   end)
   return s.mygutter
 end

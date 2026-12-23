@@ -1365,8 +1365,9 @@ describe("settings gutter_sections and minimap functions (#652)", function()
   end
   local function fn() end
 
-  it("defaults to the three built-in sections and keeps gutter a boolean", function()
-    assert.are.same({ "taglist", "sys", "player" }, defaults.gutter_sections)
+  it("defaults to the built-in sections, the bar's moving items around them (#766), and keeps gutter a boolean", function()
+    assert.are.same({ "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" },
+      defaults.gutter_sections)
     assert.is_true(defaults.gutter)
     assert.is_nil(check{ gutter = false })
   end)
@@ -1384,8 +1385,15 @@ describe("settings gutter_sections and minimap functions (#652)", function()
     assert.matches("'gutter_side' must be \"left\" or \"right\"", check{ gutter_side = "bottom" })
   end)
 
+  it("takes gutter true, false or \"auto\" (#765)", function()
+    assert.is_nil(check{ gutter = "auto" })
+    assert.is_nil(check{ gutter = false })
+    assert.matches("'gutter' must be true, false or \"auto\"", check{ gutter = "on" })
+    assert.matches("gutter", check{ gutter = 1 })
+  end)
+
   it("rejects unknown ids, repeats, other values and non-lists", function()
-    assert.matches("'gutter_sections%[2%]': unknown section \"clock\"", check{ gutter_sections = { "taglist", "clock" } })
+    assert.matches("'gutter_sections%[2%]': unknown section \"minimap\"", check{ gutter_sections = { "taglist", "minimap" } })
     assert.matches("lists \"sys\" twice", check{ gutter_sections = { "sys", "sys" } })
     assert.matches("'gutter_sections%[1%]' must be a section id or a function, got number", check{ gutter_sections = { 1 } })
     assert.matches("'gutter_sections' must be a list", check{ gutter_sections = { a = fn } })

@@ -111,16 +111,29 @@ same name:
   `SimulateUserActivity` restarts the idle timers. swaylock sets no `LockedHint`, so there
   `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
   installed, awesome's log says `idle` and `blank` aren't applied.
-- `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+- `gutter` (default `true`) — show the gutter at startup; `Zb` (`mod+shift+z b`) toggles it either way, on every screen. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+  `"auto"` (#765): each screen shows its gutter with two or more lines that hold clients and hides it with one
+  (an empty line does not count; scratchpads and pinned clients are on no line). `Zb` and the bar's `▮` cell then
+  act on one screen (`Zb` the focused one) and pin the choice, the cell drawn in the theme accent: every `Zb` flips
+  what shows, so a pin that auto disagrees with is dropped (back to auto), otherwise the flip is pinned. Pins last
+  until the next `Zb` or a restart.
 - `gutter_side` (default `"left"`) — the screen edge the side gutter sits on, `"left"` or `"right"` (#706). Its
   strut, ink edge, zen's edge hover, the scroll layout's edge tabs, docks, the registration marks and the wallpaper's
   desk area and line stamp follow it, on every head. The portrait gutter stays at the bottom either way. Restart to apply.
-- `gutter_sections` (default `{ "taglist", "sys", "player" }`) — the gutter's sections in order (#652): `"taglist"`
-  (the minimap), `"sys"` (cpu, mem, gpu, net, vol, battery; left out on a screen under 540px tall), `"player"`, and
-  your own as `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas or row). Each id at most
+- `gutter_sections` (default `{ "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" }`)
+  — the gutter's sections in order (#652): `"taglist"`
+  (the minimap), `"sys"` (cpu, mem, gpu, net, vol, battery; left out on a screen under 540px tall), `"player"`, the
+  bar's items (#766, below), and your own as `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas or row). Each id at most
   once; the list replaces the default whole, so leave an id out to drop that section. Sections up to and with
   `"taglist"` sit at the bar's start (top; left on the portrait bottom bar), those after it at its end; without
   `"taglist"` all sit at the start. A user section gets the gutter's rule before it, as the others do.
+  The bar's items `"launcher"`, `"palette"`, `"osk"`, `"kbd"`, `"tray"` and `"clock"` (#766) sit in the side gutter
+  while it shows and go back to their [`wibar.*`](#wibar-slots) slot when it hides (`Zb`): an item moves only while
+  both lists hold it, so drop it from `gutter_sections` to keep it in the bar, or from `wibar.*` to have it nowhere
+  (vimado's tray then never takes the icons from another tray program). Neighbouring items form one block: the
+  launcher a 22px mark above line 1, the foot the buttons (touch / tv only, as in the bar), the layout name, the
+  tray as one column of 16px icons and a two-line clock (`%H` over `%M`, the day under them; `wibar.clock_format`
+  stays the bar's). The portrait (bottom row) gutter keeps them in the bar.
   vimado calls the builder once per screen each time it builds the gutter (startup, and again when a screen
   crosses the portrait / compact breakpoints), and never undoes what it did: subscribe once in an `init` function
   and update the widgets your builder keeps (a weak-keyed table), not from the builder. A builder that raises or returns `nil`

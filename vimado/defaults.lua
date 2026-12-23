@@ -69,12 +69,14 @@ return {
     panel = "wallpapers/cat-warrior.svg",
     full  = "wallpapers/city.svg",
   },
-  gutter           = true,   -- side wibar at startup; Zb (mod+shift+z b) toggles
+  gutter           = true,   -- side wibar at startup; Zb (mod+shift+z b) toggles; "auto": with 2+ lines that hold clients (#765)
   gutter_side      = "left", -- the side bar's screen edge: "left" | "right" (portrait: bottom either way)
   -- the gutter's sections in order (#652): "taglist" (the minimap), "sys",
   -- "player", or function(ctx) -> widget for your own (docs/CUSTOMIZING.md).
-  -- Those after "taglist" sit at the bar's end (bottom; right when portrait)
-  gutter_sections  = { "taglist", "sys", "player" },
+  -- Those after "taglist" sit at the bar's end (bottom; right when portrait).
+  -- "launcher", "palette", "osk", "kbd", "tray", "clock": the bar's items, in
+  -- the side gutter while it shows when wibar.* lists them too (#766)
+  gutter_sections  = { "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" },
   -- your own polled cells (#655): { name, command = argv | fn = function(ctx),
   -- interval, parse = function(ctx) }, placed by name in wibar.left / center /
   -- right or gutter_sections (docs/CUSTOMIZING.md#user-cells)

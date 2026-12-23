@@ -78,14 +78,23 @@ function A.inset(orient, side, width)
 end
 
 -- the gutter's sections (#652, the gutter_sections knob): built-in ids and
--- user builders, function(ctx) -> widget (ADR 0029)
-A.SECTIONS = { taglist = true, sys = true, player = true }
+-- user builders, function(ctx) -> widget (ADR 0029); the bar's items that
+-- move into it while it shows (#766, vimado/gutteritems.lua) too
+A.SECTIONS = { taglist = true, sys = true, player = true,
+  launcher = true, palette = true, osk = true, kbd = true, tray = true, clock = true }
+
+local function ids()
+  local out = {}
+  for id in pairs(A.SECTIONS) do out[#out + 1] = id end
+  table.sort(out)
+  return table.concat(out, ", ")
+end
 
 -- nil if `list` is a valid gutter_sections value, else the error; `cells`:
 -- the set of `cells` names (#655), sections too
 function A.check_sections(list, cells)
   cells = cells or {}
-  local hint = "a list of \"taglist\", \"sys\", \"player\" or function(ctx) -> widget"
+  local hint = "a list of section ids (" .. ids() .. ") or function(ctx) -> widget"
   if type(list) ~= "table" then return "'gutter_sections' must be " .. hint end
   local n, seen = 0, {}
   for _ in pairs(list) do n = n + 1 end
@@ -93,7 +102,7 @@ function A.check_sections(list, cells)
   for i, v in ipairs(list) do
     if type(v) == "string" then
       if not A.SECTIONS[v] and not cells[v] then
-        return ("'gutter_sections[%d]': unknown section %q (one of: player, sys, taglist, or a 'cells' name)"):format(i, v)
+        return ("'gutter_sections[%d]': unknown section %q (one of: %s, or a 'cells' name)"):format(i, v, ids())
       end
       if seen[v] then return ("'gutter_sections' lists %q twice"):format(v) end
       seen[v] = true
