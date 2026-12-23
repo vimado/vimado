@@ -151,6 +151,10 @@
         "Input"
       ]
     },
+    "Insets": {
+      "owner": "vimado",
+      "upstream": []
+    },
     "Kbd": {
       "owner": "manga",
       "upstream": [
