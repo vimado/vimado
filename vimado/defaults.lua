@@ -205,12 +205,13 @@ return {
   -- { class = "firefox", name = "Home Assistant", label = "HA" }: class
   -- exact (case-insensitive), name an optional Lua pattern on the title,
   -- label 1-2 columns; the first match wins, the class initial shows small.
-  -- rows: a line's cells wrap to this many rows of 3, then +n (#325; the
-  -- portrait bar keeps 1); marks: a client's mark letter on its cell;
+  -- rows: a line's cells wrap to this many rows of `cols`, then +n (#325; the
+  -- portrait bar keeps 1); cols: cells a row, 3 by default, the gutter's
+  -- width follows (#704); marks: a client's mark letter on its cell;
   -- labels entries and marks may also be functions (#652, docs/CUSTOMIZING.md);
   -- line_names: "off" | "named": a line you named (`t r`) shows its first 3
   -- columns under its number (#638; the hover tip always has the whole title)
-  minimap = { labels = {}, rows = 2, marks = true, line_names = "off" },
+  minimap = { labels = {}, rows = 2, cols = 3, marks = true, line_names = "off" },
 
   -- the command palette: lua = the ":lua <chunk>" and ":= <expr>" queries run
   -- Lua in awesome, as vanilla's mod+x prompt does (#270); false = plain text.

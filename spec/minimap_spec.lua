@@ -158,6 +158,33 @@ describe("minimap.rects", function()
   end)
 end)
 
+describe("minimap cols (#704)", function()
+  local seven = words("a", "b", "c", "d", "e", "f", "g")
+
+  it("caps at cols * rows, then a +n cell", function()
+    local r = minimap.row(seven, nil, 5 * 2)
+    assert.are.equal(7, #r.cells)
+    assert.is_nil(r.more)
+    r = minimap.row(seven, nil, 2 * 2)
+    assert.are.equal(3, #r.cells)
+    assert.are.equal(4, r.more)
+  end)
+
+  it("lays the rects out in cols a row and sizes the width from it", function()
+    local t = { cell = 17, gap = 2, more = 21, cols = 2 }
+    local r = minimap.rects(minimap.row(seven, nil, 4), t)
+    assert.are.equal(21 + 19, r.width) -- the +n cell sits in the second column
+    assert.are.equal(0, r[3].x)
+    assert.are.equal(19, r[3].y)
+    t.cols = 5
+    r = minimap.rects(minimap.row(seven, nil, 10), t)
+    assert.are.equal(5 * 17 + 4 * 2, r.width)
+    assert.are.equal(0, r[6].x)
+    assert.are.equal(19, r[6].y)
+    assert.are.equal(6, minimap.hit(r, 5, 25))
+  end)
+end)
+
 describe("minimap.hit", function()
   local r = minimap.rects(minimap.row(words("a", "b", "c", "d", "e", "f", "g"), nil),
     { cell = 17, gap = 2, more = 21 })
@@ -286,6 +313,17 @@ describe("minimap.row labels and states (#275)", function()
     assert.is_nil(minimap.line_name("named", nil))   -- a class title is no name
     assert.is_nil(minimap.line_name("named", ""))
     assert.is_nil(minimap.line_name("named", 5))
+  end)
+
+  it("cuts a name to the columns that fit the gutter's width (#704)", function()
+    assert.are.equal(3, minimap.name_cols(0, 6))      -- cols = 3: unchanged
+    assert.are.equal(3, minimap.name_cols(-19, 6))    -- narrower: no shrink
+    assert.are.equal(3 + 6, minimap.name_cols(38, 6)) -- cols = 5: two cells of 19px
+    assert.are.equal(3, minimap.name_cols(38, 0))
+    assert.are.equal("mus", minimap.line_name("named", "music", minimap.name_cols(0, 6)))
+    assert.are.equal("music", minimap.line_name("named", "music", minimap.name_cols(38, 6)))
+    assert.are.equal("漫画", minimap.line_name("named", "漫画", 4))  -- wide = 2 each
+    assert.are.equal("漫", minimap.line_name("named", "漫画", 3))
   end)
 
   it("lists one label a row in the hover tip, none for a bare line (#638)", function()

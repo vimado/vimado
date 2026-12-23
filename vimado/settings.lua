@@ -129,6 +129,9 @@ function S.minimap(over, cfg)
   if luacompat.math_type(cfg.rows) ~= "integer" or cfg.rows < 1 then
     return "'minimap.rows' must be a whole number of rows, 1 or more"
   end
+  if luacompat.math_type(cfg.cols) ~= "integer" or cfg.cols < 1 or cfg.cols > 8 then
+    return "'minimap.cols' must be a whole number of cells a row, 1 to 8"
+  end
   if type(cfg.marks) ~= "boolean" and type(cfg.marks) ~= "function" then
     return "'minimap.marks' must be true, false or a function(ctx) -> letter"
   end

@@ -13,7 +13,7 @@ local linefold = require("vimado.linefold")
 
 local M = {}
 
-M.COLS = 3 -- cells a row
+M.COLS = 3 -- cells a row (the minimap.cols knob)
 M.ROWS = 2 -- rows a line (the minimap.rows knob)
 
 -- the cell text for a class: its first character, lower case ("?" without one)
@@ -47,11 +47,22 @@ function M.cut(s, cols)
   return s
 end
 
+-- display columns a name may take (#704): NAME_COLS at the default 3 cells a
+-- row, plus the columns that fit in the width a wider gutter gains,
+-- extra_px = (cols - 3) * (cell + gap), col_px = one display column of the
+-- name's font. A narrower gutter keeps NAME_COLS (the name widens the number
+-- column anyway, #638)
+function M.name_cols(extra_px, col_px)
+  if extra_px <= 0 or col_px <= 0 then return M.NAME_COLS end
+  return M.NAME_COLS + math.floor(extra_px / col_px)
+end
+
 -- the name drawn under a line's number (#638): the user's name (`t r`) cut to
--- NAME_COLS when the knob is "named", else nil. A class title is no name.
-function M.line_name(mode, name)
+-- `cols` display columns (default NAME_COLS, see name_cols) when the knob is
+-- "named", else nil. A class title is no name.
+function M.line_name(mode, name, cols)
   if mode ~= "named" or type(name) ~= "string" or name == "" then return nil end
-  local cut = M.cut(name, M.NAME_COLS)
+  local cut = M.cut(name, cols or M.NAME_COLS)
   return cut ~= "" and cut or nil
 end
 
@@ -121,7 +132,7 @@ end
 
 -- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen?, docked? },
 -- ... } (the line's visible clients, mod+j order); cursor: the focused
--- client's id or nil; cap: the slots (COLS * rows); view: the ids on screen
+-- client's id or nil; cap: the slots (cols * rows); view: the ids on screen
 -- of a scroll line with hidden words (vimado/edgetab.shown), else nil -> { cells
 -- = { { id, text, label?, mark?, big, letter?, master, cursor, state?, frozen?, docked?,
 -- view? } }, more = n? (clients past the shown ones), more_cursor = bool,
