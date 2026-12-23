@@ -212,3 +212,29 @@ describe("placement.claims after a hand-off", function()
     assert.is_false(placement.claims({ pid = 500 }, { pid = 42, ancestors = { 1 } }))
   end)
 end)
+
+describe("placement.anchor (#737)", function()
+  it("keeps a cursor on a word", function()
+    local cur = { line = 1, word = 11 }
+    assert.equal(cur, placement.anchor(doc(), cur))
+  end)
+  it("off the words takes the line's last focused word", function()
+    local d = doc()
+    d.lines[1].last = 12
+    assert.same({ line = 1, word = 12 }, placement.anchor(d, { line = 1 }))
+  end)
+  it("not when that word is hidden or gone", function()
+    local d = doc()
+    d.lines[1].last = 12
+    d.lines[1].words[3].hidden = true
+    assert.same({ line = 1 }, placement.anchor(d, { line = 1 }))
+    d.lines[3].last = 99
+    assert.same({ line = 3 }, placement.anchor(d, { line = 3 }))
+  end)
+  it("then a lands after it", function()
+    local d = doc()
+    d.lines[1].last = 10
+    local plan = placement.put(d, placement.anchor(d, { line = 1 }), "a", 77)
+    assert.same({ line = 1, order = { 10, 77, 11, 12 } }, plan)
+  end)
+end)

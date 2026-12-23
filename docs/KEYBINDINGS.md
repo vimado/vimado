@@ -419,6 +419,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `^W` `tab` | focus the other layer: from a floating client the last focused tiled one, from a tiled one the last floating one (i3's `focus mode_toggle`) |
 | `^W` `z` | hide the line's floating clients; again shows them (kept across a restart) |
 | `M-h` `M-j` `M-k` `M-l` | resize the focused floating client: narrower / taller / shorter / wider (`{n}`: n steps), as `z` `H` `J` `K` `L` without client mode |
+| `^W` `P{motion}` / `^W` `PP` / `^W` `U` | pin the clients a motion or text object covers (`^W P iw` the focused client, `^W P ip` the paragraph's), `^W PP` the cursor line (`{n}`: n lines): they leave the line's words for the pin board (sticky, on every line; `^W s` steps through them) / unpin the focused sticky client: it lands after the cursor's word on the line, as `a` places a launch. `u` undoes both, `.` repeats them |
 <!-- gen:keys:normal:end -->
 
 `a` `A` `I` `o` `O`, then a window: the launcher also lists the windows once a query is typed (below
@@ -564,7 +565,7 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | `z` | freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart) |
 | `g1` … `g9` | place on a 3x3 grid of the workarea, top left … bottom right, keeping the size (a tiled client floats first) |
 | `\` / `\|` | toggle maximized horizontally / vertically |
-| `y` / `t` / `b` / `s` | toggle fullscreen / keep on top / keep below / sticky |
+| `y` / `t` / `b` / `s` | toggle fullscreen / keep on top / keep below / sticky (unpinning places it as `^W U`) |
 | `-` / `=` | opacity −/+ 10 % (needs a compositor, picom) |
 | `,` | toggle the titlebar (shown or hidden again when the client floats or tiles) |
 | `r` / `i` | re-apply the rules / toast the client's class, title and state |

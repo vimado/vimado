@@ -70,6 +70,28 @@ describe("normal mode operators", function()
     assert.are.equal(5, #calls)
   end)
 
+  it("^W P{motion} / ^W PP pin, ^W U unpins, u undoes (#737)", function()
+    calls = {}
+    local cmd = setmetatable({
+      operate = function(op, how, reg, key)
+        calls[#calls + 1] = { op, how, reg, key }
+        return function() undone = undone + 1 end
+      end,
+    }, { __index = function() return function() end end })
+    kt = normal.keytable(cmd)
+    st = modal.start(kt, { name = "normal" })
+    keys("Control+w", "P", "i", "w", "2", "Control+w", "P", "P", "Control+w", "P", "j", "Control+w", "U")
+    assert.are.same({
+      { "pin", { object = "iw" }, nil, "w" }, { "pin", { line = true, count = 2 }, nil, "P" },
+      { "pin", { motion = "j" }, nil, "j" }, { "unpin", {} },
+    }, calls)
+    keys("u", "u")
+    assert.are.equal(2, undone)
+    -- an unbound key cancels it
+    keys("Control+w", "P", "z")
+    assert.are.equal(4, #calls)
+  end)
+
   it("x cuts n clients, p / P put, J joins", function()
     keys("2", "x", "p", "P", "3", "J")
     assert.are.same({

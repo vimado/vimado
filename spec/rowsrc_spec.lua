@@ -369,6 +369,24 @@ describe("rowsrc.clients (#193)", function()
   end)
 end)
 
+describe("rowsrc.windows sticky clients (#737)", function()
+  local data = { clients = {
+    { name = "notes", class = "Gvim", tag = 2, ref = {} },
+    { name = "clock", class = "Xclock", tag = 3, sticky = true, ref = {} },
+  } }
+
+  it("lists them, marked, without mod+n", function()
+    local items = rowsrc.windows(data, "o", T)[1].items
+    local by = {}
+    for _, it in ipairs(items) do by[it.label] = it end
+    assert.are.equal("▪", by.clock.glyph)
+    assert.are.equal("sticky · Xclock", by.clock.hint)
+    assert.are.same({}, by.clock.keys)
+    assert.are.equal("▢", by.notes.glyph)
+    assert.are.same({ "mod", "2" }, by.notes.keys)
+  end)
+end)
+
 describe("rowsrc.insert_windows (#282)", function()
   local a, b, c = {}, {}, {}
   local data = { clients = {

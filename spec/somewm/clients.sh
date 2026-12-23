@@ -188,6 +188,28 @@ key -M logo -k w -m logo -k z
 eq "float: mod+w z again shows it" \
   "$(ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.hidden) end end')" false
 
+# ── pin / unpin as verbs (#737): kitty pinned, u, unpinned after reader ──
+# P and U through modes.run_once (mod+w's path): wtype's capitals reach
+# the grabber unshifted here; u is typed
+kitty_sticky() { ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then return tostring(c.sticky) end end'; }
+once() { ev 'require("vimado.modes").run_once({ "Control+w", '"$1"' })' >/dev/null; sleep 0.4; }
+ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then c:jump_to() end end' >/dev/null
+once '"P", "i", "w"'
+eq "pin: ^W P iw pins the focused client" "$(kitty_sticky)" true
+key -M logo -k u -m logo
+eq "pin: mod+u undoes it" "$(kitty_sticky)" false
+once '"P", "i", "w"'
+once '"U"'
+eq "unpin: ^W U unpins it after the line's last focused word" "$(kitty_sticky)/$(ev 'local s = client.focus.screen
+local cs = {}
+for _, c in ipairs(client.get(s)) do
+  for _, t in ipairs(c:tags()) do if t == s.selected_tag and not c.sticky then cs[#cs + 1] = c.class end end
+end
+return table.concat(cs, ",")')" "false/reader,kitty"
+key -M logo -k u -m logo
+eq "unpin: mod+u pins it again" "$(kitty_sticky)" true
+ev 'for _, c in ipairs(client.get()) do if c.class == "kitty" then c.sticky = false end end' >/dev/null
+
 # ── the scroll layout on two outputs (#608) ───────────────────────────────
 # head 2's strip overflows toward head 1: every word stays on head 2's line,
 # the off-strip ones parked far off (never minimized, never hidden)
