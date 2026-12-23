@@ -19,6 +19,8 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- TUI first docs (#713, ADR 0031, epic #714): a README paragraph and a "TUI first" section in
+  docs/CUSTOMIZING.md naming the knobs and keys that serve it.
 - Line titles from terminals (#730, ADR 0031): a line not named with `t r` or `line_rules` whose master is a
   `terminal` reads its program (`1 nvim`, `1 ssh garden`) or its prompt's cwd (`1 ~/src/x`) in the bar, the
   palette and the MCP tools, not `1 kitty`; named lines stay. `terminal_names = false` keeps the class.
