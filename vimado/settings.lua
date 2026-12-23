@@ -764,7 +764,7 @@ S.RESTART_KEYS = { theme = true, density = true, long_press = true, max_lines = 
   wallpaper_images = true, wallpaper_sfx = true, wallpaper_ink_print = true,
   titlebars_on_tiled = true, show_registration = true, show_margin_notes = true,
   show_toast = true, battery = true, wibar = true, tasklist = true, titlebar = true, fold = true, zen = true,
-  insets = true }
+  insets = true, layers = true }
 
 -- nil if `over` may be vimado_restart's overlay on top of `cfg`, else the error
 function S.restart_overlay(cfg, over)

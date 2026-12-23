@@ -372,11 +372,16 @@ function TB.setup()
       paint()
       for _, flush in ipairs(flushes) do flush() end
     end
-    local mats = insetmat.on() and {} or nil
+    local mats = insetmat.frames() and {} or nil
     local function on_change()
       if not shown() then return end
       paint()
-      for _, m in pairs(mats or {}) do m:redraw() end
+      -- only a framed (#733) or matted (#712) client's strips draw anything: a
+      -- plain one pays nothing on focus or a tag switch; losing either goes
+      -- through update_titlebar -> place(), which repaints them once
+      if mats and (insetmat.framed(c) or insetmat.applies(c)) then
+        for _, m in pairs(mats) do m:redraw() end
+      end
     end
     for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, on_change) end
     -- manga's close control and the master glyph follow the line's ink
@@ -394,12 +399,16 @@ function TB.setup()
     flushes[1] = compat.defer_draw(top, shown)
     compat.ignore_wallpaper(top)
     local top_slot = wibox.container.margin(top_widget)
-    -- insets (#712): the head over the mat's strip, each sized by place()
-    local top_box, foot_box
+    -- insets (#712), layers (#733): the head over the frame's strip, inside
+    -- its border and lift (the margins), the title rule and dog-ear over it;
+    -- each sized by place()
+    local top_box, foot_box, top_in, foot_in
     if mats then
       top_box = wibox.container.constraint(top_slot, "exact", nil, size)
+      top_in = wibox.container.margin(wibox.layout.fixed.vertical(top_box))
       mats.top = insetmat.strip(c, "top")
-      top:setup{ top_box, mats.top, layout = wibox.layout.align.vertical }
+      mats.over = insetmat.strip(c, "top", true)
+      top:setup{ mats.top, top_in, mats.over, layout = wibox.layout.stack }
     else
       top:setup{ top_slot, layout = wibox.layout.flex.horizontal }
     end
@@ -417,7 +426,8 @@ function TB.setup()
       if mats then
         mats.bottom = insetmat.strip(c, "bottom")
         foot_box = foot_slot and wibox.container.constraint(foot_slot, "exact", nil, foot_size or 0)
-        bottom:setup{ nil, mats.bottom, foot_box, layout = wibox.layout.align.vertical }
+        foot_in = wibox.container.margin(wibox.layout.align.vertical(nil, nil, foot_box))
+        bottom:setup{ mats.bottom, foot_in, layout = wibox.layout.stack }
       else
         bottom:setup{ foot_slot, layout = wibox.layout.flex.horizontal }
       end
@@ -435,10 +445,13 @@ function TB.setup()
     slots[c] = { size = { top = size, bottom = foot_size or 0 }, place = function(parts)
       if not mats then return end
       top_box.visible, top_box.height = parts.top.bar > 0, parts.top.bar
+      top_in.left, top_in.right, top_in.top = parts.left.edge, parts.right.edge, parts.top.edge
       if foot_box then foot_box.visible, foot_box.height = parts.bottom.bar > 0, parts.bottom.bar end
-      -- somewm: the strips raster at their new sizes (draw.canvas); 4.3 relayouts anyway
-      if compat.somewm then
-        for _, m in pairs(mats) do m:relayout() end
+      foot_in.left, foot_in.right, foot_in.bottom = parts.left.edge, parts.right.edge, parts.bottom.edge
+      -- somewm: the strips raster at their new sizes (draw.canvas); 4.3 repaints
+      -- them, as the frame may change at an unchanged size (#733)
+      for _, m in pairs(mats) do
+        if compat.somewm then m:relayout() else m:redraw() end
       end
     end }
 

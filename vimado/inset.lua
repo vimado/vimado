@@ -1,7 +1,7 @@
 -- vimado/inset.lua — GUI clients as insets in a terminal page (#712, ADR 0031
 -- TUI first; the artifact's Insets card): a client whose class isn't a
 -- terminal's sits in a tone mat, as a photo inlaid in a manga page. Which
--- clients, the `insets` knob's check, the mat's side sizes and keyline, the
+-- clients, the `insets` knob's check, the mat's side sizes, the
 -- tone per skin, the border width. Pure; vimado/insetmat.lua draws the mat in
 -- side titlebars and sets the border, vimado/bartabs.lua and the gutter tone
 -- an inset's chip and minimap cell.
@@ -61,28 +61,19 @@ function M.mat(c, cfg)
   return M.is(c, cfg)
 end
 
--- o: { top, bottom = the bars' px (0: hidden), mat = px (0 or nil: none) }
--- -> per side { bar, mat, size }: the titlebar on that side holds the bar
--- (top and bottom only) and the mat beside the app
+-- o: { top, bottom = the bars' px (0: hidden), mat = px (0 or nil: none),
+-- edge = { top, left, right, bottom } px outside both (vimado/layer.lua's
+-- border and lift; nil: none) } -> per side { bar, mat, edge, size }: the
+-- titlebar on that side holds the bar (top and bottom only), the mat beside
+-- the app, the edge outermost
 function M.sizes(o)
-  local mat = o.mat or 0
+  local mat, edges = o.mat or 0, o.edge or {}
   local out = {}
   for _, side in ipairs({ "top", "bottom", "left", "right" }) do
-    local bar = o[side] or 0
-    out[side] = { bar = bar, mat = mat, size = bar + mat }
+    local bar, edge = o[side] or 0, edges[side] or 0
+    out[side] = { bar = bar, mat = mat, edge = edge, size = bar + mat + edge }
   end
   return out
-end
-
--- the keyline on the app's edge in side's strip, w x h, as { x, y, w, h }:
--- the top and bottom strips span the side strips too, so theirs stops at the
--- side keylines' columns and closes the corners
-function M.keyline(side, w, h, mat, lw)
-  local inner = mat - lw
-  if side == "top" then return { inner, h - lw, w - 2 * inner, lw } end
-  if side == "bottom" then return { inner, 0, w - 2 * inner, lw } end
-  if side == "left" then return { w - lw, 0, lw, h } end
-  return { 0, 0, lw, h }
 end
 
 -- the mat's tone: kind dots (screentone) | hatch (135° hairlines), its pitch,

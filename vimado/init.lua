@@ -520,19 +520,22 @@ function M.setup(opts)
     show = show or (decorated and zon)
     local sizes = show and zen.sizes(zon, zcfg.titlebar, palette.px(zcfg.size))
     titlebars.zen(c, sizes ~= nil, zcfg.titlebar)
-    -- the mat needs all four bars: show() requests them (vimado/titlebars.lua) if not built yet
-    if insetmat.on() and not titlebars.bar_sizes(c) then awful.titlebar.show(c, "top") end
-    local built = insetmat.on() and titlebars.bar_sizes(c)
+    -- the mat and layers need all four bars: show() requests them (vimado/titlebars.lua) if not built yet
+    if insetmat.frames() and not titlebars.bar_sizes(c) then awful.titlebar.show(c, "top") end
+    local built = insetmat.frames() and titlebars.bar_sizes(c)
     if built then
       -- insets (#712): every side holds the mat beside the app, top and bottom
       -- their bar too; built only once the bars are (request::titlebars)
+      -- layers (#733): a lifted or pinned client's border and lift outside both
       local bars = sizes or built
-      local parts = inset.sizes{ top = show and bars.top or 0, bottom = show and bars.bottom or 0,
-        mat = insetmat.applies(c) and insetmat.size() or 0 }
+      local top, mat = show and bars.top or 0, insetmat.applies(c) and insetmat.size() or 0
+      local parts = inset.sizes{ top = top, bottom = show and bars.bottom or 0, mat = mat,
+        edge = insetmat.edges(c, top + mat) }
       for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
         local n = parts[pos].size
         if n > 0 then awful.titlebar.show(c, pos); c["titlebar_" .. pos](c, n) else awful.titlebar.hide(c, pos) end
       end
+      insetmat.place(c, parts)
       titlebars.place(c, parts)
     else
       for _, pos in ipairs(titlebar_positions) do

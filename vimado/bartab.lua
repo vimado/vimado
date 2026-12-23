@@ -172,4 +172,14 @@ function M.controls(c, focus, s)
   return {}
 end
 
+-- what a chip (not the wide tab) shows of clientprops.list's entries: the
+-- floating glyph, and the sticky one while layers pin (#733), in list order
+function M.chip_props(list, pin)
+  local out = {}
+  for _, e in ipairs(list) do
+    if e.id == "floating" or (pin and e.id == "sticky") then out[#out + 1] = e end
+  end
+  return out
+end
+
 return M

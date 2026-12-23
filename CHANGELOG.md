@@ -27,6 +27,11 @@
   (manga screentone, nahui hatch), a hairline border unfocused, a toned bar chip and minimap cell;
   fullscreen and maximized clients drop it. `insets = false` turns it off; `insets.terminals` names
   the terminal classes. See [docs/THEMES.md](docs/THEMES.md#insets).
+- Client layers (#733, epic #731): floating clients lifted (manga a hard ink offset, nahui a hairline echo;
+  deeper ontop) with a rule under the title, sticky clients pinned with a folded top-right corner and the
+  sticky glyph on their bar chip; fullscreen and maximized clients drop both. On somewm the lift is a
+  notchless block (no client shapes there). `layers = false` turns it off. See
+  [docs/THEMES.md](docs/THEMES.md#layers).
 - Float layer keys (#736, epic #731): `^H` `^J` `^K` `^L` move and `M-h` `M-j` `M-k` `M-l` resize the focused
   floating client without client mode (globals `mod+ctrl+hjkl`, `mod+alt+hjkl`); `^W tab` focuses the other layer
   (tiled / floating), `^W f` / `F` cycle the floating clients, `^W s` / `S` the sticky ones, `^W g` / `G` gather

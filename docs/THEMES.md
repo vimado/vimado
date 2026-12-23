@@ -66,6 +66,24 @@ TUI first (ADR 0031): terminals are the page, GUI clients insets pasted on it (#
 Fullscreen and maximized clients drop the mat (and get their border back); so does a client whose
 class is a terminal again. The tone scales with DPI, not density.
 
+### Layers
+
+Floating clients are lifted off the page, sticky ones pinned to it (#733, `layers` in
+[CUSTOMIZING.md](CUSTOMIZING.md#flavor-toggles)). Design: the vimado artifact's Layers card. From the
+outside in: lift, border, titlebar, mat (an inset's), keyline, app.
+
+| part | manga | nahui |
+|---|---|---|
+| lift (floating) | a solid `fg-1` offset, 4px right and down (`shadow-md`); 6px ontop (`shadow-lg`) | a 1px `border-strong` echo of the frame 3px behind; ontop a second at 6px |
+| title rule (floating) | 2px `fg-1` under a 1px `bg` line; 3px ontop | 1px `border-strong`; 2px ontop |
+| pin (sticky) | a 9px dog-ear at the top-right, folded in `fg-1` | the same in the line's accent |
+| bar chip | the sticky glyph after the floating one | the same |
+
+The lift and the fold cut the frame's corners with the client's shape, so the page shows through;
+somewm 2.1 ignores client shapes, so there the lift is a notchless block (the corners filled in the
+lift's ink) and the fold's cut half is painted `bg`. Fullscreen and maximized clients drop lift and
+pin; docked clients and scratchpads are never lifted. Sizes scale with density and DPI.
+
 ## Day and night
 
 A light and a dark theme can share the day (#286), the way KDE switches by time of day:
