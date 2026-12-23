@@ -202,6 +202,12 @@ apps() { # demo clients on the current tag; the newest becomes master, so nvim g
   sleep 2
 }
 
+layers() { # float and stick the focused client (nvim), shrunk off its tile, to show the lift and pin (#733)
+  key super+z; sleep 0.3
+  key --delay 120 f s 1 9 K 2 1 h 1 5 j Escape
+  sleep 1
+}
+
 settle() { # park the pointer and outlast the startup notification (timeout 4s)
   DISPLAY="$NDISP" xdotool mousemove "$1" "$2"
   sleep 4
@@ -303,6 +309,7 @@ for theme in "${THEMES[@]}"; do
   set_theme "$theme"
   start 1440x900
   apps
+  layers
   settle 1430 890
   shot "theme-$theme"
 done
