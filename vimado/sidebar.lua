@@ -43,8 +43,11 @@ local function span(col, s)
 end
 
 -- click a cell: view its line (the row's own button does) and focus it
+-- (a ghost's client is restored first, #738)
 local function focus_cell(c)
-  if c and c.valid then c:emit_signal("request::activate", "vimado.minimap", { raise = true }) end
+  if not (c and c.valid) then return end
+  if c.minimized then c.minimized = false end
+  c:emit_signal("request::activate", "vimado.minimap", { raise = true })
 end
 
 -- a user function vimado calls (#652, ADR 0029): logged, toasted once per site,
@@ -170,8 +173,9 @@ local function build_taglist(s, mode, horiz, trash, bar)
     trash[#trash + 1] = function() client.disconnect_signal(sig, repaint_client) end
   end
 
-  -- each line's words: its visible clients in mod+j order (cut, minimized
-  -- sticky and scratch ones are absent, as vimado/document skips them). One
+  -- each line's words: its visible clients in mod+j order (cut, sticky and
+  -- scratch ones are absent, as vimado/document skips them; a minimized one is
+  -- a ghost at its place, #738: a cell, never a word of the document). One
   -- pass over the clients serves every line until the next delayed calls (awful's
   -- taglist renders all lines at once), or until a client change: a render
   -- between two changes (hover) must not leave the queued update a stale pass
@@ -225,10 +229,10 @@ local function build_taglist(s, mode, horiz, trash, bar)
       words = {}
       gears.timer.delayed_call(function() words = nil end)
       for _, c in ipairs(client.get(s)) do
-        if awful.client.focus.filter(c) and not (c.hidden or c.minimized or c.sticky or c.vimado_scratch) then
+        if awful.client.focus.filter(c) and not (c.hidden or c.sticky or c.vimado_scratch) then
           for _, ct in ipairs(c:tags()) do
             local l = words[ct] or {}
-            l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c),
+            l[#l + 1] = { id = compat.client_id(c), class = c.class, c = c, label = label_of(c), ghost = c.minimized or nil,
               letter = letter_of(c), agent = c.vimado_agent,
               urgent = c.urgent, marked = c.marked, frozen = c.vimado_frozen, docked = c.vimado_docked,
               inset = insetmat.is(c) or nil }
@@ -356,6 +360,8 @@ local function build_taglist(s, mode, horiz, trash, bar)
   -- A vimado/draw canvas (#393): Clay keeps it on somewm as an image; its
   -- pieces are vimado/piece (.wm-aux-cell, #274), shared with the edge tabs.
   -- .is-more: a dashed box, 8px text, as wide as its text (min 17px).
+  -- .is-ghost (#738): a minimized client's piece, dashed, at 0.4; a click
+  -- restores it.
   -- .is-view (#610): a scroll line's cells on screen, at full strength over
   -- a 2px rule, nahui in the accent, manga in the line's fg. .mark (#705): the
   -- letter in 9px bold task-mark-fg on a solid task-mark badge, on the cell's
@@ -417,7 +423,7 @@ local function build_taglist(s, mode, horiz, trash, bar)
           cr:set_dash({}, 0)
         end
         cr:pop_group_to_source()
-        cr:paint_with_alpha(strong and 1 or 0.75)
+        cr:paint_with_alpha(c and c.ghost and 0.4 or strong and 1 or 0.75)
       end
       -- letters last: a corner overhangs the next cell
       for i, c in ipairs(row.cells) do

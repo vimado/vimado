@@ -538,3 +538,49 @@ describe("minimap.badge (#705)", function()
     assert.are.same({ x = 25 + px(4) - px(11), y = 20 - px(3), w = px(11), h = px(12) }, b)
   end)
 end)
+
+describe("minimap ghost cells (#738)", function()
+  local function ghosts()
+    return { { id = 1, class = "mpv", ghost = true }, { id = 2, class = "kitty" }, { id = 3, class = "Firefox", ghost = true } }
+  end
+
+  it("keeps a minimized client's cell at its place, hollow", function()
+    local r = minimap.row(ghosts(), 2)
+    assert.are.equal(3, #r.cells)
+    assert.is_true(r.cells[1].ghost)
+    assert.is_nil(r.cells[2].ghost)
+    assert.is_true(r.cells[3].ghost)
+  end)
+
+  it("makes the first word that is no ghost the master", function()
+    local r = minimap.row(ghosts(), nil)
+    assert.is_false(r.cells[1].master)
+    assert.is_true(r.cells[2].master)
+    assert.is_false(r.cells[3].master)
+  end)
+
+  it("never lights a ghost as the cursor", function()
+    assert.is_false(minimap.row(ghosts(), 1).cells[1].cursor)
+  end)
+
+  it("a line of ghosts only has no master", function()
+    local r = minimap.row({ { id = 1, class = "a", ghost = true }, { id = 2, class = "b", ghost = true } }, nil)
+    assert.is_false(r.cells[1].master)
+    assert.is_false(r.cells[2].master)
+  end)
+
+  it("counts ghosts in the slots: they fold into +n as any word", function()
+    local w = {}
+    for i = 1, 7 do w[i] = { id = i, class = "c", ghost = i == 7 or nil } end
+    local r = minimap.row(w, nil)
+    assert.are.equal(5, #r.cells)
+    assert.are.equal(2, r.more)
+  end)
+
+  it("marks ghosts with ~ in the text and changes the key", function()
+    local r = minimap.row(ghosts(), 2)
+    assert.are.equal("~m k* ~f", minimap.text(r))
+    local plain = minimap.row({ { id = 1, class = "mpv" }, { id = 2, class = "kitty" }, { id = 3, class = "Firefox" } }, 2)
+    assert.are_not.equal(minimap.key(plain), minimap.key(r))
+  end)
+end)

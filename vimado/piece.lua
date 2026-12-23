@@ -5,7 +5,8 @@
 -- a promotion (agent > urgent > marked) inks glyphs, outline and a solid
 -- roof, frozen dashes the outline, docked walls its left side (#651), an inset
 -- (#712) tones its body, the cursor
--- fills it with the accent.
+-- fills it with the accent. A ghost (a minimized client, #738) is hollow:
+-- dashed like a frozen one, faded by the caller's group alpha.
 -- .is-big (#325): a one-column text at 13px, not 10px. Runtime.
 local gears = require("gears")
 local palette = require("vimado.palette")
@@ -119,7 +120,7 @@ function M.new()
     cr:set_source(gears.color(c.cursor and (nahui and accent or role.aux_fg) or ink_c))
     cr:set_line_width(2 * line_w)
     cr:set_line_join("MITER")
-    if c.frozen then cr:set_dash(dash, 0) end
+    if c.frozen or c.ghost then cr:set_dash(dash, 0) end
     cr:stroke()
     cr:restore()
   end
