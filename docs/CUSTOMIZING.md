@@ -266,10 +266,15 @@ same name:
   `0-9` or `{c}` doesn't), an idle strip item runs its global. The bar's mode chip is a tap target too:
   it enters normal mode, and in a mode it is `esc`. At `touch` / `tv` density the bar also has a palette
   button (`cmd` in manga).
-- `palette` — `{ lua = true, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
+- `palette` — `{ lua = true, shell = true, launcher_run = false, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
+  `shell` (#709): the `!<command>` and `term <command>` queries (vim's `:!` and `:term`; see
+  [KEYBINDINGS](KEYBINDINGS.md#popups)) run a shell line by `sh -c`, toasting its output, or
+  in a new `terminal` after the cursor's word; `false` makes them plain query text.
+  `launcher_run` (default off): `enter` in the launcher (`mod+r`) on text that matches no app or
+  window runs the text by `sh -c`, as awesome's own `mod+r` prompt did; the window is placed like a pick's.
   `view` (#510): how a pick list shows its matches, `"list"` (rows) or `"grid"` (cells, row-major in rank order,
   the card widened to up to 8 columns). One string for every pick list, or a table by source: `launcher` (`mod+r`),
   `dmenu` (`vimado-dmenu`), `media` (the media mode's library). The table merges over the default: a source

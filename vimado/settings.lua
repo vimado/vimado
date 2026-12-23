@@ -507,7 +507,9 @@ function S.validate(over, cfg)
       return ("unknown key 'palette.%s' (one of: %s)"):format(k, one_of(defaults.palette))
     end
   end
-  if type(cfg.palette.lua) ~= "boolean" then return "'palette.lua' must be a boolean" end
+  for _, k in ipairs({ "lua", "shell", "launcher_run" }) do
+    if type(cfg.palette[k]) ~= "boolean" then return ("'palette.%s' must be a boolean"):format(k) end
+  end
   bad = palettegrid.check(cfg.palette.view)
   if bad then return bad end
   if type(cfg.mcp) == "table" then

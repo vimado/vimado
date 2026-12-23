@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
+  and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the
+  cursor's word. `tab` completes from `$PATH` and a command history. Knobs: `palette.shell` (on),
+  `palette.launcher_run` (off: `mod+r` runs text that matches nothing, as awesome's prompt did).
 - Bar tabs (#701, ADR 0030), both skins: tiled clients drop their titlebars and the bar's middle is a row of
   tabs. The focused client's tab takes the rest of the bar as its inlaid titlebar (glyph, property glyphs,
   `app · title`, mark, `– □ ×`); the others are chips (name, `×` on hover) that shrink, then fold into `+n`. A

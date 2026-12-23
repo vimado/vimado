@@ -206,8 +206,9 @@ release, and a press slid off past the slop does nothing. See [CUSTOMIZING.md](C
 
 **Launcher** (`mod+r`, `r` in normal mode, the bar's `▣`): the palette's search box over the installed
 apps alone, ranked as its applications section below; `enter` runs the pick, `shift+enter` runs it
-in the terminal (`terminal -e`), `esc` / `ctrl+g` / `ctrl+c` closes. Typed text never runs as a
-command. `launcher_cmd` replaces it ([CUSTOMIZING.md](CUSTOMIZING.md)).
+in the terminal (`terminal -e`), `esc` / `ctrl+g` / `ctrl+c` closes. Typed text runs as a command
+only with `palette.launcher_run = true` (#709): then `enter` on text that matches nothing runs it by
+`sh -c`, as awesome's `mod+r` prompt did; the palette's `!` and `term ` do it on purpose. `launcher_cmd` replaces it ([CUSTOMIZING.md](CUSTOMIZING.md)).
 
 **Command palette** (`mod+:`, or `:` in normal mode; `?` in a mode opens it on that mode's
 keys alone, as runnable rows, and a row runs as if typed, in the mode): type to filter by name, category or keys
@@ -242,6 +243,15 @@ turns them off; nothing else in the palette evaluates typed text.
 With [vimado AI](ai.md) on, **`ask <question>`** or **`ai <question>`** turns the rows into one "ask vimado"
 row in the `ai` colour: `enter` opens the chat and sends the question. Not `/`: on vim's command line
 that starts a search address (`:/pat/`), and normal mode's `/` already searches the windows.
+**`!<command>`** (vim's `:!`, #709) runs a shell line detached, through `sh -c` as one argument; when it
+exits, its first 10 output lines (stdout, then stderr) and its exit status show as a toast, critical
+when it failed. **`term <command>`** (or `terminal <command>`, vim's `:term`) runs it in a new `terminal`
+placed as a new word after the cursor's, like `a`; the window stays open on `[exit N]` until `enter`, as
+vim keeps the buffer. A bare `term ` opens the terminal alone. Under the "run" row come the history's
+earlier lines that start with the typed one (newest first, kept in `~/.cache/awesome/vimado_ex_history`)
+and, while the command word is typed, the `$PATH` programs that start with it. `tab` completes:
+the selected row's line, else the longest common prefix of the matches. `palette.shell = false`
+turns them off.
 
 The search box edits like vim's command line (`:help cmdline-editing`), readline where vim's key
 means nothing in a picker; the same keys work in the launcher, `/` and `t c`. Words split as
@@ -259,6 +269,7 @@ vim's `w` does, so kana, kanji and punctuation are words of their own.
 | `ctrl+r {reg}` | insert register `{reg}` (`"` the unnamed one): the query's own yank or cut, else the titles of its windows, space-joined |
 | `shift+insert` | paste the primary selection |
 | `↓` / `↑`, `ctrl+n` / `ctrl+p` | move the selection (in a grid `↓` / `↑` move by row, `ctrl+n` / `ctrl+p` in rank order) |
+| `tab` | after `!` or `term `: complete the command from `$PATH` or the history (#709) |
 | `ctrl+t` | a pick list (`mod+r`, dmenu, the media library): list or grid (`palette.view`, #510) |
 | `enter`, `ctrl+j`, `ctrl+m` | run the row |
 | `esc`, `ctrl+c`, `ctrl+g` | close |

@@ -22,6 +22,8 @@ fllowm is merged in (vimado AI).
   show / hide steps. Pure; `vimado/oskext.lua` starts it, signals / D-Bus show and hide, installs Onboard's theme (runtime).
 - `vimado/rowsrc.lua` — palette query rows: windows/tags ranking, `ps` parsing, kill argv, rename (#167), `ask`/`ai` (#31);
   fuzzy `rank` with launch counts for pick lists and apps (#248). Pure.
+- `vimado/excmd.lua` — the palette's shell ex commands (#709, ADR 0031): `!cmd` / `term cmd` parsing, `sh -c` argv, $PATH + history completion, rows, toast. Pure;
+  `vimado/exrun.lua` runs them (toast, `:term` placed as `a`), scans $PATH, keeps the history (runtime).
 - `vimado/lineedit.lua` — vim command-line editing for one-line fields (the palette's query): `feed` -> state, action;
   UTF-8 word classes after vim's utf_class (#250); `view` scrolls a long line around its caret (#279). Pure.
 - `vimado/linenormal.lua` — the query's normal mode (C-f, #251): a modal keytable over lineedit state, text into `vimado/registers.lua`. Pure;
