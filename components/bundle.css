@@ -2771,8 +2771,8 @@
 /* frozen client (SIGSTOP): dashed border plus the word, never colour alone */
 .wm-client.is-frozen { border-style: dashed; border-color: var(--client-border-frozen); }
 .wm-title-frozen { font-family: var(--wm-font-mono); font-size: 10px; color: var(--titlebar-fg); }
-/* letter mark bubble (m<a>): fg-1 letter on surface-3, ringed in task-mark */
-.wm-task-mark { display: inline-grid; place-items: center; min-width: 14px; height: 14px; padding: 0 3px; background: var(--surface-3); color: var(--fg-1); box-shadow: inset 0 0 0 1px var(--task-mark); font: 700 10px/1 var(--wm-font-mono); }
+/* letter mark badge (m<a>, #705): a task-mark-fg letter on solid task-mark */
+.wm-task-mark { display: inline-grid; place-items: center; min-width: 14px; height: 14px; padding: 0 3px; background: var(--task-mark); color: var(--task-mark-fg); font: 700 10px/1 var(--wm-font-mono); }
 /* pointer mode: 3x3 grid; cell keys on a surface-4 pill so they read over any window */
 .wm-pointer-grid { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); outline: 2px solid var(--mode-pointer); outline-offset: -2px; }
 .wm-pointer-grid > span { display: grid; place-items: center; border: 1px solid var(--mode-pointer); }
@@ -2891,10 +2891,15 @@
 .wm-aux-cell.is-big { font-size: 13px; line-height: 10px; }
 .wm-aux-cell.is-big > small { line-height: 3px; }
 .wm-aux-cell > .mark {
-  position: absolute; top: -2px; right: -3px; z-index: 1; min-width: 8px; height: 9px; padding: 0 1px; box-sizing: border-box;
-  display: inline-grid; place-items: center; background: var(--aux-bg); color: var(--aux-fg);
-  box-shadow: inset 0 0 0 1px var(--task-mark); font: 700 7px/1 var(--wm-font-mono); font-style: normal; opacity: 1;
+  position: absolute; top: calc(-3px * var(--wm-mark-k)); right: calc(-4px * var(--wm-mark-k)); z-index: 1;
+  min-width: calc(11px * var(--wm-mark-k)); height: calc(12px * var(--wm-mark-k)); padding: 0 calc(2px * var(--wm-mark-k)); box-sizing: border-box;
+  display: inline-grid; place-items: center; background: var(--task-mark); color: var(--task-mark-fg);
+  box-shadow: 0 0 0 1px var(--aux-bg); font: 700 calc(9px * var(--wm-mark-k))/1 var(--wm-font-mono); font-style: normal; opacity: 1;
 }
+/* the mark badge follows the chrome font (#705): touch 14/11, tv 18/11 */
+:root, [data-density="normal"] { --wm-mark-k: 1; }
+[data-density="touch"], [data-theme][data-density="touch"] { --wm-mark-k: 1.27; }
+[data-density="tv"], [data-theme][data-density="tv"] { --wm-mark-k: 1.64; }
 
 /* folded widgets (#326): a letter + value per widget; alerts colour the value; a fold toggle unfolds */
 .wm-aux-sys.is-folded { display: grid; grid-template-columns: 1fr 1fr; }

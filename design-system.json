@@ -207,8 +207,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-23T01:52:00Z",
+    "at": "2026-12-23T07:10:42Z",
     "via": "Claude Code",
-    "note": "BarTabs (#701): variant B picked, the focus tab as an inlaid titlebar plus chips; README skin table and Tasklist point to it"
+    "note": "Mark letters (#705): variant A picked, a solid task-mark badge with a task-mark-fg letter, density-scaled, in the gutter, bar tabs and chips; new task-mark-fg token, task-mark darkened on nahui-vivid(-light) to #5c5cd3"
   }
 }
