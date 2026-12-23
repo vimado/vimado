@@ -1,0 +1,476 @@
+-- vimado/bartabs.lua — bar tabs (#701, ADR 0030, design BarTabs): the bar's
+-- tasklist as window tabs, both skins. Each tab is one vimado/draw canvas (#697:
+-- glyph, props, title, mark bubble, a chip's × painted, not a widget tree);
+-- the focus tab adds the – □ × controls, three small canvases (4.3 gives a
+-- widget enter / leave but no motion, so each control hovers on its own).
+-- Runtime; the plan, the parts and the hit test are vimado/bartab.lua.
+local awful = require("awful")
+local wibox = require("wibox")
+local gears = require("gears")
+local palette = require("vimado.palette")
+local config = require("vimado.config")
+local glyphs = require("vimado.glyphs")
+local ink = require("vimado.ink")
+local draw = require("vimado.draw")
+local hold = require("vimado.hold")
+local compat = require("vimado.compat")
+local lineicon = require("vimado.lineicon")
+local clientprops = require("vimado.clientprops")
+local mastermod = require("vimado.master")
+local bartab = require("vimado.bartab")
+
+local B = {}
+
+local function esc(s) return gears.string.xml_escape(s or "") end
+local function span(col, s) return "<span foreground='" .. col .. "'>" .. s .. "</span>" end
+local function nahui() return palette.skin == "nahui" end
+local function cmd() return require("vimado.modes.cmd") end
+local function actions(c) if c and c.valid then require("vimado.clientmenu").open(c) end end
+
+-- the divider after each tab: manga 1px dashed ink_3, nahui 1px border_subtle
+function B.divider()
+  return nahui() and palette.role.border_subtle or require("vimado.ui").dash(palette.ink_3, true)
+end
+
+-- a chip's × shows on hover; at touch / tv densities (no hover) always
+local function close_always() return config.density == "touch" or config.density == "tv" end
+
+-- the text colour: the focus look is the focused client's own tab; an other
+-- screen's focus tab (its last-focused client) wears chip colours (ADR 0030)
+local function colours(c, focus_look)
+  local role = palette.role
+  if focus_look then return role.task_fg_focus end
+  if c.minimized then return role.task_fg_minimized end
+  return nahui() and role.fg_3 or role.task_fg_normal
+end
+
+-- one control: a hit_min-wide canvas, the glyph (manga) or pictogram (nahui),
+-- hover as the old `ctls` cell (#517). Runs vimado/modes/cmd.lua's action.
+local function control(e, client_of)
+  local role = palette.role
+  local width = math.max(palette.px(22), palette.metrics.hit_min)
+  local glyph = draw.label{ font = palette.fonts.mono, markup = true }
+  local hot = false
+  local w = draw.canvas{ name = "vimado.bartab.ctl",
+    size = function(_, h) return width, (h ~= math.huge and h) or palette.metrics.wibar_height end,
+    paint = function(_, cr, cw, ch, ctx)
+      local fg, fill
+      if nahui() then
+        fg, fill = hot and role.fg_1 or role.fg_2, hot and role.surface_3 or nil
+      elseif e.danger then
+        fg, fill = hot and role.bg or role.ctl_close_fg, hot and ink.current().color or nil
+      else
+        fg, fill = hot and role.fg_1 or role.task_fg_focus, hot and role.bg or nil
+      end
+      -- the focus tab's ground under them, so the controls read as its own
+      cr:set_source(gears.color(fill or role.task_bg_focus))
+      cr:rectangle(0, 0, cw, ch)
+      cr:fill()
+      if nahui() then
+        local size = palette.px(14)
+        cr:save()
+        cr:translate(math.floor((cw - size) / 2), math.floor((ch - size) / 2))
+        cr:scale(size / 24, size / 24)
+        cr:set_source(gears.color(fg))
+        lineicon.paint(cr, e.icon)
+        cr:restore()
+      else
+        glyph:draw(cr, ctx, span(fg, e.glyph), 0, 0, cw, ch)
+      end
+    end }
+  w:connect_signal("mouse::enter", function() hot = true; w:redraw() end)
+  w:connect_signal("mouse::leave", function() hot = false; w:redraw() end)
+  local function run()
+    local c = client_of()
+    if c and c.valid then cmd()[e.id](c) end
+  end
+  w:buttons(gears.table.join(hold.button(run, function() actions(client_of()) end),
+    awful.button({}, 3, function() actions(client_of()) end)))
+  rawset(w, "vimado_ctl", e.id)
+  function w.cool() if hot then hot = false; w:redraw() end end
+  return w
+end
+
+-- the tab template's create_callback: the body canvas and the controls
+local function make_tab(self, c, s)
+  local role = palette.role
+  local title_l = draw.label{ font = nahui() and palette.fonts.shell or palette.fonts.mono_sm,
+    align = "left", markup = true }
+  local wide_l = draw.label{ font = nahui() and palette.fonts.shell or palette.fonts.mono_sm,
+    align = "center", markup = true }
+  local text_l = draw.label{ font = palette.fonts.mono_sm, markup = true }
+  local mark_l = draw.label{ font = palette.fonts.mark, markup = true }
+  local pad, gap = palette.pad(8), palette.dpx(6)
+  -- one line each, centred: a narrow chip's label must ellipsize, not wrap
+  local beautiful = require("beautiful")
+  local title_h = beautiful.get_font_height(nahui() and palette.fonts.shell or palette.fonts.mono_sm)
+  local text_h = beautiful.get_font_height(palette.fonts.mono_sm)
+  local function line(label, lh, cr, ctx, markup, x, w, h)
+    label:draw(cr, ctx, markup, x, math.floor((h - lh) / 2), w, lh)
+  end
+  local glyph_w, prop_w, close_w = palette.px(10), palette.px(11), palette.px(14)
+  local hover = false
+  local st = {} -- what the last render settled: wide, look, label, props, mark
+  local o = {}  -- the canvas spec; o.span is the planned width (somewm)
+
+  -- parts' widths for bartab.body / natural; ctx: a draw context ({ dpi }).
+  -- placed: a chip's × takes room only while it shows (its natural width
+  -- keeps the room, so a hover never cuts a title that fit)
+  local function sizes(ctx, placed)
+    local nprops = #st.props
+    local mark_w = 0
+    if st.mark ~= "" then
+      mark_w = math.max(palette.px(14), mark_l:width(ctx, st.mark) + palette.px(6))
+    end
+    local title = st.wide and 0 or title_l:width(ctx, esc(st.text))
+    local gw = nahui() and glyph_w
+      or math.max(glyph_w, text_l:width(ctx, esc(glyphs.app(c.class))))
+    return { pad = pad, gap = gap, glyph = gw,
+      props = nprops > 0 and (nprops * prop_w + (nprops - 1) * palette.dpx(3)) or 0,
+      mark = mark_w, title = title,
+      close = (st.wide or (placed and not (hover or close_always()))) and 0 or close_w }
+  end
+
+  local function paint(_, cr, w, h, ctx)
+    local accent = ink.current().color
+    local look = st.look
+    if look then
+      cr:set_source(gears.color(role.task_bg_focus))
+      cr:rectangle(0, 0, w, h)
+      cr:fill()
+      -- the focus mark: manga a 2px underline, nahui a 2px top bracket
+      cr:set_source(gears.color(accent))
+      local rule = palette.dpx(2)
+      cr:rectangle(0, nahui() and 0 or h - rule, w, rule)
+      cr:fill()
+    end
+    local div = B.divider()
+    cr:set_source(type(div) == "string" and gears.color(div) or div)
+    cr:rectangle(w - palette.dpx(1), 0, palette.dpx(1), h)
+    cr:fill()
+    local r = bartab.body(w, sizes(ctx, true))
+    local fg = colours(c, look)
+    -- glyph: manga the app glyph, nahui the 5px focus dot
+    if nahui() then
+      local d = palette.px(5)
+      cr:set_source(gears.color(look and accent or role.fg_4))
+      cr:arc(r.glyph.x + r.glyph.w / 2, h / 2, d / 2, 0, 2 * math.pi)
+      cr:fill()
+    else
+      line(text_l, text_h, cr, ctx, span(look and accent or fg, esc(glyphs.app(c.class))), r.glyph.x, r.glyph.w, h)
+    end
+    if r.props then
+      local x = r.props.x
+      for _, e in ipairs(st.props) do
+        local col = e.id == "master" and accent or (nahui() and role.fg_3 or role.task_fg_minimized)
+        if e.glyph then
+          line(text_l, text_h, cr, ctx, span(col, e.glyph), x, prop_w, h)
+        else
+          cr:save()
+          cr:translate(x, math.floor((h - prop_w) / 2))
+          cr:scale(prop_w / 24, prop_w / 24)
+          cr:set_source(gears.color(col))
+          lineicon.paint(cr, e.icon)
+          cr:restore()
+        end
+        x = x + prop_w + palette.dpx(3)
+      end
+    end
+    if r.title.w > 0 then
+      local label = st.wide and wide_l or title_l
+      local markup
+      if st.wide then
+        local app = nahui() and st.label.app or st.label.app:upper()
+        local title = st.label.title or ""
+        markup = "<span font_weight='500'>" .. span(fg, esc(app)) .. "</span>"
+        if title ~= "" then
+          local sep = nahui() and role.fg_4 or role.task_fg_minimized
+          local name = (nahui() and look) and role.fg_3 or fg
+          markup = markup .. span(sep, "  \u{00B7}  ") .. span(name, esc(title))
+        end
+      else
+        markup = span(fg, esc(st.text))
+        if c.minimized then markup = "<i>" .. markup .. "</i>" end
+      end
+      line(label, title_h, cr, ctx, markup, r.title.x, r.title.w, h)
+    end
+    if r.mark then
+      local mh = palette.px(14)
+      local my = math.floor((h - mh) / 2)
+      cr:set_source(gears.color(role.surface_3))
+      cr:rectangle(r.mark.x, my, r.mark.w, mh)
+      cr:fill()
+      local b = palette.dpx(1)
+      cr:set_source(gears.color(role.task_mark))
+      cr:set_line_width(b)
+      cr:rectangle(r.mark.x + b / 2, my + b / 2, r.mark.w - b, mh - b)
+      cr:stroke()
+      mark_l:draw(cr, ctx, "<span font_weight='700'>" .. span(role.fg_1, esc(st.mark)) .. "</span>",
+        r.mark.x, my, r.mark.w, mh)
+    end
+    if r.close then
+      line(text_l, text_h, cr, ctx, span(nahui() and role.fg_3 or role.ctl_close_fg, "\u{00D7}"), r.close.x, r.close.w, h)
+    end
+  end
+
+  o.name = "vimado.bartab"
+  o.screen = s
+  o.paint = paint
+  o.size = function(width, height)
+    local h = (height ~= math.huge and height) or palette.metrics.wibar_height
+    -- somewm rasters the canvas as it is made, before the first render
+    if st.text == nil then return 0, h end
+    -- the focus tab fills what it is given; on somewm, before the first plan
+    -- gave it a span, the plan's floor
+    if st.wide then return (width ~= math.huge and width) or palette.px(180), h end
+    return math.min(width, self.vimado_natural({ dpi = s.dpi })), h
+  end
+  local body = draw.canvas(o)
+
+  local ctls = wibox.layout.fixed.horizontal()
+  local cools = {}
+  for _, e in ipairs(bartab.CONTROLS) do
+    local w = control(e, function() return c end)
+    cools[#cools + 1] = w.cool
+    ctls:add(w)
+  end
+  ctls.visible = false
+  self:set_second(body)
+  self:set_third(ctls)
+
+  -- the plan's measure: a chip's natural width (capped at task_max), the
+  -- focus tab's controls (its width beside the body)
+  function self.vimado_natural(ctx)
+    return math.min(palette.metrics.task_max, bartab.natural(sizes(ctx)))
+  end
+  function self.vimado_ctls_w()
+    if not ctls.visible then return 0 end
+    return #bartab.CONTROLS * math.max(palette.px(22), palette.metrics.hit_min)
+  end
+  -- somewm: Clay offers a surface no width; the plan gives it one
+  function self.vimado_span(width)
+    local w = math.max(1, width - self.vimado_ctls_w())
+    if o.span == w then return end
+    o.span = w
+    body:relayout()
+  end
+
+  body:connect_signal("mouse::enter", function() hover = true; if not st.wide then body:redraw() end end)
+  body:connect_signal("mouse::leave", function() hover = false; if not st.wide then body:redraw() end end)
+  body:connect_signal("button::press", function(_, x, _, button)
+    if button == 2 then actions(c); return end
+    if button ~= 1 then return end
+    local r = bartab.body(o.span or rawget(body, "vimado_w") or 0, sizes({ dpi = s.dpi }, true))
+    if bartab.hit(r, x) == "close" then
+      require("vimado.freezer").close(c)
+      return
+    end
+    local function click()
+      if not c.valid or bartab.click(st.look) == "none" then return end
+      c:emit_signal("request::activate", "tasklist", { raise = true })
+    end
+    if hold.on() then hold.press(click, function() actions(c) end) else click() end
+  end)
+  -- 4.3: the width the row placed the body at, for the hit test (somewm: o.span)
+  if not compat.somewm then
+    local drawf = body.draw
+    body.draw = function(wdg, ctx, cr, w, h)
+      rawset(wdg, "vimado_w", w)
+      return drawf(wdg, ctx, cr, w, h)
+    end
+  end
+
+  local drawn
+  self.vimado_client = c
+  self.render = function()
+    if not c.valid then return end
+    local focus = client.focus
+    local wide = self.vimado_wide or false
+    local look = wide and focus == c
+    local label = bartab.label(c, wide, config.tasklist.max_chars)
+    local text = wide and bartab.text(label) or label.title
+    local plist = clientprops.list(clientprops.state(c, mastermod.pick(awful.client.tiled(c.screen)) == c), palette.skin)
+    -- a chip shows only the floating glyph (design BarTabs)
+    if not wide then
+      local only = {}
+      for _, e in ipairs(plist) do if e.id == "floating" then only[1] = e end end
+      plist = only
+    end
+    local ids = {}
+    for i, e in ipairs(plist) do ids[i] = e.id end
+    local ctl_on = #bartab.controls(c, focus, s) > 0 and wide
+    local key = table.concat({ tostring(wide), tostring(look), tostring(c.minimized), ink.current().color,
+      text, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on) }, "\0")
+    if key == drawn then return end
+    local resized = not drawn or st.text ~= text or st.mark ~= (c.vimado_mark or "")
+      or #st.props ~= #plist or st.wide ~= wide or ctls.visible ~= ctl_on
+    drawn = key
+    st.wide, st.look, st.label, st.text, st.props, st.mark = wide, look, label, text, plist, c.vimado_mark or ""
+    -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
+    rawset(body, "vimado_text", text)
+    rawset(body, "vimado_private", true)
+    if ctls.visible ~= ctl_on then
+      -- hidden under the pointer (a click closed or minimized it): no mouse::leave
+      if not ctl_on then for _, f in ipairs(cools) do f() end end
+      ctls.visible = ctl_on
+    end
+    self.vimado_focused = c == focus
+    if resized then body:relayout() end
+    body:redraw()
+  end
+  self.render()
+end
+
+-- the 4.3 row: chips at their natural widths, the focus tab the rest
+-- (bartab.plan), `+n` after them. `more` is not a child (awful resets the
+-- children on every update), only placed after them.
+local function tab_layout(more)
+  local min = palette.px(56)
+  return draw.row{ layout = function(self, ctx, width, height)
+    local base = wibox.widget.base
+    local ws = self._private.widgets
+    local nat, wide = {}, nil
+    for i, w in ipairs(ws) do
+      -- fit_widget records the dependency: a tab's relayout (it became the
+      -- focus tab) then clears this row's layout cache too
+      base.fit_widget(self, ctx, w, width, height)
+      nat[i] = w.vimado_natural(ctx)
+      if w.vimado_wide then wide = i end
+    end
+    local wide_min = palette.px(180) + (wide and ws[wide].vimado_ctls_w() or 0)
+    local p = bartab.plan(nat, width, min, more.measure(ctx, #ws, height), wide, wide_min)
+    local res, x = {}, 0
+    for _, i in ipairs(p.order) do
+      res[#res + 1] = base.place_widget_at(ws[i], x, 0, p.widths[i], height)
+      x = x + p.widths[i]
+    end
+    local folded = {}
+    for _, i in ipairs(p.folded) do folded[#folded + 1] = ws[i].vimado_client end
+    more.folded = folded
+    if p.hidden > 0 then
+      more.show(p.hidden, p.cursor)
+      res[#res + 1] = base.place_widget_at(more, x, 0, math.min(more.measure(ctx, #ws, height), width - x), height)
+    end
+    return res
+  end }
+end
+
+-- the focus tab of the list's widgets: flags each, re-renders a change
+local function mark_wide(s, ws)
+  local list = {}
+  for i, w in ipairs(ws) do list[i] = w.vimado_client end
+  local wide = bartab.wide(list, client.focus, awful.client.focus.history.list)
+  for i, w in ipairs(ws) do
+    local on = i == wide
+    if w.vimado_wide ~= on then
+      w.vimado_wide = on
+      if w.render then w.render() end
+    elseif w.render then
+      w.render()
+    end
+  end
+  return wide
+end
+
+-- somewm (#414): the plan on the tasklist's solved box, as wibar's
+-- somewm_plan: each shown tab's canvas gets its planned span, the folded ones
+-- leave the row, `more` after them
+local function somewm_plan(s, more)
+  local min = palette.px(56)
+  local row, tasks, width = nil, {}, nil
+  local function apply()
+    if not row then return end
+    local wide = mark_wide(s, tasks)
+    local kids = tasks
+    if width then
+      local ctx, h = { screen = s, dpi = s.dpi }, palette.metrics.wibar_height
+      local nat = {}
+      for i, w in ipairs(tasks) do nat[i] = w.vimado_natural(ctx) end
+      local wide_min = palette.px(180) + (wide and tasks[wide].vimado_ctls_w() or 0)
+      local p = bartab.plan(nat, width, min, more.measure(ctx, #tasks, h), wide, wide_min)
+      kids = {}
+      for _, i in ipairs(p.order) do
+        tasks[i].vimado_span(p.widths[i])
+        kids[#kids + 1] = tasks[i]
+      end
+      local folded = {}
+      for _, i in ipairs(p.folded) do folded[#folded + 1] = tasks[i].vimado_client end
+      more.folded = folded
+      if p.hidden > 0 then
+        more.show(p.hidden, p.cursor)
+        kids[#kids + 1] = more
+      end
+    end
+    local old = row.children
+    local same = #kids == #old
+    for i = 1, #kids do same = same and kids[i] == old[i] end
+    if not same then row.children = kids end
+  end
+  -- a planned span is a minimum width to Clay: the focus tab's would hold
+  -- the bar at the old screen's width. A new geometry drops every span to
+  -- its natural width, so the next solve measures the new room.
+  local function shrink()
+    width = nil
+    local ctx = { screen = s, dpi = s.dpi }
+    for _, w in ipairs(tasks) do w.vimado_span(w.vimado_natural(ctx) + w.vimado_ctls_w()) end
+  end
+  s:connect_signal("property::geometry", shrink)
+  return {
+    set = function(w, list) row, tasks = w, list; apply() end,
+    solved = function(box)
+      width = box and box.width or width
+      apply()
+    end,
+    undo = function() s:disconnect_signal("property::geometry", shrink) end,
+  }
+end
+
+-- build(s, undo, o) -> the tab row, an awful.widget.tasklist (s.mytasklist).
+-- o: { more = the `+n` task, keep = wibar's keep_children }
+function B.build(s, undo, o)
+  local more = o.more
+  local plan = compat.somewm and somewm_plan(s, more)
+  local set = plan and plan.set or function(w, list)
+    mark_wide(s, list)
+    local old = w.children
+    local same = #list == #old
+    for i = 1, #list do same = same and list[i] == old[i] end
+    if not same then w.children = list end
+  end
+  local tl = awful.widget.tasklist{
+    screen = s,
+    filter = awful.widget.tasklist.filter.currenttags,
+    layout = compat.somewm and wibox.layout.fixed.horizontal() or tab_layout(more),
+    update_function = o.keep(set),
+    widget_template = {
+      layout = wibox.layout.align.horizontal,
+      create_callback = function(self, c) make_tab(self, c, s) end,
+      update_callback = function(self) self.render() end,
+    },
+  }
+  -- what a tab draws that awful's tasklist doesn't watch: the letter marks
+  -- (#164), the class, the property glyphs
+  local function refresh() tl._do_tasklist_update() end
+  local watched = { "property::vimado_mark", "property::class", "property::fullscreen", "property::marked",
+    "property::vimado_frozen", "property::vimado_scratch", "property::vimado_agent", "property::vimado_docked",
+    "property::floating", "property::maximized", "property::sticky", "property::ontop" }
+  for _, name in ipairs(watched) do client.connect_signal(name, refresh) end
+  local master
+  local function on_arrange()
+    local m = mastermod.pick(awful.client.tiled(s))
+    if m ~= master then master = m; refresh() end
+  end
+  s:connect_signal("arrange", on_arrange)
+  ink.subscribe(refresh)
+  undo[#undo + 1] = function()
+    for _, name in ipairs(watched) do client.disconnect_signal(name, refresh) end
+    s:disconnect_signal("arrange", on_arrange)
+    ink.unsubscribe(refresh)
+  end
+  if plan then undo[#undo + 1] = plan.undo end
+  tl.vimado_plan = plan
+  tl.vimado_tabs = true
+  return tl
+end
+
+return B

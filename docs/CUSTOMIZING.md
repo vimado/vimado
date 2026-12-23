@@ -281,13 +281,13 @@ same name:
   focused screen's bar (the focused client's, else the mouse's) carries an edge in the active ink (nahui the top gradient, manga a 2px
   rule along the bottom) and the other bars lose their marks (nahui text dims, manga tag numerals go plain); `false` leaves every bar
   alike; one screen never changes. `clock_format` is the strftime string of the manga bar clock's
-  text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
-  lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
+  text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: with `titlebars_on_tiled = true`, the manga bar hides the tasklist while the viewed tags hold fewer clients (a
+  lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it. Bar tabs always show.
 
   <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins
   (defaults below reproduce the stock bars). Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
-  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`), `tasks` (manga's tasklist, nahui's focused title),
-  `ctls` (the focused client's □ ×), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
+  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
+  `ctls` (the focused client's □ ×; empty with bar tabs, whose focus tab carries them), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
   `ai`, `clock`; an id the active skin has no cell for draws nothing there (per-skin looks:
   [THEMES.md](THEMES.md#the-top-bar-per-skin)). Each id at most once across the three lists; `tasks` only in
   `center`, where it takes the free width: center cells before it sit to its left, those after to its right
@@ -514,9 +514,17 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
 - `show_registration`, `show_margin_notes` (default `false`): manga's print-page registration marks in the
   screen corners and the page mark in the top-right margin.
 - `show_toast` (default `true`): the "ink loaded" toast at startup.
-- `titlebars_on_tiled` (default `true`;
-  `false` keeps titlebars on floating clients only). Clients that request no titlebar
-  (Motif hints, e.g. frameless Electron apps) never get a titlebar.
+- `titlebars_on_tiled` (default `false`): bar tabs (#701). Tiled clients have no titlebar; the
+  bar's middle is a row of tabs, one per client on the viewed lines in line order. The focused
+  client's tab takes the rest of the bar (at least 40%) as its inlaid titlebar: app glyph,
+  property glyphs, `app · title`, mark bubble, then `– □ ×` (minimize, maximize, close). The
+  others are chips: glyph, name cut to `tasklist.max_chars`, a `×` on hover (always at `touch` /
+  `tv`); past the bar they shrink, then fold into `+n`. A click on a chip focuses it, a click on
+  the focused tab does nothing; long press or middle-click opens the client actions. Floating
+  clients keep their titlebar (their drag handle); in zen tiled clients get the zen strip.
+  `true` brings back the titlebars on tiled clients, the old tasklist (nahui: the focused
+  title) and the `ctls` cell; `wibar.tasklist_min` applies to that look only. Clients that
+  request no titlebar (Motif hints, e.g. frameless Electron apps) never get a titlebar.
 - `warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
   name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
   "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.

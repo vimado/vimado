@@ -218,9 +218,10 @@ return {
   -- all, or by source { launcher =, dmenu =, media = }; C-t toggles while open
   palette = { lua = true, view = { launcher = "grid" } },
 
-  -- titlebars on tiled clients? (floating clients always get one; the
-  -- mockup draws one on every window)
-  titlebars_on_tiled = true,
+  -- titlebars on tiled clients? false (#701, ADR 0030): bar tabs, the focused
+  -- client's tab its inlaid titlebar; true: titlebars and the old tasklist.
+  -- Floating clients always get one (their drag handle).
+  titlebars_on_tiled = false,
 
   -- lines (tags) are dynamic (ADR 0015): a screen starts with one and grows
   -- up to max_lines, a guard against runaway growth only

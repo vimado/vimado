@@ -29,6 +29,7 @@ local hold = require("vimado.hold")
 local compat = require("vimado.compat")
 local guard = require("vimado.guard")
 local barslots = require("vimado.barslots")
+local bartab = require("vimado.bartab")
 local beautiful = require("beautiful")
 local GLib = require("lgi").GLib
 
@@ -339,7 +340,7 @@ local function more_task()
   local w = wibox.widget{
     { { tb, left = palette.pad(8), right = palette.pad(8), widget = wibox.container.margin },
       id = "fill", widget = wibox.container.background },
-    right = palette.dpx(1), color = ui.dash(palette.ink_3, true), widget = wibox.container.margin,
+    right = palette.dpx(1), color = require("vimado.bartabs").divider(), widget = wibox.container.margin,
   }
   local fill = w:get_children_by_id("fill")[1]
   local shown
@@ -413,7 +414,7 @@ local function close_button(c, closing)
 end
 
 -- .wm-task-ctls (#517, design Bar V1): the focused client's □ ×, on its
--- screen's bar only. The third slot of an align after the tasklist (nahui:
+-- screen's bar only; with bar tabs (#701) the focus tab carries them instead. The third slot of an align after the tasklist (nahui:
 -- the title): align fits it before the middle's room, so the overflow plan
 -- never takes its width. Each is at least hit_min wide (#471); hover as the
 -- titlebar controls. Long press (#575) or right-click: the client's actions.
@@ -458,7 +459,7 @@ local function task_ctls(s, undo)
   local function sync()
     queued = false
     if not s.valid then return end
-    local on = #tasklist.controls(client.focus, s) > 0
+    local on = #tasklist.controls(client.focus, s) > 0 and not bartab.on(config)
     if row.visible == on then return end
     -- hidden under the pointer (a click closed the client): no mouse::leave
     if not on then for _, p in ipairs(paints) do p(false) end end
@@ -471,8 +472,10 @@ local function task_ctls(s, undo)
   end
   local sigs = { "focus", "unfocus", "property::screen" }
   for _, name in ipairs(sigs) do client.connect_signal(name, queue) end
+  awesome.connect_signal("vimado::config_changed", queue)
   undo[#undo + 1] = function()
     for _, name in ipairs(sigs) do client.disconnect_signal(name, queue) end
+    awesome.disconnect_signal("vimado::config_changed", queue)
   end
   sync()
   return row
@@ -1456,6 +1459,38 @@ local function nahui_edge(s, undo, fx, mx, cells)
   paint()
 end
 
+-- the middle's tasks: bar tabs (#701, vimado/bartabs.lua) unless
+-- titlebars_on_tiled brings the old look back (`old`: manga's tasklist,
+-- nahui's title); a live toggle (vimado_config_apply) swaps them, each built
+-- once. s.mytasklist: the tasklist shown, if any. somewm plans on the box's
+-- solved width (#414), whichever is in it.
+local function tasks_cell(s, o, old)
+  local box = wibox.container.margin()
+  local built = {}
+  local function pick()
+    local tabs = bartab.on(config)
+    local key = tabs and "tabs" or "old"
+    if not built[key] then
+      built[key] = tabs and settle(require("vimado.bartabs").build(s, o.undo,
+        { more = more_task(), keep = keep_children }), "_do_tasklist_update") or old()
+    end
+    local w = built[key]
+    s.mytasklist = (tabs or palette.skin ~= "nahui") and w or nil
+    if box.widget ~= w then box.widget = w end
+  end
+  pick()
+  local function changed() if s.valid then pick() end end
+  awesome.connect_signal("vimado::config_changed", changed)
+  o.undo[#o.undo + 1] = function() awesome.disconnect_signal("vimado::config_changed", changed) end
+  if compat.somewm then
+    o.undo[#o.undo + 1] = compat.on_solved(s.mywibar, box, function(b)
+      local t = s.mytasklist
+      if t and t.vimado_plan then t.vimado_plan.solved(b) end
+    end)
+  end
+  return box
+end
+
 -- the built-in cells (#650): id -> function(s, o) -> widget, o = { opts, undo, fx, edge };
 -- an id missing from a skin's table (vimado/barslots.lua IDS) draws nothing on it.
 -- nahui's launcher and clock have opaque grounds: they join o.edge (nahui_edge).
@@ -1479,8 +1514,7 @@ local CELLS = {
     end,
     layout = function(s, o) return sep(layoutbox(s, o.undo)) end,
     tasks = function(s, o)
-      s.mytasklist = settle(build_tasklist(s, o.undo), "_do_tasklist_update")
-      return s.mytasklist
+      return tasks_cell(s, o, function() return settle(build_tasklist(s, o.undo), "_do_tasklist_update") end)
     end,
     tray = function() return wibox.widget.systray() end,
     clock = function(_, o) return clockw(o.undo) end,
@@ -1497,7 +1531,7 @@ local CELLS = {
     end,
     layout = function(s, o) return nahui_layout(s, o.undo) end,
     hint = function() return nahui_hint() end,
-    tasks = function(s, o) return nahui_title(s, o.undo, o.fx) end,
+    tasks = function(s, o) return tasks_cell(s, o, function() return nahui_title(s, o.undo, o.fx) end) end,
     sys = function(s, o) return nahui_widgets(s, o.undo, o.fx) end,
     tray = function()
       return rule_l(wibox.widget{
@@ -1628,9 +1662,6 @@ function W.setup(s, opts)
   }
   manga_focus_rule(s, s.mywibar:get_children_by_id("focus_rule")[1], fx, mx)
   compat.ignore_wallpaper(s.mywibar)
-  if s.mytasklist and s.mytasklist.vimado_plan then
-    undo[#undo + 1] = compat.on_solved(s.mywibar, s.mytasklist, s.mytasklist.vimado_plan.solved)
-  end
   return s.mywibar
 end
 

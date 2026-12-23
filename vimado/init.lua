@@ -505,11 +505,14 @@ function M.setup(opts)
   local zenmode = require("vimado.zenmode")
   local function update_titlebar(c)
     -- a scratchpad (#287) is a bare dropdown, floating or not
-    local show = not c.requests_no_titlebar and not c.vimado_scratch
-      and (c.floating or config.titlebars_on_tiled)
-    -- zen (#331): one slim strip on its side, the other bar sized 0
+    local decorated = not c.requests_no_titlebar and not c.vimado_scratch
+    local show = decorated and (c.floating or config.titlebars_on_tiled)
+    -- zen (#331): one slim strip on its side, the other bar sized 0; with bar
+    -- tabs (#701) the bar hides, so a tiled client gets the strip back too
     local zcfg = config.zen
-    local sizes = show and zen.sizes(zenmode.on(c.screen), zcfg.titlebar, palette.px(zcfg.size))
+    local zon = zenmode.on(c.screen)
+    show = show or (decorated and zon)
+    local sizes = show and zen.sizes(zon, zcfg.titlebar, palette.px(zcfg.size))
     titlebars.zen(c, sizes ~= nil, zcfg.titlebar)
     for _, pos in ipairs(titlebar_positions) do
       if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end
