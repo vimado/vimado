@@ -134,6 +134,7 @@ eq "touch: a hold on a task opens the action list" "$(drawins)" $((n + 1))
 xdotool key Escape
 sleep 0.3
 check "awesome still alive (touch)" alive
+check "touch: a long press stops no stopped timer (#752)" quiet "timer not started"
 
 # normal density: long press is off, button 1 acts on the press as before
 kill "$awesome_pid"
