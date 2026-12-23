@@ -62,7 +62,8 @@ return {
     panel = "wallpapers/cat-warrior.svg",
     full  = "wallpapers/city.svg",
   },
-  gutter           = true,   -- left side wibar at startup; Zb (mod+shift+z b) toggles
+  gutter           = true,   -- side wibar at startup; Zb (mod+shift+z b) toggles
+  gutter_side      = "left", -- the side bar's screen edge: "left" | "right" (portrait: bottom either way)
   -- the gutter's sections in order (#652): "taglist" (the minimap), "sys",
   -- "player", or function(ctx) -> widget for your own (docs/CUSTOMIZING.md).
   -- Those after "taglist" sit at the bar's end (bottom; right when portrait)
