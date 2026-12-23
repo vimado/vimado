@@ -19,6 +19,8 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- vimado's on-screen keyboard on somewm (#467): `Zk`, the palette's `osk` row and the bar button show it there too; its
+  keys type into the focused Wayland client and a mode's grabber (`compat.fake_key`). wvkbd 0.21 loops on somewm.
 - `cells` knob (#655): polled cells of your own, `{ name, command = argv | fn = function(ctx), interval, parse }`,
   placed by name in `wibar.left` / `center` / `right` and `gutter_sections` and drawn with vimado's look on both skins
   (a level sparkline in the bar). Each run shows in MCP's `vimado_widgets_state`; a raising `fn` or `parse` keeps the
