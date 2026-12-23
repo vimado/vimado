@@ -28,6 +28,12 @@
   (tiled / floating), `^W f` / `F` cycle the floating clients, `^W s` / `S` the sticky ones, `^W g` / `G` gather
   strayed floating clients into the workarea (`G`: from every screen), `^W z` hides or shows the line's floating
   clients, kept across a restart. The vanilla preset drops the four moves (its `mod+ctrl+hjkl` stay).
+- Pin and unpin as verbs (#737, epic #731): `^W P{motion}` pins the clients a motion or text object covers
+  (`^W P iw` the focused one), `^W PP` the cursor line: they leave the line's words for the pin board (sticky).
+  `^W U` unpins the focused sticky client after the cursor's word on the line, as `a` places a launch; `u` undoes
+  both, `.` repeats them. Client mode's `s` and the client menu's sticky toggle unpin the same way, and moving a
+  pinned client with the insert keys' picker unpins it. The palette's windows list marks sticky clients (`▪`,
+  hint `sticky · class`) and drops their `mod+n` keys.
 - Terminals named by their program (#710, ADR 0031): a `terminal` window's title (kitty's command line or
   cwd) names it in the minimap (`vi`, `ht`, `@g` for `ssh garden`, `$` at a prompt), the focus tab
   (`nvim · file.lua`), chips and the palette's windows list, with the program's glyph. `minimap.labels` takes

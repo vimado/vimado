@@ -46,6 +46,7 @@ M.PARTS = {
   "vimado.modes.normal.macros",
   "vimado.modes.normal.ai",
   "vimado.modes.normal.float",
+  "vimado.modes.normal.pin",
 }
 
 -- what the keyhint shows for each motion, and for the sub-states on the way

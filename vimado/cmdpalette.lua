@@ -123,7 +123,7 @@ local function dynamic()
       local n = termname.client(c, config) -- a terminal's program (#710)
       data.clients[#data.clients + 1] = { name = c.name or "", class = c.class, app = n and n.app,
         label = n and termname.chip(n, c.name), tag = t and t.index, ref = c,
-        cut = c.vimado_cut }
+        cut = c.vimado_cut, sticky = c.sticky or nil }
     end
   end
   if state.rows then return rowsrc.insert_windows(data, state.query, strings(), client.focus) end
