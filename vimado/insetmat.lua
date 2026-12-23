@@ -205,9 +205,14 @@ end
 -- times, each a shape.update.all (an A1 raster of the whole frame); a focus
 -- change that moves nothing rasters none (#771)
 local due = {}
+-- clients whose sizes or mask wait for them to show (setup's arrange): a line
+-- switch unfocuses the line's client as it hides, and focuses it again as it
+-- comes back, so neither needs the in-between frame
+local hidden = {}
 local function shape_now(c)
   due[c] = nil
   if not c.valid then return end
+  if not c:isvisible() then hidden[c] = true; return end
   if M.framed(c) then
     local k = mask_key(c)
     if c.vimado_layer_shape == k then return end
@@ -268,14 +273,34 @@ function M.setup(update, refocus)
     update(c); M.border(c); M.reshape(c)
   end
   -- focus changes a framed mat client's drawn border width, so maybe its
-  -- sizes; a resize reshapes it (own_resizes)
+  -- sizes (a resize reshapes it, own_resizes): once a tick, once it shows
+  local settling = {}
+  local function settle(c)
+    settling[c] = nil
+    if not c.valid then return end
+    if not c:isvisible() then hidden[c] = true; return end
+    if M.framed(c) and M.applies(c) then refocus(c) end
+  end
   local function focus(c)
     if not c.valid then return end
-    if M.framed(c) and M.applies(c) then refocus(c) end
     M.border(c)
+    if M.framed(c) and M.applies(c) and not settling[c] then
+      settling[c] = true
+      require("gears").timer.delayed_call(settle, c)
+    end
   end
   client.connect_signal("focus", focus)
   client.connect_signal("unfocus", focus)
+  -- every way a client comes into view (a line, a minimized or moved client)
+  -- arranges its screen, after the focus it lands on
+  require("awful").screen.connect_for_each_screen(function(s)
+    s:connect_signal("arrange", function()
+      for c in pairs(hidden) do
+        if not c.valid then hidden[c] = nil
+        elseif c:isvisible() then hidden[c] = nil; settle(c); M.reshape(c) end
+      end
+    end)
+  end)
   for _, sig in ipairs({ "property::fullscreen", "property::maximized", "property::maximized_horizontal",
       "property::maximized_vertical", "property::class", "property::transient_for", "property::type",
       "property::floating", "property::sticky", "property::ontop", "property::vimado_docked",
@@ -289,7 +314,9 @@ function M.setup(update, refocus)
       both(c)
     end)
   end)
-  client.connect_signal(require("vimado.compat").signal("unmanage"), function(c) parts[c] = nil end)
+  client.connect_signal(require("vimado.compat").signal("unmanage"), function(c)
+    parts[c], hidden[c], due[c], settling[c] = nil, nil, nil, nil
+  end)
 end
 
 return M
