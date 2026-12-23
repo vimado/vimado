@@ -21,8 +21,12 @@
 ### Added
 - The bar's launcher, clock, tray and palette / osk / keyboard-layout buttons move into the side gutter while it
   shows (#766, epic #762): the launcher above line 1, the rest in a foot block (the tray one column of 16px icons,
-  the clock `%H` over `%M` with the day under them), back in the bar when `Zb` hides the gutter. An item moves only
+  the clock `%H` over `%M` with the day under them), back in the bar when the gutter hides (`Zb`, `gutter = "auto"`). An item moves only
   while both `wibar.*` and `gutter_sections` list it; the default `gutter_sections` now lists them. Both skins.
+- Auto gutter (#765, epic #762): `gutter = "auto"` shows the gutter on a screen with two or more lines that hold
+  clients (an empty line does not count) and hides it with one, per screen. `Zb` (or the bar's `▮` cell) flips it
+  on that screen and pins the choice (the cell in the theme accent); the next `Zb` goes back to auto when auto
+  disagrees with the pin, else flips and pins again. `true` / `false` keep today's every-screen toggle.
 - TUI first docs (#713, ADR 0031, epic #714): a README paragraph and a "TUI first" section in
   docs/CUSTOMIZING.md naming the knobs and keys that serve it.
 - Line titles from terminals (#730, ADR 0031): a line not named with `t r` or `line_rules` whose master is a

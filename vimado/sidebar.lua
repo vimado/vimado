@@ -1189,18 +1189,18 @@ local function dispose(s)
   s.manga_aux_trash = {}
 end
 
--- whether the gutter on s shows: Zb's (and gutter = "auto"'s, #765) state,
+-- whether the gutter on s shows: Zb's and gutter = "auto"'s (#765) state,
 -- not a zen / reveal hide of the bar
-function S.shown(s) return s.vimado_gutter_shown == true end
+function S.shown(s) return s.vimado_gutter_shown end
 
--- the one change point for "the gutter shows on s" (#766): sets the bar's
--- visibility and, on a change, signals vimado::gutter_shown (s, on); the bar's
--- moving items (vimado/gutteritems.lua) follow it
+-- the one change point for "the gutter shows on s" (#766): on a change sets
+-- the bar's visibility and signals vimado::gutter_shown (s, on); the bar's
+-- moving items (vimado/gutteritems.lua) follow it. Zen / revealer hides stay
+-- on bar.visible and do not go through it.
 function S.show(s, on)
-  on = on == true
-  if s.mygutter then s.mygutter.visible = on end
   if s.vimado_gutter_shown == on then return end
   s.vimado_gutter_shown = on
+  if s.mygutter then s.mygutter.visible = on end
   awesome.emit_signal("vimado::gutter_shown", s, on)
 end
 
@@ -1212,9 +1212,8 @@ end
 function S.setup(s)
   local g = s.geometry
   s.manga_aux_mode = aux.mode(g.width, g.height)
-  s.vimado_gutter_shown = config.gutter == true
   require("vimado.gutterfoot").wire()
-  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, config.gutter)
+  s.mygutter, s.manga_aux_trash = build(s, s.manga_aux_mode, S.shown(s))
   items_changed(s)
 
   -- some RandR changes replace the screen object outright (a fresh setup()

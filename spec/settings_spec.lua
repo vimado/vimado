@@ -1385,6 +1385,13 @@ describe("settings gutter_sections and minimap functions (#652)", function()
     assert.matches("'gutter_side' must be \"left\" or \"right\"", check{ gutter_side = "bottom" })
   end)
 
+  it("takes gutter true, false or \"auto\" (#765)", function()
+    assert.is_nil(check{ gutter = "auto" })
+    assert.is_nil(check{ gutter = false })
+    assert.matches("'gutter' must be true, false or \"auto\"", check{ gutter = "on" })
+    assert.matches("gutter", check{ gutter = 1 })
+  end)
+
   it("rejects unknown ids, repeats, other values and non-lists", function()
     assert.matches("'gutter_sections%[2%]': unknown section \"minimap\"", check{ gutter_sections = { "taglist", "minimap" } })
     assert.matches("lists \"sys\" twice", check{ gutter_sections = { "sys", "sys" } })
