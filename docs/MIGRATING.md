@@ -38,7 +38,7 @@ refuses the restart with a toast, keeping the running session on the old config.
 | `awful.layout.layouts`, lain layouts | vimado's layouts; `mod+space`, `t l` |
 | `menubar`, `menubar.show()`, `mymainmenu`, `mylauncher` | the command palette (`mod+:`) and the launcher (`mod+r`); the desk menu |
 | `awful.hotkeys_popup` | `Zs`, `?` in any mode, the palette's `modes` section |
-| `wibox`, a status bar, `mytaglist`, `mytasklist`, their `.buttons` | vimado's bars and gutter; user bar slots are not here yet (#650) |
+| `wibox`, a status bar, `mytaglist`, `mytasklist`, their `.buttons` | vimado's bars and gutter; reorder or add bar cells with `wibar.left` / `center` / `right` ([CUSTOMIZING](CUSTOMIZING.md#wibar-slots)) |
 | dev/status widgets (lain, vicious, a theme's `widget.*`) | vimado's cells; user cells are not here yet (#655) |
 | `awful.autofocus`, `client.connect_signal("manage"/"focus"/"unfocus", ...)` | vimado's own focus, placement and state colours |
 | `awful.titlebar`, a titlebar module | vimado's titlebars (`titlebar.props`) |
@@ -258,7 +258,7 @@ means no extension point exists yet, and the section below names it.
 | `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules load from the config dir | ported |
 | `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are #649 | gap |
 | `virtual_keyboard` | `osk` (#464), or `osk.cmd` for an external one | ported |
-| `vivid.widget.statusbar()` | vimado's bars; user bar slots are #650 | gap |
+| `vivid.widget.statusbar()` | vimado's bars; its layout as `wibar.left` / `center` / `right`, its cells as functions there | ported |
 | `vivid.titlebar` | vimado's titlebars (`titlebar.props`, `titlebar.foot`) | dropped |
 | `scratchdrop`/`drop{...}` | `scratch` (the port's terminal, htop, glances, llm, py, note, qute, line) | ported |
 | `beautiful.init(vivid.vital.theme)` | `theme` + the design tokens | ported |
@@ -302,8 +302,6 @@ no API yet. Don't invent one: keep the feature in the old rc, or drop it knowing
 - **#649, the public API (`vimado.api`).** `vimado::*` signals are internal, and there are no
   documented client/line/toast/palette/spawn/draw helpers. This blocks custom modules and
   the richer `vdesk` menus.
-- **#650, bar slots.** `wibar = { left = {...}, center = {...}, right = {...} }` as data is
-  planned; today the bar's cells are fixed. This blocks the vivid status bar.
 - **#655, user cells.** `watchers.add` + the `vimado::*` refresh is not a public extension
   point yet, so a lain/vicious replacement can't register a widget.
 - **#658, `examples/`.** The finished vivid port has no home in the repo until this lands.

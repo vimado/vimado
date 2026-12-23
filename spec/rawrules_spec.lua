@@ -83,4 +83,11 @@ describe("guard", function()
     other()
     assert.are.equal(2, #toasts)
   end)
+  it("wrap names opts.site instead of the wrapper's own place (#650)", function()
+    local toasts = {}
+    local opts = { warn = function() end, toast = function(_, m) toasts[#toasts + 1] = m end,
+                   site = "wibar.right[1] (mine.lua:3)" }
+    guard.wrap(function() error("boom", 0) end, nil, opts)()
+    assert.are.equal("wibar.right[1] (mine.lua:3): boom", toasts[1])
+  end)
 end)

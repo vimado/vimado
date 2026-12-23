@@ -75,7 +75,13 @@ function clay.ignore(w, p, what)
   end
   return ignore(w, p, what)
 end'
-printf '%s\n' "$runs_hook" "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
+# a user bar cell (#650): an api.draw canvas at the right's end, which notes its paint
+wibar='wibar = { tasklist_min = 0,
+  right = { "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock", function(ctx)
+    return require("vimado.api").draw.canvas{ size = function() return 12, ctx.size end,
+      paint = function(_, cr, w, h) vimado_user_cell = ctx.skin .. ":" .. ctx.side; cr:rectangle(0, 0, w, h); cr:fill() end }
+  end } }'
+printf '%s\n' "$runs_hook" "return { $wibar, keyhint = { show = \"key\" }, $mcp, $ai }" >"$VIMADO_CONFIG"
 name=vimado-$$
 log=$tmp/somewm-test/$name/log
 cleanup() {
@@ -101,7 +107,7 @@ source "$root/spec/somewm/screens.sh"
 source "$root/spec/somewm/screenshot.sh"
 # shellcheck source=spec/somewm/autostart.sh
 source "$root/spec/somewm/autostart.sh"
-printf '%s\n' "$runs_hook" "return { wibar = { tasklist_min = 0 }, keyhint = { show = \"key\" }, $mcp, $ai, $autostart_knob }" >"$VIMADO_CONFIG"
+printf '%s\n' "$runs_hook" "return { $wibar, keyhint = { show = \"key\" }, $mcp, $ai, $autostart_knob }" >"$VIMADO_CONFIG"
 
 # $1: what failed; the log's Lua errors and its tail
 die() {
@@ -440,6 +446,8 @@ SOMEWM_SOCKET=${log%/log}/ipc.sock somewm-client clay tree | awk '
   /awful\.widget\.tasklist/ { t = d }
   END { if (!t) exit 1 }' || die "Clay drew no task row in the manga wibar"
 echo "ok   the manga wibar passes Clay"
+wait_for 'vimado_user_cell == "manga:right"' || die "Clay drew no user cell in the manga wibar"
+echo "ok   a user bar cell (wibar.right) draws under Clay"
 titlebars_kept 0 || die "Clay left part of the manga titlebars out"
 echo "ok   the manga titlebars pass Clay"
 sidebar_kept || die "Clay left part of the manga sidebar out"

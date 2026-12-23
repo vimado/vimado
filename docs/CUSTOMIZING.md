@@ -240,12 +240,54 @@ same name:
   list; in a grid `Up` / `Down` move by row (`Left` / `Right` still edit the query), in the query's normal mode
   (`C-f`) `h` `j` `k` `l` and the arrows move by cell, `C-n` / `C-p`
   walk in rank order. The command palette itself and `/` stay lists.
-- `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true }`: `focus_edge`: with two or more screens, the
+- `wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true, left = {...}, center = {...}, right = {...} }`: `focus_edge`: with two or more screens, the
   focused screen's bar (the focused client's, else the mouse's) carries an edge in the active ink (nahui the top gradient, manga a 2px
   rule along the bottom) and the other bars lose their marks (nahui text dims, manga tag numerals go plain); `false` leaves every bar
   alike; one screen never changes. `clock_format` is the strftime string of the manga bar clock's
   text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it.
+
+  <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins
+  (defaults below reproduce the stock bars). Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
+  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`), `tasks` (manga's tasklist, nahui's focused title),
+  `ctls` (the focused client's □ ×), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
+  `ai`, `clock`; an id the active skin has no cell for draws nothing there (per-skin looks:
+  [THEMES.md](THEMES.md#the-top-bar-per-skin)). Each id at most once across the three lists; `tasks` only in
+  `center`, where it takes the free width: center cells before it sit to its left, those after to its right
+  (without `tasks` the center cells pack from the left of the middle). A list replaces its default whole, so
+  `wibar = { right = { "tray", "clock" } }` drops the right side's other cells and keeps `left` and `center`;
+  `center = {}` empties the middle. An unknown id or a repeat refuses the config file (toasted, as any bad knob).
+  ```lua
+  wibar = {
+    left   = { "launcher", "aux", "taglist", "layout", "mode", "reg" },
+    center = { "hint", "tasks", "ctls" },
+    right  = { "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" },
+  }
+  ```
+  Your own cell is a `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas, row or label, so
+  it can follow the skin), or `nil` for none. vimado calls it once per screen when it builds that screen's bar and
+  never undoes what it did: subscribe once in an `init` function, not in the builder. A builder that raises or
+  returns something other than a widget leaves its slot empty; the error is logged with your file and line and
+  toasted once per session (ADR 0029).
+  - `ctx.screen`: the screen. `ctx.skin`: `"manga"` | `"nahui"`. `ctx.side`: `"left"` | `"center"` | `"right"`.
+    `ctx.size`: the bar's height in px.
+  ```lua
+  -- ~/.config/vimado/mine/bar.lua
+  local api = require("vimado.api")
+  local M = {}
+  function M.load(ctx)
+    local lbl = api.draw.label{ font = ctx.skin == "manga" and "monospace 9" or "sans 9" }
+    return api.draw.canvas{
+      size = function() return 48, ctx.size end,
+      paint = function(_, cr, w, h, pctx)
+        cr:set_source(require("gears").color(api.ink.current().color))
+        lbl:draw(cr, pctx, "load", 0, 0, w, h)
+      end,
+    }
+  end
+  return M
+  -- config.lua: wibar = { right = { "tray", require("mine.bar").load, "clock" } }
+  ```
 - `tasklist` — `{ max_chars = 12 }` (whole number, at least 2): the manga bar's tasks other than the focused one show the window
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task

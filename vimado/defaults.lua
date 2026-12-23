@@ -170,7 +170,13 @@ return {
   -- clock_format: strftime for the manga clock's time text, after the weekday chip (#327)
   -- focus_edge: with two or more screens, the focused one's bar carries an accent edge and the
   -- others' lose their marks (#519); false = every bar alike
-  wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true },
+  -- left / center / right: the bar's cells in order (#650, vimado/barslots.lua), built-in
+  -- ids or function(ctx) -> widget; one list for both skins (aux is manga's, hint and sys
+  -- nahui's: the other skin draws nothing for them)
+  wibar = { tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true,
+    left = { "launcher", "aux", "taglist", "layout", "mode", "reg" },
+    center = { "hint", "tasks", "ctls" },
+    right = { "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" } },
 
   -- manga bar tasks other than the focused one show the window name (or the
   -- class) cut to max_chars characters, an ellipsis last (#322)
