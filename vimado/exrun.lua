@@ -80,7 +80,10 @@ end
 function M.term(line)
   remember({ kind = "term", line = line, prefix = "term " })
   local cmd = require("vimado.modes.cmd")
-  local argv = excmd.term_argv(require("vimado.config").terminal, line)
+  -- in the focused terminal's directory (#711); the focus is read before the palette closes.
+  -- term_argv("", line) is the `-e ...` tail alone.
+  local argv = require("vimado.spawn").terminal_argv(client.focus, excmd.term_argv("", line))
+    or excmd.term_argv(require("vimado.config").terminal, line)
   local started
   require("vimado.insert").launch(cmd, "a", function(opts)
     local pid, snid = require("vimado.spawn").run(argv)

@@ -10,6 +10,7 @@ local GdkPixbuf = lgi.GdkPixbuf
 local palette = require("vimado.palette")
 local config = require("vimado.config")
 local aux = require("vimado.aux")
+local gutter = require("vimado.gutter")
 local compat = require("vimado.compat")
 local wallkey = require("vimado.wallkey")
 local drawgeom = require("vimado.drawgeom")
@@ -139,13 +140,13 @@ end
 -- the desk area the image modes fill (.awm-wall): below the wibar, beside the
 -- gutter (or above it on portrait screens) when it's shown
 -- zen (#331): no wibar either, the desk is the whole screen
-local function desk_area(w, h, aux_on, zen)
+local function desk_area(w, h, aux_on, zen, gutter_w)
   local m = palette.metrics
   local x, right, y, bottom = 0, 0, zen and 0 or m.wibar_height, 0
   if aux_on then
     local orient = aux.mode(w, h).orient
     if orient == "horizontal" then bottom = m.aux_height end
-    x, right = aux.inset(orient, config.gutter_side, m.sidebar_width) -- its side (#706)
+    x, right = aux.inset(orient, config.gutter_side, gutter_w) -- its side (#706)
   end
   return x, y, w - x - right, h - y - bottom
 end
@@ -330,7 +331,7 @@ local function set_stamp(s, label, mode, accent)
     return
   end
   local geo = s.geometry
-  local key = table.concat({ label, mode, accent, geo.x, geo.y, geo.width, geo.height }, "\0")
+  local key = table.concat({ label, mode, accent, geo.x, geo.y, geo.width, geo.height, gutter.width(s) }, "\0")
   if key ~= st.key then
     st.key, st.label, st.style = key, label, sfx_styles(mode, accent).corner
     local probe = cairo.ImageSurface.create(cairo.Format.A8, 1, 1)
@@ -341,7 +342,7 @@ local function set_stamp(s, label, mode, accent)
     -- the tilt lifts the tail by adv*sin(15deg) above the baseline, plus the
     -- ascent; size the drop to the label so long tag names clear the wibar
     local lift = ext.x_advance * math.sin(STAMP_TILT) - ext.y_bearing * math.cos(STAMP_TILT)
-    local ox = (config.gutter_side == "right" and 0 or palette.metrics.sidebar_width) + 28 -- clear of a left gutter
+    local ox = (config.gutter_side == "right" and 0 or gutter.width(s)) + 28 -- clear of a left gutter
     local oy = palette.metrics.wibar_height + 12 + lift
     -- the stroke and the shadow reach past the glyphs
     local pad = (st.style.stroke_width or 0) + (st.style.shadow_off or 0) + 1
@@ -492,7 +493,7 @@ local function render(w, h, accent, sfx_text, sfx_jp, wall)
     return surf, wall.mode
   end
 
-  local ax, ay, aw, ah = desk_area(w, h, wall.aux, wall.zen)
+  local ax, ay, aw, ah = desk_area(w, h, wall.aux, wall.zen, wall.gutter_w)
   local mode, img = wall.mode, nil
   local kx, ky, kw, kh
   if mode == "panel" then
@@ -535,6 +536,7 @@ function W.set(s, ink_state, sfx_text, stamp, wall)
   s = s or (screen and screen.primary) or (screen and screen[1])
   if not s then return end
   wall = wall or { mode = "pattern" }
+  wall.gutter_w = gutter.width(s) -- the drawn bar's, not the metrics minimum (#721)
   local geo = s.geometry
   local text = sfx_text or config.wallpaper_sfx
   local jp = config.wallpaper_sfx_jp[text]

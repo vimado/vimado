@@ -444,7 +444,7 @@ function M.client_mode() require("vimado.modes").enter("client") end
 -- ── the desktop keys (ADR 0014; homes per ADR 0016) ──────────────────────
 -- what the former global keys ran, unchanged; their keys are in the modes
 function M.launcher() require("vimado.launcher").open() end
-function M.terminal() require("vimado.spawn").run(require("vimado.config").terminal) end
+function M.terminal() require("vimado.spawn").terminal() end
 function M.layout_cycle(d) require("vimado.layoutswitcher").cycle(d) end
 function M.focus_idx(n) awful.client.focus.byidx(n) end
 function M.swap_idx(n) awful.client.swap.byidx(n) end

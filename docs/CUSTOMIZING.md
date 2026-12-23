@@ -50,6 +50,7 @@ same name:
 
 ## Core
 - `modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
+- `terminal_cwd` (default `true`): a new terminal (`mod+enter`, the launch `t` role, the palette's `:term cmd`) starts in the working directory of the focused terminal's foreground process (the foreground group of the tty of its shell, `/proc/<pid>/cwd`), and in `$HOME` when the focused client is not a terminal (class = the `terminal` program's name, case apart). kitty, foot and alacritty get their directory flag; any other terminal is started through a `cd` wrapper (`sh -c 'cd -- "$1" && shift && exec "$@"'`), the directory passed as an argument. A `terminal` with quoted arguments is split on whitespace. `false`: the terminal starts as before, in awesome's directory.
 - `terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps while it runs or within 5 s of it exiting 0; a non-zero exit, such as rofi's Escape, places nothing).
 - `terminal_names` (default `true`, #710, ADR 0031): a `terminal` window (its class is the `terminal` knob's
   program, `kitty`) is named by the program running in it, read from its title (kitty's shell integration

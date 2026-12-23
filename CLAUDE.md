@@ -66,9 +66,11 @@ fllowm is merged in (vimado AI).
   offset per tag, rects (mirrored right to left, `edge` tabs | cut), follow / align / scroll, `park_point`. Pure;
   `vimado/layouts/scroll.lua` is the awesome layout (#608): parks off-strip clients, focus arranges, new lines' default.
   `vimado/edgetab.lua` its edge tabs' model (#610, pure); `vimado/edgetabs.lua` draws them with `vimado/piece.lua`, the gutter piece.
+- `vimado/termcwd.lua` — a new terminal in the focused terminal's directory (#711): class match, shell (child with a tty) and foreground group from `/proc` children + stat text, the terminal's argv with the directory. Pure; `vimado/spawn.lua` `terminal` reads /proc (runtime).
 - `vimado/master.lua` — the tiled master of a screen (`pick(awful.client.tiled(s))`; never getmaster, #355). Pure.
 - `vimado/luacompat.lua` — 5.3 / LuaJIT seam (#451): `unpack`, `pack`, `utf8` (pure subset when missing), `math_type` / `tointeger` / `is_integer`;
   pure modules take these from it, never `table.unpack`, `utf8.*` or `math.type` directly. Pure.
+- `vimado/gutter.lua` — the side gutter's drawn width (`fit`, `width(s)`; #721): the bar's widest row, so marks, desk inset and stamp clear a `minimap.cols`-widened gutter. Pure; `vimado/sidebar.lua` sets `s.vimado_gutter_w`, signals `vimado::gutter_width`.
 - `vimado/glyphs.lua`, `vimado/aux.lua`, `vimado/menus.lua`, `vimado/widgets/parse.lua` — pure helpers.
 - `vimado/gauge.lua` — OSD level parsing (volume, brightnessctl) + per-skin Progress style. Pure.
 - `vimado/widgets/watchers.lua` — polling cells' last runs (vimado_widgets_state); new cells `add` + `report`. Pure.

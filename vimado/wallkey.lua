@@ -17,6 +17,7 @@ function K.key(o, wall)
   -- nahui paints its picture in its own colours, full bleed, with no words
   if o.skin ~= "nahui" then
     add(wall.aux and true or false)
+    add(wall.gutter_w or 0) -- the desk's inset (#721)
     add(wall.zen and true or false)
     add(o.ink_print and true or false)
     add(o.text or "")

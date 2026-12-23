@@ -14,6 +14,7 @@ local skin = require("vimado.skin")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
+local gutter = require("vimado.gutter")
 local states = require("vimado.states")
 local minimap = require("vimado.minimap")
 local termname = require("vimado.termname")
@@ -279,8 +280,14 @@ local function build_taglist(s, mode, horiz, trash, bar)
 
   local function fit_width()
     if dead or horiz then return end
-    local w = palette.metrics.sidebar_width
-    for t, n in pairs(widths) do if alive(t) and t.screen == s then w = math.max(w, n) end end
+    local mine = {}
+    for t, n in pairs(widths) do if alive(t) and t.screen == s then mine[#mine + 1] = n end end
+    local w = gutter.fit(palette.metrics.sidebar_width, mine)
+    -- the clearances (marks, desk inset, stamp) read it (#721)
+    if s.vimado_gutter_w ~= w then
+      s.vimado_gutter_w = w
+      awesome.emit_signal("vimado::gutter_width", s)
+    end
     -- 4.3's attached placement puts a plain width change back: detach,
     -- resize, then re-attach, which also moves the struts
     if bar.width ~= w then

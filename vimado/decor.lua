@@ -7,6 +7,7 @@ local palette = require("vimado.palette")
 local config = require("vimado.config")
 local ink = require("vimado.ink")
 local aux = require("vimado.aux")
+local gutter = require("vimado.gutter")
 local states = require("vimado.states")
 local compat = require("vimado.compat")
 local draw = require("vimado.draw")
@@ -25,7 +26,7 @@ local function reg_mark(s, corner)
   local dp = palette.dpx
   local g = s.geometry
   -- clear of the gutter on its side (#706); no bottom bar anymore (styles.css .awm-reg)
-  local gw = palette.metrics.sidebar_width
+  local gw = gutter.width(s)
   local on_right = config.gutter_side == "right"
   local left = g.x + (on_right and 0 or gw) + dp(14)
   local right = g.x + g.width - (on_right and gw or 0) - dp(42)
@@ -69,7 +70,7 @@ local function build(s)
     -- (.awm-pagemark / .awm-reg.tr); with marks on, sit 8px left of the mark
     local dp = palette.dpx
     local right = (config.show_registration and dp(42 + 8) or dp(10))
-      + (config.gutter_side == "right" and palette.metrics.sidebar_width or 0) -- clear of a right gutter (#706)
+      + (config.gutter_side == "right" and gutter.width(s) or 0) -- clear of a right gutter (#706)
     local w = wibox{ screen = s, x = g.x + g.width - dp(140) - right, y = g.y + dp(40),
       width = dp(140), height = dp(44), bg = "#00000000", visible = true, type = "desktop" }
     w.input_passthrough = true
@@ -169,6 +170,12 @@ function D.setup(s)
     s._decor = build(s)
   end)
   s:connect_signal("removed", function() dispose(s) end)
+  -- the gutter widened or narrowed (#721): the marks clear it again
+  awesome.connect_signal("vimado::gutter_width", function(sc)
+    if sc ~= s or not s.valid then return end
+    dispose(s)
+    s._decor = build(s)
+  end)
 end
 
 return D

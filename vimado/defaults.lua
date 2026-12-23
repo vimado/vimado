@@ -20,6 +20,9 @@ return {
   -- title (kitty's shell integration sets it), in the minimap ("vi" over
   -- "k", "$" at a prompt), the bar's tabs and chips and the windows list
   terminal_names = true,
+  -- a new terminal (mod+enter, the launch role) starts in the focused terminal's
+  -- working directory (its foreground process's), else in $HOME (#711)
+  terminal_cwd = true,
   -- theme kitty from the active theme + tag ink: writes ~/.config/kitty/vimado.conf
   -- and reloads your kittys (SIGUSR1); needs `include vimado.conf` in kitty.conf
   kitty    = true,
