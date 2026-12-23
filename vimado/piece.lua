@@ -36,11 +36,14 @@ local promoted_ink = { agent = "agent", urgent = "client_border_urgent", marked 
 
 -- a painter: :draw(context, cr, c, r, fg, accent) paints minimap cell c
 -- (vimado/minimap.row) in box r ({ x, y, w }: its side r.w), in the line's fg
--- and the accent. Its labels are its own: make one per canvas
-function M.new()
+-- and the accent. Its labels are its own: make one per canvas. scale (default
+-- 1) sizes its labels for a smaller piece (the bar's deck draws 13px ones, #767)
+function M.new(scale)
+  scale = scale or 1
   local nahui = palette.skin == "nahui"
-  local function label(font, valign)
-    return draw.label{ font = font or palette.fonts.gutter_xs, valign = valign }
+  local function font(f) return scale == 1 and f or density.scale_font(f, scale) end
+  local function label(f, valign)
+    return draw.label{ font = font(f or palette.fonts.gutter_xs), valign = valign }
   end
   local big_font = density.scale_font(palette.fonts.gutter_xs, 1.3)
   local text, big = label(), label(big_font)
