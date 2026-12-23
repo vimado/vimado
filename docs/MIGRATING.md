@@ -8,7 +8,7 @@ toast names the mistake), so a half-finished migration starts; it doesn't leave 
 screen. See [CUSTOMIZING.md](CUSTOMIZING.md#customizing-vimado) for the layers and validation.
 
 This guide maps an existing awesome `rc.lua` onto that data: what moves to a knob, what
-vimado already replaces and you delete, and what has no home yet. The worked example is the
+vimado already replaces and you delete, and how the rest goes onto `vimado.api`. The worked example is the
 vivid rc (`rc.custom.lua` + `vdesk.moon`, about 2900 lines: lain, menubar, MoonScript,
 custom modules) and its current vimado port. [KEYBINDINGS.md](KEYBINDINGS.md) is the source
 of truth for every key; [CUSTOMIZING.md](CUSTOMIZING.md) for every knob.
@@ -243,8 +243,8 @@ copyable starting points are [`examples/minimal`](../examples/minimal) and
 [`examples/modular`](../examples/modular).
 
 The table says how each feature of the old rc fared. **ported** means a knob already does
-it (the port uses it); **dropped** means vimado replaces it and the code should go; **gap**
-means no extension point exists yet, and the section below names it.
+it (the port uses it); **dropped** means vimado replaces it and the code should go. No row is an open gap: what a
+config module needs from vimado is [`vimado.api`](API.md), and the rest is awesome's own API.
 
 | vivid feature (old rc / `vdesk.moon`) | vimado now | status |
 |--------------------------------------|----------|--------|
@@ -255,9 +255,9 @@ means no extension point exists yet, and the section below names it.
 | `awful.hotkeys_popup` | dropped: `Zs`, `?`, palette `modes` | dropped |
 | `awful.autofocus`, manage/focus/unfocus signals | dropped: vimado's focus and state colours | dropped |
 | `require("rules")`, `awful.rules.rules` | `client_rules` + `line_rules` + `scratch`, and raw `rules` for callbacks (#657) | ported |
-| `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules load from the config dir, their helpers are #649 | gap |
+| `sublimetag`, `project_tag`, `rc_utils` | `line_rules` + `launch` cover the data; the modules load from the config dir and call `vimado.api` (`line.new`, `client.move`, `spawn`, `toast`); a lookup by class is awesome's `client.get()` | ported |
 | `keymaps/extra`, `zone_keys` | `mode_keys`/`keys` cover the actions; the modules load from the config dir | ported |
-| `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; the menus are #649 | gap |
+| `vdesk` (`msgr`, `flunky`/`vmenu`, `indicator`, `*_term`) | the port keeps the terminals as `scratch` and the leader as `mode_keys`; `flunky`/`vmenu` become `api.pick`, `indicator` a `cells` entry (#655) or `gutter_sections` (#652) | ported |
 | `virtual_keyboard` | `osk` (#464), or `osk.cmd` for an external one | ported |
 | `vivid.widget.statusbar()` | vimado's bars; its layout as `wibar.left` / `center` / `right`, its cells as functions there | ported |
 | `vivid.titlebar` | vimado's titlebars (`titlebar.props`, `titlebar.foot`) | dropped |
@@ -295,15 +295,6 @@ keys = {
 }
 ```
 
-## Not yet
-
-The pluggable epic (#504) covers the rest; its children below are filed but not built, so they carry
-no API yet. Don't invent one: keep the feature in the old rc, or drop it knowingly.
-
-- **#649, the public API (`vimado.api`).** `vimado::*` signals are internal, and there are no
-  documented client/line/toast/palette/spawn/draw helpers. This blocks custom modules and
-  the richer `vdesk` menus.
-
 ## Verifying the port
 
 - `make check` — syntax, luacheck, generated-file drift and the unit specs (no X server).
@@ -315,5 +306,4 @@ no API yet. Don't invent one: keep the feature in the old rc, or drop it knowing
 - The vivid port's own check was a nested session plus `bin/capture-ui.sh` for the chrome;
   see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-When a row above is a gap and you need it, say so on #504 rather than growing a private
-patch: the guide will drop the row as the child lands.
+A feature `vimado.api` can't reach: say so on #504 rather than growing a private patch.
