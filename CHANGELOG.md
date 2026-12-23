@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Raised cells (#735): a floating client's minimap cell is lifted like the client on screen, manga a 2px
+  ink offset, nahui a hairline echo, at its mod+j place. Docked, maximized and fullscreen clients stay flat;
+  `layers = false` turns it off. The MCP widget tree marks them `^`.
 - Ghost cells (#738): a line's minimized clients keep a dashed, faded minimap cell at their place in the
   gutter, both skins; a click restores one, a middle-click or long press opens its actions. `t r` with
   several minimized clients picks one in the palette instead of restoring one blindly. Cut clients stay in

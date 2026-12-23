@@ -132,14 +132,15 @@ local function promotion(w)
   return w.agent and "agent" or w.urgent and "urgent" or w.marked and "marked" or nil
 end
 
--- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen?, docked?, inset?, ghost? },
+-- words: { { id, class, label?, letter?, agent?, urgent?, marked?, frozen?, docked?, inset?, ghost?, raised? },
 -- ... } (the line's shown and minimized clients, mod+j order; ghost: a minimized one at
 -- its place, #738: a hollow cell, never the cursor nor the master, which is
--- the first word that is no ghost); cursor: the focused
+-- the first word that is no ghost; raised: a lifted one, vimado/layer.lifted,
+-- #735: raised at its place, never a ghost); cursor: the focused
 -- client's id or nil; cap: the slots (cols * rows); view: the ids on screen
 -- of a scroll line with hidden words (vimado/edgetab.shown), else nil -> { cells
 -- = { { id, text, label?, mark?, big, letter?, master, cursor, state?, frozen?, docked?, inset? (#712),
--- view?, ghost? } }, more = n? (clients past the shown ones), more_cursor = bool,
+-- view?, ghost?, raised? } }, more = n? (clients past the shown ones), more_cursor = bool,
 -- view = bool }. text is the label, else the class initial; mark the initial
 -- under a label; big a one-column text (set larger, .is-big); letter the
 -- client's mark letter (vimado/marks.lua); view (.is-view, #610) on screen, the
@@ -160,7 +161,7 @@ function M.row(words, cursor, cap, view)
     out.cells[i] = { id = w.id, text = text, label = w.label, mark = w.label and initial or nil,
       big = M.columns(text) == 1, letter = w.letter, master = i == master, cursor = not ghost and w.id == cursor,
       state = promotion(w), frozen = w.frozen or nil, docked = w.docked or nil, inset = w.inset or nil,
-      view = view and view[w.id] or nil, ghost = ghost }
+      view = view and view[w.id] or nil, ghost = ghost, raised = not ghost and w.raised or nil }
   end
   if shown < #words then
     out.more = #words - shown
@@ -206,7 +207,7 @@ function M.key(row)
   local parts = {}
   for i, c in ipairs(row.cells) do
     parts[i] = table.concat({ tostring(c.id), c.text, c.mark or "", c.letter or "", c.state or "",
-      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") .. (c.docked and "d" or "") .. (c.view and "v" or "") .. (c.inset and "i" or "") .. (c.ghost and "g" or "") }, "\0")
+      (c.master and "m" or "") .. (c.cursor and "c" or "") .. (c.frozen and "f" or "") .. (c.docked and "d" or "") .. (c.view and "v" or "") .. (c.inset and "i" or "") .. (c.ghost and "g" or "") .. (c.raised and "r" or "") }, "\0")
   end
   return table.concat(parts, "\1") .. "\2" .. (row.more or "") .. (row.more_cursor and "c" or "") .. (row.view and "v" or "")
 end
@@ -225,12 +226,12 @@ end
 -- a row as words for the MCP widget tree: "HA/f" (label/mark), "k" (an
 -- initial), "'a" after a marked one's (its letter), "*" after the cursor's,
 -- "_" after one on screen in a scroll line with hidden words (#610), "~"
--- before a ghost's (#738), "+n" last. Labels and initials only: titles are
+-- before a ghost's (#738), "^" before a raised one's (#735), "+n" last. Labels and initials only: titles are
 -- private (#275)
 function M.text(row)
   local out = {}
   for i, c in ipairs(row.cells) do
-    out[i] = (c.ghost and "~" or "") .. (c.mark and c.text .. "/" .. c.mark or c.text) .. (c.letter and "'" .. c.letter or "")
+    out[i] = (c.ghost and "~" or "") .. (c.raised and "^" or "") .. (c.mark and c.text .. "/" .. c.mark or c.text) .. (c.letter and "'" .. c.letter or "")
       .. (c.cursor and "*" or "") .. (c.view and "_" or "")
   end
   if row.more then out[#out + 1] = "+" .. row.more .. (row.more_cursor and "*" or "") end
@@ -253,6 +254,24 @@ function M.rects(row, t)
   for _ = 1, #row.cells do add(t.cell) end
   if row.more then add(t.more, true) end
   return out
+end
+
+-- a raised cell's lift (#735; the Layers card's lift, scaled to a piece),
+-- 96-dpi px: manga a solid offset in the cell's ink, nahui a hairline echo,
+-- a 1px border-strong outline on aux-bg. fg: a palette.role key, nil the
+-- cell's ink; bg likewise
+function M.raise(skin)
+  if skin == "nahui" then return { kind = "echo", off = 2, line = 1, fg = "border_strong", bg = "aux_bg" } end
+  return { kind = "solid", off = 2 }
+end
+
+-- a raised cell's piece and its offset copy in cell box r ({ x, y, w }),
+-- off device px: both off smaller, the copy off right and down, so the lift
+-- stays inside the box as the on-screen lift stays inside the client's frame
+-- (no wider row, no relayout) -> { piece = { x, y, w }, copy = { x, y, w } }
+function M.raised(r, off)
+  local w = r.w - off
+  return { piece = { x = r.x, y = r.y, w = w }, copy = { x = r.x + off, y = r.y + off, w = w } }
 end
 
 -- the index of the box in `rects` under (x, y), or nil (a gap, outside)
