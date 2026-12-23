@@ -18,6 +18,10 @@ The same mistake in `setup{}` opts raises: awesome falls back to its default con
 Restart awesome (`ZR`, `mod+shift+z R`) after changes. Moving an existing awesome `rc.lua`
 onto these knobs: [MIGRATING.md](MIGRATING.md).
 
+Copyable configs in [`examples/`](../examples): `minimal/config.lua` (a handful of knobs). Try one in a
+nested session with `VIMADO_CONFIG=examples/minimal/config.lua bin/test-xephyr.sh`; `make check-examples`
+loads and validates each.
+
 ## Config modules
 
 `config.lua` can `require` its own modules from its directory (#648): `require("mine.bar")`

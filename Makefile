@@ -22,12 +22,12 @@ MANGA_REF   ?= origin/docs/manga-tui-design
 BENCH_ARGS  ?=
 # somewm install prefix for make test-somewm (bin/somewm, bin/somewm-client); empty uses PATH
 SOMEWM_PREFIX ?=
-LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua)
+LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua 'examples/*.lua')
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
-check: syntax lint check-kitty check-gtk check-qt check-onboard check-keys test  ## syntax, lint, kitty/gtk/qt/onboard/keys-drift and unit tests (no X server)
+check: syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys test  ## syntax, lint, kitty/gtk/qt/onboard/keys-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -110,6 +110,9 @@ gen-keys:  ## regenerate docs/KEYBINDINGS.md's key tables (gen:keys markers) fro
 check-keys:  ## fail if docs/KEYBINDINGS.md's key tables are stale against the keytables
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-keys.lua docs/KEYBINDINGS.md > "$$tmp" \
 	  && diff -u docs/KEYBINDINGS.md "$$tmp" && echo "check-keys: docs/KEYBINDINGS.md key tables are up to date"
+
+check-examples:  ## load and validate every examples/*/config.lua as vimado does (no X server)
+	@$(LUA) bin/check-examples.lua examples/*/config.lua
 
 # not part of check, like check-tokens: it needs tokens.json from the design branch
 check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a licence) nor in docs/ASSETS.md
