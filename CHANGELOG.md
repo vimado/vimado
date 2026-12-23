@@ -19,6 +19,8 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- TUI first docs (#713, ADR 0031, epic #714): a README paragraph and a "TUI first" section in
+  docs/CUSTOMIZING.md naming the knobs and keys that serve it.
 - Raised cells (#735): a floating client's minimap cell is lifted like the client on screen, manga a 2px
   ink offset, nahui a hairline echo in the cell's ink, at its mod+j place. Docked, maximized and fullscreen clients stay flat;
   `layers = false` turns it off. The MCP widget tree marks them `^`.

@@ -14,6 +14,12 @@ The look is ink on newsprint, with halftone, hard shadows and one accent ink. vi
 runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is the
 [vimado artifact](docs/vimado-design).
 
+**TUI first**: the terminal is vimado's normal window, and a session of only kittys is the wanted case.
+`mod+:` runs `!cmd` or opens `term cmd` in a new terminal, which starts in the focused one's directory and
+is named by its program, not `kitty`; GUI clients are drawn as insets in a tone mat, like a photo in a
+manga page ([ADR 0031](https://github.com/vimado/vimado/blob/docs/adr/0031-tui-first.md),
+[docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#tui-first)).
+
 ![Line 1 in the master layout: top wibar, the gutter as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
 <sub>Line 1 · kitty, master layout. Top wibar, gutter as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
 

@@ -405,6 +405,25 @@ same name:
   `~/.xprofile`) or the X config. With more than one loaded the bar shows the active one before
   the clock; click it or press `Zi` (`mod+shift+z i`) for the next.
 
+## TUI first
+
+The terminal is vimado's normal window; a session of only kittys is the wanted case, and a GUI client
+is the exception to make work ([ADR 0031](https://github.com/vimado/vimado/blob/docs/adr/0031-tui-first.md),
+epic #714). The knobs and keys that serve it, each described under [Core](#core):
+
+| to | knob (default) | key |
+|----|----------------|-----|
+| pick the terminal | `terminal` (`"kitty"`), `terminals` in `insets` for the other classes | `mod+enter`, `s t` ([launch substate](KEYBINDINGS.md#launch-substate)) |
+| run a shell line, or a program in a new terminal | `palette.shell` (`true`) | `mod+:` then `!cmd` or `term cmd`; `tab` completes from `$PATH` and the history ([popups](KEYBINDINGS.md#popups)) |
+| run unmatched launcher text as a command | `palette.launcher_run` (`false`) | `enter` in the launcher (`mod+r`) |
+| name a terminal by its program | `terminal_names` (`true`), `{ program, label }` rules in `minimap.labels` | none: the minimap, bar tabs and chips, the palette's windows list |
+| open a terminal where the focused one is | `terminal_cwd` (`true`) | `mod+enter`, `s t`, `term cmd` |
+| set GUI clients off from terminals | `insets` (on, `false` turns it off) | none |
+
+Everything is on by default except `launcher_run`, and each turns off alone. Another `terminal` than
+kitty keeps working: what it cannot report (a title that names the program, a shell's working
+directory) degrades to the class and to `$HOME`, never breaks.
+
 ## Lines
 Lines (tags) are dynamic and unnamed
 ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)):
