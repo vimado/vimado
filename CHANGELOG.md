@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Shell ex commands in the command palette (#709, ADR 0031): `!<command>` runs a line by `sh -c`, detached,
+  and toasts its first lines and exit status; `term <command>` runs it in a new `terminal` placed after the
+  cursor's word. `tab` completes from `$PATH` and a command history. Knobs: `palette.shell` (on),
+  `palette.launcher_run` (off: `mod+r` runs text that matches nothing, as awesome's prompt did).
 - `minimap.cols` knob (#704): the gutter minimap's cells per row (1 to 8, default 3, so nothing changes by
   default). The slot cap, the cell rects and hit test, and the gutter's width follow it, both skins.
   With `line_names = "named"` a wider gutter shows longer names (#704).

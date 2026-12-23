@@ -125,6 +125,8 @@ describe("settings.validate", function()
     assert.is_true(defaults.palette.lua)
     assert.is_nil(check{ palette = { lua = false } })
     assert.matches("'palette.lua' must be a boolean", check{ palette = { lua = "yes" } })
+    assert.matches("'palette.shell' must be a boolean", check{ palette = { shell = 1 } })
+    assert.matches("'palette.launcher_run' must be a boolean", check{ palette = { launcher_run = "no" } })
     assert.matches("unknown key 'palette.x'", check{ palette = { x = true } })
   end)
 
