@@ -188,7 +188,7 @@ works with `modal = false`. To extend it, merge your own table over it.
 | minimap ghost cell (gutter: a minimized client, dashed and faded at its place) | left-click | restore and focus that client; middle-click / long press: its actions |
 | pin board cell (gutter: a sticky client, the dog-eared row above line 1) | left-click / left-drag onto a line | focus that client / unpin it onto that line, after the line's last focused client (`u` undoes); middle-click / long press: its actions |
 | taglist | `shift` / `ctrl` + click, right-click | view the tag alongside |
-| layout cell | left / right-click | next / previous layout |
+| layout cell | left / right-click | next / previous layout (the tooltip names the layout and its key) |
 | tasklist | left-click | focus the client; on the focused one, minimize it |
 | tasklist task, minimap cell | middle-click | that client's actions in the palette: toggle floating / sticky / on top / maximized, move to a line, freeze / thaw, mark, client mode, close (`client_actions`) |
 | tasklist `+n` | left-click | the folded clients' drop list under the bar; click one to focus it, `+n` again closes it |
@@ -392,7 +392,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `o` / `O` | launch an app onto a new line below / above (an empty neighbour line is reused; the line is made when the app maps, so a cancelled launch leaves none) |
 | `i` | leave normal mode into the focused client |
 | `.` | repeat the last change (`3.`: with count 3); a visual change repeats on as many clients / lines; a repeated `c` launches again; a repeated close (`^W C`) of several clients asks again, `.` or `enter` runs it |
-| `q{a-z}`, `q{A-Z}`, `q` | record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows `rec @a`) |
+| `q{a-z}`, `q{A-Z}`, `q` | record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows an `@a` badge) |
 | `@{a-z}`, `@@` | replay that macro (`3@a`: three times) / the last one replayed |
 | `v` / `V` | [visual mode](#visual-mode) |
 | `u` | undo the last change (`3u`: the last three) |
@@ -519,8 +519,8 @@ focused. It also hides when another window takes the focus, unless its entry set
 #281), records every key the modes get until a `q` at a mode's root (or `mod+q`) stops: normal,
 visual and client mode keys, the substates, counts and `esc`, and the `mod+` keys pressed from
 insert as their normal keys. Keys typed into apps aren't recorded, and neither is palette input.
-`q{A-Z}` appends; an empty recording clears the letter. The bar's mode chip shows `rec @a` while
-recording, alone when no mode holds. Macros have their own letters: `"ap` and `@a` don't interact.
+`q{A-Z}` appends; an empty recording clears the letter. The bar's mode chip shows an `@a` badge while
+recording, beside the idle word when no mode holds. Macros have their own letters: `"ap` and `@a` don't interact.
 
 `@{a-z}` replays one (`@` has no `mod+` key: `mod+shift+2` moves to tag 2), `3@a` three times,
 `@@` the last one. A step that leaves normal mode (a launch, `esc`) comes back to it for the next
