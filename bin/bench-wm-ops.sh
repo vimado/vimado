@@ -322,7 +322,9 @@ ms = 1000 / os.sysconf("SC_CLK_TCK")
 print(*(round(tot[k] * ms) for k in ("all", "kitty", "gtk", "xsettingsd")))
 PY
 }
-trap 'stop_wm; rm -rf "$RUND"' EXIT
+# env/ (scratch XDG dirs, kitty's and GTK's caches) is ~11 MB a run and no use
+# after it; on a tmpfs /tmp a series of runs fills it
+trap 'stop_wm; rm -rf "$RUND" "$ENVD"' EXIT
 trap 'exit 130' INT TERM
 
 # RSS guard: poll the nested awesome's VmRSS, keep the WM's peak in
