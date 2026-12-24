@@ -746,7 +746,10 @@ end
 -- title or the lines change, never per switch. `measure(t)` is the active
 -- label's text width, `pad` the cell's side padding.
 local CAP_CHARS = 24
+-- 4.3 only: under somewm Clay already solves the box and the bar outgrew a
+-- narrowed screen (test-somewm "screens"), so the cell stays natural there.
 local function reserve(s, list, undo, measure, pad, probe)
+  if compat.somewm then return list end
   local cap = measure(nil, probe) + 2 * pad
   local inner = wibox.widget{ list, strategy = "max", width = cap, widget = wibox.container.constraint }
   local outer = wibox.widget{ inner, strategy = "min", width = 0, widget = wibox.container.constraint }
