@@ -36,12 +36,20 @@
 # (ext-image-copy-capture-v1 presentation times): the felt tables' "pass" and
 # the plain columns. The output is resized to -r with wlr-randr after start;
 # -D is not applied (somewm's dpi, 96 at scale 1); vanilla is somewm's stock rc.
+# Ink switches (#787): -I gives every line its own ink, so each line switch
+# changes it. -X (desk): the apps that follow the ink run for real: kitty
+# includes vimado.conf and vimado's SIGUSR1 reaches the nested awesome's kittys
+# (only them), each line's tiled GUI client is a GTK3 window
+# (bin/bench-gtk.py) and a nested xsettingsd is HUPed when vimado flips the
+# slot; clients-vimado.tsv and summary.md add the CPU those clients (and
+# xsettingsd) spend per felt scenario. -P: per-part in-process timing of an
+# ink change (every ink subscriber, ink.set, wallpaper.set) into inkprobe.tsv.
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
 #          [-w vimado|vanilla|vivid|both|all|LIST] [-o outdir] [-p phases] [-x hold_ms]
 #          [-i idle_s] [-M rss_mib] [-f felt_rounds] [-T restarts] [-a apps]
-#          [-s plain|desk] [-F felt_names] [-b x|somewm]
+#          [-s plain|desk] [-F felt_names] [-b x|somewm] [-I] [-X] [-P]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
 #             -w both -p cold,warm,keys,tail,profile,felt -x 40 (key hold, bench-xprobe -H)
 #             -i 30 -M 1024 -f 30 -T 10 -a 2000 -s plain -F all -b x
@@ -67,17 +75,17 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 VIMADO="${VIMADO_SRC:-$SRC}"
 HOST="${DISPLAY:-}" DISP=":31" RES="" DPI=96
 LINES_="" PER="" SCENE=plain FELT_ONLY=all N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile,felt" HOLD=40 IDLE=30 RSS_MAX=1024
-NFELT=30 NRESTART=10 NAPPS=2000 BACKEND=x
+NFELT=30 NRESTART=10 NAPPS=2000 BACKEND=x INKS=0 EXTERNAL=0 INKPROBE=0
 AWESOME="${AWESOME:-awesome}"
 VANILLA_RC="${VANILLA_RC:-}"
 VIVID_PATH="${VIVID_PATH:-$HOME/dev/vivid}"
 VIVID_RC="${VIVID_RC:-$VIVID_PATH/rc.vivid.lua}"
 
 usage() {
-  sed -n '2,66p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,71p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
-while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:b:h" opt; do
+while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:b:IXPh" opt; do
   case "$opt" in
     H) HOST="$OPTARG" ;;
     d) DISP="$OPTARG" ;;
@@ -100,6 +108,9 @@ while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:b:h" opt; do
     s) SCENE="$OPTARG" ;;
     F) FELT_ONLY="$OPTARG" ;;
     b) BACKEND="$OPTARG" ;;
+    I) INKS=1 ;;
+    X) EXTERNAL=1 ;;
+    P) INKPROBE=1 ;;
     *) usage ;;
   esac
 done
@@ -114,6 +125,14 @@ case "$SCENE" in
   *) die "bad -s '$SCENE' (plain|desk)" ;;
 esac
 [[ -r "$VIMADO/rc.lua" ]] || die "no rc.lua in VIMADO_SRC '$VIMADO'"
+if [[ "$EXTERNAL" == 1 ]]; then
+  [[ "$SCENE" == desk ]] || die "-X needs -s desk"
+  [[ "$BACKEND" == x ]] || die "-X needs -b x (xsettingsd and the kittys run on X)"
+  for cmd in kitty xsettingsd inotifywait pkill; do
+    command -v "$cmd" >/dev/null || die "-X: missing dependency: $cmd"
+  done
+  python3 -c 'import gi; gi.require_version("Gtk", "3.0")' 2>/dev/null || die "-X: no GTK3 for python3 (python-gobject)"
+fi
 VIMADO="$(cd "$VIMADO" && pwd)"
 # the desk's terminal: kitty, vimado's default, when there is one
 KITTY=0
@@ -199,8 +218,25 @@ mkdir -p "$ENVD"/{config,data,cache,bin}
 RUND="$(mktemp -d "${TMPDIR:-/tmp}/kbench.XXXX")"
 # somewm-client keeps its test instances under the caller's XDG_RUNTIME_DIR
 [[ "$BACKEND" == somewm ]] && export XDG_RUNTIME_DIR="$RUND"
-# vimado's kitty sync would SIGUSR1 every kitty the user runs: no-op pkill
-printf '#!/bin/sh\nexit 0\n' >"$ENVD/bin/pkill"
+# vimado's kitty sync would SIGUSR1 every kitty the user runs: no-op pkill;
+# -X: only the kittys this bench started, told by BENCH_DIR in their
+# environment (awesome's children are reparented, so no -P)
+if [[ "$EXTERNAL" == 1 ]]; then
+  cat >"$ENVD/bin/pkill" <<'SHIM'
+#!/usr/bin/env bash
+# vimado's `pkill -USR1 -u user -x kitty`, for this bench's kittys only
+set -euo pipefail
+for p in $(pgrep -u "$(id -u)" -x kitty); do
+  if tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qxF "BENCH_DIR=$BENCH_DIR"; then
+    kill -USR1 "$p" 2>/dev/null || true
+  fi
+done
+SHIM
+  mkdir -p "$ENVD/config/kitty"
+  printf 'include vimado.conf\n' >"$ENVD/config/kitty/kitty.conf"
+else
+  printf '#!/bin/sh\nexit 0\n' >"$ENVD/bin/pkill"
+fi
 chmod +x "$ENVD/bin/pkill"
 # defaults only, same terminal as the stock rc; the felt starts show the keyhint
 if [[ "$SCENE" == plain ]]; then
@@ -255,9 +291,10 @@ EOF
 done
 
 # ── per-WM lifecycle (our PIDs only: other sessions run the same rc.lua) ─────
-XPID="" BPID="" APID="" WPID=""
+XPID="" BPID="" APID="" WPID="" SPID="" IPID="" RPID=""
 BUS="" NAME="" KRUN="" KWAYLAND=""
 stop_wm() {
+  stop_xsettings
   if [[ -n "$NAME" ]]; then
     # the test host's log goes with its runtime dir: keep it
     cp "$RUND/somewm-test/$NAME/log" "$OUT/somewm-$NAME.log" 2>/dev/null || true
@@ -294,7 +331,68 @@ stop_wm() {
   done
   die "display $DISP did not go away"
 }
-trap 'stop_wm; rm -rf "$RUND"' EXIT
+# -X: the nested session's xsettingsd on vimado's conf, HUPed when vimado
+# writes it (vimado's own push goes through the user manager, which a nested
+# vimado leaves alone)
+start_xsettings() {
+  local conf="$RUND/vimado/xsettingsd.conf"
+  wait_for "$conf" 30
+  DISPLAY="$DISP" xsettingsd -c "$conf" >>"$OUT/xsettingsd.log" 2>&1 &
+  SPID=$!
+  rm -f "$RUND/xs.fifo"
+  mkfifo "$RUND/xs.fifo"
+  inotifywait -q -m -e close_write,moved_to --format '%f' "$RUND/vimado" >"$RUND/xs.fifo" 2>/dev/null &
+  IPID=$!
+  while read -r f; do
+    if [[ "$f" == xsettingsd.conf ]]; then kill -HUP "$SPID" 2>/dev/null || true; fi
+  done <"$RUND/xs.fifo" &
+  RPID=$!
+}
+stop_xsettings() {
+  local p
+  for p in "$IPID" "$RPID" "$SPID"; do
+    [[ -n "$p" ]] || continue
+    kill "$p" 2>/dev/null || true
+    wait "$p" 2>/dev/null || true
+  done
+  IPID="" RPID="" SPID=""
+}
+# CPU ms the nested awesome's clients and xsettingsd used: every process
+# but awesome with this bench's BENCH_DIR in its environment (awesome's
+# children are reparented, so no tree walk). Live ones only: a client that
+# exits takes its ticks along. Prints: all kitty gtk xsettingsd (ms)
+clients_ms() {
+  python3 - "$OUT" "$APID" "${SPID:-0}" <<'PY'
+import os, sys
+want = b"BENCH_DIR=" + sys.argv[1].encode()
+skip, extra = int(sys.argv[2]), int(sys.argv[3])
+tot = {"kitty": 0, "gtk": 0, "xsettingsd": 0, "all": 0}
+for d in os.listdir("/proc"):
+    if not d.isdigit() or int(d) == skip:
+        continue
+    try:
+        if int(d) != extra and want not in open(f"/proc/{d}/environ", "rb").read().split(b"\0"):
+            continue
+        st = open(f"/proc/{d}/stat").read()
+    except OSError:
+        continue
+    comm = st[st.index("(") + 1 : st.rindex(")")]
+    f = st[st.rindex(")") + 2 :].split()
+    t = int(f[11]) + int(f[12])
+    tot["all"] += t
+    if comm == "kitty":
+        tot["kitty"] += t
+    elif comm == "xsettingsd":
+        tot["xsettingsd"] += t
+    elif b"bench-gtk.py" in open(f"/proc/{d}/cmdline", "rb").read():
+        tot["gtk"] += t
+ms = 1000 / os.sysconf("SC_CLK_TCK")
+print(*(round(tot[k] * ms) for k in ("all", "kitty", "gtk", "xsettingsd")))
+PY
+}
+# env/ (scratch XDG dirs, kitty's and GTK's caches) is ~11 MB a run and no use
+# after it; on a tmpfs /tmp a series of runs fills it
+trap 'stop_wm; rm -rf "$RUND" "$ENVD"' EXIT
 trap 'exit 130' INT TERM
 
 # RSS guard: poll the nested awesome's VmRSS, keep the WM's peak in
@@ -421,6 +519,7 @@ start_wm() { # wm run [felt]
   [[ -e "$OUT/$wm.log" ]] && before=$(wc -l <"$OUT/$wm.log")
   (cd "$cwd" && exec env DISPLAY="$DISP" DBUS_SESSION_BUS_ADDRESS="$BUS" \
     BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" BENCH_SCENE="$SCENE" BENCH_KITTY="$KITTY" VIMADO_SESSION=0 VIMADO_NESTED=1 \
+    BENCH_SRC="$SRC" BENCH_INKS="$INKS" BENCH_EXTERNAL="$EXTERNAL" BENCH_INKPROBE="$INKPROBE" \
     VIVID_PATH="$VIVID_PATH" VIVID_RC="$VIVID_RC" \
     VIMADO_CONFIG="$ENVD/vimado-config.lua" SHELL=/bin/sh PATH="$ENVD/bin:$PATH" \
     XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$data" \
@@ -437,6 +536,7 @@ start_wm() { # wm run [felt]
     sleep 0.1
   done
   ((i < 150)) || die "bench did not load in $wm (rc error? see $OUT/awesome-$wm.log)"
+  [[ "$EXTERNAL" == 1 && "$wm" == vimado ]] && start_xsettings
   echo "[$wm run $run] up (awesome $APID on $DISP)"
 }
 
@@ -518,14 +618,27 @@ run_felt() { # wm phase rounds [profile]
   while read -r name seqs; do
     # shellcheck disable=SC2206 # word-split the key sequences on purpose
     local seq=($seqs)
-    ac "bench.felt_arm('$name', $prof)"
+    ac "bench.felt_arm('$name', $prof, '$phase')"
     sleep 0.3
+    local c0 c1 a0 i
+    read -r -a c0 <<<"$(clients_ms)"
+    a0=$(awk '{ print $14 + $15 }' "/proc/$APID/stat")
     # -S 150: a pass more than 150 ms after the last one is not the key's
     # (vimado's polling cells repaint every second or more); -g leaves them room
     probe -n "$((n * ${#seq[@]}))" -g 250 -t 3000 -H "$HOLD" -S 150 "${seq[@]}" |
       while IFS=$'\t' read -r i s us first pass; do
         printf 'felt\t%s\t%s#%s:%s\t%s\t%s\t\t\t%s\t%s\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us" "${first:-}" "${pass:-}"
       done >>"$OUT/$wm.tsv" || true
+    # the debounced syncs (150 ms) and the apps' repaints after the last key
+    sleep 0.5
+    read -r -a c1 <<<"$(clients_ms)"
+    # phase, scenario, presses, awesome ms, clients ms: all, kitty, gtk, xsettingsd
+    {
+      printf '%s\t%s\t%s\t%s' "$phase" "$name" "$((n * ${#seq[@]}))" \
+        "$((($(awk '{ print $14 + $15 }' "/proc/$APID/stat") - a0) * 1000 / $(getconf CLK_TCK)))"
+      for i in 0 1 2 3; do printf '\t%s' "$((c1[i] - c0[i]))"; done
+      printf '\n'
+    } >>"$OUT/clients-$wm.tsv"
     ac 'bench.felt_disarm()'
   done < <(felt_ops)
 }
@@ -563,7 +676,7 @@ bench_felt() {
 
 bench_wm() {
   local wm="$1" run
-  rm -f "$OUT/$wm.tsv" "$OUT/$wm.log" "$OUT/$wm"-prof-*.txt "$OUT/rss-$wm.kib"
+  rm -f "$OUT/$wm.tsv" "$OUT/$wm.log" "$OUT/$wm"-prof-*.txt "$OUT/rss-$wm.kib" "$OUT/clients-$wm.tsv" "$OUT/inkprobe.tsv"
   [[ "$wm" == vimado ]] && has felt && bench_felt
   # felt alone: no other phase needs the plain starts
   [[ ",$PHASES," =~ ,(cold|warm|keys|tail|profile|idle|scroll), ]] || return 0
@@ -618,8 +731,21 @@ bench_wm() {
 for wm in $WMS; do bench_wm "$wm"; done
 {
   python3 "$SRC/bin/bench-wm-ops-summary.py" "$OUT"
-  printf '\n## Scene\n\n- %s on %s: %s lines x %s, %s @ %s dpi, kitty %s, vimado %s (%s)\n' \
-    "$SCENE" "$BACKEND" "$LINES_" "$PER" "$RES" "$DPI" "$KITTY" "$VIMADO" "$(git -C "$VIMADO" rev-parse --short HEAD 2>/dev/null || echo '?')"
+  if [[ -s "$OUT/clients-vimado.tsv" ]]; then
+    printf '\n## felt: CPU per press, ms (warm; clients: the processes this bench started, but awesome)\n\n'
+    printf '| scenario | presses | awesome | clients | kitty | gtk | xsettingsd |\n|---|---|---|---|---|---|---|\n'
+    awk -F'\t' '$1 == "warm" && $3 > 0 {
+      printf "| %s | %d | %.1f | %.1f | %.1f | %.1f | %.1f |\n", $2, $3, $4 / $3, $5 / $3, $6 / $3, $7 / $3, $8 / $3
+    }' "$OUT/clients-vimado.tsv"
+  fi
+  if [[ -s "$OUT/inkprobe.tsv" ]]; then
+    printf '\n## ink probe: in-process CPU ms (os.clock), warm rounds, summed over the presses\n\n'
+    printf '| scenario | part | calls | ms |\n|---|---|---|---|\n'
+    awk -F'\t' '$1 == "warm"' "$OUT/inkprobe.tsv" | sort -t$'\t' -k2,2 -k5,5gr |
+      awk -F'\t' '{ printf "| %s | %s | %d | %.2f |\n", $2, $3, $4, $5 }'
+  fi
+  printf '\n## Scene\n\n- %s on %s: %s lines x %s, %s @ %s dpi, kitty %s, inks %s, external %s, vimado %s (%s)\n' \
+    "$SCENE" "$BACKEND" "$LINES_" "$PER" "$RES" "$DPI" "$KITTY" "$INKS" "$EXTERNAL" "$VIMADO" "$(git -C "$VIMADO" rev-parse --short HEAD 2>/dev/null || echo '?')"
   printf -- '- load average (1 5 15 min, %d cores): start %s, end %s\n' "$(nproc)" "$LOAD0" "$(cut -d' ' -f1-3 /proc/loadavg)"
   printf '\n## Peak RSS (guard -M %d MiB)\n\n' "$RSS_MAX"
   for wm in $WMS; do

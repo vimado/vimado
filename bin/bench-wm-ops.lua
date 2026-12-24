@@ -588,15 +588,76 @@ function B.disarm() armed = nil; seen = {} end
 -- while one is armed, and made again on disarm (the other scenarios keep them)
 local function line_scenario(name) return name == "line" or name:find("^line%-") ~= nil end
 local FOLD = { 2, 3 }
-function B.felt_arm(name, profile)
+-- -P (#787): what an ink change costs, per part, in os.clock ms: every
+-- ink.subscribe callback (named by its source line), ink.set as a whole,
+-- wallpaper.set and the surface sets under it (compat.wallpaper). Wrapped
+-- once at felt setup, summed per armed scenario, dumped on disarm to
+-- inkprobe.tsv: phase, scenario, part, calls, ms. The sync part only: the
+-- drawables those calls mark dirty repaint in awesome's C refresh after.
+-- os.clock counts the GC steps that land in a part too: the busier the
+-- pass, the more a big allocator (wallpaper render) is charged for them.
+local INKPROBE = os.getenv("BENCH_INKPROBE") == "1"
+local probe -- part -> { calls, s } while a scenario is armed
+local function pack(...) return { n = select("#", ...), ... } end
+local function timed(part, fn)
+  return function(...)
+    if not probe then return fn(...) end
+    local t0 = os.clock()
+    local r = pack(fn(...))
+    local e = probe[part] or { 0, 0 }
+    e[1], e[2] = e[1] + 1, e[2] + os.clock() - t0
+    probe[part] = e
+    return unpack(r, 1, r.n)
+  end
+end
+local function inkprobe_wrap()
+  local ink = require("vimado.ink")
+  local subs
+  for i = 1, math.huge do
+    local name, v = debug.getupvalue(ink.subscribe, i)
+    if not name then break end
+    if name == "subscribers" then subs = v end
+  end
+  assert(subs, "inkprobe: vimado.ink has no subscribers upvalue")
+  -- unsubscribe compares the caller's handle: map it to its wrapper, so a
+  -- closed client's titlebar still comes off. Later subscribers stay unwrapped
+  local wrapper = setmetatable({}, { __mode = "k" })
+  for i, fn in ipairs(subs) do
+    local info = debug.getinfo(fn, "S")
+    subs[i] = timed(("sub %s:%d"):format(info.short_src:gsub("^.*/vimado/", "vimado/"), info.linedefined), fn)
+    wrapper[fn] = subs[i]
+  end
+  local unsubscribe = ink.unsubscribe
+  function ink.unsubscribe(fn) return unsubscribe(wrapper[fn] or fn) end
+  ink.set = timed("ink.set", ink.set)
+  local wp, compat = require("vimado.wallpaper"), require("vimado.compat")
+  -- its parts: the surface's render and the corner stamp (upvalues of set)
+  for i = 1, math.huge do
+    local name, v = debug.getupvalue(wp.set, i)
+    if not name then break end
+    if name == "render" or name == "set_stamp" then debug.setupvalue(wp.set, i, timed("wallpaper " .. name, v)) end
+  end
+  wp.set = timed("wallpaper.set", wp.set)
+  compat.wallpaper = timed("compat.wallpaper", compat.wallpaper)
+  log(("inkprobe: %d subscribers wrapped"):format(#subs))
+end
+
+function B.felt_arm(name, profile, phase)
   if line_scenario(name) then require("vimado.liner").folds(screen.primary, "erase") end
   B.prep()
   log("felt arm " .. name .. ": clients per tag " .. counts())
-  armed = { kinds = { "paint" }, name = name }
+  armed = { kinds = { "paint" }, name = name, phase = phase or "warm" }
   if profile then prof_start(); armed.prof = name end
+  if INKPROBE then probe = {} end
 end
 function B.felt_disarm()
   if armed and armed.prof then prof_dump(WM .. "-prof-felt_" .. armed.prof .. ".txt") end
+  if probe and armed then
+    for part, e in pairs(probe) do
+      append("inkprobe.tsv", ("%s\t%s\t%s\t%d\t%.2f"):format(armed.phase, armed.name, part, e[1], e[2] * 1000))
+    end
+  end
+  probe = nil
   local name = armed and armed.name
   B.disarm()
   if name and line_scenario(name) then
@@ -608,6 +669,7 @@ end
 -- (vimado only; the gutter shows the fold row)
 function B.felt_setup(tag_)
   local liner = require("vimado.liner")
+  if INKPROBE and not B.inkprobed then inkprobe_wrap(); B.inkprobed = true end
   liner.folds(screen.primary, "create", unpack(FOLD))
   B.prep()
   gears.timer.start_new(0.5, function()
@@ -665,6 +727,12 @@ end
 -- change touches
 local DESK = os.getenv("BENCH_SCENE") == "desk"
 local KITTY = os.getenv("BENCH_KITTY") == "1"
+-- -X (#787): each line's tiled GUI client is a GTK3 window (bin/bench-gtk.py),
+-- re-themed by the nested xsettingsd when vimado flips the slot
+local GTK = os.getenv("BENCH_EXTERNAL") == "1"
+-- -I (#787): line k gets INKS[k], so every line switch changes the ink
+local INKS = os.getenv("BENCH_INKS") == "1"
+  and { "red", "blue", "green", "magenta", "yellow", "cyan", "white", "black" } or nil
 local TITLES = {
   "nvim ~/dev/vimado/vimado/modes/normal/float.lua",
   "htop --sort-key PERCENT_CPU",
@@ -683,6 +751,9 @@ local function desk_argv(k, per)
   local inst = "bench-" .. k
   if col > per - 2 then
     local title = GUI_TITLES[col - (per - 2)]
+    if GTK and col == per - 1 then
+      return { "python3", os.getenv("BENCH_SRC") .. "/bin/bench-gtk.py", inst, title }
+    end
     return { "xterm", "-name", inst, "-class", "BenchGui", "-T", title, "-e", "sh" }
   end
   local title = TITLES[(k - 1) % #TITLES + 1]
@@ -702,6 +773,10 @@ function B.setup(tag_, lines, per)
     while #tags() < lines do liner.insert(s, #tags() + 1) end
   end
   assert(#tags() >= lines, "need " .. lines .. " tags, have " .. #tags())
+  if INKS then
+    assert(tags()[1].vimado_line, "-I needs vimado's lines (t.vimado_ink)")
+    for i = 1, lines do tags()[i].vimado_ink = INKS[(i - 1) % #INKS + 1] end
+  end
   local want, got, n, placed = lines * per, {}, 0, false
   local function argv(k)
     return DESK and desk_argv(k, per) or { "xterm", "-T", "bench-" .. k, "-e", "sh" }

@@ -158,6 +158,10 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- A line switch that changes the ink no longer re-renders the wallpaper (#787): the SFX word's Japanese line, in
+  the ink, is drawn in its own desktop wibox like the corner stamp (its antialiased edges can differ by up to
+  3/255; the full mode, where it is paper, keeps it on the wallpaper). kitty's `vimado.conf` write and `SIGUSR1`
+  are debounced like GTK and Qt (150 ms): a burst of switches reloads every kitty once, after the switch.
 - The bar's taglist cell (the viewed line, while the gutter shows) keeps the width of the widest line title, capped at 24 characters and ellipsized inside, so a line switch no longer shifts the cells after it (#781).
 - `gutter` now defaults to `"auto"` (#778, epic #762): a one-line session starts without the gutter, which shows once a second line
   holds a client. `gutter = true` keeps the old always-on gutter, `false` the always-off one.
