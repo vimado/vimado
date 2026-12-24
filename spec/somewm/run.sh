@@ -281,7 +281,7 @@ r=$(ev "${r//$'\n'/ }")
 echo "ok   vimado.draw.runs sizes by span or text, re-rastered on a new markup"
 
 # the wibar draws through vimado/draw (#391): Clay keeps the whole bar, the manga
-# one with tasks in its row, then the nahui one (compass, tag marks, spark,
+# one with tasks in its row, then the nahui one (launcher mark, tag marks, spark,
 # agent dot) after a reboot under that theme
 wibar_kept() {
   [[ -s $log ]] || die "no log at $log"

@@ -39,7 +39,7 @@ cell for draws nothing there, so one config works across a day / night pair of d
 
 | id | manga | nahui |
 |---|---|---|
-| `launcher` | the launcher square | the compass square on the launch ground |
+| `launcher` | the launcher mark in the line's ink block | the launcher mark on the launch ground |
 | `aux` | the gutter toggle (▮ / ▯) | — |
 | `taglist` | tag numerals, ruled | tags with the focus bracket and occupied dot |
 | `layout` | the layout cell (fixed width, centred) | the layout pictogram |

@@ -11,6 +11,9 @@ local palette = require("vimado.palette")
 local compat = require("vimado.compat")
 local ink = require("vimado.ink")
 local gutteritems = require("vimado.gutteritems")
+local draw = require("vimado.draw")
+local drawgeom = require("vimado.drawgeom")
+local lineicon = require("vimado.lineicon")
 
 local G = {}
 
@@ -21,28 +24,49 @@ local function centred(w)
   return wibox.widget{ w, halign = "center", widget = wibox.container.place }
 end
 
--- .bs-gbtn: a 22px square mark, manga the line's ink ▣ block (as the bar's
--- launcher, #797), nahui the accent compass; vimado/corner.lua centres it in
--- the corner (#790) and takes the clicks
-function G.mark(undo)
-  local px, role = palette.px, palette.role
-  local mark
+-- the manga mark as a vimado.draw pictogram, the design's centreline
+-- stroked 3.5u (butt caps, miter joins), the stroke a whole px at this size
+local function manga_mark(size)
+  local s = size / drawgeom.MARK_UNIT
+  local width = drawgeom.mark_stroke(s) / s
+  return draw.pictogram{ size = size, unit = drawgeom.MARK_UNIT, name = "vimado.gutterfoot.mark",
+    color = palette.role.launch_fg, paint = function(_, cr)
+      cr:set_line_width(width)
+      cr:set_line_cap("BUTT")
+      cr:set_line_join("MITER")
+      local p = drawgeom.MARK_CENTRELINE
+      cr:move_to(p[1][1], p[1][2])
+      for i = 2, #p do cr:line_to(p[i][1], p[i][2]) end
+      cr:stroke()
+    end }
+end
+
+-- .bs-gbtn: the launcher mark (#799, design FullGutter 6): one shape, the
+-- skin its weight. manga the heavy launch_fg stroke on the line's ink block
+-- (#797), nahui the accent 24-grid hairline (`launcher`). vimado/corner.lua
+-- centres it in the corner (#790); vimado/wibar.lua's bar launcher and compact
+-- hint use the same. opts: size (default px(22)), undo (drops the ink
+-- subscriber), ground = false (a caller that brings its own block).
+function G.mark(o)
+  o = o or {}
+  local size = o.size or palette.px(22)
+  local shape
+  if palette.skin == "manga" then
+    shape = manga_mark(size)
+  else
+    shape = lineicon.new("launcher", palette.role.accent, size)
+  end
   local ground = gutteritems.mark_ground(palette.skin, ink.current().color)
-  if ground then
-    mark = wibox.widget{
-      { { markup = span(role.launch_fg, "▣"), font = palette.fonts.mono, widget = wibox.widget.textbox },
-        halign = "center", valign = "center", widget = wibox.container.place },
-      bg = ground, widget = wibox.container.background }
+  if ground and o.ground ~= false then
+    local mark = wibox.widget{ shape, bg = ground, widget = wibox.container.background }
     -- the corner lives in the bar's wibox: keep it in the line's ink (undo
     -- drops the subscriber when RandR replaces the screen)
     local function paint(st) mark.bg = st.color end
     ink.subscribe(paint)
-    undo[#undo + 1] = function() ink.unsubscribe(paint) end
-  else
-    mark = centred(require("vimado.wibar").compass(role.accent))
+    if o.undo then o.undo[#o.undo + 1] = function() ink.unsubscribe(paint) end end
+    return mark
   end
-  return wibox.widget{ mark, strategy = "exact", width = px(22), height = px(22),
-    widget = wibox.container.constraint }
+  return shape
 end
 
 -- the look the bar's systray had before the gutter first took it; whether

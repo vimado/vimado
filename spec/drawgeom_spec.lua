@@ -36,6 +36,27 @@ describe("drawgeom.unit_fit", function()
   end)
 end)
 
+describe("drawgeom the launcher mark (#799)", function()
+  it("keeps the manga centreline in the 24 grid, open on the left", function()
+    assert.equal(24, G.MARK_UNIT)
+    local p = G.MARK_CENTRELINE
+    assert.equal(4, #p)
+    for _, q in ipairs(p) do
+      assert.is_true(q[1] >= 0 and q[1] <= G.MARK_UNIT and q[2] >= 0 and q[2] <= G.MARK_UNIT)
+    end
+    -- the two left ends share x: the panel opens left
+    assert.equal(p[1][1], p[4][1])
+  end)
+
+  it("snaps the heavy 3.5u stroke to whole px, never below 2", function()
+    -- the design's 22 / 28 / 36 px marks -> 3 / 4 / 5 px
+    assert.equal(3, G.mark_stroke(22 / 24))
+    assert.equal(4, G.mark_stroke(28 / 24))
+    assert.equal(5, G.mark_stroke(36 / 24))
+    assert.equal(2, G.mark_stroke(0.2))
+  end)
+end)
+
 describe("drawgeom.spark_bars", function()
   it("puts the newest bar on the right, standing on the bottom", function()
     local bars = G.spark_bars({ 4, 12 }, 3, 2, 1, 12)
