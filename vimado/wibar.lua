@@ -160,7 +160,7 @@ local function layoutbox(s, undo)
 end
 
 -- gutter visible => list only the viewed tags (the side bar has them all);
--- hidden => all 9, idle ones compact. Mirrors the mockup's showAllTags.
+-- hidden => the deck in their place (with_deck, #767).
 -- Per screen (#765): `s.vimado_gutter_shown`. gutter = true / false keep one
 -- state for every screen (`shown_all`, Zb flips them all); "auto" decides each
 -- screen in vimado/autogutter.lua.
@@ -246,7 +246,7 @@ local function build_taglist(s, undo, fx)
   undo[#undo + 1] = function() ink.unsubscribe(repaint) end
   return awful.widget.taglist{
     screen = s,
-    filter = function(t) return not shown(t.screen) or t.selected end,
+    filter = function(t) return shown(t.screen) and t.selected end, -- hidden gutter: the deck (#767)
     buttons = gears.table.join(
       hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
@@ -737,6 +737,23 @@ function W.toggle_aux(s)
   for sc in screen do require("vimado.sidebar").show(sc, shown_all) end
 end
 
+-- the taglist's cell (#767): the viewed line's tag while the gutter shows,
+-- the deck (vimado/bardeck.lua) while it hides. Both stay built; the hidden
+-- one does no work (the taglist lists nothing, the deck skips its renders)
+local function with_deck(s, list, undo)
+  local d = require("vimado.bardeck").new(s, undo)
+  local function flip(on_s)
+    if on_s and on_s ~= s then return end
+    local on = not shown(s)
+    list.visible, d.visible = not on, on
+    d:show(on)
+  end
+  awesome.connect_signal("vimado::gutter_shown", flip)
+  undo[#undo + 1] = function() awesome.disconnect_signal("vimado::gutter_shown", flip) end
+  flip()
+  return wibox.widget{ list, d, layout = wibox.layout.fixed.horizontal }
+end
+
 -- vimado AI pill, before the clock; an empty slot unless config.ai is set
 local function ai_pill_slot(undo)
   if not config.ai then return wibox.layout.fixed.horizontal() end
@@ -1134,7 +1151,7 @@ local function nahui_taglist(s)
   local role = palette.role
   return awful.widget.taglist{
     screen = s,
-    filter = function(t) return not shown(t.screen) or t.selected end,
+    filter = function(t) return shown(t.screen) and t.selected end, -- hidden gutter: the deck (#767)
     buttons = gears.table.join(
       hold.button(function(t) t:view_only() end, awful.tag.viewtoggle),
       awful.button({ "Shift" }, 1, awful.tag.viewtoggle),
@@ -1564,7 +1581,7 @@ local CELLS = {
     aux = function(s, o) return aux_toggle(s, o.undo) end,
     taglist = function(s, o)
       s.mytaglist = settle(build_taglist(s, o.undo, o.fx), "_do_taglist_update")
-      return sep(s.mytaglist)
+      return sep(with_deck(s, s.mytaglist, o.undo))
     end,
     layout = function(s, o) return sep(layoutbox(s, o.undo)) end,
     tasks = function(s, o)
@@ -1579,9 +1596,9 @@ local CELLS = {
       o.edge[#o.edge + 1] = { bg, "launch_bg" }
       return w
     end,
-    taglist = function(s)
+    taglist = function(s, o)
       s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
-      return rule_r(s.mytaglist)
+      return rule_r(with_deck(s, s.mytaglist, o.undo))
     end,
     layout = function(s, o) return nahui_layout(s, o.undo) end,
     hint = function(s) return nahui_hint(s) end,

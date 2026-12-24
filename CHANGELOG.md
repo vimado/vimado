@@ -19,6 +19,11 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Bar minimap (#767, epic #762): while the gutter hides, the bar's taglist is a deck of cards, the viewed line on
+  top with its clients as 13px pieces, earlier lines peeking out on its left and later ones on its right as
+  numbered slivers (a closed fold its range). Paragraph ink on the top edge (manga; nahui a gap between paragraphs),
+  urgent lines in the urgent border colour, a mark's badge on its sliver. Click a card to view its line, scroll to
+  step lines. With one line it is one card.
 - The bar's launcher, clock, tray and palette / osk / keyboard-layout buttons move into the side gutter while it
   shows (#766, epic #762): the launcher above line 1, the rest in a foot block (the tray one column of 16px icons,
   the clock `%H` over `%M` with the day under them), back in the bar when the gutter hides (`Zb`, `gutter = "auto"`). An item moves only

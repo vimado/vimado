@@ -53,6 +53,8 @@ fllowm is merged in (vimado AI).
   `vimado/widgets/usercell.lua` draws one in the bar or the gutter on its own timer (runtime).
 - `vimado/tasklist.lua` — manga bar tasks: labels (focused = class, others name cut to `tasklist.max_chars`), the
   overflow plan (min width, shrink widest, `+n`) (#322). Pure; `vimado/wibar.lua` places it (somewm: on the solved box, #414).
+- `vimado/deck.lua` — the bar's minimap while the gutter hides (#767, BarSpace 2A): which lines show (closed fold = its range), the spine's card boxes, hit test, key, MCP text. Pure;
+  `vimado/bardeck.lua` draws it on one vimado/draw canvas in the taglist's cell (`wibar.lua` `with_deck`, on `vimado::gutter_shown`).
 - `vimado/bartab.lua` — bar tabs (#701, ADR 0030): the focus tab (focused or last-focused client), its width plan over
   chips (`tasklist.plan` on the rest, never folds), a tab canvas's parts + hit test, `– □ ×`. Pure; `vimado/bartabs.lua`
   draws each tab as one vimado/draw canvas (#697), both skins; `vimado/wibar.lua`'s `tasks` cell swaps it with the old look (`titlebars_on_tiled`).
