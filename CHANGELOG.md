@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Letter marks and the marked flag survive a restart (#806): `m{a-z}` and `c.marked` (client mode `m`) are
+  kept in the document (`vimado/docstate`, optional fields, so older files still read) and restored at startup;
+  a letter or flag whose client went during the restart is dropped. `list_windows` reports each window's
+  `mark` (its letter marks) and `marked`.
 - The gutter runs the full height (#790, design FullGutter 1A): while the side gutter shows, the top-left corner
   (top-right with `gutter_side = "right"`) is its head, gutter-wide and bar-high, in the gutter's ground with the
   launcher's 22px mark (click: the launcher), a line's rule under it and the gutter's keyline from the screen's top.

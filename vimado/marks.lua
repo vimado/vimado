@@ -47,6 +47,14 @@ function M:rows(find)
   return out
 end
 
+-- every letter mark as { [letter] = id }, for vimado/docstate (#806): a copy,
+-- so a caller can never write into the session's marks through it
+function M:map()
+  local out = {}
+  for letter, id in pairs(self.by_letter) do out[letter] = id end
+  return out
+end
+
 -- the client is gone: drop its letters -> true when it had any
 function M:forget(id)
   local had = false

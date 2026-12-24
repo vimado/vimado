@@ -380,13 +380,18 @@ local function save()
     return
   end
   local screens = {}
+  local cmd = package.loaded["vimado.modes.cmd"]
+  local marks = cmd and cmd.marks_snapshot()
+  local marked, marked_seen = {}, {}
   for s in screen do
     local lines, viewed = {}, {}
     for i, t in ipairs(s.tags) do
       local ws, st = {}, {}
       for _, c in ipairs(t:clients()) do
-        ws[#ws + 1] = compat.client_id(c)
-        if c.vimado_stashed then st[#st + 1] = compat.client_id(c) end
+        local id = compat.client_id(c)
+        ws[#ws + 1] = id
+        if c.vimado_stashed then st[#st + 1] = id end
+        if c.marked and not marked_seen[id] then marked_seen[id] = true; marked[#marked + 1] = id end
       end
       lines[i] = { name = t.vimado_name, layout = t.layout and t.layout.name, windows = ws, stashed = st,
                    pinned = t.vimado_pinned, zen = t.vimado_zen, ink = t.vimado_ink,
@@ -401,7 +406,7 @@ local function save()
   gears.filesystem.make_directories(path:match("^(.*)/"))
   local Gio = require("lgi").Gio
   local ok, err = pcall(function()
-    assert(Gio.File.new_for_path(path):replace_contents(docstate.encode(screens, own_pid()), nil, false,
+    assert(Gio.File.new_for_path(path):replace_contents(docstate.encode(screens, own_pid(), marks, marked), nil, false,
       Gio.FileCreateFlags.PRIVATE, nil))
   end)
   if not ok then gears.debug.print_warning("vimado: lines: can't keep the document: " .. tostring(err)) end
@@ -411,6 +416,12 @@ end
 local restored_zen
 function M.restored_zen() return restored_zen end
 
+-- the letter marks and marked flags a restart kept (#806), for
+-- vimado/modes/cmd.lua to apply once every client is back (done on `startup`)
+local restored_marks, restored_marked
+function M.restored_marks() return restored_marks end
+function M.restored_marked() return restored_marked end
+
 -- read the state once and delete it: a crash later must not replay it
 local function load()
   local path = state_path()
@@ -419,7 +430,7 @@ local function load()
   local text = f:read("a")
   f:close()
   os.remove(path)
-  local screens, err = docstate.decode(text, own_pid())
+  local screens, err, extra = docstate.decode(text, own_pid())
   if not screens then
     return gears.debug.print_warning("vimado: lines: ignoring " .. path .. ": " .. tostring(err))
   end
@@ -429,6 +440,7 @@ local function load()
   end
   saved, placed = screens, docstate.index(screens)
   restored_zen = require("vimado.zen").restored(screens)
+  restored_marks, restored_marked = extra and extra.marks, extra and extra.marked
   -- startup is over once rc.lua ran: a screen added later (hotplug, RandR
   -- replacing one) starts on one line, not on this restart's
   awesome.connect_signal("startup", function() saved, placed = nil, nil end)

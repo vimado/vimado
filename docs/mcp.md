@@ -79,6 +79,8 @@ so:
 - `list_windows` (and the window the `act` tools answer with): no `title`; the result has
   `withheld: ["title"]`. Titles hold mail subjects, browser URLs and, with a shell that titles the
   terminal, the command you typed. Ids, classes and geometry stay: they are what the act tools need.
+  A window also carries `mark` (its letter marks, `vimado/marks`) and `marked` (the client-mode mark,
+  #806); both survive a restart.
 - `vimado_widget_tree`: a node that paints a window title (the manga tasklist's focused title, the
   nahui bar title, both skins' titlebars) or the player's track has `withheld: true` and no `text`;
   its geometry, font and colours stay. A side bar line's `cells` node is self-drawn: its `text` reads
