@@ -43,24 +43,51 @@ describe("modechip.from_event", function()
   end)
 end)
 
--- #281: vim's "recording @a"
+-- #281, #791: a recording is a badge after the word
 describe("modechip recording", function()
-  it("follows the pending keys in a mode", function()
-    assert.are.equal("3g rec @a",
-      chip.style({ mode = "normal", pending = "3g", recording = "a" }, "nahui", role).pending)
-    assert.are.equal("rec @a", chip.style({ mode = "normal", pending = "", recording = "a" }, "manga", role).pending)
-  end)
-  it("stands alone in insert, lowercase in both skins, in normal's colour", function()
+  local urgent = { client_border_urgent = "#u" }
+  local r = setmetatable(urgent, { __index = role })
+  it("is a badge in the urgent ink with the bar's bg as its text, not pending text", function()
     for _, skin in ipairs({ "nahui", "manga" }) do
-      local s = chip.style({ recording = "q" }, skin, role)
-      assert.are.equal("rec @q", s.word)
-      assert.is_nil(s.pending)
-      assert.are.equal("#n", s.color)
+      local s = chip.style({ mode = "normal", pending = "3g", recording = "a" }, skin, r)
+      assert.are.equal("3g", s.pending)
+      assert.are.same({ text = "@a", fg = "#wbg", bg = "#u" }, s.badge)
     end
+  end)
+  it("shows alone in the idle chip with no mode", function()
+    for _, skin in ipairs({ "nahui", "manga" }) do
+      local s = chip.style({ recording = "q" }, skin, r)
+      assert.is_true(s.idle)
+      assert.is_nil(s.pending)
+      assert.are.equal("@q", s.badge.text)
+    end
+  end)
+  it("has no badge without a recording", function()
+    assert.is_nil(chip.style({ mode = "normal" }, "nahui", r).badge)
   end)
   it("keeps the chip on a mode's exit while recording", function()
     assert.are.same({ recording = "a" }, chip.from_event("exit", { mode = "normal" }, "a"))
     assert.is_nil(chip.from_event("exit", { mode = "normal" }, nil))
+  end)
+end)
+
+-- #791: four pending keys fit, a longer line is an ellipsis and its last three
+describe("modechip.tail", function()
+  it("keeps up to four keys", function()
+    assert.are.equal("12dd", chip.tail("12dd"))
+    assert.are.equal("g", chip.tail("g"))
+    assert.is_nil(chip.tail(""))
+    assert.is_nil(chip.tail(nil))
+  end)
+  it("cuts a longer line to an ellipsis and the last three", function()
+    assert.are.equal("…2dd", chip.tail("312dd"))
+    assert.are.equal("…jkl", chip.tail("abcdefjkl"))
+  end)
+  it("counts characters, not bytes", function()
+    assert.are.equal("…éèà", chip.tail("xyéèà"))
+  end)
+  it("styles the cut line", function()
+    assert.are.equal("…2dd", chip.style({ mode = "normal", pending = "312dd" }, "nahui", role).pending)
   end)
 end)
 
