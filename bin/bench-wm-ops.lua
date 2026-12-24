@@ -645,6 +645,14 @@ end
 function B.felt_arm(name, profile, phase)
   if line_scenario(name) then require("vimado.liner").folds(screen.primary, "erase") end
   B.prep()
+  -- the mat scenarios (#796): focus and resize the desk's floating GUI client
+  -- (the inset). B.prep leaves a tiled one focused, and a resize takes only a
+  -- floating client; the desk has one mat client per line
+  if os.getenv("BENCH_SCENE") == "desk" and (name == "focus" or name == "resize") then
+    for _, c in ipairs(tags()[1]:clients()) do
+      if c.floating and c.class == "BenchGui" then client.focus = c; c:raise(); break end
+    end
+  end
   log("felt arm " .. name .. ": clients per tag " .. counts())
   armed = { kinds = { "paint" }, name = name, phase = phase or "warm" }
   if profile then prof_start(); armed.prof = name end
