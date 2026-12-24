@@ -8,8 +8,8 @@
 -- (where a side wibar always starts under every top one) and somewm (whose
 -- frame flows side bars between the top and bottom rows). The bar's edge
 -- (nahui's gradient, manga's focus and mode rules) stays outside it.
--- Hidden gutter or the portrait row: no cell, the bar's launcher is its
--- first. Runtime.
+-- Hidden gutter, the portrait row or a launcher left out of gutter_sections:
+-- no cell, the bar's launcher is its first. Runtime.
 local awful = require("awful")
 local wibox = require("wibox")
 local gears = require("gears")
@@ -52,12 +52,11 @@ function C.cell(s, undo)
   -- a gutter show / hide, rebuild or width change only, never a line switch
   local function apply(sc)
     if sc ~= s or not s.valid then return end
-    local c = gutteritems.corner(s.vimado_gutter_shown, s.vimado_gutter_items,
+    local on = gutteritems.corner(s.vimado_gutter_shown, s.vimado_gutter_items,
       s.manga_aux_mode and s.manga_aux_mode.orient)
     local w = gutter.width(s)
     if box.width ~= w then box.width = w end
-    if c and mark.visible ~= c.mark then mark.visible = c.mark end
-    if box.visible ~= (c ~= nil) then box.visible = c ~= nil end
+    if box.visible ~= on then box.visible = on end
   end
   for _, sig in ipairs{ "vimado::gutter_shown", "vimado::gutter_items", "vimado::gutter_width" } do
     awesome.connect_signal(sig, apply)

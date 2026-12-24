@@ -65,12 +65,13 @@ function M.in_gutter(shown, items, id)
 end
 
 -- the corner (#790, FullGutter 1A): the side gutter's head, gutter-wide and
--- bar-high, drawn as the bar's outer cell while the gutter shows -> nil (no
--- corner: hidden, the portrait row, not built yet) or { mark }: the launcher
--- mark while the gutter holds the launcher (items: the set the gutter built)
+-- bar-high with the launcher's mark, drawn as the bar's outer cell while the
+-- gutter shows and holds the launcher (items: the set the gutter built, nil
+-- before it did; orient: vimado.aux mode's). Else the bar's own launcher keeps
+-- the corner: the hidden gutter, the portrait row, a launcher left out of
+-- gutter_sections.
 function M.corner(shown, items, orient)
-  if shown ~= true or items == nil or orient ~= "vertical" then return nil end
-  return { mark = items[M.CORNER] == true }
+  return shown == true and items ~= nil and items[M.CORNER] == true and orient == "vertical"
 end
 
 -- the systray's look (4.3 keeps it in module globals, one for every systray
