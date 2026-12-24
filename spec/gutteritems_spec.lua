@@ -55,6 +55,11 @@ describe("vimado.gutteritems (#766)", function()
     assert.is_false(items.corner(true, { launcher = true }, nil))
   end)
 
+  it("gives the corner's mark the line's ink on manga only (#797)", function()
+    assert.are.equal("#ff0000", items.mark_ground("manga", "#ff0000"))
+    assert.is_nil(items.mark_ground("nahui", "#ff0000"))
+  end)
+
   it("splits a run a section interrupts", function()
     local secs = { { id = "tray", i = 1 }, { id = "sys", i = 2 }, { id = "clock", i = 3 } }
     local out = items.blocks(secs, { tray = true, clock = true })
