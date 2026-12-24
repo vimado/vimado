@@ -2,10 +2,12 @@
 """bin/bench-wm-ops-summary.py OUTDIR — markdown tables from bin/bench-wm-ops.sh.
 
 Reads OUTDIR/<wm>.tsv for every wm present (vimado, vanilla, vivid; layer phase
-op iter wall_us cpu_us tail_us [first_us]) and prints per-operation median /
+op iter wall_us cpu_us tail_us [first_us [pass_us]]) and prints per-operation median /
 p95 (ms) for each WM, the ratio of every WM's median to vanilla's, vimado's felt
 scenarios (key to last and first repaint), plus the top sampler roots per op
-from *-prof-*.txt.
+from *-prof-*.txt. Under somewm (-b somewm, #772) wall is the key to the
+next presented frame, pass_us the key to the end of the last Lua pass (what
+wall is under X), and a "noframe" wall a pass that presented nothing new.
 """
 
 import csv
@@ -35,21 +37,25 @@ def load(out, wm):
         return data, misses
     with path.open() as f:
         for row in csv.reader(f, delimiter="\t"):
-            layer, phase, op, _it, wall, cpu, tail, first = (row + [""] * 8)[:8]
+            layer, phase, op, _it, wall, cpu, tail, first, pss = (row + [""] * 9)[:9]
             if layer == "key":
                 # op is name#seqidx:keys; the keys differ per WM, the index doesn't
                 op = op.split(":", 1)[0]
             key = (layer, phase, op)
-            if wall == "timeout":
+            if wall in ("timeout", "noframe"):
                 misses[key] += 1
-                continue
-            data[key]["wall"].append(int(wall) / 1e3)
+                if wall == "timeout":
+                    continue
+            if wall != "noframe":
+                data[key]["wall"].append(int(wall) / 1e3)
             if cpu:
                 data[key]["cpu"].append(int(cpu) / 1e3)
             if tail:
                 data[key]["tail"].append(int(tail) / 1e3)
             if first:
                 data[key]["first"].append(int(first) / 1e3)
+            if pss:
+                data[key]["pass"].append(int(pss) / 1e3)
     return data, misses
 
 
@@ -222,12 +228,17 @@ def felt(k, miss):
     ops = list(dict.fromkeys(key[2] for key in k if key[0] == "felt"))
     if not ops:
         return
+    # somewm: last = the frame presented after the last pass, pass = that pass
+    wl = any(d.get("pass") for d in k.values())
     print(
         "\n## felt: key to last repaint (first repaint), median / p95 ms;"
-        " cold: median / max, n = starts\n"
+        " cold: median / max, n = starts"
+        + ("; somewm: last = next presented frame, pass = last Lua pass" if wl else "")
+        + "\n"
     )
-    print("| scenario#key | warm last | warm first | cold last | n cold | misses |")
-    print("|---|---|---|---|---|---|")
+    extra = " warm pass |" if wl else ""
+    print(f"| scenario#key | warm last |{extra} warm first | cold last | n cold | misses |")
+    print("|---|---|---|---|---|---|" + ("---|" if wl else ""))
     for op in ops:
         w, c = k.get(("felt", "warm", op), {}), k.get(("felt", "cold", op), {})
         if not w and not c:
@@ -237,7 +248,9 @@ def felt(k, miss):
         )
         m = miss.get(("felt", "warm", op), 0) + miss.get(("felt", "cold", op), 0)
         print(
-            f"| {op} | {mp(w.get('wall', []))} | {mp(w.get('first', []))} "
+            f"| {op} | {mp(w.get('wall', []))} |"
+            + (f" {mp(w.get('pass', []))} |" if wl else "")
+            + f" {mp(w.get('first', []))} "
             f"| {mm(c.get('wall', []))} | {len(c.get('wall', []))} | {m} |"
         )
 
