@@ -171,6 +171,12 @@ xdotool key Escape
 sleep 0.3
 eq "Escape still closes it" "$(up)" false
 
+# a shell ex command whose child holds the pipe (sleep 30 &) still toasts: its
+# output_done never comes, so it falls back ~1s after the exit (vimado/exrun.lua)
+enter "!sleep 30 &"
+sleep 1.5
+check "ex: a child holding the pipe still toasts the exit" grep -q '!sleep 30 &' <(toasts)
+
 check "no Lua error on the way" quiet 'attempt to\|stack traceback'
 check "awesome still alive" alive
 

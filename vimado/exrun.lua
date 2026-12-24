@@ -65,11 +65,15 @@ function M.sh(line)
   -- somewm's spawn reports the exit before the pipe's last lines are read
   -- (#803): build the toast once both the exit and the output are in, as
   -- awful.spawn.easy_async's own done_callback does, never from `exit` alone
-  -- (a fast `echo` then toasted no output and the exit status was lost)
+  -- (a fast `echo` then toasted no output and the exit status was lost). A
+  -- child can hold the pipe open (`:!sleep 30 &`) so output_done never comes:
+  -- once the exit is in, toast the lines read so far after at most a second.
   local reason, code, exited, drained, done = nil, nil, false, false, false
+  local fallback
   local function toast()
-    if done or not (exited and drained) then return end
+    if done or not exited then return end
     done = true
+    if fallback then fallback:stop(); fallback = nil end
     local t = excmd.toast(line, out, more, reason, code, T())
     compat.notify{ title = t.title, text = gears.string.xml_escape(t.text),
       preset = t.critical and require("naughty").config.presets.critical or nil }
@@ -77,7 +81,12 @@ function M.sh(line)
   local pid = awful.spawn.with_line_callback(excmd.sh_argv(line), {
     stdout = keep, stderr = keep,
     output_done = function() drained = true; if exited then toast() end end,
-    exit = function(r, c) reason, code, exited = r, c, true; if drained then toast() end end,
+    exit = function(r, c)
+      reason, code, exited = r, c, true
+      if drained then return toast() end
+      fallback = gears.timer{ timeout = 1, single_shot = true, autostart = true,
+        callback = function() fallback = nil; toast() end }
+    end,
   })
   if type(pid) ~= "number" then require("vimado.spawn").failed(pid) end
   return pid
