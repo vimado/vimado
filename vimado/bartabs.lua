@@ -21,8 +21,23 @@ local bartab = require("vimado.bartab")
 local inset = require("vimado.inset")
 local insetmat = require("vimado.insetmat")
 local termname = require("vimado.termname")
+local minimap = require("vimado.minimap")
 
 local B = {}
+
+-- a glyph-only chip's label (#768): the minimap's (minimap.labels, then what
+-- runs in a terminal, then the class initial), rules guarded at the gutter's sites
+local label_rules
+local function cell_label(c, n)
+  if not label_rules then
+    label_rules = {}
+    for i, r in ipairs(config.minimap.labels or {}) do
+      label_rules[i] = type(r) == "function"
+        and require("vimado.guard").wrap(r, ("minimap.labels[%d]"):format(i), { title = "vimado · gutter" }) or r
+    end
+  end
+  return minimap.label(label_rules, c.class, c.name, { client = c }) or (n and n.label) or minimap.initial(c.class)
+end
 
 local function esc(s) return gears.string.xml_escape(s or "") end
 local function span(col, s) return "<span foreground='" .. col .. "'>" .. s .. "</span>" end
@@ -102,12 +117,17 @@ local function make_tab(self, c, s)
   local wide_l = draw.label{ font = nahui() and palette.fonts.shell or palette.fonts.mono_sm,
     align = "center", markup = true }
   local text_l = draw.label{ font = palette.fonts.mono_sm, markup = true }
+  local cell_l = draw.label{ font = palette.fonts.mono_xs, markup = true }
   local mark_l = draw.label{ font = palette.fonts.mark, markup = true }
-  local pad, gap = palette.pad(8), palette.dpx(6)
+  -- nahui's chips pad 6px, not 8, while the gutter shows (BarSpace 4A, #769)
+  local function chip_pad() return (nahui() and s.vimado_gutter_shown) and palette.pad(6) or palette.pad(8) end
+  local pad, gap = chip_pad(), palette.dpx(6)
   -- one line each, centred: a narrow chip's label must ellipsize, not wrap
   local beautiful = require("beautiful")
   local title_h = beautiful.get_font_height(nahui() and palette.fonts.shell or palette.fonts.mono_sm)
   local text_h = beautiful.get_font_height(palette.fonts.mono_sm)
+  local cell_h = beautiful.get_font_height(palette.fonts.mono_xs)
+  local cpad, cgap = palette.px(3), palette.px(2)
   local function line(label, lh, cr, ctx, markup, x, w, h)
     label:draw(cr, ctx, markup, x, math.floor((h - lh) / 2), w, lh)
   end
@@ -132,6 +152,16 @@ local function make_tab(self, c, s)
       props = nprops > 0 and (nprops * prop_w + (nprops - 1) * palette.dpx(3)) or 0,
       mark = mark_w, title = title,
       close = (st.wide or (placed and not (hover or close_always()))) and 0 or close_w }
+  end
+
+  -- a glyph-only chip's parts (#768): glyph, minimap label, mark; their
+  -- widths and the chip's (pads, gaps, the 1px divider), at least 40px
+  local function compact(ctx)
+    local s_ = sizes(ctx)
+    local lw = cell_l:width(ctx, esc(st.cell or ""))
+    local inner = s_.glyph + cgap + lw + (s_.mark > 0 and cgap + s_.mark or 0)
+    return { glyph = s_.glyph, label = lw, mark = s_.mark, inner = inner,
+      width = math.max(palette.px(40), 2 * cpad + inner + palette.dpx(1)) }
   end
 
   -- the focus tab's "app · title" (its look: an other screen's dim bar)
@@ -162,6 +192,7 @@ local function make_tab(self, c, s)
     end
     local r = bartab.body(w, sizes(ctx, true))
     local fg = colours(c, look)
+    if st.compact and c.urgent then fg = role.client_border_urgent end
     -- an inset (#712): manga's tone behind the chip, the label on a plate of
     -- its ground; nahui's hatched underline
     if insetmat.is(c) then
@@ -169,6 +200,8 @@ local function make_tab(self, c, s)
       if t.band then
         local band = palette.dpx(t.band)
         insetmat.paint(cr, t, 0, h - band, w - palette.dpx(1), band, false)
+      elseif st.compact then
+        insetmat.paint(cr, t, 0, 0, w - palette.dpx(1), h, false)
       else
         insetmat.paint(cr, t, 0, 0, w - palette.dpx(1), h, false)
         local ph = math.floor(h * 0.6)
@@ -190,6 +223,33 @@ local function make_tab(self, c, s)
     cr:set_source(type(div) == "string" and gears.color(div) or div)
     cr:rectangle(w - palette.dpx(1), 0, palette.dpx(1), h)
     cr:fill()
+    if st.compact then
+      -- glyph-only (#768): glyph, minimap label, mark, centred; name in the tooltip
+      local k = compact(ctx)
+      local x = math.floor((w - palette.dpx(1) - k.inner) / 2)
+      if nahui() then
+        local d = palette.px(5)
+        cr:set_source(gears.color(fg))
+        cr:arc(x + k.glyph / 2, h / 2, d / 2, 0, 2 * math.pi)
+        cr:fill()
+      else
+        line(text_l, text_h, cr, ctx, span(fg, esc(st.glyph or glyphs.app(c.class))), x, k.glyph, h)
+      end
+      x = x + k.glyph + cgap
+      line(cell_l, cell_h, cr, ctx, "<span font_weight='500'>" .. span(fg, esc(st.cell or "")) .. "</span>",
+        x, k.label, h)
+      x = x + k.label + cgap
+      if k.mark > 0 then
+        local mh = palette.px(14)
+        local my = math.floor((h - mh) / 2)
+        cr:set_source(gears.color(role.task_mark))
+        cr:rectangle(x, my, k.mark, mh)
+        cr:fill()
+        mark_l:draw(cr, ctx, "<span font_weight='700'>" .. span(role.task_mark_fg, esc(st.mark)) .. "</span>",
+          x, my, k.mark, mh)
+      end
+      return
+    end
     -- glyph: manga the app glyph, nahui the 5px focus dot
     if nahui() then
       local d = palette.px(5)
@@ -280,6 +340,22 @@ local function make_tab(self, c, s)
     o2.title = wide_l:width(ctx, wide_markup(role.fg_1, false))
     return bartab.natural(o2) + self.vimado_ctls_w()
   end
+  -- the plan's glyph-only width (bartab.plan's glyph, #768)
+  function self.vimado_glyph_w(ctx) return compact(ctx).width end
+  -- the plan's pick: glyph-only or not; the name moves to a tooltip
+  local tip
+  function self.vimado_compact(on)
+    on = on and not st.wide or false
+    if st.compact == on then return end
+    st.compact = on
+    if on and not tip then
+      tip = awful.tooltip{ timer_function = function() return esc(st.text or "") end, delay_show = 0.4 }
+    end
+    if tip then
+      if on then tip:add_to_object(body) else tip:remove_from_object(body) end
+    end
+    body:redraw()
+  end
   function self.vimado_ctls_w()
     if not ctls.visible then return 0 end
     return #bartab.CONTROLS * math.max(palette.px(22), palette.metrics.hit_min)
@@ -298,7 +374,7 @@ local function make_tab(self, c, s)
     if button == 2 then actions(c); return end
     if button ~= 1 then return end
     local r = bartab.body(o.span or rawget(body, "vimado_w") or 0, sizes({ dpi = s.dpi }, true))
-    if bartab.hit(r, x) == "close" then
+    if not st.compact and bartab.hit(r, x) == "close" then
       require("vimado.freezer").close(c)
       return
     end
@@ -335,14 +411,19 @@ local function make_tab(self, c, s)
     local ids = {}
     for i, e in ipairs(plist) do ids[i] = e.id end
     local ctl_on = #bartab.controls(c, focus, s) > 0 and wide
+    local cell = cell_label(c, n)
+    local gut = s.vimado_gutter_shown and true or false
     local key = table.concat({ tostring(wide), tostring(look), tostring(c.minimized), ink.current().color,
-      text, glyph, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on) }, "\0")
+      text, glyph, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on), cell, tostring(c.urgent), tostring(gut) }, "\0")
     if key == drawn then return end
     local resized = not drawn or st.text ~= text or st.glyph ~= glyph or st.mark ~= (c.vimado_mark or "")
+      or st.cell ~= cell or st.gut ~= gut
       or #st.props ~= #plist or st.wide ~= wide or ctls.visible ~= ctl_on
     drawn = key
     st.wide, st.look, st.label, st.text, st.props, st.mark = wide, look, label, text, plist, c.vimado_mark or ""
-    st.glyph = glyph
+    st.glyph, st.cell, st.gut = glyph, cell, gut
+    pad = chip_pad()
+    if wide then st.compact = false end
     -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
     rawset(body, "vimado_text", text)
     rawset(body, "vimado_private", true)
@@ -380,17 +461,19 @@ local function tab_layout(more, s)
   return draw.row{ layout = function(self, ctx, width, height)
     local base = wibox.widget.base
     local ws = self._private.widgets
-    local nat, wide = {}, nil
+    local nat, gly, wide = {}, {}, nil
     for i, w in ipairs(ws) do
       -- fit_widget records the dependency: a tab's relayout (it became the
       -- focus tab) then clears this row's layout cache too
       base.fit_widget(self, ctx, w, width, height)
       nat[i] = w.vimado_natural(ctx)
+      gly[i] = w.vimado_glyph_w(ctx)
       if w.vimado_wide then wide = i end
     end
     give_way(s, ws, ctx, width)
     local wide_min = palette.px(180) + (wide and ws[wide].vimado_ctls_w() or 0)
-    local p = bartab.plan(nat, width, min, more.measure(ctx, #ws, height), wide, wide_min)
+    local p = bartab.plan(nat, width, min, more.measure(ctx, #ws, height), wide, wide_min, gly)
+    for i, w in ipairs(ws) do w.vimado_compact(p.glyph[i]) end
     local res, x = {}, 0
     for _, i in ipairs(p.order) do
       res[#res + 1] = base.place_widget_at(ws[i], x, 0, p.widths[i], height)
@@ -436,12 +519,13 @@ local function somewm_plan(s, more)
     local kids = tasks
     if width then
       local ctx, h = { screen = s, dpi = s.dpi }, palette.metrics.wibar_height
-      local nat = {}
-      for i, w in ipairs(tasks) do nat[i] = w.vimado_natural(ctx) end
+      local nat, gly = {}, {}
+      for i, w in ipairs(tasks) do nat[i], gly[i] = w.vimado_natural(ctx), w.vimado_glyph_w(ctx) end
       -- Clay holds a span as a minimum: plan on the room the hint leaves next
       local room = give_way(s, tasks, ctx, width)
       local wide_min = palette.px(180) + (wide and tasks[wide].vimado_ctls_w() or 0)
-      local p = bartab.plan(nat, room, min, more.measure(ctx, #tasks, h), wide, wide_min)
+      local p = bartab.plan(nat, room, min, more.measure(ctx, #tasks, h), wide, wide_min, gly)
+      for i, w in ipairs(tasks) do w.vimado_compact(p.glyph[i]) end
       kids = {}
       for _, i in ipairs(p.order) do
         tasks[i].vimado_span(p.widths[i])
@@ -516,7 +600,10 @@ function B.build(s, undo, o)
   end
   s:connect_signal("arrange", on_arrange)
   ink.subscribe(refresh)
+  local function on_gutter(gs) if gs == s then refresh() end end
+  awesome.connect_signal("vimado::gutter_shown", on_gutter)
   undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::gutter_shown", on_gutter)
     for _, name in ipairs(watched) do client.disconnect_signal(name, refresh) end
     s:disconnect_signal("arrange", on_arrange)
     ink.unsubscribe(refresh)
