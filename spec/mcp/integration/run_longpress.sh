@@ -34,13 +34,13 @@ hold() { # x y: a still press past the 500 ms timer
   xdotool mouseup 1
   sleep 0.3
 }
-# the layout glyph's centre, from the wibar's tree: the textbox right of the
-# pictogram, the layout's label (manga's copy: tile reads MASTER)
+# the layout glyph's centre, from the wibar's tree: the cell is the glyph alone
+# (#791), the textbox whose text is the current layout's glyph
 glyph_at() {
-  local label
-  label=$(layout | sed 's/^tile$/master/; s/^max$/mono/' | tr '[:lower:]' '[:upper:]')
+  local g
+  g=$(layout | jq -Rr 'sub("^tile$"; "田") | sub("^scroll$"; "⇆") | sub("^max$"; "□")')
   mcp vimado_widget_tree '{"bar":"wibar"}' |
-    jq -r --arg l "$label" '[.. | objects | select(.text == $l)][0] | "\(.x + 4) \(.y + (.height / 2 | floor))"'
+    jq -r --arg g "$g" '[.. | objects | select(.text == $g)][0] | "\(.x + 4) \(.y + (.height / 2 | floor))"'
 }
 
 # the gutter starts at the minimap (no head launcher, #766): the holds below aim at its rows

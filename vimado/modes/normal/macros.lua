@@ -12,7 +12,7 @@ function M.keys(cmd)
     -- row / doc: docs/KEYBINDINGS.md's (bin/gen-keys.lua, #272)
     q = { label = "record macro", patterns = { { "%a", { record, label = "record into" } } },
           row = "`q{a-z}`, `q{A-Z}`, `q`",
-          doc = "record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows `rec @a`)" },
+          doc = "record a [macro](#macros) into that letter / append to it; `q` again stops (the chip shows an `@a` badge)" },
     ["@"] = { label = "replay macro", ["@"] = { play, label = "last macro" },
               patterns = { { "%a", { play, label = "replay" } } }, row = "`@{a-z}`, `@@`",
               doc = "replay that macro (`3@a`: three times) / the last one replayed" },
