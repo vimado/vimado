@@ -239,7 +239,10 @@ lists the lines first, and `u` undoes the whole `:g`). **`reg`** / **`registers`
 lists each register that holds windows, `""`, `"0`..`"9`, `"a`..`"z`, with their class glyphs and titles;
 `reg a1` shows `"a` and `"1` only, and `enter` puts the register after the cursor (`"{r}p`, lines as lines; `u`
 undoes it). While a register holds a cut, hidden window, the bar shows a register chip after the mode chip,
-`" 2` and the first class glyphs; a click or tap opens `reg`. **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
+`" 2` and the first class glyphs; a click or tap opens `reg`. **`delmarks {letters}`** / **`delm`** (vim's
+`:delmarks`, #807) drops letter marks: `delm a`, `delm a-d`, `delm abc`, a mix (`delm a-cx`), and `delm!` clears
+every mark; a bare `delm` lists the set letters with their line to pick from. The `m{a-z}`/`'{a-z}` list drops a
+deleted letter, and a deleted mark stays gone across a restart. **`lua <chunk>`** and **`= <expr>`** (Neovim's `:lua` and `:=`)
 turn the rows into one "run" row: `enter` runs the chunk in awesome (`= client.focus.class`,
 `lua client.focus:kill()`), and what `=` returns, or an error, shows as a toast. `palette.lua = false`
 turns them off; nothing else in the palette evaluates typed text.

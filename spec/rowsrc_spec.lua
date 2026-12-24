@@ -804,6 +804,49 @@ describe("rowsrc.registers (#596)", function()
   end)
 end)
 
+describe("rowsrc.delmarks (#807)", function()
+  local set = { { letter = "a", line = 3, label = "kitty" }, { letter = "b", line = 1, label = "firefox" } }
+
+  it("is nil for any other query", function()
+    assert.is_nil(rowsrc.delmarks("fire", set, T))
+    assert.is_nil(rowsrc.delmarks("m a", set, T))
+  end)
+
+  it("deletes the typed set, mixed and ranged", function()
+    local sec = rowsrc.delmarks("delm a-d", set, T)[1]
+    assert.are.equal(T.pal_marks, sec.title)
+    assert.are.equal(T.pal_note_delm, sec.note)
+    assert.are.equal(T.pal_delm:format("abcd"), sec.items[1].label)
+    assert.are.same({ "a", "b", "c", "d" }, sec.items[1].op.letters)
+    assert.are.same({ "a", "b", "c" }, rowsrc.delmarks("delm abc", set, T)[1].items[1].op.letters)
+  end)
+
+  it("delm! clears them all", function()
+    local it = rowsrc.delmarks("delm!", set, T)[1].items[1]
+    assert.are.equal(T.pal_delm_all, it.label)
+    assert.is_true(it.op.all)
+  end)
+
+  it("a bare delm lists the set letters (the map to pick from)", function()
+    local sec = rowsrc.delmarks("delm", set, T)[1]
+    assert.are.equal(2, #sec.items)
+    assert.are.equal(T.pal_delm:format("a"), sec.items[1].label)
+    assert.are.equal(T.pal_line_hint:format(3), sec.items[1].hint)
+    assert.are.same({ "b" }, sec.items[2].op.letters)
+    assert.are.equal(T.pal_delm_none, rowsrc.delmarks("delm", {}, T)[1].items[1].label)
+  end)
+
+  it("is an explicit command and takes the dynamic sections over", function()
+    assert.is_true(rowsrc.explicit("delm a"))
+    assert.is_true(rowsrc.explicit("delmarks!"))
+    assert.is_false(rowsrc.explicit("delmer a"))
+    local out = rowsrc.sections({ mark_rows = set,
+      windows = { clients = { { name = "delm notes", class = "x", ref = "c" } } } }, "delm a", T)
+    assert.are.equal(1, #out)
+    assert.are.equal(T.pal_marks, out[1].title)
+  end)
+end)
+
 describe("rowsrc.windows with a terminal's program (#710)", function()
   local rowsrc = require("vimado.rowsrc")
   local T = { pal_windows = "windows", pal_note_jump = "jump", pal_tags = "lines", pal_line_hint = "line %d" }

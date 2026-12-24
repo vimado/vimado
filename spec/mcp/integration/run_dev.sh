@@ -257,4 +257,35 @@ eq "marks: 'a jumps to the marked client" \
   "$(text 119 | jq -c '[.windows[] | select(.focused)][0].class')" '"MarkA"'
 check "marks: awesome still alive" alive
 
+# :delm a (#807): the palette's :delmarks drops a letter mark, 'a then misses,
+# and with the letter gone from the marks vimado/docstate keeps it is gone after
+# a restart too
+mark_del() {
+  call 120 vimado_ui '{"what":"cmdpalette","action":"open"}'
+  sleep 0.5
+  xdotool type --delay 40 "delm a"
+  sleep 0.3
+  xdotool key Return
+  sleep 0.5
+  call 121 focus_window "{\"id\":$mb}"
+  sleep 0.5
+  xdotool key super+apostrophe
+  sleep 0.5
+  xdotool key a
+  sleep 0.5
+  call 122 list_windows
+}
+session mark_del "$tmp/marks-del.jsonl"
+eq "marks: :delm a drops the letter mark" \
+  "$(text 122 | jq -c '[.windows[] | select(.class == "MarkA")][0].mark')" null
+eq "marks: 'a misses after :delm a" \
+  "$(text 122 | jq -c '[.windows[] | select(.focused)][0].class')" '"MarkB"'
+marks_del_restart() { call 123 vimado_restart; }
+session marks_del_restart "$tmp/marks-del-restart.jsonl"
+wait_socket
+mark_del_after() { call 124 list_windows; }
+session mark_del_after "$tmp/marks-del-after.jsonl"
+eq "marks: the deleted letter stays gone after a restart" \
+  "$(text 124 | jq -c '[.windows[] | select(.class == "MarkA")][0].mark')" null
+
 finish

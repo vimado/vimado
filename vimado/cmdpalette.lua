@@ -157,9 +157,12 @@ local function dynamic()
     regs, reg_clients = require("vimado.modes.operate").registers:list(), {}
     for _, c in ipairs(client.get()) do reg_clients[compat.client_id(c)] = { class = c.class, name = c.name } end
   end
+  -- delmarks (#807): the session's marks, only for its queries
+  local delm = require("vimado.marks").parse_delmarks(state.query)
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
     current_line = cur and cur.index, lines = #s.tags, user = user, doc_lines = doc and doc.lines,
-    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc, registers = regs, reg_clients = reg_clients },
+    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc, registers = regs, reg_clients = reg_clients,
+    mark_rows = delm and require("vimado.modes.cmd").mark_rows() },
     state.query, strings())
 end
 
@@ -253,6 +256,9 @@ local function run_op(op)
   elseif op.kind == "term" then
     -- :term (#709): after the grabber is gone, as an insert key's launch
     gears.timer.delayed_call(function() require("vimado.exrun").term(op.line) end)
+  elseif op.kind == "delmarks" then
+    -- :delmarks (#807): drop the letters (or all), repaint the clients
+    require("vimado.modes.cmd").delmarks(op)
   end
 end
 
