@@ -28,9 +28,9 @@
 # two GUI-class clients (BenchGui: no terminal, so vimado's inset mat), the last
 # floating and each line's last focus; minimap.cols 4 and labels where the
 # checkout knows them; defaults -l 6 -c 7 -r 1920x1200. -F: the felt
-# scenarios to run (comma list). The desk's mat also runs as felt focus (^W tab
-# onto a mat client) and resize (alt+hjkl), and BENCH_INSETS=0 turns vimado's
-# `insets` knob off in its config, so the mat's cost reads against the same scene.
+# scenarios to run (comma list). The desk's mat also runs as felt focus
+# (super+Tab off the mat and back) and resize (alt+hjkl), and BENCH_INSETS=0
+# turns vimado's `insets` knob off, so the mat's cost reads against the same scene.
 # -b somewm (#772): each WM under a headless somewm (somewm-client test start,
 # as make test-somewm boots it) instead of Xephyr; Lua by somewm-client test
 # eval, keys by bin/bench-wlprobe.c (a virtual keyboard), timed to the end of
@@ -62,6 +62,8 @@
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
 #   BENCH_INSETS (env, desk): 0 turns vimado's `insets` knob off (no mat), so the
 #   mat's cost reads against the same scene (default: vimado's own).
+#   BENCH_KITTY (env, desk): 0 swaps the desk's kitty terminals for xterms (a
+#   loaded host can drop a kitty before it maps, #749; default: kitty if on PATH).
 #   VIMADO_SRC (env): the vimado checkout to bench (default: this one), e.g. a
 #   worktree of an older commit; the bench files always come from this one.
 #   VIVID_PATH (env): the vivid checkout, put on package.path/moonpath
@@ -86,7 +88,7 @@ VIVID_PATH="${VIVID_PATH:-$HOME/dev/vivid}"
 VIVID_RC="${VIVID_RC:-$VIVID_PATH/rc.vivid.lua}"
 
 usage() {
-  sed -n '2,75p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,77p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:b:IXPh" opt; do
@@ -138,9 +140,10 @@ if [[ "$EXTERNAL" == 1 ]]; then
   python3 -c 'import gi; gi.require_version("Gtk", "3.0")' 2>/dev/null || die "-X: no GTK3 for python3 (python-gobject)"
 fi
 VIMADO="$(cd "$VIMADO" && pwd)"
-# the desk's terminal: kitty, vimado's default, when there is one
+# the desk's terminal: kitty, vimado's default, when there is one (BENCH_KITTY=0
+# keeps xterms: a loaded host can drop a kitty before it maps, #749)
 KITTY=0
-if [[ "$SCENE" == desk ]] && command -v kitty >/dev/null; then KITTY=1; fi
+if [[ "$SCENE" == desk ]] && command -v kitty >/dev/null && [[ "${BENCH_KITTY:-1}" != 0 ]]; then KITTY=1; fi
 case "$BACKEND" in
   x)
     deps=(Xephyr "$AWESOME" awesome-client)
@@ -619,11 +622,12 @@ felt_ops() {
       'fold super+j super+k' \
       'line super+3 super+1' \
       'line-next super+j super+k'
-    # the desk's inset mat (#796): `^W tab` onto the floating GUI client and
-    # alt+hjkl its resize, each timed; only the desk has a mat to focus
+    # the desk's inset mat (#796): `super+Tab` to the last tiled client and
+    # back (focus_back), and alt+hjkl the floating GUI client's resize, each
+    # timed; only the desk has a mat to focus, and neither key opens a mode
     if [[ "$SCENE" == desk ]]; then
       printf '%s\n' \
-        'focus super+w,Tab' \
+        'focus super+Tab' \
         'resize super+alt+l super+alt+h'
     fi
   } |

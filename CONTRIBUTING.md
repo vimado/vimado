@@ -130,14 +130,15 @@ opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampl
 open, a typed key and backspace over `-a` fake apps, close; `launcher-type` / `palette-type` type `b r o w` (the ranking of a growing query, #580); palette open / close; client mode enter /
 exit with the keyhint; `mod+j` / `mod+k` onto a closed fold; line switches (#749) `line` (`mod+3` /
 `mod+1`) and `line-next` (`mod+j` / `mod+k`) with the folds open; and `-T` `awesome.restart()`s to the
-new start's last repaint. `-s desk` adds felt `focus` (`^W tab` onto a mat client) and `resize`
+new start's last repaint. `-s desk` adds felt `focus` (`super+Tab`, to the last tiled client and back
+so both ends of a focus change touch the mat) and `resize`
 (`alt+l` / `alt+h`, the floating mat's width), so the inset mat's repaint shows too (#796,
 `BENCH_INSETS=0` turns vimado's `insets` knob off in the desk config and the same scene runs matless).
 Each `-R` start is a fresh vimado (keyhint on, own app dir), so its first
 press is the cold one; with `profile` the sampler runs per scenario (`vimado-prof-felt_*.txt`).
 `-F line,fold` runs only those felt scenarios. `-s desk` swaps the plain xterms for a desk-like scene
 (#749, defaults `-l 6 -c 7 -r 1920x1200`; `-D` for DPI): per line, kittys (the `terminal`, when kitty is
-installed) whose shells set long program titles once they run, one xterm and two `BenchGui` clients (no
+installed; `BENCH_KITTY=0` uses xterms, a loaded host can drop a kitty before it maps) whose shells set long program titles once they run, one xterm and two `BenchGui` clients (no
 terminal: the inset mat), the last floating and each line's last focus (a line switch lands on it);
 `minimap.cols = 4` and labels where the checkout has them.
 Ink switches (#787): `-I` gives each line its own ink, so every line switch changes it. `-X` (desk) runs
