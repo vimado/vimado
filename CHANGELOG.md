@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Compact layout cell and mode chip (#791, design FullGutter 3B / 4B): the bar's layout cell is the glyph alone (6px pads,
+  at least `hit_min` wide; the tooltip names the layout and its key); clicks step as before. The mode chip reserves its
+  word plus four pending keys (longer: `…` and the last three) on tighter pads, and a macro recording is an `@a` badge
+  in the urgent ink instead of `rec @a`.
 - Crowded line (#768, design BarSpace 3A): past their 56px floor the bar tabs' chips go glyph-only from the tail
   (the app glyph and the minimap label, the name in a tooltip, mark and urgent kept) before any fold into `+n`. A
   click on `+n` opens a drop list of the folded clients under the bar (glyph, name, mark; click focuses), `+n`

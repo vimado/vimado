@@ -5,6 +5,7 @@
 -- Agent chip's, with the mode colour as a rule.
 local C = {}
 local skin_strings = require("vimado.skin")
+local luacompat = require("vimado.luacompat")
 
 -- mode name -> role token; a mode registered under another name takes normal's
 local KNOWN = { normal = true, visual = true, client = true, media = true, pointer = true }
@@ -17,29 +18,34 @@ end
 -- { recording = "a" } (a macro records in insert, #281: the chip says so).
 -- -> { word, idle = true } with no mode (nil, {} or a bare info), or { word, pending, color, name_fg, pending_fg, bg, rule }
 -- (bg/rule: manga's chip, nil on nahui, whose rule is `color` under the word).
--- A recording shows as vim's: "rec @a" after the pending keys.
+-- A recording is a `badge` ({ text = "@a", fg, bg }, #791) after the word, in the
+-- urgent ink; with no mode it shows alone in the idle chip.
 function C.style(info, skin, role)
+  local badge = info and info.recording and { text = "@" .. info.recording, fg = role.wibar_bg,
+    bg = role.client_border_urgent } or nil
   -- no mode: the idle word in muted ink, so the fixed-width chip never leaves a gap (#581)
-  if not info then return { word = skin_strings.text(skin, "mode_idle"), color = nil, name_fg = role.fg_3, idle = true } end
-  local rec = info.recording and ("rec @" .. info.recording) or nil
-  local word, pending
-  if info.mode then
-    word = tostring(info.mode_label or info.mode)
-    if skin ~= "manga" then word = word:sub(1, 1):upper() .. word:sub(2) end
-    pending = info.pending
-    if pending == "" then pending = nil end
-    if rec then pending = pending and (pending .. " " .. rec) or rec end
-  elseif rec then
-    word = rec
-  else
-    return C.style(nil, skin, role)
+  if not (info and info.mode) then
+    return { word = skin_strings.text(skin, "mode_idle"), color = nil, name_fg = role.fg_3, idle = true, badge = badge }
   end
+  local word = tostring(info.mode_label or info.mode)
+  if skin ~= "manga" then word = word:sub(1, 1):upper() .. word:sub(2) end
+  local pending = C.tail(info.pending)
   local color = C.color(info.mode, role)
   if skin == "manga" then
     return { word = word, pending = pending, color = color, name_fg = role.wibar_bg, pending_fg = role.wibar_bg,
-             bg = role.wibar_fg, rule = color }
+             bg = role.wibar_fg, rule = color, badge = badge }
   end
-  return { word = word, pending = pending, color = color, name_fg = role.fg_1, pending_fg = role.fg_3 }
+  return { word = word, pending = pending, color = color, name_fg = role.fg_1, pending_fg = role.fg_3, badge = badge }
+end
+
+-- the chip holds four pending keys (#791): a longer line shows an ellipsis and
+-- its last three. nil for none.
+C.PENDING_KEYS = 4
+function C.tail(pending)
+  if pending == nil or pending == "" then return nil end
+  local n = luacompat.utf8.len(pending)
+  if not n or n <= C.PENDING_KEYS then return pending end
+  return "…" .. pending:sub(luacompat.utf8.offset(pending, n - (C.PENDING_KEYS - 1) + 1) or 1)
 end
 
 -- The focused screen's top bar while a mode holds (Bar card's mode edge, #518):
@@ -57,9 +63,10 @@ end
 
 -- the strings the chip's fixed width must hold (#581): every mode word as the
 -- skin writes it, plus the longest pending line the chip shows beside one
--- (a count, keys and a recording). The bar pads to the widest, so a mode
+-- (a count and keys) and the recording badge. The bar pads to the widest, so a mode
 -- enter / exit never relayouts it. Separate from the bar's mode tint (#518).
-C.PENDING_SAMPLE = "12dd rec @a"
+C.PENDING_SAMPLE = "12dd"
+C.BADGE_SAMPLE = " @a "  -- the badge's text with its padding
 function C.words(labels, skin)
   local out = {}
   for i, l in ipairs(labels) do
