@@ -95,6 +95,12 @@ function M.hide()
   if cancel then cancel() end
 end
 
+-- the query line, nil while the palette is closed: the specs wait on it after
+-- wtype, so a fixed sleep is not needed (#803)
+function M.query()
+  return state and state.query
+end
+
 local function strings() return skin.strings[palette.skin] end
 
 -- the skin's chrome (#483), once per open. manga: an inverted head, the
