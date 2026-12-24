@@ -207,8 +207,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-23T21:48:38Z",
+    "at": "2026-12-24T03:43:00Z",
     "via": "Claude Code",
-    "note": "BarSpace card: bar & gutter space picked (#764): 1A foot block, 2A spine, 3A glyph chips, 4A nahui compaction, 5A plain swap"
+    "note": "FullGutter card: full-height gutter picked (#789): 1A gutter's corner, 2 P-A + H-A, 3B glyph-only layout cell, 4B four-key mode chip, 5B one L on reveal"
   }
 }
