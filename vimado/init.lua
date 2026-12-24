@@ -523,9 +523,6 @@ function M.setup(opts)
   local titlebar_positions = require("vimado.clientbar").positions(config.titlebar.foot, config.zen.titlebar)
   local inset, insetmat = require("vimado.inset"), require("vimado.insetmat")
   local zenmode = require("vimado.zenmode")
-  -- framed floating clients mid titlebar change: the frame watcher below must
-  -- not read the in-between sizes (#812)
-  local settling = {}
   -- focus (insetmat's refocus): a framed mat client's sizes follow its border
   -- width; unchanged parts skip place() and the signal, the strips repaint on
   -- focus themselves (vimado/titlebars.lua) (#770)
@@ -563,7 +560,6 @@ function M.setup(opts)
       -- wider focused border grows inward and the content shifts 1px, as the
       -- client's own border does (#812). A tiled frame comes from the layout.
       local keep = focus and c.floating and c:geometry() or nil
-      if keep then settling[c] = true end
       -- built: a side's size is all show / hide set, and 4.3's show resets it
       -- to the build size first (new()), a second resize and shape pass (#770)
       for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
@@ -574,21 +570,14 @@ function M.setup(opts)
       insetmat.place(c, parts)
       titlebars.place(c, parts)
       if keep then
-        -- the frame to keep is the unfocused one: the first unfocus's shrink
-        -- gives it, a first focus is already at it
-        if not c.vimado_frame then
-          c.vimado_frame = c == client.focus and keep
-            or { x = keep.x, y = keep.y, width = c:geometry().width, height = c:geometry().height }
-        end
-        local f = c.vimado_frame
         -- 4.3 honours the client's size hints on an explicit geometry change:
-        -- the focused border's 1px would quantize the frame away a little
-        -- each focus, so restore it with the hints off (#812)
+        -- the focused border's 1px would otherwise quantize the frame away a
+        -- little each focus. keep is this frame, just before the titlebars
+        -- moved, so the x/y follow a move and a resize follows a resize (#812)
         local honor = c.size_hints_honor
         c.size_hints_honor = false
-        c:geometry{ x = f.x, y = f.y, width = f.width, height = f.height }
+        c:geometry{ x = keep.x, y = keep.y, width = keep.width, height = keep.height }
         c.size_hints_honor = honor
-        settling[c] = nil
       end
     else
       for _, pos in ipairs(titlebar_positions) do
@@ -611,13 +600,6 @@ function M.setup(opts)
     for _, c in ipairs(s.all_clients) do update_titlebar(c) end
   end)
   insetmat.setup(update_titlebar, function(c) apply(c, true) end)
-  -- a framed floating client the user resized while unfocused: its frame is the
-  -- one focus keeps, so follow it (#812)
-  client.connect_signal("property::size", function(c)
-    if c.valid and c.vimado_frame and not settling[c] and c ~= client.focus then
-      c.vimado_frame = { x = c.vimado_frame.x, y = c.vimado_frame.y, width = c.geometry.width, height = c.geometry.height }
-    end
-  end)
   awesome.connect_signal("vimado::config_changed", function()  -- titlebars_on_tiled
     for _, c in ipairs(client.get()) do update_titlebar(c) end
   end)
