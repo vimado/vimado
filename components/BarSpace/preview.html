@@ -184,7 +184,7 @@ function spark(){return '<span class="bs-spark">'+[4,7,5,9,6,3,8,11,7,5].map(fun
 function cells(skin,id,o){
  var M=skin==="manga";
  switch(id){
- case "launcher": return M?cell("bs-launch","▣",28):cell("bs-launch","✦",26,";font-size:14px");
+ case "launcher": return cell("bs-launch",LM(skin,22),M?28:26);
  case "aux": return M?cell("bs-dim",o.gutter?"▮":"▯",20):null;
  case "taglist":
   if(o.deck) return deck(skin,o);
@@ -302,7 +302,9 @@ function gline(l){
  var cl=l.cl, shown=cl.length>6?cl.slice(0,5):cl, more=cl.length>6?cl.length-5:0;
  return '<div class="bs-gline'+(l.view?" is-focus":"")+'"><span class="num">'+l.n+'</span><span class="cells">'+shown.map(function(c){return piece(c);}).join("")+(more?'<span class="bs-pc is-more" style="display:flex;align-items:center;justify-content:center;font:500 8px/1 var(--wm-font-mono)">+'+more+'</span>':'')+'</span></div>';
 }
-function launchMark(skin){return skin==="manga"?'<span class="bs-gbtn" style="background:var(--launch-bg);color:var(--launch-fg)">▣</span>':'<span class="bs-gbtn" style="color:var(--accent);font-size:14px">✦</span>';}
+function LM(skin,px){var m=skin==="manga";
+ return '<svg class="fg-lm" viewBox="0 0 24 24" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><path d="'+(m?"M5 6.75H17.25V17.25H5":"M5 5H19V19H5")+'" fill="none" stroke="currentColor" stroke-width="'+(m?3.5:1.75)+'" stroke-linecap="'+(m?"butt":"round")+'" stroke-linejoin="'+(m?"miter":"round")+'"/></svg>';}
+function launchMark(skin){return '<span class="bs-gbtn" style="padding:0;'+(skin==="manga"?'background:var(--launch-bg);color:var(--launch-fg)':'color:var(--accent)')+'">'+LM(skin,22)+'</span>';}
 function gutter(skin,o){
  var g=o.gutter, M=skin==="manga", head="", foot="";
  var btns='<span class="bs-gbtns"><span class="bs-gbtn bs-btnc" title="palette (touch, tv)">'+(M?"cmd":"⌕")+'</span><span class="bs-gbtn bs-btnc" title="on-screen keyboard (touch, tv)">'+(M?"kbd":"⌨")+'</span><span class="bs-gbtn bs-kbd" style="height:auto;padding:3px 4px">es</span></span>';
