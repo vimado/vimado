@@ -119,7 +119,9 @@ local function make_tab(self, c, s)
   local text_l = draw.label{ font = palette.fonts.mono_sm, markup = true }
   local cell_l = draw.label{ font = palette.fonts.mono_xs, markup = true }
   local mark_l = draw.label{ font = palette.fonts.mark, markup = true }
-  local pad, gap = palette.pad(8), palette.dpx(6)
+  -- nahui's chips pad 6px, not 8, while the gutter shows (BarSpace 4A, #769)
+  local function chip_pad() return (nahui() and s.vimado_gutter_shown) and palette.pad(6) or palette.pad(8) end
+  local pad, gap = chip_pad(), palette.dpx(6)
   -- one line each, centred: a narrow chip's label must ellipsize, not wrap
   local beautiful = require("beautiful")
   local title_h = beautiful.get_font_height(nahui() and palette.fonts.shell or palette.fonts.mono_sm)
@@ -410,15 +412,17 @@ local function make_tab(self, c, s)
     for i, e in ipairs(plist) do ids[i] = e.id end
     local ctl_on = #bartab.controls(c, focus, s) > 0 and wide
     local cell = cell_label(c, n)
+    local gut = s.vimado_gutter_shown and true or false
     local key = table.concat({ tostring(wide), tostring(look), tostring(c.minimized), ink.current().color,
-      text, glyph, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on), cell, tostring(c.urgent) }, "\0")
+      text, glyph, c.vimado_mark or "", table.concat(ids, ","), tostring(ctl_on), cell, tostring(c.urgent), tostring(gut) }, "\0")
     if key == drawn then return end
     local resized = not drawn or st.text ~= text or st.glyph ~= glyph or st.mark ~= (c.vimado_mark or "")
-      or st.cell ~= cell
+      or st.cell ~= cell or st.gut ~= gut
       or #st.props ~= #plist or st.wide ~= wide or ctls.visible ~= ctl_on
     drawn = key
     st.wide, st.look, st.label, st.text, st.props, st.mark = wide, look, label, text, plist, c.vimado_mark or ""
-    st.glyph, st.cell = glyph, cell
+    st.glyph, st.cell, st.gut = glyph, cell, gut
+    pad = chip_pad()
     if wide then st.compact = false end
     -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
     rawset(body, "vimado_text", text)
@@ -596,7 +600,10 @@ function B.build(s, undo, o)
   end
   s:connect_signal("arrange", on_arrange)
   ink.subscribe(refresh)
+  local function on_gutter(gs) if gs == s then refresh() end end
+  awesome.connect_signal("vimado::gutter_shown", on_gutter)
   undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::gutter_shown", on_gutter)
     for _, name in ipairs(watched) do client.disconnect_signal(name, refresh) end
     s:disconnect_signal("arrange", on_arrange)
     ink.unsubscribe(refresh)
