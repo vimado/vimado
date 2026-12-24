@@ -148,6 +148,7 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- The bar's taglist cell (the viewed line, while the gutter shows) keeps the width of the widest line title, capped at 24 characters and ellipsized inside, so a line switch no longer shifts the cells after it (#781).
 - `gutter` now defaults to `"auto"` (#778, epic #762): a one-line session starts without the gutter, which shows once a second line
   holds a client. `gutter = true` keeps the old always-on gutter, `false` the always-off one.
 - Mark letters are easier to see (#705). The gutter's minimap draws each one as a solid `task-mark` badge with a bold
