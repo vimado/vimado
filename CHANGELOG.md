@@ -19,6 +19,10 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Crowded line (#768, design BarSpace 3A): past their 56px floor the bar tabs' chips go glyph-only from the tail
+  (the app glyph and the minimap label, the name in a tooltip, mark and urgent kept) before any fold into `+n`. A
+  click on `+n` opens a drop list of the folded clients under the bar (glyph, name, mark; click focuses), `+n`
+  filled in the ink while open; it used to focus the next folded client. 12 clients on a line read at 1280 px.
 - Bar minimap (#767, epic #762): while the gutter hides, the bar's taglist is a deck of cards, the viewed line on
   top with its clients as 13px pieces, earlier lines peeking out on its left and later ones on its right as
   numbered slivers (a closed fold its range). Paragraph ink on the top edge (manga; nahui a gap between paragraphs),

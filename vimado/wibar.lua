@@ -361,29 +361,29 @@ local function more_task()
     right = palette.dpx(1), color = require("vimado.bartabs").divider(), widget = wibox.container.margin,
   }
   local fill = w:get_children_by_id("fill")[1]
-  local shown
+  local shown, opened, last = nil, false, nil
   function w.measure(ctx, n, height)
     probe.text = tasklist.more_text(n)
     return (compat.fit(ctx, probe, math.huge, height, w)) + palette.pad(16) + palette.dpx(1)
   end
+  -- filled in the live ink with the focused client folded, or while its drop list is open (#768)
   function w.show(n, cursor)
-    local key = n .. (cursor and "!" or "") .. ink.current().color
+    last = { n, cursor }
+    local on = cursor or opened
+    local key = n .. (on and "!" or "") .. ink.current().color
     if key == shown then return end
     shown = key
-    local fg = cursor and palette.role.accent_fg or palette.role.task_fg_minimized
+    local fg = on and palette.role.accent_fg or palette.role.task_fg_minimized
     tb.markup = span(fg, tasklist.more_text(n))
-    fill.bg = cursor and ink.current().color or nil
+    fill.bg = on and ink.current().color or nil
   end
-  -- click: focus the folded client after the focused one, else the first
+  function w.set_open(on)
+    opened = on
+    if last then w.show(last[1], last[2]) end
+  end
+  -- click: the folded clients' drop list (vimado/tabdrop.lua, BarSpace 3A)
   local function open_folded() require("vimado.clientmenu").open_folded(w.folded) end
-  w:buttons(gears.table.join(hold.button(function()
-    local list = w.folded or {}
-    local pick = list[1]
-    for i, c in ipairs(list) do
-      if c == client.focus and list[i + 1] then pick = list[i + 1] end
-    end
-    if pick and pick.valid then pick:emit_signal("request::activate", "tasklist", { raise = true }) end
-  end, open_folded),
+  w:buttons(gears.table.join(hold.button(function() require("vimado.tabdrop").toggle(w) end, open_folded),
   -- middle-click: the folded clients, then the picked one's actions (#323)
   awful.button({}, 2, open_folded)))
   return w

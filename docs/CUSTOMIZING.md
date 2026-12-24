@@ -575,7 +575,9 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   client's tab takes the rest of the bar (at least 40%) as its inlaid titlebar: app glyph,
   property glyphs, `app · title`, mark bubble, then `– □ ×` (minimize, maximize, close). The
   others are chips: glyph, name cut to `tasklist.max_chars`, a `×` on hover (always at `touch` /
-  `tv`); past the bar they shrink, then fold into `+n`. A click on a chip focuses it, a click on
+  `tv`); past the bar they shrink to 56px, then go glyph-only from the tail (glyph and minimap
+  label, the name in a tooltip), then fold into `+n`, whose click opens a drop list of the
+  folded clients. A click on a chip focuses it, a click on
   the focused tab does nothing; long press or middle-click opens the client actions. Floating
   clients keep their titlebar (their drag handle); in zen tiled clients get the zen strip.
   `true` brings back the titlebars on tiled clients, the old tasklist (nahui: the focused

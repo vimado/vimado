@@ -30,7 +30,11 @@ end
 -- order: task indexes to place, left to right (the focus tab after the shown
 -- chips before it); widths[i]: each placed task's width; folded: the indexes
 -- behind `+n`. Without a focus tab it is tasklist.plan's.
-function M.plan(widths, avail, min, more_w, wide, wide_min)
+-- glyph (BarSpace 3A, #768): each task's glyph-only width (glyph + minimap
+-- label), a number or one per task; nil skips the step. Chips whose floors
+-- overflow go glyph-only from the tail before any folds; glyph[i] = true
+-- marks them.
+function M.plan(widths, avail, min, more_w, wide, wide_min, glyph)
   local chips = {}
   for i = 1, #widths do if i ~= wide then chips[#chips + 1] = i end end
   local floor = 0
@@ -40,8 +44,15 @@ function M.plan(widths, avail, min, more_w, wide, wide_min)
     cw[k] = widths[i]
     cmin[k] = type(min) == "table" and min[i] or min
   end
-  local p = tasklist.plan(cw, avail - floor, cmin, more_w, nil)
-  local out = { order = {}, widths = {}, folded = {}, hidden = p.hidden }
+  local room = avail - floor
+  local glyphs = M.glyph_only(cw, cmin, room, glyph and chips, glyph)
+  for k in pairs(glyphs) do
+    local g = type(glyph) == "table" and glyph[chips[k]] or glyph
+    cw[k], cmin[k] = g, g
+  end
+  local p = tasklist.plan(cw, room, cmin, more_w, nil)
+  local out = { order = {}, widths = {}, folded = {}, hidden = p.hidden, glyph = {} }
+  for k in pairs(glyphs) do out.glyph[chips[k]] = true end
   local used = 0
   for k = 1, p.shown do
     out.widths[chips[k]] = p.widths[k]
@@ -63,6 +74,26 @@ function M.plan(widths, avail, min, more_w, wide, wide_min)
   if wide and not placed then out.order[#out.order + 1] = wide end
   -- the focus tab never folds: the focused client is never behind `+n`
   out.cursor = false
+  return out
+end
+
+-- glyph_only(widths, floors, room, ids, glyph) -> { [k] = true } for the
+-- chips that go glyph-only: from the tail, while the floors overflow `room`.
+-- ids[k]: chip k's task index into a per-task `glyph`; a chip whose glyph-only
+-- width is no narrower than its floor stays as it is. Nil ids: none.
+function M.glyph_only(widths, floors, room, ids, glyph)
+  local out = {}
+  if not ids then return out end
+  local need = 0
+  for k = 1, #widths do need = need + floors[k] end
+  for k = #widths, 1, -1 do
+    if need <= room then break end
+    local g = type(glyph) == "table" and glyph[ids[k]] or glyph
+    if g < floors[k] then
+      out[k] = true
+      need = need - floors[k] + g
+    end
+  end
   return out
 end
 
@@ -144,6 +175,25 @@ function M.hint(levels, room, want)
     if room - w >= want then return i end
   end
   return #levels
+end
+
+-- drop(n, o, anchor, screen) -> { x, y, w, h }: the `+n` drop list (BarSpace
+-- 3A, #768) of n folded clients, under the bar, its right edge on `+n`'s
+-- (anchor: `+n`'s { x, w } on the screen; screen: its workarea { x, y, w }),
+-- kept on the screen. o: { row, pad, width } (row height, top and bottom pad,
+-- the list's width).
+function M.drop(n, o, anchor, screen)
+  local w = math.min(o.width, screen.w)
+  local x = anchor.x + anchor.w - w
+  x = math.max(screen.x, math.min(x, screen.x + screen.w - w))
+  return { x = x, y = screen.y, w = w, h = 2 * o.pad + n * o.row }
+end
+
+-- drop_hit(y, o, n) -> the drop list's row index under y, or nil (the pads)
+function M.drop_hit(y, o, n)
+  local i = math.floor((y - o.pad) / o.row) + 1
+  if y < o.pad or i > n then return nil end
+  return i
 end
 
 -- hit(rects, x) -> "close" on the close box, else "tab"
