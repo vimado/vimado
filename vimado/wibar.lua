@@ -110,49 +110,51 @@ local function launcher_button(open_cb, undo)
   return bg
 end
 
--- .wibar-layout: 14px glyph, then the name in 10px tracked caps
-local function layout_cell(l, glyph, label)
+-- .wibar-layout: the 14px glyph alone (#791, FullGutter 3B); the name and key are the tooltip
+local function layout_glyph(l, glyph)
   glyph.markup = "<span size='larger'>" .. span(palette.paper, layouts.glyph(l)) .. "</span>"
-  ui.set_caps(label, span(palette.ink_4, esc(layouts.label(l):upper())), 620)
 end
 
 local function layoutbox(s, undo)
-  local function text(font) return wibox.widget{ widget = wibox.widget.textbox, font = font } end
-  local glyph, label = text(palette.fonts.mono), text(palette.fonts.mono_xs)
-  -- as wide as the widest layout (#674): a natural width moved the mode chip and
+  local layoutcell = require("vimado.layoutcell")
+  local glyph = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
+  -- as wide as the widest glyph (#674): a natural width moved the mode chip and
   -- the tasklist on every layout change, a relayout and repaint of the whole bar
-  local pglyph, plabel = text(palette.fonts.mono), text(palette.fonts.mono_xs)
-  local probe = wibox.widget{ pglyph, plabel, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
-  local cell = wibox.widget{ glyph, label, spacing = palette.dpx(6), layout = wibox.layout.fixed.horizontal }
-  local base = wibox.widget.base
+  local probe = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
+  local pad, base = palette.pad(6), wibox.widget.base
   local widest = {}  -- dpi -> px
-  -- the cell centred in that width: the slack splits evenly on both sides
+  -- the glyph centred in that width: the slack splits evenly on both sides
   local box = draw.row{
     fit = function(self, ctx, width, height)
-      local w, h = base.fit_widget(self, ctx, cell, width, height)
       if not widest[ctx.dpi] then
         local max = 0
         for _, l in ipairs(awful.layout.layouts) do
-          layout_cell(l, pglyph, plabel)
+          layout_glyph(l, probe)
           max = math.max(max, (compat.fit(ctx, probe, math.huge, height)))
         end
-        widest[ctx.dpi] = max
+        widest[ctx.dpi] = layoutcell.width(max, pad, palette.metrics.hit_min) - 2 * pad
       end
-      return math.min(width, math.max(w, widest[ctx.dpi])), h
+      local _, h = base.fit_widget(self, ctx, glyph, width, height)
+      return math.min(width, widest[ctx.dpi]), h
     end,
     layout = function(self, ctx, width, height)
-      local w = math.min(width, (base.fit_widget(self, ctx, cell, width, height)))
-      return { base.place_widget_at(cell, math.floor((width - w) / 2), 0, w, height) }
+      local w = math.min(width, (base.fit_widget(self, ctx, glyph, width, height)))
+      return { base.place_widget_at(glyph, math.floor((width - w) / 2), 0, w, height) }
     end }
-  box:add(cell)
-  local function upd() layout_cell(awful.layout.get(s), glyph, label) end
+  box:add(glyph)
+  local function upd() layout_glyph(awful.layout.get(s), glyph) end
   s:connect_signal("tag::history::update", upd)
   tag.connect_signal("property::layout", upd)
   undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end
   upd()
   local wrap = wibox.widget{
-    { box, left = palette.pad(12), right = palette.pad(12), widget = wibox.container.margin },
+    { box, left = pad, right = pad, widget = wibox.container.margin },
     widget = wibox.container.background }
+  -- the key comes from the installed bindings at hover time: a `keys` override shows
+  ui.tooltip{ objects = { wrap }, timer_function = function()
+    return esc(layoutcell.tip(layouts.label(awful.layout.get(s)),
+      layoutcell.key(require("vimado.bindings").installed, config.modkey)))
+  end }
   wrap:buttons(gears.table.join(
     hold.button(function() awful.layout.inc(1, s) end, function() awful.layout.inc(-1, s) end),
     awful.button({}, 3, function() awful.layout.inc(-1, s) end)))
@@ -1037,6 +1039,15 @@ end
 -- Shows the mode while one holds (vimado::modal from vimado/modes.lua), the muted
 -- idle word otherwise (#581), and is absent with config.modal off. The word carries the mode, the colour is a mark:
 -- nahui a fg-1 word over a 2px mode rule, manga an inverted chip with a 3px rule.
+-- the recording badge (#791): a bold chip after the word, text over the urgent ink.
+-- `probe`: the same glyphs for the width, no colours.
+local function badge_markup(b, probe)
+  local pad = "\u{a0}"
+  local inner = "<b>" .. pad .. esc(b.text) .. pad .. "</b>"
+  if probe then return " " .. inner end
+  return " <span foreground='" .. b.fg .. "' background='" .. b.bg .. "'>" .. inner .. "</span>"
+end
+
 local function mode_slot(undo)
   if not config.modal then return wibox.layout.fixed.horizontal() end
   local modechip, modes = require("vimado.modechip"), require("vimado.modes")
@@ -1047,7 +1058,7 @@ local function mode_slot(undo)
   local body, rule, chip, name
   if manga then
     rule = wibox.widget{ wibox.widget.textbox(), forced_width = palette.px(3), widget = wibox.container.background }
-    local inset = wibox.widget{ text, left = palette.px(6), right = palette.px(6), widget = wibox.container.margin }
+    local inset = wibox.widget{ text, left = palette.px(4), right = palette.px(4), widget = wibox.container.margin }
     chip = wibox.widget{ { rule, inset, layout = wibox.layout.fixed.horizontal },
       forced_height = palette.px(18), widget = wibox.container.background }
     body = chip
@@ -1064,10 +1075,10 @@ local function mode_slot(undo)
   end
   local inner = wibox.widget{
     manga and { body, valign = "center", widget = wibox.container.place } or body,
-    left = palette.pad(manga and 6 or 10), right = palette.pad(manga and 6 or 10), widget = wibox.container.margin }
-  -- fixed width (#581): padded to the widest mode word + the longest pending
-  -- line, so a mode enter / exit changes the chip's paint, not the bar's layout.
-  -- "min": a mode registered later and wider still fits.
+    left = palette.pad(manga and 3 or 6), right = palette.pad(manga and 3 or 6), widget = wibox.container.margin }
+  -- fixed width (#581): padded to the widest mode word + four pending keys + the
+  -- recording badge (#791), so a mode enter / exit changes the chip's paint, not
+  -- the bar's layout. "min": a mode registered later and wider still fits.
   local labels = {}
   for i, m in ipairs(modes.modes()) do labels[i] = m.label end
   local probe = wibox.widget{ font = palette.fonts.mono_xs, widget = wibox.widget.textbox }
@@ -1076,10 +1087,12 @@ local function mode_slot(undo)
     probe.markup = esc(w)
     widest = math.max(widest, (compat.preferred_size(probe)))
   end
-  probe.markup = " " .. esc(modechip.PENDING_SAMPLE)
+  probe.markup = " " .. esc(modechip.PENDING_SAMPLE) .. badge_markup({ text = "@a", fg = "", bg = "" }, true)
   widest = widest + (compat.preferred_size(probe))
+  -- the chrome around the text: manga's rule + inset + outer pads, nahui's pads
+  local chrome = manga and (palette.px(3) + 2 * palette.px(4) + 2 * palette.pad(3)) or 2 * palette.pad(6)
   local cell = wibox.widget{ inner, strategy = "min",
-    width = math.max(math.ceil(widest) + palette.pad(manga and 12 or 20), palette.metrics.hit_min),
+    width = math.max(math.ceil(widest) + chrome, palette.metrics.hit_min),
     widget = wibox.container.constraint }
   -- a touch route into the modal layer (#465): in insert a tap enters normal
   -- mode, in a mode it is Escape (back, or leave)
@@ -1089,15 +1102,17 @@ local function mode_slot(undo)
   local function paint(info)
     local st = modechip.style(info, palette.skin, role)
     local m = span(st.name_fg, esc(st.word))
+    local b = st.badge and badge_markup(st.badge) or ""
     if manga then
+      m = m .. b
       if st.pending then m = m .. span(st.pending_fg, " " .. esc(st.pending)) end
       text.markup = m
       chip.bg = st.bg
       rule.bg = st.rule
     else
       text.markup = m
-      pending.markup = st.pending and span(st.pending_fg, esc(st.pending)) or ""
-      pending_box.left = st.pending and palette.px(6) or 0
+      pending.markup = b:sub(2) .. (st.pending and span(st.pending_fg, (b ~= "" and " " or "") .. esc(st.pending)) or "")
+      pending_box.left = (st.pending or st.badge) and palette.px(6) or 0
       name.color = st.color
     end
   end

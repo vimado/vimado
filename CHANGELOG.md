@@ -25,6 +25,10 @@
   The bar starts at the gutter's edge, its edge rules and gradient with it. With the gutter hidden (`Zb`,
   `gutter = "auto"` with one line, `false`) and on a portrait screen the bar runs full width, the launcher its
   first cell. In zen a hover on the top edge, the side edge or the corner reveals bar and gutter together. Both skins.
+- Compact layout cell and mode chip (#791, design FullGutter 3B / 4B): the bar's layout cell is the glyph alone (6px pads,
+  at least `hit_min` wide; the tooltip names the layout and its key); clicks step as before. The mode chip reserves its
+  word plus four pending keys (longer: `…` and the last three) on tighter pads, and a macro recording is an `@a` badge
+  in the urgent ink instead of `rec @a`.
 - Crowded line (#768, design BarSpace 3A): past their 56px floor the bar tabs' chips go glyph-only from the tail
   (the app glyph and the minimap label, the name in a tooltip, mark and urgent kept) before any fold into `+n`. A
   click on `+n` opens a drop list of the folded clients under the bar (glyph, name, mark; click focuses), `+n`
