@@ -80,4 +80,37 @@ function M.clock_pad(avail, text_w)
   return p
 end
 
+-- nahui's bar compaction while the gutter shows (#769, BarSpace 4A): the
+-- gutter's sys section replaces the bar's `sys` cell, the "Mod+r launcher"
+-- hint is one glyph, side padding 8 -> 6px and gaps 4 -> 2px. The gutter
+-- hidden: today's bar.
+M.TIGHT = { pad = 6, gap = 2 }
+
+-- aux.sections' head and tail lists -> whether the gutter draws the sys
+-- section (it drops on a short screen, or when gutter_sections omits it)
+function M.holds_sys(head, tail)
+  for _, list in ipairs{ head or {}, tail or {} } do
+    for _, sec in ipairs(list) do
+      if sec.id == "sys" then return true end
+    end
+  end
+  return false
+end
+
+-- whether nahui's bar drops its `sys` cell: the shown gutter holds it
+function M.sys_gone(shown, holds_sys)
+  return shown == true and holds_sys == true
+end
+
+-- whether the bar takes the tighter cells: the gutter on its screen shows
+function M.compact(shown) return shown == true end
+
+-- n: the loose side padding / gap (px) -> the tight one while compact
+function M.fit(compact, n)
+  if not compact then return n end
+  if n == 8 then return M.TIGHT.pad end
+  if n == 4 then return M.TIGHT.gap end
+  return n
+end
+
 return M

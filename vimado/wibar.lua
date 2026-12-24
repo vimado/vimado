@@ -893,7 +893,7 @@ end
 -- so there the word carries it, in an inverted chip; nahui shows an agent
 -- dot. State and look come from vimado.agent via vimado.mcp.ack. An empty slot
 -- unless config.mcp.
-local function agent_slot(undo)
+local function agent_slot(undo, s)
   if not config.mcp then return wibox.layout.fixed.horizontal() end
   local agent, ack = require("vimado.agent"), require("vimado.mcp.ack")
   local role, skin = palette.role, palette.skin
@@ -919,6 +919,16 @@ local function agent_slot(undo)
   local cell = wibox.widget{
     { body, valign = "center", widget = wibox.container.place },
     left = palette.pad(manga and 6 or 8), right = palette.pad(manga and 6 or 8), widget = wibox.container.margin }
+  if not manga and s then -- nahui: the tight padding while the gutter shows (#769)
+    local function tight(sc)
+      if sc ~= s or not s.valid then return end
+      local n = palette.pad(gutteritems.fit(gutteritems.compact(s.vimado_gutter_shown), 8))
+      cell.left, cell.right = n, n
+    end
+    awesome.connect_signal("vimado::gutter_shown", tight)
+    undo[#undo + 1] = function() awesome.disconnect_signal("vimado::gutter_shown", tight) end
+    tight(s)
+  end
 
   -- nahui pulses the dot while acting (a 0.7s toggle, the AI pill's rate)
   local pulse = false
@@ -1230,18 +1240,33 @@ end
 -- "Mod+r launcher" (.wm-bar-prompt): Mod in accent, the rest fg-3. It gives
 -- way to the bar tabs (#707): "Mod+r", then nothing, as bartab.hint picks
 -- from s.vimado_hint's levels (their widths) on each tab plan.
-local function nahui_hint(s)
+local function nahui_hint(s, undo)
   local tb = wibox.widget{ font = palette.fonts.shell_sm, widget = wibox.widget.textbox }
+  local glyph = lineicon.new("launcher", palette.role.accent, palette.px(16))
   local w = wibox.widget{ tb, left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }
   local texts = { "+r launcher", "+r" }
   local function markup(i) return span(palette.role.accent, "Mod") .. span(palette.role.fg_3, texts[i]) end
   local h = { levels = {}, level = 1 }
+  local text_levels = {}
   for i = 1, #texts do
     tb.markup = markup(i)
-    h.levels[i] = math.ceil((compat.preferred_size(tb))) + 2 * palette.pad(10)
+    text_levels[i] = math.ceil((compat.preferred_size(tb))) + 2 * palette.pad(10)
   end
-  h.levels[#texts + 1] = 0
+  text_levels[#texts + 1] = 0
+  -- #769: with the gutter shown one launcher glyph (click: the launcher,
+  -- tooltip: its key), on the tight padding; the tabs still take its room
+  local glyph_pad = gutteritems.fit(true, 8)
+  local glyph_levels = { palette.px(16) + 2 * palette.pad(glyph_pad), 0 }
+  local compact
   local want
+  local tip = ui.tooltip{ objects = {}, text = "Mod+r" }
+  local function draw_level()
+    local last = compact and 1 or #texts
+    w.visible = h.level <= last
+    if not w.visible then return end
+    if compact then return end
+    tb.markup = markup(h.level)
+  end
   -- called from a layout pass: the change waits for it to end
   function h.set(i)
     if i == h.level then return end
@@ -1250,11 +1275,30 @@ local function nahui_hint(s)
     want = true
     gears.timer.delayed_call(function()
       want = nil
-      w.visible = h.level <= #texts
-      if w.visible then tb.markup = markup(h.level) end
+      draw_level()
     end)
   end
-  tb.markup = markup(1)
+  local function mode(sc)
+    if sc ~= s or not s.valid then return end
+    local on = gutteritems.compact(s.vimado_gutter_shown)
+    if on == compact then return end
+    compact = on
+    h.levels, h.level = on and glyph_levels or text_levels, 1
+    w.left, w.right = palette.pad(on and glyph_pad or 10), palette.pad(on and glyph_pad or 10)
+    w.widget = on and glyph or tb
+    if on then tip:add_to_object(w) else tip:remove_from_object(w); tb.markup = markup(1) end
+    w.visible = true
+  end
+  w:buttons(gears.table.join(awful.button({}, 1, function()
+    if compact then require("vimado.launcher").open() end
+  end)))
+  awesome.connect_signal("vimado::gutter_shown", mode)
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::gutter_shown", mode)
+    tip:remove_from_object(w)
+    tip.visible = false
+  end
+  mode(s)
   s.vimado_hint = h
   return w
 end
@@ -1418,6 +1462,11 @@ local function nahui_widgets(s, undo, fx)
   end
   local timer = gears.timer{ timeout = SYS_INTERVAL, autostart = true, call_now = true, callback = tick }
   undo[#undo + 1] = function() timer:stop(); h:remove() end
+  -- the gutter's own sys section polls while it shows (#769)
+  local function pause(gone)
+    if gone and timer.started then timer:stop()
+    elseif not gone and not timer.started then timer:start(); tick() end
+  end
   local rules = { rule_r(cpu.w, role.border_subtle), rule_r(mem.w, role.border_subtle) }
   local cells = wibox.widget{ rules[1], rules[2], net.w, layout = wibox.layout.fixed.horizontal }
   -- laptops: the battery poller's reading; danger while low and discharging (#84)
@@ -1466,7 +1515,7 @@ local function nahui_widgets(s, undo, fx)
   apply()
   awesome.connect_signal("vimado::fold", apply)
   undo[#undo + 1] = function() awesome.disconnect_signal("vimado::fold", apply) end
-  return rule_l(cells)
+  return rule_l(cells), pause
 end
 
 -- --wibar-pad per density (tokens.json 8px; bundle.css touch 14px, tv 22px):
@@ -1565,6 +1614,27 @@ end
 -- the built-in cells (#650): id -> function(s, o) -> widget, o = { opts, undo, fx, edge };
 -- an id missing from a skin's table (vimado/barslots.lua IDS) draws nothing on it.
 -- nahui's launcher and clock have opaque grounds: they join o.edge (nahui_edge).
+-- #769: the sys monitor is the gutter's while it shows (never polled twice);
+-- the bar's again once it hides, or on a screen too short for the gutter's
+local function nahui_sys(s, o)
+  local cell, pause = nahui_widgets(s, o.undo, o.fx)
+  local box = wibox.widget{ cell, widget = wibox.container.margin }
+  local function apply(sc)
+    if sc ~= s or not s.valid then return end
+    local gone = gutteritems.sys_gone(s.vimado_gutter_shown, s.vimado_gutter_sys)
+    if box.visible == gone then box.visible = not gone end
+    pause(gone)
+  end
+  awesome.connect_signal("vimado::gutter_shown", apply)
+  awesome.connect_signal("vimado::gutter_items", apply)
+  o.undo[#o.undo + 1] = function()
+    awesome.disconnect_signal("vimado::gutter_shown", apply)
+    awesome.disconnect_signal("vimado::gutter_items", apply)
+  end
+  apply(s)
+  return box
+end
+
 local BOTH = {
   mode = function(_, o) return mode_slot(o.undo) end,
   reg = function(_, o) return reg_slot(o.undo) end,
@@ -1572,7 +1642,7 @@ local BOTH = {
   palette = function() return palette_slot() end,
   osk = function(_, o) return osk_slot(o.undo) end,
   kbd = function(_, o) return kbd_slot(o.undo) end,
-  agent = function(_, o) return agent_slot(o.undo) end,
+  agent = function(s, o) return agent_slot(o.undo, s) end,
   ai = function(_, o) return ai_pill_slot(o.undo) end,
 }
 local CELLS = {
@@ -1601,9 +1671,9 @@ local CELLS = {
       return rule_r(with_deck(s, s.mytaglist, o.undo))
     end,
     layout = function(s, o) return nahui_layout(s, o.undo) end,
-    hint = function(s) return nahui_hint(s) end,
+    hint = function(s, o) return nahui_hint(s, o.undo) end,
     tasks = function(s, o) return tasks_cell(s, o, function() return nahui_title(s, o.undo, o.fx) end) end,
-    sys = function(s, o) return nahui_widgets(s, o.undo, o.fx) end,
+    sys = function(s, o) return nahui_sys(s, o) end,
     tray = function(_, o)
       local w = rule_l(wibox.widget{
         { wibox.widget.systray(), valign = "center", widget = wibox.container.place },
