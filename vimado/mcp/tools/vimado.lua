@@ -72,7 +72,8 @@ return {
     description = "vimado's live state: theme, skin, density, the accent ink, the focused "
       .. "screen's lines (index, name, label, layout), wallpaper, max_lines, keyhint, vimado AI on, which MCP tiers/tools this "
       .. "agent is allowed, the bar's agent cell state, held: the vimado_ui chrome held up "
-      .. "(layoutswitcher, osd), palette_open: whether the command palette is up, and overlay: the keys a vimado_restart overlay set (nested "
+      .. "(layoutswitcher, osd), palette_open: whether the command palette is up, osk: vimado's "
+      .. "on-screen keyboard (absent while hidden: pressed, repeating), and overlay: the keys a vimado_restart overlay set (nested "
       .. "sessions), and modal: the running mode of the modal layer (mode, pending keys, "
       .. "count, the keys it offers), absent when none runs.",
     inputSchema = schema.object({}),
@@ -93,6 +94,7 @@ return {
         mcp_allow = type(config.mcp) == "table" and config.mcp.allow or nil, tags = tags,
         agent = require("vimado.mcp.ack").state(),  -- the wibar agent cell
         palette_open = palette_up,  -- the command palette is up (#763)
+        osk = package.loaded["vimado.oskbar"] and require("vimado.oskbar").state() or nil,  -- its keyboard (#805)
         held = held(),  -- vimado_ui chrome held up: layoutswitcher, osd
         modal = require("vimado.mcp.modalstate").project(require("vimado.modes").info(),
           require("vimado.modal").help, require("vimado.bindings").installed),
