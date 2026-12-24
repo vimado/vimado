@@ -740,7 +740,49 @@ end
 -- the taglist's cell (#767): the viewed line's tag while the gutter shows,
 -- the deck (vimado/bardeck.lua) while it hides. Both stay built; the hidden
 -- one does no work (the taglist lists nothing, the deck skips its renders)
-local function with_deck(s, list, undo)
+-- The viewed line's tag changes width with its title (#730: a master's
+-- program), which moved every cell after it on each switch (#781). Reserve
+-- the widest title's room (capped, ellipsized inside it), taken again when a
+-- title or the lines change, never per switch. `measure(t)` is the active
+-- label's text width, `pad` the cell's side padding.
+local CAP_CHARS = 24
+local function reserve(s, list, undo, measure, pad, probe)
+  local cap = measure(nil, probe) + 2 * pad
+  local inner = wibox.widget{ list, strategy = "max", width = cap, widget = wibox.container.constraint }
+  local outer = wibox.widget{ inner, strategy = "min", width = 0, widget = wibox.container.constraint }
+  local pending = false
+  local function update()
+    pending = false
+    if not s.valid then return end
+    local most = 0
+    for _, t in ipairs(s.tags) do most = math.max(most, measure(t)) end
+    local w = math.min(cap, most + 2 * pad)
+    if outer.width ~= w then outer.width = w end
+  end
+  local function schedule()
+    if pending then return end
+    pending = true
+    gears.timer.delayed_call(update)
+  end
+  local function on_lines(on) if on == s then schedule() end end
+  local function on_tag(t) if t.screen == s then schedule() end end
+  awesome.connect_signal("vimado::lines", on_lines)
+  tag.connect_signal("property::name", on_tag)
+  undo[#undo + 1] = function()
+    awesome.disconnect_signal("vimado::lines", on_lines)
+    tag.disconnect_signal("property::name", on_tag)
+  end
+  update()
+  return outer
+end
+
+local function text_px(s, font, text)
+  local tb = wibox.widget{ font = font, markup = text, widget = wibox.widget.textbox }
+  return (compat.preferred_size(tb, s))
+end
+
+local function with_deck(s, list, undo, measure, pad, probe)
+  list = reserve(s, list, undo, measure, pad, probe)
   local d = require("vimado.bardeck").new(s, undo)
   local function flip(on_s)
     if on_s and on_s ~= s then return end
@@ -1581,7 +1623,9 @@ local CELLS = {
     aux = function(s, o) return aux_toggle(s, o.undo) end,
     taglist = function(s, o)
       s.mytaglist = settle(build_taglist(s, o.undo, o.fx), "_do_taglist_update")
-      return sep(with_deck(s, s.mytaglist, o.undo))
+      return sep(with_deck(s, s.mytaglist, o.undo, function(t, text)
+        return text_px(s, palette.fonts.mono_sm, text or (t.index.."  "..esc(t.name)))
+      end, palette.pad(10), ("0"):rep(CAP_CHARS)))
     end,
     layout = function(s, o) return sep(layoutbox(s, o.undo)) end,
     tasks = function(s, o)
@@ -1598,7 +1642,11 @@ local CELLS = {
     end,
     taglist = function(s, o)
       s.mytaglist = settle(nahui_taglist(s), "_do_taglist_update")
-      return rule_r(with_deck(s, s.mytaglist, o.undo))
+      return rule_r(with_deck(s, s.mytaglist, o.undo, function(t, text)
+        if text then return text_px(s, palette.fonts.shell_xs, text) end
+        return text_px(s, palette.fonts.shell, t.index) + palette.px(5)
+          + text_px(s, palette.fonts.shell_xs, esc(t.name))
+      end, palette.pad(7), ("0"):rep(CAP_CHARS)))
     end,
     layout = function(s, o) return nahui_layout(s, o.undo) end,
     hint = function(s) return nahui_hint(s) end,
