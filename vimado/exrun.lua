@@ -62,13 +62,22 @@ function M.sh(line)
   local function keep(l)
     if #out < excmd.TOAST_LINES then out[#out + 1] = l else more = more + 1 end
   end
+  -- somewm's spawn reports the exit before the pipe's last lines are read
+  -- (#803): build the toast once both the exit and the output are in, as
+  -- awful.spawn.easy_async's own done_callback does, never from `exit` alone
+  -- (a fast `echo` then toasted no output and the exit status was lost)
+  local reason, code, exited, drained, done = nil, nil, false, false, false
+  local function toast()
+    if done or not (exited and drained) then return end
+    done = true
+    local t = excmd.toast(line, out, more, reason, code, T())
+    compat.notify{ title = t.title, text = gears.string.xml_escape(t.text),
+      preset = t.critical and require("naughty").config.presets.critical or nil }
+  end
   local pid = awful.spawn.with_line_callback(excmd.sh_argv(line), {
     stdout = keep, stderr = keep,
-    exit = function(reason, code)
-      local t = excmd.toast(line, out, more, reason, code, T())
-      compat.notify{ title = t.title, text = gears.string.xml_escape(t.text),
-        preset = t.critical and require("naughty").config.presets.critical or nil }
-    end,
+    output_done = function() drained = true; if exited then toast() end end,
+    exit = function(r, c) reason, code, exited = r, c, true; if drained then toast() end end,
   })
   if type(pid) ~= "number" then require("vimado.spawn").failed(pid) end
   return pid

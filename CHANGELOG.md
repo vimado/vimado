@@ -176,6 +176,8 @@
   (#464) is fed to it by hand, hold-to-repeat and the sticky mods intact, an external one (`osk.cmd`, wvkbd /
   Onboard, #466) has the grab dropped and the click replayed to its client, and the palette stays up. #763's close
   everywhere else is unchanged; external hold-to-repeat is not replayed.
+- somewm builds a shell ex command's toast (`:!`) once its output is read, not when the process exits (#803):
+  somewm reports the exit first, so a fast command like `echo` toasted no output and lost its exit status.
 - manga's corner launcher follows the line's ink again (#797): the gutter's 22px mark takes the ink like the
   bar's launcher and repaints on the ink bus, dropping its subscriber when a screen rebuild replaces the corner.
   nahui's compass is unchanged.
