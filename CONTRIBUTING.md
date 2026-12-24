@@ -129,7 +129,10 @@ opt-in, `idle` (`-i` s of idle CPU after a 60 s settle, then `-i` s of the sampl
 open, a typed key and backspace over `-a` fake apps, close; `launcher-type` / `palette-type` type `b r o w` (the ranking of a growing query, #580); palette open / close; client mode enter /
 exit with the keyhint; `mod+j` / `mod+k` onto a closed fold; line switches (#749) `line` (`mod+3` /
 `mod+1`) and `line-next` (`mod+j` / `mod+k`) with the folds open; and `-T` `awesome.restart()`s to the
-new start's last repaint. Each `-R` start is a fresh vimado (keyhint on, own app dir), so its first
+new start's last repaint. `-s desk` adds felt `focus` (`^W tab` onto a mat client) and `resize`
+(`alt+l` / `alt+h`, the floating mat's width), so the inset mat's repaint shows too (#796,
+`BENCH_INSETS=0` turns vimado's `insets` knob off in the desk config and the same scene runs matless).
+Each `-R` start is a fresh vimado (keyhint on, own app dir), so its first
 press is the cold one; with `profile` the sampler runs per scenario (`vimado-prof-felt_*.txt`).
 `-F line,fold` runs only those felt scenarios. `-s desk` swaps the plain xterms for a desk-like scene
 (#749, defaults `-l 6 -c 7 -r 1920x1200`; `-D` for DPI): per line, kittys (the `terminal`, when kitty is

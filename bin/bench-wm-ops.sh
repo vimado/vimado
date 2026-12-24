@@ -28,7 +28,9 @@
 # two GUI-class clients (BenchGui: no terminal, so vimado's inset mat), the last
 # floating and each line's last focus; minimap.cols 4 and labels where the
 # checkout knows them; defaults -l 6 -c 7 -r 1920x1200. -F: the felt
-# scenarios to run (comma list).
+# scenarios to run (comma list). The desk's mat also runs as felt focus (^W tab
+# onto a mat client) and resize (alt+hjkl), and BENCH_INSETS=0 turns vimado's
+# `insets` knob off in its config, so the mat's cost reads against the same scene.
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
@@ -43,6 +45,8 @@
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
 #   AWESOME (env): the awesome binary for every WM (default: awesome on PATH),
 #   e.g. AWESOME=/opt/awesome-git/bin/awesome to compare builds.
+#   BENCH_INSETS (env, desk): 0 turns vimado's `insets` knob off (no mat), so the
+#   mat's cost reads against the same scene (default: vimado's own).
 #   VIMADO_SRC (env): the vimado checkout to bench (default: this one), e.g. a
 #   worktree of an older commit; the bench files always come from this one.
 #   VIVID_PATH (env): the vivid checkout, put on package.path/moonpath
@@ -63,7 +67,7 @@ VIVID_PATH="${VIVID_PATH:-$HOME/dev/vivid}"
 VIVID_RC="${VIVID_RC:-$VIVID_PATH/rc.vivid.lua}"
 
 usage() {
-  sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:h" opt; do
@@ -161,7 +165,11 @@ local d = require("vimado.defaults")
 local mm = { labels = { { class = "BenchGui", label = "Gu" } } }
 if d.minimap.cols ~= nil then mm.cols = 4 end
 if pcall(require, "vimado.termname") then table.insert(mm.labels, { program = "nvim", label = "nv" }) end
-return { terminal = "$term", keyhint = os.getenv("BENCH_FELT") == "1", minimap = mm }
+-- BENCH_INSETS=0 (desk only): the mat's cost without the mat (#796). Set only
+-- where the checkout has the knob: an unknown key would fail an older config.
+local insets
+if d.insets ~= nil and os.getenv("BENCH_INSETS") == "0" then insets = false end
+return { terminal = "$term", keyhint = os.getenv("BENCH_FELT") == "1", minimap = mm, insets = insets }
 EOF
 fi
 # the felt starts' long app list: their own XDG_DATA_HOME, so the other phases'
@@ -287,7 +295,7 @@ start_wm() { # wm run [felt]
   local before=0
   [[ -e "$OUT/$wm.log" ]] && before=$(wc -l <"$OUT/$wm.log")
   (cd "$cwd" && exec env DISPLAY="$DISP" DBUS_SESSION_BUS_ADDRESS="$BUS" \
-    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" BENCH_SCENE="$SCENE" BENCH_KITTY="$KITTY" VIMADO_SESSION=0 VIMADO_NESTED=1 \
+    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" BENCH_SCENE="$SCENE" BENCH_KITTY="$KITTY" BENCH_INSETS="${BENCH_INSETS:-1}" VIMADO_SESSION=0 VIMADO_NESTED=1 \
     VIVID_PATH="$VIVID_PATH" VIVID_RC="$VIVID_RC" \
     VIMADO_CONFIG="$ENVD/vimado-config.lua" SHELL=/bin/sh PATH="$ENVD/bin:$PATH" \
     XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$data" \
@@ -368,15 +376,24 @@ run_keys() { # wm phase rounds (one round presses each of an op's sequences once
 # once, in order, so a scenario ends where it began. launcher first: a start's
 # first press of it is the cold one
 felt_ops() {
-  printf '%s\n' \
-    'launcher super+r b BackSpace Escape' \
-    'palette super+shift+semicolon Escape' \
-    'launcher-type super+r b r o w Escape' \
-    'palette-type super+shift+semicolon b r o w Escape' \
-    'mode super+z Escape' \
-    'fold super+j super+k' \
-    'line super+3 super+1' \
-    'line-next super+j super+k' |
+  {
+    printf '%s\n' \
+      'launcher super+r b BackSpace Escape' \
+      'palette super+shift+semicolon Escape' \
+      'launcher-type super+r b r o w Escape' \
+      'palette-type super+shift+semicolon b r o w Escape' \
+      'mode super+z Escape' \
+      'fold super+j super+k' \
+      'line super+3 super+1' \
+      'line-next super+j super+k'
+    # the desk's inset mat (#796): `^W tab` onto the floating GUI client and
+    # alt+hjkl its resize, each timed; only the desk has a mat to focus
+    if [[ "$SCENE" == desk ]]; then
+      printf '%s\n' \
+        'focus super+w,Tab' \
+        'resize super+alt+l super+alt+h'
+    fi
+  } |
     if [[ "$FELT_ONLY" == all ]]; then cat; else grep -E "^(${FELT_ONLY//,/|}) "; fi
 }
 
