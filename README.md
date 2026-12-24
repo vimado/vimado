@@ -179,7 +179,7 @@ Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (
 | | nahui (fllowm awesomewm shell) | manga (manga shell) |
 |---|---|---|
 | Top bar | 26px glass strip, blurred | 28px `ink` strip |
-| Launch | nahui compass mark in `accent` | `▣` on an `accent` block |
+| Launch | the launcher mark, a 1.75 u hairline on the 24 grid, in `accent` | the launcher mark, 3.5 u strokes in `launch-fg`, on a `launch-bg` block (FullGutter 6) |
 | Tags | number + tiny name; focus = `accent-soft` + 2px top bracket; round occupied dot | `accent` numeral + name; focus inverts to `paper`; square occupied dot top-right |
 | Middle | window tabs, the focused one an inlaid titlebar (see BarTabs); `Mod+r launcher` hint; with `titlebars_on_tiled` on: the focused client title, centred | window tabs, the focused one an inlaid titlebar (see BarTabs); with `titlebars_on_tiled` on: the tasklist, centred (see Tasklist) |
 | Right | widgets (CPU sparkline, mem, net) · tray · AI pill · plain clock | widgets · tray · clock on an `accent` block with an `ink` day badge |
