@@ -210,6 +210,13 @@ function M.forward(pressed, x, y, button)
   end
 end
 
+-- what the shown keyboard holds now, for MCP (#805): a key down and whether
+-- hold-to-repeat is running; nil while hidden
+function M.state()
+  if not kb then return nil end
+  return { pressed = kb.pressed ~= nil, repeating = kb.timer ~= nil }
+end
+
 local function on_removed(s) if kb and kb.s == s then M.hide() end end
 local function on_geometry() if kb then place(); relayout() end end
 

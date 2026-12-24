@@ -1288,7 +1288,7 @@ end
 grab_pointer = function()
   if compat.somewm then return end
   if mousegrabber.isrunning() then return end
-  local mine, prev = popup, nil
+  local mine, prev, held = popup, nil, nil
   grabbing = true
   mousegrabber.run(function(m)
     if popup ~= mine then grabbing = false; return false end
@@ -1299,6 +1299,15 @@ grab_pointer = function()
       if prev and prev[i] and not down[i] then upedge = upedge or i end
     end
     prev = down
+    -- a press fed to vimado's keyboard is released wherever the finger lifts,
+    -- the popup included (#805): else the keyboard stays pressed and repeats
+    if held and upedge == held then
+      local b = held
+      held = nil
+      gears.timer.delayed_call(function()
+        require("vimado.oskbar").forward(false, m.x, m.y, b)
+      end)
+    end
     local g = popup:geometry()
     local x, y = m.x - g.x, m.y - g.y
     if x >= 0 and y >= 0 and x < g.width and y < g.height then
@@ -1315,22 +1324,19 @@ grab_pointer = function()
         popup:emit_signal("mouse::move", x, y)
       end
     else
-      -- the keyboards are asked only on an edge: motion outside is common
+      -- the keyboards are asked only on a press: motion is common, and a held
+      -- release is already handled above
       local over
-      if edge or upedge then over = oskhit.over(osk_boxes(), m.x, m.y) end
+      if edge then over = oskhit.over(osk_boxes(), m.x, m.y) end
       if over and over.kind == "oskbar" then
         -- defer: a forwarded key can close or reopen the palette, never from
         -- inside the grab's own callback (the popup's canvas is fed the same)
         if edge == 1 then
+          held = 1
           local sx, sy = m.x, m.y
           gears.timer.delayed_call(function()
             if popup ~= mine then return end
             require("vimado.oskbar").forward(true, sx, sy, 1)
-          end)
-        elseif upedge == 1 then
-          gears.timer.delayed_call(function()
-            if popup ~= mine then return end
-            require("vimado.oskbar").forward(false, m.x, m.y, 1)
           end)
         end
       elseif over and edge then
@@ -1441,16 +1447,33 @@ function M.open(opts)
       local wb = wibox{ screen = sc, x = g.x, y = g.y, width = g.width, height = g.height,
         ontop = true, visible = false, type = compat.cover_type(), bg = "#00000000" }
       -- a press over the on-screen keyboard goes to it, not the close (#805):
-      -- somewm has no pointer grab, so the scrim would otherwise eat the tap
+      -- somewm has no pointer grab, so the scrim would otherwise eat the tap.
+      -- `held` is the button fed to the keyboard, released wherever it lifts.
+      local held
       local function at(x, y) return oskhit.over(osk_boxes(), g.x + x, g.y + y) end
       wb:connect_signal("button::press", function(_, x, y, button)
+        if button > 3 then return end  -- the wheel (4/5) is not a press here
         local o = at(x, y)
-        if o and o.kind == "oskbar" then require("vimado.oskbar").forward(true, g.x + x, g.y + y, button)
-        else M.hide() end
+        if o and o.kind == "oskbar" then
+          if button == 1 then
+            held = button
+            local sx, sy = g.x + x, g.y + y
+            gears.timer.delayed_call(function()
+              require("vimado.oskbar").forward(true, sx, sy, 1)
+            end)
+          end
+        else
+          M.hide()
+        end
       end)
       wb:connect_signal("button::release", function(_, x, y, button)
-        local o = at(x, y)
-        if o and o.kind == "oskbar" then require("vimado.oskbar").forward(false, g.x + x, g.y + y, button) end
+        if held and button == held then
+          held = nil
+          local sx, sy = g.x + x, g.y + y
+          gears.timer.delayed_call(function()
+            require("vimado.oskbar").forward(false, sx, sy, button)
+          end)
+        end
       end)
       wb.visible = true
       scrims[#scrims + 1] = wb
