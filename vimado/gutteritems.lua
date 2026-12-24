@@ -1,5 +1,5 @@
 -- vimado/gutteritems.lua — the bar's items that move into the gutter while it
--- shows (#766, BarSpace 1A): the launcher at the head, the palette / osk
+-- shows (#766, BarSpace 1A): the launcher in the corner (#790), the palette / osk
 -- buttons, the keyboard-layout cell, the tray and the clock at the foot. An
 -- item moves only while both `wibar.*` and `gutter_sections` list it, so a
 -- user who drops one from either keeps it where they put it (a tray left out
@@ -32,14 +32,18 @@ function M.moved(wibar, sections, orient)
   return out
 end
 
+-- the moved id the corner draws, never a gutter block (#790)
+M.CORNER = "launcher"
+
 -- aux.sections' head or tail list -> the same with each run of moved ids
 -- folded into one block { block = { id, ... }, i } (i: the run's first
--- knob index); movable ids not in `moved` drop out (they stay in the bar)
+-- knob index); movable ids not in `moved` drop out (they stay in the bar),
+-- and so does the corner's launcher
 function M.blocks(secs, moved)
   local out, run = {}, nil
   for _, sec in ipairs(secs) do
     if sec.id and MOVABLE[sec.id] then
-      if moved[sec.id] then
+      if moved[sec.id] and sec.id ~= M.CORNER then
         if not run then
           run = { block = {}, i = sec.i }
           out[#out + 1] = run
@@ -58,6 +62,15 @@ end
 -- (items: the set the gutter built, nil before it did)
 function M.in_gutter(shown, items, id)
   return shown == true and items ~= nil and items[id] == true
+end
+
+-- the corner (#790, FullGutter 1A): the side gutter's head, gutter-wide and
+-- bar-high, drawn as the bar's outer cell while the gutter shows -> nil (no
+-- corner: hidden, the portrait row, not built yet) or { mark }: the launcher
+-- mark while the gutter holds the launcher (items: the set the gutter built)
+function M.corner(shown, items, orient)
+  if shown ~= true or items == nil or orient ~= "vertical" then return nil end
+  return { mark = items[M.CORNER] == true }
 end
 
 -- the systray's look (4.3 keeps it in module globals, one for every systray

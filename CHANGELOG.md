@@ -19,6 +19,12 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- The gutter runs the full height (#790, design FullGutter 1A): while the side gutter shows, the top-left corner
+  (top-right with `gutter_side = "right"`) is its head, gutter-wide and bar-high, in the gutter's ground with the
+  launcher's 22px mark (click: the launcher), a line's rule under it and the gutter's keyline from the screen's top.
+  The bar starts at the gutter's edge, its edge rules and gradient with it. With the gutter hidden (`Zb`,
+  `gutter = "auto"` with one line, `false`) and on a portrait screen the bar runs full width, the launcher its
+  first cell. In zen a hover on the top edge, the side edge or the corner reveals bar and gutter together. Both skins.
 - Crowded line (#768, design BarSpace 3A): past their 56px floor the bar tabs' chips go glyph-only from the tail
   (the app glyph and the minimap label, the name in a tooltip, mark and urgent kept) before any fold into `+n`. A
   click on `+n` opens a drop list of the folded clients under the bar (glyph, name, mark; click focuses), `+n`

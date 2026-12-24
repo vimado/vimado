@@ -130,8 +130,8 @@ same name:
   The bar's items `"launcher"`, `"palette"`, `"osk"`, `"kbd"`, `"tray"` and `"clock"` (#766) sit in the side gutter
   while it shows and go back to their [`wibar.*`](#wibar-slots) slot when it hides (`Zb`): an item moves only while
   both lists hold it, so drop it from `gutter_sections` to keep it in the bar, or from `wibar.*` to have it nowhere
-  (vimado's tray then never takes the icons from another tray program). Neighbouring items form one block: the
-  launcher a 22px mark above line 1, the foot the buttons (touch / tv only, as in the bar), the layout name, the
+  (vimado's tray then never takes the icons from another tray program). The launcher is a 22px mark in the gutter's
+  corner (#790), the bar-high cell above line 1 where the bar starts; neighbouring other items form one block, the foot the buttons (touch / tv only, as in the bar), the layout name, the
   tray as one column of 16px icons and a two-line clock (`%H` over `%M`, the day under them; `wibar.clock_format`
   stays the bar's). The portrait (bottom row) gutter keeps them in the bar.
   vimado calls the builder once per screen each time it builds the gutter (startup, and again when a screen
