@@ -64,7 +64,8 @@ TUI first (ADR 0031): terminals are the page, GUI clients insets pasted on it (#
 | minimap cell | the piece's body toned in its ink | the same, hatched |
 
 Fullscreen and maximized clients drop the mat (and get their border back); so does a client whose
-class is a terminal again. The tone scales with DPI, not density.
+class is a terminal again. The tone scales with DPI, not density. The frame keeps its size on focus:
+the wider focused border grows inward and the content shifts 1px, as a client's own border does.
 
 ### Layers
 

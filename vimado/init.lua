@@ -548,7 +548,18 @@ function M.setup(opts)
       local top, mat = show and bars.top or 0, insetmat.applies(c) and insetmat.size() or 0
       local parts = inset.sizes{ top = top, bottom = show and bars.bottom or 0, mat = mat,
         edge = insetmat.edges(c, top + mat) }
-      if focus and inset.same(insetmat.placed(c), parts) then return end
+      if focus and inset.same(insetmat.placed(c), parts) then
+        -- the sizes are unchanged, but a framed mat client's frame look (the
+        -- focus tone and border) is not; titlebars' focus handler leaves those
+        -- mats to place(), so repaint them here (#812)
+        if insetmat.framed(c) and insetmat.applies(c) then titlebars.place(c, parts) end
+        return
+      end
+      -- 4.3 grows a floating window to keep its content when a titlebar
+      -- changes size; the frame must not: restore it after the change, so the
+      -- wider focused border grows inward and the content shifts 1px, as the
+      -- client's own border does (#812). A tiled frame comes from the layout.
+      local keep = focus and c.floating and c:geometry() or nil
       -- built: a side's size is all show / hide set, and 4.3's show resets it
       -- to the build size first (new()), a second resize and shape pass (#770)
       for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
@@ -558,6 +569,16 @@ function M.setup(opts)
       end
       insetmat.place(c, parts)
       titlebars.place(c, parts)
+      if keep then
+        -- 4.3 honours the client's size hints on an explicit geometry change:
+        -- the focused border's 1px would otherwise quantize the frame away a
+        -- little each focus. keep is this frame, just before the titlebars
+        -- moved, so the x/y follow a move and a resize follows a resize (#812)
+        local honor = c.size_hints_honor
+        c.size_hints_honor = false
+        c:geometry{ x = keep.x, y = keep.y, width = keep.width, height = keep.height }
+        c.size_hints_honor = honor
+      end
     else
       for _, pos in ipairs(titlebar_positions) do
         if show then awful.titlebar.show(c, pos) else awful.titlebar.hide(c, pos) end

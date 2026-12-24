@@ -165,6 +165,9 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- A focus change on a framed inset no longer moves it (#812): the frame keeps its size and the wider focused
+  border grows inward, the content shifting 1px as a client's own border does; the strips reuse their last
+  rasters, so a focus change on a mat client is no longer about twice a plain one.
 - The launcher mark is drawn (#799, design FullGutter 6): one 24-grid panel frame open on the left,
   replacing manga's `▣` glyph and nahui's compass in the corner, the hidden-gutter bar launcher, nahui's
   compact launcher glyph and the portrait row. It is drawn, never set in a font (the mono faces have no

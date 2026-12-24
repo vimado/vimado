@@ -358,6 +358,48 @@ session agent_session "$tmp/agent.jsonl"
 eq "agent cell: acting on an act call" "$(text 3 | jq -c '[.agent.state, .agent.verb]')" '["acting","move"]'
 eq "agent cell: connected once the hold ends" "$(text 4 | jq -c '[.agent.state, .agent.count]')" '["connected",1]'
 
+# #812: a framed mat client's frame must not move on focus, even after a move
+# or resize while focused (a cached frame snapped it back on 4.3). A BenchGui
+# xterm is a non-terminal, so it gets the inset mat.
+mat_geom() {
+  awesome-client "local c
+    for _, x in ipairs(client.get()) do if x.class == 'BenchGui' then c = x end end
+    local g = c:geometry()
+    return g.x..','..g.y..','..g.width..','..g.height" | tr -dc '0-9,'
+}
+xterm -class BenchGui -e sleep 60 &
+pids+=($!)
+sleep 1.5
+awesome-client "local c
+  for _, x in ipairs(client.get()) do if x.class == 'BenchGui' then c = x end end
+  c.floating = true
+  c:geometry{ x = 100, y = 120, width = 500, height = 400 }
+  client.focus = c
+  c:geometry{ x = 130, y = 150, width = 520, height = 430 }" >/dev/null
+sleep 0.5
+g_moved=$(mat_geom)
+awesome-client "local c, o
+  for _, x in ipairs(client.get()) do
+    if x.class == 'BenchGui' then c = x elseif x ~= c then o = o or x end
+  end
+  for _ = 1, 2 do client.focus = o; client.focus = c end" >/dev/null
+sleep 0.5
+eq "focus: a framed mat client keeps a move/resize while focused" "$(mat_geom)" "$g_moved"
+awesome-client "local c, o
+  for _, x in ipairs(client.get()) do
+    if x.class == 'BenchGui' then c = x elseif x ~= c then o = o or x end
+  end
+  client.focus = o
+  c:geometry{ x = 200, y = 220, width = 480, height = 380 }" >/dev/null
+sleep 0.5
+g_unfocused=$(mat_geom)
+awesome-client "local c
+  for _, x in ipairs(client.get()) do if x.class == 'BenchGui' then c = x end end
+  client.focus = c" >/dev/null
+sleep 0.5
+eq "focus: a framed mat client keeps a move while unfocused" "$(mat_geom)" "$g_unfocused"
+check "focus: no Lua error across the framed focus changes" quiet "attempt to index"
+
 # a closed client must be collectable: LuaJIT has no ephemeron tables, so a weak-key
 # map whose value reaches its client keeps it, titlebar surfaces and all (#454)
 awesome-client 'vimado_probe = setmetatable({}, { __mode = "k" })

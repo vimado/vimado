@@ -163,7 +163,11 @@ function M.strip(c, side, over)
   -- the dog-ear's antialiased edge would round differently through it (and a
   -- sticky client never hides on a line switch). somewm's canvas is a raster
   -- already.
-  local kept, kept_key
+  -- 4.3: the strip's last rasters, keyed by what painted them (#776, #812).
+  -- A focus change swaps between a few looks (the tone, the border, and the
+  -- in-between before the titlebars resize), so keep the most recent, not one:
+  -- an unfocused raster an earlier toggle made is reused, not rastered again.
+  local kept, order = {}, {}
   local w = draw.canvas{ name = "vimado.insetmat." .. side .. (over and ".over" or ""), screen = c.screen,
     size = function(width, height)
       -- somewm offers a surface no size (draw.canvas): the strip reads the
@@ -192,13 +196,17 @@ function M.strip(c, side, over)
       -- run's other inputs: the mat's tone (focus), the fills' colours
       local key = table.concat({ layer.frame_key(f), x, y, width, height, tostring(c == client.focus),
         tostring(c.border_color), ink.current().color, palette.skin }, "|")
-      if key ~= kept_key then
+      local entry = kept[key]
+      if not entry then
         local cairo = require("lgi").cairo
-        kept = cairo.ImageSurface(cairo.Format.ARGB32, math.ceil(width), math.ceil(height))
-        paint_on(cairo.Context(kept))
-        kept_key = key
+        local surf = cairo.ImageSurface(cairo.Format.ARGB32, math.ceil(width), math.ceil(height))
+        paint_on(cairo.Context(surf))
+        entry = { surf = surf }
+        kept[key] = entry
+        order[#order + 1] = key
+        if #order > 8 then kept[table.remove(order, 1)] = nil end
       end
-      cr:set_source_surface(kept, 0, 0)
+      cr:set_source_surface(entry.surf, 0, 0)
       cr:paint()
     end }
   if somewm then

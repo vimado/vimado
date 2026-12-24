@@ -383,7 +383,19 @@ function TB.setup()
         for _, m in pairs(mats) do m:redraw() end
       end
     end
-    for _, sig in ipairs(SIGNALS) do c:connect_signal(sig, on_change) end
+    -- focus repaints a framed mat client's mats through insetmat's refocus ->
+    -- apply -> place(), after the delayed settle; rastering them here too is a
+    -- pass with the new focus flag but the old titlebar sizes (#812)
+    local function on_focus()
+      if not shown() then return end
+      paint()
+      if mats and (insetmat.framed(c) ~= insetmat.applies(c)) then
+        for _, m in pairs(mats) do m:redraw() end
+      end
+    end
+    for _, sig in ipairs(SIGNALS) do
+      c:connect_signal(sig, (sig == "focus" or sig == "unfocus") and on_focus or on_change)
+    end
     -- manga's close control and the master glyph follow the line's ink
     ink.subscribe(on_change)
     -- by hand, not by the weak keys: these values reach c, and LuaJIT has no
