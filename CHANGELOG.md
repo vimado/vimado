@@ -23,6 +23,9 @@
   (the app glyph and the minimap label, the name in a tooltip, mark and urgent kept) before any fold into `+n`. A
   click on `+n` opens a drop list of the folded clients under the bar (glyph, name, mark; click focuses), `+n`
   filled in the ink while open; it used to focus the next folded client. 12 clients on a line read at 1280 px.
+- nahui's bar while the gutter shows (#769, epic #762): no `sys` cell (the gutter's section is the one monitor, and
+  the bar's stops polling), the `Mod+r launcher` hint is one launcher glyph (click: the launcher; tooltip `Mod+r`),
+  side padding 8 -> 6px on the cells it covers. Gutter hidden, or no `sys` in the gutter: today's bar.
 - Bar minimap (#767, epic #762): while the gutter hides, the bar's taglist is a deck of cards, the viewed line on
   top with its clients as 13px pieces, earlier lines peeking out on its left and later ones on its right as
   numbered slivers (a closed fold its range). Paragraph ink on the top edge (manga; nahui a gap between paragraphs),
