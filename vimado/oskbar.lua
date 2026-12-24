@@ -189,6 +189,27 @@ local function release()
   if kb.pressed then kb.pressed = nil; kb.canvas:redraw() end
 end
 
+-- the shown keyboard's screen box, for the palette's outside-press grab (#805):
+-- nil while hidden. `kind` lets vimado/oskhit.over name it back.
+function M.box()
+  if not kb then return nil end
+  local g = kb.wb:geometry()
+  return { x = g.x, y = g.y, width = g.width, height = g.height, kind = "oskbar" }
+end
+
+-- feed a grabbed press or release by hand, x and y in screen coordinates: the
+-- grab sees no widget events, so the tap would otherwise reach nothing (#805;
+-- #763 feeds the popup's canvas the same way). Button 1 only, like the wibox.
+function M.forward(pressed, x, y, button)
+  if not kb or button ~= 1 then return end
+  if pressed then
+    local g = kb.wb:geometry()
+    press(x - g.x, y - g.y)
+  else
+    release()
+  end
+end
+
 local function on_removed(s) if kb and kb.s == s then M.hide() end end
 local function on_geometry() if kb then place(); relayout() end end
 

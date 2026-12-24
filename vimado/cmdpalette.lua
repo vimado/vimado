@@ -30,6 +30,7 @@ local lineedit = require("vimado.lineedit")
 local linenormal = require("vimado.linenormal")
 local modal = require("vimado.modal")
 local excmd = require("vimado.excmd")
+local oskhit = require("vimado.oskhit")
 
 local M = {}
 -- how many times the palette opened: an async caller (media `/`) that took
@@ -41,6 +42,7 @@ local grabbing = false
 -- somewm: a transparent wibox per screen instead (a pointer grab there moves the
 -- keyboard focus and closes the palette itself)
 local scrims = {}
+local grab_pointer  -- the outside-press grab (#763, #805), defined with the popup
 local leave_normal  -- C-f's normal mode back to editing (below)
 local toggle_view  -- a pick list's C-t: list <-> grid (below)
 local state  -- { sections, query, line (vimado.lineedit), sel, top, procs?, confirm?,
@@ -1086,6 +1088,9 @@ end
 local function set_line(line)
   if line.text ~= state.query then state.sel, state.top = 1, 1 end
   state.line, state.query = line, line.text
+  -- a key the on-screen keyboard typed (external, #805) changes the query: its
+  -- grab ended on the press, so arm it again here
+  if popup then grab_pointer() end
 end
 
 -- Enter on the selection (from the search box or normal mode's Return)
@@ -1262,7 +1267,25 @@ end
 -- buttons down when the grab starts are not edges: the click that opened it
 -- stays harmless, a second click on the bar's palette button toggles. It
 -- ends itself (false) and closes after, never inside its own callback.
-local function grab_pointer()
+-- A press over a shown on-screen keyboard is not outside (#805): vimado's own
+-- keyboard is fed here too, its press and release both, so hold-to-repeat and
+-- the sticky mods keep working. An external one is an X client a grab cannot
+-- forward to, so the grab ends on its press, replays the click with
+-- root.fake_input and comes back on the palette's next key (set_line, the
+-- keygrabber below).
+
+-- the shown keyboards' screen boxes now (#805): vimado's own (#464) and an
+-- external one (#466). vimado/oskhit.over says whether a press is over one.
+local function osk_boxes()
+  local out = {}
+  local bar = require("vimado.oskbar").box()
+  if bar then out[#out + 1] = bar end
+  local ext = require("vimado.oskext").box()
+  if ext then out[#out + 1] = ext end
+  return out
+end
+
+grab_pointer = function()
   if compat.somewm then return end
   if mousegrabber.isrunning() then return end
   local mine, prev = popup, nil
@@ -1270,9 +1293,10 @@ local function grab_pointer()
   mousegrabber.run(function(m)
     if popup ~= mine then grabbing = false; return false end
     local down = { m.buttons[1], m.buttons[2], m.buttons[3] }
-    local edge
+    local edge, upedge
     for i = 1, 3 do
       if down[i] and prev and not prev[i] then edge = edge or i end
+      if prev and prev[i] and not down[i] then upedge = upedge or i end
     end
     prev = down
     local g = popup:geometry()
@@ -1287,13 +1311,43 @@ local function grab_pointer()
             end
           end
         end)
-      elseif not edge then
+      elseif not edge and not upedge then
         popup:emit_signal("mouse::move", x, y)
       end
-    elseif edge then
-      grabbing = false
-      gears.timer.delayed_call(function() if popup == mine then M.hide() end end)
-      return false
+    else
+      -- the keyboards are asked only on an edge: motion outside is common
+      local over
+      if edge or upedge then over = oskhit.over(osk_boxes(), m.x, m.y) end
+      if over and over.kind == "oskbar" then
+        -- defer: a forwarded key can close or reopen the palette, never from
+        -- inside the grab's own callback (the popup's canvas is fed the same)
+        if edge == 1 then
+          local sx, sy = m.x, m.y
+          gears.timer.delayed_call(function()
+            if popup ~= mine then return end
+            require("vimado.oskbar").forward(true, sx, sy, 1)
+          end)
+        elseif upedge == 1 then
+          gears.timer.delayed_call(function()
+            if popup ~= mine then return end
+            require("vimado.oskbar").forward(false, m.x, m.y, 1)
+          end)
+        end
+      elseif over and edge then
+        -- end the grab from inside its own callback, then replay (vimado/hold.lua)
+        grabbing = false
+        local b = edge
+        gears.timer.delayed_call(function()
+          if popup ~= mine then return end
+          root.fake_input("button_press", b)
+          root.fake_input("button_release", b)
+        end)
+        return false
+      elseif edge then
+        grabbing = false
+        gears.timer.delayed_call(function() if popup == mine then M.hide() end end)
+        return false
+      end
     end
     return true
   end, "left_ptr")
@@ -1386,10 +1440,18 @@ function M.open(opts)
       local g = sc.geometry
       local wb = wibox{ screen = sc, x = g.x, y = g.y, width = g.width, height = g.height,
         ontop = true, visible = false, type = compat.cover_type(), bg = "#00000000" }
-      wb:buttons(gears.table.join(
-        awful.button({}, 1, function() M.hide() end),
-        awful.button({}, 2, function() M.hide() end),
-        awful.button({}, 3, function() M.hide() end)))
+      -- a press over the on-screen keyboard goes to it, not the close (#805):
+      -- somewm has no pointer grab, so the scrim would otherwise eat the tap
+      local function at(x, y) return oskhit.over(osk_boxes(), g.x + x, g.y + y) end
+      wb:connect_signal("button::press", function(_, x, y, button)
+        local o = at(x, y)
+        if o and o.kind == "oskbar" then require("vimado.oskbar").forward(true, g.x + x, g.y + y, button)
+        else M.hide() end
+      end)
+      wb:connect_signal("button::release", function(_, x, y, button)
+        local o = at(x, y)
+        if o and o.kind == "oskbar" then require("vimado.oskbar").forward(false, g.x + x, g.y + y, button) end
+      end)
       wb.visible = true
       scrims[#scrims + 1] = wb
     end
@@ -1399,6 +1461,8 @@ function M.open(opts)
   grabber = awful.keygrabber.run(function(mods, k, event)
     if not state then return end
     if event == "press" then
+      -- an external keyboard's tap ended the grab (#805): arm it again
+      grab_pointer()
       -- a press cancels a pending arm; key() then sees an unarmed confirm
       if state.arm_timer then state.arm_timer:stop(); state.arm_timer = nil end
       key(mods, k)
