@@ -24,6 +24,9 @@ local function describe(c, reveal)
     -- hidden: a cut client waiting in a register (#191)
     hidden = c.hidden or false,
     maximized = c.maximized, fullscreen = c.fullscreen, urgent = c.urgent or false,
+    -- the session's marks across a restart (#806): c.marked and the letter
+    -- marks on the client (vimado/marks)
+    marked = c.marked or false, mark = c.vimado_mark or nil,
     geometry = { x = g.x, y = g.y, width = g.width, height = g.height },
   }
 end

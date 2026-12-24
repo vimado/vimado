@@ -97,7 +97,7 @@ function M.keytable(fx)
     { "`H` / `L`", "floating: narrower / wider (60 px minimum); tiled: master width −/+ 5 %; scroll: column width (a vertical strip's row height), next preset", "H", "L" },
     { "`K` / `J`", "floating: shorter / taller; tiled (tile layouts): the client's share of its column −/+ 5 %, never under 5 %; vertical scroll: row height, next preset", "K", "J" },
     { "`f` / `o`", "toggle floating / raise (maximize is `^W o`)", "f", "o" },
-    { "`m` / `n`", "toggle the mark (the visual-mode selection) / minimize", "m", "n" },
+    { "`m` / `n`", "toggle the mark (the visual-mode selection; the flag survives a restart, #806) / minimize", "m", "n" },
     { "`z`", "freeze / thaw the client's process (SIGSTOP/SIGCONT; every client of that pid together; dashed "
       .. "border + `frozen` in the titlebar; thawed when its last window goes and on awesome exit/restart)", "z" },
     { "`\\` / `|`", "toggle maximized horizontally / vertically", "\\", "|" },

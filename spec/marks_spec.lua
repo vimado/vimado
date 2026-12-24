@@ -30,6 +30,15 @@ describe("marks (#164)", function()
     assert.are.equal("", m:letters(30))
   end)
 
+  it("maps a copy of the letters for the docstate (#806)", function()
+    local m = marks.new()
+    m:set("a", 10); m:set("b", 20)
+    local map = m:map()
+    assert.are.same({ a = 10, b = 20 }, map)
+    map.a = 30
+    assert.are.equal(10, m:get("a"))
+  end)
+
   it("forgets every letter of a client that goes away", function()
     local m = marks.new()
     m:set("a", 10); m:set("b", 10); m:set("c", 20)

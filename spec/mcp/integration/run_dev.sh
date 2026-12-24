@@ -198,4 +198,63 @@ eq "screenshot_diff: the diff image with the screen tier" \
   "$(r 61 | jq -c '[.result.content[].type]'),$(r 61 | jq -r '.result.content[0].mimeType')" '["image","text"],image/png'
 check "awesome still alive" alive
 
+# marks (#806): m{a} sets a letter mark, client mode m toggles c.marked, and
+# both survive a restart (vimado/docstate). xdotool: the modal keygrabber reads
+# real keys, send_keys injects none.
+kill "$awesome_pid"
+wait "$awesome_pid" 2>/dev/null || true
+start_vimado 'return { gutter = true, mcp = { allow = { "read", "act", "dev" } } }'
+mark_spawn() {
+  call 110 spawn_test_client '{"class":"MarkA"}'
+  call 111 spawn_test_client '{"class":"MarkB"}'
+  sleep 0.5
+  call 112 list_windows
+}
+session mark_spawn "$tmp/marks.jsonl"
+ma=$(text 112 | jq -r '[.windows[] | select(.class == "MarkA")][0].id')
+mb=$(text 112 | jq -r '[.windows[] | select(.class == "MarkB")][0].id')
+check "marks: two test clients" test -n "$ma" -a -n "$mb"
+mark_set() {
+  call 113 focus_window "{\"id\":$ma}"
+  sleep 0.5
+  xdotool key super+m
+  sleep 0.5
+  xdotool key a
+  sleep 0.5
+  call 114 list_windows
+  call 115 focus_window "{\"id\":$mb}"
+  sleep 0.5
+  xdotool key super+z
+  sleep 0.5
+  xdotool key m
+  sleep 0.5
+  xdotool key Escape
+  sleep 0.5
+  call 116 list_windows
+}
+session mark_set "$tmp/marks-set.jsonl"
+eq "marks: m a sets the letter mark" \
+  "$(text 114 | jq -c '[.windows[] | select(.class == "MarkA")][0].mark')" '"a"'
+eq "marks: client mode m flags marked" \
+  "$(text 116 | jq -c '[.windows[] | select(.class == "MarkB")][0].marked')" true
+marks_restart() { call 117 vimado_restart; }
+session marks_restart "$tmp/marks-restart.jsonl"
+wait_socket
+mark_after() {
+  call 118 list_windows
+  xdotool key super+apostrophe
+  sleep 0.5
+  xdotool key a
+  sleep 0.5
+  call 119 list_windows
+}
+session mark_after "$tmp/marks-after.jsonl"
+eq "marks: the letter mark survives the restart" \
+  "$(text 118 | jq -c '[.windows[] | select(.class == "MarkA")][0].mark')" '"a"'
+eq "marks: the marked flag survives the restart" \
+  "$(text 118 | jq -c '[.windows[] | select(.class == "MarkB")][0].marked')" true
+eq "marks: 'a jumps to the marked client" \
+  "$(text 119 | jq -c '[.windows[] | select(.focused)][0].class')" '"MarkA"'
+check "marks: awesome still alive" alive
+
 finish

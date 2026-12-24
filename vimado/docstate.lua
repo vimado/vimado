@@ -8,12 +8,19 @@
 --   selected = line index, viewed = { line index, ... }, zen = boolean?,
 --   lines = { { name = string?, layout = awesome layout name?, mwfact = number?,
 --               nmaster = integer?, pinned = true?, zen = boolean?, ink = string?, fold = integer?,
---               closed = true?, windows = { X id, ... }, stashed = { X id, ... }? }, ... } } } }
+--               closed = true?, windows = { X id, ... }, stashed = { X id, ... }? }, ... } } },
+--   marks = { [letter] = X id }?, marked = { X id, ... }? }
 -- zen (#331, optional so version 2 files still read): a screen's the global
 -- flag, a line's its own (scope line); vimado/zen.lua reads them. ink (#229,
 -- optional too): the line's paragraph ink, nil for global_ink. fold / closed
 -- (#231, optional too): a line's fold id and whether it is closed (vimado/linefold).
 -- stashed (#736, optional too): its floating clients ^W z hid (vimado/floater).
+-- marks / marked (#806, optional too): the session's letter marks (vimado/marks)
+-- and the clients flagged marked (c.marked), both top level: a client kept on
+-- several lines is one entry each, not one per line. vimado/liner.lua writes
+-- them, vimado/modes/cmd.lua applies them at startup, dropping a letter or flag
+-- whose client went during the restart (M.keep). On somewm a Wayland client's
+-- raw window is 0, but the id here is compat.client_id (its c.id, #409).
 --
 -- The pid ties the file to the awesome that wrote it: restart execs in
 -- place, so only that process reads it back. A file left behind (the new
@@ -39,8 +46,18 @@ local function array(t) return setmetatable(t, { __jsontype = "array" }) end
 -- screens: { [index] = { selected = i, viewed = { i, ... }?, zen?, lines = { { name?,
 -- layout?, mwfact?, nmaster?, pinned?, zen?, fold?, closed?, windows } } } }, pid: the writing awesome's
 -- -> the JSON text
-function M.encode(screens, pid)
+function M.encode(screens, pid, marks, marked)
   local out = { version = M.VERSION, pid = pid, screens = {} }
+  if marks and next(marks) then
+    local m = {}
+    for letter, id in pairs(marks) do m[letter] = id end
+    out.marks = m
+  end
+  if marked and #marked > 0 then
+    local md = {}
+    for k, id in ipairs(marked) do md[k] = id end
+    out.marked = array(md)
+  end
   for si, s in pairs(screens) do
     local lines = {}
     for i, l in ipairs(s.lines) do
@@ -63,6 +80,11 @@ function M.encode(screens, pid)
   return json.encode(out)
 end
 
+-- an X id as JSON keeps it: an integer (5.3) or a whole number (LuaJIT)
+local function is_id(id)
+  return luacompat.math_type(id) == "integer" or (type(id) == "number" and id % 1 == 0)
+end
+
 local function valid_line(l)
   if type(l) ~= "table" then return false end
   if l.name ~= nil and type(l.name) ~= "string" then return false end
@@ -77,7 +99,7 @@ local function valid_line(l)
   local function ids(list)
     if type(list) ~= "table" then return false end
     for _, id in ipairs(list) do
-      if luacompat.math_type(id) ~= "integer" and not (type(id) == "number" and id % 1 == 0) then return false end
+      if not is_id(id) then return false end
     end
     return true
   end
@@ -97,6 +119,22 @@ function M.decode(text, pid)
     return nil, ("written by another awesome (pid %s, this is %s)"):format(tostring(t.pid), tostring(pid))
   end
   if type(t.screens) ~= "table" then return nil, "no screens" end
+  local marks, marked
+  if t.marks ~= nil then
+    if type(t.marks) ~= "table" then return nil, "bad marks" end
+    for letter, id in pairs(t.marks) do
+      if type(letter) ~= "string" or not letter:match("^%l$") then return nil, "bad mark letter" end
+      if not is_id(id) then return nil, "bad mark id" end
+    end
+    marks = t.marks
+  end
+  if t.marked ~= nil then
+    if type(t.marked) ~= "table" then return nil, "bad marked" end
+    for _, id in ipairs(t.marked) do
+      if not is_id(id) then return nil, "bad marked id" end
+    end
+    marked = t.marked
+  end
   local out = {}
   for k, s in pairs(t.screens) do
     local si = tonumber(k)
@@ -115,7 +153,28 @@ function M.decode(text, pid)
     end
     out[si] = { selected = sel, viewed = #viewed > 0 and viewed or { sel }, zen = s.zen, lines = s.lines }
   end
-  return out
+  return out, nil, { marks = marks, marked = marked }
+end
+
+-- marks / marked -> only those whose client is still there (#806): `alive` is
+-- a set of the ids managed at startup. A letter or a flag whose client went
+-- during the restart is dropped.
+function M.keep(marks, marked, alive)
+  local ms
+  for letter, id in pairs(marks or {}) do
+    if alive[id] then
+      ms = ms or {}
+      ms[letter] = id
+    end
+  end
+  local md
+  for _, id in ipairs(marked or {}) do
+    if alive[id] then
+      md = md or {}
+      md[#md + 1] = id
+    end
+  end
+  return ms, md
 end
 
 -- a layout of `list` (awesome layout objects) by its awesome name, as save

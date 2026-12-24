@@ -6,6 +6,7 @@ local awful = require("awful")
 local T = require("vimado.skin").t
 local gears = require("gears")
 local aux = require("vimado.aux")
+local docstate = require("vimado.docstate")
 local document = require("vimado.document")
 local jumplist = require("vimado.jumplist")
 local lines = require("vimado.lines")
@@ -364,6 +365,29 @@ function M.mark_set(letter)
     if compat.client_id(o) == old then paint_mark(o) end
   end
 end
+
+-- a restart's marks (#806): the letters and the marked flags, minus clients
+-- that went during it (vimado/docstate.keep). Read vimado/liner's decoded state
+-- once, after startup: every restart client is managed by then.
+function M.marks_restore()
+  local liner = require("vimado.liner")
+  local saved, flags = liner.restored_marks(), liner.restored_marked()
+  if not (saved or flags) then return end
+  local alive = {}
+  for _, c in ipairs(client.get()) do alive[compat.client_id(c)] = true end
+  local letters, flagged = docstate.keep(saved, flags, alive)
+  for letter, id in pairs(letters or {}) do marked:set(letter, id) end
+  local want = {}
+  for _, id in ipairs(flagged or {}) do want[id] = true end
+  for _, c in ipairs(client.get()) do
+    if want[compat.client_id(c)] then c.marked = true end
+    paint_mark(c)
+  end
+end
+awesome.connect_signal("startup", M.marks_restore)
+
+-- the letter marks, for vimado/docstate (#806): { [letter] = X id }
+function M.marks_snapshot() return marked:map() end
 
 -- jump to client c wherever it is now: its screen, its first line (the
 -- cursor line when it shows on several), through jump_to. A minimized one is
