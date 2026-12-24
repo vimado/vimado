@@ -19,6 +19,12 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- The gutter runs the full height (#790, design FullGutter 1A): while the side gutter shows, the top-left corner
+  (top-right with `gutter_side = "right"`) is its head, gutter-wide and bar-high, in the gutter's ground with the
+  launcher's 22px mark (click: the launcher), a line's rule under it and the gutter's keyline from the screen's top.
+  The bar starts at the gutter's edge, its edge rules and gradient with it. With the gutter hidden (`Zb`,
+  `gutter = "auto"` with one line, `false`) and on a portrait screen the bar runs full width, the launcher its
+  first cell. In zen a hover on the top edge, the side edge or the corner reveals bar and gutter together. Both skins.
 - Compact layout cell and mode chip (#791, design FullGutter 3B / 4B): the bar's layout cell is the glyph alone (6px pads,
   at least `hit_min` wide; the tooltip names the layout and its key); clicks step as before. The mode chip reserves its
   word plus four pending keys (longer: `…` and the last three) on tighter pads, and a macro recording is an `@a` badge

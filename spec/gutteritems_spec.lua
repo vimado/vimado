@@ -29,14 +29,30 @@ describe("vimado.gutteritems (#766)", function()
     local head, tail = aux.sections(defaults.gutter_sections, { sys = true })
     local moved = items.moved(defaults.wibar, defaults.gutter_sections, "vertical")
     local h, t = items.blocks(head, moved), items.blocks(tail, moved)
-    assert.are.same({ block = { "launcher" }, i = 1 }, h[1])
-    assert.are.equal("taglist", h[2].id)
+    -- the launcher is the corner's (#790), never a gutter block
+    assert.are.equal("taglist", h[1].id)
+    assert.are.equal(1, #h)
     assert.are.same({ "sys", "player" }, { t[1].id, t[2].id })
     assert.are.same({ block = { "palette", "osk", "kbd", "tray", "clock" }, i = 5 }, t[3])
     assert.are.equal(3, #t)
     local only = items.blocks(tail, { clock = true })
     assert.are.same({ block = { "clock" }, i = 9 }, only[3])
     assert.are.equal(3, #only)
+  end)
+
+  it("keeps the moved launcher out of every block: the corner holds it (#790)", function()
+    local secs = { { id = "launcher", i = 1 }, { id = "palette", i = 2 }, { id = "taglist", i = 3 } }
+    assert.are.same({ { block = { "palette" }, i = 2 }, { id = "taglist", i = 3 } },
+      items.blocks(secs, { launcher = true, palette = true }))
+  end)
+
+  it("draws the corner while the side gutter shows and holds the launcher (#790)", function()
+    assert.is_true(items.corner(true, { launcher = true }, "vertical"))
+    assert.is_false(items.corner(true, {}, "vertical"))
+    assert.is_false(items.corner(false, { launcher = true }, "vertical"))
+    assert.is_false(items.corner(true, { launcher = true }, "horizontal"))
+    assert.is_false(items.corner(true, nil, "vertical"))
+    assert.is_false(items.corner(true, { launcher = true }, nil))
   end)
 
   it("splits a run a section interrupts", function()

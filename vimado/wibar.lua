@@ -1844,6 +1844,15 @@ local function slots(s, o)
   return left, center, right
 end
 
+-- the bar's root: `inner` with the gutter's corner (#790, vimado/corner.lua) at
+-- the gutter's end, outside the bar's edge rules
+local function with_corner(s, undo, inner)
+  local cell, side = require("vimado.corner").cell(s, undo)
+  local root = { layout = wibox.layout.align.horizontal }
+  root[1], root[2], root[3] = side == "left" and cell or nil, inner, side == "right" and cell or nil
+  return root
+end
+
 local function nahui_setup(s, opts, undo, fx, mx)
   local role = palette.role
   s.mywibar = awful.wibar{ position = "top", screen = s,
@@ -1854,11 +1863,11 @@ local function nahui_setup(s, opts, undo, fx, mx)
   -- a narrow bar these give way rather than the clock
   local left, center, right = slots(s, o)
   nahui_edge(s, undo, fx, mx, o.edge)
-  s.mywibar:setup{
+  s.mywibar:setup(with_corner(s, undo, {
     { -- 1px wibar-border rule along the bottom, inside the bar height
       layout = wibox.layout.align.horizontal, left, center, right },
     bottom = palette.dpx(1), color = role.wibar_border, widget = wibox.container.margin,
-  }
+  }))
   compat.ignore_wallpaper(s.mywibar)
   return s.mywibar
 end
@@ -1906,10 +1915,10 @@ function W.setup(s, opts)
   s.mywibar:connect_signal("mouse::enter", barfocus.queue) -- the pointer may have changed screens (#519)
 
   local left, center, right = slots(s, { opts = opts, undo = undo, fx = fx })
-  s.mywibar:setup{
+  s.mywibar:setup(with_corner(s, undo, {
     { layout = wibox.layout.align.horizontal, left, center, right },
     id = "focus_rule", bottom = 0, color = palette.role.wibar_bg, widget = wibox.container.margin,
-  }
+  }))
   manga_focus_rule(s, s.mywibar:get_children_by_id("focus_rule")[1], fx, mx)
   compat.ignore_wallpaper(s.mywibar)
   return s.mywibar

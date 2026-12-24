@@ -1,9 +1,9 @@
 -- vimado/gutterfoot.lua — the bar's items drawn in the side gutter while it
--- shows (#766, BarSpace 1A; which ones: vimado/gutteritems.lua): the launcher
--- centred above line 1, and the foot block, top to bottom the palette and osk
--- buttons (touch / tv only, as in the bar), the keyboard-layout cell, the tray
--- (the one systray, one column of 16px icons) and a two-line clock. Runtime.
-local awful = require("awful")
+-- shows (#766, BarSpace 1A; which ones: vimado/gutteritems.lua): the launcher's
+-- mark (vimado/corner.lua draws it in the corner, #790) and the foot block, top
+-- to bottom the palette and osk buttons (touch / tv only, as in the bar), the
+-- keyboard-layout cell, the tray (the one systray, one column of 16px icons)
+-- and a two-line clock. Runtime.
 local wibox = require("wibox")
 local gears = require("gears")
 local beautiful = require("beautiful")
@@ -20,9 +20,10 @@ local function centred(w)
   return wibox.widget{ w, halign = "center", widget = wibox.container.place }
 end
 
--- .bs-gbtn: a 22px square mark. manga the launch-bg ▣ block, nahui the
--- accent compass; click: the launcher (mod+r)
-local function launcher()
+-- .bs-gbtn: a 22px square mark, manga the launch-bg ▣ block, nahui the
+-- accent compass; vimado/corner.lua centres it in the corner (#790) and takes
+-- the clicks
+function G.mark()
   local px, role = palette.px, palette.role
   local mark
   if palette.skin == "manga" then
@@ -33,10 +34,8 @@ local function launcher()
   else
     mark = centred(require("vimado.wibar").compass(role.accent))
   end
-  local cell = wibox.widget{ mark, strategy = "exact", width = px(22), height = px(22),
+  return wibox.widget{ mark, strategy = "exact", width = px(22), height = px(22),
     widget = wibox.container.constraint }
-  cell:buttons(gears.table.join(awful.button({}, 1, function() require("vimado.launcher").open() end)))
-  return cell
 end
 
 -- the look the bar's systray had before the gutter first took it; whether
@@ -149,7 +148,6 @@ local function clock(s, trash)
 end
 
 local function item(s, id, trash)
-  if id == "launcher" then return launcher() end
   if id == "tray" then return tray(trash) end
   if id == "clock" then return clock(s, trash) end
   local w = require("vimado.wibar").gutter_cell(id, trash)
