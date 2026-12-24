@@ -165,6 +165,12 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- The launcher mark is drawn (#799, design FullGutter 6): one 24-grid panel frame open on the left,
+  replacing manga's `▣` glyph and nahui's compass in the corner, the hidden-gutter bar launcher, nahui's
+  compact launcher glyph and the portrait row. It is drawn, never set in a font (the mono faces have no
+  katakana): manga strokes the centreline `M5 6.75H17.25V17.25H5` 3.5u (butt caps, miter joins, whole px at
+  the drawn size) in `launch-fg` on the viewed line's ink block; nahui draws the accent `launcher` hairline
+  (`M5 5H19V19H5`, 1.75u round) from `vimado/lineicons.lua`. Both at `palette.px(22)`, scaling with density.
 - A line switch that changes the ink no longer re-renders the wallpaper (#787): the SFX word's Japanese line, in
   the ink, is drawn in its own desktop wibox like the corner stamp (its antialiased edges can differ by up to
   3/255; the full mode, where it is paper, keeps it on the wallpaper). kitty's `vimado.conf` write and `SIGUSR1`

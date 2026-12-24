@@ -29,7 +29,7 @@ function C.cell(s, undo)
   local role, right = palette.role, config.gutter_side == "right"
   local edge = skin.traits[palette.skin].gutter_edge
   local rule = palette.skin == "nahui" and role.border_subtle or ui.rule(role.aux_rule)
-  local mark = require("vimado.gutterfoot").mark(undo)
+  local mark = require("vimado.gutterfoot").mark{ undo = undo }
   local bg = role.aux_bg
   -- the gutter's own gradient (vimado/sidebar.lua), the same box: it runs on through the corner
   local stops = wibar_gradient.stops(role, "aux_bg")

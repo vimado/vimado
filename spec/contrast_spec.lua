@@ -107,7 +107,7 @@ end)
 -- regular (palette.fonts, no bold on the primary family), so nothing counts as
 -- "large text"; the only AA_LARGE case is a non-text glyph (WCAG 1.4.11, 3:1).
 local AA_LARGE = {
-  ["launch_fg/launch_bg"] = "the launcher button is a single ▣ glyph (wibar.lua launcher_button)",
+  ["launch_fg/launch_bg"] = "the launcher mark is a single drawn glyph (gutterfoot.lua mark)",
   ["fg_3/wibar_bg"] = "the nahui agent cell while listening is a bare 1px ring, no text (wibar.lua agent_slot)",
   ["tag_fg_empty/wibar_bg"] = "the manga agent cell while listening is a single ⇄ glyph (wibar.lua agent_slot)",
 }

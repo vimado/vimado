@@ -91,6 +91,11 @@ describe("lineicons.ops", function()
     assert.are.same({ kind = "rect", x = 2, y = 4, w = 20, h = 16, r = 2 }, lineicons.ops("floating")[1])
   end)
 
+  it("draws the launcher as the mark's centreline (#799)", function()
+    assert.are.same({ kind = "path", points = { { 5, 5 }, { 19, 5 }, { 19, 19 }, { 5, 19 } }, closed = false },
+      lineicons.ops("launcher")[1])
+  end)
+
   it("caches per id", function()
     assert.are.equal(lineicons.ops("master"), lineicons.ops("master"))
   end)

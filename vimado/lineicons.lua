@@ -20,9 +20,9 @@ M.ICONS = {
   frozen     = { "M12 2v20", "M4.9 7l14.2 10", "M19.1 7 4.9 17", "m9 4 3 3 3-3", "m9 20 3-3 3 3" },
   marked     = { "M20 6 9 17l-5-5" },
   scratch    = { { rect = { 3, 3, 18, 18, 2 } }, "M3 9h18", "m9 14 3 3 3-3" },
-  -- the bar's launcher while the gutter shows (#769): four tiles
-  launcher   = { { rect = { 3, 3, 7, 7, 1.5 } }, { rect = { 14, 3, 7, 7, 1.5 } },
-                 { rect = { 3, 14, 7, 7, 1.5 } }, { rect = { 14, 14, 7, 7, 1.5 } } },
+  -- the launcher mark (#799, design FullGutter 6): a panel frame open on
+  -- the left; the same shape manga draws heavy
+  launcher   = { "M5 5H19V19H5" },
   agent      = { "M8 3 4 7l4 4", "M4 7h16", "m16 21 4-4-4-4", "M20 17H4" },
 
   -- the app pictograms (design assets/Icons, 32 grid scaled to 24; #487): the
