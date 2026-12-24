@@ -1,0 +1,394 @@
+<!-- @dsCard group="Shell" height=3200 subtitle="Full-height gutter (#789, picked 1A, 2 P-A + H-A, 3B, 4B, 5B): the gutter's corner holds the launcher, a glyph-only layout cell, a tighter mode chip, one L on reveal; both skins, light and dark, 1280 and 1920 px" -->
+<style>
+.fg-page{padding:16px;display:flex;flex-direction:column;gap:18px;font-family:var(--wm-font-ui);color:var(--fg-1)}
+.fg-page h3{margin:0;font:600 14px/1.3 var(--wm-font-ui);color:var(--fg-1)}
+.fg-page h4{margin:0;font:600 12.5px/1.3 var(--wm-font-ui);color:var(--fg-1)}
+.fg-note{margin:4px 0 0;font:400 12px/1.5 var(--wm-font-ui);color:var(--fg-2);max-width:1040px}
+.fg-note b{font-weight:600;color:var(--fg-1)}
+.fg-note code,.fg-cap code{font:400 11px/1 var(--wm-font-mono)}
+.fg-tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.fg-seg{display:inline-flex;border:1px solid var(--border-default)}
+.fg-seg button{all:unset;cursor:pointer;padding:4px 10px;font:500 11.5px/1.2 var(--wm-font-ui);color:var(--fg-2);border-right:1px solid var(--border-subtle)}
+.fg-seg button:last-child{border-right:0}
+.fg-seg button.on{background:var(--accent);color:var(--accent-fg)}
+.fg-seg button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.fg-var{display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--border-subtle)}
+.fg-rec{font:600 10.5px/1 var(--wm-font-mono);color:var(--accent);margin-left:6px}
+.fg-rows{display:flex;flex-direction:column;gap:10px}
+.fg-theme{background:var(--bg);padding:8px;border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:5px;min-width:0}
+.fg-tname{font:600 10.5px/1 var(--wm-font-mono);color:var(--fg-2)}
+.fg-cap{font:400 10.5px/1.35 var(--wm-font-mono);color:var(--fg-3)}
+.fg-cols{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.fg-cols>div{flex:1 1 0;min-width:0}
+.fg-fit{position:relative;overflow:hidden;width:100%}
+.fg-fit>.fg-desk{position:absolute;left:0;top:0;transform-origin:0 0}
+.fg-fit.is-one{overflow:auto}
+.fg-fit.is-one>.fg-desk{position:relative}
+.fg-crop{overflow-x:auto;max-width:100%;border:1px solid var(--border-subtle)}
+
+/* ---------- the desk: absolute boxes at 1:1 px ---------- */
+.fg-desk{position:relative;background:var(--bg);border:1px solid var(--border-subtle);box-sizing:content-box;overflow:hidden;font:500 11px/1 var(--wm-font-mono)}
+.fg-desk>*{position:absolute;box-sizing:border-box}
+.fg-bar{display:flex;align-items:stretch;background:var(--wibar-bg);color:var(--wibar-fg);overflow:hidden;z-index:3}
+.fg-skin-nahui .fg-bar.is-edge,.fg-skin-nahui .fg-corner.is-edge{background:linear-gradient(to bottom,var(--wibar-edge) 0,var(--wibar-edge) 12%,var(--wibar-bg) 20%,var(--wibar-bg) 100%)}
+.fg-rule{background:var(--mode-normal);z-index:6}
+.fg-side{display:flex;align-items:stretch;flex:0 0 auto}
+.fg-mid{display:flex;align-items:stretch;flex:1 1 auto;min-width:0;justify-content:flex-start;overflow:hidden}
+.fg-cell{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;white-space:nowrap;overflow:hidden;box-sizing:border-box;padding:0 6px;position:relative}
+.fg-dim{color:var(--task-fg-normal)}
+.fg-launch{background:var(--launch-bg);color:var(--launch-fg);font-weight:700}
+.fg-skin-nahui .fg-launch{background:transparent;color:var(--accent);font-size:1.3em}
+.fg-tag{color:var(--tag-num)}
+.fg-tag.is-focus{background:var(--tag-bg-focus);color:var(--tag-fg-focus)}
+.fg-skin-nahui .fg-tag.is-focus{box-shadow:inset 0 2px 0 var(--accent)}
+.fg-tag small{font:400 .82em/1 var(--wm-font-ui);margin-left:3px;opacity:.85}
+.fg-clock{background:var(--clock-bg);color:var(--clock-fg);font-weight:700}
+.fg-skin-nahui .fg-clock{background:transparent;color:var(--wibar-fg);font-weight:500}
+.fg-tray i{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;opacity:.75;box-sizing:border-box;margin:0 2px}
+.fg-new{box-shadow:inset 0 0 0 1.5px var(--info)}
+/* layout cell variants */
+.fg-lay .g{font-size:1.25em;line-height:1}
+.fg-lay .n{font-size:.9em;letter-spacing:.06em;color:var(--fg-3)}
+.fg-skin-manga .fg-lay .n{color:var(--wibar-fg);opacity:.6}
+.fg-lay.is-two{flex-direction:column;gap:1px}
+.fg-lay.is-two .n{font-size:.66em;letter-spacing:.04em}
+.fg-tip{position:absolute;z-index:8;background:var(--fg-1);color:var(--bg);font:400 10.5px/1 var(--wm-font-ui);padding:4px 7px;white-space:nowrap}
+/* mode chip */
+.fg-mode{color:var(--fg-3)}
+.fg-mode .w{display:inline-flex;align-items:center;height:100%;box-sizing:border-box}
+.fg-skin-nahui .fg-mode.is-on .w{color:var(--fg-1);box-shadow:inset 0 -2px 0 var(--mode-c)}
+.fg-skin-manga .fg-mode .chip{display:inline-flex;align-items:center;height:18px;gap:0;box-sizing:border-box}
+.fg-skin-manga .fg-mode.is-on .chip{background:var(--wibar-fg);color:var(--wibar-bg)}
+.fg-skin-manga .fg-mode .chip .r{width:3px;align-self:stretch;background:var(--mode-c)}
+.fg-mode .p{color:var(--fg-3);margin-left:6px}
+.fg-skin-manga .fg-mode.is-on .p{color:var(--wibar-bg);opacity:.75}
+.fg-mode .rec{display:inline-flex;align-items:center;justify-content:center;font:700 .82em/1 var(--wm-font-mono);background:var(--client-border-urgent);color:var(--bg);padding:2px 3px;margin-left:4px}
+.fg-mode.is-two .w{flex-direction:column;justify-content:center;gap:1px;align-items:flex-start}
+.fg-mode.is-two .p{margin:0;font-size:.66em}
+.fg-skin-manga .fg-mode.is-two .chip{height:auto;min-height:18px;padding:2px 0}
+.fg-mode .slack{outline:1px dashed var(--fg-4);outline-offset:-1px}
+/* bar tabs, simplified */
+.fg-tab{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;box-sizing:border-box;padding:0 7px;color:var(--task-fg-normal);border-right:1px dashed var(--fg-4);white-space:nowrap;overflow:hidden;font:400 1em/1 var(--wm-font-ui)}
+.fg-skin-nahui .fg-tab{border-right:1px solid var(--border-subtle)}
+.fg-tab .g{font-family:var(--wm-font-mono);opacity:.85}
+.fg-tab.is-focus{background:var(--task-bg-focus);color:var(--task-fg-focus);justify-content:center;flex:1 1 auto;min-width:0}
+.fg-skin-manga .fg-tab.is-focus{box-shadow:inset 0 -2px 0 var(--task-rule-focus);text-transform:uppercase;font-family:var(--wm-font-mono)}
+.fg-skin-nahui .fg-tab.is-focus{box-shadow:inset 0 2px 0 var(--accent)}
+.fg-tab .ctl{margin-left:auto;padding-left:8px;letter-spacing:3px;font-family:var(--wm-font-mono)}
+/* the corner (point 1) */
+.fg-corner{display:flex;align-items:stretch;z-index:5;overflow:hidden}
+.fg-corner.is-gut{background:var(--aux-bg);justify-content:center;align-items:center;border-right:1px solid var(--aux-border);border-bottom:1px dashed var(--aux-rule)}
+.fg-skin-nahui .fg-corner.is-gut{border-bottom:1px solid var(--border-subtle)}
+.fg-corner.is-bar{background:var(--wibar-bg);color:var(--wibar-fg)}
+.fg-corner.is-block{background:var(--launch-bg);color:var(--launch-fg);justify-content:center;align-items:center;font-weight:700;border-right:1px solid var(--aux-border)}
+.fg-skin-nahui .fg-corner.is-block{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+.fg-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-weight:700}
+.fg-skin-manga .fg-mark{background:var(--launch-bg);color:var(--launch-fg)}
+.fg-skin-nahui .fg-mark{color:var(--accent);font-size:15px}
+.fg-corner .badge{font:700 11px/1 var(--wm-font-mono);color:var(--aux-label)}
+/* gutter */
+.fg-gut{background:var(--aux-bg);color:var(--aux-fg);display:flex;flex-direction:column;overflow:hidden;font:500 10px/1 var(--wm-font-mono);z-index:2}
+.fg-gut.is-l{border-right:1px solid var(--aux-border)}.fg-gut.is-r{border-left:1px solid var(--aux-border)}
+.fg-gut.is-row{flex-direction:row;border-top:1px solid var(--aux-border);align-items:stretch}
+.fg-gline{display:flex;gap:2px;padding:4px 3px 4px 6px;border-bottom:1px dashed var(--aux-rule);align-items:flex-start}
+.fg-gut.is-row .fg-gline{border-bottom:0;border-right:1px dashed var(--aux-rule);align-items:center;padding:0 6px}
+.fg-skin-nahui .fg-gline{border-color:var(--border-subtle);border-style:solid}
+.fg-gline .num{width:12px;padding-top:4px;color:var(--aux-label)}
+.fg-gut.is-row .fg-gline .num{padding:0}
+.fg-gline.is-focus{box-shadow:inset 3px 0 0 var(--accent)}
+.fg-gut.is-row .fg-gline.is-focus{box-shadow:inset 0 -3px 0 var(--accent)}
+.fg-gline.is-focus .num{color:var(--accent);font-weight:700}
+.fg-gline .cells{display:flex;flex-wrap:wrap;gap:2px;width:55px}
+.fg-gut.is-row .fg-gline .cells{width:auto;flex-wrap:nowrap}
+.fg-pc{position:relative;width:17px;height:17px;flex:0 0 auto}
+.fg-pc::before,.fg-pc::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 4px,100% 100%,0 100%,0 4px)}
+.fg-pc::before{inset:0;background:var(--aux-fg);opacity:.75}
+.fg-pc::after{inset:1px;background:var(--aux-bg)}
+.fg-pc>b{position:absolute;inset:3px 0 0;display:flex;align-items:center;justify-content:center;z-index:1;font:500 9px/1 var(--wm-font-mono);color:var(--aux-fg)}
+.fg-pc.is-cur::after,.fg-pc.is-cur::before{background:var(--accent);opacity:1}
+.fg-pc.is-cur>b{color:var(--accent-fg)}
+.fg-gsp{flex:1 1 auto}
+.fg-gfoot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 4px;border-top:1px dashed var(--aux-rule)}
+.fg-skin-nahui .fg-gfoot{border-top:1px solid var(--border-subtle)}
+.fg-gut.is-row .fg-gfoot{flex-direction:row;border-top:0;border-left:1px dashed var(--aux-rule);padding:0 8px}
+.fg-gtray{display:grid;grid-template-columns:16px;gap:4px}
+.fg-gtray i{width:13px;height:13px;border:1.5px solid var(--aux-fg);border-radius:3px;opacity:.7;box-sizing:border-box;display:block}
+.fg-vclock{display:flex;flex-direction:column;align-items:center}
+.fg-vclock b{font:700 20px/.95 var(--wm-font-mono);color:var(--aux-fg)}
+.fg-vclock small{font:500 9px/1.3 var(--wm-font-mono);color:var(--aux-label);margin-top:2px}
+.fg-skin-manga .fg-vclock{background:var(--clock-bg);padding:4px 7px 3px}
+.fg-skin-manga .fg-vclock b{color:var(--clock-fg)}
+.fg-skin-manga .fg-vclock small{background:var(--clock-day-bg);color:var(--clock-day);padding:0 3px}
+/* page */
+.fg-pg{display:flex;gap:4px;padding:4px;z-index:1}
+.fg-pane{flex:1;border:1px solid var(--client-border-normal);background:var(--surface-0);padding:6px;display:flex;flex-direction:column;gap:5px;min-width:0;overflow:hidden}
+.fg-pane.is-focus{border-color:var(--client-border-focus)}
+.fg-pane i{display:block;height:4px;background:var(--fg-4);opacity:.55}
+.fg-pane.is-full{border:0;background:var(--surface-0)}
+/* zen */
+.fg-zedge{background:var(--border-subtle);z-index:6}
+.fg-zstrip{background:var(--titlebar-bg-focus);color:var(--titlebar-fg-focus);font:400 9px/14px var(--wm-font-ui);text-align:center;height:14px}
+.fg-hover{z-index:9;width:14px;height:14px;pointer-events:none}
+.fg-hover::before{content:"";position:absolute;left:0;top:0;border-left:6px solid var(--fg-1);border-top:6px solid var(--fg-1);border-right:6px solid transparent;border-bottom:6px solid transparent}
+.fg-lift{box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.fg-skin-manga .fg-lift{box-shadow:3px 3px 0 var(--fg-1)}
+.fg-seam{background:var(--fg-3);z-index:7;width:2px}
+</style>
+<div class="fg-page" id="fg-root"></div>
+<script>
+(function(){
+var root=document.getElementById("fg-root");
+var THEMES={"manga-kami":"manga · Kami (light)","manga-yoru":"manga · Yoru (dark)","nahui-paper":"nahui · Paper (light)","nahui-midnight":"nahui · Midnight (dark)"};
+var MIXED=[["manga-kami",1280],["manga-yoru",1920],["nahui-paper",1920],["nahui-midnight",1280]];
+var st={pt:"1",w:"mixed",fit:true};
+try{var sv=JSON.parse(localStorage.getItem("fg-state")||"null");if(sv)for(var k in sv)st[k]=sv[k];}catch(e){}
+function save(){try{localStorage.setItem("fg-state",JSON.stringify(st));}catch(e){}}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function cw(t,px){return Math.round(String(t).length*(px||6.6));}
+
+// ---------- data ----------
+var GL={kitty:"❯",firefox:"◎",mpv:"▶",btop:"▦"};
+var LINES=[{n:1,cl:["ff","nv"]},{n:2,cl:["nv","zs","bt"],view:1},{n:3,cl:["mp"]}];
+var ONE=[{n:1,cl:["nv","zs","ff"],view:1}];
+var TABS=[["kitty","nvim — ~/src/vimado"],["kitty","zsh"],["btop","btop"]];
+// density: bar height per skin, font scale, gutter width (96 dpi)
+var DEN={normal:{h:{manga:28,nahui:26},f:1,gw:80},touch:{h:{manga:40,nahui:40},f:14/11,gw:96},tv:{h:{manga:64,nahui:64},f:18/11,gw:124}};
+// layouts: glyph, the bar's name today, a short name (C)
+var LAY={tile:["田","master","mst"],tilebottom:["⊟","tilebottom","tbt"],max:["□","mono","mno"],scroll:["⇆","scroll","scr"],bsp:["╋","bsp","bsp"]};
+
+function box(cls,x,y,w,h,inner,extra){return '<div class="'+cls+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px'+(extra||"")+'">'+(inner||"")+'</div>';}
+function cell(cls,inner,w,extra){return '<span class="fg-cell '+cls+'" style="width:'+w+'px'+(extra||"")+'">'+inner+'</span>';}
+
+// ---------- the layout cell (point 3): [html, width] ----------
+function layW(kind,f){
+ var g=Math.round(14*f), pad=Math.round(6*f);
+ if(kind==="today") return Math.round(12*f)*2+g+6+cw("TILEBOTTOM",6.6*f*.9);
+ if(kind==="two") return pad*2+Math.max(g,cw("TILEBOTTOM",4.9*f));
+ if(kind==="short") return pad*2+g+4+cw("TBT",6.2*f);
+ return Math.max(pad*2+g,Math.round(22*f)); // glyph only, at least hit_min
+}
+function layCell(kind,f,lay,tip){
+ var L=LAY[lay||"tile"], w=layW(kind,f), M;
+ if(kind==="today") return cell("fg-dim fg-lay",'<span class="g">'+L[0]+'</span><span class="n">'+L[1].toUpperCase()+'</span>',w,";gap:6px");
+ if(kind==="two") return cell("fg-dim fg-lay is-two",'<span class="g">'+L[0]+'</span><span class="n">'+L[1].toUpperCase()+'</span>',w);
+ if(kind==="short") return cell("fg-dim fg-lay",'<span class="g">'+L[0]+'</span><span class="n">'+L[2].toUpperCase()+'</span>',w);
+ return cell("fg-dim fg-lay",'<span class="g">'+L[0]+'</span>'+(tip?'<span class="fg-tip" style="left:2px;top:calc(100% + 4px)">'+L[1]+' · mod+space</span>':''),w,tip?";overflow:visible":"");
+}
+
+// ---------- the mode chip (point 4) ----------
+// st: {m:"normal"|null, p:"2d", rec:"a"}; kind: today | A | B | C
+var MODEC={normal:"--mode-normal",visual:"--mode-visual",pointer:"--mode-pointer",client:"--mode-client"};
+function modeW(kind,skin,f){
+ var M=skin==="manga", word=cw("POINTER",6.6*f);
+ if(kind==="today") return word+cw(" 12dd rec @a",6.6*f)+Math.round((M?12+12:20)*f)+(M?3:0);
+ if(kind==="A") return word+cw(" 12dd rec @a",6.6*f)+Math.round((M?6+8:12)*f)+(M?3:0);
+ if(kind==="B") return word+cw(" 12dd",6.6*f)+Math.round(26*f)+Math.round((M?6+8:12)*f)+(M?3:0);
+ return Math.max(word,cw("12dd @a",4.6*f))+Math.round((M?6+8:12)*f)+(M?3:0);
+}
+function modeCell(kind,skin,f,s){
+ var M=skin==="manga", w=modeW(kind,skin,f), on=s&&(s.m||s.rec);
+ var word=s&&s.m?(M?s.m.toUpperCase():s.m.charAt(0).toUpperCase()+s.m.slice(1)):(s&&s.rec&&!s.m?"":"--");
+ var p=s&&s.p||"", rec=s&&s.rec;
+ if(kind==="B"&&p.length>4) p="…"+p.slice(-3);
+ var tail="";
+ if(kind==="B"||kind==="C"){ if(rec) tail='<span class="rec">@'+rec+'</span>'; }
+ else if(rec) p=(p?p+" ":"")+"rec @"+rec;
+ if(s&&s.rec&&!s.m&&kind!=="B"&&kind!=="C"){word="rec @"+rec;p="";}
+ if(s&&s.rec&&!s.m&&(kind==="B"||kind==="C")){word="";}
+ var col='var('+(MODEC[s&&s.m]||"--mode-normal")+')';
+ var pin=(kind==="C")?'<span class="w">'+(word?'<span>'+esc(word)+'</span>':'')+'<span class="p">'+esc(p)+tail+'</span></span>':'<span class="w"><span>'+esc(word)+'</span>'+(p?'<span class="p">'+esc(p)+'</span>':'')+tail+'</span>';
+ var inner=M?'<span class="chip"><span class="r"></span><span style="padding:0 '+Math.round((kind==="today"?6:4)*f)+'px;display:inline-flex;align-items:center;height:100%">'+pin+'</span></span>':pin;
+ var pad=Math.round((kind==="today"?(M?6:10):(M?3:6))*f);
+ return cell("fg-mode"+(on?" is-on":"")+(kind==="C"?" is-two":""),inner,w,";justify-content:"+(M?"center":"flex-start")+";padding:0 "+pad+"px;--mode-c:"+col);
+}
+
+// ---------- bar ----------
+function tabs(f){
+ return '<span class="fg-tab is-focus"><span class="g">'+GL.kitty+'</span><span class="n">'+esc(TABS[0][1])+'</span><span class="ctl">– □ ×</span></span>'
+  +TABS.slice(1).map(function(t){return '<span class="fg-tab" style="width:'+Math.round(96*f)+'px"><span class="g">'+GL[t[0]]+'</span><span class="n">'+esc(t[1])+'</span></span>';}).join("");
+}
+function barInner(skin,o){
+ var M=skin==="manga", f=o.f||1, L="", R="";
+ if(o.launch) L+=o.launch;
+ if(M&&!o.noaux) L+=cell("fg-dim",o.gutter?"▮":"▯",Math.round(20*f));
+ var name=o.lines===ONE?"dev":"dev";
+ L+='<span class="fg-cell fg-tag is-focus" style="width:'+Math.round((22+cw(name,6.4))*f)+'px">2<small>'+name+'</small></span>';
+ L+=layCell(o.layout||"today",f,o.lay,o.tip);
+ if(o.mode!==false) L+=modeCell(o.modek||"today",skin,f,o.mst===undefined?{m:"normal"}:o.mst);
+ if(!o.gutter){R+=cell("fg-dim",'<span class="fg-tray"><i></i><i></i><i></i></span>',Math.round(58*f));
+  R+=M?cell("fg-clock","14:22",Math.round(54*f)):cell("fg-clock","Wed 23 · 14:22",Math.round(100*f));}
+ return '<span class="fg-side">'+L+'</span><span class="fg-mid">'+(o.notabs?"":tabs(f))+'</span><span class="fg-side">'+R+'</span>';
+}
+function launchCell(skin,f,w){return cell("fg-launch",M_(skin)?"▣":"✦",w||Math.round(28*f));}
+function M_(skin){return skin==="manga";}
+
+// ---------- gutter ----------
+function piece(lab,cur){return '<span class="fg-pc'+(cur?" is-cur":"")+'"><b>'+esc(lab)+'</b></span>';}
+function gline(l){return '<div class="fg-gline'+(l.view?" is-focus":"")+'"><span class="num">'+l.n+'</span><span class="cells">'+l.cl.map(function(c,i){return piece(c,l.view&&i===0);}).join("")+'</span></div>';}
+function gutterHtml(o,row){
+ var foot='<div class="fg-gfoot">'+(row?'':'<span class="fg-gtray"><i></i><i></i><i></i></span>')+'<span class="fg-vclock"'+(row?' style="flex-direction:row;gap:4px"':'')+'><b'+(row?' style="font-size:13px"':'')+'>14</b><b'+(row?' style="font-size:13px"':'')+'>22</b>'+(row?'':'<small>WED 23</small>')+'</span></div>';
+ return (o.head||"")+(o.lines||LINES).map(gline).join("")+'<div class="fg-gsp"></div>'+foot;
+}
+
+// ---------- desk ----------
+// o: gutter (bool), join A|B|C, side left|right, H, f, lines, zen {...}, launchAt "bar"|"row"
+function desk(theme,W,H,o){
+ var skin=theme.split("-")[0], M=skin==="manga", f=o.f||1, d=o.den||"normal", bh=Math.round(DEN[d].h[skin]), gw=o.gw||DEN[d].gw;
+ var out=[], right=o.side==="right", edge=" is-edge";
+ var lines=o.lines||LINES;
+ var zen=o.zen||null, showBar=!zen||zen.bar, showGut=o.gutter&&(!zen||zen.gut);
+ var lift=zen&&(zen.bar||zen.gut)?" fg-lift":"";
+ // geometry
+ var bx=0,bw=W, gx=right?W-gw:0, page={x:0,y:bh,w:W,h:H-bh};
+ if(o.portrait){
+  var ah=bh;
+  if(o.portrait==="side"){ bx=gw; bw=W-gw; page={x:gw,y:bh,w:W-gw,h:H-bh}; }
+  else page={x:0,y:bh,w:W,h:H-bh-(o.gutter?ah:0)};
+ } else if(o.gutter){ bx=right?0:gw; bw=W-gw; page={x:right?0:gw,y:bh,w:W-gw,h:H-bh}; }
+ if(zen){ page={x:0,y:0,w:W,h:H}; }
+ // page
+ var panes=o.full?'<div class="fg-pane is-full"><i style="width:30%"></i><i style="width:60%"></i><i style="width:45%"></i><i style="width:70%"></i></div>'
+  :[1,0,0].map(function(fc){return '<div class="fg-pane'+(fc?" is-focus":"")+'">'+(zen?'<span class="fg-zstrip" style="position:static;margin:-6px -6px 4px">'+(fc?"nvim — ~/src/vimado":"zsh")+'</span>':'')+'<i style="width:40%"></i><i style="width:70%"></i><i style="width:55%"></i><i style="width:30%"></i></div>';}).join("");
+ out.push(box("fg-pg",page.x,page.y,page.w,page.h,panes));
+ // the gutter
+ var launchC=launchCell(skin,f);
+ if(o.portrait&&o.portrait!=="side"&&o.gutter){
+  var head=o.portrait==="row"?'<span class="fg-cell" style="padding:0 4px">'+'<span class="fg-mark">'+(M?"▣":"✦")+'</span></span>':'';
+  out.push(box("fg-gut is-row",0,H-bh,W,bh,head+lines.map(gline).join("")+'<div class="fg-gsp"></div>'+'<div class="fg-gfoot"><span class="fg-vclock" style="flex-direction:row;gap:4px"><b style="font-size:13px">14</b><b style="font-size:13px">:22</b></span></div>'));
+ } else if(showGut){
+  var j=o.join||"A", gy=j==="B"?bh:0, cornerH=bh;
+  out.push(box("fg-gut "+(right?"is-r":"is-l")+lift,gx,j==="B"?bh:bh,gw,H-bh,gutterHtml({lines:lines})));
+  // the corner cell
+  var cx=gx, inner;
+  if(o.cornerBadge) inner='<span class="badge">'+o.cornerBadge+'</span>';
+  if(j==="A") out.push(box("fg-corner is-gut"+lift,cx,0,gw,cornerH,inner||'<span class="fg-mark">'+(M?"▣":"✦")+'</span>'));
+  else if(j==="B") out.push(box("fg-corner is-bar"+(M?"":edge)+lift,cx,0,gw,cornerH,inner?'<span class="fg-cell" style="width:100%">'+inner+'</span>':(right?'<span style="flex:1"></span>'+(M?cell("fg-dim","▮",20):"")+launchC:launchC+(M?cell("fg-dim","▮",20):""))));
+  else out.push(box("fg-corner is-block"+lift,cx,0,gw,cornerH,inner||'<span style="font-size:'+(M?13:16)+'px">'+(M?"▣":"✦")+'</span>'));
+ }
+ // the bar
+ if(showBar){
+  var bo=Object.assign({},o,{f:f});
+  if(zen&&zen.barFull){ bx=0; bw=W; bo.gutter=false; }
+  var hasLaunch=!o.gutter||(o.portrait&&o.portrait!=="side"&&o.portrait!=="row")||(zen&&zen.barFull);
+  if(o.portrait==="row") hasLaunch=false;
+  if(o.cornerless) hasLaunch=false;
+  if(hasLaunch) bo.launch=o.join==="C"&&!o.portrait?cell("fg-launch",M?"▣":"✦",gw,M?"":";background:var(--accent-soft);box-shadow:inset 0 -2px 0 var(--accent)"):launchC;
+  if(o.join==="B"&&o.gutter&&!o.portrait&&!(zen&&zen.barFull)) bo.noaux=true; // manga's ▮ sits in the corner
+  if(right&&o.gutter&&!o.portrait) bo.noaux=bo.noaux;
+  out.push(box("fg-bar"+(M?"":edge)+lift,bx,0,bw,bh,barInner(skin,bo),";font-size:"+(11*f)+"px"+(o.tip?";overflow:visible":"")));
+  if(M&&(o.mst===undefined||(o.mst&&o.mst.m))&&!o.noRule){
+   var rx=bx, rw=bw;
+   if(o.join==="B"&&o.gutter&&!o.portrait&&!(zen&&zen.barFull)&&showGut){ rx=0; rw=W; }
+   out.push(box("fg-rule",rx,bh-3,rw,3,""));
+  }
+ }
+ // zen marks: the 2px edges where a hover reveals
+ if(zen){
+  if(!zen.bar) out.push(box("fg-zedge",zen.topFrom||0,0,W-(zen.topFrom||0),2,""));
+  if(o.gutter&&!zen.gut) out.push(box("fg-zedge",0,0,2,H,""));
+  if(zen.at) out.push(box("fg-hover",zen.at[0],zen.at[1],14,14,""));
+ }
+ return '<div class="wm-root fg-desk fg-skin-'+skin+'" data-theme="'+theme+'" style="width:'+W+'px;height:'+H+'px">'+out.join("")+'</div>';
+}
+function fitWrap(html,W,H,maxH){return '<div class="fg-fit'+(st.fit?"":" is-one")+'" data-w="'+W+'" data-h="'+H+'"'+(maxH?' data-mh="'+maxH+'"':'')+'>'+html+'</div>';}
+// the top-left (or top-right) corner enlarged: cw x ch px of the desk at scale z
+function zoom(theme,W,H,o,cw_,ch,z,fromRight,fromBottom){var x0=fromRight?W-cw_:0,y0=fromBottom?H-ch:0;
+ return '<div class="fg-crop" style="width:'+Math.round(cw_*z)+'px;height:'+Math.round(ch*z)+'px;overflow:hidden;margin-top:4px"><div style="transform:scale('+z+') translate(-'+x0+'px,-'+y0+'px);transform-origin:0 0;width:'+W+'px">'+desk(theme,W,H,o)+'</div></div>';}
+function one(theme,W,H,o,cap,maxH){return fitWrap(desk(theme,W,H,o),W+2,H+2,maxH)+(o.z?zoom(theme,W,H,o,o.z[0],o.z[1],o.z[2],o.z[3]):'')+(cap?'<div class="fg-cap">'+cap+'</div>':'');}
+function cols(items){return '<div class="fg-cols">'+items.map(function(x){return '<div>'+x+'</div>';}).join("")+'</div>';}
+// a 1:1 crop of a desk's top-left (point 3, 4)
+function crop(theme,W,o,cw_,cap){var skin=theme.split("-")[0],bh=DEN[o.den||"normal"].h[skin];
+ return '<div class="fg-crop" style="width:'+cw_+'px;height:'+(bh+(o.tip?26:6))+'px">'+desk(theme,W,bh+(o.tip?26:6),Object.assign({notabs:false},o))+'</div>'+(cap?'<div class="fg-cap">'+cap+'</div>':'');}
+
+function rowsFor(){return st.w==="mixed"?MIXED:[["manga-kami",+st.w],["manga-yoru",+st.w],["nahui-paper",+st.w],["nahui-midnight",+st.w]];}
+function variant(title,rec,note,mk){
+ return '<section class="fg-var"><h4>'+title+(rec?'<span class="fg-rec">'+rec+'</span>':'')+'</h4><p class="fg-note">'+note+'</p><div class="fg-rows">'+rowsFor().map(function(r){
+  return '<div class="fg-theme wm-root" data-theme="'+r[0]+'"><div class="fg-tname">'+THEMES[r[0]]+' · '+r[1]+' px</div>'+mk(r[0],r[1])+'</div>';}).join("")+'</div></section>';
+}
+var H16=function(W){return Math.round(W*9/16);};
+
+var POINTS={
+ "1":{t:"1 · The corner and the bar–gutter join",
+  n:'The gutter runs the screen\'s full height (80px, the BarSpace 1A gutter: items at the foot) and its head is the top-left corner, bar-high; the bar starts at the gutter\'s edge and is 80px shorter. A mode holds (normal) so the joins show: nahui\'s focused-bar top-edge gradient (<code>wibar-edge</code>, #519), manga\'s 3px mode rule along the bar\'s bottom (#518). Right of each: the gutter hidden (<code>gutter = "auto"</code> with one line, <code>Zb</code>, or <code>false</code>): the bar runs full width and its first cell, the launcher, keeps the corner.',
+  v:[["A · The gutter's corner: paper, the keyline to the top","picked",'The corner cell is the gutter\'s head in <code>aux-bg</code>, the 22px launcher mark centred (manga the <code>launch-bg</code> block, nahui the accent compass), a <code>aux-rule</code> under it like a line\'s. The gutter\'s keyline (<code>aux-border</code>) runs the full height; the bar\'s edge, gradient or rule, starts at the gutter. The corner reads as a panel of the gutter (manga: a paper notch beside the ink band). Hidden: the launcher drops back to the bar\'s 28px first cell, so the corner changes colour and the mark moves 26px.',"A"],
+     ["B · The bar turns the corner: bar-toned, the launcher at x = 0","",'The corner cell is drawn by the gutter but in the bar\'s look: <code>wibar-bg</code>, the bar\'s launcher cell at the screen\'s left edge (manga beside it the <code>▮</code> Zb cell, which is the gutter\'s toggle), and the bar\'s edge runs across it: nahui\'s gradient, manga\'s mode rule (the corner paints its slice of it on the same <code>vimado::modal</code>). The gutter\'s keyline starts under the bar. Hidden: the bar\'s own first cells are the same launcher and <code>▯</code> at the same x, so an auto toggle changes nothing in the corner; only the bar\'s right part moves.',"B"],
+     ["C · The corner is the launcher: one gutter-wide block","",'The whole corner cell is the launcher, 80 × bar height: manga in <code>launch-bg</code> (the line\'s ink, as the bar launcher today), nahui <code>accent-soft</code> with a 2px accent foot. The biggest target; the bar\'s edge stops at it, the gutter keyline runs to the top and frames it. Hidden: the bar\'s first cell stays the same 80px block, so the corner holds, at 52px more bar than today\'s launcher.',"C"]],
+  mk:function(v){return function(th,W){var H=H16(W)*0.5|0;
+   var Z=[230,80,2.4];return cols([one(th,W,H,{gutter:true,join:v[3],z:Z},"gutter shown (2+ lines); the corner enlarged"),one(th,W,H,{gutter:false,join:v[3],lines:ONE,z:Z},"gutter hidden (auto with one line, Zb, or gutter = false): the bar runs full width, the launcher its first cell")]);};}},
+ "2":{t:"2 · Portrait and multi-head",
+  n:'Portrait (today: the gutter is a bottom row, <code>aux_height</code> high, under the page) and two heads side by side, left focused. P picks the portrait corner, H the multi-head one; they combine. The launcher\'s job decides: a corner (or a screen edge) stops the pointer, so the target is as deep as the pointer can travel.',
+  v:[["P-A · Portrait: the bottom row stays, the bar keeps the top-left corner","picked",'No join in portrait: the row runs the full width at the bottom; the bar is full width on top with the launcher as its first cell, at the top-left corner as in landscape. One rule for both orientations: the launcher is always the top-left cell. The items the row cannot take (tray, clock in 1A\'s column form) stay in the bar.',"PA"],
+     ["P-B · Portrait: the row owns the bottom-left corner","",'The launcher moves into the row\'s first cell, the bottom-left corner (a corner, so as deep a target); the bar starts with the viewed line. The launcher\'s corner then depends on the orientation, and a rotate moves it across the screen.',"PB"],
+     ["P-C · Portrait goes full-height side too","",'Portrait takes the landscape gutter: full height on the left, the corner launcher (1A), the bottom row retires. At 1080 px it costs 7% of the width (80px); at 720, 11%. One shell for every screen; minimap rows wrap at <code>minimap.cols</code> as on landscape.',"PC"],
+     ["H-A · Every head the same: gutter left, launcher top-left","picked",'Each head has its own full-height gutter and corner launcher. On the right head the top-left corner sits on the seam (drawn), so the pointer passes into the left head: the cell is an edge target there (the top edge still stops it), not a corner. One look, one <code>gutter_side</code>.',"HA"],
+     ["H-B · Mirrored at the outer edges","",'The rightmost head\'s gutter goes to its right edge (<code>gutter_side</code> per screen: the outer side), its launcher top-right: every launcher is in a true corner. The minimap and the launcher change sides between heads.',"HB"],
+     ["H-C · One launcher, at the outer corner","",'Every head has its gutter on the left, but only the leftmost head\'s corner holds the launcher; the other heads\' corner cell shows the screen number (click: focus that screen, the palette\'s screens there). No launcher on a seam; mod+r still opens it on the focused head.',"HC"]],
+  mk:function(v){return function(th,W){var k=v[3];
+   if(k.charAt(0)==="P"){var PW=W===1920?1080:720,PH=W===1920?1920:1280;
+    var o=k==="PA"?{gutter:true,portrait:"bottom"}:k==="PB"?{gutter:true,portrait:"row"}:{gutter:true,portrait:"side",join:"A"};
+    var Z=function(oo,b){return zoom(th,PW,PH,oo,170,60,1.9,0,b);};
+    return cols([one(th,PW,PH,o,PW+" × "+PH+" portrait",300),one(th,PW,PH,Object.assign({},o,{gutter:false,lines:ONE}),"auto, one line",300),
+     Z(o,0)+'<div class="fg-cap">top-left, enlarged</div>'+Z(o,1)+'<div class="fg-cap">bottom-left, enlarged</div>']);}
+   var H=H16(W)*0.45|0, a={gutter:true,join:"A"}, b=Object.assign({},a);
+   if(k==="HB") b.side="right"; if(k==="HC") b.cornerBadge="2";
+   return '<div class="fg-cols" style="gap:2px"><div>'+one(th,W,H,Object.assign({z:[230,70,2,k==="HB"?0:1]},a),"head 1 (focused); its top-right, at the seam, enlarged")+'</div><div>'+one(th,W,H,Object.assign({mst:null,z:[230,70,2,k==="HB"?1:0]},b),"head 2; "+(k==="HB"?"its top-right":"its top-left, at the seam")+", enlarged")+'</div></div>';};}},
+ "3":{t:"3 · The layout cell",
+  n:'Today the cell is the layout\'s glyph and its name in tracked caps, padded 12px a side and as wide as the widest layout (<code>TILEBOTTOM</code>, #674), about 110px at 96 dpi. Each crop is 1:1: normal, touch and tv density (bar 28 / 40 / 64px, chrome font 11 / 14 / 18px). The cell stays fixed-width at its widest (#674) in every variant; left / right click still step to the next / previous layout, and the switcher (<code>mod+space</code> held) names every layout. Widths in the captions.',
+  v:[["today","",'Glyph + name, 12px pads.',"today"],
+     ["A · Two rows: the glyph over the name","",'The name sits under the glyph in caps at 0.66 of the chrome font: 7.3px at normal, 9px touch, 12px tv; the cell is as wide as the longest name at that size. At normal density the name is under the 9px floor the Zen strip set for chrome type, so it reads only at touch and tv.',"two"],
+     ["B · Glyph only, the name and key in a tooltip","picked",'The glyph alone, 6px pads, at least <code>hit_min</code> wide: 26 / 33 / 56px. The tooltip (shown on the first crop) names it and its key, <code>mod+space</code>; the switcher and the palette\'s <code>layout</code> rows name it too, and every glyph is distinct (<code>vimado/glyphs.lua</code>). Saves about 84px at normal.',"glyph"],
+     ["C · Glyph + a three-letter name","",'The glyph and a fixed three-letter skin copy (<code>MST TBT MNO SCR BSP</code>) at the chrome size. Still legible at normal density, about 52px; needs a short name per layout in <code>glyphs.layout_short</code> and for user layouts a fallback (the first three letters).',"short"]],
+  mk:function(v){return function(th,W){var skin=th.split("-")[0];
+   return ["normal","touch","tv"].map(function(d){var f=DEN[d].f;
+    return crop(th,W,{gutter:true,join:"A",den:d,f:f,gw:DEN[d].gw,layout:v[3],tip:v[3]==="glyph"&&d==="normal",mst:null},Math.min(W,Math.round(560*f)),d+": layout cell "+layW(v[3],f)+"px");}).join("");};}},
+ "4":{t:"4 · The mode chip's padding",
+  n:'The chip is fixed-width (#581): the widest mode word plus the longest pending line, <code>12dd rec @a</code>, and its pads (manga 6 + 6 inside the inverted chip and 6 a side; nahui 10 a side), so a mode enter or exit never relayouts the bar. Most of its width is the pending reserve. Each crop shows, left to right: idle, <code>normal</code>, <code>normal 2d</code>, <code>visual</code>, recording in insert, <code>pointer 12dd</code> recording. Normal density, 1:1; the dashed outline is the reserved width.',
+  v:[["today","",'',"today"],
+     ["A · Tighter pads only","",'Pads 6 → 3 a side (manga, inside 6 → 4), nahui 10 → 6. The reserve keeps the whole pending line. About 10px less.',"A"],
+     ["B · Reserve four keys, the recording a badge","picked",'The reserve holds the widest word and four pending keys (<code>12dd</code>); a longer pending line shows its last three keys after <code>…</code>. A recording leaves the text and becomes an <code>@a</code> badge in <code>client-border-urgent</code> after the word (vim\'s <code>recording @a</code>, as a mark). Pads as A. About 30px less, still fixed-width.',"B"],
+     ["C · Two rows: the word over the keys","",'The pending keys and the recording badge sit under the word at 0.66 of the chrome font, so the chip is as wide as its widest word. The narrowest (about 90px less), but the keys fall to 7.3px at normal density, the same floor as 3A.',"C"]],
+  mk:function(v){return function(th,W){var skin=th.split("-")[0];
+   var states=[null,{m:"normal"},{m:"normal",p:"2d"},{m:"visual"},{rec:"a"},{m:"pointer",p:"12dd",rec:"a"}];
+   var bh=DEN.normal.h[skin], w=modeW(v[3],skin,1);
+   return '<div class="fg-crop" style="display:flex;gap:6px;padding:4px;background:var(--bg)">'+states.map(function(s){
+    return '<div class="wm-root fg-desk fg-skin-'+skin+'" data-theme="'+th+'" style="width:'+w+'px;height:'+bh+'px;flex:0 0 auto"><div class="fg-bar" style="left:0;top:0;width:'+w+'px;height:'+bh+'px">'+modeCell(v[3],skin,1,s).replace('class="fg-cell','class="fg-cell slack')+'</div></div>';}).join("")+'</div><div class="fg-cap">chip width '+w+'px</div>';};}},
+ "5":{t:"5 · Zen and fullscreen reveal",
+  n:'Zen (#331) hides the bar and the gutter; a hover on a hidden bar\'s 2px screen edge (<code>border-subtle</code>) reveals it on top, without struts (#328). With a full-height gutter the two meet in the corner. The arrow marks the pointer. Fullscreen: a client fills the screen; a mode holding raises the bars over it (all variants: both, as one L, like a zen reveal by mode).',
+  v:[["A · Each edge its own bar","",'The top edge reveals the bar alone, at its place right of the gutter (the corner stays empty: no launcher); the left edge reveals the gutter, corner launcher included. What you get is what is under that edge; the launcher only comes with the gutter.',"A"],
+     ["B · One chrome: any edge raises the L","picked",'The top edge, the left edge or the corner reveal the bar and the gutter together, as shown when not in zen (1A corner). The pointer leaving the L hides both. One rule, the launcher is always in the corner, and the same L a mode raises.',"B"],
+     ["C · The top edge gives the hidden-gutter bar","",'The top edge reveals the bar full width, launcher first (the auto-hidden look); the left edge reveals the gutter alone, full height, with its corner; the corner reveals both. Two looks of the bar in zen.',"C"]],
+  mk:function(v){return function(th,W){var H=H16(W)*0.42|0, k=v[3], gw=80;
+   var top=k==="A"?{bar:1,gut:0,at:[W*0.5|0,1]}:k==="B"?{bar:1,gut:1,at:[W*0.5|0,1]}:{bar:1,gut:0,barFull:1,at:[W*0.5|0,1]};
+   var left=k==="A"?{bar:0,gut:1,at:[1,H*0.5|0]}:k==="B"?{bar:1,gut:1,at:[1,H*0.5|0]}:{bar:0,gut:1,at:[1,H*0.5|0]};
+   return cols([one(th,W,H,{gutter:true,join:"A",zen:{bar:0,gut:0},mst:null,z:[180,80,1.8]},"zen: both hidden, the edges marked"),
+    one(th,W,H,{gutter:true,join:"A",zen:top,mst:null,z:[180,80,1.8]},"top-edge hover"),
+    one(th,W,H,{gutter:true,join:"A",zen:left,mst:null,z:[180,80,1.8]},"left-edge hover"),
+    one(th,W,H,{gutter:true,join:"A",zen:{bar:1,gut:1},full:1,z:[180,80,1.8]},"fullscreen, normal mode: the L rises")]);};}}
+};
+
+function render(){
+ var P=POINTS[st.pt];
+ var seg=function(key,opts){return '<span class="fg-seg" data-k="'+key+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(String(st[key])===String(o[0])?"on":"")+'">'+o[1]+'</button>';}).join("")+'</span>';};
+ var h='<section><h3>Full-height gutter · picked (#789)</h3><p class="fg-note">The gutter runs the screen\'s full height and owns the top-left corner; the bar starts where it ends (one gutter width shorter, room #766-#769 freed). The launcher stays in the gutter, now in the corner, the easiest target on the screen. With <code>gutter = "auto"</code> and one line there is no gutter: the bar runs full width and its first cell, the launcher, keeps the corner. Builds on BarSpace (1A foot block, 2A deck, 5A plain swap). <b>Picked (2026-12-24): 1A, 2 P-A + H-A, 3B, 4B, 5B.</b> The variants not taken stay under each point. Normal density, 96 dpi unless a crop says otherwise. Everything is vimado/draw boxes, rules, text and gradients; no new tokens.</p></section>'
+  +'<div class="fg-tools">'+seg("pt",[["1","1 corner"],["2","2 portrait · heads"],["3","3 layout cell"],["4","4 mode chip"],["5","5 zen · fullscreen"]])
+  +seg("w",[["mixed","mixed widths"],["1280","1280"],["1920","1920"]])+seg("fit",[[true,"fit"],[false,"1:1"]])+'</div>'
+  +'<section><h3>'+P.t+'</h3><p class="fg-note">'+P.n+'</p></section>'
+  +P.v.map(function(v){return variant(v[0],v[1],v[2],P.mk(v));}).join("");
+ root.innerHTML=h;
+ fit();
+}
+function fit(){
+ root.querySelectorAll(".fg-fit").forEach(function(f){
+  var d=f.firstChild, W=+f.dataset.w, H=+f.dataset.h, mh=+f.dataset.mh||0;
+  if(!st.fit){d.style.transform="";f.style.height="";return;}
+  var s=Math.min(1,f.clientWidth/W); if(mh) s=Math.min(s,mh/H);
+  d.style.transform="scale("+s+")"; f.style.height=Math.ceil(H*s)+"px";});
+}
+root.addEventListener("click",function(e){
+ var b=e.target.closest(".fg-seg button"); if(!b) return;
+ var k=b.parentNode.dataset.k, v=b.dataset.v; st[k]=k==="fit"?v==="true":v; save(); render();
+});
+if(window.ResizeObserver) new ResizeObserver(function(){fit();}).observe(root); else window.addEventListener("resize",fit);
+render();
+})();
+</script>

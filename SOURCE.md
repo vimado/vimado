@@ -1,8 +1,8 @@
 # Source
 
 Snapshot of the vimado design system artifact
-(docs/vimado-design), version `1798062542-ddf9`,
-taken 2026-12-23. The artifact is authoritative; this branch is a read-only copy.
+(docs/vimado-design), version `1798083768-5040`,
+taken 2026-12-24. The artifact is authoritative; this branch is a read-only copy.
 
 - Every file under the artifact's `project/` is at the same path here, minus the `project/` prefix.
 - `assets/<Group>/*.svg` are the artifact's asset uploads, named per `design-system.json` `assetGroups`.
