@@ -548,7 +548,13 @@ function M.setup(opts)
       local top, mat = show and bars.top or 0, insetmat.applies(c) and insetmat.size() or 0
       local parts = inset.sizes{ top = top, bottom = show and bars.bottom or 0, mat = mat,
         edge = insetmat.edges(c, top + mat) }
-      if focus and inset.same(insetmat.placed(c), parts) then return end
+      if focus and inset.same(insetmat.placed(c), parts) then
+        -- the sizes are unchanged, but a framed mat client's frame look (the
+        -- focus tone and border) is not; titlebars' focus handler leaves those
+        -- mats to place(), so repaint them here (#812)
+        if insetmat.framed(c) and insetmat.applies(c) then titlebars.place(c, parts) end
+        return
+      end
       -- built: a side's size is all show / hide set, and 4.3's show resets it
       -- to the build size first (new()), a second resize and shape pass (#770)
       for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
