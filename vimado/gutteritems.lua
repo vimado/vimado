@@ -74,6 +74,14 @@ function M.corner(shown, items, orient)
   return shown == true and items ~= nil and items[M.CORNER] == true and orient == "vertical"
 end
 
+-- the launcher mark's ground (#797): manga follows the line's ink, like
+-- the bar's launcher; nahui's mark is an accent compass on the corner's own
+-- ground, so it takes none.
+function M.mark_ground(skin, ink)
+  if skin == "manga" then return ink end
+  return nil
+end
+
 -- the systray's look (4.3 keeps it in module globals, one for every systray
 -- widget): while it sits in the shown gutter one centred column of 16px
 -- icons, 4px apart, on the gutter's ground (aux_bg); else `bar`'s, the look
