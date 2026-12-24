@@ -3,6 +3,8 @@
 -- image in one koma on the desk, "full" an image full bleed. The SFX word and
 -- the corner stamp sit on top in every mode, restyled per mode. The stamp names
 -- the line: its own desktop wibox, so a tag switch leaves the surface alone (#524).
+-- The SFX word's Japanese line is in the line's ink (but in the full mode): its
+-- own wibox too, so an ink change leaves the surface alone (#787).
 local gears = require("gears")
 local lgi = require("lgi")
 local cairo = lgi.cairo
@@ -250,12 +252,27 @@ local function sfx_styles(mode, accent)
   }
 end
 
+local SFX_TILT = 8 * math.pi / 180
+
+local function jp_font(cr, w)
+  cr:select_font_face(family(palette.fonts.jp), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
+  cr:set_font_size(math.max(40, w * 0.045))
+end
+
+-- the Japanese line's origin on a w x h screen
+local function jp_origin(w, h) return w * 0.64, h * 0.80 + 20 end
+
+-- the Japanese line is in the ink but in the full mode (paper): there it is
+-- the surface's, elsewhere set_jp's own wibox (#787)
+local function jp_in_surface(mode) return mode == "full" end
+
+-- the big SFX word, and its Japanese line where jp_in_surface
 local function draw_sfx(cr, w, h, sfx_text, sfx_jp, st)
   -- big SFX word, bottom-right, rotated
   if sfx_text and sfx_text ~= "" then
     cr:save()
     cr:translate(w * 0.60, h * 0.66 + 30) -- +30: the bottom bar is gone
-    cr:rotate(-8 * math.pi / 180)
+    cr:rotate(-SFX_TILT)
     cr:select_font_face(family(palette.fonts.sfx), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
     -- shrink to fit: brush faces are wide and words vary ("KIRA KIRA")
     local size = math.max(140, w * 0.15)
@@ -267,10 +284,9 @@ local function draw_sfx(cr, w, h, sfx_text, sfx_jp, st)
     cr:restore()
     if sfx_jp then
       cr:save()
-      cr:translate(w * 0.64, h * 0.80 + 20)
-      cr:rotate(-8 * math.pi / 180)
-      cr:select_font_face(family(palette.fonts.jp), cairo.FontSlant.NORMAL, cairo.FontWeight.NORMAL)
-      cr:set_font_size(math.max(40, w * 0.045))
+      cr:translate(jp_origin(w, h))
+      cr:rotate(-SFX_TILT)
+      jp_font(cr, w)
       ink_text(cr, sfx_jp, st.jp)
       cr:restore()
     end
@@ -288,15 +304,19 @@ local function stamp_font(cr)
   cr:set_font_size(STAMP_SIZE)
 end
 
-local function stamp_box(s)
+local jps = setmetatable({}, { __mode = "k" })  -- screen -> the Japanese line's box
+
+-- a desktop wibox that draws one tilted text over the wallpaper; place() sizes
+-- it. font(cr, st): the text's face and size
+local function text_box(s, name, tilt, font, store)
   local st = { w = 1, h = 1 }
-  st.canvas = require("vimado.draw").canvas{ name = "vimado.wallpaper.stamp", screen = s,
+  st.canvas = require("vimado.draw").canvas{ name = name, screen = s,
     size = function() return st.w, st.h end,
     paint = function(_, cr)
       if not st.label then return end
       cr:translate(st.x, st.y)
-      cr:rotate(-STAMP_TILT)
-      stamp_font(cr)
+      cr:rotate(-tilt)
+      font(cr, st)
       ink_text(cr, st.label, st.style)
     end }
   st.box = require("wibox"){ screen = s, width = 1, height = 1, bg = "#00000000",
@@ -304,17 +324,19 @@ local function stamp_box(s)
   st.box.input_passthrough = true
   s:connect_signal("removed", function()
     st.box.visible = false
-    stamps[s] = nil
+    store[s] = nil
   end)
   return st
 end
 
--- create s's stamp box. Before the bars: drawins stack in the order they are
--- mapped, and a stamp over the gutter would cover its edge. So it is never
--- unmapped either (mapping again puts it on top): without a label it is an
--- empty 1px box. nahui has no stamp.
+-- create s's stamp box and the Japanese line's. Before the bars: drawins stack
+-- in the order they are mapped, and a stamp over the gutter would cover its
+-- edge. So they are never unmapped either (mapping again puts them on top):
+-- with nothing to show each is an empty 1px box. nahui has neither.
 function W.setup(s)
-  if palette.skin ~= "nahui" and not stamps[s] then stamps[s] = stamp_box(s) end
+  if palette.skin == "nahui" then return end
+  if not stamps[s] then stamps[s] = text_box(s, "vimado.wallpaper.stamp", STAMP_TILT, stamp_font, stamps) end
+  if not jps[s] then jps[s] = text_box(s, "vimado.wallpaper.jp", SFX_TILT, function(cr, st) jp_font(cr, st.sw) end, jps) end
 end
 
 -- label: the stamp's text; false: none (zen, #331)
@@ -357,6 +379,45 @@ local function set_stamp(s, label, mode, accent)
     st.canvas:relayout()
     st.canvas:redraw()
   end
+end
+
+-- the SFX word's Japanese line (nil: none) at its place in the wallpaper
+-- (draw_sfx's origin and tilt), painted in the accent over it: the same
+-- pixels as on the surface, as the box clears the glyphs, stroke and shadow
+local function set_jp(s, jp, mode, accent)
+  local st = jps[s]
+  if not st then return end
+  if not jp then
+    if st.label then
+      st.key, st.label, st.w, st.h = nil, nil, 1, 1
+      st.box:geometry{ width = 1, height = 1 }
+      st.canvas:relayout()
+      st.canvas:redraw()
+    end
+    return
+  end
+  local geo = s.geometry
+  local style = sfx_styles(mode, accent).jp
+  local key = table.concat({ jp, mode, style.fill, geo.x, geo.y, geo.width, geo.height }, "\0")
+  if key == st.key then return end
+  st.key, st.label, st.style, st.sw = key, jp, style, geo.width
+  local probe = cairo.ImageSurface.create(cairo.Format.A8, 1, 1)
+  local cr = cairo.Context(probe)
+  jp_font(cr, geo.width)
+  local ext = cr:text_extents(jp)
+  probe:finish()
+  local ox, oy = jp_origin(geo.width, geo.height)
+  local pad = (style.stroke_width or 0) + (style.shadow_off or 0) + 1
+  local x1, y1, x2, y2 = drawgeom.tilted(ext.x_bearing - pad, ext.y_bearing - pad,
+    ext.x_bearing + ext.width + pad, ext.y_bearing + ext.height + pad, -SFX_TILT)
+  -- whole px: the glyphs land on the same subpixels as on the surface
+  local left, top = math.max(0, math.floor(ox + x1)), math.max(0, math.floor(oy + y1))
+  st.w = math.max(1, math.min(math.ceil(ox + x2), geo.width) - left)
+  st.h = math.max(1, math.min(math.ceil(oy + y2), geo.height) - top)
+  st.x, st.y = ox - left, oy - top
+  st.box:geometry{ x = geo.x + left, y = geo.y + top, width = st.w, height = st.h }
+  st.canvas:relayout()
+  st.canvas:redraw()
 end
 
 -- ── render ──────────────────────────────────────────────────────────────────
@@ -485,7 +546,7 @@ local function draw_nahui(cr, w, h, wall)
 end
 
 -- -> the surface, the mode drawn (an image that can't load falls back to the pattern)
-local function render(w, h, accent, sfx_text, sfx_jp, wall)
+local function render(w, h, sfx_text, sfx_jp, wall)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
   if palette.skin == "nahui" then
@@ -513,7 +574,7 @@ local function render(w, h, accent, sfx_text, sfx_jp, wall)
     draw_panel(cr, img, kx, ky, kw, kh, caption)
   end
 
-  draw_sfx(cr, w, h, sfx_text, sfx_jp, sfx_styles(mode, accent))
+  draw_sfx(cr, w, h, sfx_text, jp_in_surface(mode) and sfx_jp or nil, sfx_styles(mode))
   -- manga frames the stage in a 3px ink border (components/Desktop); it shows
   -- in the screen-edge gap, over the wallpaper and the SFX. nahui is borderless
   if palette.skin == "manga" then
@@ -543,17 +604,20 @@ function W.set(s, ink_state, sfx_text, stamp, wall)
   local accent = (ink_state and ink_state.color) or palette.ansi.red
   local root_w, root_h = root.size()
   local key = wallkey.key({ skin = palette.skin, x = geo.x, y = geo.y, w = geo.width, h = geo.height,
-    root_w = root_w, root_h = root_h, accent = accent, text = text, jp = jp,
+    root_w = root_w, root_h = root_h, text = text, jp = jp,
     ink_print = config.wallpaper_ink_print }, wall)
   local last = painted[s]
   if not last or last.key ~= key then
-    local surf, mode = render(geo.width, geo.height, accent, text, jp, wall)
+    local surf, mode = render(geo.width, geo.height, text, jp, wall)
     compat.wallpaper(surf, s)
     surf:finish()
     last = { key = key, mode = mode }
     painted[s] = last
   end
   set_stamp(s, stamp ~= false and (stamp or "DESK"), last.mode, accent)
+  -- draw_sfx's condition: the Japanese line goes with the word
+  local own = palette.skin ~= "nahui" and text and text ~= "" and not jp_in_surface(last.mode)
+  set_jp(s, own and jp or nil, last.mode, accent)
 end
 
 return W
