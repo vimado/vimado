@@ -9,6 +9,7 @@ local gears = require("gears")
 local beautiful = require("beautiful")
 local palette = require("vimado.palette")
 local compat = require("vimado.compat")
+local ink = require("vimado.ink")
 local gutteritems = require("vimado.gutteritems")
 
 local G = {}
@@ -20,17 +21,23 @@ local function centred(w)
   return wibox.widget{ w, halign = "center", widget = wibox.container.place }
 end
 
--- .bs-gbtn: a 22px square mark, manga the launch-bg ▣ block, nahui the
--- accent compass; vimado/corner.lua centres it in the corner (#790) and takes
--- the clicks
-function G.mark()
+-- .bs-gbtn: a 22px square mark, manga the line's ink ▣ block (as the bar's
+-- launcher, #797), nahui the accent compass; vimado/corner.lua centres it in
+-- the corner (#790) and takes the clicks
+function G.mark(undo)
   local px, role = palette.px, palette.role
   local mark
-  if palette.skin == "manga" then
+  local ground = gutteritems.mark_ground(palette.skin, ink.current().color)
+  if ground then
     mark = wibox.widget{
       { { markup = span(role.launch_fg, "▣"), font = palette.fonts.mono, widget = wibox.widget.textbox },
         halign = "center", valign = "center", widget = wibox.container.place },
-      bg = role.launch_bg, widget = wibox.container.background }
+      bg = ground, widget = wibox.container.background }
+    -- the corner lives in the bar's wibox: keep it in the line's ink (undo
+    -- drops the subscriber when RandR replaces the screen)
+    local function paint(st) mark.bg = st.color end
+    ink.subscribe(paint)
+    undo[#undo + 1] = function() ink.unsubscribe(paint) end
   else
     mark = centred(require("vimado.wibar").compass(role.accent))
   end

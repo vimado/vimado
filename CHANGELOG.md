@@ -172,6 +172,9 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- manga's corner launcher follows the line's ink again (#797): the gutter's 22px mark takes the ink like the
+  bar's launcher and repaints on the ink bus, dropping its subscriber when a screen rebuild replaces the corner.
+  nahui's compass is unchanged.
 - Line switches with a framed (floating or sticky) GUI client are fast again (#770, #771): focus no longer
   rebuilds its four titlebars, a hidden client's resize and shape mask wait until it shows, and the lift's mask
   is rastered once per real change instead of once per resize.
