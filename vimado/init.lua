@@ -189,7 +189,18 @@ function M.setup(opts)
       awful.spawn({ "pkill", "-USR1", "-u", user, "-x", "kitty" }, false)
     end
     sync_kitty(ink.current())
-    ink.subscribe(sync_kitty)
+    -- debounced like GTK / Qt (#787): every kitty re-reads its config and
+    -- repaints on the signal, so a burst of line switches (j j j) writes and
+    -- signals once, and none of it runs in the switch's own pass
+    local pending
+    local settle = gears.timer({
+      timeout = 0.15, single_shot = true,  -- gtksync.DEBOUNCE, qtsync.DEBOUNCE
+      callback = function() sync_kitty(pending) end,
+    })
+    ink.subscribe(function(state)
+      pending = state
+      settle:again()
+    end)
   end
 
   -- ── GTK 3/4: theme slots + xsettingsd follow the theme + ink (#41) ────────

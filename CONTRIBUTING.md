@@ -140,6 +140,14 @@ press is the cold one; with `profile` the sampler runs per scenario (`vimado-pro
 installed) whose shells set long program titles once they run, one xterm and two `BenchGui` clients (no
 terminal: the inset mat), the last floating and each line's last focus (a line switch lands on it);
 `minimap.cols = 4` and labels where the checkout has them.
+Ink switches (#787): `-I` gives each line its own ink, so every line switch changes it. `-X` (desk) runs
+what follows the ink for real: kitty includes `vimado.conf` and vimado's `SIGUSR1` reaches this bench's
+kittys only (told by `BENCH_DIR` in their environment), each line's tiled `BenchGui` client is a GTK3
+window (`bin/bench-gtk.py`, python-gobject) and a nested xsettingsd is HUPed when vimado flips the GTK
+slot (needs kitty, xsettingsd, inotifywait); `summary.md` adds the CPU per press of awesome and of the
+clients (kitty, GTK, xsettingsd) per felt scenario. `-P` times an ink change's parts in-process
+(`os.clock`: every `ink.subscribe` callback, `ink.set`, `wallpaper.set` and its render, stamp and root
+set) into `inkprobe.tsv`; the GC steps that land in a part count to it, so time a suspect alone too.
 `VIMADO_SRC=<checkout>` benches another vimado (a worktree of an older commit) with this checkout's bench.
 It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio, the scene and
 the load average at start and end) to `-o`.

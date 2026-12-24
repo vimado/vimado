@@ -3,11 +3,14 @@
 -- wallpaper is dear on awesome 4.3: every visible drawable repaints in full on
 -- `wallpaper_changed`. The corner stamp is no input: it names the line, so it
 -- lives in its own wibox and the surface stays the same across a tag switch.
+-- Nor is the SFX word's Japanese line, in the line's ink: its own wibox too, so
+-- an ink change keeps the surface (#787); the full mode paints it in paper, on
+-- the surface.
 -- Pure.
 local K = {}
 
--- o: { skin, x, y, w, h (the screen), root_w, root_h, accent, text, jp,
--- ink_print }; wall: vimado/wallpaper.lua's `wall`. List every input render()
+-- o: { skin, x, y, w, h (the screen), root_w, root_h, text, jp, ink_print };
+-- wall: vimado/wallpaper.lua's `wall`. List every input render()
 -- reads: one left out shows a stale wallpaper. Palette roles are no input,
 -- a theme changes only on restart.
 function K.key(o, wall)
@@ -21,9 +24,7 @@ function K.key(o, wall)
     add(wall.zen and true or false)
     add(o.ink_print and true or false)
     add(o.text or "")
-    add(o.jp or "")
-    -- the accent paints only the Japanese word
-    if o.jp then add(o.accent) end
+    if wall.mode == "full" then add(o.jp or "") end
     -- the panel's caption names the line ("fig. 02 · desk")
     if wall.mode == "panel" then
       add(wall.tag or 0)

@@ -19,6 +19,12 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- The gutter runs the full height (#790, design FullGutter 1A): while the side gutter shows, the top-left corner
+  (top-right with `gutter_side = "right"`) is its head, gutter-wide and bar-high, in the gutter's ground with the
+  launcher's 22px mark (click: the launcher), a line's rule under it and the gutter's keyline from the screen's top.
+  The bar starts at the gutter's edge, its edge rules and gradient with it. With the gutter hidden (`Zb`,
+  `gutter = "auto"` with one line, `false`) and on a portrait screen the bar runs full width, the launcher its
+  first cell. In zen a hover on the top edge, the side edge or the corner reveals bar and gutter together. Both skins.
 - Compact layout cell and mode chip (#791, design FullGutter 3B / 4B): the bar's layout cell is the glyph alone (6px pads,
   at least `hit_min` wide; the tooltip names the layout and its key); clicks step as before. The mode chip reserves its
   word plus four pending keys (longer: `…` and the last three) on tighter pads, and a macro recording is an `@a` badge
@@ -152,6 +158,10 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- A line switch that changes the ink no longer re-renders the wallpaper (#787): the SFX word's Japanese line, in
+  the ink, is drawn in its own desktop wibox like the corner stamp (its antialiased edges can differ by up to
+  3/255; the full mode, where it is paper, keeps it on the wallpaper). kitty's `vimado.conf` write and `SIGUSR1`
+  are debounced like GTK and Qt (150 ms): a burst of switches reloads every kitty once, after the switch.
 - The bar's taglist cell (the viewed line, while the gutter shows) keeps the width of the widest line title, capped at 24 characters and ellipsized inside, so a line switch no longer shifts the cells after it (#781).
 - `gutter` now defaults to `"auto"` (#778, epic #762): a one-line session starts without the gutter, which shows once a second line
   holds a client. `gutter = true` keeps the old always-on gutter, `false` the always-off one.
