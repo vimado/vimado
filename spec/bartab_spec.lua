@@ -251,3 +251,96 @@ describe("bartab.chip_props (#733)", function()
     assert.same({}, bartab.chip_props({ { id = "master" } }, true))
   end)
 end)
+
+describe("bartab.plan glyph chips (#768, BarSpace 3A)", function()
+  local function crowd(n, w)
+    local t = {}
+    for i = 1, n do t[i] = w end
+    return t
+  end
+
+  it("leaves chips alone while their floors fit", function()
+    local p = bartab.plan({ 100, 80, 120 }, 900, 56, 30, 2, 180, 40)
+    assert.are.same({}, p.glyph)
+    assert.are.equal(0, p.hidden)
+  end)
+
+  it("turns chips glyph-only from the tail before anything folds", function()
+    -- 12 clients, the focus tab first: 11 chips at the 56px floor need 616
+    local p = bartab.plan(crowd(12, 150), 900, 56, 34, 1, 220, 40)
+    assert.are.equal(0, p.hidden)
+    assert.is_nil(p.glyph[2])
+    assert.is_true(p.glyph[12])
+    -- glyph-only ones are a tail run
+    local seen = false
+    for i = 2, 12 do
+      if p.glyph[i] then seen = true else assert.is_false(seen) end
+    end
+    for i in pairs(p.glyph) do assert.are.equal(40, p.widths[i]) end
+    assert.are.equal(900, sum(p.widths, p.order))
+    assert.is_true(p.widths[1] >= 360)
+  end)
+
+  it("folds the tail only once every chip is glyph-only", function()
+    local p = bartab.plan(crowd(30, 150), 900, 56, 34, 1, 220, 40)
+    assert.is_true(p.hidden > 0)
+    for _, i in ipairs(p.order) do
+      if i ~= 1 then assert.is_true(p.glyph[i]) end
+    end
+    assert.are.equal(30, #p.order + #p.folded)
+    assert.is_true(sum(p.widths, p.order) + 34 <= 900)
+  end)
+
+  it("shows 12 clients at 1280 px with no +n", function()
+    -- the bar's middle at 1280 with the items in the gutter: ~1000px
+    local p = bartab.plan(crowd(12, 130), 1000, 56, 34, 5, 220, 40)
+    assert.are.equal(0, p.hidden)
+    assert.are.equal(12, #p.order)
+  end)
+
+  it("takes one glyph width per task and skips one no narrower than its floor", function()
+    local g = crowd(6, 40)
+    g[6] = 70
+    local p = bartab.plan(crowd(6, 150), 420, 56, 34, 1, 180, g)
+    assert.is_nil(p.glyph[6])
+    assert.is_true(p.glyph[5])
+  end)
+
+  it("matches the old plan without a glyph width", function()
+    local w = crowd(12, 150)
+    local a, b = bartab.plan(w, 1000, 56, 30, 12, 180), bartab.plan(w, 1000, 56, 30, 12, 180, nil)
+    assert.are.same(a.order, b.order)
+    assert.are.same(a.widths, b.widths)
+    assert.are.same({}, b.glyph)
+  end)
+end)
+
+describe("bartab.glyph_only", function()
+  it("marks the tail while the floors overflow", function()
+    assert.are.same({ [3] = true, [2] = true },
+      bartab.glyph_only({ 0, 0, 0 }, { 56, 56, 56 }, 140, { 1, 2, 3 }, 40))
+    assert.are.same({}, bartab.glyph_only({ 0, 0 }, { 56, 56 }, 140, nil, 40))
+  end)
+end)
+
+describe("bartab.drop", function()
+  local o = { row = 22, pad = 3, width = 160 }
+
+  it("hangs under the bar, right edge on +n's", function()
+    local r = bartab.drop(4, o, { x = 900, w = 34 }, { x = 0, y = 28, w = 1280 })
+    assert.are.same({ x = 774, y = 28, w = 160, h = 94 }, r)
+  end)
+
+  it("stays on the screen", function()
+    assert.are.equal(1280, bartab.drop(1, o, { x = 20, w = 34 }, { x = 1280, y = 0, w = 1920 }).x)
+    assert.are.equal(100, bartab.drop(1, o, { x = 0, w = 34 }, { x = 0, y = 0, w = 100 }).w)
+  end)
+
+  it("hit-tests rows, not the pads", function()
+    assert.is_nil(bartab.drop_hit(2, o, 4))
+    assert.are.equal(1, bartab.drop_hit(3, o, 4))
+    assert.are.equal(2, bartab.drop_hit(25, o, 4))
+    assert.are.equal(4, bartab.drop_hit(90, o, 4))
+    assert.is_nil(bartab.drop_hit(92, o, 4))
+  end)
+end)

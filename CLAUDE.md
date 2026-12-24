@@ -58,6 +58,7 @@ fllowm is merged in (vimado AI).
 - `vimado/bartab.lua` — bar tabs (#701, ADR 0030): the focus tab (focused or last-focused client), its width plan over
   chips (`tasklist.plan` on the rest, never folds), a tab canvas's parts + hit test, `– □ ×`. Pure; `vimado/bartabs.lua`
   draws each tab as one vimado/draw canvas (#697), both skins; `vimado/wibar.lua`'s `tasks` cell swaps it with the old look (`titlebars_on_tiled`).
+- `vimado/tabdrop.lua` — the `+n` drop list (#768, BarSpace 3A): the folded clients under the bar on one vimado/draw canvas, click focuses; geometry + hit test `bartab.drop` / `drop_hit`. Runtime.
 - `vimado/help.lua` — the docs opened from the palette (`help [doc [section]]`, `Zh`, #509): doc list, `docs` knob check, viewer
   command line, argv in the terminal, section heading (`less +/`). Pure; `vimado/modes/cmd.lua` `open_doc` runs it.
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
