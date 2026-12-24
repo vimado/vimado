@@ -6,18 +6,9 @@
 
 focus_reader >/dev/null
 
-# the palette's query as vimado.cmdpalette holds it: state is a module local,
-# reached through M.render's upvalue (eval takes one line)
+# the palette's query line, "" while it is closed (vimado.cmdpalette.query)
 palette_query() {
-  ev '(function()
-local M = require("vimado.cmdpalette")
-for i = 1, 60 do
-  local n, v = debug.getupvalue(M.render, i)
-  if not n then break end
-  if n == "state" then return v and v.query or "" end
-end
-return ""
-end)()'
+  ev 'return require("vimado.cmdpalette").query() or ""'
 }
 
 # the active toasts' titles and messages: a failing ex check then says whether
@@ -38,14 +29,7 @@ ex_run() {
     echo "ex: the palette's keygrabber never ran; toasts: $(toasts)"
   fi
   key "$1"
-  if ! wait_for "(function()
-local M = require('vimado.cmdpalette')
-for i = 1, 60 do
-  local n, v = debug.getupvalue(M.render, i)
-  if not n then break end
-  if n == 'state' then return v and v.query == '$1' end
-end
-return false end)()"; then
+  if ! wait_for "require('vimado.cmdpalette').query() == '$1'"; then
     echo "ex: the query never echoed '$1', holds '$(palette_query)'; toasts: $(toasts)"
   fi
   key -k Return
