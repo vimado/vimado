@@ -13,6 +13,21 @@ local function cfg() return require("vimado.config").osk end
 function M.enabled() return require("vimado.oskcmd").cmd(cfg()) ~= nil end
 function M.visible() return shown end
 
+-- the shown keyboard's screen box, for the palette's outside-press grab (#805):
+-- its X client's geometry while visible, nil otherwise. Best-effort: a keyboard
+-- that sets no _NET_WM_PID (wvkbd does not have to) or is not a managed client
+-- is treated as absent, and the palette closes as before.
+function M.box()
+  if not shown or not pid then return nil end
+  for _, c in ipairs(client.get()) do
+    if c.pid == pid and c:isvisible() then
+      local g = c:geometry()
+      return { x = g.x, y = g.y, width = g.width, height = g.height, kind = "ext" }
+    end
+  end
+  return nil
+end
+
 local function warn(msg)
   require("gears").debug.print_warning("vimado: osk: " .. msg)
 end

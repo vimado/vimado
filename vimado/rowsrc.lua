@@ -11,11 +11,13 @@
 -- | { kind = "ask", name, count } | { kind = "kill", name, argv } | { kind = "rename", name }
 -- | { kind = "lua", chunk, show } | { kind = "global", cmd, register?, lines } (#231)
 -- | { kind = "ask", count, global } (g/pat/close over several clients, #595)
--- | { kind = "put", register } (the `reg` rows, #596).
+-- | { kind = "put", register } (the `reg` rows, #596)
+-- | { kind = "delmarks", letters?, all? } (the `delm`/`delmarks` rows, #807).
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
 local utf8 = require("vimado.luacompat").utf8
 local lines = require("vimado.lines")
+local marks = require("vimado.marks")
 local glyphs = require("vimado.glyphs")
 
 local M = {}
@@ -542,6 +544,29 @@ function M.registers(query, list, clients, T)
   return { { title = T.pal_registers, note = T.pal_note_put, items = items } }
 end
 
+-- "delm[arks] {letters}" / "delm[arks]!" (#807, marks.parse_delmarks): vim's
+-- :delmarks. `set` = the session's marks (vimado/modes/cmd mark_rows: { letter,
+-- line, label }), so the bare command lists what is set to pick from. nil for
+-- any other query.
+function M.delmarks(query, set, T)
+  local target = marks.parse_delmarks(query)
+  if not target then return nil end
+  local items = {}
+  if target == true then
+    items[1] = { glyph = "'", label = T.pal_delm_all, keys = {}, op = { kind = "delmarks", all = true } }
+  elseif #target > 0 then
+    items[1] = { glyph = "'", label = T.pal_delm:format(table.concat(target)), keys = {},
+      op = { kind = "delmarks", letters = target } }
+  else
+    for _, r in ipairs(set or {}) do
+      items[#items + 1] = { glyph = "'", label = T.pal_delm:format(r.letter), hint = T.pal_line_hint:format(r.line),
+        keys = {}, op = { kind = "delmarks", letters = { r.letter } } }
+    end
+    if #items == 0 then items[1] = { glyph = "'", label = T.pal_delm_none, keys = {} } end
+  end
+  return { { title = T.pal_marks, note = T.pal_note_delm, items = items } }
+end
+
 -- is the query a command of its own (":m", ":g", "kill ...", "rename ...", "reg ...")?
 -- Then its rows are the only ones (vimado/cmdpalette.lua): an app matching the
 -- text ("Bulk Rename") must not take its Enter (#507). A bare "rename" is one
@@ -553,6 +578,8 @@ function M.explicit(query, current)
   if q:match("^%s*kill%s") or q:match("^%s*rename%s") or q:match("^%s*help%s") then return true end
   -- `reg` alone too: it is vim's :registers, never the start of a search
   if M.parse_registers(q) then return true end
+  -- `delm`/`delmarks` too (#807): never the start of a search
+  if marks.parse_delmarks(q) then return true end
   return trim(q) == "rename" and (current or "") ~= ""
 end
 
@@ -585,11 +612,13 @@ end
 function M.sections(ctx, query, T)
   local move = M.line_move(query, ctx.current_line, ctx.lines, T) or M.global(query, ctx.doc_lines, T)
     or M.registers(query, ctx.registers, ctx.reg_clients or {}, T)
-  local explicit = move or (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
+  local delm = M.delmarks(query, ctx.mark_rows, T)
+  local explicit = move or delm or (query or ""):match("^%s*rename%f[%s]") or (query or ""):match("^%s*kill%f[%s]")
     or (query or ""):match("^%s*help%f[%s]")
   local out = {}
   for _, list in ipairs({
     move or {},
+    delm or {},
     M.rename(query, ctx.current_tag, T),
     M.help(query, ctx.docs or {}, T, ctx.read),
     explicit and {} or M.windows(ctx.windows or {}, query, T),

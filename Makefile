@@ -166,6 +166,7 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 	xvfb-run -a bash spec/mcp/integration/run_dev.sh
 	xvfb-run -a bash spec/mcp/integration/run_dmenu.sh
 	xvfb-run -a bash spec/mcp/integration/run_palette.sh
+	xvfb-run -a -s "-screen 0 1280x1024x24" bash spec/mcp/integration/run_osk.sh
 	xvfb-run -a bash spec/mcp/integration/run_keyhint.sh
 	xvfb-run -a bash spec/mcp/integration/run_autogutter.sh
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/mcp/integration/run_nahuibar.sh

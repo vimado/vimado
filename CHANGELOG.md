@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `:delmarks` (#807): the palette's `delm` / `delmarks` drops letter marks, as vim's (`delm a`, `delm a-d`,
+  `delm abc`, a mix, and `delm!` for every mark); a bare `delm` lists the set letters with their line to pick
+  from, the `'` list drops a deleted one, and a deleted mark stays gone across a restart.
 - Letter marks and the marked flag survive a restart (#806): `m{a-z}` and `c.marked` (client mode `m`) are
   kept in the document (`vimado/docstate`, optional fields, so older files still read) and restored at startup;
   a letter or flag whose client went during the restart is dropped. `list_windows` reports each window's
@@ -185,6 +188,13 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- A tap on the on-screen keyboard no longer closes the command palette (#805): a press over vimado's own keyboard
+  (#464) is fed to it by hand, hold-to-repeat and the sticky mods intact, an external one (`osk.cmd`, wvkbd /
+  Onboard, #466) has the grab dropped and the click replayed to its client, and the palette stays up. #763's close
+  everywhere else is unchanged; external hold-to-repeat is not replayed.
+- somewm builds a shell ex command's toast (`:!`) once its output is read, or a second after the exit if a
+  child holds the pipe (`:!sleep 30 &`), never from the exit alone (#803): somewm reports the exit before the
+  pipe's lines, so a fast `echo` toasted no output and lost its exit status.
 - manga's corner launcher follows the line's ink again (#797): the gutter's 22px mark takes the ink like the
   bar's launcher and repaints on the ink bus, dropping its subscriber when a screen rebuild replaces the corner.
   nahui's compass is unchanged.

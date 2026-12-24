@@ -115,7 +115,9 @@ up until `hide`. The key hint has no entry: it shows itself on an empty desk whe
 refused. A click logs `vimado_notify: action N clicked` to `vimado_log`, N being the label's position
 in the agent's list: awesome 4.3 lays the buttons out in hash order, so on screen they may not
 follow it. `osd`'s `muted` is for `kind = "volume"` only. The layout switcher and OSD that
-`vimado_ui` holds up close when the last agent disconnects; `vimado_state.held` says what is up; `vimado_state.palette_open` says whether the command palette is.
+`vimado_ui` holds up close when the last agent disconnects; `vimado_state.held` says what is up;
+`vimado_state.palette_open` says whether the command palette is, and `vimado_state.osk` says
+whether vimado's on-screen keyboard is up and a key is held (`pressed`, `repeating`).
 
 ## Modal state
 

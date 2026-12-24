@@ -433,6 +433,25 @@ function M.mark_jump(letter)
   return modal.FAIL
 end
 
+-- :delmarks / :delm (#807): drop `op.letters` (or every mark with `op.all`),
+-- repainting each client that lost one; the docstate's snapshot is `marked`,
+-- so a deleted letter is gone after a restart too
+function M.delmarks(op)
+  local lost = {}
+  if op.all then
+    for _, id in pairs(marked:map()) do lost[id] = true end
+    marked:clear()
+  else
+    for _, letter in ipairs(op.letters or {}) do
+      local id = marked:delete(letter)
+      if id then lost[id] = true end
+    end
+  end
+  for _, c in ipairs(client.get()) do
+    if lost[compat.client_id(c)] then paint_mark(c) end
+  end
+end
+
 -- `/`: pick a window in the palette (scoped to clients) and jump to it.
 -- remember(query) stores the query for n / N. The palette's row leaves the
 -- mode (a launcher row needs the keyboard), so normal mode is re-entered after
