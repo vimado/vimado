@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `:delmarks` (#807): the palette's `delm` / `delmarks` drops letter marks, as vim's (`delm a`, `delm a-d`,
+  `delm abc`, a mix, and `delm!` for every mark); a bare `delm` lists the set letters with their line to pick
+  from, the `'` list drops a deleted one, and a deleted mark stays gone across a restart.
 - Letter marks and the marked flag survive a restart (#806): `m{a-z}` and `c.marked` (client mode `m`) are
   kept in the document (`vimado/docstate`, optional fields, so older files still read) and restored at startup;
   a letter or flag whose client went during the restart is dropped. `list_windows` reports each window's

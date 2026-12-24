@@ -200,10 +200,94 @@ check "awesome still alive" alive
 
 # marks (#806): m{a} sets a letter mark, client mode m toggles c.marked, and
 # both survive a restart (vimado/docstate). xdotool: the modal keygrabber reads
-# real keys, send_keys injects none.
+# real keys, send_keys injects none. The checks wait on state, never a fixed
+# sleep (#807): under load a press or the grabber lags, and awesome can miss a
+# press entirely (#197). A session function and its bridge run together, so it
+# polls the reply file between presses (the run.sh pattern).
 kill "$awesome_pid"
 wait "$awesome_pid" 2>/dev/null || true
 start_vimado 'return { gutter = true, mcp = { allow = { "read", "act", "dev" } } }'
+
+# wait_id FILE ID: block until the session output FILE holds reply ID
+wait_id() {
+  for _ in $(seq 1 200); do
+    grep -q "\"id\":$2[,}]" "$1" 2>/dev/null && return 0
+    sleep 0.05
+  done
+  return 1
+}
+# reply_text FILE ID: reply ID's tool text (the inner JSON)
+reply_text() { grep -m1 "\"id\":$2[,}]" "$1" | jq -r '.result.content[0].text'; }
+# new_id: the next request id, in ID (the fixed ids 110-124 stay the eq reads).
+# Not a command substitution: the helpers emit requests to the session pipe, so
+# they return their value in WAIT_V, never on stdout.
+MCPID=2000
+new_id() { MCPID=$((MCPID + 1)); ID=$MCPID; }
+# wait_pending FILE: poll vimado_state until the modal has a pending key (or ~1 s
+# pass); WAIT_V its value, "none" when no grabber came up
+wait_pending() {
+  local v
+  for _ in $(seq 1 20); do
+    new_id
+    call "$ID" vimado_state
+    wait_id "$1" "$ID"
+    v=$(reply_text "$1" "$ID" | jq -r '.modal.pending // "none"')
+    [[ $v != none ]] && { WAIT_V=$v; return 0; }
+    sleep 0.05
+  done
+  WAIT_V=none
+  return 1
+}
+# wait_mode FILE: as wait_pending, the modal's mode
+wait_mode() {
+  local v
+  for _ in $(seq 1 20); do
+    new_id
+    call "$ID" vimado_state
+    wait_id "$1" "$ID"
+    v=$(reply_text "$1" "$ID" | jq -r '.modal.mode // "none"')
+    [[ $v != none ]] && { WAIT_V=$v; return 0; }
+    sleep 0.05
+  done
+  WAIT_V=none
+  return 1
+}
+# enter_sub KEY FILE: press KEY until a grabber is up; a press awesome never saw
+# (#197) is retried only while none is (pressing again inside it types a letter)
+enter_sub() {
+  for _ in 1 2 3; do
+    xdotool key "$1"
+    wait_pending "$2" && return 0
+  done
+  return 1
+}
+# wait_mark FILE CLASS WANT: poll list_windows until CLASS's mark is WANT
+wait_mark() {
+  local v
+  for _ in $(seq 1 60); do
+    new_id
+    call "$ID" list_windows
+    wait_id "$1" "$ID"
+    v=$(reply_text "$1" "$ID" | jq -r "[.windows[] | select(.class == \"$2\")][0].mark")
+    [[ $v == "$3" ]] && return 0
+    sleep 0.05
+  done
+  return 1
+}
+# wait_focused FILE CLASS: poll list_windows until CLASS has focus
+wait_focused() {
+  local v
+  for _ in $(seq 1 60); do
+    new_id
+    call "$ID" list_windows
+    wait_id "$1" "$ID"
+    v=$(reply_text "$1" "$ID" | jq -r '[.windows[] | select(.focused)][0].class')
+    [[ $v == "$2" ]] && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
 mark_spawn() {
   call 110 spawn_test_client '{"class":"MarkA"}'
   call 111 spawn_test_client '{"class":"MarkB"}'
@@ -215,21 +299,29 @@ ma=$(text 112 | jq -r '[.windows[] | select(.class == "MarkA")][0].id')
 mb=$(text 112 | jq -r '[.windows[] | select(.class == "MarkB")][0].id')
 check "marks: two test clients" test -n "$ma" -a -n "$mb"
 mark_set() {
+  local o=$tmp/marks-set.jsonl
   call 113 focus_window "{\"id\":$ma}"
-  sleep 0.5
-  xdotool key super+m
-  sleep 0.5
-  xdotool key a
-  sleep 0.5
+  wait_id "$o" 113
+  enter_sub super+m "$o" || true
+  for _ in 1 2 3; do
+    xdotool key a
+    wait_mark "$o" MarkA a && break
+  done
   call 114 list_windows
   call 115 focus_window "{\"id\":$mb}"
-  sleep 0.5
-  xdotool key super+z
-  sleep 0.5
-  xdotool key m
-  sleep 0.5
+  wait_id "$o" 115
+  for _ in 1 2 3; do
+    xdotool key super+z
+    wait_mode "$o"
+    [[ $WAIT_V == client || $WAIT_V != none ]] && break
+  done
+  # a lost press (#197) is retried while the flag is off; a toggle that worked
+  # sets it and stops the loop
+  for _ in 1 2 3; do
+    xdotool key m
+    wait_mark "$o" MarkB true && break
+  done
   xdotool key Escape
-  sleep 0.5
   call 116 list_windows
 }
 session mark_set "$tmp/marks-set.jsonl"
@@ -241,11 +333,14 @@ marks_restart() { call 117 vimado_restart; }
 session marks_restart "$tmp/marks-restart.jsonl"
 wait_socket
 mark_after() {
+  local o=$tmp/marks-after.jsonl
+  wait_mark "$o" MarkA a || true
   call 118 list_windows
-  xdotool key super+apostrophe
-  sleep 0.5
-  xdotool key a
-  sleep 0.5
+  enter_sub super+apostrophe "$o" || true
+  for _ in 1 2 3; do
+    xdotool key a
+    wait_focused "$o" MarkA && break
+  done
   call 119 list_windows
 }
 session mark_after "$tmp/marks-after.jsonl"
@@ -256,5 +351,50 @@ eq "marks: the marked flag survives the restart" \
 eq "marks: 'a jumps to the marked client" \
   "$(text 119 | jq -c '[.windows[] | select(.focused)][0].class')" '"MarkA"'
 check "marks: awesome still alive" alive
+
+# :delm a (#807): the palette's :delmarks drops a letter mark, 'a then misses,
+# and with the letter gone from the marks vimado/docstate keeps it is gone after
+# a restart too
+mark_del() {
+  local o=$tmp/marks-del.jsonl v
+  call 120 vimado_ui '{"what":"cmdpalette","action":"open"}'
+  wait_id "$o" 120
+  # wait for the palette's grabber before typing into it (the run.sh pattern)
+  for _ in $(seq 1 40); do
+    new_id
+    call "$ID" vimado_state
+    wait_id "$o" "$ID"
+    v=$(reply_text "$o" "$ID" | jq -r '.palette_open')
+    [[ $v == true ]] && break
+    sleep 0.05
+  done
+  xdotool type --delay 40 "delm a"
+  sleep 0.2
+  xdotool key Return
+  wait_mark "$o" MarkA null || true
+  call 121 focus_window "{\"id\":$mb}"
+  wait_id "$o" 121
+  enter_sub super+apostrophe "$o" || true
+  for _ in 1 2 3; do
+    xdotool key a
+    wait_focused "$o" MarkB && break
+  done
+  call 122 list_windows
+}
+session mark_del "$tmp/marks-del.jsonl"
+eq "marks: :delm a drops the letter mark" \
+  "$(text 122 | jq -c '[.windows[] | select(.class == "MarkA")][0].mark')" null
+eq "marks: 'a misses after :delm a" \
+  "$(text 122 | jq -c '[.windows[] | select(.focused)][0].class')" '"MarkB"'
+marks_del_restart() { call 123 vimado_restart; }
+session marks_del_restart "$tmp/marks-del-restart.jsonl"
+wait_socket
+mark_del_after() {
+  wait_mark "$tmp/marks-del-after.jsonl" MarkA null || true
+  call 124 list_windows
+}
+session mark_del_after "$tmp/marks-del-after.jsonl"
+eq "marks: the deleted letter stays gone after a restart" \
+  "$(text 124 | jq -c '[.windows[] | select(.class == "MarkA")][0].mark')" null
 
 finish
