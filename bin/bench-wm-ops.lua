@@ -8,7 +8,9 @@
 -- deferred arrange / redraw / wallpaper the op queued: wall = the whole Lua
 -- pass, cpu = os.clock (process CPU, so idle waits don't count).
 -- Key probe: the same "refresh" end sets the root property _BENCH_MARK, which
--- bin/bench-xprobe.c waits for after injecting keys with XTEST.
+-- bin/bench-xprobe.c waits for after injecting keys with XTEST. Under somewm
+-- (BENCH_BACKEND=somewm, #772) there is no X root: each marker is its
+-- monotonic time, a line in $BENCH_DIR/marks, which bin/bench-wlprobe.c reads.
 -- Results: TSV lines in $BENCH_DIR/<wm>.tsv; <tag>.done files signal the shell.
 local awful = require("awful")
 local gears = require("gears")
@@ -31,6 +33,10 @@ local B = {}
 local DIR = assert(os.getenv("BENCH_DIR"), "BENCH_DIR unset")
 local WM = os.getenv("BENCH_WM") or "wm"
 local function now() return GLib.get_monotonic_time() end -- us
+-- somewm emits request::manage / request::unmanage only, never 4.3's names
+local SOMEWM = os.getenv("BENCH_BACKEND") == "somewm"
+local MANAGE = SOMEWM and "request::manage" or "manage"
+local UNMANAGE = SOMEWM and "request::unmanage" or "unmanage"
 
 local function append(file, line)
   local f = assert(io.open(DIR .. "/" .. file, "a"))
@@ -56,8 +62,8 @@ tag.connect_signal("property::layout", saw("layout"))
 client.connect_signal("focus", saw("focus"))
 client.connect_signal("swapped", saw("swap"))
 client.connect_signal("tagged", saw("move"))
-client.connect_signal("manage", saw("manage"))
-client.connect_signal("unmanage", saw("unmanage"))
+client.connect_signal(MANAGE, saw("manage"))
+client.connect_signal(UNMANAGE, saw("unmanage"))
 -- scroll layout view changes emit vimado::strip (#612)
 awesome.connect_signal("vimado::strip", saw("strip"))
 -- awful.layout.arrange emits "arrange" on the screen; used to time a pure
@@ -88,7 +94,43 @@ local function any(kinds)
   return false
 end
 
-awesome.register_xproperty("_BENCH_MARK", "number")
+local mark
+if SOMEWM then
+  -- unbuffered, kept open: one write per marker, like set_xproperty
+  local f = assert(io.open(DIR .. "/marks", "a"))
+  f:setvbuf("no")
+  mark = function() f:write(now(), "\n") end
+else
+  awesome.register_xproperty("_BENCH_MARK", "number")
+  mark = function() awesome.set_xproperty("_BENCH_MARK", marks) end
+end
+local function pass()
+  seen = {}
+  marks = marks + 1
+  mark()
+  if armed.after then armed.after() end
+end
+if SOMEWM then
+  -- somewm's drawable.draw only queues the drawable; it repaints at the next
+  -- frame's clay::declare, never through delayed_call, so in-place redraws
+  -- (a typed query) went unseen. do_redraw is the one shared upvalue every
+  -- drawable's repaint goes through, ones built before this file included.
+  -- It runs while the frame is composed, after that loop's "refresh": the
+  -- pass is marked here, or it would wait for an unrelated later event
+  local new = require("wibox.drawable").new
+  for i = 1, math.huge do
+    local name, redraw = debug.getupvalue(new, i)
+    if not name then error("bench: no do_redraw upvalue in somewm's wibox.drawable") end
+    if name == "do_redraw" then
+      debug.setupvalue(new, i, function(...)
+        seen.paint = true
+        if armed and not suppress and any(armed.kinds) then pass() end
+        return redraw(...)
+      end)
+      break
+    end
+  end
+end
 awesome.connect_signal("refresh", function()
   if suppress then suppress = false; seen = {}; return end
   if waiting and any(waiting.kinds) then
@@ -96,12 +138,7 @@ awesome.connect_signal("refresh", function()
     waiting, seen = nil, {}
     return w.cb()
   end
-  if armed and any(armed.kinds) then
-    seen = {}
-    marks = marks + 1
-    awesome.set_xproperty("_BENCH_MARK", marks)
-    if armed.after then armed.after() end
-  end
+  if armed and any(armed.kinds) then return pass() end
 end)
 
 -- count arranges per screen during an op; used to verify scroll = 1 arrange.
@@ -677,8 +714,14 @@ function B.setup(tag_, lines, per)
   local function argv(k)
     return DESK and desk_argv(k, per) or { "xterm", "-T", "bench-" .. k, "-e", "sh" }
   end
+  -- a Wayland kitty (somewm) has no WM_CLASS instance: its first title, then
+  -- the key kept on the client, since that title changes
   local function key(c)
-    return tonumber(((DESK and c.instance or c.name) or ""):match("^bench%-(%d+)$"))
+    if c.bench_k then return c.bench_k end
+    local pat = "^bench%-(%d+)$"
+    local k = tonumber(((DESK and c.instance or c.name) or ""):match(pat) or (c.name or ""):match(pat))
+    if k then c.bench_k = k end
+    return k
   end
   local function put(k)
     local line = math.ceil(k / per)
@@ -693,8 +736,8 @@ function B.setup(tag_, lines, per)
       log(("setup: %d of %d clients, waiting"):format(n, want))
       return true
     end
-    client.disconnect_signal("manage", on_manage)
-    client.disconnect_signal("unmanage", on_unmanage)
+    client.disconnect_signal(MANAGE, on_manage)
+    client.disconnect_signal(UNMANAGE, on_unmanage)
     -- the desk: each line's last focus is its floating GUI client, so a line
     -- switch lands on (and leaves) it every start: otherwise focus history
     -- is down to manage order and the switches' cost flips per start (#749)
@@ -735,8 +778,8 @@ function B.setup(tag_, lines, per)
     log(("setup: bench-%d exited, starting it again"):format(k))
     awful.spawn(argv(k), false)
   end
-  client.connect_signal("manage", on_manage)
-  client.connect_signal("unmanage", on_unmanage)
+  client.connect_signal(MANAGE, on_manage)
+  client.connect_signal(UNMANAGE, on_unmanage)
   for k = 1, want do awful.spawn(argv(k), false) end
   -- a setup that hangs (a client that never maps) says how far it got
   gears.timer.start_new(10, function()

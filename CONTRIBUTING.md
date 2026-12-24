@@ -18,6 +18,7 @@ before changing `vimado/`.
 | xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop | `bin/capture-ui.sh` |
 | xvfb (`xvfb-run`) | `make test-integration*` |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
+| somewm, Xwayland, wlr-randr, wayland-protocols, libwayland-client + libxkbcommon headers | `make bench BENCH_ARGS='-b somewm …'` |
 | xterm, figlet (optional) | `bin/vimado-tutor` |
 
 ## Verify
@@ -143,6 +144,18 @@ terminal: the inset mat), the last floating and each line's last focus (a line s
 It writes `*.tsv`, `*-prof-*.txt` and `summary.md` (median / p95, vimado / vanilla ratio, the scene and
 the load average at start and end) to `-o`.
 `AWESOME=/path/to/awesome` (and `VANILLA_RC=` for that build's stock rc) compares other builds.
+`-b somewm` (#772) runs the same phases under a headless somewm (`somewm-client test start`, as
+`make test-somewm`; `SOMEWM_PREFIX` as there), the output resized to `-r` at 60 Hz with `wlr-randr`, the
+xterms on Xwayland, a Wayland kitty, Lua by `somewm-client test eval`, `vanilla` somewm's stock rc.
+`bin/bench-wlprobe.c` types the keys with a virtual keyboard (`zwp_virtual_keyboard_v1`, its XML vendored in
+`bin/protocol/`) and times two ends: `pass`, the end of the last Lua pass (the markers are monotonic
+times `bench-wm-ops.lua` appends to `marks`: what the X columns measure; somewm repaints a drawable at the
+frame's `clay::declare`, not through `delayed_call`, so a repaint marks there), and the frame somewm presented
+next, from `ext-image-copy-capture-v1` (a capture completes on the next damaged frame; its
+`presentation_time` is the output's present). somewm has no Lua frame signal, and `wp_presentation` only
+reports frames carrying a client's own surface, never the bars vimado draws. A pass that presented nothing new
+within 500 ms counts as a miss with its pass kept. The capture copies every damaged frame (software GLES on the
+headless host), so the frame column includes that copy.
 RSS guard: a watcher polls the nested awesome's resident memory every 0.5 s and, past `-M` MiB
 (default 1024), SIGKILLs it and fails the run with the reason, before the host's OOM killer picks a
 victim (agent VMs share their RAM). `summary.md` ends with each WM's peak RSS; a full run stays
