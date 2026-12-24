@@ -1156,6 +1156,7 @@ local function build(s, mode, visible)
     return box
   end
   local head, tail = aux.sections(config.gutter_sections, mode)
+  s.vimado_gutter_sys = gutteritems.holds_sys(head, tail) -- nahui's bar drops its own (#769)
   -- the bar's items that move here (#766): runs of them as one block each
   local moved = gutteritems.moved(config.wibar, config.gutter_sections, mode.orient)
   head, tail = gutteritems.blocks(head, moved), gutteritems.blocks(tail, moved)

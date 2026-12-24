@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- nahui's bar while the gutter shows (#769, epic #762): no `sys` cell (the gutter's section is the one monitor, and
+  the bar's stops polling), the `Mod+r launcher` hint is one launcher glyph (click: the launcher; tooltip `Mod+r`),
+  side padding 8 -> 6px on the cells it covers. Gutter hidden, or no `sys` in the gutter: today's bar.
 - Bar minimap (#767, epic #762): while the gutter hides, the bar's taglist is a deck of cards, the viewed line on
   top with its clients as 13px pieces, earlier lines peeking out on its left and later ones on its right as
   numbered slivers (a closed fold its range). Paragraph ink on the top edge (manga; nahui a gap between paragraphs),
