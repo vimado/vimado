@@ -104,6 +104,33 @@ else
   awesome.register_xproperty("_BENCH_MARK", "number")
   mark = function() awesome.set_xproperty("_BENCH_MARK", marks) end
 end
+local function pass()
+  seen = {}
+  marks = marks + 1
+  mark()
+  if armed.after then armed.after() end
+end
+if SOMEWM then
+  -- somewm's drawable.draw only queues the drawable; it repaints at the next
+  -- frame's clay::declare, never through delayed_call, so in-place redraws
+  -- (a typed query) went unseen. do_redraw is the one shared upvalue every
+  -- drawable's repaint goes through, ones built before this file included.
+  -- It runs while the frame is composed, after that loop's "refresh": the
+  -- pass is marked here, or it would wait for an unrelated later event
+  local new = require("wibox.drawable").new
+  for i = 1, math.huge do
+    local name, redraw = debug.getupvalue(new, i)
+    if not name then error("bench: no do_redraw upvalue in somewm's wibox.drawable") end
+    if name == "do_redraw" then
+      debug.setupvalue(new, i, function(...)
+        seen.paint = true
+        if armed and not suppress and any(armed.kinds) then pass() end
+        return redraw(...)
+      end)
+      break
+    end
+  end
+end
 awesome.connect_signal("refresh", function()
   if suppress then suppress = false; seen = {}; return end
   if waiting and any(waiting.kinds) then
@@ -111,12 +138,7 @@ awesome.connect_signal("refresh", function()
     waiting, seen = nil, {}
     return w.cb()
   end
-  if armed and any(armed.kinds) then
-    seen = {}
-    marks = marks + 1
-    mark()
-    if armed.after then armed.after() end
-  end
+  if armed and any(armed.kinds) then return pass() end
 end)
 
 -- count arranges per screen during an op; used to verify scroll = 1 arrange.

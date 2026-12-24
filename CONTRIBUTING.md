@@ -145,8 +145,9 @@ the load average at start and end) to `-o`.
 `make test-somewm`; `SOMEWM_PREFIX` as there), the output resized to `-r` at 60 Hz with `wlr-randr`, the
 xterms on Xwayland, a Wayland kitty, Lua by `somewm-client test eval`, `vanilla` somewm's stock rc.
 `bin/bench-wlprobe.c` types the keys with a virtual keyboard (`zwp_virtual_keyboard_v1`, its XML vendored in
-`bin/protocol/`) and times two ends: `pass`, the end of the last Lua refresh pass (the markers are monotonic
-times `bench-wm-ops.lua` appends to `marks`: what the X columns measure), and the frame somewm presented
+`bin/protocol/`) and times two ends: `pass`, the end of the last Lua pass (the markers are monotonic
+times `bench-wm-ops.lua` appends to `marks`: what the X columns measure; somewm repaints a drawable at the
+frame's `clay::declare`, not through `delayed_call`, so a repaint marks there), and the frame somewm presented
 next, from `ext-image-copy-capture-v1` (a capture completes on the next damaged frame; its
 `presentation_time` is the output's present). somewm has no Lua frame signal, and `wp_presentation` only
 reports frames carrying a client's own surface, never the bars vimado draws. A pass that presented nothing new
