@@ -207,7 +207,7 @@ release, and a press slid off past the slop does nothing. See [CUSTOMIZING.md](C
 
 ## Popups
 
-**Launcher** (`mod+r`, `r` in normal mode, the bar's `▣`): the palette's search box over the installed
+**Launcher** (`mod+r`, `r` in normal mode, the bar's launcher mark): the palette's search box over the installed
 apps alone, ranked as its applications section below; `enter` runs the pick, `shift+enter` runs it
 in the terminal (`terminal -e`), `esc` / `ctrl+g` / `ctrl+c` closes. Typed text runs as a command
 only with `palette.launcher_run = true` (#709): then `enter` on text that matches nothing runs it by

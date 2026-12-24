@@ -94,15 +94,20 @@ local function bar_mode(s, undo)
   return mx
 end
 
+-- a cell at least the bar's height wide, content centred (min-width: bar h)
+local function square(w)
+  return wibox.widget{ { w, halign = "center", valign = "center", widget = wibox.container.place },
+    strategy = "min", width = palette.metrics.wibar_height, widget = wibox.container.constraint }
+end
+
 -- builders push teardown for hooks that outlive the screen (global tag
 -- signals, ink subscriptions) onto `undo`; W.setup runs it when RandR
--- replaces the screen, or they fire against the dead screen object
+-- replaces the screen, or they fire against the dead screen object. The bar's
+-- launcher while the gutter hides (#799): the mark on the line's ink block
+-- (vimado/gutterfoot.lua), the cell bar-high and square, mark centred
 local function launcher_button(open_cb, undo)
-  local bg = wibox.widget{
-    { { markup = "▣", font = palette.fonts.mono, widget = wibox.widget.textbox },
-      left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin },
-    bg = ink.current().color, fg = palette.role.launch_fg,
-    widget = wibox.container.background }
+  local bg = wibox.widget{ square(require("vimado.gutterfoot").mark{ undo = undo, ground = false }),
+    bg = ink.current().color, widget = wibox.container.background }
   local function paint(st) bg.bg = st.color end
   ink.subscribe(paint)
   undo[#undo + 1] = function() ink.unsubscribe(paint) end
@@ -1176,31 +1181,9 @@ end
 -- launch mark · tags · layout glyph · Mod+r hint | focused title |
 -- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
 -- toggle cell (not in the design; Zb still flips the taglist).
--- a cell at least the bar's height wide, content centred (min-width: bar h)
-local function square(w)
-  return wibox.widget{ { w, halign = "center", valign = "center", widget = wibox.container.place },
-    strategy = "min", width = palette.metrics.wibar_height, widget = wibox.container.constraint }
-end
-
--- the nahui compass (Bar preview svg, 16-unit box): a filled hub, 8 spokes
-local function compass(col)
-  return draw.pictogram{ size = palette.px(14), unit = 16, color = col, paint = function(_, cr)
-    cr:arc(8, 8, 2.5, 0, 2 * math.pi)
-    cr:fill()
-    cr:set_line_width(1.4)
-    cr:set_line_cap("ROUND")
-    for _, l in ipairs{ { 8, 1.5, 8, 3.5 }, { 8, 12.5, 8, 14.5 }, { 1.5, 8, 3.5, 8 }, { 12.5, 8, 14.5, 8 },
-      { 3.4, 3.4, 4.8, 4.8 }, { 11.2, 11.2, 12.6, 12.6 }, { 11.2, 4.8, 12.6, 3.4 }, { 4.8, 11.2, 3.4, 12.6 } } do
-      cr:move_to(l[1], l[2]); cr:line_to(l[3], l[4])
-    end
-    cr:stroke()
-  end }
-end
-
-W.compass = compass -- the gutter's head launcher (#766)
-
+-- the nahui launcher cell (#799): the accent mark on the launch ground
 local function nahui_launch(open_cb)
-  local bg = wibox.widget{ square(compass(palette.role.launch_fg)),
+  local bg = wibox.widget{ square(require("vimado.gutterfoot").mark{ ground = false }),
     bg = palette.role.launch_bg, widget = wibox.container.background }
   bg:buttons(gears.table.join(awful.button({}, 1, function() open_cb() end)))
   return rule_r(bg), bg
@@ -1302,7 +1285,7 @@ end
 -- from s.vimado_hint's levels (their widths) on each tab plan.
 local function nahui_hint(s, undo)
   local tb = wibox.widget{ font = palette.fonts.shell_sm, widget = wibox.widget.textbox }
-  local glyph = lineicon.new("launcher", palette.role.accent, palette.px(16))
+  local glyph = require("vimado.gutterfoot").mark{ size = palette.px(16), ground = false }
   local w = wibox.widget{ tb, left = palette.pad(10), right = palette.pad(10), widget = wibox.container.margin }
   local texts = { "+r launcher", "+r" }
   local function markup(i) return span(palette.role.accent, "Mod") .. span(palette.role.fg_3, texts[i]) end
