@@ -29,15 +29,22 @@
 # floating and each line's last focus; minimap.cols 4 and labels where the
 # checkout knows them; defaults -l 6 -c 7 -r 1920x1200. -F: the felt
 # scenarios to run (comma list).
+# -b somewm (#772): each WM under a headless somewm (somewm-client test start,
+# as make test-somewm boots it) instead of Xephyr; Lua by somewm-client test
+# eval, keys by bin/bench-wlprobe.c (a virtual keyboard), timed to the end of
+# the last Lua pass and to the next frame somewm presented after it
+# (ext-image-copy-capture-v1 presentation times): the felt tables' "pass" and
+# the plain columns. The output is resized to -r with wlr-randr after start;
+# -D is not applied (somewm's dpi, 96 at scale 1); vanilla is somewm's stock rc.
 #
 # Usage: bin/bench-wm-ops.sh [-H :host] [-d :N] [-r WxH] [-D DPI] [-l lines]
 #          [-c per_line] [-n iters] [-k key_rounds] [-R cold_starts]
 #          [-w vimado|vanilla|vivid|both|all|LIST] [-o outdir] [-p phases] [-x hold_ms]
 #          [-i idle_s] [-M rss_mib] [-f felt_rounds] [-T restarts] [-a apps]
-#          [-s plain|desk] [-F felt_names]
+#          [-s plain|desk] [-F felt_names] [-b x|somewm]
 #   defaults: -H $DISPLAY -d :31 -r 1280x800 -D 96 -l 4 -c 3 -n 200 -k 100 -R 5
 #             -w both -p cold,warm,keys,tail,profile,felt -x 40 (key hold, bench-xprobe -H)
-#             -i 30 -M 1024 -f 30 -T 10 -a 2000 -s plain -F all
+#             -i 30 -M 1024 -f 30 -T 10 -a 2000 -s plain -F all -b x
 #   -w takes one WM, the aliases both (vanilla vimado) and all (vanilla vimado
 #   vivid), or a space/comma list; vivid is never in the aliases.
 #   outdir defaults to a new mktemp dir; summary.md and *.tsv land there.
@@ -48,25 +55,29 @@
 #   VIVID_PATH (env): the vivid checkout, put on package.path/moonpath
 #   (default: $HOME/dev/vivid). VIVID_RC (env): the vivid rc to load
 #   (default: $VIVID_PATH/rc.vivid.lua).
+#   SOMEWM_PREFIX (env): with -b somewm, a somewm install prefix (bin/somewm,
+#   bin/somewm-client), as make test-somewm; empty uses PATH.
 # Requires: a host X display, Xephyr, awesome 4.3, awesome-client, xterm,
-# dbus-daemon, cc + libX11 + libXtst headers, python3.
+# dbus-daemon, cc + libX11 + libXtst headers, python3. -b somewm: somewm,
+# somewm-client, Xwayland (the xterms), wlr-randr, wayland-scanner,
+# wayland-protocols, libwayland-client + libxkbcommon headers, no host display.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 VIMADO="${VIMADO_SRC:-$SRC}"
 HOST="${DISPLAY:-}" DISP=":31" RES="" DPI=96
 LINES_="" PER="" SCENE=plain FELT_ONLY=all N=200 NKEY=100 RUNS=5 WMS="both" OUT="" PHASES="cold,warm,keys,tail,profile,felt" HOLD=40 IDLE=30 RSS_MAX=1024
-NFELT=30 NRESTART=10 NAPPS=2000
+NFELT=30 NRESTART=10 NAPPS=2000 BACKEND=x
 AWESOME="${AWESOME:-awesome}"
-VANILLA_RC="${VANILLA_RC:-/etc/xdg/awesome/rc.lua}"
+VANILLA_RC="${VANILLA_RC:-}"
 VIVID_PATH="${VIVID_PATH:-$HOME/dev/vivid}"
 VIVID_RC="${VIVID_RC:-$VIVID_PATH/rc.vivid.lua}"
 
 usage() {
-  sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,66p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
-while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:h" opt; do
+while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:b:h" opt; do
   case "$opt" in
     H) HOST="$OPTARG" ;;
     d) DISP="$OPTARG" ;;
@@ -88,6 +99,7 @@ while getopts "H:d:r:D:l:c:n:k:R:w:o:p:x:i:M:f:T:a:s:F:h" opt; do
     a) NAPPS="$OPTARG" ;;
     s) SCENE="$OPTARG" ;;
     F) FELT_ONLY="$OPTARG" ;;
+    b) BACKEND="$OPTARG" ;;
     *) usage ;;
   esac
 done
@@ -106,10 +118,26 @@ VIMADO="$(cd "$VIMADO" && pwd)"
 # the desk's terminal: kitty, vimado's default, when there is one
 KITTY=0
 if [[ "$SCENE" == desk ]] && command -v kitty >/dev/null; then KITTY=1; fi
-for cmd in Xephyr "$AWESOME" awesome-client xterm dbus-daemon cc python3; do
+case "$BACKEND" in
+  x)
+    deps=(Xephyr "$AWESOME" awesome-client)
+    : "${VANILLA_RC:=/etc/xdg/awesome/rc.lua}"
+    ;;
+  somewm)
+    [[ -n "${SOMEWM_PREFIX:-}" ]] && PATH="$SOMEWM_PREFIX/bin:$PATH"
+    deps=(somewm somewm-client Xwayland wlr-randr wayland-scanner)
+    : "${VANILLA_RC:=/etc/xdg/somewm/rc.lua}"
+    # every WM gets the one somewm; never the host's X or Wayland display
+    export SOMEWM_BINARY
+    SOMEWM_BINARY="$(command -v somewm || true)"
+    unset WAYLAND_DISPLAY
+    ;;
+  *) die "bad -b '$BACKEND' (x|somewm)" ;;
+esac
+for cmd in "${deps[@]}" xterm dbus-daemon cc python3; do
   command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
 done
-[[ -n "$HOST" ]] || die "no host display: set DISPLAY or pass -H"
+[[ "$BACKEND" == somewm || -n "$HOST" ]] || die "no host display: set DISPLAY or pass -H"
 [[ "$LINES_" -ge 3 ]] || die "-l must be 3 or more (tag_index views line 3)"
 [[ "$PER" -ge 2 ]] || die "-c must be 2 or more (focus and swap need a neighbour)"
 # -w: one WM, both / all, or a space/comma list
@@ -121,7 +149,9 @@ esac
 for wm in $WMS; do
   case "$wm" in vimado | vanilla | vivid) ;; *) die "bad -w '$wm' (vimado|vanilla|vivid|both|all)" ;; esac
 done
-[[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && die "display $DISP is in use; pick another with -d"
+if [[ "$BACKEND" == x ]]; then
+  [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && die "display $DISP is in use; pick another with -d"
+fi
 [[ "$RSS_MAX" =~ ^[0-9]+$ && "$RSS_MAX" -gt 0 ]] || die "-M must be a positive MiB count"
 [[ -r "$VANILLA_RC" ]] || die "no stock rc.lua at $VANILLA_RC"
 if [[ " $WMS " == *" vivid "* ]]; then
@@ -133,17 +163,42 @@ fi
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 rm -f "$OUT/rss-killed"
-echo "output: $OUT ($("$AWESOME" --version | head -n 1))"
+if [[ "$BACKEND" == somewm ]]; then
+  echo "output: $OUT (somewm $(pacman -Q somewm-git 2>/dev/null | cut -d' ' -f2 || echo '?'))"
+else
+  echo "output: $OUT ($("$AWESOME" --version | head -n 1))"
+fi
 # a shared host's load moves every number: summary.md notes it at both ends
 LOAD0="$(cut -d' ' -f1-3 /proc/loadavg)"
 
 # ── one-time scratch: probe binary, env dirs, configs ───────────────────────
-cc -O2 -Wall -o "$OUT/bench-xprobe" "$SRC/bin/bench-xprobe.c" -lX11 -lXtst
+if [[ "$BACKEND" == somewm ]]; then
+  # the probe's protocols: the virtual keyboard (wlroots', vendored) and the
+  # capture ones from wayland-protocols' staging
+  proto="$OUT/proto"
+  stg="$(pkg-config --variable=pkgdatadir wayland-protocols)/staging"
+  mkdir -p "$proto"
+  for x in "$SRC/bin/protocol/virtual-keyboard-unstable-v1.xml" \
+    "$stg/ext-image-capture-source/ext-image-capture-source-v1.xml" \
+    "$stg/ext-image-copy-capture/ext-image-copy-capture-v1.xml" \
+    "$stg/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml"; do
+    [[ -r "$x" ]] || die "missing protocol $x (wayland-protocols)"
+    n="$(basename "$x" .xml)"
+    wayland-scanner client-header "$x" "$proto/$n-client-protocol.h"
+    wayland-scanner private-code "$x" "$proto/$n-protocol.c"
+  done
+  cc -O2 -Wall -I"$proto" -o "$OUT/bench-wlprobe" "$SRC/bin/bench-wlprobe.c" "$proto"/*-protocol.c \
+    -lwayland-client -lxkbcommon
+else
+  cc -O2 -Wall -o "$OUT/bench-xprobe" "$SRC/bin/bench-xprobe.c" -lX11 -lXtst
+fi
 ENVD="$OUT/env"
 mkdir -p "$ENVD"/{config,data,cache,bin}
 # vimado's runtime files (docstate) and the bus socket: never the real
 # $XDG_RUNTIME_DIR; short, since a socket path must fit sun_path (108 bytes)
 RUND="$(mktemp -d "${TMPDIR:-/tmp}/kbench.XXXX")"
+# somewm-client keeps its test instances under the caller's XDG_RUNTIME_DIR
+[[ "$BACKEND" == somewm ]] && export XDG_RUNTIME_DIR="$RUND"
 # vimado's kitty sync would SIGUSR1 every kitty the user runs: no-op pkill
 printf '#!/bin/sh\nexit 0\n' >"$ENVD/bin/pkill"
 chmod +x "$ENVD/bin/pkill"
@@ -201,8 +256,19 @@ done
 
 # ── per-WM lifecycle (our PIDs only: other sessions run the same rc.lua) ─────
 XPID="" BPID="" APID="" WPID=""
-BUS=""
+BUS="" NAME="" KRUN="" KWAYLAND=""
 stop_wm() {
+  if [[ -n "$NAME" ]]; then
+    # the test host's log goes with its runtime dir: keep it
+    cp "$RUND/somewm-test/$NAME/log" "$OUT/somewm-$NAME.log" 2>/dev/null || true
+    somewm-client test stop --name "$NAME" >/dev/null 2>&1 || true
+    local _
+    for _ in $(seq 40); do
+      kill -0 "$APID" 2>/dev/null || break
+      sleep 0.25
+    done
+    NAME="" APID=""
+  fi
   if [[ -n "$WPID" ]]; then
     kill "$WPID" 2>/dev/null || true
     wait "$WPID" 2>/dev/null || true
@@ -220,6 +286,7 @@ stop_wm() {
     wait "$BPID" 2>/dev/null || true
   fi
   APID="" XPID="" BPID="" WPID=""
+  [[ "$BACKEND" == x ]] || return 0
   local _
   for _ in $(seq 40); do
     [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] || return 0
@@ -251,13 +318,23 @@ watch_rss() { # pid wm
 }
 check_rss() { [[ ! -e "$OUT/rss-killed" ]] || die "$(<"$OUT/rss-killed")"; }
 
-# awesome-client into the nested WM; a failure after the guard fired names it
+# awesome-client into the nested WM (somewm: test eval); a failure after the
+# guard fired names it
 ac() {
+  if [[ "$BACKEND" == somewm ]]; then
+    somewm-client test eval --name "$NAME" "$1" >/dev/null || {
+      check_rss
+      die "somewm-client test eval failed: $1"
+    }
+    return 0
+  fi
   DBUS_SESSION_BUS_ADDRESS="$BUS" awesome-client "$1" >/dev/null || {
     check_rss
     die "awesome-client failed: $1"
   }
 }
+# a value from the nested somewm (eval's reply is "OK", then it)
+ev() { somewm-client test eval --name "$NAME" "$1" | sed -n 2p; }
 
 wait_for() { # file timeout_s
   local i
@@ -269,10 +346,66 @@ wait_for() { # file timeout_s
   die "timed out waiting for $1 (see $OUT/*.log)"
 }
 
+# the WM under a headless somewm: its own bus as under Xephyr, the test host's
+# own runtime dir and Wayland display (KRUN, KWAYLAND: the probe's)
+start_somewm() { # wm run data felt
+  local wm="$1" run="$2" data="$3" felt="$4" cwd
+  BUS="unix:path=$RUND/bus-$wm"
+  rm -f "$RUND/bus-$wm"
+  dbus-daemon --session --nofork --nopidfile --address="$BUS" >/dev/null 2>&1 &
+  BPID=$!
+  wait_for "$RUND/bus-$wm" 10
+  if [[ "$wm" == vimado ]]; then cwd="$VIMADO"; else cwd="$OUT"; fi
+  local before=0
+  [[ -e "$OUT/$wm.log" ]] && before=$(wc -l <"$OUT/$wm.log")
+  NAME="kbench-$wm-$$"
+  (cd "$cwd" && exec env DBUS_SESSION_BUS_ADDRESS="$BUS" \
+    BENCH_DIR="$OUT" BENCH_WM="$wm" BENCH_FELT="$felt" BENCH_LINES="$LINES_" BENCH_SCENE="$SCENE" BENCH_KITTY="$KITTY" \
+    BENCH_BACKEND=somewm VIMADO_SESSION=0 \
+    VIMADO_CONFIG="$ENVD/vimado-config.lua" SHELL=/bin/sh PATH="$ENVD/bin:$PATH" \
+    XDG_CONFIG_HOME="$ENVD/config" XDG_DATA_HOME="$data" \
+    XDG_CACHE_HOME="$ENVD/cache" XDG_RUNTIME_DIR="$RUND" \
+    somewm-client test start --host headless --name "$NAME" --config "$OUT/rc-$wm.lua") \
+    >>"$OUT/somewm-$wm.log" 2>&1 || die "somewm-client test start ($wm); see $OUT/somewm-$wm.log"
+  APID="$(ev 'return io.open("/proc/self/stat"):read("*l"):match("^%d+")')"
+  [[ "$APID" =~ ^[0-9]+$ ]] || die "no somewm pid ($wm): '$APID'"
+  watch_rss "$APID" "$wm" &
+  WPID=$!
+  KRUN="$(ev 'return os.getenv("XDG_RUNTIME_DIR")')"
+  KWAYLAND="$(ev 'return os.getenv("WAYLAND_DISPLAY")')"
+  local i
+  for ((i = 0; i < 150; i++)); do
+    [[ -e "$OUT/$wm.log" ]] && (($(wc -l <"$OUT/$wm.log") > before)) && break
+    kill -0 "$APID" 2>/dev/null || check_rss
+    kill -0 "$APID" 2>/dev/null || die "somewm ($wm) exited; see $RUND/somewm-test/$NAME/log"
+    sleep 0.1
+  done
+  ((i < 150)) || die "bench did not load in $wm (rc error? see $RUND/somewm-test/$NAME/log)"
+  # the headless output starts at 1280x720: -r, at 60 Hz like a desk monitor
+  XDG_RUNTIME_DIR="$KRUN" WAYLAND_DISPLAY="$KWAYLAND" wlr-randr --output HEADLESS-1 \
+    --custom-mode "${RES}@60Hz" || die "wlr-randr could not set $RES"
+  sleep 1
+  echo "[$wm run $run] up (somewm $APID, $(ev 'local g = screen.primary.geometry return g.width .. "x" .. g.height'))"
+}
+
+# the key probe: XTEST on the Xephyr display, or the virtual keyboard into
+# the somewm test host (its marks file, and frames: 5 columns)
+probe() {
+  if [[ "$BACKEND" == somewm ]]; then
+    XDG_RUNTIME_DIR="$KRUN" WAYLAND_DISPLAY="$KWAYLAND" "$OUT/bench-wlprobe" -m "$OUT/marks" "$@"
+  else
+    DISPLAY="$DISP" "$OUT/bench-xprobe" "$@"
+  fi
+}
+
 start_wm() { # wm run [felt]
   local wm="$1" run="$2" felt="${3:-0}" cwd data="$ENVD/data"
   [[ "$felt" == 1 ]] && data="$ENVD/felt-data"
   rm -f "$OUT"/*.done
+  if [[ "$BACKEND" == somewm ]]; then
+    start_somewm "$wm" "$run" "$data" "$felt"
+    return 0
+  fi
   DISPLAY="$HOST" Xephyr "$DISP" -ac -nolisten tcp -dpi "$DPI" -screen "$RES" \
     >"$OUT/xephyr-$wm.log" 2>&1 &
   XPID=$!
@@ -356,9 +489,9 @@ run_keys() { # wm phase rounds (one round presses each of an op's sequences once
     kl="{\"${kinds//,/\",\"}\"}"
     ac "bench.arm($kl)"
     sleep 0.3
-    DISPLAY="$DISP" "$OUT/bench-xprobe" -n "$((n * ${#seq[@]}))" -g 120 -t 3000 -H "$HOLD" "${seq[@]}" |
-      while IFS=$'\t' read -r i s us; do
-        printf 'key\t%s\t%s#%s:%s\t%s\t%s\t\t\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us"
+    probe -n "$((n * ${#seq[@]}))" -g 120 -t 3000 -H "$HOLD" "${seq[@]}" |
+      while IFS=$'\t' read -r i s us first pass; do
+        printf 'key\t%s\t%s#%s:%s\t%s\t%s\t\t\t%s\t%s\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us" "${first:-}" "${pass:-}"
       done >>"$OUT/$wm.tsv" || true
     ac 'bench.disarm()'
   done < <(key_ops "$wm")
@@ -389,9 +522,9 @@ run_felt() { # wm phase rounds [profile]
     sleep 0.3
     # -S 150: a pass more than 150 ms after the last one is not the key's
     # (vimado's polling cells repaint every second or more); -g leaves them room
-    DISPLAY="$DISP" "$OUT/bench-xprobe" -n "$((n * ${#seq[@]}))" -g 250 -t 3000 -H "$HOLD" -S 150 "${seq[@]}" |
-      while IFS=$'\t' read -r i s us first; do
-        printf 'felt\t%s\t%s#%s:%s\t%s\t%s\t\t\t%s\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us" "$first"
+    probe -n "$((n * ${#seq[@]}))" -g 250 -t 3000 -H "$HOLD" -S 150 "${seq[@]}" |
+      while IFS=$'\t' read -r i s us first pass; do
+        printf 'felt\t%s\t%s#%s:%s\t%s\t%s\t\t\t%s\t%s\n' "$phase" "$name" "$s" "${seq[$s]}" "$i" "$us" "${first:-}" "${pass:-}"
       done >>"$OUT/$wm.tsv" || true
     ac 'bench.felt_disarm()'
   done < <(felt_ops)
@@ -485,8 +618,8 @@ bench_wm() {
 for wm in $WMS; do bench_wm "$wm"; done
 {
   python3 "$SRC/bin/bench-wm-ops-summary.py" "$OUT"
-  printf '\n## Scene\n\n- %s: %s lines x %s, %s @ %s dpi, kitty %s, vimado %s (%s)\n' \
-    "$SCENE" "$LINES_" "$PER" "$RES" "$DPI" "$KITTY" "$VIMADO" "$(git -C "$VIMADO" rev-parse --short HEAD 2>/dev/null || echo '?')"
+  printf '\n## Scene\n\n- %s on %s: %s lines x %s, %s @ %s dpi, kitty %s, vimado %s (%s)\n' \
+    "$SCENE" "$BACKEND" "$LINES_" "$PER" "$RES" "$DPI" "$KITTY" "$VIMADO" "$(git -C "$VIMADO" rev-parse --short HEAD 2>/dev/null || echo '?')"
   printf -- '- load average (1 5 15 min, %d cores): start %s, end %s\n' "$(nproc)" "$LOAD0" "$(cut -d' ' -f1-3 /proc/loadavg)"
   printf '\n## Peak RSS (guard -M %d MiB)\n\n' "$RSS_MAX"
   for wm in $WMS; do
