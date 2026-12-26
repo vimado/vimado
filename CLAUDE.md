@@ -248,7 +248,7 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 ## Docs
 - README: identity, features, key shots, doc index only. Install/deps/session env: `INSTALL.md`; make targets
   (`sync:commands` block), tools, captures: `CONTRIBUTING.md`. New keys/modes: `docs/KEYBINDINGS.md`; new knobs:
-  an entry in `vimado/knobs.lua` (`make gen-config` writes `docs/CONFIG.md`), the why and examples in `docs/CUSTOMIZING.md`; themes/density/DPI/screens: `docs/THEMES.md`.
+  an entry in `vimado/knobs.lua` (`make gen-config` writes `docs/CONFIG.md`), the why and examples (no defaults) in `docs/CUSTOMIZING.md`; themes/density/DPI/screens: `docs/THEMES.md`.
 - Keybinding tables are generated: edit the keytable (`label`, optional `doc` / `row`), run `make gen-keys`.
 
 ## Design & forge
