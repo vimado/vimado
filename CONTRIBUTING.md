@@ -209,7 +209,7 @@ without it `test start` fails with `couldn't create allocator`.
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys test`: the gate, no X server |
+| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-mcp test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -235,6 +235,8 @@ without it `test start` fails with `couldn't create allocator`.
 | `make gen-keys` | regenerate docs/KEYBINDINGS.md's key tables (between `gen:keys` markers) from the keytables |
 | `make check-examples` | load and validate every examples/*/config.lua as vimado does (no X server) |
 | `make check-keys` | fail if docs/KEYBINDINGS.md's key tables are stale against the keytables |
+| `make gen-mcp` | regenerate docs/mcp.md's tier table (between `gen:mcp` markers) from vimado/mcp/policy.lua |
+| `make check-mcp` | fail if docs/mcp.md's tier table is stale against vimado/mcp/policy.lua |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
