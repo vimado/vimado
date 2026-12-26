@@ -134,9 +134,11 @@ gen-config:  ## regenerate docs/CONFIG.md's knob reference (gen:config markers) 
 	  && echo "Generated docs/CONFIG.md knob reference"
 
 # part of check, like check-keys: a knob or default change needs make gen-config
-check-config:  ## fail if docs/CONFIG.md is stale against vimado/knobs.lua, the defaults or the guides' anchors
+check-config:  ## fail if docs/CONFIG.md is stale against vimado/knobs.lua, the defaults or the guides' anchors, or docs/CUSTOMIZING.md states a default
 	@out=$$($(LUA) bin/gen-config.lua docs/CONFIG.md) && printf '%s\n' "$$out" | diff -u docs/CONFIG.md - \
 	  && echo "check-config: docs/CONFIG.md knob reference is up to date"
+	@! grep -nEi 'defaults? *(is|to|=|:|—)? *([`0-9]|"`)|`,? \(default[,)]' docs/CUSTOMIZING.md \
+	  || { echo "check-config: docs/CUSTOMIZING.md repeats a default; docs/CONFIG.md has them" >&2; exit 1; }
 
 check-examples:  ## load and validate every examples/*/config.lua as vimado does (no X server)
 	@$(LUA) bin/check-examples.lua examples/*/config.lua

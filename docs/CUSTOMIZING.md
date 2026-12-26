@@ -1,5 +1,8 @@
 # Customizing vimado
 
+These are the guides: why a knob is there, what it does, examples. Its type, accepted values and default are in
+[CONFIG.md](CONFIG.md), generated from the code; a knob's name here links to its entry.
+
 Defaults live in `vimado/defaults.lua`; don't edit the checkout. Override them in layers,
 later wins:
 
@@ -49,10 +52,10 @@ same name:
   whole directory. A module required later, from inside a function, isn't watched.
 
 ## Core
-- <a id="modkey"></a>`modkey` — default `"Mod4"` (Super). Use `"Mod1"` for Alt.
-- <a id="terminal_cwd"></a>`terminal_cwd` (default `true`): a new terminal (`mod+enter`, the launch `t` role, the palette's `:term cmd`) starts in the working directory of the focused terminal's foreground process (the foreground group of the tty of its shell, `/proc/<pid>/cwd`), and in `$HOME` when the focused client is not a terminal (class = the `terminal` program's name, case apart). kitty, foot and alacritty get their directory flag; any other terminal is started through a `cd` wrapper (`sh -c 'cd -- "$1" && shift && exec "$@"'`), the directory passed as an argument. A `terminal` with quoted arguments is split on whitespace. `false`: the terminal starts as before, in awesome's directory.
-- <a id="terminal"></a>`terminal` (default `"kitty"`), `editor` (default `"nvim"`), `launcher_cmd` (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps while it runs or within 5 s of it exiting 0; a non-zero exit, such as rofi's Escape, places nothing).
-- <a id="terminal_names"></a>`terminal_names` (default `true`, #710, ADR 0031): a `terminal` window (its class is the `terminal` knob's
+- <a id="modkey"></a>[`modkey`](CONFIG.md#modkey) — the modifier of every global key: `"Mod4"` is Super, `"Mod1"` Alt.
+- <a id="terminal_cwd"></a>[`terminal_cwd`](CONFIG.md#terminal_cwd): a new terminal (`mod+enter`, the launch `t` role, the palette's `:term cmd`) starts in the working directory of the focused terminal's foreground process (the foreground group of the tty of its shell, `/proc/<pid>/cwd`), and in `$HOME` when the focused client is not a terminal (class = the `terminal` program's name, case apart). kitty, foot and alacritty get their directory flag; any other terminal is started through a `cd` wrapper (`sh -c 'cd -- "$1" && shift && exec "$@"'`), the directory passed as an argument. A `terminal` with quoted arguments is split on whitespace. `false`: the terminal starts as before, in awesome's directory.
+- <a id="terminal"></a>[`terminal`](CONFIG.md#terminal), [`editor`](CONFIG.md#editor), [`launcher_cmd`](CONFIG.md#launcher_cmd) (unset: `mod+r` lists the installed apps in the palette; set: a shell line run instead, e.g. `"rofi -show drun"` or `"rofi -show run"`; the insert keys then place the first app window that maps while it runs or within 5 s of it exiting 0; a non-zero exit, such as rofi's Escape, places nothing).
+- <a id="terminal_names"></a>[`terminal_names`](CONFIG.md#terminal_names) (#710, ADR 0031): a `terminal` window (its class is the `terminal` knob's
   program, `kitty`) is named by the program running in it, read from its title (kitty's shell integration
   sets it to the command line, and to the cwd at a prompt; a `user@host: ` prefix is dropped). The minimap
   cell shows `vi` (nvim, vim), `ht` (htop), `bt` (btop), `@g` (`ssh garden`), `$` at a prompt, else the
@@ -62,33 +65,33 @@ same name:
   palette's windows list shows the same text and matches the program as it does a class. A line not named
   (`t r`, `line_rules`) takes its terminal master's program or prompt cwd as its title (`1 nvim`, `1 ~/src/x`,
   #730). A title that says nothing (empty, `kitty`) keeps the class. `false` names terminals by their class again.
-- <a id="file_manager"></a>`file_manager` — default `"thunar"`; the "Files" entry in the desk menu and the palette. The palette pins `terminal`, `editor` (in the terminal) and `file_manager`
+- <a id="file_manager"></a>[`file_manager`](CONFIG.md#file_manager) — the "Files" entry in the desk menu and the palette. The palette pins `terminal`, `editor` (in the terminal) and `file_manager`
   above the installed apps. Any command works. Never run `pcmanfm-qt --desktop` alongside vimado: it paints
   over `vimado/wallpaper.lua` and `vimado/deskmenu.lua`.
-- <a id="screenshot_cmd"></a>`screenshot_cmd` — shell command that replaces Print's action (pipes allowed); unset by default.
+- <a id="screenshot_cmd"></a>[`screenshot_cmd`](CONFIG.md#screenshot_cmd) — shell command that replaces Print's action (pipes allowed).
   Without it Print screenshots a region, `shift+Print` the focused window and `mod+Print` the screen
   (maim + xclip; [somewm](THEMES.md#somewm-wayland) needs wl-clipboard instead): a PNG goes to `Screenshots/` in the pictures dir (`$XDG_PICTURES_DIR`, else `~/.config/user-dirs.dirs`, else `~/Pictures`), to the
   clipboard, and a toast shows its path. The two other keys always use the built-in.
-- <a id="power"></a>`power` — `lock`, `suspend`, `reboot`, `shutdown` shell commands run by the power dialog
+- <a id="power"></a>[`power`](CONFIG.md#power) — `lock`, `suspend`, `reboot`, `shutdown` shell commands run by the power dialog
   (desk menu, right-click the desktop) and the native launcher fallback. A map,
   so override just one: `power = { lock = "slock" }`. Logout always calls `awesome.quit()`.
-  The default lock, `loginctl lock-session`, runs i3lock directly when awesome has no logind
+  `loginctl lock-session` runs i3lock directly when awesome has no logind
   session ([session daemons](ASSETS.md#session-daemons)); on somewm it runs swaylock
   ([THEMES.md](THEMES.md#somewm-wayland)).
-  `power.idle` (default `600`) is the seconds of inactivity before the X screensaver fires,
+  `power.idle` is the seconds of inactivity before the X screensaver fires,
   which `vimado-xss-lock.service` locks on; `0` = never. vimado sets it with `xset s` at every
   start, so it overrides an `xset s` in `~/.xprofile`.
-  `power.blank` (default `900`) is the seconds of inactivity before DPMS turns the screen off
+  `power.blank` is the seconds of inactivity before DPMS turns the screen off
   (`xset +dpms dpms`, one timeout for standby, suspend and off); `0` = DPMS off. Like `idle`, it
   is set at every start, so it overrides an `xset dpms` in `~/.xprofile`. Skipped, with a
   warning in awesome's log, on a server without DPMS (Xephyr, Xvfb, xpra).
-  `power.suspend_after` (default `0` = never) is the seconds after the idle lock before
+  `power.suspend_after` (`0` = never) is the seconds after the idle lock before
   `power.suspend` runs, once per idle period. vimado reads awesome's own logind session
   (`IdleHint`, `LockedHint`, `IdleSinceHint`), which an X session only gets while
   `vimado-xss-lock.service` runs: without xss-lock or a logind session (lingering xpra) it never
   fires (a warning in awesome's log says so), and it needs `power.idle` > 0 (validation rejects
   it otherwise). The system-wide alternative is a root `logind.conf.d` drop-in with `IdleAction=suspend`.
-  `power.critical_action` (default `"suspend"`; `"hibernate"`, `"poweroff"` or `false`) runs one
+  `power.critical_action` runs one
   poll (60 s) after the battery crosses `battery.critical`, unless it is plugged in by then;
   once per crossing, also across a restart, `ZR` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
@@ -111,16 +114,16 @@ same name:
   `SimulateUserActivity` restarts the idle timers. swaylock sets no `LockedHint`, so there
   `suspend_after` counts from `IdleHint` alone, which rises with the idle lock. Without swayidle
   installed, awesome's log says `idle` and `blank` aren't applied.
-- <a id="gutter"></a>`gutter` (default `"auto"`, #778) — `true` shows the gutter at startup, `false` hides it; `Zb` (`mod+shift+z b`) toggles it either way, on every screen. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
-  `"auto"` (#765, the default): each screen shows its gutter with two or more lines that hold clients and hides it with one
+- <a id="gutter"></a>[`gutter`](CONFIG.md#gutter) (#778) — `true` shows the gutter at startup, `false` hides it; `Zb` (`mod+shift+z b`) toggles it either way, on every screen. While hidden, its cells (sys, vol, player) stop polling. (`aux_bar` is the deprecated name: it still loads, with a toast.)
+  `"auto"` (#765): each screen shows its gutter with two or more lines that hold clients and hides it with one
   (an empty line does not count; scratchpads and pinned clients are on no line). `Zb` and the bar's `▮` cell then
   act on one screen (`Zb` the focused one) and pin the choice, the cell drawn in the theme accent: every `Zb` flips
   what shows, so a pin that auto disagrees with is dropped (back to auto), otherwise the flip is pinned. Pins last
   until the next `Zb` or a restart. A one-line session starts without the gutter; `gutter = true` keeps the old every-screen behaviour.
-- <a id="gutter_side"></a>`gutter_side` (default `"left"`) — the screen edge the side gutter sits on, `"left"` or `"right"` (#706). Its
+- <a id="gutter_side"></a>[`gutter_side`](CONFIG.md#gutter_side) — the screen edge the side gutter sits on (#706). Its
   strut, ink edge, zen's edge hover, the scroll layout's edge tabs, docks, the registration marks and the wallpaper's
   desk area and line stamp follow it, on every head. The portrait gutter stays at the bottom either way. Restart to apply.
-- <a id="gutter_sections"></a>`gutter_sections` (default `{ "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" }`)
+- <a id="gutter_sections"></a>[`gutter_sections`](CONFIG.md#gutter_sections)
   — the gutter's sections in order (#652): `"taglist"`
   (the minimap), `"sys"` (cpu, mem, gpu, net, vol, battery; left out on a screen under 540px tall), `"player"`, the
   bar's items (#766, below), and your own as `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas or row). Each id at most
@@ -158,7 +161,7 @@ same name:
   return M
   -- config.lua: gutter_sections = { "taglist", require("mine.gutter").dot, "sys", "player" }
   ```
-- <a id="user-cells"></a>`cells` (default `{}`) — polled cells of your own (#655), a lain / vicious replacement drawn
+- <a id="user-cells"></a>[`cells`](CONFIG.md#cells) — polled cells of your own (#655), a lain / vicious replacement drawn
   with vimado's look. Each entry is `{ name, command | fn, interval, parse }`; place it by `name` in
   [`wibar.left` / `center` / `right`](#wibar-slots) or `gutter_sections`, as a built-in id. A cell listed nowhere
   never runs; each placement on each screen polls on its own and stops with its bar (a hidden gutter pauses it).
@@ -168,7 +171,7 @@ same name:
     `{ "sh", "-c", "..." }` yourself). A run still going when the next is due skips that beat.
   - `fn(ctx)` instead of `command`: called every `interval` s; hand it the output with `ctx.report(output)`, now or
     later (from an [`api.spawn`](API.md#apispawnargv-on_exit) callback). `ctx.name`: the cell's name.
-  - `interval`: seconds, 1 or more (default 5).
+  - `interval`: seconds between runs.
   - `parse(ctx)` (optional): `ctx.output` is the run's stdout (or what `fn` reported), `ctx.name` the cell's name.
     Return the text, or `{ text, alert, level }`: `alert = true` draws the value in the accent, `level` (0..100) adds a
     sample to the bar cell's sparkline (the gutter shows the text only). `nil` keeps the last value. Without `parse`
@@ -189,10 +192,10 @@ same name:
   wibar = { right = { "mpd", "load", "tray", "clock" } },
   gutter_sections = { "taglist", "load", "sys", "player" },
   ```
-- <a id="minimap"></a>`minimap` — `{ labels = {}, rows = 2, cols = 3, marks = true, line_names = "off" }`: the gutter's minimap cells.
-  `rows` (whole number, 1 or more): a line's cells wrap to this many rows of `cols`; a longer line
+- <a id="minimap"></a>[`minimap`](CONFIG.md#minimap) — the gutter's minimap cells.
+  `rows`: a line's cells wrap to this many rows of `cols`; a longer line
   fills all but the last slot and ends in a `+n` cell (the portrait bottom bar always keeps one
-  row). `rows = 1` is a single row. `cols` (whole number, 1 to 8): cells a row, 3 by default; the
+  row). `rows = 1` is a single row. `cols`: cells a row; the
   gutter's width follows it (never under the density's sidebar width), so `cols = 5` widens the bar and
   `cols = 2` narrows it. `marks`: a client's letter mark (`m{a-z}`) shows as a
   solid `task-mark` badge on the top-right corner of its cell (its first letter when it has several); `false` hides them.
@@ -227,21 +230,21 @@ same name:
   `nil`); return a letter (its first character shows), `false` for none, or `nil` for vimado's. It is asked
   when the window's marks, urgency or the minimap's words change. One that raises shows vimado's letter, toasted
   once as above.
-  `line_names` (`"off"` | `"named"`, default `"off"`): with `"named"`, a line you named (`t r`) shows
+  `line_names`: with `"named"`, a line you named (`t r`) shows
   its name under its number, cut to 3 display columns (a wide character counts 2: `漫画` shows `漫`)
   with no ellipsis; the length follows `cols`: each cell a row above 3 adds the columns that fit its width
   (`cols = 5` shows about 9), fewer cells keep 3, in 8px type. Unnamed lines keep the bare number, even with a class title, and a
   closed fold shows its range only. Hovering a line's number always shows the whole `2 web` label in
   a tip (a fold lists its lines; an empty unnamed line has none), whatever this knob says.
   MCP's widget tree reads the shown name.
-- <a id="reload_on_save"></a>`reload_on_save` (default `false`) — restart awesome when the user config file (`$VIMADO_CONFIG`,
+- <a id="reload_on_save"></a>[`reload_on_save`](CONFIG.md#reload_on_save) — restart awesome when the user config file (`$VIMADO_CONFIG`,
   else `~/.config/vimado/config.lua`), or a [config module](#config-modules) it required, is saved,
   about 0.3 s after the last write. vimado first loads and
   validates it as a restart would: a file that doesn't load or validate shows a toast with the error and
   the session keeps running on the old config. Saving the same bytes, or deleting the file, restarts
   nothing. It watches the file's directory (and a symlink target's), so editors that save by renaming a
   temp file over it work. The document (lines, marks, jumplist) survives the restart (#225).
-- <a id="autostart"></a>`autostart` (default `{}`) — your own commands, run once per session (#458). Each entry is a shell string or
+- <a id="autostart"></a>[`autostart`](CONFIG.md#autostart) — your own commands, run once per session (#458). Each entry is a shell string or
   an argv list; a command with arguments as an argv needs its own braces:
   ```lua
   autostart = { "/usr/lib/pam_kwallet_init", { "nextcloud", "--background" }, "sleep 5 && syncthing-gtk" }
@@ -252,11 +255,11 @@ same name:
   string's own errors go to awesome's stderr). vimado doesn't stop them on quit: apps end with the display,
   but run a daemon as a `.desktop` entry or a systemd unit instead. XDG autostart entries need no knob:
   [INSTALL.md](../INSTALL.md#autostart). A nested session with `VIMADO_SESSION=0` runs none.
-- <a id="init"></a>`init` (default `{}`) — your startup code (#649): a list of functions, each called as `fn(ctx)` once vimado's
+- <a id="init"></a>[`init`](CONFIG.md#init) — your startup code (#649): a list of functions, each called as `fn(ctx)` once vimado's
   setup is done, on every start including a restart (unlike `autostart`). Subscriptions (`api.on`), timers and
   widgets go here, never in a module's body: vimado loads your config again on every save to check it. A function
   that raises is logged and toasted once; the others still run. See [API.md](API.md#init).
-- `osk.cmd` (unset by default) — an external on-screen keyboard instead of vimado's own (#466, ADR 0026; vimado's:
+- [`osk.cmd`](CONFIG.md#osk) — an external on-screen keyboard instead of vimado's own (#466, ADR 0026; vimado's:
   [On-screen keyboard](#on-screen-keyboard)). `osk.cmd` is a
   program name or an argv list (a string with spaces is refused: use the list):
   ```lua
@@ -275,13 +278,13 @@ same name:
   `Zk`, the palette's `osk` row and the bar's keyboard button show and hide it (`osk.enabled = false` drops
   them). Not yet run against a real Onboard or wvkbd. wvkbd 0.21 does not settle on somewm: it sizes itself from a
   probe surface somewm configures a frame later, so it remaps its surface forever (#467); vimado's own keyboard types there.
-- <a id="keyhint"></a>`keyhint` (default `false`) — the key hints (#220):
+- <a id="keyhint"></a>[`keyhint`](CONFIG.md#keyhint) — the key hints (#220):
   - `true` (or `{ show = "always" }`): a bottom-centre strip of five key hints (read from the keymap)
     while no client has focus. While a modal mode holds, it shows that mode's labelled keys (or the
     open sub-state's) instead, focus or not: every one, wrapped into rows, ending in `esc` and `? help`.
   - `{ show = "timeout", timeout = 600 }`: a panel of every labelled key of the mode or sub-state, in
-    columns, shown when no key follows within `timeout` ms of entering it (which-key style). The
-    default for a table.
+    columns, shown when no key follows within `timeout` ms of entering it (which-key style). What a
+    table without `show` gives.
   - `{ show = "key", key = "F1" }`: the same panel, toggled by `key` in any mode. The key is kept by every
     mode, so it must type nothing: an F-key (`"F1"`, `"Shift+F2"`) or Control / Mod1 / Mod4 + a keysym
     as the keytables write it (`"Mod4+h"`), not `Escape` or `?`. A key some mode binds (`"Control+w"`)
@@ -292,37 +295,37 @@ same name:
     runs the key in the mode, Escape closes the palette and returns to the mode. Any key typed restarts the wait.
     The strip stays up; a mode with no labelled key to run (the query's own normal mode) never opens it.
 
-  The table forms default to `timeout = 600` and `key = "F1"`. `?` in any mode opens the palette on
+  `?` in any mode opens the palette on
   that mode's keys, whatever `keyhint` says; the palette's `modes` section lists every mode's keys.
   The hints take taps (#465): a mode's strip or panel item feeds its key to the mode (a pattern such as
   `0-9` or `{c}` doesn't), an idle strip item runs its global. The bar's mode chip is a tap target too:
   it enters normal mode, and in a mode it is `esc`. At `touch` / `tv` density the bar also has a palette
   button (`cmd` in manga).
-- <a id="palette"></a>`palette` — `{ lua = true, shell = true, launcher_run = false, view = { launcher = "grid" } }`: `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
+- <a id="palette"></a>[`palette`](CONFIG.md#palette) — `lua`: the command palette's `lua <chunk>` and `= <expr>` queries (Neovim's
   `:lua` and `:=`; `lua =<expr>` too) run Lua inside awesome, like vanilla's `mod+x` prompt. `=`
   shows what the expression returns; `lua` shows only returned values. Results and errors toast.
   `false` makes them plain query text. No MCP tool reaches it, and `vimado_restart` can't overlay it.
   `shell` (#709): the `!<command>` and `term <command>` queries (vim's `:!` and `:term`; see
   [KEYBINDINGS](KEYBINDINGS.md#popups)) run a shell line by `sh -c`, toasting its output, or
   in a new `terminal` after the cursor's word; `false` makes them plain query text.
-  `launcher_run` (default off): `enter` in the launcher (`mod+r`) on text that matches no app or
+  `launcher_run` (opt-in): `enter` in the launcher (`mod+r`) on text that matches no app or
   window runs the text by `sh -c`, as awesome's own `mod+r` prompt did; the window is placed like a pick's.
   `view` (#510): how a pick list shows its matches, `"list"` (rows) or `"grid"` (cells, row-major in rank order,
   the card widened to up to 8 columns). One string for every pick list, or a table by source: `launcher` (`mod+r`),
   `dmenu` (`vimado-dmenu`), `media` (the media mode's library). The table merges over the default: a source
-  left out keeps its default (the launcher a grid, dmenu and media a list); `view = "list"` turns the grid off everywhere. `C-t` toggles the open
+  left out keeps its own; `view = "list"` turns the grid off everywhere. `C-t` toggles the open
   list; in a grid `Up` / `Down` move by row (`Left` / `Right` still edit the query), in the query's normal mode
   (`C-f`) `h` `j` `k` `l` and the arrows move by cell, `C-n` / `C-p`
   walk in rank order. The command palette itself and `/` stay lists.
-- <a id="wibar"></a>`wibar` — `{ tasklist_min = 2, clock_format = "%d %b %H:%M", focus_edge = true, left = {...}, center = {...}, right = {...} }`: `focus_edge`: with two or more screens, the
+- <a id="wibar"></a>[`wibar`](CONFIG.md#wibar) — `focus_edge`: with two or more screens, the
   focused screen's bar (the focused client's, else the mouse's) carries an edge in the active ink (nahui the top gradient, manga a 2px
   rule along the bottom) and the other bars lose their marks (nahui text dims, manga tag numerals go plain); `false` leaves every bar
   alike; one screen never changes. `clock_format` is the strftime string of the manga bar clock's
   text after the weekday chip (shown upper-case; non-empty); `tasklist_min`: with `titlebars_on_tiled = true`, the manga bar hides the tasklist while the viewed tags hold fewer clients (a
   lone entry repeats the titlebar; a minimized client keeps it); `0` always shows it. Bar tabs always show.
 
-  <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins
-  (defaults below reproduce the stock bars). Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
+  <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins;
+  the defaults in the [reference](CONFIG.md#wibar) are the stock bars. Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
   `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`; it shortens to `Mod+r`, then hides, while the bar tabs want its room; leave it out to never show it), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
   `ctls` (the focused client's □ ×; empty with bar tabs, whose focus tab carries them), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
   `ai`, `clock`; an id the active skin has no cell for draws nothing there (per-skin looks:
@@ -331,13 +334,6 @@ same name:
   (without `tasks` the center cells pack from the left of the middle). A list replaces its default whole, so
   `wibar = { right = { "tray", "clock" } }` drops the right side's other cells and keeps `left` and `center`;
   `center = {}` empties the middle. An unknown id or a repeat refuses the config file (toasted, as any bad knob).
-  ```lua
-  wibar = {
-    left   = { "launcher", "aux", "taglist", "layout", "mode", "reg" },
-    center = { "hint", "tasks", "ctls" },
-    right  = { "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" },
-  }
-  ```
   Your own cell is a `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas, row or label, so
   it can follow the skin), or `nil` for none. vimado calls it once per screen when it builds that screen's bar and
   never undoes what it did: subscribe once in an `init` function, not in the builder. A builder that raises or
@@ -362,51 +358,50 @@ same name:
   return M
   -- config.lua: wibar = { right = { "tray", require("mine.bar").load, "clock" } }
   ```
-- <a id="tasklist"></a>`tasklist` — `{ max_chars = 12 }` (whole number, at least 2): the manga bar's tasks other than the focused one show the window
+- <a id="tasklist"></a>[`tasklist`](CONFIG.md#tasklist) — the manga bar's tasks other than the focused one show the window
   name (or the class without one) cut to `max_chars` characters, the last an ellipsis. The focused task shows only the class,
   since its titlebar has the title. A crowded line shrinks tasks to a minimum width, then folds the rest into a `+n` task
   (click it to focus the next folded client).
-- <a id="titlebar"></a>`titlebar` — `{ foot = false, props = { "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen", "frozen",
-  "marked", "scratch", "agent" } }`: a client has one titlebar, with its property glyphs on the left and its title
+- <a id="titlebar"></a>[`titlebar`](CONFIG.md#titlebar) — a client has one titlebar, with its property glyphs on the left and its title
   centred. `props` picks the glyphs that may show (each id at most once; `{}` = none); they always draw in this order,
   whatever the list's. `foot = true` adds a second bar under each client with its class, the layout and the glyphs,
   which then leave the top one (#522); it costs a second repaint per client, on every layout switch too.
-- <a id="client_actions"></a>`client_actions` — `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`:
+- <a id="client_actions"></a>[`client_actions`](CONFIG.md#client_actions) —
   what a middle-click on a tasklist task or a gutter minimap cell lists for that client, in this order, in the command
   palette's pick list (type to filter, `enter` runs). Toggles show their state (`on` / `off`); `freeze` reads `thaw` on a
   frozen client; `line` opens a second list of the other lines and a new one; `client_mode` focuses the client and enters
-  client mode (only with `modal`). Any subset in any order, each id once; `false` turns the middle-click off. `close` is
+  client mode (only with `modal`). Any subset in any order, each id once; `false` turns the middle-click off. vimado lists `close`
   last so the first row, which `enter` runs at once, is never destructive: keep it off the top.
-- <a id="battery"></a>`battery` — `{ low = 15, critical = 5 }` (`critical` must not exceed `low`): percent left, while discharging, at which the `bat`
+- <a id="battery"></a>[`battery`](CONFIG.md#battery) — percent left, while discharging, at which the `bat`
   cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
   60 s; a machine without a battery gets no cell. The action at critical is
   `power.critical_action`.
-- <a id="fold"></a>`fold` — `{ cpu = true, mem = true, gpu = true, net = true, vol = true, bat = true }`: which monitoring
+- <a id="fold"></a>[`fold`](CONFIG.md#fold) — which monitoring
   widgets start folded (#326). A folded widget shows one lower-case letter and its value (`c 47`, two to a
   row in the side gutter, one run on the nahui bar) and polls 3x less often; alerts colour the value only.
   The group's toggle (`▾` in the gutter, `›` on the bar) or `Zf` (`mod+shift+z f`) opens every widget
   (full label, nahui's sparkline) and folds them back; the open flag survives `awesome.restart()`.
   `false` keeps that widget open; all `false` drops the toggle.
-- <a id="zen"></a>`zen` — `{ on = false, scope = "global", titlebar = "top", size = 14 }`: zen mode (#331), toggled with `Zz`
+- <a id="zen"></a>[`zen`](CONFIG.md#zen) — zen mode (#331), toggled with `Zz`
   (`mod+shift+z z`). The wibar, the gutter, the idle keyhint strip and the wallpaper's corner stamp hide and the
   clients take the room; each client keeps one slim strip with its title on the titlebar colours (no controls, no
   glyphs, no foot). A hover on the 2px strip along a hidden bar's screen edge, or any modal mode (whatever `modal.reveal` says),
   lays the bars back over the clients until the pointer leaves them or the mode ends. Notifications and OSDs still
   show. `on` starts in zen; `scope` is `"global"` (one flag, every screen) or `"line"` (each line remembers its own,
   new lines start at `on`, and switching lines applies it); `titlebar` puts the strip at the `"top"` or `"bottom"`;
-  `size` is its height in px (4 to 64, scaled with density and DPI). The flags survive `awesome.restart()`.
-- <a id="dock"></a>`dock` — `{ size = 1/3, snap = false }`: client mode's dock (#646, ADR 0028): `z p` then `h` / `j` / `k` / `l` (`mod+z p h` ...)
+  `size` is its height in px, scaled with density and DPI. The flags survive `awesome.restart()`.
+- <a id="dock"></a>[`dock`](CONFIG.md#dock) — client mode's dock (#646, ADR 0028): `z p` then `h` / `j` / `k` / `l` (`mod+z p h` ...)
   floats the client flush to the left / bottom / top / right edge of the screen and gives that strip up as a strut,
   so the layout tiles the rest like a manga panel; the same key or `z p p` undocks. `size` is the fraction of the
-  workarea (0.05 to 0.95) a tiled client takes; a floating one keeps its size. `H` `L` / `K` `J` resize a dock at its
+  workarea a tiled client takes; a floating one keeps its size. `H` `L` / `K` `J` resize a dock at its
   edge. It stays a floating word on its line: another line, a cut or minimize give the strip back. Two docks on an
   edge sit side by side, the older at the edge. It survives `awesome.restart()`. `snap = true` (opt-in) also docks a
   floating client the mouse drops within 8 px (awful's `awful.mouse.snap.default_distance`, the distance its own edge
   snap uses) of an edge of the workarea or the screen; off, a drop docks nothing. A dock the mouse drops farther than that from its own edge is
   undocked (its strip comes back), whatever `snap` says (#669). Never `c.dockable`: its strut
   ignores the gutter.
-- <a id="docs"></a>`docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
+- <a id="docs"></a>[`docs`](CONFIG.md#docs) — how vimado opens its own docs (#509), in the `terminal`. The palette's
   `help [doc [section]]` lists README, INSTALL, CONFIG, CUSTOMIZING, API, KEYBINDINGS, THEMES, mcp and MIGRATING
   from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
   e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`); no shell runs, so a pipe needs a script of your own. Unset: `$PAGER`, else
@@ -425,16 +420,16 @@ The terminal is vimado's normal window; a session of only kittys is the wanted c
 is the exception to make work ([ADR 0031](https://github.com/vimado/vimado/blob/docs/adr/0031-tui-first.md),
 epic #714). The knobs and keys that serve it, each described under [Core](#core):
 
-| to | knob (default) | key |
-|----|----------------|-----|
-| pick the terminal | `terminal` (`"kitty"`), `terminals` in `insets` for the other classes | `mod+enter`, `s t` ([launch substate](KEYBINDINGS.md#launch-substate)) |
-| run a shell line, or a program in a new terminal | `palette.shell` (`true`) | `mod+:` then `!cmd` or `term cmd`; `tab` completes from `$PATH` and the history ([popups](KEYBINDINGS.md#popups)) |
-| run unmatched launcher text as a command | `palette.launcher_run` (`false`) | `enter` in the launcher (`mod+r`) |
-| name a terminal, and a line of terminals, by its program | `terminal_names` (`true`), `{ program, label }` rules in `minimap.labels` | none: the minimap, bar tabs and chips, the palette's windows list, an unnamed line's title (`1 nvim`) |
-| open a terminal where the focused one is | `terminal_cwd` (`true`) | `mod+enter`, `s t`, `term cmd` |
-| set GUI clients off from terminals | `insets` (on, `false` turns it off) | none |
+| to | knob | key |
+|----|------|-----|
+| pick the terminal | `terminal`, `terminals` in `insets` for the other classes | `mod+enter`, `s t` ([launch substate](KEYBINDINGS.md#launch-substate)) |
+| run a shell line, or a program in a new terminal | `palette.shell` | `mod+:` then `!cmd` or `term cmd`; `tab` completes from `$PATH` and the history ([popups](KEYBINDINGS.md#popups)) |
+| run unmatched launcher text as a command | `palette.launcher_run` | `enter` in the launcher (`mod+r`) |
+| name a terminal, and a line of terminals, by its program | `terminal_names`, `{ program, label }` rules in `minimap.labels` | none: the minimap, bar tabs and chips, the palette's windows list, an unnamed line's title (`1 nvim`) |
+| open a terminal where the focused one is | `terminal_cwd` | `mod+enter`, `s t`, `term cmd` |
+| set GUI clients off from terminals | `insets` (`false` turns it off) | none |
 
-Everything is on by default except `launcher_run`, and each turns off alone. Another `terminal` than
+Each turns on or off alone; the [reference](CONFIG.md) has what is on. Another `terminal` than
 kitty keeps working: what it cannot report (a title that names the program, a shell's working
 directory) degrades to the class and to `$HOME`, never breaks.
 
@@ -443,7 +438,7 @@ Lines (tags) are dynamic and unnamed
 ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)):
 a screen starts with one and grows as you open lines; a line goes when its last client leaves.
 Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
-- <a id="max_lines"></a>`max_lines = 20` — lines per screen, 1..100; only a guard against runaway growth: past it a new
+- <a id="max_lines"></a>[`max_lines`](CONFIG.md#max_lines) — lines per screen; only a guard against runaway growth: past it a new
   line is refused with a toast.
 - A new line takes `scroll`, on a portrait screen too (read when the line is made). The
   layout names are awesome's: `scroll, tile, tileleft, tilebottom, fair, fairh, bsp, spiral, dwindle, max`
@@ -463,11 +458,10 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   (0600, read once and deleted; only the restarted awesome reads it). The order of clients within a
   line isn't kept, so a line's master (and label) can change. A quit or a new login starts again on
   one line, and so does a session without `XDG_RUNTIME_DIR` (it warns).
-- <a id="global_ink"></a>`global_ink` (default `"red"`), one of `red, green, yellow, blue, magenta, cyan, white,
-  black`: the ink of every line not given its own. Lines in one ink are a paragraph (#229): `t p`
+- <a id="global_ink"></a>[`global_ink`](CONFIG.md#global_ink): the ink of every line not given its own. Lines in one ink are a paragraph (#229): `t p`
   splits one off in a fresh ink, `t a{ink}` inks it ([KEYBINDINGS](KEYBINDINGS.md#tag-leader)); a
   restart keeps the inks, and a live `global_ink` change recolours the lines still on it.
-- <a id="line_rules"></a>`line_rules = {}` — route a new client to a named line (#228). An ordered list; the first rule
+- <a id="line_rules"></a>[`line_rules`](CONFIG.md#line_rules) — route a new client to a named line (#228). An ordered list; the first rule
   that matches wins:
 
   ```lua
@@ -494,7 +488,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `tags = { { name = "dev" }, { name = "web" } }, app_tags = { kitty = 1, firefox = 2 }` becomes
   `line_rules = { { class = "kitty", line = "dev" }, { class = "firefox", line = "web" } }`
   (app_tags' keys were classes with the first letter capitalized; rules ignore case).
-- <a id="client_rules"></a>`client_rules = {}` — user window rules appended to vimado's own (#639). An ordered list of
+- <a id="client_rules"></a>[`client_rules`](CONFIG.md#client_rules) — user window rules appended to vimado's own (#639). An ordered list of
   `{ rule = {...} | rule_any = {...}, except?, except_any?, properties = {...} }`.
 
   ```lua
@@ -519,7 +513,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `client_rules` sets client properties; use `line_rules` above to route a client to a line.
   For what it refuses (a `callback`, function-valued or arbitrary properties, `awful.placement`
   functions, `keys`, `buttons`), use `rules`.
-- <a id="rules"></a>`rules = {}` — raw awful rules (#657), appended after vimado's own and `client_rules`, so a later
+- <a id="rules"></a>[`rules`](CONFIG.md#rules) — raw awful rules (#657), appended after vimado's own and `client_rules`, so a later
   rule wins a property. **Unvalidated:** only the shape is checked (a list of tables with `rule`,
   `rule_any`, `except`, `except_any`, `properties`, `callback`); matchers and property names go
   to awesome as written. Prefer `client_rules` for plain properties: it checks every name and
@@ -537,25 +531,25 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   the functions. An endless loop in a callback still freezes awesome.
 
 ## Wallpaper modes
-- <a id="wallpaper_mode"></a>`wallpaper_mode` — the screen default:
-  - `"pattern"` (default) — Cairo paper noise + halftone, no image.
+- <a id="wallpaper_mode"></a>[`wallpaper_mode`](CONFIG.md#wallpaper_mode) — the screen default:
+  - `"pattern"` — Cairo paper noise + halftone, no image.
   - `"panel"` — the image framed as one manga koma on the desk, captioned `fig. NN · desk`
     (NN: the viewed line).
   - `"full"` — the image full bleed under the bars; the SFX word turns paper-on-ink.
-- <a id="wallpaper_images"></a>`wallpaper_images` — image per mode: `{ panel = ..., full = ... }`. Defaults are the bundled
-  `wallpapers/cat-warrior.svg` and `wallpapers/city.svg`. Relative paths resolve against this
+- <a id="wallpaper_images"></a>[`wallpaper_images`](CONFIG.md#wallpaper_images) — image per mode: `{ panel = ..., full = ... }`. The defaults are bundled
+  images. Relative paths resolve against this
   checkout, `~/` against `$HOME`; any format gdk-pixbuf reads (PNG, JPEG, SVG, WebP...).
   An image that doesn't load falls back to `pattern` with a warning in awesome's log.
   An entry may also rotate images (#289): a directory path, or
   `{ dir = "~/walls", portrait = "~/walls-portrait", interval = 60, order = "random", recursive = false }`.
   `portrait` (optional) serves screens taller than wide and is picked again on a resize;
-  `interval` is whole seconds, at least 5 (default 60); `order` is `"random"` (default, never the
+  `interval` is in seconds; `order` is `"random"` (never the
   same image twice in a row) or `"name"`. Each screen keeps its own timer and re-lists the
   directory on every tick, so new files join without a restart; hidden files and non-images are
   skipped. Only the top level is listed unless `recursive = true` (table form only), which also
   searches subfolders, symlinked ones included, and skips hidden ones; leave it off for a large
   tree such as `~/Pictures`, which would be walked on every tick. `Zw` shows the next image now. `wallpaper_ink_print` applies to each image.
-- <a id="wallpaper_ink_print"></a>`wallpaper_ink_print` — `true` (default) prints the image in ink: grayscale + contrast.
+- <a id="wallpaper_ink_print"></a>[`wallpaper_ink_print`](CONFIG.md#wallpaper_ink_print) — `true` prints the image in ink: grayscale + contrast.
 - **nahui** themes draw none of the manga desk: `pattern` shows the theme's own picture
   (`wallpapers/nahui-midnight.svg`, `nahui-paper.svg`); `panel` and `full` show your
   `wallpaper_images` entry full bleed in its own colours, and the theme's picture while you set none
@@ -563,14 +557,13 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   registration mark or margin note, and an empty tag reads "Nothing here yet."
 
 ## Wallpaper SFX
-- `wallpaper_sfx` — default `"ZAWA ZAWA"`; any word; `wallpaper_sfx_jp` has the kana of some (`"ZAWA ZAWA"`, `"KATA KATA"`,
-  `"KIRA KIRA"`, `"DOON"`, `"SHIIN"`). Add your own `word = "かな"` pairs.
+- [`wallpaper_sfx`](CONFIG.md#wallpaper_sfx) — any word; [`wallpaper_sfx_jp`](CONFIG.md#wallpaper_sfx_jp) has the kana of some. Add your own `word = "かな"` pairs.
 
 ## Flavor toggles
-- <a id="show_registration"></a>`show_registration`, `show_margin_notes` (default `false`): manga's print-page registration marks in the
+- <a id="show_registration"></a>[`show_registration`](CONFIG.md#show_registration), [`show_margin_notes`](CONFIG.md#show_margin_notes): manga's print-page registration marks in the
   screen corners and the page mark in the top-right margin.
-- <a id="show_toast"></a>`show_toast` (default `true`): the "ink loaded" toast at startup.
-- <a id="titlebars_on_tiled"></a>`titlebars_on_tiled` (default `false`): bar tabs (#701). Tiled clients have no titlebar; the
+- <a id="show_toast"></a>[`show_toast`](CONFIG.md#show_toast): the "ink loaded" toast at startup.
+- <a id="titlebars_on_tiled"></a>[`titlebars_on_tiled`](CONFIG.md#titlebars_on_tiled): bar tabs (#701). With `false` tiled clients have no titlebar; the
   bar's middle is a row of tabs, one per client on the viewed lines in line order. The focused
   client's tab takes the rest of the bar (at least 40%) as its inlaid titlebar: app glyph,
   property glyphs, `app · title`, mark bubble, then `– □ ×` (minimize, maximize, close). The
@@ -583,7 +576,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   `true` brings back the titlebars on tiled clients, the old tasklist (nahui: the focused
   title) and the `ctls` cell; `wibar.tasklist_min` applies to that look only. Clients that
   request no titlebar (Motif hints, e.g. frameless Electron apps) never get a titlebar.
-- <a id="insets"></a>`insets` (default `{ terminals = { "Alacritty", "foot", "org.wezfurlong.wezterm", "XTerm", "st" } }`):
+- <a id="insets"></a>[`insets`](CONFIG.md#insets):
   GUI clients as insets in a terminal page (#712, ADR 0031). Every client whose class is not a
   terminal gets a 5px tone mat round it (manga: screentone dots; nahui: a 135° hatch, in the line's
   ink on focus), a 1px keyline on its edge, a hairline border unfocused (its own width on focus);
@@ -591,20 +584,20 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   and maximized ones drop the mat, scratchpads never get it; a terminal's dialogs and transients
   count as GUI. `terminals` lists the terminal classes (case-insensitive; the `terminal` knob's
   program is always one); a list here replaces the default, `true` keeps it. `false` turns insets off. Restarts.
-- <a id="layers"></a>`layers` (default `true`): floating clients lifted, sticky ones pinned (#733). A floating client
+- <a id="layers"></a>[`layers`](CONFIG.md#layers): floating clients lifted, sticky ones pinned (#733). A floating client
   sits on an offset (manga: a hard ink offset, 4px, 6px ontop; nahui: a hairline echo 3px behind,
   a second at 6px ontop) with a rule under its title; a sticky one gets a folded top-right corner
   (a 9px band on top when it has no titlebar) and its bar chip shows the sticky glyph after the
   floating one. Its border is drawn with the frame. A lifted client's minimap cell is raised the
   same way, at its mod+j place (#735). Fullscreen and maximized clients drop both;
   docked clients and scratchpads are never lifted. `false` turns layers off. Restarts.
-- <a id="warn_notify_owner"></a>`warn_notify_owner` (default `true`) — at startup vimado checks who owns the notification D-Bus
+- <a id="warn_notify_owner"></a>[`warn_notify_owner`](CONFIG.md#warn_notify_owner) — at startup vimado checks who owns the notification D-Bus
   name and, if it isn't vimado, logs a warning and shows a toast naming the daemon (docs/ASSETS.md
   "Notifications"). `false` keeps a deliberate dunst/mako setup quiet; the check still runs.
 
 ## Notifications
 
-`notifications` (#654) holds per-app rules and a toast template per skin. Both apply on awesome 4.3 and
+[`notifications`](CONFIG.md#notifications) (#654) holds per-app rules and a toast template per skin. Both apply on awesome 4.3 and
 somewm alike, to every toast: an app's over D-Bus (`notify-send`) and vimado's own.
 
 ```lua
@@ -623,15 +616,9 @@ return {
 
 **Rules** are a list; the first rule all of whose matchers hold wins, the rest are not looked at.
 
-| Field | Kind | Meaning |
-|---|---|---|
-| `app` | matcher | the sender's app name, exactly (`notify-send -a`); vimado's own toasts have none, so only a rule without `app` reaches them |
-| `title` | matcher | a Lua pattern searched in the title (`"^Build failed"`) |
-| `urgency` | matcher | `"low"`, `"normal"` or `"critical"` (the D-Bus hint; `normal` when unset) |
-| `preset` | sets | the look and default timeout of that urgency: `"low"`, `"normal"`, `"critical"` (critical stays until clicked) |
-| `ink` | sets | one of the 8 inks (`global_ink`'s names): the toast's accent (dot, ✦, critical frame; nahui's edge and tile) |
-| `timeout` | sets | seconds on screen, `0` stays; over the sender's own and the preset's (a rule's `preset` alone brings the preset's) |
-| `ignore` | sets | `true` drops the toast: never shown, the sender still gets an id |
+The matchers (`app`, `title`, `urgency`) and what a rule sets (`preset`, `ink`, `timeout`, `ignore`) are in the
+[reference](CONFIG.md#notifications). vimado's own toasts have no app name, so only a rule without `app` reaches
+them. A rule's `timeout` wins over the sender's own and the preset's; its `preset` alone brings the preset's.
 
 A rule without matchers matches every toast. The settings check refuses an unknown field, a wrong type, a
 broken pattern, an unknown urgency, preset or ink, a negative timeout (the whole file, as any bad knob).
@@ -669,16 +656,16 @@ return M
 ```
 
 ## vimado AI
-- `ai` — `false` (default), `true`, or vimado AI's options table (`{ ollama = { model = "…" } }`).
+- [`ai`](CONFIG.md#ai) — `false`, `true`, or vimado AI's options table (`{ ollama = { model = "…" } }`).
   Needs a local Ollama; `mod+g` toggles the chat. All options: [ai.md](ai.md).
 
 ## MCP
-- `mcp` — `false` (default), `true` (tiers `read` + `act`) or `{ allow = { ... } }` listing tiers
+- [`mcp`](CONFIG.md#mcp) — `false`, `true` (the default tiers) or `{ allow = { ... } }` listing tiers
   (`read`, `act`, `private`, `screen`, `danger`, and `dev`, served only in a nested session) and/or tool names. Lets an agent drive the session over
   `bin/vimado-mcp`: [mcp.md](mcp.md).
 
 ## dmenu
-- `dmenu` — `true` (default) or `false`. Serves `$XDG_RUNTIME_DIR/vimado/dmenu-<display>.sock`, through which
+- [`dmenu`](CONFIG.md#dmenu) — serves `$XDG_RUNTIME_DIR/vimado/dmenu-<display>.sock`, through which
   `bin/vimado-dmenu` (needs socat) shows its stdin in the palette's pick list and prints the pick:
   `printf 'a\nb\n' | bin/vimado-dmenu -p pick`. Enter prints the row (the typed text when nothing matches,
   Shift+Enter always the text) and exits 0; Escape, or another palette opening, exits 1.
@@ -690,7 +677,7 @@ return M
 ## Keys
 Every vimado key is one action in a mode keytable, and a global is `mod` + its normal-mode key
 ([KEYBINDINGS.md](KEYBINDINGS.md#one-source), ADR 0016).
-- `keys` — unset by default. Maps a global's id to another combo, or `false` to unbind it:
+- [`keys`](CONFIG.md#keys) — maps a global's id to another combo, or `false` to unbind it:
   `keys = { ["next layout"] = "mod+F1", ["undo"] = false }`. The id is the description the keybinding
   help (`Zs`) and the palette show (`"view tag 3"`, `"enter media mode"`, `"window keys"` for `mod+w`);
   `mod` stands for `modkey`. A combo is
@@ -721,7 +708,7 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   the global's text in `Zs` and the palette (group `user action`; MCP `send_keys` refuses it: it runs your code). Such a global has no mode key, so the keyhint
   doesn't list it; for that, add the action to `mode_keys` and map a combo to its key path. A combo
   another global holds already keeps it: the action is skipped and listed in a startup toast.
-- <a id="mode_keys"></a>`mode_keys` — unset by default. Adds your actions to a mode's keytable (`normal`, `visual`, `media`,
+- <a id="mode_keys"></a>[`mode_keys`](CONFIG.md#mode_keys) — adds your actions to a mode's keytable (`normal`, `visual`, `media`,
   `client`, `pointer`), in the shape vimado's own keytables use: a key maps to an action
   `{ label, run [, global] }` or to a sub-state `{ label = ..., <key> = ... }`:
   `mode_keys = { normal = { ["\\"] = { label = "mine", w = { label = "work vm", run = function(ctx) ... end } } },
@@ -736,7 +723,7 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
   the rest still bind. A bad shape (no label, an unknown mode or field) skips the user config, like any
   bad value. With `modal = false` the modes don't run: normal mode's root actions still bind as
   globals and key paths reach the rest; visual and pointer keys are skipped (listed in the toast).
-- <a id="modes"></a>`modes` — unset by default. Whole modes of your own (#656): a name maps to a keytable entered from a
+- <a id="modes"></a>[`modes`](CONFIG.md#modes) — whole modes of your own (#656): a name maps to a keytable entered from a
   key, with the keyhint, the bar's mode chip and the palette's `modes` section like vimado's own:
   `modes = { music = { label = "music", enter = "mod+y", timeout = 3, keys = { p = { label = "play / pause",
   run = { "mpc", "toggle" } }, n = { label = "next", run = "mpc next" }, q = { label = "quit", run = "true",
@@ -747,7 +734,7 @@ Every vimado key is one action in a mode keytable, and a global is `mod` + its n
     (`function(ctx)`), a shell command or an argv list. `exit = true` leaves the mode after the action; there is
     no `global` here. Every key runs through the same guard as `keys` actions: an error is caught and toasted.
   - `timeout`: seconds without a key before the mode leaves (unset: it stays until Escape). `label`: the
-    word on the bar's chip and in the keyhint (default the name).
+    word on the bar's chip and in the keyhint (unset: the name).
   - Escape leaves it (to normal mode), `?` opens its keys in the palette. Its chip takes normal mode's colour.
   - A mode can't be named like vimado's own (`normal`, `visual`, `media`, `client`, `pointer`; add keys to those
     with `mode_keys`). One action, one key (ADR 0016): an `enter` combo or path another binding holds, and a
@@ -778,7 +765,7 @@ shows up on the next `s`, without a restart.
 
 ### Your own letters
 
-`launch` (unset by default) maps a letter or a role name to an app:
+[`launch`](CONFIG.md#launch) maps a letter or a role name to an app:
 
 ```lua
 launch = {
@@ -803,7 +790,7 @@ launch = {
 
 ## Scratchpads
 
-`scratch` (unset by default) names toggled single-instance windows: a dropdown terminal, a monitor,
+[`scratch`](CONFIG.md#scratch) names toggled single-instance windows: a dropdown terminal, a monitor,
 notes (#287). `` ` `` then an entry's `key` toggles it
 ([KEYBINDINGS.md](KEYBINDINGS.md#scratchpads)): spawn when absent, show and focus on the focused
 screen when hidden or elsewhere, hide when shown and focused. It also hides when another window
@@ -821,18 +808,7 @@ scratch = {
 }
 ```
 
-| field | default | |
-|-------|---------|-|
-| `key` | required | one character after `` ` `` |
-| `cmd` | required | run without a shell (quotes group words); `%line` is the line's label |
-| `class`, `instance` | unset | also claim a window by WM_CLASS (both must match when both are set) |
-| `placement` | `"top"` | `"top"`, `"center"` or `"bottom"`, centred horizontally |
-| `width`, `height` | `1`, `0.4` | up to `1`: a fraction of the screen's workarea; above: px (scaled with density and DPI) |
-| `sticky` | `true` (`false` with `per_line`) | on every line; `false` moves it to the current line when shown |
-| `ontop` | `true` | above tiled windows |
-| `opacity` | unset | 0..1 |
-| `per_line` | `false` | one instance per line, keyed by its label |
-| `hide_on_unfocus` | `true` | hide it when another window takes the focus; its key shows it again |
+Every field, its default and what it does: [reference](CONFIG.md#scratch).
 
 - `hide_on_unfocus` keeps it shown while the focus is on one of its own transients (a dialog or
   file picker it opened) or on no window (vimado's popups, the palette), and when it moves to another
@@ -863,8 +839,8 @@ the `terminal` and `editor` knobs, and `Zc` (`mod+shift+z c`) does it from norma
 so it has no global: map a combo to it with `keys = { ["mod+F2"] = { "Z", "c" } }`.
 
 ## Modal layer
-- `modal` — `true` (default), `false` or `{ key = "Mod4+semicolon", reveal = true, bar_edge = true }`. The key (`Shift`, `Control`,
-  `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; default `modkey` + `;`) enters normal mode and Escape leaves it.
+- [`modal`](CONFIG.md#modal) — `true`, `false` or a table with `key`, `reveal` and `bar_edge`. The key (`Shift`, `Control`,
+  `Mod1`, `Mod3`-`Mod5` in any case, or `ctrl` / `alt` / `super` + a keysym; unset: `modkey` + `;`) enters normal mode and Escape leaves it.
   The keysym is what you type, on any layout: when the layout types it with Shift (de `;` is `shift+,`) the key
   takes Shift too (`mod+shift+,` there; us and fr have `;` unshifted), and it follows `setxkbmap` while awesome runs.
   Awesome reads the first layout group; a keysym only AltGr reaches is bound as written and never fires.
@@ -921,8 +897,8 @@ it one row up / down (`{n}gk`: n rows; `gh` / `gl` act only on a horizontal stri
 vertical one), `gs` / `ge` / `gm` align the focused row, and `z K` / `z J` (or `z H` / `z L`) step its
 height through the same presets. The edge tabs sit on the top and bottom edges, `hit_min` high.
 
-- `scroll = { edge = "tabs", widths = { 1/3, 1/2, 2/3 }, sidescrolloff = 0 }`
-  - `edge`: `"tabs"` (default) shows only whole columns and reserves a tab at any edge with hidden
+- [`scroll`](CONFIG.md#scroll)
+  - `edge`: `"tabs"` shows only whole columns and reserves a tab at any edge with hidden
     columns; the tab is `hit_min` wide (so it follows `density`) and shows the next column's gutter piece
     plus how many are hidden, and a tap scrolls one column. `"cut"` lets a column straddle the screen
     edge instead, but only on a single screen — with several heads, or once a second head is plugged in,
@@ -930,8 +906,8 @@ height through the same presets. The edge tabs sit on the top and bottom edges, 
   - `widths`: the column-width presets that `z H` / `z L` cycle through. A new column starts at `1/2`
     (the default middle preset). Each preset is a fraction of the strip's unit width (the workarea less
     any tabs).
-  - `sidescrolloff`: how many columns `follow` tries to keep visible on each side of the focused column
-    (default `0`). It is reduced when they do not fit.
+  - `sidescrolloff`: how many columns `follow` tries to keep visible on each side of the focused column.
+    It is reduced when they do not fit.
 
 ## BSP
 `bsp` is binary space partitioning, bspwm style, vimado's own layout (`vimado/bsp.lua`; neither bling nor machi
@@ -951,10 +927,10 @@ Colors come from the vimado design system's `tokens.json` (orphan branch `docs/v
 reports drift). Don't edit `vimado/tokens.lua`; fonts and metrics live in `vimado/palette.lua`.
 
 ## Density
-`density` — `"normal"` (default), `"touch"` or `"tv"`: bar height, hit targets, chrome font, gaps and
+[`density`](CONFIG.md#density) — bar height, hit targets, chrome font, gaps and
 borders (`vimado/density.lua`); restart to apply. Sizes per density: [THEMES.md](THEMES.md#density).
 
-<a id="long_press"></a>`long_press` — `"auto"` (default), `true` or `false`: a held button 1 (500 ms, the pointer still) on the chrome
+<a id="long_press"></a>[`long_press`](CONFIG.md#long_press) — a held button 1 (500 ms, the pointer still) on the chrome
 does what its right click does, for a finger or a one-button remote (#575). `"auto"` turns it on for the `touch` and
 `tv` densities (a tv is usually driven by an air mouse or remote with one button) and off for `normal`; restart to apply.
 On: a long press on the desktop opens the desk menu, on a tag toggles it into view, on the layout glyph steps the
@@ -964,7 +940,7 @@ left a slop of a quarter of `hit_min`, and a slide off a target past that slop d
 exactly as before: button 1 acts on press. Buttons 2 and 3 work either way. Tablet setup: [INSTALL.md](../INSTALL.md#tablets).
 
 ## On-screen keyboard
-`osk` — `{ enabled = true, layout = "terminal" }`: vimado's own on-screen keyboard (#464, ADR 0026). `Zk`
+[`osk`](CONFIG.md#osk) — vimado's own on-screen keyboard (#464, ADR 0026). `Zk`
 (`mod+shift+z k`), the palette's `osk` row and the bar's keyboard button (at `touch` and `tv` only: the word
 `kbd` in manga, a keyboard pictogram in nahui) show it docked at the bottom of the focused screen, holding its
 height as a strut, until the same toggle, its `▾` key or that screen going away hides it. It never takes focus:
@@ -982,9 +958,8 @@ leaves the seat without a keyboard until a modifier changes.
 - `cmd` (an external keyboard, [above](#core)): with it set vimado draws nothing, and the toggle shows and hides that program.
 
 ## Themes
-Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `manga-yoru`,
-`manga-yami`, `manga-kuro`, `manga-shiro` or `manga-sakura`. The id prefix picks the skin: `nahui-midnight`,
-`nahui-paper`, `nahui-vivid`, `nahui-vivid-light`, `nahui-aero` and `nahui-vaporwave` select the nahui skin, which so far changes the colours, the launcher accent, the
+Set [`theme`](CONFIG.md#theme) to one of the ids in the reference ([pictures](THEMES.md)) and restart awesome (`ZR`). The id prefix
+picks the skin: the `nahui-` ids select the nahui skin, which so far changes the colours, the launcher accent, the
 8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and
 `manga-yoru`; using them skips your config with a notification naming the new id. `nahui-forest` and `nahui-forest-light`
 (#520) still load as `nahui-vivid` and `nahui-vivid-light`, with a toast naming the new id, until a later release.
@@ -992,13 +967,13 @@ Set `theme` in your config and restart awesome (`ZR`): `manga-kami` (default), `
 `theme` also takes a day/night pair (#286):
 `{ day = "<id>", night = "<id>", at = { day = "HH:MM", night = "HH:MM" }, defer = "idle" }`.
 `at` (local time) is optional: without it the pair switches only by `Zt` or `bin/vimado-theme`.
-`defer = "idle"` (needs `at`; default `false`, switch on time) holds a scheduled switch until the idle
+`defer = "idle"` (needs `at`; unset, it switches on time) holds a scheduled switch until the idle
 lock engages; `defer = { idle = 5 }` waits instead for 5 s without input (1..3600, needs `xprintidle`,
 falls back to `"idle"` with a warning when it is missing). Each switch restarts awesome; GTK, libadwaita (gsettings `color-scheme`), kitty and Qt
 follow. Details, the sunrise/sunset tools and the portal: [THEMES.md](THEMES.md#day-and-night).
 
 ## Kitty
-With `terminal = "kitty"` and `kitty = true` (default), vimado writes `~/.config/kitty/vimado.conf` (the theme's
+With `terminal = "kitty"` and [`kitty`](CONFIG.md#kitty) on, vimado writes `~/.config/kitty/vimado.conf` (the theme's
 colours, the tag ink on the cursor) at startup and on every ink change, then sends `SIGUSR1`
 to your kitty processes so they reload. Add `include vimado.conf` to your `kitty.conf` (install.sh prints it;
 it never edits kitty.conf). Each reload also resets a font size changed with ctrl+shift+=. In manga
@@ -1012,7 +987,7 @@ for `kitten themes`, generated by `make gen-kitty`; no remote control (`allow_re
 On somewm the live settings go through `gsettings` instead of xsettingsd
 ([THEMES.md](THEMES.md#somewm-wayland)); what follows about xsettingsd is X only.
 
-With `gtk = true` (default), vimado themes GTK 3, plain GTK 4 and libadwaita apps from the theme and the tag ink
+With [`gtk`](CONFIG.md#gtk) on, vimado themes GTK 3, plain GTK 4 and libadwaita apps from the theme and the tag ink
 (`vimado/gtk.lua`), at startup and once the ink settles after a change (150 ms, so a quick run of
 tag switches flips once):
 
@@ -1042,7 +1017,7 @@ and plain GTK 4 apps take the ink of the moment they start. `gtk/vimado-<theme>.
 are the committed renders (theme accent), generated by `make gen-gtk`. Icon and cursor themes are left to the system.
 
 ## Qt
-Opt-in: vimado does not pull Qt in. With `qt = true` (default `false`) vimado themes Qt 6 apps through
+Opt-in: vimado does not pull Qt in. With [`qt`](CONFIG.md#qt) on, vimado themes Qt 6 apps through
 [qt6ct](https://github.com/trialuser02/qt6ct) from the theme and the tag ink (`vimado/qt.lua`):
 
 1. Install `qt6ct`.
