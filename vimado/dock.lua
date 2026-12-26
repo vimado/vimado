@@ -6,6 +6,7 @@
 -- width / height exclude the border (bw, drawn outside them).
 local M = {}
 
+M.KEYS = { size = true, snap = true }
 M.EDGES = { left = true, right = true, top = true, bottom = true }
 -- the dock's size as a fraction of the free span, bounds of the knob
 M.MIN_SIZE, M.MAX_SIZE = 0.05, 0.95
@@ -19,10 +20,9 @@ end
 
 -- over: the user's `dock` part (unknown keys), cfg: the merged one -> nil, or the error naming the key
 function M.check(over, cfg)
-  local known = { size = true, snap = true }
   for _, k in ipairs(sorted_keys(over or {})) do
-    if not known[k] then
-      return ("unknown key 'dock.%s' (one of: %s)"):format(k, table.concat(sorted_keys(known), ", "))
+    if not M.KEYS[k] then
+      return ("unknown key 'dock.%s' (one of: %s)"):format(k, table.concat(sorted_keys(M.KEYS), ", "))
     end
   end
   local n = cfg.size

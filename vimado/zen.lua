@@ -6,6 +6,7 @@
 -- state at runtime, vimado/revealer.lua hides and reveals the bars.
 local M = {}
 
+M.KEYS = { on = true, scope = true, titlebar = true, size = true }
 M.SCOPES = { global = true, line = true }
 M.TITLEBARS = { top = true, bottom = true }
 -- the strip's size bounds, 96-dpi px (palette.px scales it)
@@ -23,9 +24,8 @@ local function one_of(set) return table.concat(sorted_keys(set), ", ") end
 -- over: the user's `zen` part (unknown keys), cfg: the merged one ->
 -- nil, or the error naming the key
 function M.check(over, cfg)
-  local known = { on = true, scope = true, titlebar = true, size = true }
   for _, k in ipairs(sorted_keys(over or {})) do
-    if not known[k] then return ("unknown key 'zen.%s' (one of: %s)"):format(k, one_of(known)) end
+    if not M.KEYS[k] then return ("unknown key 'zen.%s' (one of: %s)"):format(k, one_of(M.KEYS)) end
   end
   if type(cfg.on) ~= "boolean" then return "'zen.on' must be a boolean" end
   if not M.SCOPES[cfg.scope] then return ("'zen.scope' must be one of: %s"):format(one_of(M.SCOPES)) end

@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- The config reference, [docs/CONFIG.md](docs/CONFIG.md) (#815): every `config.lua` key with its type, accepted
+  values, default and guide link, generated from the code and checked by `make check`. `help config [key]` opens it
+  from the palette, agents read it as `vimado://docs/CONFIG.md`; `docs/CUSTOMIZING.md` stays the guide.
 - `:delmarks` (#807): the palette's `delm` / `delmarks` drops letter marks, as vim's (`delm a`, `delm a-d`,
   `delm abc`, a mix, and `delm!` for every mark); a bare `delm` lists the set letters with their line to pick
   from, the `'` list drops a deleted one, and a deleted mark stays gone across a restart.

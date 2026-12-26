@@ -7,6 +7,7 @@ local M = {}
 M.DOCS = {
   { name = "readme", file = "README.md", label = "README" },
   { name = "install", file = "INSTALL.md", label = "INSTALL" },
+  { name = "config", file = "docs/CONFIG.md", label = "CONFIG" },
   { name = "customizing", file = "docs/CUSTOMIZING.md", label = "CUSTOMIZING" },
   { name = "api", file = "docs/API.md", label = "API" },
   { name = "keybindings", file = "docs/KEYBINDINGS.md", label = "KEYBINDINGS" },
@@ -15,6 +16,7 @@ M.DOCS = {
   { name = "migrating", file = "docs/MIGRATING.md", label = "MIGRATING" },
 }
 
+M.KEYS = { viewer = true }
 M.DEFAULT_VIEWER = "less -R"
 
 local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -33,7 +35,7 @@ end
 -- over: the user's `docs` part, cfg: the merged one -> nil, or the error naming the key
 function M.check(over, cfg)
   for k in pairs(over or {}) do
-    if k ~= "viewer" then return ("unknown key 'docs.%s' (one of: viewer)"):format(tostring(k)) end
+    if not M.KEYS[k] then return ("unknown key 'docs.%s' (one of: viewer)"):format(tostring(k)) end
   end
   if type(cfg) ~= "table" then return "'docs' must be a table" end
   local v = cfg.viewer

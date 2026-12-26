@@ -9,6 +9,8 @@ fllowm is merged in (vimado AI).
 - `vimado/tokens.lua` — GENERATED from docs/vimado-design tokens.json (`make gen-tokens`); never edit. Pure.
 - `vimado/defaults.lua` — built-in knobs. Pure data.
 - `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Config-dir modules load through `settings.config_searcher` (#648; `vimado.*` skipped). Pure.
+- `vimado/knobs.lua` — what each knob is, for `docs/CONFIG.md` (#815): text, type, values, bounds, guide anchor; defaults, value lists and key sets are
+  `"vimado.zen#SCOPES"` pointers, never copies. Pure data; `vimado/knobref.lua` resolves it (pure) for `bin/gen-config.lua` and `spec/knobs_spec.lua`. A new knob needs an entry.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
@@ -246,7 +248,7 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 ## Docs
 - README: identity, features, key shots, doc index only. Install/deps/session env: `INSTALL.md`; make targets
   (`sync:commands` block), tools, captures: `CONTRIBUTING.md`. New keys/modes: `docs/KEYBINDINGS.md`; new knobs:
-  `docs/CUSTOMIZING.md` (MCP serves it as "every key"); themes/density/DPI/screens: `docs/THEMES.md`.
+  an entry in `vimado/knobs.lua` (`make gen-config` writes `docs/CONFIG.md`), the why and examples in `docs/CUSTOMIZING.md`; themes/density/DPI/screens: `docs/THEMES.md`.
 - Keybinding tables are generated: edit the keytable (`label`, optional `doc` / `row`), run `make gen-keys`.
 
 ## Design & forge
@@ -265,7 +267,7 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 <!-- sync:commands:start -->
 ## Commands
 Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
-- `make check` - syntax, lint, kitty/gtk/qt/keys/api/mcp/themes-drift and unit tests (no X server)
+- `make check` - syntax, lint, kitty/gtk/qt/keys/api/mcp/themes/config-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
@@ -284,6 +286,7 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make gen-api` / `make check-api` - regenerate / drift-check docs/API.md's signals table from vimado.api; check-api holds its `###` sections to the entries and parses its Lua blocks
 - `make gen-mcp` / `make check-mcp` - regenerate / drift-check docs/mcp.md's tier table from vimado/mcp/policy.lua
 - `make gen-themes` / `make check-themes` - regenerate / drift-check docs/THEMES.md's theme tables from the palette
+- `make gen-config` / `make check-config` - regenerate / drift-check docs/CONFIG.md's knob reference from vimado/knobs.lua and the defaults
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434

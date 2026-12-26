@@ -207,7 +207,9 @@ server offers fixed MCP resources, read from the checkout:
 | uri | what |
 |-----|------|
 | `vimado://docs/mcp.md` | this page |
-| `vimado://docs/CUSTOMIZING.md` | every config key |
+| `vimado://docs/CONFIG.md` | every config key: type, values, default |
+| `vimado://docs/CUSTOMIZING.md` | the guides to them |
+| `vimado://docs/API.md` | `vimado.api`, for user modules |
 | `vimado://tokens` | the design tokens of all themes, JSON |
 
 ## Dev tier: nested sessions only

@@ -123,7 +123,8 @@ Every key is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 | doc | what |
 |-----|------|
 | [INSTALL.md](INSTALL.md) | install.sh, dependencies, autostart units, session env, DPI |
-| [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | every `config.lua` key, lines, wallpaper, themes, kitty/GTK/Qt, library use |
+| [docs/CONFIG.md](docs/CONFIG.md) | every `config.lua` key: type, values, default |
+| [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | the guides to those keys, lines, wallpaper, themes, kitty/GTK/Qt, library use |
 | [docs/API.md](docs/API.md) | `vimado.api`, the stable API for your own Lua modules: entries, signals, versioning |
 | [docs/MIGRATING.md](docs/MIGRATING.md) | moving an existing awesome `rc.lua` to vimado: keys, rules, lines, what vimado replaces, a worked vivid example |
 | [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md) | global keys, mouse, popups, the modal layer (normal, visual, client, media, pointer) |

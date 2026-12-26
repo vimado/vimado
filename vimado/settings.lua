@@ -31,24 +31,26 @@ local oskcmd = require("vimado.oskcmd")
 
 local S = {}
 
+-- The key sets below (and the KEYS / FIELDS of the modules checked here) are
+-- fields, not locals: the config reference is held to them (vimado/knobs.lua).
 -- keys a user may set that have no default value
 -- keys: action id (an awful.key description) -> global combo | false (ADR 0014)
 -- launch: letter | role -> desktop ID | command | false (vimado/launchroles.lua, #266)
 -- scratch: name -> scratchpad entry (vimado/scratch.lua, #287)
 -- mode_keys: mode -> keytable fragment of user actions (S.check_mode_keys, #288)
 -- modes: name -> a whole user mode (S.check_modes, #656)
-local OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table",
+S.OPTIONAL = { launcher_cmd = "string", screenshot_cmd = "string", keys = "table", launch = "table",
   scratch = "table", mode_keys = "table", modes = "table" }
 -- keys that take more than one type; vimado.ai validates its own table,
 -- mcp's is checked here (vimado.mcp.policy is pure)
-local EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
+S.EITHER = { ai = { boolean = true, table = true }, mcp = { boolean = true, table = true },
   modal = { boolean = true, table = true }, keyhint = { boolean = true, table = true },
   theme = { string = true, table = true }, client_actions = { boolean = true, table = true },
   long_press = { string = true, boolean = true }, gutter = { boolean = true, string = true }, insets = { boolean = true, table = true } }
 -- keys dynamic lines retired (ADR 0015): a config that still sets them loads,
 -- they are ignored, and resolve() warns; line_rules (#228) replace them
 S.DEPRECATED = { tags = "table", app_tags = "table", tag_inks = "boolean" }
-local DEPRECATED_WHY = {
+S.DEPRECATED_WHY = {
   tags = "lines are dynamic; line_rules name them",
   app_tags = "lines are dynamic; line_rules route apps to named lines",
   tag_inks = "every line takes global_ink",
@@ -120,7 +122,7 @@ end
 
 -- minimap knobs (#275): over is the user's part (unknown keys), cfg the
 -- merged one -> nil or an error naming the rule
-local LABEL_KEYS = { class = true, name = true, label = true, program = true }
+S.LABEL_KEYS = { class = true, name = true, label = true, program = true }
 function S.minimap(over, cfg)
   for _, k in ipairs(sorted_keys(over or {})) do
     if defaults.minimap[k] == nil then
@@ -151,7 +153,7 @@ function S.minimap(over, cfg)
       return at .. " must be a table { class, name?, label }, { program, label } or a function(ctx) -> label"
     else
       for _, k in ipairs(sorted_keys(r)) do
-        if not LABEL_KEYS[k] then return ("%s: unknown key '%s' (one of: %s)"):format(at, tostring(k), one_of(LABEL_KEYS)) end
+        if not S.LABEL_KEYS[k] then return ("%s: unknown key '%s' (one of: %s)"):format(at, tostring(k), one_of(S.LABEL_KEYS)) end
       end
       if r.program ~= nil then -- a terminal's program (#710, vimado/termname.lua)
         if type(r.program) ~= "string" or r.program == "" then return at .. ": program must be a non-empty string" end
@@ -172,8 +174,8 @@ end
 -- lower layers) is consistent; else the first error, naming the key.
 -- user actions (#288): { label, run } on a `keys` combo or a `mode_keys` key.
 -- run: a function(ctx), a shell command, or an argv list (vimado/userkeys.lua)
-local ACTION_KEYS = { label = true, run = true }
-local MODE_ACTION_KEYS = { label = true, run = true, global = true }
+S.ACTION_KEYS = { label = true, run = true }
+S.MODE_ACTION_KEYS = { label = true, run = true, global = true }
 -- the modes mode_keys may add to (vimado/modes.lua registers them; the
 -- palette's cmdline mode runs on its own grabber)
 S.USER_MODES = { normal = true, visual = true, media = true, client = true, pointer = true }
@@ -217,7 +219,7 @@ end
 local function check_node(t, mode, path, modkey, own)
   local where = own and ("'modes.%s.keys' key '%s'"):format(own.name, table.concat(path, " "))
     or ("'mode_keys.%s' key '%s'"):format(mode, table.concat(path, " "))
-  local fields = own and own.fields or MODE_ACTION_KEYS
+  local fields = own and own.fields or S.MODE_ACTION_KEYS
   if type(t) ~= "table" then
     return ("%s must be an action { label = ..., run = ... } or a sub-state of keys"):format(where)
   end
@@ -272,8 +274,8 @@ end
 -- modes = { music = { label = "music", enter = "mod+y" | { "Z", "m" }, timeout = 3,
 --   keys = { p = { label = "play", run = ..., [exit = true] } } } }
 -- A user mode's keys are mode_keys' nodes without `global`, plus `exit`.
-local MODE_FIELDS = { label = true, enter = true, timeout = true, keys = true }
-local USER_MODE_ACTION = { label = true, run = true, exit = true }
+S.MODE_FIELDS = { label = true, enter = true, timeout = true, keys = true }
+S.USER_MODE_ACTION = { label = true, run = true, exit = true }
 -- names a user mode can't take: vimado's registered modes, the query's mode, the
 -- transient close? question
 local RESERVED_MODES = { normal = true, visual = true, media = true, client = true, pointer = true,
@@ -293,8 +295,8 @@ function S.check_modes(modes, modkey)
     local m = modes[name]
     if type(m) ~= "table" then return ("%s must be a table"):format(where) end
     for _, k in ipairs(sorted_keys(m)) do
-      if not MODE_FIELDS[k] then
-        return ("%s: unknown field '%s' (one of: %s)"):format(where, tostring(k), one_of(MODE_FIELDS))
+      if not S.MODE_FIELDS[k] then
+        return ("%s: unknown field '%s' (one of: %s)"):format(where, tostring(k), one_of(S.MODE_FIELDS))
       end
     end
     if m.label ~= nil and (type(m.label) ~= "string" or m.label == "") then
@@ -319,7 +321,7 @@ function S.check_modes(modes, modkey)
     if type(m.keys) ~= "table" or next(m.keys) == nil then
       return ("%s needs keys: at least one key of yours"):format(where)
     end
-    local own = { name = name, fields = USER_MODE_ACTION }
+    local own = { name = name, fields = S.USER_MODE_ACTION }
     for k in pairs(m.keys) do
       if type(k) ~= "string" or k == "" or k == "label" or k == "global" or KEYTABLE_FIELDS[k] then
         return ("'modes.%s.keys': %s isn't a key name"):format(name, tostring(k))
@@ -332,17 +334,23 @@ function S.check_modes(modes, modkey)
   end
 end
 
+-- the keys of a `modal` table
+S.MODAL_KEYS = { key = true, reveal = true, bar_edge = true }
+S.MODAL_DEFAULTS = { reveal = true, bar_edge = true }
+-- the modes of wallpaper_images: those that show one
+S.IMAGE_MODES = { panel = true, full = true }
+
 function S.validate(over, cfg)
   for _, k in ipairs(sorted_keys(over)) do
     local v = over[k]
     if S.DEPRECATED[k] then
       if type(v) ~= S.DEPRECATED[k] then return ("'%s' must be a %s"):format(k, S.DEPRECATED[k]) end
-    elseif EITHER[k] then
-      if not EITHER[k][type(v)] then
-        return ("'%s' must be a %s"):format(k, table.concat(sorted_keys(EITHER[k]), " or a "))
+    elseif S.EITHER[k] then
+      if not S.EITHER[k][type(v)] then
+        return ("'%s' must be a %s"):format(k, table.concat(sorted_keys(S.EITHER[k]), " or a "))
       end
     else
-      local want = defaults[k] ~= nil and type(defaults[k]) or OPTIONAL[k]
+      local want = defaults[k] ~= nil and type(defaults[k]) or S.OPTIONAL[k]
       if not want then return ("unknown key '%s'"):format(k) end
       if type(v) ~= want then return ("'%s' must be a %s"):format(k, want) end
     end
@@ -392,7 +400,7 @@ function S.validate(over, cfg)
     return ("'wallpaper_mode' must be one of: %s"):format(one_of(S.WALL_MODES))
   end
   for _, mode in ipairs(sorted_keys(cfg.wallpaper_images)) do
-    if mode ~= "panel" and mode ~= "full" then
+    if not S.IMAGE_MODES[mode] then
       return ("'wallpaper_images.%s': only panel and full take an image"):format(mode)
     end
     local err = wallrotate.validate(mode, cfg.wallpaper_images[mode])
@@ -531,7 +539,7 @@ function S.validate(over, cfg)
   end
   if type(cfg.modal) == "table" then
     for _, k in ipairs(sorted_keys(cfg.modal)) do
-      if k ~= "key" and k ~= "reveal" and k ~= "bar_edge" then
+      if not S.MODAL_KEYS[k] then
         return ("unknown key 'modal.%s' (one of: bar_edge, key, reveal)"):format(k)
       end
     end
@@ -562,7 +570,7 @@ function S.validate(over, cfg)
     if type(v) == "table" and v.run ~= nil then
       local ok, why = S.key_combo(id, cfg.modkey)
       if not ok then return ("'keys[%q]': an action needs a combo as its key: %s"):format(id, why) end
-      local err = S.check_action(v, ("'keys[%q]'"):format(id), ACTION_KEYS)
+      local err = S.check_action(v, ("'keys[%q]'"):format(id), S.ACTION_KEYS)
       if err then return err end
     -- a combo -> a key path of normal mode (["mod+F1"] = { "Z", "s" }, ADR 0016)
     elseif type(v) == "table" then
@@ -805,7 +813,7 @@ function S.resolve(opts, ctx)
   local function retired(where, t)
     for _, k in ipairs(sorted_keys(S.DEPRECATED)) do
       if t[k] ~= nil then
-        warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is ignored: %s (ADR 0015)"):format(where, k, DEPRECATED_WHY[k])
+        warn = (warn and warn .. "\n" or "") .. ("%s: '%s' is ignored: %s (ADR 0015)"):format(where, k, S.DEPRECATED_WHY[k])
       end
     end
   end
@@ -854,14 +862,14 @@ function S.resolve(opts, ctx)
   -- does { show = "always" }; a panel table gets its defaults
   if type(cfg.keyhint) == "table" then
     local kh = cfg.keyhint
-    cfg.keyhint = kh.show == "always" or { show = kh.show or "timeout",
+    cfg.keyhint = kh.show == "always" or { show = kh.show or S.KEYHINT_DEFAULT_SHOW,
       timeout = kh.timeout or S.KEYHINT_TIMEOUT, key = kh.key or S.KEYHINT_KEY }
   end
   if cfg.modal == true then cfg.modal = {} end
   -- the entry key follows modkey unless the user picked one
   if type(cfg.modal) == "table" and cfg.modal.key == nil then cfg.modal.key = cfg.modkey .. "+semicolon" end
-  if type(cfg.modal) == "table" and cfg.modal.reveal == nil then cfg.modal.reveal = true end
-  if type(cfg.modal) == "table" and cfg.modal.bar_edge == nil then cfg.modal.bar_edge = true end
+  if type(cfg.modal) == "table" and cfg.modal.reveal == nil then cfg.modal.reveal = S.MODAL_DEFAULTS.reveal end
+  if type(cfg.modal) == "table" and cfg.modal.bar_edge == nil then cfg.modal.bar_edge = S.MODAL_DEFAULTS.bar_edge end
   -- a pair: theme_pair keeps it, theme is an id as everywhere else (day
   -- here; vimado/daynightsync.lua resolve() picks the mode in effect at start)
   if type(cfg.theme) == "table" then cfg.theme_pair, cfg.theme = cfg.theme, cfg.theme.day end
@@ -885,6 +893,7 @@ for m in pairs(MODIFIERS) do MODIFIER_NAMES[m:lower()] = m end
 -- key name, as the keytables write it: "F1", "Control+h" }
 S.KEYHINT_TIMEOUT = 600
 S.KEYHINT_KEY = "F1"
+S.KEYHINT_DEFAULT_SHOW = "timeout" -- a table without `show`
 -- keys that type no character, so they may go without Control/Mod*
 local BARE = { "^F%d+$", "^XF86%w+$", "^Print$", "^Pause$", "^Scroll_Lock$", "^Menu$", "^Insert$" }
 
@@ -893,18 +902,19 @@ local function bare_ok(key)
   return false
 end
 
-local KEYHINT_SHOW = { always = true, timeout = true, key = true, palette = true }
+S.KEYHINT_KEYS = { show = true, timeout = true, key = true }
+S.KEYHINT_SHOW = { always = true, timeout = true, key = true, palette = true }
 -- what every mode keeps for itself: Escape leaves, ? opens the mode palette
 local MODE_RESERVED = { Escape = true, ["?"] = true, question = true }
 
 -- a keyhint table -> nil, or the error naming the field
 function S.check_keyhint(kh)
   for _, k in ipairs(sorted_keys(kh)) do
-    if k ~= "show" and k ~= "timeout" and k ~= "key" then
+    if not S.KEYHINT_KEYS[k] then
       return ("unknown key 'keyhint.%s' (one of: key, show, timeout)"):format(k)
     end
   end
-  if kh.show ~= nil and not KEYHINT_SHOW[kh.show] then
+  if kh.show ~= nil and not S.KEYHINT_SHOW[kh.show] then
     return "'keyhint.show' must be one of: always, timeout, key, palette"
   end
   if kh.timeout ~= nil and (type(kh.timeout) ~= "number" or kh.timeout <= 0) then

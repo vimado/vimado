@@ -10,6 +10,7 @@ M.defaults = {
     timeout = 30,
     history_limit = 20,
     api = "ollama",
+    max_tokens = 1024,
   },
   keybinding = { "Mod4", "g" },
   -- vimado has no wibar slot for the simple prompt: default to the floating panel

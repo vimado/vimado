@@ -425,9 +425,9 @@ end
 
 -- the `osk` knob (#464, ADR 0026): { enabled, layout, cmd }. `cmd` (an
 -- external keyboard, #466) is checked there; set, vimado draws nothing.
+K.KEYS = { enabled = true, layout = true, cmd = true }
 K.LAYOUTS = { terminal = true }
 function K.check(over, cfg)
-  local known = { enabled = true, layout = true, cmd = true }
   local names = {}
   if (over ~= nil and type(over) ~= "table") or type(cfg) ~= "table" then
     return "'osk' must be a table, like { enabled = true }"
@@ -435,7 +435,7 @@ function K.check(over, cfg)
   for k in pairs(over or {}) do names[#names + 1] = tostring(k) end
   table.sort(names)
   for _, k in ipairs(names) do
-    if not known[k] then return ("unknown key 'osk.%s' (one of: cmd, enabled, layout)"):format(k) end
+    if not K.KEYS[k] then return ("unknown key 'osk.%s' (one of: cmd, enabled, layout)"):format(k) end
   end
   if type(cfg.enabled) ~= "boolean" then return "'osk.enabled' must be a boolean" end
   if not K.LAYOUTS[cfg.layout] then return "'osk.layout' must be one of: terminal" end

@@ -277,7 +277,7 @@ end
 -- class / instance a string or a list, matched exactly ignoring case; role a
 -- string or a list, matched exactly. The first rule that matches wins.
 
-local RULE_FIELDS = { class = true, instance = true, role = true, line = "string",
+M.RULE_FIELDS = { class = true, instance = true, role = true, line = "string",
   pinned = "boolean", follow = "boolean" }
 local MATCHERS = { "class", "instance", "role" }
 
@@ -350,7 +350,7 @@ function M.check_rules(rules)
     for f in pairs(r) do fields[#fields + 1] = tostring(f) end
     table.sort(fields)
     for _, f in ipairs(fields) do
-      local want = RULE_FIELDS[f]
+      local want = M.RULE_FIELDS[f]
       if not want then return ("%s: unknown field '%s'"):format(where, f) end
       if want == true then
         local v = r[f]

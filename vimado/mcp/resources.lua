@@ -20,7 +20,8 @@ end
 
 return {
   doc("mcp.md", "vimado's MCP server: tiers, threat model, live config, testing."),
-  doc("CUSTOMIZING.md", "Every config.lua key, themes, inks, density, tags."),
+  doc("CONFIG.md", "Every config.lua key: type, accepted values, default."),
+  doc("CUSTOMIZING.md", "The guides to the config.lua keys: why, behaviour, examples."),
   doc("API.md", "vimado.api, the public API for user modules: entries, signals, ctx, versioning."),
   {
     uri = "vimado://tokens", name = "tokens", mimeType = "application/json",

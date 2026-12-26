@@ -11,6 +11,7 @@ local M = {}
 
 -- `insets = true`'s list; defaults.lua holds the same one
 M.TERMINALS = { "Alacritty", "foot", "org.wezfurlong.wezterm", "XTerm", "st" }
+M.KEYS = { terminals = true }
 -- the mat, 96-dpi px (palette.px scales it)
 M.MAT = 5
 
@@ -19,7 +20,7 @@ function M.check(v)
   if v == false or v == true then return nil end
   if type(v) ~= "table" then return "'insets' must be false, true or a table { terminals = { ... } }" end
   for k in pairs(v) do
-    if k ~= "terminals" then return ("unknown key 'insets.%s' (one of: terminals)"):format(tostring(k)) end
+    if not M.KEYS[k] then return ("unknown key 'insets.%s' (one of: terminals)"):format(tostring(k)) end
   end
   local list = v.terminals
   if list == nil then return nil end

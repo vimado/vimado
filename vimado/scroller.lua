@@ -245,13 +245,14 @@ end
 
 -- the `scroll` knob (ADR 0027): { edge = "tabs" | "cut",
 -- widths = {fraction,...}, sidescrolloff = integer }
+M.KEYS = { edge = true, widths = true, sidescrolloff = true }
 M.EDGES = { tabs = true, cut = true }
 function M.check(over, cfg)
   if (over ~= nil and type(over) ~= "table") or type(cfg) ~= "table" then
     return "'scroll' must be a table, like { edge = \"tabs\" }"
   end
   for k in pairs(over or {}) do
-    if k ~= "edge" and k ~= "widths" and k ~= "sidescrolloff" then
+    if not M.KEYS[k] then
       return ("unknown key 'scroll.%s' (one of: edge, widths, sidescrolloff)"):format(tostring(k))
     end
   end

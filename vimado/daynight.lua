@@ -7,6 +7,8 @@
 local idiv = require("vimado.luacompat").idiv
 local M = {}
 
+M.KEYS = { day = true, night = true, at = true, defer = true }
+M.DEFER_KEYS = { idle = true }
 M.MODES = { day = true, night = true }
 M.DEFERS = { idle = true }
 M.IDLE_MAX = 3600  -- s; a longer wait is a typo, not a wish
@@ -27,7 +29,7 @@ end
 -- -> the caller's message for an unknown or renamed id, or nil
 function M.check(pair, themes, id_err)
   for k in pairs(pair) do
-    if k ~= "day" and k ~= "night" and k ~= "at" and k ~= "defer" then
+    if not M.KEYS[k] then
       return ("'theme.%s': unknown key (day, night, at, defer)"):format(tostring(k))
     end
   end
@@ -51,7 +53,7 @@ function M.check(pair, themes, id_err)
   local d = pair.defer
   if type(d) == "table" then
     for k in pairs(d) do
-      if k ~= "idle" then return ("'theme.defer.%s': unknown key (idle)"):format(tostring(k)) end
+      if not M.DEFER_KEYS[k] then return ("'theme.defer.%s': unknown key (idle)"):format(tostring(k)) end
     end
     local n = d.idle
     if type(n) ~= "number" or n ~= math.floor(n) or n < 1 or n > M.IDLE_MAX then

@@ -209,7 +209,7 @@ without it `test start` fails with `couldn't create allocator`.
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api check-mcp check-themes test`: the gate, no X server |
+| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api check-mcp check-themes check-config test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -241,6 +241,8 @@ without it `test start` fails with `couldn't create allocator`.
 | `make check-mcp` | fail if docs/mcp.md's tier table is stale against vimado/mcp/policy.lua |
 | `make gen-themes` | regenerate docs/THEMES.md's theme tables (between `gen:themes` markers) from the palette |
 | `make check-themes` | fail if docs/THEMES.md's theme tables are stale against the palette |
+| `make gen-config` | regenerate docs/CONFIG.md's knob reference (between `gen:config` markers) from vimado/knobs.lua and vimado/defaults.lua |
+| `make check-config` | fail if docs/CONFIG.md is stale against the knobs, the defaults or the guides' anchors |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
@@ -283,6 +285,10 @@ The signals table in `docs/API.md` (between `<!-- gen:api:signals:start/end -->`
 the `when` / `fields` data `vimado/api.lua` keeps next to each signal (`make gen-api`); `make
 check-api` also holds the `###` sections to `vimado.api`'s entries and parses every Lua block. Edit
 `vimado/api.lua`, never the table; the entries' prose stays hand-written.
+The knob reference in `docs/CONFIG.md` (between `<!-- gen:config:<block>:start/end -->`) is generated from
+`vimado/knobs.lua` (`make gen-config`): its defaults, value lists and key sets are read from the code the entries
+point at, and `spec/knobs_spec.lua` tries every entry against the settings check. A new or changed knob needs
+its entry there; the guides in `docs/CUSTOMIZING.md` stay hand-written.
 
 ## Commits and decisions
 
