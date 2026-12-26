@@ -24,10 +24,10 @@ BENCH_ARGS  ?=
 SOMEWM_PREFIX ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua 'examples/*.lua')
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-mcp check-mcp check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-mcp check-mcp gen-themes check-themes check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
-check: syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-mcp test  ## syntax, lint, kitty/gtk/qt/onboard/keys/mcp-drift and unit tests (no X server)
+check: syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-mcp check-themes test  ## syntax, lint, kitty/gtk/qt/onboard/keys/mcp/themes-drift and unit tests (no X server)
 
 test:  ## busted unit specs (shell + vimado AI)
 	busted
@@ -120,6 +120,14 @@ check-mcp:  ## fail if docs/mcp.md's tier table is stale against vimado/mcp/poli
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-mcp.lua docs/mcp.md > "$$tmp" \
 	  && diff -u docs/mcp.md "$$tmp" && echo "check-mcp: docs/mcp.md tier table is up to date"
 
+gen-themes:  ## regenerate docs/THEMES.md's theme tables (gen:themes markers) from the palette
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-themes.lua docs/THEMES.md > "$$tmp" \
+	  && cat "$$tmp" > docs/THEMES.md && echo "Generated docs/THEMES.md theme tables"
+
+# part of check, like check-keys: a theme change needs make gen-themes
+check-themes:  ## fail if docs/THEMES.md's theme tables are stale against the palette
+	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-themes.lua docs/THEMES.md > "$$tmp" \
+	  && diff -u docs/THEMES.md "$$tmp" && echo "check-themes: docs/THEMES.md theme tables are up to date"
 
 check-examples:  ## load and validate every examples/*/config.lua as vimado does (no X server)
 	@$(LUA) bin/check-examples.lua examples/*/config.lua
