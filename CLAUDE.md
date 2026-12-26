@@ -265,7 +265,7 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 <!-- sync:commands:start -->
 ## Commands
 Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.example`.
-- `make check` - syntax, lint, kitty/gtk/qt/keys-drift and unit tests (no X server)
+- `make check` - syntax, lint, kitty/gtk/qt/keys/api-drift and unit tests (no X server)
 - `make test` - busted unit specs (shell + vimado AI)
 - `make syntax` - parse every Lua file with Lua 5.3 (awesome's runtime)
 - `make lint` - luacheck the shell (vimado/, rc.lua, theme.lua)
@@ -281,6 +281,7 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make gen-qt` / `make check-qt` - regenerate / drift-check qt/*.conf from vimado/tokens.lua
 - `make gen-onboard` / `make check-onboard` - regenerate / drift-check onboard/* from vimado/tokens.lua
 - `make gen-keys` / `make check-keys` - regenerate / drift-check docs/KEYBINDINGS.md's key tables from the keytables
+- `make gen-api` / `make check-api` - regenerate / drift-check docs/API.md's signals table from vimado.api; check-api holds its `###` sections to the entries and parses its Lua blocks
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
 - `make test-integration-prompt` - as test-integration, with the simple prompt widget
 - `make test-integration-real` - vimado AI against a real Ollama on :11434

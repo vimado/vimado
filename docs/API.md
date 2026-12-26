@@ -243,6 +243,7 @@ cell.text = "hello"
 
 `api.on(name, fn)` takes these names. Each handler gets one ctx; only the fields below are promised.
 
+<!-- gen:api:signals:start -->
 | Signal | When | ctx |
 |---|---|---|
 | `vimado::modal` | a modal mode enters, changes state or exits | `event` (`"enter"`, `"state"`, `"exit"`), `mode`, `mode_label`, `label`, `pending`, `count`, `keys` (the keys typed so far), `once`, `recording` (the macro register, or nil) |
@@ -251,6 +252,7 @@ cell.text = "hello"
 | `vimado::zen` | zen mode turns on or off on a screen | `screen`, `on` |
 | `vimado::battery` | every battery poll with a reading | `level` (`"ok"`, `"low"`, `"critical"`), `pct` (0-100), `charging` |
 | `vimado::registers` | a register's content changed | none |
+<!-- gen:api:signals:end -->
 
 Every other `vimado::*` and `manga::*` signal is internal (`vimado::config_changed` too: it means an MCP agent
 applied live keys).

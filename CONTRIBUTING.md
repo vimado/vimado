@@ -209,7 +209,7 @@ without it `test start` fails with `couldn't create allocator`.
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys test`: the gate, no X server |
+| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -235,6 +235,8 @@ without it `test start` fails with `couldn't create allocator`.
 | `make gen-keys` | regenerate docs/KEYBINDINGS.md's key tables (between `gen:keys` markers) from the keytables |
 | `make check-examples` | load and validate every examples/*/config.lua as vimado does (no X server) |
 | `make check-keys` | fail if docs/KEYBINDINGS.md's key tables are stale against the keytables |
+| `make gen-api` | regenerate docs/API.md's signals table (between `gen:api` markers) from vimado.api |
+| `make check-api` | fail if docs/API.md is stale against vimado.api, or a Lua block doesn't parse under Lua 5.3 |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
@@ -273,6 +275,10 @@ The key tables in `docs/KEYBINDINGS.md` (between `<!-- gen:keys:<block>:start/en
 generated from the keytables (`make gen-keys`): a row's text is its entry's `doc`, else its label;
 entries sharing a `row` (the key cell) make one row. Edit the keytable, never the table; the prose
 around it stays hand-written.
+The signals table in `docs/API.md` (between `<!-- gen:api:signals:start/end -->`) is generated from
+the `when` / `fields` data `vimado/api.lua` keeps next to each signal (`make gen-api`); `make
+check-api` also holds the `###` sections to `vimado.api`'s entries and parses every Lua block. Edit
+`vimado/api.lua`, never the table; the entries' prose stays hand-written.
 
 ## Commits and decisions
 
