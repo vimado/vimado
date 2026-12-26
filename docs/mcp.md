@@ -34,6 +34,7 @@ mcp = { allow = { "read", "act", "private" } }  -- plus notifications, titles, t
 mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 ```
 
+<!-- gen:mcp:tiers:start -->
 | tier | tools | default |
 |------|-------|---------|
 | `read` | `list_windows`, `list_tags`, `list_screens`, `vimado_state`, `vimado_config_validate`, `vimado_log`, `vimado_tokens`, `vimado_contrast`, `vimado_widget_tree`, `vimado_widgets_state`, `list_keys`, `list_rules`, `session_state`; the [resources](#resources) | on |
@@ -42,6 +43,7 @@ mcp = { allow = { "read", "act", "screen" } }   -- plus screenshots
 | `screen` | `screenshot` (screen, wibar, sidebar or one window, PNG) | off: the screen can show secrets |
 | `danger` | `kill_window` (thaws a [frozen](KEYBINDINGS.md#global-keys) client first, or it could not answer the close), `spawn` (an argv list, no shell) | off: data loss, arbitrary programs |
 | `dev` | `set_screen_size`, `vimado_restart`, `spawn_test_client`, `send_keys`, `screenshot_diff` (its diff image only with `screen` too; otherwise the changed fraction alone), `fake_screen` | off, and only in a [nested session](#dev-tier-nested-sessions-only) |
+<!-- gen:mcp:tiers:end -->
 
 There is no eval tool in any tier, and a spec (`spec/mcp/rules_spec.lua`) fails if a tool's source
 evals, runs a shell or writes a file. The exceptions are in `vimado/mcp/tools/dev.lua`, which
@@ -327,3 +329,5 @@ the reload neither crashes nor warns. `make test-somewm` checks them (`spec/some
 3. Slow work (a command, a capture) yields a `start(done)` function from the handler instead of
    blocking: see `set_screen_size`.
 4. A check in `spec/mcp/integration/`.
+5. Regenerate the [tier table](#what-the-agent-may-do) (`make gen-mcp`), and give the tool a
+   security note in `bin/gen-mcp.lua` if it needs one (a withheld field, a path it writes).

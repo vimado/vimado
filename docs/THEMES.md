@@ -6,23 +6,36 @@ How vimado looks, and how it adapts to the screen. The knobs are in
 
 ## Themes
 
-`theme = "<id>"` in your `config.lua` (restart to apply) picks one of the twelve themes of the vimado
-design system. The id prefix picks the skin: six **manga** themes, and six **nahui** ones, in
+`theme = "<id>"` in your `config.lua` (restart to apply) picks one of the vimado design system's
+themes. The id prefix picks the skin: the **manga** themes, and the **nahui** ones, in
 progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper so far
 ([CUSTOMIZING.md](CUSTOMIZING.md#themes)).
 
-| | | |
-|---|---|---|
-| ![manga-kami](screens/theme-manga-kami.png) | ![manga-yoru](screens/theme-manga-yoru.png) | ![manga-yami](screens/theme-manga-yami.png) |
-| `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `manga-yami` 闇 sumi night |
-| ![manga-kuro](screens/theme-manga-kuro.png) | ![manga-shiro](screens/theme-manga-shiro.png) | ![manga-sakura](screens/theme-manga-sakura.png) |
-| `manga-kuro` 黒 true black (OLED) | `manga-shiro` 白 true white (print) | `manga-sakura` 桜 blossom pink |
-| ![nahui-midnight](screens/theme-nahui-midnight.png) | ![nahui-paper](screens/theme-nahui-paper.png) | |
-| `nahui-midnight` amber on near-black | `nahui-paper` amber on paper | |
-| ![nahui-vivid](screens/theme-nahui-vivid.png) | ![nahui-vivid-light](screens/theme-nahui-vivid-light.png) | |
-| `nahui-vivid` Atelier Forest, blue accent | `nahui-vivid-light` the same palette on light | |
-| ![nahui-aero](screens/theme-nahui-aero.png) | ![nahui-vaporwave](screens/theme-nahui-vaporwave.png) | |
-| `nahui-aero` Frutiger Aero glass, meadow wallpaper | `nahui-vaporwave` sunset pink and cyan, grid wallpaper | |
+### manga
+
+<!-- gen:themes:manga:start -->
+| theme | screenshot | accent | bg | fg |
+|-------|------------|--------|----|----|
+| `manga-kami` 紙 newsprint (default) | ![manga-kami](screens/theme-manga-kami.png) | `#c43d2e` | `#efe7d2` | `#14110b` |
+| `manga-yoru` 夜 indigo night | ![manga-yoru](screens/theme-manga-yoru.png) | `#f27863` | `#161e33` | `#ece4d0` |
+| `manga-yami` 闇 sumi night | ![manga-yami](screens/theme-manga-yami.png) | `#ef6a55` | `#16151b` | `#e8e0cc` |
+| `manga-kuro` 黒 true black (OLED) | ![manga-kuro](screens/theme-manga-kuro.png) | `#ff5c50` | `#000000` | `#ececec` |
+| `manga-shiro` 白 true white (print) | ![manga-shiro](screens/theme-manga-shiro.png) | `#b0241b` | `#ffffff` | `#000000` |
+| `manga-sakura` 桜 blossom pink | ![manga-sakura](screens/theme-manga-sakura.png) | `#ad2c45` | `#f8e7ea` | `#2b1519` |
+<!-- gen:themes:manga:end -->
+
+### nahui
+
+<!-- gen:themes:nahui:start -->
+| theme | screenshot | accent | bg | fg |
+|-------|------------|--------|----|----|
+| `nahui-midnight` amber on near-black | ![nahui-midnight](screens/theme-nahui-midnight.png) | `#f5a524` | `#0e1012` | `#f2eee6` |
+| `nahui-paper` amber on paper | ![nahui-paper](screens/theme-nahui-paper.png) | `#b87516` | `#faf8f5` | `#1a1815` |
+| `nahui-vivid` Atelier Forest, blue accent | ![nahui-vivid](screens/theme-nahui-vivid.png) | `#4b85e7` | `#1b1918` | `#f1efee` |
+| `nahui-vivid-light` the same palette on light | ![nahui-vivid-light](screens/theme-nahui-vivid-light.png) | `#3664b1` | `#f1efee` | `#1b1918` |
+| `nahui-aero` Frutiger Aero glass, meadow wallpaper | ![nahui-aero](screens/theme-nahui-aero.png) | `#1769aa` | `#eaf8ff` | `#0d3b66` |
+| `nahui-vaporwave` sunset pink and cyan, grid wallpaper | ![nahui-vaporwave](screens/theme-nahui-vaporwave.png) | `#ff71ce` | `#12051f` | `#fff3ff` |
+<!-- gen:themes:nahui:end -->
 
 `nahui-vivid` and `nahui-vivid-light` were `nahui-forest` and `nahui-forest-light` before #520. The old ids
 still load, with a startup toast naming the new one; they will be dropped in a later release.
