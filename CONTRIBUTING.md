@@ -209,7 +209,7 @@ without it `test start` fails with `couldn't create allocator`.
 
 | Command | Description |
 |---------|-------------|
-| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api test`: the gate, no X server |
+| `make check` | `syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api check-mcp check-themes test`: the gate, no X server |
 | `make test` | `busted`: unit specs (shell + vimado AI) |
 | `make syntax` | `luac5.3 -p` on every tracked Lua file (awesome's runtime) |
 | `make lint` | `luacheck vimado rc.lua theme.lua`; warnings pass, errors fail |
@@ -237,6 +237,10 @@ without it `test start` fails with `couldn't create allocator`.
 | `make check-keys` | fail if docs/KEYBINDINGS.md's key tables are stale against the keytables |
 | `make gen-api` | regenerate docs/API.md's signals table (between `gen:api` markers) from vimado.api |
 | `make check-api` | fail if docs/API.md is stale against vimado.api, or a Lua block doesn't parse under Lua 5.3 |
+| `make gen-mcp` | regenerate docs/mcp.md's tier table (between `gen:mcp` markers) from vimado/mcp/policy.lua |
+| `make check-mcp` | fail if docs/mcp.md's tier table is stale against vimado/mcp/policy.lua |
+| `make gen-themes` | regenerate docs/THEMES.md's theme tables (between `gen:themes` markers) from the palette |
+| `make check-themes` | fail if docs/THEMES.md's theme tables are stale against the palette |
 | `make test-integration` | vimado AI in awesome under xvfb against a mock Ollama |
 | `make test-integration-prompt` | as test-integration, with the simple prompt widget |
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
