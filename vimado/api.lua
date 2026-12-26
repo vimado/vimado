@@ -11,23 +11,64 @@ local M = {}
 
 M.version = "1.0.0"
 
--- the public signals -> their promised payload as one ctx table. Only these
--- fields are promised; the internal signal may carry more (modal's `table`).
-local MODAL = { "mode", "mode_label", "label", "pending", "count", "keys", "once", "recording" }
+-- The public signals: name -> { when, fields, shape }. `when` and `fields`
+-- are the contract's data, rendered into docs/API.md's signals table by
+-- bin/gen-api.lua (make gen-api / check-api); `fields` is { { name, note? },
+-- ... } and `shape(...)` turns an emit's arguments into the promised ctx,
+-- which api.on calls. Only these fields are promised; the internal signal may
+-- carry more (modal's `table`). spec/api_spec.lua holds each `shape` to its
+-- `fields`.
+local function field_names(fields, from)
+  local out = {}
+  for i = from or 1, #fields do out[#out + 1] = fields[i][1] end
+  return out
+end
+
+local MODAL_FIELDS = {
+  { "event", '`"enter"`, `"state"`, `"exit"`' },
+  { "mode" }, { "mode_label" }, { "label" }, { "pending" }, { "count" },
+  { "keys", "the keys typed so far" }, { "once" },
+  { "recording", "the macro register, or nil" },
+}
+local MODAL = field_names(MODAL_FIELDS, 2)  -- everything but event, from `info`
 M.SIGNALS = {
-  ["vimado::modal"] = function(event, info)
-    local ctx = { event = event }
-    for _, k in ipairs(MODAL) do ctx[k] = (info or {})[k] end
-    return ctx
-  end,
-  ["vimado::lines"] = function(s, at, delta) return { screen = s, at = at, delta = delta } end,
-  ["vimado::line_moved"] = function(s, from, to) return { screen = s, from = from, to = to } end,
-  ["vimado::zen"] = function(s, on) return { screen = s, on = on } end,
-  ["vimado::battery"] = function(b)
-    b = b or {}
-    return { level = b.level, pct = b.pct, charging = b.charging }
-  end,
-  ["vimado::registers"] = function() return {} end,
+  ["vimado::modal"] = {
+    when = "a modal mode enters, changes state or exits",
+    fields = MODAL_FIELDS,
+    shape = function(event, info)
+      local ctx = { event = event }
+      for _, k in ipairs(MODAL) do ctx[k] = (info or {})[k] end
+      return ctx
+    end,
+  },
+  ["vimado::lines"] = {
+    when = "a line is made or deleted",
+    fields = { { "screen" }, { "at", "its index" }, { "delta", "`1` made, `-1` deleted" } },
+    shape = function(s, at, delta) return { screen = s, at = at, delta = delta } end,
+  },
+  ["vimado::line_moved"] = {
+    when = "a line is moved",
+    fields = { { "screen" }, { "from" }, { "to" } },
+    shape = function(s, from, to) return { screen = s, from = from, to = to } end,
+  },
+  ["vimado::zen"] = {
+    when = "zen mode turns on or off on a screen",
+    fields = { { "screen" }, { "on" } },
+    shape = function(s, on) return { screen = s, on = on } end,
+  },
+  ["vimado::battery"] = {
+    when = "every battery poll with a reading",
+    fields = { { "level", '`"ok"`, `"low"`, `"critical"`' }, { "pct", "0-100" }, { "charging" } },
+    shape = function(b)
+      b = b or {}
+      return { level = b.level, pct = b.pct, charging = b.charging }
+    end,
+  },
+  ["vimado::registers"] = {
+    when = "a register's content changed",
+    fields = {},
+    shape = function() return {} end,
+  },
 }
 
 local function names()
@@ -70,11 +111,11 @@ end
 
 -- api.on(name, fn) -> undo: fn(ctx) on every emit of a public signal
 function M.on(name, fn)
-  local shape = M.SIGNALS[name]
-  if not shape then error(("vimado.api.on: %q is not a public signal (one of: %s)"):format(tostring(name), names()), 2) end
+  local sig = M.SIGNALS[name]
+  if not sig then error(("vimado.api.on: %q is not a public signal (one of: %s)"):format(tostring(name), names()), 2) end
   if type(fn) ~= "function" then error("vimado.api.on: fn must be a function", 2) end
   local run = called(fn, ("api.on(%s)"):format(name))
-  local function handler(...) run(shape(...)) end
+  local function handler(...) run(sig.shape(...)) end
   awesome.connect_signal(name, handler)
   local done = false
   return function()

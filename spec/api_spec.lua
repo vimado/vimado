@@ -79,11 +79,34 @@ describe("vimado.api", function()
       assert.are.same({ event = "exit" }, got)
     end)
     it("shapes the other public signals", function()
-      assert.are.same({ screen = "S", at = 3, delta = -1 }, api.SIGNALS["vimado::lines"]("S", 3, -1))
-      assert.are.same({ screen = "S", from = 1, to = 4 }, api.SIGNALS["vimado::line_moved"]("S", 1, 4))
+      assert.are.same({ screen = "S", at = 3, delta = -1 }, api.SIGNALS["vimado::lines"].shape("S", 3, -1))
+      assert.are.same({ screen = "S", from = 1, to = 4 }, api.SIGNALS["vimado::line_moved"].shape("S", 1, 4))
       assert.are.same({ level = "low", pct = 12, charging = false },
-        api.SIGNALS["vimado::battery"]({ level = "low", pct = 12, charging = false, raw = "x" }))
-      assert.are.same({}, api.SIGNALS["vimado::registers"]())
+        api.SIGNALS["vimado::battery"].shape({ level = "low", pct = 12, charging = false, raw = "x" }))
+      assert.are.same({}, api.SIGNALS["vimado::registers"].shape())
+    end)
+    it("holds each signal's shape to its described fields", function()
+      -- what docs/API.md's table promises (vimado/api.lua `fields`, gen-api.lua)
+      local INPUT = {
+        ["vimado::modal"] = { "state", { mode = "client", mode_label = "client", label = "c", pending = true,
+          count = 2, keys = { "g" }, once = false, recording = "a", table = {}, extra = 1 } },
+        ["vimado::lines"] = { "S", 3, -1 },
+        ["vimado::line_moved"] = { "S", 1, 4 },
+        ["vimado::zen"] = { "S", true },
+        ["vimado::battery"] = { { level = "low", pct = 12, charging = false, raw = "x" } },
+        ["vimado::registers"] = {},
+      }
+      for name, sig in pairs(api.SIGNALS) do
+        local args = assert(INPUT[name], "no test input for " .. name)
+        local ctx = sig.shape(args[1], args[2], args[3])
+        local got = {}
+        for k in pairs(ctx) do got[k] = true end
+        for _, f in ipairs(sig.fields) do
+          assert.is_true(got[f[1]], name .. " is missing " .. f[1])
+          got[f[1]] = nil
+        end
+        assert.are.same({}, got, name .. " carries an undocumented field")
+      end
     end)
     it("contains a raising handler; the other handlers still run", function()
       local ran = false
