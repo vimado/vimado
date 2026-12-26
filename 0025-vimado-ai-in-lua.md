@@ -1,3 +1,8 @@
+---
+status: accepted
+supersedes: [1]
+---
+
 # 25. vimado AI is Lua; nothing is compiled to Lua
 
 Date: 2026-12-15

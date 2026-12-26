@@ -1,3 +1,8 @@
+---
+status: accepted
+amends: [12, 15]
+---
+
 # 20. Paragraphs are ink runs
 
 Date: 2026-12-10

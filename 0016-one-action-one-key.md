@@ -1,3 +1,8 @@
+---
+status: accepted
+amends: [14, 15]
+---
+
 # 16. One action, one key: globals are mod + the normal key
 
 Date: 2026-12-01

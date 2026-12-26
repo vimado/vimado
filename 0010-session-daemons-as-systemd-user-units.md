@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 10. Session daemons are systemd user units
 
 Date: 2026-11-24

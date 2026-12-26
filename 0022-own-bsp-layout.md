@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 22. vimado owns its BSP layout
 
 Date: 2026-12-12

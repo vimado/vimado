@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 27. The scroll layout: a line as a strip
 
 Date: 2026-12-19

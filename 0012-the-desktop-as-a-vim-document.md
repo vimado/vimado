@@ -1,3 +1,8 @@
+---
+status: accepted
+amends: [11]
+---
+
 # 12. The desktop as a vim document
 
 Date: 2026-11-27

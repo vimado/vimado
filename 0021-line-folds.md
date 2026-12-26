@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [12, 15]
+---
+
 # 21. Line folds are runs of a fold id
 
 Date: 2026-12-10

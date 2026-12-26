@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [5]
+---
+
 # 6. A watcher registry and a widget-tree adapter for chrome introspection
 
 Date: 2026-11-01

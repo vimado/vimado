@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 2. Density merges into palette.metrics in place
 
 Date: 2026-10-28

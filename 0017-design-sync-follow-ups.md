@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [13]
+---
+
 # 17. Design sync follow-ups: the Splash spec, vimado-owned form rows, cards follow the WM
 
 Date: 2026-12-01

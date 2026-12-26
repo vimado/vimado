@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 31. TUI first: the terminal is vimado's normal window
 
 Date: 2026-12-23

@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 23. somewm: one tree with a drawing layer, or chrome per backend
 
 Date: 2026-12-12

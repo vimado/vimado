@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 9. Desktop companion stack: GTK-first, Qt theming opt-in, no LXQt or power daemon
 
 Date: 2026-11-24

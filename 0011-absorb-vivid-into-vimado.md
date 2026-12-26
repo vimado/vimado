@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [1, 3]
+---
+
 # 11. Absorb vivid into vimado as Lua; vivid freezes
 
 Date: 2026-11-26
