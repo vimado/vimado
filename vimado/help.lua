@@ -7,6 +7,7 @@ local M = {}
 M.DOCS = {
   { name = "readme", file = "README.md", label = "README" },
   { name = "install", file = "INSTALL.md", label = "INSTALL" },
+  { name = "config", file = "docs/CONFIG.md", label = "CONFIG" },
   { name = "customizing", file = "docs/CUSTOMIZING.md", label = "CUSTOMIZING" },
   { name = "api", file = "docs/API.md", label = "API" },
   { name = "keybindings", file = "docs/KEYBINDINGS.md", label = "KEYBINDINGS" },

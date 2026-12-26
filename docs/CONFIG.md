@@ -13,7 +13,7 @@ examples are in the guides, [CUSTOMIZING.md](CUSTOMIZING.md), which each entry l
 The entries are generated (`make gen-config`) from `vimado/knobs.lua` and the defaults in `vimado/defaults.lua`; edit
 those, never the entries.
 
-## Keys
+## Every key
 
 <!-- gen:config:knobs:start -->
 

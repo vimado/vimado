@@ -97,7 +97,7 @@ same name:
   A playing video pauses all three: vimado owns `org.freedesktop.ScreenSaver` (#146), and while an
   app holds an `Inhibit` cookie the X screensaver and DPMS are off (`xset s off`, `xset -dpms`)
   and `suspend_after` holds; the last `UnInhibit`, or the last holder quitting or crashing,
-  restores `idle` and `blank`. Cookies survive `mod+ctrl+r`. Chromium and Electron apps only ask
+  restores `idle` and `blank`. Cookies survive a restart (`ZR`). Chromium and Electron apps only ask
   over D-Bus; Firefox, mpv and VLC also suspend the X screensaver themselves. If another program
   (a desktop's power manager) already owns the name, vimado leaves it alone and says so in awesome's
   log. A cookie lives as long as its caller's bus connection, so a one-shot
@@ -407,7 +407,7 @@ same name:
   undocked (its strip comes back), whatever `snap` says (#669). Never `c.dockable`: its strut
   ignores the gutter.
 - <a id="docs"></a>`docs` — `{ viewer = nil }`: how vimado opens its own docs (#509), in the `terminal`. The palette's
-  `help [doc [section]]` lists README, INSTALL, CUSTOMIZING, KEYBINDINGS, THEMES, mcp and MIGRATING
+  `help [doc [section]]` lists README, INSTALL, CONFIG, CUSTOMIZING, API, KEYBINDINGS, THEMES, mcp and MIGRATING
   from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
   e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`); no shell runs, so a pipe needs a script of your own. Unset: `$PAGER`, else
   `less -R`. A section (`help customizing scratch`) opens a `less` viewer at the shortest heading holding
@@ -563,7 +563,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   registration mark or margin note, and an empty tag reads "Nothing here yet."
 
 ## Wallpaper SFX
-- `wallpaper_sfx` — default `"ZAWA ZAWA"`; one of the keys in `wallpaper_sfx_jp` (`"ZAWA ZAWA"`, `"KATA KATA"`,
+- `wallpaper_sfx` — default `"ZAWA ZAWA"`; any word; `wallpaper_sfx_jp` has the kana of some (`"ZAWA ZAWA"`, `"KATA KATA"`,
   `"KIRA KIRA"`, `"DOON"`, `"SHIIN"`). Add your own `word = "かな"` pairs.
 
 ## Flavor toggles
@@ -590,7 +590,7 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   its bar chip and minimap cell are toned the same way. Tiled and floating clients both; fullscreen
   and maximized ones drop the mat, scratchpads never get it; a terminal's dialogs and transients
   count as GUI. `terminals` lists the terminal classes (case-insensitive; the `terminal` knob's
-  program is always one); a list here replaces the default. `false` turns insets off. Restarts.
+  program is always one); a list here replaces the default, `true` keeps it. `false` turns insets off. Restarts.
 - <a id="layers"></a>`layers` (default `true`): floating clients lifted, sticky ones pinned (#733). A floating client
   sits on an offset (manga: a hard ink offset, 4px, 6px ontop; nahui: a hairline echo 3px behind,
   a second at 6px ontop) with a rule under its title; a sticky one gets a folded top-right corner

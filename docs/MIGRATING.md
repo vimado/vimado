@@ -11,7 +11,7 @@ This guide maps an existing awesome `rc.lua` onto that data: what moves to a kno
 vimado already replaces and you delete, and how the rest goes onto `vimado.api`. The worked example is the
 vivid rc (`rc.custom.lua` + `vdesk.moon`, about 2900 lines: lain, menubar, MoonScript,
 custom modules) and its current vimado port. [KEYBINDINGS.md](KEYBINDINGS.md) is the source
-of truth for every key; [CUSTOMIZING.md](CUSTOMIZING.md) for every knob.
+of truth for every key; [CONFIG.md](CONFIG.md) for every knob.
 
 Keep the old rc as reference. Copy one knob at a time and check it in a nested session
 before you log out. `bin/test-xephyr.sh` runs the checkout's `rc.lua` with your config, on
