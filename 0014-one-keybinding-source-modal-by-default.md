@@ -1,3 +1,8 @@
+---
+status: accepted
+amends: [8, 11, 12]
+---
+
 # 14. One keybinding source: mode actions export the global keys; modal by default
 
 Date: 2026-11-27

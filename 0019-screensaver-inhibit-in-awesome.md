@@ -1,3 +1,8 @@
+---
+status: accepted
+amends: [10]
+---
+
 # 19. vimado serves org.freedesktop.ScreenSaver inside awesome
 
 Date: 2026-12-05

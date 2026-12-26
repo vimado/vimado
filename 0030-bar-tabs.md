@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 30. Bar tabs: the focused task as an inlaid titlebar
 
 Date: 2026-12-22

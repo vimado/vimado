@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [4]
+---
+
 # 5. Native MCP patterns for tools that develop vimado
 
 Date: 2026-11-01

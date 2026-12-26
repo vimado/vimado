@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 24. The Lua floor is LuaJIT 2.1: 5.1 syntax plus vimado.luacompat
 
 Date: 2026-12-14

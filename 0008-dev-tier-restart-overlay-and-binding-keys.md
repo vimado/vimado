@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [4, 5]
+---
+
 # 8. Dev tier: a restart overlay, and keys sent through bindings
 
 Date: 2026-11-16

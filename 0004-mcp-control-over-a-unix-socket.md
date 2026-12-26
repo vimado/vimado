@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 4. MCP control of the live session over a Unix socket
 
 Date: 2026-10-30

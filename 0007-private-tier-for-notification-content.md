@@ -1,3 +1,8 @@
+---
+status: accepted
+extends: [4]
+---
+
 # 7. A private tier for notification content
 
 Date: 2026-11-07

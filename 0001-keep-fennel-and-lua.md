@@ -1,3 +1,8 @@
+---
+status: superseded
+superseded-by: 25
+---
+
 # 1. Keep Fennel and Lua side by side; Lua is primary
 
 Date: 2026-10-22

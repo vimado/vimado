@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 3. Skin dispatch: the theme id prefix names the skin
 
 Date: 2026-10-28

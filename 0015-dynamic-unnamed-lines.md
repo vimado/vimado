@@ -1,3 +1,8 @@
+---
+status: accepted
+amends: [12, 14]
+---
+
 # 15. Dynamic, unnamed lines
 
 Date: 2026-11-30

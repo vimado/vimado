@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 26. vimado draws its own on-screen keyboard; an external one is a knob
 
 Date: 2026-12-19

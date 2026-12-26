@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 13. A component ownership manifest between vimado and manga (t)ui
 
 Date: 2026-11-27

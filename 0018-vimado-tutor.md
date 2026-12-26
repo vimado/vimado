@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 18. vimado tutor: lessons on real windows in a nested vimado
 
 Date: 2026-12-02

@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # 29. Extension model: plain modules, functions as knob values
 
 Date: 2026-12-22
