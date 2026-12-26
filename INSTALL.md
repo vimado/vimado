@@ -76,6 +76,7 @@ Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 | xinit (`startx`) | start awesome from a tty (`~/.xinitrc`) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | xterm (+ figlet) | `bin/vimado-tutor`'s lesson windows; figlet draws the words big (else a large font) | optional (tutor only) |
+| Xephyr | `bin/vimado-tutor` and nested test sessions (`bin/test-xephyr.sh`) run in a nested window | optional (tutor, tests) |
 | socat | MCP bridge (`bin/vimado-mcp`), `bin/vimado-dmenu` | optional (`mcp = true`; dmenu falls back without it) |
 | onboard / wvkbd | `osk.cmd`: an external on-screen keyboard ([Tablets](#tablets)) | optional |
 | gtk3 | MCP `screenshot` (Gdk 3); `mod+shift+digit` inside a mode off a `us` layout | optional (`screen` tier) |
