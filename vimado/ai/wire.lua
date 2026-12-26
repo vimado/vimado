@@ -1,6 +1,7 @@
 -- vimado/ai/wire.lua — the Ollama / OpenAI-compatible wire format: curl argv out,
 -- JSON replies in. vimado/ai/ollama.lua runs it. Pure.
 local json = require("vimado.vendor.dkjson")
+local defaults = require("vimado.ai.config").defaults
 
 local M = {}
 
@@ -20,7 +21,7 @@ function M.build_request(cfg, messages)
   local body = json.encode({
     model = o.model,
     stream = false,
-    max_tokens = o.max_tokens or 1024,
+    max_tokens = o.max_tokens or defaults.ollama.max_tokens,
     messages = messages,
   })
   return { "curl", "--silent", "--max-time", tostring(o.timeout),

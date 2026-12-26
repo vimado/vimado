@@ -6,6 +6,7 @@ local skin = require("vimado.skin")
 
 local M = {}
 
+M.KEYS = { rules = true, template = true }
 M.URGENCIES = { low = true, normal = true, critical = true }
 
 -- a rule's fields: matchers, then what a match sets
@@ -47,7 +48,7 @@ end
 function M.check(v, inks)
   if type(v) ~= "table" then return "'notifications' must be a table" end
   for _, k in ipairs(sorted_keys(v)) do
-    if k ~= "rules" and k ~= "template" then
+    if not M.KEYS[k] then
       return ("unknown key 'notifications.%s' (one of: rules, template)"):format(k)
     end
   end

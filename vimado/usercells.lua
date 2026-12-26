@@ -11,7 +11,7 @@ local M = {}
 M.DEFAULT_INTERVAL = 5 -- s
 M.SPARK_N = 15         -- samples a level sparkline keeps (the nahui cpu's)
 
-local FIELDS = { name = true, command = true, fn = true, interval = true, parse = true }
+M.FIELDS = { name = true, command = true, fn = true, interval = true, parse = true }
 
 local function is_list(t)
   if type(t) ~= "table" then return false end
@@ -29,7 +29,7 @@ function M.check(cells, reserved)
     local at = ("'cells[%d]'"):format(i)
     if type(c) ~= "table" then return at .. " must be a table { name, command | fn, interval, parse }" end
     for k in pairs(c) do
-      if not FIELDS[k] then
+      if not M.FIELDS[k] then
         return ("%s: unknown field %q (name, command, fn, interval, parse)"):format(at, tostring(k))
       end
     end

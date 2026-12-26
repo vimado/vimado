@@ -23,7 +23,7 @@ M.PLACEMENTS = { top = true, center = true, bottom = true }
 M.DEFAULTS = { placement = "top", width = 1, height = 0.4, sticky = true, ontop = true, per_line = false,
                hide_on_unfocus = true }
 
-local FIELDS = {
+M.FIELDS = {
   key = "string", cmd = "string", class = "string", instance = "string", placement = "string",
   width = "number", height = "number", sticky = "boolean", ontop = "boolean", opacity = "number",
   per_line = "boolean", hide_on_unfocus = "boolean",
@@ -48,8 +48,8 @@ function M.check(scratch)
     end
     if type(e) ~= "table" then return where .. " must be a table" end
     for _, f in ipairs(sorted(e)) do
-      if not FIELDS[f] then return ("%s: unknown field '%s'"):format(where, tostring(f)) end
-      if type(e[f]) ~= FIELDS[f] then return ("%s must be a %s"):format(at(f), FIELDS[f]) end
+      if not M.FIELDS[f] then return ("%s: unknown field '%s'"):format(where, tostring(f)) end
+      if type(e[f]) ~= M.FIELDS[f] then return ("%s must be a %s"):format(at(f), M.FIELDS[f]) end
     end
     if type(e.key) ~= "string" or utf8.len(e.key) ~= 1 or e.key:match("%s") then
       return at("key") .. " must be one character"

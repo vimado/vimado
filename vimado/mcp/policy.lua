@@ -22,6 +22,7 @@ M.TIERS = {
   dev    = { "set_screen_size", "vimado_restart", "spawn_test_client", "send_keys", "screenshot_diff",
              "fake_screen" },
 }
+M.KEYS = { allow = true }
 M.DEFAULT_ALLOW = { "read", "act" }
 
 local tier_of = {}
@@ -34,7 +35,7 @@ function M.tier_of(name) return tier_of[name] end
 -- config.mcp (a table) -> nil, or the first error naming the key
 function M.validate(t)
   for k in pairs(t) do
-    if k ~= "allow" then return ("unknown key 'mcp.%s'"):format(tostring(k)) end
+    if not M.KEYS[k] then return ("unknown key 'mcp.%s'"):format(tostring(k)) end
   end
   local allow = t.allow
   if allow == nil then return nil end

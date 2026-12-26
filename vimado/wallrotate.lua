@@ -13,7 +13,7 @@ M.MIN_INTERVAL = 5
 M.EXTS = { png = true, jpg = true, jpeg = true, svg = true, webp = true,
            gif = true, bmp = true, tif = true, tiff = true }
 
-local KEYS = { dir = "string", portrait = "string", interval = "number", order = "string",
+M.KEYS = { dir = "string", portrait = "string", interval = "number", order = "string",
                recursive = "boolean" }
 
 -- nil if v is a valid `wallpaper_images.<mode>` value, else the error
@@ -27,10 +27,10 @@ function M.validate(mode, v)
   for k in pairs(v) do keys[#keys + 1] = tostring(k) end
   table.sort(keys)
   for _, k in ipairs(keys) do
-    if not KEYS[k] then
+    if not M.KEYS[k] then
       return ("unknown key '%s.%s' (one of: dir, interval, order, portrait, recursive)"):format(name, k)
     end
-    if type(v[k]) ~= KEYS[k] then return ("'%s.%s' must be a %s"):format(name, k, KEYS[k]) end
+    if type(v[k]) ~= M.KEYS[k] then return ("'%s.%s' must be a %s"):format(name, k, M.KEYS[k]) end
   end
   if not v.dir then return ("'%s.dir' is required"):format(name) end
   if v.interval and (v.interval % 1 ~= 0 or v.interval < M.MIN_INTERVAL) then
