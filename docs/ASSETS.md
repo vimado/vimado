@@ -87,6 +87,7 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 | startx | start awesome from a tty (`~/.xinitrc`, [session env](../INSTALL.md#session-env)) | `xorg-xinit` | `xinit` | optional |
 | ssh-askpass | `SSH_ASKPASS` in `environment.d/90-vimado.conf`; found by path | `x11-ssh-askpass` | `ssh-askpass` | optional |
 | qt6ct | Qt apps follow the theme and ink (opt-in: `qt = true`; [Qt](CUSTOMIZING.md#qt)) | `qt6ct` | `qt6ct` | optional |
+| Xephyr | nested test sessions and `bin/vimado-tutor`: `bin/test-xephyr.sh` runs vimado in a nested window | `xorg-server-xephyr` | `xserver-xephyr` | optional |
 | inotifywait | dev: `bin/test-xephyr.sh -w` restarts the nested awesome on edits | `inotify-tools` | `inotify-tools` | optional |
 | nvidia-smi | gpu widget | `nvidia-utils` | `nvidia-utils-<driver version>` | optional |
 

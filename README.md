@@ -104,6 +104,20 @@ $EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", ke
 Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload. Flags, dependencies and the session
 env: [INSTALL.md](INSTALL.md).
 
+## First steps
+
+`mod` is your `modkey` (Super by default). vimado starts in `insert` mode, where keys go to your apps.
+
+1. `mod+;` enters **normal** mode, where single keys move and arrange windows. `i` goes back to insert.
+2. In normal mode (and every mode but insert), `?` opens the palette on that mode's keys, so you can look one up.
+3. `mod+:` opens the command palette: apps, desk commands, keybindings, open windows and lines.
+4. `bin/vimado-tutor` (`:tutor` in the palette) teaches normal mode by doing, in hands-on lessons.
+   It runs in a nested vimado window and never touches your session, so you can try vimado from the
+   checkout before `install.sh` has run.
+5. `Zh` in normal mode (`mod+shift+z h` from anywhere) opens vimado's docs; the palette's `help [doc [section]]` picks one.
+
+Every key is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
+
 ## Documentation
 
 | doc | what |
