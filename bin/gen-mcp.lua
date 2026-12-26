@@ -7,7 +7,7 @@
 -- The tool lists and the defaults are policy.lua's TIERS / ORDER /
 -- DEFAULT_ALLOW. The security notes a cell carries (a tool's parenthetical,
 -- a tier's default reason) are not policy data: they live here and are kept
--- in the generated cell. A tier without a default note, or a note for a tool
+-- in the generated cell. An off tier without a reason, or a note for a tool
 -- no tier lists, is an error.
 local policy = require("vimado.mcp.policy")
 
@@ -32,14 +32,14 @@ local SUFFIX = {
   private = "; window titles and the player's track in the read tools ([withheld fields](#withheld-fields))",
 }
 
--- a tier's default cell; its reason is security information too
-local DEFAULT = {
-  read = "on",
-  act = "on",
-  private = "off: messages, login codes, mail subjects, URLs",
-  screen = "off: the screen can show secrets",
-  danger = "off: data loss, arbitrary programs",
-  dev = "off, and only in a [nested session](#dev-tier-nested-sessions-only)",
+-- a tier that is off by default: what follows "off" in its default cell. The
+-- reason is security information too, and lives here as data. On/off itself
+-- comes from policy.DEFAULT_ALLOW, never from this table.
+local REASON = {
+  private = ": messages, login codes, mail subjects, URLs",
+  screen = ": the screen can show secrets",
+  danger = ": data loss, arbitrary programs",
+  dev = ", and only in a [nested session](#dev-tier-nested-sessions-only)",
 }
 
 local function cell(s) return (s:gsub("|", "\\|")) end
@@ -62,16 +62,24 @@ end
 
 local function render()
   local out = { "| tier | tools | default |", "|------|-------|---------|" }
+  local on = {}
+  for _, tier in ipairs(policy.DEFAULT_ALLOW) do on[tier] = true end
   for _, tier in ipairs(policy.ORDER) do
     local names = policy.TIERS[tier]
     if not names then fail(("policy.ORDER names tier %q with no TIERS entry"):format(tier)) end
-    if not DEFAULT[tier] then fail(("no default note for tier %q"):format(tier)) end
+    local default
+    if on[tier] then
+      default = "on"
+    else
+      if not REASON[tier] then fail(("no default reason for tier %q"):format(tier)) end
+      default = "off" .. REASON[tier]
+    end
     local parts = {}
     for _, n in ipairs(names) do
       parts[#parts + 1] = "`" .. n .. "`" .. (NOTE[n] and (" " .. NOTE[n]) or "")
     end
     local tools = table.concat(parts, ", ") .. (SUFFIX[tier] or "")
-    out[#out + 1] = ("| `%s` | %s | %s |"):format(tier, cell(tools), cell(DEFAULT[tier]))
+    out[#out + 1] = ("| `%s` | %s | %s |"):format(tier, cell(tools), cell(default))
   end
   return out
 end
