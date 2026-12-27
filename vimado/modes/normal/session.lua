@@ -47,7 +47,8 @@ function M.keys(cmd)
   Z.k.doc = "show / hide the on-screen keyboard, docked under the focused screen (`mod+shift+z k`; also the "
     .. "palette's `osk` and the bar button at touch / tv; [CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard))"
   Z.h.doc = "open vimado's docs (README first) in the `docs.viewer`, in the `terminal`; the palette's "
-    .. "`help [doc [section]]` picks one ([CUSTOMIZING.md](CUSTOMIZING.md))"
+    .. "`help [doc [section]]` picks a doc, `help adr [n|words]` an ADR from the `docs/adr` branch "
+    .. "([CUSTOMIZING.md](CUSTOMIZING.md))"
   Z.R.row, Z["Control+q"].row = "`ZR` / `Z^Q`", "`ZR` / `Z^Q`"
   Z.R.doc = "restart / quit awesome"
   return kt

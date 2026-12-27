@@ -9,6 +9,25 @@ describe("help", function()
     assert.are.equal(3, #docs)
   end)
 
+  it("lists every user doc under docs/, or excludes it with a reason (#821)", function()
+    local p = assert(io.popen("ls docs/*.md"))
+    for line in p:lines() do
+      local base = line:match("([^/]+)$")
+      local listed = false
+      for _, d in ipairs(help.DOCS) do if d.file == "docs/" .. base then listed = true end end
+      if not listed then
+        assert.is_string(help.EXCLUDED[base], "docs/" .. base .. " is neither in M.DOCS nor excluded")
+      end
+    end
+    p:close()
+  end)
+
+  it("lists docs/ai.md as ai (#821)", function()
+    local by = {}
+    for _, d in ipairs(help.DOCS) do by[d.name] = d end
+    assert.are.equal("docs/ai.md", by.ai.file)
+  end)
+
   describe("check", function()
     it("takes a viewer or nothing", function()
       assert.is_nil(help.check({}, {}))

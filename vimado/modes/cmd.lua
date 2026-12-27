@@ -576,6 +576,16 @@ function M.open_doc(path, heading)
   local argv = help.argv(cfg.terminal, help.viewer(cfg.docs, os.getenv), path, heading)
   if type(require("vimado.spawn").run(argv)) ~= "number" then return modal.FAIL end
 end
+-- an ADR (a `help adr` row, #821): vimado/adrscan git-shows the branch file, writes
+-- it (front matter stripped) to a temp, then the `docs.viewer` opens that. Async:
+-- git missing, no repo or a gone branch just opens nothing.
+function M.open_adr(op)
+  require("vimado.adrscan").show(op.file, function(path)
+    if not path then return end
+    local help, cfg = require("vimado.help"), require("vimado.config")
+    require("vimado.spawn").run(help.argv(cfg.terminal, help.viewer(cfg.docs, os.getenv), path))
+  end)
+end
 function M.help() require("awful.hotkeys_popup").show_help() end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end
