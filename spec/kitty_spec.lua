@@ -129,6 +129,17 @@ describe("kitty", function()
     assert.is_string(err)
   end)
 
+  it("a nested or test session writes only into a config dir set elsewhere", function()
+    local function on(env) return kitty.enabled(function(k) return env[k] end) end
+    assert.is_true(on{ HOME = "/home/u" })
+    for _, k in ipairs{ "VIMADO_NESTED", "VIMADO_SESSION" } do
+      local v = k == "VIMADO_NESTED" and "1" or "0"
+      assert.is_false(on{ HOME = "/home/u", [k] = v })
+      assert.is_false(on{ HOME = "/home/u", [k] = v, XDG_CONFIG_HOME = "/home/u/.config" })
+      assert.is_true(on{ HOME = "/home/u", [k] = v, XDG_CONFIG_HOME = "/tmp/x" })
+    end
+  end)
+
   it("matches the committed kitty/vimado-<theme>.conf (make check-kitty)", function()
     for _, id in ipairs(kitty.themes()) do
       local f = assert(io.open("kitty/vimado-" .. id .. ".conf"), "missing kitty/vimado-" .. id .. ".conf")

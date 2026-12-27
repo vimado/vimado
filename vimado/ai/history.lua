@@ -59,8 +59,12 @@ function M.archive(path)
   return M.save(path, {})
 end
 
-function M.default_path()
-  return require("gears").filesystem.get_xdg_data_home() .. "/vimado/ai-history.json"
+-- a nested session's chat goes to the cache dir, throwaway in bin/test-xephyr.sh,
+-- not into the user's own history
+function M.default_path(getenv)
+  local fs = require("gears").filesystem
+  if (getenv or os.getenv)("VIMADO_NESTED") == "1" then return fs.get_cache_dir() .. "vimado-ai-history.json" end
+  return fs.get_xdg_data_home() .. "/vimado/ai-history.json"
 end
 
 function M.ensure_dir(path)

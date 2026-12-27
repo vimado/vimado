@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bin/test-xephyr.sh — launch this rice in a nested Xephyr X server for testing.
 #
-# Usage: bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w]
+# Usage: bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w] [-c]
 #   -d  nested display to use (default :5); must be free
 #   -r  screen size (default 1280x800)
 #   -D  screen DPI (default 96; prefer multiples of 24: 120, 144, 168, 192)
@@ -13,6 +13,12 @@
 #       private bus below
 #   -w  watch vimado/, rc.lua, theme.lua; restart the nested awesome 1s after the
 #       last change (needs inotify-tools; skipped if the syntax check fails)
+#   -c  print the manual smoke checklist
+# Press Ctrl+Shift in the window first: Xephyr then takes the whole keyboard and
+# mouse, else the keys your own window manager grabs go to it. Again releases.
+# Your home stays as it is: the cache (launch counts, ex history, fontconfig's)
+# is a throwaway, and vimado writes no kitty, GTK or Qt file when nested. fonts/
+# is loaded through a private fontconfig, so an uninstalled checkout has them.
 # The nested awesome runs on a private session bus (dbus-run-session, like
 # spec/mcp/integration/run_*.sh): it can't take the host's
 # org.freedesktop.Notifications, and awesome-client only reaches it. The address
@@ -25,12 +31,13 @@ ARGS=("$@")
 DISP=":5"
 SESSION=0
 WATCH=0
+CHECKLIST=0
 MULTI=0
 AWESOME="${AWESOME:-awesome}"
 RES=1280x800
 DPI=96
 
-while getopts "d:r:D:mswh" opt; do
+while getopts "d:r:D:mswch" opt; do
   case "$opt" in
     d) DISP="$OPTARG" ;;
     r) RES="$OPTARG" ;;
@@ -38,7 +45,8 @@ while getopts "d:r:D:mswh" opt; do
     m) MULTI=1 ;;
     s) SESSION=1 ;;
     w) WATCH=1 ;;
-    *) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    c) CHECKLIST=1 ;;
+    *) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
@@ -65,8 +73,8 @@ echo "config syntax check..."
 
 # set before launching anything; INT/TERM too, since bash skips EXIT traps on
 # untrapped signals and background jobs ignore Ctrl-C -> orphaned Xephyr.
-XPID="" APID="" WPID=""
-trap '[[ -z "$WPID" ]] || pkill -P "$WPID" 2>/dev/null || true; kill $WPID $APID $XPID 2>/dev/null || true' EXIT
+XPID="" APID="" WPID="" SCRATCH=""
+trap '[[ -z "$WPID" ]] || pkill -P "$WPID" 2>/dev/null || true; kill $WPID $APID $XPID 2>/dev/null || true; [[ -z "$SCRATCH" ]] || rm -rf "$SCRATCH"' EXIT
 trap 'exit 130' INT TERM
 
 [[ "$RES" =~ ^[0-9]+x[0-9]+$ ]] || { echo "bad -r '$RES'; want WxH" >&2; exit 2; }
@@ -87,8 +95,21 @@ sleep 1
 # tier) is for restarts within the session that wrote it.
 overlay_id=${DISP##*:}
 rm -f "${XDG_RUNTIME_DIR:-/nonexistent}/vimado/overlay-${overlay_id//[^[:alnum:]._-]/_}.json"
+SCRATCH="$(mktemp -d)"
+xml() { sed 's/&/\&amp;/g; s/</\&lt;/g' <<<"$1"; }
+cat >"$SCRATCH/fonts.conf" <<EOF
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">$(xml "${FONTCONFIG_FILE:-/etc/fonts/fonts.conf}")</include>
+  <dir>$(xml "$SRC/fonts")</dir>
+</fontconfig>
+EOF
 # VIMADO_NESTED=1: a throwaway session, so MCP may serve the dev tier if allowed.
-(cd "$SRC" && DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 exec "$AWESOME" -c "$SRC/rc.lua") &
+# VIMADO_XEPHYR_HOST: where Xephyr's window is, for the tutor (vimado/tutorrun.lua).
+HOST_DISPLAY="${DISPLAY:-}"
+(cd "$SRC" && VIMADO_XEPHYR_HOST="$HOST_DISPLAY" DISPLAY="$DISP" VIMADO_SESSION="$SESSION" VIMADO_NESTED=1 \
+  XDG_CACHE_HOME="$SCRATCH/cache" FONTCONFIG_FILE="$SCRATCH/fonts.conf" exec "$AWESOME" -c "$SRC/rc.lua") &
 APID=$!
 
 # Restart = SIGHUP to our own awesome PID (documented in the awesome FAQ). Not
@@ -123,22 +144,27 @@ else
 fi
 cat <<EOF
 
-Xephyr running. Manual smoke checklist:
-  [ ] top wibar renders (launcher ▣, aux toggle, viewed tags, layout glyph, tasklist, clock)
-  [ ] mod+2..mod+5 switches tags -> accent + wallpaper SFX color changes
+vimado runs in the Xephyr window. Press Ctrl+Shift in it first, so it gets every key;
+until then your own window manager takes the ones it grabs. Ctrl+Shift again releases.
+Close the window or Ctrl-C here to stop.
+EOF
+[[ "$CHECKLIST" -eq 0 ]] || cat <<EOF
+
+Manual smoke checklist:
+  [ ] the top bar renders (launcher, line, layout glyph, tasks, clock); one line, so no gutter yet
+  [ ] an empty line shows the hint (manga: SHIIN)
+  [ ] mod+enter opens the terminal; tiling places it
+  [ ] mod+o opens an app on a new line below; the gutter shows, windows reflow
+  [ ] mod+j / mod+k switch lines -> accent + wallpaper SFX color change
   [ ] mod+r opens the launcher: installed apps, typing ranks them, enter launches, esc closes
   [ ] mod+: opens the centred palette; typing filters, up/down + enter runs, esc closes
-  [ ] mod+enter opens the terminal; tiling places it
-  [ ] mod+space cycles layout; glyph updates in wibar
-  [ ] cpu/mem/vol widgets show values or '--'
-  [ ] left gutter: tags, cpu/mem/gpu/net/vol, rotated now-playing + progress
-  [ ] mod+shift+z b hides it; top taglist then shows all 9 tags; windows reflow
-  [ ] mod+ctrl+3 / shift+click views a tag alongside (both listed, tasks merged)
-  [ ] empty tag (mod+8) shows the SHIIN speech bubble
-  [ ] -m: both heads have the wibar + gutter; gt / gT focus the other head
-  [ ] -m: t s moves the tag to the other head and follows it; ^W T moves the client
+  [ ] mod+space cycles the layout; the bar's glyph updates
+  [ ] left gutter: lines with their clients, cpu/mem/... show values or '--'
+  [ ] mod+shift+z b hides it: the bar's minimap shows the lines instead; windows reflow
+  [ ] mod+ctrl+2 / shift+click views a line alongside (both listed, tasks merged)
+  [ ] -m: both heads have the bar; gt / gT focus the other head
+  [ ] -m: t s moves the line to the other head and follows it; ^W T moves the client
   [ ] right-click desktop opens the desk menu; Esc / left-click close it
   [ ] desk menu "logout / shutdown" opens the power dialog; cancel / Esc close it
-Close this window or Ctrl-C here to stop.
 EOF
 wait $APID

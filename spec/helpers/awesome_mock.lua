@@ -93,6 +93,7 @@ gears = {
     join = function(...) return {} end,
   },
   filesystem = {
+    get_cache_dir      = function() return "/tmp/vimado_ai_test/cache/" end,
     get_xdg_data_home  = function() return "/tmp/vimado_ai_test/" end,
     make_directories   = function() end,
     get_themes_dir     = function() return "/usr/share/awesome/themes/" end,

@@ -183,8 +183,9 @@ function M.setup(opts)
   -- remote-control socket any local process could type into (least privilege).
   -- One process-wide subscriber (the ink bus is global): nothing to undo per screen.
   local user = os.getenv("USER")
-  if config.kitty and user and (terminal:match("^%S+") or ""):match("[^/]*$") == "kitty" then
-    local kitty = require("vimado.kitty")
+  local kitty = require("vimado.kitty")
+  if config.kitty and user and (terminal:match("^%S+") or ""):match("[^/]*$") == "kitty"
+    and kitty.enabled(os.getenv) then
     local dir = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/kitty"
     local written
     local function sync_kitty(state)
@@ -193,7 +194,13 @@ function M.setup(opts)
       local ok, err = kitty.write_atomic(dir .. "/vimado.conf", kitty.conf(config.theme, { accent = state.color }))
       if not ok then return gears.debug.print_warning("vimado: kitty: " .. tostring(err)) end
       written = state.color
-      awful.spawn({ "pkill", "-USR1", "-u", user, "-x", "kitty" }, false)
+      if require("vimado.idle").may_act(os.getenv) then
+        awful.spawn({ "pkill", "-USR1", "-u", user, "-x", "kitty" }, false)
+      else  -- nested: this session's own windows, never the user's other kittys
+        for _, c in ipairs(client.get()) do
+          if c.class == "kitty" and c.pid then awesome.kill(c.pid, compat.unix_signal("SIGUSR1")) end
+        end
+      end
     end
     sync_kitty(ink.current())
     -- debounced like GTK / Qt (#787): every kitty re-reads its config and

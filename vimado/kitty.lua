@@ -107,6 +107,15 @@ function K.conf(id, opts)
   return table.concat(lines, "\n") .. "\n"
 end
 
+-- whether the runtime may write vimado.conf. A nested or test vimado
+-- (VIMADO_NESTED=1, VIMADO_SESSION=0) shares the user's kitty.conf, so it
+-- writes only into a config dir set elsewhere. getenv: os.getenv, injected for the spec.
+function K.enabled(getenv)
+  if require("vimado.idle").may_act(getenv) then return true end
+  local cfg = getenv("XDG_CONFIG_HOME")
+  return cfg ~= nil and cfg ~= "" and cfg ~= (getenv("HOME") or "") .. "/.config"
+end
+
 -- write through a temp file + rename, so kitty never reads half a file;
 -- true, or nil + error
 function K.write_atomic(path, text)
