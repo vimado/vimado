@@ -290,6 +290,25 @@ The knob reference in `docs/CONFIG.md` (between `<!-- gen:config:<block>:start/e
 point at, and `spec/knobs_spec.lua` tries every entry against the settings check. A new or changed knob needs
 its entry there; the guides in `docs/CUSTOMIZING.md` stay hand-written and link to it instead of naming defaults.
 
+## Releases
+
+vimado has one version, in `vimado/version.lua`; MCP reports it (`vimado_state.version`, `serverInfo`). It is
+[SemVer](https://semver.org): while it is 0.x, a minor release may break knobs, keys or paths (each listed
+under *Breaking*) and a patch only fixes. Between releases `main` carries the next version with `-dev`.
+
+`vimado.api` has its own version ([docs/API.md](docs/API.md#versioning)), because modules depend on the API,
+not on vimado's looks. A major bump of the API needs at least a minor of vimado (from 1.0 on, a major), and each
+release's `### API` part names the API version it ships.
+
+A release needs, in order:
+
+1. `make check` and the integration suites (`make test-integration-mcp`, `make test-integration-tutor`) pass.
+2. Fresh captures (`bin/capture-ui.sh`).
+3. `vimado/version.lua` without `-dev`, and `## Unreleased` in CHANGELOG.md renamed to `## X.Y.Z (YYYY-MM-DD)`;
+   `spec/version_spec.lua` fails without that section.
+4. The tag `vX.Y.Z` on that commit.
+5. The next version with `-dev`, and a new `## Unreleased`.
+
 ## Commits and decisions
 
 - [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `chore:`...),

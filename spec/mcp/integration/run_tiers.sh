@@ -103,6 +103,7 @@ deny_session() {
 }
 session deny_session "$tmp/deny.jsonl"
 eq "agent cell: denied on a refused call" "$(text 3 | jq -r .agent.state)" denied
+eq "version: vimado_state and initialize agree (#824)" "$(text 3 | jq -r .version)" "$(r 1 | jq -r .result.serverInfo.version)"
 check "agent toast: refusal" logged "vimado: mcp: toast denied focus_window"
 check "dev dropped outside a nested session" logged "dev tools off: fake_screen, screenshot_diff, send_keys, set_screen_size, spawn_test_client, vimado_restart"
 # #169: kill_window thaws a frozen client first, or it could never answer the close

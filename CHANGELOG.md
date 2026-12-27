@@ -19,6 +19,8 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- vimado has a version, `0.1.0-dev` (#824): MCP reports it as `vimado_state.version` and `serverInfo.version`. How it
+  relates to `vimado.api`'s own, and what a release needs: CONTRIBUTING.md "Releases".
 - The config reference, [docs/CONFIG.md](docs/CONFIG.md) (#815): every `config.lua` key with its type, accepted
   values, default and guide link, generated from the code and checked by `make check`. `help config [key]` opens it
   from the palette, agents read it as `vimado://docs/CONFIG.md`; `docs/CUSTOMIZING.md` stays the guide.

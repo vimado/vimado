@@ -69,7 +69,7 @@ table.sort(UI_WHAT)
 return {
   {
     name = "vimado_state",
-    description = "vimado's live state: theme, skin, density, the accent ink, the focused "
+    description = "vimado's live state: version, theme, skin, density, the accent ink, the focused "
       .. "screen's lines (index, name, label, layout), wallpaper, max_lines, keyhint, vimado AI on, which MCP tiers/tools this "
       .. "agent is allowed, the bar's agent cell state, held: the vimado_ui chrome held up "
       .. "(layoutswitcher, osd), palette_open: whether the command palette is up, osk: vimado's "
@@ -86,6 +86,7 @@ return {
       end
       local wall = settings.wallpaper(config, os.getenv("HOME"))
       return { ok = true, result = {
+        version = require("vimado.version"),
         theme = config.theme, skin = palette.skin, density = config.density,
         ink = ink.current().name, global_ink = config.global_ink, max_lines = config.max_lines,
         wallpaper = { mode = wall.mode, image = wall.image },
