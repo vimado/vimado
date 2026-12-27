@@ -233,6 +233,7 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 # 1280x800: bin/vimado-tutor's size; the script adds a two-head Xephyr run
 test-integration-tutor:  ## replay every vimado tutor lesson's solution in awesome under xvfb
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
+	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/nested.sh
 
 # not part of check: written when CI's alpine had no bash
 test-setup:  ## bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server)

@@ -12,6 +12,7 @@ local gears = require("gears")
 local wibox = require("wibox")
 local compat = require("vimado.compat")
 local config = require("vimado.config")
+local density = require("vimado.density")
 local digitrow = require("vimado.digitrow")
 local draw = require("vimado.draw")
 local osk = require("vimado.osk")
@@ -46,7 +47,8 @@ local function names() return awesome.xkb_get_group_names and awesome.xkb_get_gr
 local function font(px)
   local face = palette.fonts.mono:gsub("%s+[%d%.]+$", "")
   if palette.skin == "nahui" then face = face .. " Medium" end
-  return ("%s %s"):format(face, px * 0.75)
+  local pt = px * 0.75
+  return ("%s %s"):format(face, density.whole_points and math.ceil(pt) or pt)
 end
 
 -- the ops of a tap; `state` names the keycodes' keysyms (somewm's grabbers)

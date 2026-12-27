@@ -20,6 +20,10 @@ local SETUP_TIMEOUT = 10
 
 local s, lesson, index, panel, text
 local state = "setup"  -- setup | step | done
+-- the X display Xephyr's window is on (bin/test-xephyr.sh); nil: no host. A held
+-- step shows once a key arrives (heard), for a host where the grab can't be had
+local host = os.getenv("VIMADO_XEPHYR_HOST")
+local grab, heard = nil, false
 local step_i, keys, echo, start_view, hint, scores = 1, 0, {}, nil, nil, {}
 
 -- VIMADO_TUTOR_FIGLET=0 draws the words in the large font even with figlet
@@ -62,7 +66,15 @@ end
 local function dim(str) return "<span foreground='" .. palette.ink_4 .. "'>" .. ui.esc(str) .. "</span>" end
 
 local function body()
-  local out = { "<b>" .. ui.esc("vimado tutor · " .. lesson.title) .. "</b>" }
+  local out = {}
+  local ask, hold = false, false
+  if host then ask, hold = tutor.gate(grab, heard) end
+  if ask then
+    out[1] = "<b>" .. rich(require("vimado.skin").strings[palette.skin].tutor_grab) .. "</b>"
+    out[2] = ""
+  end
+  out[#out + 1] = "<b>" .. ui.esc("vimado tutor · " .. lesson.title) .. "</b>"
+  if hold then return table.concat(out, "\n") end
   if state == "setup" then
     out[#out + 1] = dim("opening the lesson's windows...")
   elseif state == "step" then
@@ -111,6 +123,33 @@ local function make_panel()
     widget = wibox.widget{ text, left = palette.px(14), right = palette.px(14), top = palette.px(10),
                            bottom = palette.px(10), widget = wibox.container.margin },
   }
+end
+
+-- follow the grab in the title of Xephyr's window on the host. Without xprop
+-- the panel can't tell, so it keeps asking and holds nothing back
+local function watch_grab()
+  local pid
+  local function watch(verb, other)
+    local name = ("Xephyr on %s.0 (ctrl+shift %s mouse and keyboard)"):format(os.getenv("DISPLAY"), verb)
+    pid = awful.spawn.with_line_callback({ "xprop", "-display", host, "-name", name, "-spy", "WM_NAME" }, {
+      stdout = function(line)
+        local g = tutor.grabbed(line)
+        if g == nil or g == grab then return end
+        grab = g
+        log("grab " .. (g and "held" or "free"))
+        draw()
+      end,
+      exit = function()
+        if grab == nil and other then return watch(other) end  -- grabbed before the watch began
+        grab = nil
+        draw()
+      end,
+    })
+  end
+  watch("grabs", "releases")
+  awesome.connect_signal("exit", function()
+    if type(pid) == "number" then awesome.kill(pid, compat.unix_signal("SIGTERM")) end
+  end)
 end
 
 local function begin_step()
@@ -223,7 +262,9 @@ function M.start(id)
   s = screen.primary
   make_panel()
   draw()
+  if host then watch_grab() end
   awesome.connect_signal("vimado::keys", function(ks)
+    heard = true
     if state ~= "step" then return end
     for _, k in ipairs(ks) do echo[#echo + 1] = require("vimado.modal").display(k) end
     keys = keys + #ks

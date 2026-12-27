@@ -85,6 +85,14 @@ describe("fonts", function()
     assert.are.equal("Foo 6", density.scale_font("Foo 7.5", 0.8))
   end)
 
+  it("whole_points leaves no fractional size (awesome can't load one without a font)", function()
+    finally(function() density.whole_points = false; palette.scale_fonts(1) end)
+    density.whole_points = true
+    assert.are.equal("Foo 8", density.scale_font("Foo 7.5", 1))
+    palette.scale_fonts(1)
+    for role, f in pairs(palette.fonts) do assert.is_truthy(f:find(" %d+$"), role .. ": " .. f) end
+  end)
+
   it("palette.scale_fonts is idempotent and leaves display fonts alone", function()
     local title = palette.fonts.title
     palette.scale_fonts(2)

@@ -91,7 +91,7 @@ function M.start(config)
   if not pair then return end
   local awful, gears = require("awful"), require("gears")
   -- a nested vimado shares the real session's dconf: leave it alone
-  if os.getenv("VIMADO_SESSION") ~= "0" then
+  if require("vimado.idle").may_act(os.getenv) then
     awful.spawn(daynight.gsettings_argv(require("vimado.gtk").dark(config.theme)), false)
   end
   if not pair.at then return end

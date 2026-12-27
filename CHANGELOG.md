@@ -208,6 +208,18 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- vimado tutor asks for Ctrl+Shift first, Xephyr's own keyboard grab: without it the window manager around the
+  window takes the keys it grabs (`mod+;`, `mod+j`), and the lesson's next ones (`x`, `dd`) act on your real windows.
+  The step shows once the grab is held, and the line comes back when it is released (seen with `xprop`; without it
+  the line stays). `bin/test-xephyr.sh` says the same in the terminal.
+- A nested run (`bin/test-xephyr.sh`, the tutor) leaves your home alone: it no longer writes
+  `~/.config/kitty/vimado.conf` or signals your kittys (only the ones inside it), sets no color-scheme with `-s`, and
+  keeps its cache (launch counts, ex history) and vimado AI's history in a throwaway directory.
+- A nested run loads the checkout's `fonts/` through a private fontconfig, so vimado looks right before `install.sh`.
+- vimado starts on a system without a single font: awesome's missing-font warning fails on fractional point sizes, so
+  they are rounded there, and the log says what to install.
+- `bin/test-xephyr.sh` prints its smoke checklist, now up to date, only with the new `-c`.
+- The integration suites no longer fail on a home that has none of vimado's files.
 - A tap on the on-screen keyboard no longer closes the command palette (#805): a press over vimado's own keyboard
   (#464) is fed to it by hand, hold-to-repeat and the sticky mods intact, an external one (`osk.cmd`, wvkbd /
   Onboard, #466) has the grab dropped and the click replayed to its client, and the palette stays up. #763's close

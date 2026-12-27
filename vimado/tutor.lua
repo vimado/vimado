@@ -455,6 +455,21 @@ function M.hint(st, keys)
   return st.hints[math.min(#st.hints, keys - 2 * st.par + 1)]
 end
 
+-- does Xephyr hold the host's keyboard? From its window title, which says what
+-- Ctrl+Shift would do next: true, false, or nil (no such title)
+function M.grabbed(title)
+  if title:find("ctrl+shift releases", 1, true) then return true end
+  if title:find("ctrl+shift grabs", 1, true) then return false end
+end
+
+-- the host WM's own key grabs win until Xephyr holds the keyboard, so a
+-- lesson's keys could act on the user's real windows. grab: M.grabbed's last
+-- answer (nil: can't tell); heard: did a key reach the lesson? -> ask for the
+-- grab, hold the step back
+function M.gate(grab, heard)
+  return grab ~= true, grab == false and not heard
+end
+
 -- a lesson word's xterm argv: the word in figlet's big type when figlet is
 -- installed, else in a large font; class: its WM_CLASS class (lesson.classes,
 -- for `f` and `*`), else XTerm's. Words are [a-z]+ (spec), safe in sh -c.
