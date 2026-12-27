@@ -28,7 +28,8 @@
 # without it both come from PATH.
 set -euo pipefail
 
-[[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../private_session.sh"
 # never reach the host's X or Wayland display
 unset DISPLAY WAYLAND_DISPLAY VIMADO_NESTED
 

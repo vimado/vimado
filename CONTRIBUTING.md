@@ -40,6 +40,9 @@ LuaJIT is the coming Lua floor (ADR 0024 on `docs/adr`, epic #449). `make check-
 (default: `awesome` on PATH), e.g. a 4.3 built on LuaJIT: `AWESOME=~/awesome-luajit/bin/awesome make test-integration-mcp`.
 awesome's development branch, from an uninstalled package: [docs/awesome-git.md](docs/awesome-git.md).
 
+The integration suites run in a throwaway home on a private D-Bus and fail if a file vimado writes in the
+real one changed meanwhile, by them or by a vimado you use. A new script sources `spec/private_session.sh` first, like the others.
+
 ### CI
 
 Woodpecker on github.com runs the pipelines in `.ci/pipelines/` (Alpine image, busted on Lua 5.3;

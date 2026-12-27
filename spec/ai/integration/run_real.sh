@@ -4,8 +4,8 @@
 # Run with: xvfb-run -a bash spec/ai/integration/run_real.sh
 set -e
 
-# Re-exec under a D-Bus session if not already in one.
-[ -z "${VIMADO_TEST_BUS:-}" ] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../../private_session.sh"
 
 AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test_real.lua"
 

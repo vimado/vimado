@@ -6,7 +6,8 @@
 # on a keygrabber send_keys can't reach. make test-integration-mcp runs it.
 set -euo pipefail
 
-[[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../../private_session.sh"
 
 command -v Xephyr >/dev/null || {
   echo "ERROR: Xephyr not found (xorg-server-xephyr)"
