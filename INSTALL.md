@@ -35,7 +35,7 @@ Pick one: with both, your links in `~/.config/systemd/user` and `~/.config/aweso
 ## install.sh
 
 ```bash
-git clone <this-repo> vimado && cd vimado
+git clone https://github.com/vimado/vimado.git && cd vimado
 ./install.sh
 ```
 
@@ -57,7 +57,7 @@ The checkout stays where you cloned it (move it => rerun). An `rc.lua` that inst
 is kept unless you pass `--replace-rc`: vimado sets up tags, bars, keys and rules, so it can't be
 mixed into another config. When it keeps yours, install.sh still installs the rest but exits 1,
 since vimado is not active. Nothing else in `~/.config/awesome` is touched; older
-copy/symlink installs are migrated. Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload.
+copy/symlink installs are migrated. Log out and choose "awesome", or reload: `mod+ctrl+r` in stock awesome; later, inside vimado, `mod+shift+z R` (`ZR`).
 
 Overrides go in `~/.config/vimado/config.lua`, never in the checkout: [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 To use vimado from your own `rc.lua` instead, see [library use](docs/CUSTOMIZING.md#use-as-a-library).
@@ -72,6 +72,15 @@ it is safe to rerun and never rewrites a file of yours (`-n` only prints):
 | `~/.config/vimado/config.lua` (or `$VIMADO_CONFIG`) | your settings, seeded once from `config.example.lua` |
 | `~/.config/kitty/themes/vimado-*.conf`, `vimado.conf` | kitty's themes (links) and the live one; you add `include vimado.conf` |
 | `~/.config/environment.d/90-vimado.conf` | the [session env](#session-env), seeded once |
+
+vimado itself writes these while it runs, so that GTK apps match the theme. Other desktops read them too.
+A `settings.ini` or `gtk.css` of your own is kept; `gtk = false` in `config.lua` turns this off ([GTK](docs/CUSTOMIZING.md#gtk)):
+
+| file | what for |
+|------|----------|
+| `~/.config/gtk-3.0/settings.ini`, `~/.config/gtk-4.0/settings.ini` | GTK's theme and font |
+| `~/.config/gtk-4.0/gtk.css` | the colours of libadwaita apps |
+| `~/.local/share/themes/vimado-a`, `vimado-b` | the GTK theme, twice: vimado switches between them when the ink changes |
 
 ### Undo
 
@@ -126,26 +135,39 @@ distro has at the right version ([docs/ASSETS.md](docs/ASSETS.md#fonts)); depend
 
 ## Dependencies
 
+awesome is the only program vimado can't start without. This line adds the ones its default keys and session
+daemons use (**core** below) on Arch:
+
+```bash
+sudo pacman -S --needed awesome git diffutils kitty neovim less pamixer brightnessctl thunar maim xclip \
+  xorg-xset xss-lock i3lock xsettingsd polkit-gnome udiskie
+```
+
 | tool | used for | required? |
 |------|----------|-----------|
 | awesome 4.3 | the WM | yes |
 | Inter Tight, Inter, JetBrains Mono, Iosevka Charon, Iosevka Charon Mono, Darumadrop One, Yusei Magic, Permanent Marker, Caveat Brush | fonts | bundled ([docs/ASSETS.md](docs/ASSETS.md#fonts): licences, packages) |
-| kitty | terminal, themed from the tokens (`include vimado.conf`) | optional (configurable) |
+| kitty | terminal (`terminal`), themed from the tokens (`include vimado.conf`) | core |
+| nvim | editor (`editor`): opens your `config.lua` from the palette | core |
+| less | opens vimado's docs (`Zh`), unless `$PAGER` or `docs.viewer` names another | core |
+| xset | X11: idle lock and screen blanking | core |
+| cmp (diffutils) | `install.sh --undo` tells vimado's fonts from yours with it | core |
 | qt6ct | Qt 6 apps themed from the tokens and ink, opt-in: `qt = true` ([Qt](docs/CUSTOMIZING.md#qt)) | optional |
-| xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | optional (`vimado-xsettingsd.service`) |
-| pamixer / amixer | volume widget and keys | optional |
+| xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | core (`vimado-xsettingsd.service`) |
+| pamixer / amixer | volume widget and keys | core |
 | nvidia-smi | gpu widget | optional |
 | mpc / playerctl | now-playing, media keys, media mode | optional |
-| brightnessctl | brightness keys | optional |
-| thunar | file manager (`file_manager`) | optional |
-| maim + xclip | Print keys (screenshots) | optional |
+| brightnessctl | brightness keys | core |
+| thunar | file manager (`file_manager`) | core |
+| maim + xclip | Print keys (screenshots) | core |
 | xprintidle | `theme.defer = { idle = n }`: switch day/night after n s without input (small, in [extra]; falls back to the idle lock) | optional |
-| xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | optional ([autostart](#autostart)) |
+| xss-lock + i3lock, polkit-gnome, udiskie | session daemons: lock button, polkit prompts, automount | core ([autostart](#autostart)) |
 | picom, nm-applet | compositing, network tray applet | optional (opt-in units) |
 | x11-ssh-askpass | ssh passphrase prompt without a tty ([session env](#session-env)) | optional |
 | xinit (`startx`) | start awesome from a tty (`~/.xinitrc`) | optional |
 | Ollama + curl | vimado AI | optional (`ai = true`) |
 | xterm (+ figlet) | `bin/vimado-tutor`'s lesson windows; figlet draws the words big (else a large font) | optional (tutor only) |
+| xprop | `bin/vimado-tutor` sees with it whether you pressed `Ctrl+Shift` | optional (tutor only) |
 | Xephyr | `bin/vimado-tutor` and nested test sessions (`bin/test-xephyr.sh`) run in a nested window | optional (tutor, tests) |
 | socat | MCP bridge (`bin/vimado-mcp`), `bin/vimado-dmenu` | optional (`mcp = true`; dmenu falls back without it) |
 | onboard / wvkbd | `osk.cmd`: an external on-screen keyboard ([Tablets](#tablets)) | optional |

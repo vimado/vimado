@@ -70,6 +70,8 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 | Command | Role | Arch | Ubuntu (unverified) | Tier |
 |---------|------|------|---------------------|------|
 | kitty | terminal | `kitty` | `kitty` | core |
+| nvim | editor (`editor`) | `neovim` | `neovim` | core |
+| less | vimado's docs (`Zh`), unless `$PAGER` or `docs.viewer` names another | `less` | `less` | core |
 | pamixer | volume widget; amixer without it | `pamixer` | `pamixer` | core |
 | brightnessctl | brightness keys | `brightnessctl` | `brightnessctl` | core |
 | thunar | file manager (`file_manager`) | `thunar` | `thunar` | core |
@@ -77,6 +79,7 @@ Ubuntu 26.04 (resolute) check is deferred; Arch is the only checked target).
 | xclip | Print keys: copy the shot | `xclip` | `xclip` | core |
 | xss-lock | lock button, lock on suspend (`vimado-xss-lock.service`) | `xss-lock` | `xss-lock` | core |
 | i3lock | screen locker | `i3lock` | `i3lock` | core |
+| xset | idle lock and screen blanking on X11 | `xorg-xset` | `x11-xserver-utils` | core |
 | swaylock | screen locker on somewm (Wayland) | `swaylock` | `swaylock` | core on somewm |
 | wl-clipboard | Print keys on somewm: copy the shot | `wl-clipboard` | `wl-clipboard` | core on somewm |
 | swayidle | idle lock, blank and suspend on somewm | `swayidle` | `swayidle` | core on somewm |

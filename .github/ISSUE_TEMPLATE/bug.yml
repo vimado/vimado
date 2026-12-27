@@ -1,0 +1,49 @@
+name: Bug
+description: Something is broken or looks wrong
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did (the keys, in order), what you expected, and what you saw.
+    validations:
+      required: true
+  - type: input
+    id: awesome
+    attributes:
+      label: awesome version
+      description: The first line of `awesome --version` (or `somewm --version`)
+    validations:
+      required: true
+  - type: input
+    id: distribution
+    attributes:
+      label: Distribution
+      placeholder: Arch, Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: display
+    attributes:
+      label: X or Wayland
+      options:
+        - X (awesome)
+        - Wayland (somewm)
+    validations:
+      required: true
+  - type: input
+    id: vimado
+    attributes:
+      label: vimado version
+      description: "`git rev-parse --short HEAD` in the checkout, or `vimado --version` after `make install`"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        awesome's error output. Where it goes depends on how you log in, for example `~/.xsession-errors`.
+        If the bug also shows in a nested window, run `bin/test-xephyr.sh` in a terminal and copy what it prints.
+        Remove window titles and other private text first.
+      render: text
+    validations:
+      required: true

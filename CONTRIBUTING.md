@@ -1,25 +1,45 @@
 # Contributing to vimado
 
-Agent and contributor rules (module layout, pure vs runtime modules, px and colour conventions,
-AwesomeWM 4.3 gotchas) live in [CLAUDE.md](CLAUDE.md); this file doesn't repeat them. Read it
-before changing `vimado/`.
+You don't have to read [CLAUDE.md](CLAUDE.md): it holds notes for AI agents. It is useful to look things up:
+what each module does (*Layout*), which modules must not load awesome (*Conventions*) and awesome 4.3's traps.
+
+Questions and bugs: open a [GitHub issue](https://github.com/vimado/vimado/issues). Security problems: [SECURITY.md](SECURITY.md).
 
 ## Tools
 
+Each level needs the ones above it. The package names are Arch's:
+
+```bash
+# 1. make check: enough for most changes
+sudo pacman -S --needed git make diffutils lua53 busted luacheck
+# 2. bin/test-xephyr.sh, make xephyr, bin/vimado-tutor: vimado in a window (inotify-tools: -w; figlet: big letters)
+sudo pacman -S --needed awesome xorg-server-xephyr xterm xorg-xprop inotify-tools figlet
+# 3. make test-integration*
+sudo pacman -S --needed xorg-server-xvfb which xdotool socat jq python imagemagick gtk3 xorg-xrandr xorg-xset xorg-xwininfo
+# 4. make test-install
+sudo pacman -S --needed bubblewrap desktop-file-utils
+```
+
+Ubuntu names that differ (24.04 and 26.04; `make check` passes on both, levels 2 to 4 were only run on Arch):
+
+| Arch | Ubuntu |
+|------|--------|
+| `lua53`, `busted`, `luacheck` | `lua5.3`, `lua-busted`, `lua-check` |
+| `xorg-server-xephyr`, `xorg-server-xvfb` | `xserver-xephyr`, `xvfb` |
+| `which` | `debianutils` (always installed) |
+| `python`, `gtk3` | `python3`, `gir1.2-gtk-3.0` |
+| `imagemagick` (7) | `imagemagick` (24.04 has 6, without the `magick` command) |
+| `xorg-xrandr` and `xorg-xset` | `x11-xserver-utils` |
+| `xorg-xprop` and `xorg-xwininfo` | `x11-utils` |
+
+Only for special jobs:
+
 | tool | for |
 |------|-----|
-| `lua5.3` (`luac5.3`) | `make syntax` (awesome's runtime) and the `gen-*` / `check-*` scripts |
-| busted | `make test` |
-| luacheck | `make lint`, `make lint-luajit` |
 | luajit, busted for Lua 5.1 (Arch `lua51-busted`) | `make check-luajit` (`/usr/bin/busted` is bound to a newer Lua) |
-| python3 | `make check-manga-tokens` |
-| Xephyr (`xorg-server-xephyr`) | `bin/test-xephyr.sh`, `make xephyr`, `bin/capture-ui.sh` |
-| inotify-tools | `bin/test-xephyr.sh -w` |
 | xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop | `bin/capture-ui.sh` |
-| xvfb (`xvfb-run`) | `make test-integration*` |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
 | somewm, Xwayland, wlr-randr, wayland-protocols, libwayland-client + libxkbcommon headers | `make bench BENCH_ARGS='-b somewm …'` |
-| xterm, figlet (optional) | `bin/vimado-tutor` |
 
 ## Verify
 
@@ -27,7 +47,6 @@ before changing `vimado/`.
 2. `bin/test-xephyr.sh` — the real functional test; `awesome -k` only parses.
 3. After UI changes, `bin/capture-ui.sh` retakes `docs/screenshot.png` and `docs/screens/`; after
    chrome size changes, `bin/capture-ui.sh -p WxH@DPI` (repeatable) retakes `docs/screens/dpi/`.
-4. After re-snapshotting a design branch, `make check-design` (skipped without the private `docs/manga-tui-design`).
 
 busted may run a newer Lua than awesome's 5.3, so a green spec doesn't prove 5.3 compatibility;
 `make syntax` does.
@@ -45,25 +64,13 @@ real one changed meanwhile, by them or by a vimado you use. A new script sources
 
 ### CI
 
-Woodpecker runs the pipelines in `.ci/pipelines/` (Alpine image, busted on Lua 5.3;
-the image tag pins the toolchain, installed by `.ci/scripts/install-deps.sh`):
-
-| Pipeline | Runs | When |
-|---|---|---|
-| `check.yml` | `make check` | every PR (drafts included), manual |
-| `design.yml` | `make check-design` | daily `design-drift` cron, PRs touching `Makefile`, `bin/check-components.lua` or the pipeline, manual |
-
-The design snapshots are orphan branches without `.ci/`, and Woodpecker reads the pipeline from the
-commit it builds, so pushing a re-snapshot triggers nothing: run `make check-design` by hand (step 4),
-or start `design.yml` manually on main. The Xephyr and xvfb targets aren't in CI.
-Locally: `woodpecker lint .ci/pipelines`; `woodpecker exec --local` needs a plain clone (not a
-worktree) and skips the clone steps, so seed `.ci-refs/` yourself for `design.yml`.
-
-On GitHub, `.github/workflows/check.yml` runs the same `make check` in the same image.
+On GitHub, `.github/workflows/check.yml` runs `make check` on every PR, in an Alpine image with busted on Lua 5.3
+(`.ci/scripts/install-deps.sh` installs the tools). The Xephyr and xvfb targets aren't in CI.
 
 ### Nested sessions
 
-`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w]` runs this checkout in a nested Xephyr:
+`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w] [-c]` runs this checkout in a nested Xephyr.
+Press `Ctrl+Shift` in its window first, so it gets every key; again releases them.
 
 | flag | effect |
 |------|--------|
@@ -73,6 +80,7 @@ On GitHub, `.github/workflows/check.yml` runs the same `make check` in the same 
 | `-m` | multi-head: two `-r` heads side by side (Xinerama, RandR off); no `xrandr -s` then |
 | `-s` | start the session units, pointing the shared user manager at this display until awesome quits; keeps the host session bus (see below) |
 | `-w` | restart the nested awesome 1s after the last change in `vimado/`, `rc.lua` or `theme.lua`; skipped while `make syntax` fails |
+| `-c` | print a checklist for a manual test |
 
 The nested awesome runs on a private session bus (re-exec under `dbus-run-session`, as the
 `spec/mcp/integration/run_*.sh` do), so it can't take the host's `org.freedesktop.Notifications`
@@ -282,8 +290,7 @@ Defaults live in the Makefile. To override per machine, copy
 ## Design sources
 
 The vimado design system is on the orphan branch
-[`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design) (`SOURCE.md` names the version); its
-manga-skin upstream, manga (t)ui, is on `docs/manga-tui-design`, which is private. `vimado/tokens.lua`,
+[`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design) (`SOURCE.md` names the version). `vimado/tokens.lua`,
 `kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`, `gen-onboard`): never edit them.
 The key tables in `docs/KEYBINDINGS.md` (between `<!-- gen:keys:<block>:start/end -->`) are
 generated from the keytables (`make gen-keys`): a row's text is its entry's `doc`, else its label;
@@ -325,6 +332,27 @@ A release needs, in order:
   [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
 - Branch off `main`, open a PR on [GitHub](https://github.com/vimado/vimado).
 - vimi, who signs some commits and comments, is the project's AI agent.
-- `#N` in code, docs and older entries refers to a private tracker from before the first public release,
-  not to a GitHub issue.
+- `#N` in code, docs and older CHANGELOG entries, and `old-N` in commit messages, are numbers from a private
+  tracker from before the first public release. They are not GitHub issues.
 - Non-trivial decisions are ADRs (`NNNN-title.md`, Nygard format) on the `docs/adr` branch.
+
+## Maintainers only
+
+These parts need a private forge or a private branch. A contributor can skip them.
+
+The manga skin's design comes from manga (t)ui, on the private branch `docs/manga-tui-design`. After re-snapshotting
+that branch or `docs/vimado-design`, run `make check-design`; without the private branch it skips.
+
+Woodpecker runs the pipelines in `.ci/pipelines/` (Alpine image, busted on Lua 5.3;
+the image tag pins the toolchain, installed by `.ci/scripts/install-deps.sh`):
+
+| Pipeline | Runs | When |
+|---|---|---|
+| `check.yml` | `make check` | every PR (drafts included), manual |
+| `design.yml` | `make check-design` | daily `design-drift` cron, PRs touching `Makefile`, `bin/check-components.lua` or the pipeline, manual |
+
+The design snapshots are orphan branches without `.ci/`, and Woodpecker reads the pipeline from the
+commit it builds, so pushing a re-snapshot triggers nothing: run `make check-design` by hand,
+or start `design.yml` manually on main.
+Locally: `woodpecker lint .ci/pipelines`; `woodpecker exec --local` needs a plain clone (not a
+worktree) and skips the clone steps, so seed `.ci-refs/` yourself for `design.yml`.

@@ -196,6 +196,8 @@ fi
 # program of either tier is printed, never a failure of the install.
 STACK=(
   "kitty|terminal|kitty|kitty|core"
+  "nvim|editor|neovim|neovim|core"
+  "less|vimado's docs (Zh)|less|less|core"
   "pamixer|volume widget; amixer without it|pamixer|pamixer|core"
   "brightnessctl|brightness keys|brightnessctl|brightnessctl|core"
   "thunar|file manager (file_manager)|thunar|thunar|core"
@@ -203,6 +205,7 @@ STACK=(
   "xclip|Print keys: copy the shot|xclip|xclip|core"
   "xss-lock|lock button, lock on suspend|xss-lock|xss-lock|core"
   "i3lock|screen locker|i3lock|i3lock|core"
+  "xset|X11: idle lock, screen blanking|xorg-xset|x11-xserver-utils|core"
   "xsettingsd|GTK apps follow the tag ink live|xsettingsd|xsettingsd|core"
   "polkit-gnome=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1:/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1|polkit agent (pkexec prompts)|polkit-gnome|policykit-1-gnome|core"
   "udiskie|automount removable media|udiskie|udiskie|core"
