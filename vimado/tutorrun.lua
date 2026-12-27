@@ -21,9 +21,10 @@ local SETUP_TIMEOUT = 10
 local s, lesson, index, panel, text
 local state = "setup"  -- setup | step | done
 -- the X display Xephyr's window is on (bin/test-xephyr.sh); nil: no host. A held
--- step shows once a key arrives (heard), for a host where the grab can't be had
+-- step shows once a key arrives (heard), for a host where the grab can't be had;
+-- once the grab was held, every release holds the step back again
 local host = os.getenv("VIMADO_XEPHYR_HOST")
-local grab, heard = nil, false
+local grab, heard, held = nil, false, false
 local step_i, keys, echo, start_view, hint, scores = 1, 0, {}, nil, nil, {}
 
 -- VIMADO_TUTOR_FIGLET=0 draws the words in the large font even with figlet
@@ -68,13 +69,14 @@ local function dim(str) return "<span foreground='" .. palette.ink_4 .. "'>" .. 
 local function body()
   local out = {}
   local ask, hold = false, false
-  if host then ask, hold = tutor.gate(grab, heard) end
+  if host then ask, hold = tutor.gate(grab, heard, held) end
   if ask then
     out[1] = "<b>" .. rich(require("vimado.skin").strings[palette.skin].tutor_grab) .. "</b>"
     out[2] = ""
   end
   out[#out + 1] = "<b>" .. ui.esc("vimado tutor · " .. lesson.title) .. "</b>"
-  if hold then return table.concat(out, "\n") end
+  -- the scores of a finished lesson stay: no key to press there
+  if hold and state ~= "done" then return table.concat(out, "\n") end
   if state == "setup" then
     out[#out + 1] = dim("opening the lesson's windows...")
   elseif state == "step" then
@@ -135,7 +137,7 @@ local function watch_grab()
       stdout = function(line)
         local g = tutor.grabbed(line)
         if g == nil or g == grab then return end
-        grab = g
+        grab, held = g, held or g
         log("grab " .. (g and "held" or "free"))
         draw()
       end,
