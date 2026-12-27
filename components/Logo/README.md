@@ -1,6 +1,6 @@
 # Logo
 
-Each skin shows its own mark; vimado has none yet, so the product name is set in type.
+Each skin shows its own mark; the WM's own is its launcher mark, ビ (FullGutter 6), and the product name is set in type.
 
 **The manga wordmark follows manga (t)ui `Logo`.** Change it there first, then port it here; vimado owns the nahui mark.
 

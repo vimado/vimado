@@ -302,8 +302,9 @@ function gline(l){
  var cl=l.cl, shown=cl.length>6?cl.slice(0,5):cl, more=cl.length>6?cl.length-5:0;
  return '<div class="bs-gline'+(l.view?" is-focus":"")+'"><span class="num">'+l.n+'</span><span class="cells">'+shown.map(function(c){return piece(c);}).join("")+(more?'<span class="bs-pc is-more" style="display:flex;align-items:center;justify-content:center;font:500 8px/1 var(--wm-font-mono)">+'+more+'</span>':'')+'</span></div>';
 }
-function LM(skin,px){var m=skin==="manga";
- return '<svg class="fg-lm" viewBox="0 0 24 24" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><path d="'+(m?"M5 6.75H17.25V17.25H5":"M5 5H19V19H5")+'" fill="none" stroke="currentColor" stroke-width="'+(m?3.5:1.75)+'" stroke-linecap="'+(m?"butt":"round")+'" stroke-linejoin="'+(m?"miter":"round")+'"/></svg>';}
+// ビ: the manga stroke is a whole number of px, as the WM draws it (3 / 4 / 5 at 22 / 28 / 36)
+function LM(skin,px){var m=skin==="manga",u=px/24;
+ return '<svg class="fg-lm" viewBox="0 0 24 24" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><path d="'+(m?"M3.82 5.45V19.09H18.55M3.82 12.55H13.09":"M4.15 6.3V19.42H17.7M4.15 12.88H12.6M13.9 3.1L15.3 7.8M18.8 3.1L20.2 7.8")+'" fill="none" stroke="currentColor" stroke-width="'+(m?Math.max(2,Math.round(3.5*u))/u:1.75)+'" stroke-linecap="'+(m?"butt":"round")+'" stroke-linejoin="'+(m?"miter":"round")+'"/>'+(m?'<path d="M12.4 2.18H14.9L16.6 8.73H14.1ZM17.3 2.18H19.8L21.5 8.73H19Z" fill="currentColor"/>':'')+'</svg>';}
 function launchMark(skin){return '<span class="bs-gbtn" style="padding:0;'+(skin==="manga"?'background:var(--launch-bg);color:var(--launch-fg)':'color:var(--accent)')+'">'+LM(skin,22)+'</span>';}
 function gutter(skin,o){
  var g=o.gutter, M=skin==="manga", head="", foot="";
