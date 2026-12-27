@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # vimado-somewm — start vimado on somewm (Wayland), from a display manager's
-# wayland-sessions entry (install.sh writes it) or from a tty.
-#   vimado-somewm [somewm args...]
-# Loads ~/.config/awesome/rc.lua (install.sh's stub) by -c: somewm would try
-# ~/.config/somewm/rc.lua first. bin/vimado-session.sh then hands this env to
-# the systemd user manager (#407).
+# wayland-sessions entry (sessions/vimado-somewm.desktop.in) or from a tty.
+#   vimado-somewm [-c rc.lua] [somewm args...]
+# Loads the rc.lua of the tree it is in; -c, first, names another (install.sh's
+# entry: ~/.config/awesome/rc.lua, which may be your own). bin/vimado-session.sh
+# then hands this env to the systemd user manager (#407).
 set -euo pipefail
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
 
 command -v somewm >/dev/null 2>&1 || {
   echo "vimado-somewm: somewm not found on PATH (INSTALL.md#somewm)" >&2
@@ -37,9 +38,13 @@ if lua_unsupported; then
   echo "vimado-somewm: rebuild somewm with -Dlua_pkg=luajit or -Dlua_pkg=lua5.3 (INSTALL.md#somewm)" >&2
   exit 1
 fi
-RC="${XDG_CONFIG_HOME:-$HOME/.config}/awesome/rc.lua"
+RC="$SRC/rc.lua"
+if [[ "${1:-}" == -c ]]; then
+  RC="${2:?vimado-somewm: -c needs a file}"
+  shift 2
+fi
 [[ -f "$RC" ]] || {
-  echo "vimado-somewm: $RC not found: run install.sh" >&2
+  echo "vimado-somewm: $RC not found" >&2
   exit 1
 }
 

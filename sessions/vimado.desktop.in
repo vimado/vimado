@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=vimado
+Comment=vim's grammar on AwesomeWM
+Exec=@EXEC@
+TryExec=awesome
+Type=Application
+DesktopNames=awesome

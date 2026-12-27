@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=vimado (somewm)
+Comment=vimado on somewm, the Wayland AwesomeWM
+Exec=@EXEC@
+TryExec=somewm
+Type=Application
+DesktopNames=somewm

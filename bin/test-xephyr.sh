@@ -20,7 +20,7 @@
 # AWESOME (env): the awesome binary (default: awesome on PATH), e.g. a LuaJIT build.
 # Requires: xorg-server-xephyr (Xephyr) + awesome + dbus-run-session; -w: inotify-tools.
 set -euo pipefail
-SRC="$(cd "$(dirname "$0")/.." && pwd)"
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
 ARGS=("$@")
 DISP=":5"
 SESSION=0

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# bin/vimado-awesome — start vimado on awesome (X11) from a display manager's
+# xsessions entry (sessions/vimado.desktop.in) or ~/.xinitrc (#824).
+#   vimado-awesome [awesome args...]
+# Loads the rc.lua of the tree it is in: ~/.config/awesome is neither read nor
+# needed, so vimado sits beside an awesome config. bin/vimado-somewm is its Wayland twin.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
+
+# after the window manager: portals go by the first name that has a config,
+# autostart entries may name vimado (#458, as bin/vimado-session.sh)
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-awesome}"
+[[ ":$XDG_CURRENT_DESKTOP:" == *:vimado:* ]] || XDG_CURRENT_DESKTOP+=:vimado
+
+# the toolkit vars: nothing else reads environment.d for awesome (INSTALL.md#session-env)
+ENVD="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"
+if [[ -r "$ENVD" ]]; then
+  set -a
+  # shellcheck disable=SC1090 # the user's file
+  . "$ENVD"
+  set +a
+fi
+
+exec awesome -c "$SRC/rc.lua" "$@"

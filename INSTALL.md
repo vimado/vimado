@@ -155,6 +155,9 @@ user manager reads it at start; awesome doesn't under startx/xinit, so source it
 set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set +a
 ```
 
+`exec /path/to/vimado/bin/vimado-awesome` does that by itself, and loads that tree's `rc.lua` whatever is in
+`~/.config/awesome`.
+
 vimado then imports `SSH_ASKPASS` and `QT_QPA_PLATFORMTHEME` into the manager at startup, so units
 see what awesome sees even before the manager is reloaded. Log out and back in after editing it.
 
@@ -201,8 +204,9 @@ ones once `somewm` is on `PATH`):
 tty, run `bin/vimado-somewm` directly. It sets `XDG_SESSION_TYPE=wayland` and
 `XDG_CURRENT_DESKTOP=somewm:vimado` (somewm's portal config matches the first name), sources the
 [session env](#session-env) file as `~/.xinitrc` does on X, uses the systemd user bus when the
-login left no `DBUS_SESSION_BUS_ADDRESS` (else `dbus-run-session`), and starts somewm on
-`~/.config/awesome/rc.lua` (somewm alone would try `~/.config/somewm/rc.lua` first).
+login left no `DBUS_SESSION_BUS_ADDRESS` (else `dbus-run-session`), and starts somewm on its own tree's
+`rc.lua`; the entry passes `-c ~/.config/awesome/rc.lua`, so an `rc.lua` you kept stays in use
+(rerun `install.sh` if your entry is from before #824).
 
 vimado then imports `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_CURRENT_DESKTOP` and the session bus
 into the systemd user manager and D-Bus activation and starts `vimado-session.target`, as on X. The

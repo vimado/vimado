@@ -133,6 +133,8 @@ mkdir -p "$HOME/.config" "$HOME/.local/share"
 before=$(snap)
 run "$root/install.sh"
 check "stub written" grep -qF "$root/?.lua" "$HOME/.config/awesome/rc.lua"
+entry="$HOME/.local/share/wayland-sessions/vimado.desktop"
+check "the somewm entry loads the stub" grep -qxF "Exec=$root/bin/vimado-somewm -c $HOME/.config/awesome/rc.lua" "$entry"
 check "units enabled" test -L "$HOME/.config/systemd/user/graphical-session.target.wants/vimado-polkit.service"
 once=$(snap)
 run "$root/install.sh"

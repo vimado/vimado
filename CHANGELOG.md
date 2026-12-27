@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `bin/vimado-awesome` (#824) starts awesome on its own tree's `rc.lua` with the session env, beside whatever is in
+  `~/.config/awesome`. `bin/vimado <setup|tutor|theme|mcp|dmenu>` runs those scripts under one name, and
+  `bin/vimado --version` prints the version. The scripts work through a symlink.
 - vimado has a version, `0.1.0-dev` (#824): MCP reports it as `vimado_state.version` and `serverInfo.version`. How it
   relates to `vimado.api`'s own, and what a release needs: CONTRIBUTING.md "Releases".
 - `help ai` and `help adr [n|words]` (#821): `docs/ai.md` joins the docs, and the palette opens the
@@ -177,6 +180,8 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- `bin/vimado-somewm` loads its own tree's `rc.lua` (#824); `-c <file>`, first, names another. `install.sh`'s entry
+  passes `-c ~/.config/awesome/rc.lua`: rerun `install.sh` if you keep an `rc.lua` of your own on somewm.
 - A focus change on a framed inset no longer moves it (#812): the frame keeps its size and the wider focused
   border grows inward, the content shifting 1px as a client's own border does; the strips reuse their last
   rasters, so a focus change on a mat client is no longer about twice a plain one.

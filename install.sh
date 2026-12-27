@@ -290,15 +290,9 @@ fi
 # system dir, which takes root, so that copy is printed, not run. TryExec hides
 # the entry while somewm is not installed.
 mkdir -p "$WLDIR"
-cat >"$WLDIR/vimado.desktop" <<DESKTOP
-[Desktop Entry]
-Name=vimado (somewm)
-Comment=vimado on somewm, the Wayland AwesomeWM
-Exec=$SRC/bin/vimado-somewm
-TryExec=somewm
-Type=Application
-DesktopNames=somewm
-DESKTOP
+# -c: the rc.lua from step 1, or the one you kept
+entry="$(<"$SRC/sessions/vimado-somewm.desktop.in")"
+printf '%s\n' "${entry//@EXEC@/"$SRC/bin/vimado-somewm -c $DEST/rc.lua"}" >"$WLDIR/vimado.desktop"
 echo "somewm session entry: $WLDIR/vimado.desktop"
 if [[ ! -e /usr/share/wayland-sessions/vimado.desktop ]] && command -v somewm >/dev/null 2>&1; then
   echo "  for GDM/SDDM: sudo install -Dm644 $WLDIR/vimado.desktop /usr/share/wayland-sessions/vimado.desktop"

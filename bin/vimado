@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# bin/vimado — vimado's commands under one name, the only one an install puts on PATH (#824).
+# Usage: vimado setup [--undo] [-n]     your files: config, kitty's themes, session env
+#        vimado tutor [-l] [lesson]     learn the keys in a nested session
+#        vimado theme day|night|toggle  switch the running vimado's theme pair
+#        vimado mcp                     stdio bridge for an MCP client
+#        vimado dmenu                   dmenu on the palette
+#        vimado --version
+# Each is bin/vimado-<command>, with that script's options.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
+
+case "${1:-}" in
+  setup | tutor | theme | mcp | dmenu)
+    cmd="$1"
+    shift
+    exec "$SRC/bin/vimado-$cmd" "$@"
+    ;;
+  --version) sed -n 's/^return "\(.*\)"$/vimado \1/p' "$SRC/vimado/version.lua" ;;
+  -h | --help) sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)
+    sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+    ;;
+esac

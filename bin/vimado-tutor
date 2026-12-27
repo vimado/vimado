@@ -9,7 +9,7 @@
 #   -r      nested screen size (default 1280x800)
 # Requires: xterm, Xephyr, awesome; figlet is optional (big type for the words).
 set -euo pipefail
-SRC="$(cd "$(dirname "$0")/.." && pwd)"
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
 RES=1280x800
 
 # the lessons as "n id title" lines (vimado/tutor.lua; any Lua 5.x reads it)
@@ -55,7 +55,7 @@ command -v figlet >/dev/null || echo "figlet not found: the words show in a larg
 if list="$(lessons)"; then
   awk -v l="$LESSON" '$1 == l || $2 == l { found = 1 } END { exit !found }' <<<"$list" ||
     {
-      echo "no lesson '$LESSON'; bin/vimado-tutor -l lists them" >&2
+      echo "no lesson '$LESSON'; -l lists them" >&2
       exit 1
     }
 fi
