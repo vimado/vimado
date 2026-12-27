@@ -124,11 +124,6 @@ and the [session env](#session-env) file run `vimado setup` once ([per-user file
 nothing in the tree is written to at runtime. `WITHOUT_FONTS="Inter JetBrainsMono"` leaves out the families a
 distro has at the right version ([docs/ASSETS.md](docs/ASSETS.md#fonts)); depend on those instead.
 
-## Coming from fllowm
-
-Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
-`require("fllowm")` from your rc.
-
 ## Dependencies
 
 | tool | used for | required? |

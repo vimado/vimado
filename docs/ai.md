@@ -69,8 +69,7 @@ system accent: the frame, head, rules, thinking box, input and send button are t
 (`components/AIChat`); the caret is `ai`. The one accent is the user's avatar, as on the card.
 
 Chat history is kept in `$XDG_DATA_HOME/vimado/ai-history.json` and prompt history in
-`$XDG_DATA_HOME/vimado/ai-prompt-history`. Before the merge these lived in `~/.local/share/fllowm/`;
-move them over if you want to keep them.
+`$XDG_DATA_HOME/vimado/ai-prompt-history`.
 
 ## Predefined Actions
 
