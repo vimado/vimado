@@ -3,7 +3,8 @@
 # POSIX sh: the alpine image has no bash.
 set -eu
 
-apk add --no-cache make git python3 lua5.3 lua5.3-busted luacheck >/dev/null
+# bash: spec/vimado_session_spec.lua runs bin/vimado-session.sh
+apk add --no-cache bash make git python3 lua5.3 lua5.3-busted luacheck >/dev/null
 # throwaway container, root over a checkout it may not own: without this git refuses the repo
 # and the Makefile's `git ls-files` comes back empty
 git config --global --add safe.directory '*'

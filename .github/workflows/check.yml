@@ -1,0 +1,26 @@
+# make check on every PR (drafts included): the GitHub twin of .ci/pipelines/check.yml.
+# No X server; the Xephyr and xvfb targets stay manual.
+name: check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # the private forge reads this directory too; Woodpecker checks there
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    # the Alpine release pins the toolchain: lua5.3 5.3.6, busted 2.3.0, luacheck 1.2.0
+    container: alpine:3.25.0
+    steps:
+      # before the checkout: without git it downloads a tarball, and the Makefile's `git ls-files` needs a repo
+      - run: apk add --no-cache git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./.ci/scripts/install-deps.sh
+      - run: make check
