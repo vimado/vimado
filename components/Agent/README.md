@@ -31,7 +31,7 @@ Verbs: `move`, `resize`, `focus`, `tag`, `view`, `layout`, `ui`, `notify`, `conf
 - **nahui:** a 6px `role.agent` dot drawn with cairo, a 5px gap, then the label in `wibar-fg`. Cell padding `pad(8)`.
 - **manga:** an 18px-high chip on `wibar-fg` with the label in `wibar-bg`: a 3px `role.agent` rule, then the label with 6px left and 6px right margins, so the text starts 9px from the chip edge (PR #92, main 40c4b47; 15c3bd0 had a 9px margin after the rule, 12px in all). Cell padding `pad(6)`. The chip is centred vertically with `wibox.container.place`.
 - **Scaling:** chip, dot, rule and gap sizes use `chrome_px` (`density.px` with `chrome_scale`); cell padding uses `pad()` (`density.px` with `pad_scale`). The px values above hold at normal density, 96 dpi.
-- **Tokens:** `agent`, `wibar-fg`, `wibar-bg`, read from `vimado/tokens.lua` generated from `docs/vimado-design` bb93584.
+- **Tokens:** `agent`, `wibar-fg`, `wibar-bg`, read from `vimado/tokens.lua` generated from this system's `tokens.json`.
 
 **Earlier findings, resolved in PR #90:** the chip no longer wears the current ink (nahui label contrast, manga-kami contrast, accent budget), and the off-canon kaomoji is gone. `docs/mcp.md` describes the agent cell to match.
 

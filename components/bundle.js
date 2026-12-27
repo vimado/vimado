@@ -103,5 +103,4 @@
   }
 
   window.Vimado = { mount: mount, version: "3" };
-  window.Fllowm = window.Vimado; /* deprecated alias from the fllowm name; remove in a later release */
 })();

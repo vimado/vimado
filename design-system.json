@@ -207,8 +207,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-27T04:38:49Z",
+    "at": "2026-12-27T07:56:25Z",
     "via": "Claude Code",
-    "note": "FullGutter card point 6: the launcher mark is ビ (#848); manga heavy 3.5 u with filled ticks, nahui hairline 1.75 u on the 24 grid; Bar, BarSpace, Desktop, Portrait, Wallpaper cards show it"
+    "note": "Public release (#820): tracker links are plain #N; LICENSE and third-party licence texts added; window.Fllowm alias dropped; no token value or layout change"
   }
 }

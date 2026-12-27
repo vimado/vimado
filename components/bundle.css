@@ -1076,7 +1076,7 @@
 .wm-keyhint .k { color: var(--wibar-fg); }
 .wm-keyhint .sep { margin-left: 6px; color: var(--task-fg-minimized); }
 .wm-desktop > .wm-keyhint { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; z-index: 3; }
-/* panel: every labelled key of the mode or sub-state, in columns (vimado #220) */
+/* panel: every labelled key of the mode or sub-state, in columns (#220) */
 .wm-keyhint.is-panel { display: inline-flex; flex-direction: column; gap: 6px; padding: 8px 14px; }
 .wm-keyhint.is-panel > .head { padding-bottom: 4px; border-bottom: var(--wm-bw) solid var(--border-default); }
 .wm-keyhint.is-panel > .head .k { color: var(--accent); }
@@ -1085,7 +1085,7 @@
   gap: 3px 22px; justify-content: start;
 }
 .wm-keyhint.is-panel > .cols .k { display: inline-block; min-width: 3ch; }
-/* tap held (vimado #465): the item under the finger, until it lifts. One ground under the whole strip item
+/* tap held (#465): the item under the finger, until it lifts. One ground under the whole strip item
    (keys, +, label); in the panel the key and the label each, the gap between them unlit. No corner: Pango span
    background. nahui accent-soft under fg-1; manga the ink strip inverted (paper ground, ink text). */
 [data-theme^="nahui"] { --wm-kh-press-bg: var(--accent-soft); --wm-kh-press-fg: var(--fg-1); }
@@ -2960,7 +2960,7 @@
 .wm-task-ctls .wm-ctl[data-ctl="maximize"]::before { content: "□"; }
 .wm-task-ctls .wm-ctl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wm-task-ctls .wm-ctl[data-ctl="close"]:hover { background: var(--wm-close-hover-bg); color: var(--wm-close-hover-fg); }
-/* touch buttons (vimado #464, #465): at touch / tv only, after the tray: the palette (nahui the palette
+/* touch buttons (#464, #465): at touch / tv only, after the tray: the palette (nahui the palette
    pictogram, manga `cmd`), then the on-screen keyboard (nahui the keyboard pictogram, manga `kbd`). hit_min wide.
    manga's bar is ink, so its idle ink is the tray's task-fg-normal, not fg-2. is-on: the keyboard shown. */
 [data-theme^="nahui"] { --wm-bar-touch-fg: var(--fg-2); --wm-bar-touch-on: var(--fg-1); }
