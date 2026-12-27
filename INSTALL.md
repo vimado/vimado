@@ -116,6 +116,9 @@ and the [session env](#session-env) file run `vimado setup` once ([per-user file
 - **Upgrade:** `make uninstall`, then `make install`, from the new source. `make install` removes nothing.
 - **Remove:** each user first runs `vimado setup --undo` (it goes with the rest), then `sudo make uninstall`
   with the same `PREFIX`. What vimado kept because you edited it stays in your home.
+- **`PREFIX=~/.local`** is not a full install: systemd doesn't look for units in `~/.local/lib`, nor do display
+  managers list `~/.local/share/xsessions`. For one user, use `install.sh`. If you do it anyway, `make uninstall` leaves
+  vimado AI's history in `share/vimado`, but takes the fonts `install.sh` put in `share/fonts/vimado`.
 
 **Packages** stage it: `make install DESTDIR="$pkgdir" PREFIX=/usr`. It needs no git, so a tarball will do, and
 nothing in the tree is written to at runtime. `WITHOUT_FONTS="Inter JetBrainsMono"` leaves out the families a

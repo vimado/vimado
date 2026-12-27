@@ -73,10 +73,14 @@ if [[ -z ${KEEP:-} ]]; then
   echo "== make uninstall"
   mkdir -p "$tmp/local/usr/local/share/fonts/other"
   echo other >"$tmp/local/usr/local/share/fonts/other/x.ttf"
+  # as with PREFIX=~/.local, where vimado AI keeps its history and a user may add a font
+  echo '[]' >"$tmp/local/usr/local/share/vimado/ai-history.json"
+  echo mine >"$tmp/local/usr/local/share/fonts/vimado/Mine.ttf"
   make -s -C "$tmp/src" uninstall DESTDIR="$tmp/usr-prefix" PREFIX=/usr >/dev/null
   make -s -C "$tmp/src" uninstall DESTDIR="$tmp/local" >/dev/null
   check "nothing of vimado is left" test -z "$(files "$tmp/usr-prefix")"
-  check "other files stay" test "$(files "$tmp/local")" = ./usr/local/share/fonts/other/x.ttf
+  check "other files stay, in vimado's directories too" test "$(files "$tmp/local" | xargs)" = \
+    "./usr/local/share/fonts/other/x.ttf ./usr/local/share/fonts/vimado/Mine.ttf ./usr/local/share/vimado/ai-history.json"
 fi
 
 echo "$fails failed"

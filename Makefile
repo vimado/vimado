@@ -266,10 +266,16 @@ install:  ## install vimado system-wide (PREFIX, DESTDIR, WITHOUT_FONTS); see IN
 	done
 	@echo "installed vimado under $(DESTDIR)$(PREFIX); log out and choose \"vimado\""
 
-# only paths install writes; the three directories are vimado's own
+# only what install creates: with PREFIX=~/.local, share/vimado also holds vimado AI's history, and
+# share/fonts/vimado is install.sh's
 uninstall:  ## remove what make install put there (same PREFIX and DESTDIR); per-user files first: vimado setup --undo
 	$(if $(filter /%,$(PREFIX)),,$(error PREFIX must be an absolute path, not '$(PREFIX)'))
-	rm -rf "$(SHARE)/vimado" "$(SHARE)/fonts/vimado" "$(SHARE)/licenses/vimado"
+	@for d in vimado examples wallpapers kitty docs bin systemd; do rm -rf "$(SHARE)/vimado/$$d"; done
+	@for f in rc.lua theme.lua config.example.lua README.md INSTALL.md CHANGELOG.md; do rm -f "$(SHARE)/vimado/$$f"; done
+	@for f in $(FONT_FAMILIES); do rm -f "$(SHARE)/fonts/vimado/$$f"-*.ttf "$(SHARE)/licenses/vimado/$$f"-*; done
+	rm -f "$(SHARE)/licenses/vimado/LICENSE"
+	@for d in vimado fonts/vimado licenses/vimado; do \
+	  [ ! -d "$(SHARE)/$$d" ] || rmdir --ignore-fail-on-non-empty "$(SHARE)/$$d"; done
 	rm -f "$(DESTDIR)$(PREFIX)/bin/vimado" "$(SHARE)/xsessions/vimado.desktop" "$(SHARE)/wayland-sessions/vimado-somewm.desktop"
 	@for u in $(CORE_UNITS); do rm -f "$(UNITS)/vimado-session.target.wants/$$u.service"; done
 	@for f in systemd/user/vimado-*; do rm -f "$(UNITS)/$${f##*/}"; done
