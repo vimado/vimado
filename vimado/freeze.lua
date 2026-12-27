@@ -22,7 +22,8 @@ for _, name in ipairs(F.PROTECTED) do protected[name:sub(1, 15)] = true end
 -- another host or a container app names an unrelated local process. So the
 -- pid is only trusted once /proc agrees it is ours; every unknown refuses.
 -- facts: { pid, own_pid, machine (c.machine), hostname, comm, uid, own_uid,
--- ns, own_ns (pid namespace links), start (stat field 22) }, nil = unreadable
+-- ns, own_ns (pid namespace links), start (stat field 22), outside (a trial
+-- window's own display isn't the process's) }, nil = unreadable
 -- -> nil when `pid` may be stopped, else why not. pid <= 1 is refused
 -- outright: kill(0) and kill(-1) signal whole groups, and 1 is init.
 function F.refusal(f)
@@ -35,6 +36,7 @@ function F.refusal(f)
   if not (f.comm and f.uid and f.start) then return "process not readable" end
   if not f.own_uid or f.uid ~= f.own_uid then return "not your process" end
   if not (f.ns and f.own_ns) or f.ns ~= f.own_ns then return "other pid namespace" end
+  if f.outside then return "not in this trial window" end
   if protected[f.comm:sub(1, 15)] then return "session process (" .. f.comm .. ")" end
 end
 
@@ -66,6 +68,12 @@ function F.parse_uid(status)
     or tostring(status or ""):match("^Uid:%s*(%d+)")))
 end
 
+-- does /proc/<pid>/environ hold name=value? nil = unreadable or unset: no
+function F.has_env(environ, name, value)
+  if not (environ and value) then return false end
+  return ("\0" .. environ .. "\0"):find(("\0%s=%s\0"):format(name, value), 1, true) ~= nil
+end
+
 -- every live client in `clients` that runs in process `pid`
 function F.group(clients, pid)
   local out = {}
@@ -82,6 +90,13 @@ function F.orphaned(clients, gone)
     if c ~= gone and c.valid ~= false and c.pid == gone.pid then return false end
   end
   return true
+end
+
+-- the state file's name. A trial window shares the runtime dir with the real
+-- session: under the same name its start would thaw what is frozen there
+function F.state_name(trial, display)
+  if not trial then return "frozen" end
+  return "frozen-" .. tostring(display or ""):gsub("^.*:", ""):gsub("[^%w._-]", "_")
 end
 
 -- the pids still frozen when awesome died (or restarted), one "pid start"

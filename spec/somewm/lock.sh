@@ -13,14 +13,17 @@ done
 export SHELL=/bin/sh
 
 # press the power dialog's lock button: the third button the dialog builds (the
-# close ×, cancel, lock). The others' commands are blanked first.
+# close ×, cancel, lock). The others' commands are blanked first. may_act: this
+# session is a nested one, where the button would only toast.
 lock_kept() {
   local r want _
   : >"$tmp/swaylock.log"
   r="local p = require('vimado.config').power p.suspend, p.reboot, p.shutdown = 'true', 'true', 'true'
     local awful = require('awful') local button, fns = awful.button, {}
     awful.button = function(m, b, fn) fns[#fns + 1] = fn return button(m, b, fn) end
-    require('vimado.power').open() awful.button = button fns[3]()
+    require('vimado.power').open() awful.button = button
+    local idle = require('vimado.idle') local may_act = idle.may_act
+    idle.may_act = function() return true end fns[3]() idle.may_act = may_act
     return table.concat(require('vimado.lock').argv(require('vimado.config').theme), ' ', 2)"
   want=$(ev "${r//$'\n'/ }")
   [[ $want == -f\ * ]] || {

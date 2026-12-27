@@ -21,6 +21,13 @@ end
 
 function P.is_open() return backdrop ~= nil end
 
+-- a button's command. In a trial window (a nested vimado) it would act on the
+-- real machine, whatever config.power says: a toast names it instead
+function P.run(cmd)
+  if require("vimado.idle").may_act(os.getenv) then return awful.spawn.with_shell(cmd) end
+  compat.notify{ title = "vimado", text = skin.t("power_trial"):format(gears.string.xml_escape(cmd)) }
+end
+
 -- the last action: manga's primary block, nahui's danger (Session/README.md)
 local function button(label, primary, action)
   local role, nahui = palette.role, palette.skin == "nahui"
@@ -88,7 +95,7 @@ local function dialog()
   }
   close:buttons(gears.table.join(awful.button({}, 1, P.hide)))
 
-  local function spawn(cmd) return function() awful.spawn.with_shell(cmd) end end
+  local function spawn(cmd) return function() P.run(cmd) end end
   local foot = wibox.widget{
     button(T("power_cancel"), false, function() end),
     button(T("power_lock"), false, spawn(require("vimado.lock").command(config.power.lock,

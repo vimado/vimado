@@ -245,6 +245,7 @@ S.strings = {
     power_logout    = "logout",
     power_reboot    = "reboot",
     power_shutdown  = "shutdown",
+    power_trial     = "just a trial window: didn't run `%s`. (´-﹏-`；)",
     mode_idle       = "insert",  -- the bar chip with no mode held (#581)
   },
   nahui = {
@@ -466,6 +467,7 @@ S.strings = {
     power_logout    = "Log out",
     power_reboot    = "Reboot",
     power_shutdown  = "Shut down",
+    power_trial     = "This is only a trial window: `%s` was not run.",
     mode_idle       = "Insert",
   },
 }

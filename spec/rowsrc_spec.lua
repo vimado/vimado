@@ -94,6 +94,18 @@ describe("rowsrc.wants_procs", function()
   end)
 end)
 
+describe("rowsrc.own_procs", function()
+  it("keeps only the accepted pids: their names, and the pids by name", function()
+    local names, pids = rowsrc.own_procs("    7 xterm\n  812 firefox\n 1813 a b \n  814 xterm\n",
+      function(pid) return pid ~= 812 end)
+    assert.are.same({ { name = "a b ", count = 1 }, { name = "xterm", count = 2 } }, rowsrc.parse_ps(names))
+    assert.are.same({ xterm = { 7, 814 }, ["a b "] = { 1813 } }, pids)
+  end)
+  it("is empty without output", function()
+    assert.are.same({ "", {} }, { rowsrc.own_procs(nil, function() return true end) })
+  end)
+end)
+
 describe("rowsrc.kill", function()
   local procs = rowsrc.parse_ps("firefox\nfirefox\nfirewalld\nxfire\nzsh\n")
 

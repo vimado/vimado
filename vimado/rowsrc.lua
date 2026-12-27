@@ -15,7 +15,8 @@
 -- | { kind = "delmarks", letters?, all? } (the `delm`/`delmarks` rows, #807).
 -- Matching is plain, case-insensitive substring: a typed query is never a Lua
 -- pattern (flunky's case_insensitive_pattern let one through).
-local utf8 = require("vimado.luacompat").utf8
+local luacompat = require("vimado.luacompat")
+local utf8 = luacompat.utf8
 local lines = require("vimado.lines")
 local marks = require("vimado.marks")
 local glyphs = require("vimado.glyphs")
@@ -135,6 +136,22 @@ function M.parse_ps(out)
   local procs = {}
   for _, n in ipairs(names) do procs[#procs + 1] = { name = n, count = counts[n] } end
   return procs
+end
+
+-- a trial window's `ps -o pid=,comm=` output -> the names (as `comm=` prints
+-- them, for parse_ps) and { [name] = pids } of the processes mine(pid) accepts
+function M.own_procs(out, mine)
+  local names, pids = {}, {}
+  for line in (out or ""):gmatch("[^\n]+") do
+    local pid, name = line:match("^%s*(%d+) (.+)$")
+    pid = luacompat.tointeger(tonumber(pid))
+    if pid and mine(pid) then
+      names[#names + 1] = name
+      pids[name] = pids[name] or {}
+      table.insert(pids[name], pid)
+    end
+  end
+  return table.concat(names, "\n"), pids
 end
 
 -- "kill <name>": processes matching <name> (>= MIN_KILL chars): prefix matches

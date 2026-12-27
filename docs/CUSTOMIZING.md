@@ -96,7 +96,7 @@ same name:
   once per crossing, also across a restart, `ZR` (a marker in `$XDG_RUNTIME_DIR/vimado/`).
   `suspend` and `poweroff` run `power.suspend` / `power.shutdown`. A nested or capture vimado
   (`VIMADO_SESSION=0` or `VIMADO_NESTED=1`, so also `bin/test-xephyr.sh -s`) never runs it nor
-  `suspend_after`.
+  `suspend_after`, and its power dialog only names the command it would run.
   A playing video pauses all three: vimado owns `org.freedesktop.ScreenSaver` (#146), and while an
   app holds an `Inhibit` cookie the X screensaver and DPMS are off (`xset s off`, `xset -dpms`)
   and `suspend_after` holds; the last `UnInhibit`, or the last holder quitting or crashing,
