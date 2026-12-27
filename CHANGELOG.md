@@ -210,6 +210,15 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- A nested run (`bin/test-xephyr.sh`, the tutor) no longer acts on the machine around it. The power dialog's lock,
+  suspend, reboot and shutdown name their command in a toast, a `power.*` of your own too (logout still quits the
+  nested awesome). `kill <name>` lists and ends only the window's own processes, freeze refuses any other, and
+  starting one no longer thaws what your real session has frozen.
+- `Ctrl+Shift` on a nested window works while the vimado around it is in normal mode: that mode ends, so Xephyr gets the
+  keyboard. Before, nothing happened and the next letters acted on your real windows.
+- vimado tutor hides the step again whenever you release the keyboard in mid-lesson; the scores at the end stay.
+- A nested run opens xterm where the `terminal` (kitty) isn't installed.
+- `install.sh --undo` removes the fonts without diffutils, which Arch's base lacks (`sha256sum`, not `cmp`).
 - vimado tutor asks for Ctrl+Shift first, Xephyr's own keyboard grab: without it the window manager around the
   window takes the keys it grabs (`mod+;`, `mod+j`), and the lesson's next ones (`x`, `dd`) act on your real windows.
   The step shows once the grab is held, and the line comes back when it is released (seen with `xprop`; without it
