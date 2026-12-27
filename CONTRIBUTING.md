@@ -116,7 +116,8 @@ it after changing a lesson, the runner or a key a lesson uses.
 `bin/capture-ui.sh [-d :N] [-o outdir] [-p WxH@DPI]...` runs a temp copy of the working tree in
 Xephyr at 96 dpi with demo terminals, a fake `mpc` and a scratch config, and writes PNG8 images:
 `docs/screenshot.png` and `docs/screens/*.png` (the images the docs embed), or with `-p`
-a legibility subset per profile into `docs/screens/dpi/`.
+a legibility subset per profile into `docs/screens/dpi/`. It asks the nested vimado before the power and
+image wallpaper shots, and stops, naming the shot and writing nothing, when the dialog or the image isn't there.
 
 ### Benchmarks
 

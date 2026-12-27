@@ -503,9 +503,11 @@ end
 -- the user's image in the full and panel modes (a bad path warns once), full bleed in its own colours
 -- under the 4% grain (0.6px dots on a 3px grid). No SFX, no screentone, no
 -- frame, no tag ink: the same picture on every tag.
+-- -> the path of the picture drawn, nil on the plain ground
 local function draw_nahui(cr, w, h, wall)
   cr:set_source_rgb(rgb(palette.role.bg)); cr:paint()
   local img
+  local path = wall.image
   -- not wall_image(): that prints the image in ink (wallpaper_ink_print). The
   -- bundled manga art is no nahui picture: without the user's own image the
   -- theme's wallpaper shows in every mode (#491)
@@ -518,7 +520,7 @@ local function draw_nahui(cr, w, h, wall)
     end
   end
   if not img then
-    local path = ("%swallpapers/%s.svg"):format(config.root, palette.theme)
+    path = ("%swallpapers/%s.svg"):format(config.root, palette.theme)
     local err
     img, err = cover("nahui", path, w, h, false)
     if not img and not warned[path] then
@@ -543,15 +545,17 @@ local function draw_nahui(cr, w, h, wall)
   cr:set_source(pat)
   cr:paint()
   tile:finish()
+  return img and path or nil
 end
 
--- -> the surface, the mode drawn (an image that can't load falls back to the pattern)
+-- -> the surface, the mode drawn (an image that can't load falls back to the
+-- pattern), the path of the image drawn (nil: none)
 local function render(w, h, sfx_text, sfx_jp, wall)
   local surf = cairo.ImageSurface.create(cairo.Format.RGB24, w, h)
   local cr = cairo.Context(surf)
   if palette.skin == "nahui" then
-    draw_nahui(cr, w, h, wall)
-    return surf, wall.mode
+    local image = draw_nahui(cr, w, h, wall)
+    return surf, wall.mode, image
   end
 
   local ax, ay, aw, ah = desk_area(w, h, wall.aux, wall.zen, wall.gutter_w)
@@ -584,10 +588,10 @@ local function render(w, h, sfx_text, sfx_jp, wall)
     cr:rectangle(ax + bw / 2, ay + bw / 2, aw - bw, ah - bw)
     cr:stroke()
   end
-  return surf, mode
+  return surf, mode, img and wall.image or nil
 end
 
-local painted = setmetatable({}, { __mode = "k" })  -- screen -> { key, mode drawn }
+local painted = setmetatable({}, { __mode = "k" })  -- screen -> { key, mode drawn, image drawn }
 
 -- W.set(screen, ink_state, sfx_text?, stamp?, wall?) — paint the wallpaper, unless
 -- what it shows is unchanged, and the corner stamp over it; stamp false: none.
@@ -608,16 +612,21 @@ function W.set(s, ink_state, sfx_text, stamp, wall)
     ink_print = config.wallpaper_ink_print }, wall)
   local last = painted[s]
   if not last or last.key ~= key then
-    local surf, mode = render(geo.width, geo.height, text, jp, wall)
+    local surf, mode, image = render(geo.width, geo.height, text, jp, wall)
     compat.wallpaper(surf, s)
     surf:finish()
-    last = { key = key, mode = mode }
+    last = { key = key, mode = mode, image = image }
     painted[s] = last
   end
   set_stamp(s, stamp ~= false and (stamp or "DESK"), last.mode, accent)
   -- draw_sfx's condition: the Japanese line goes with the word
   local own = palette.skin ~= "nahui" and text and text ~= "" and not jp_in_surface(last.mode)
   set_jp(s, own and jp or nil, last.mode, accent)
+end
+
+-- the path of the image s shows; nil when none is drawn, whatever the config asks for
+function W.image(s)
+  return painted[s] and painted[s].image
 end
 
 return W

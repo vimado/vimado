@@ -19,6 +19,8 @@ function P.hide()
   if backdrop then backdrop.visible = false; backdrop = nil end
 end
 
+function P.is_open() return backdrop ~= nil end
+
 -- the last action: manga's primary block, nahui's danger (Session/README.md)
 local function button(label, primary, action)
   local role, nahui = palette.role, palette.skin == "nahui"
