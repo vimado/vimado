@@ -67,6 +67,9 @@ trap 'exit 130' INT TERM
 mkdir -p "$TMP/cfg" "$TMP/bin" "$TMP/home" "$TMP/raw"
 git -C "$SRC" ls-files -z -co --exclude-standard \
   | (cd "$SRC" && tar --null -T - -cf -) | tar -xf - -C "$TMP/cfg"
+# vimado leaves awful.remote out (least privilege); here run() and expect() need
+# it, on the private bus
+printf '\nrequire("awful.remote")\n' >>"$TMP/cfg/rc.lua"
 # a scratch user config: the captures never pick up ~/.config/vimado
 USERCONF="$TMP/user-config.lua"
 # a scratch XDG config too: awesome writes kitty/vimado.conf there, not into the
@@ -100,6 +103,11 @@ mkdir -p "$TMP/share/applications" "$TMP/home/.local/share" "$XDG_CONFIG_HOME/ht
 if [[ -d "$HOME/.local/share/fonts" ]]; then
   ln -s "$HOME/.local/share/fonts" "$TMP/home/.local/share/fonts"
 fi
+# gdk-pixbuf finds its image loaders (glycin) and the file types through
+# XDG_DATA_DIRS too: without them no wallpaper image loads (#842)
+for d in glycin-loaders mime; do
+  if [[ -d "/usr/share/$d" ]]; then ln -s "/usr/share/$d" "$TMP/share/$d"; fi
+done
 # Categories give the launcher rows their glyph and word (vimado/apps.lua)
 while IFS='|' read -r name comment categories; do
   printf '[Desktop Entry]\nType=Application\nName=%s\nGenericName=%s\nCategories=%s\nExec=true\n' \
@@ -114,6 +122,8 @@ GIMP|Image Editor|Graphics;
 Files|File Manager|System;FileManager;
 Inkscape|Vector Graphics Editor|Graphics;
 EOF
+# nvim 0.13 puts the hostname in its status line in an ssh session
+unset SSH_TTY SSH_CONNECTION SSH_CLIENT
 # no USER column, no host tasks / load / uptime meters (htop reads
 # $XDG_CONFIG_HOME, exported above)
 cat > "$XDG_CONFIG_HOME/htop/htoprc" <<'EOF'
@@ -150,13 +160,6 @@ gears.timer.start_new(5, function()
     text = "moved 3 windows to tag 2.", actions = { open = function() end } }
   return false
 end)
-EOF
-
-# rc.lua plus the power dialog, after the key hint shot: the desk menu's
-# power row moves with the DPI
-cat > "$TMP/cfg/power-rc.lua" <<'EOF'
-dofile("rc.lua")
-require("gears").timer.start_new(12, function() require("vimado.power").open(); return false end)
 EOF
 
 # ai = {} puts the vimado AI pill before the clock; no Ollama is needed to draw it.
@@ -224,6 +227,21 @@ settle() { # park the pointer and outlast the startup notification (timeout 4s)
   sleep 4
 }
 
+run() { awesome-client "$1"; } # run Lua in the nested vimado, print its answer
+
+expect() { # expect SHOT WHAT EXPR: die, naming the shot, unless EXPR is true in the nested vimado
+  local got
+  got="$(run "return ($3) == true" 2>&1)" || true
+  [[ "$got" == *"boolean true"* ]] || die "$1: $2 (vimado answered: ${got:-nothing}); nothing written"
+}
+# what a caption promises, asked right before its shot: a missed click or an
+# image that doesn't load still leaves a clean desktop to photograph (#842)
+expect_power() { expect "$1" "the power dialog is not open" 'require("vimado.power").is_open()'; }
+expect_image() { expect "$1" "no wallpaper image is drawn" 'require("vimado.wallpaper").image(screen.primary) ~= nil'; }
+
+# not through the desk menu: its power row moves with the DPI and the open lines
+open_power() { run 'require("vimado.power").open()'; sleep 1.5; }
+
 shot() { DISPLAY="$NDISP" import -window root "$TMP/raw/$1.png"; }
 
 png8() { magick "$1" -strip -dither None -colors 256 -define png:compression-level=9 "PNG8:$2"; }
@@ -257,11 +275,11 @@ if ((${#PROFILES[@]})); then
     key --delay 100 super+t n; sleep 1.5   # a new, empty line (ADR 0015, 0016: t n)
     DISPLAY="$NDISP" xdotool mousemove $((w / 4)) $((h / 5)) click 3; sleep 1; shot "$p-desk-menu"
     key Escape; sleep 1
-    # key hint on the empty first line, then the power dialog opens over it (power-rc.lua)
+    # key hint on the empty first line, then the power dialog over it
     printf 'return { gutter = true, theme = "manga-kami", ai = {}, keyhint = true }\n' >"$USERCONF"
-    start "$res" power-rc.lua
+    start "$res"
     settle $((w - 10)) $((h - 10)); shot "$p-keyhint"
-    sleep 7; shot "$p-power"   # power-rc.lua opens it 12s in
+    open_power; expect_power "$p-power"; shot "$p-power"
     set_theme manga-kami
     start "$res" notify-rc.lua
     apps
@@ -296,10 +314,10 @@ key Return; sleep 1; shot palette-kill
 key Escape;  sleep 0.5
 key Escape;  sleep 1
 key --delay 100 super+t n; sleep 2;   shot empty-tag   # a new, empty line (ADR 0015, 0016: t n)
-# desk menu: right-click the desktop; its power row sits 425px below the
-# pointer (frame top-left lands on the pointer)
+# desk menu: right-click the desktop
 DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu
-DISPLAY="$NDISP" xdotool mousemove 480 625 click 1; sleep 1.5; shot power
+key Escape; sleep 1
+open_power; expect_power power; shot power
 key Escape; sleep 1
 # back to the line with the demo clients: on an empty line the centred "SHIIN."
 # speech bubble would show through the popup's gaps as a second box
@@ -322,6 +340,8 @@ for theme in "${THEMES[@]}"; do
   apps
   layers
   settle 1430 890
+  # nahui themes that bring their own picture
+  if [[ -e "$TMP/cfg/wallpapers/$theme.svg" ]]; then expect_image "theme-$theme"; fi
   shot "theme-$theme"
 done
 
@@ -336,10 +356,10 @@ done
 # image wallpapers on the empty first line, so no client covers them
 printf 'return { gutter = true, wallpaper_mode = "panel" }\n' > "$USERCONF"
 start 1440x900
-settle 1430 890; shot wall-panel
+settle 1430 890; expect_image wall-panel; shot wall-panel
 printf 'return { gutter = true, wallpaper_mode = "full" }\n' > "$USERCONF"
 start 1440x900
-settle 1430 890; shot wall-full
+settle 1430 890; expect_image wall-full; shot wall-full
 
 # key hint strip: off by default, shown while no client has focus
 printf 'return { gutter = true, theme = "manga-kami", ai = {}, keyhint = true }\n' > "$USERCONF"
