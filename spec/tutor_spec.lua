@@ -238,3 +238,19 @@ describe("vimado tutor solutions through the keytables", function()
     end)
   end
 end)
+
+-- Xephyr's Ctrl+Shift grab: without it the host's own keys win
+describe("the host's keyboard", function()
+  it("reads the grab from Xephyr's window title", function()
+    assert.is_false(tutor.grabbed('WM_NAME(STRING) = "Xephyr on :7.0 (ctrl+shift grabs mouse and keyboard)"'))
+    assert.is_true(tutor.grabbed('WM_NAME(STRING) = "Xephyr on :7.0 (ctrl+shift releases mouse and keyboard)"'))
+    assert.is_nil(tutor.grabbed("WM_NAME:  not found."))
+  end)
+
+  it("asks until the grab is held, and holds the step back while it is known free", function()
+    assert.are.same({ true, true }, { tutor.gate(false, false) })
+    assert.are.same({ true, false }, { tutor.gate(false, true) })  -- a key came through
+    assert.are.same({ true, false }, { tutor.gate(nil, false) })   -- no xprop: can't tell
+    assert.are.same({ false, false }, { tutor.gate(true, false) })
+  end)
+end)
