@@ -1,0 +1,6 @@
+# a blank issue is where questions and ideas go
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/vimado/vimado/security
+    about: Report it in private, not as an issue (SECURITY.md)
