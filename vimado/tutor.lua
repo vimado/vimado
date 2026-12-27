@@ -464,10 +464,11 @@ end
 
 -- the host WM's own key grabs win until Xephyr holds the keyboard, so a
 -- lesson's keys could act on the user's real windows. grab: M.grabbed's last
--- answer (nil: can't tell); heard: did a key reach the lesson? -> ask for the
--- grab, hold the step back
-function M.gate(grab, heard)
-  return grab ~= true, grab == false and not heard
+-- answer (nil: can't tell); heard: did a key reach the lesson? held: was the
+-- grab ever held? -> ask for the grab, hold the step back. Where it never was, a
+-- key that came through shows the step: that host may not give the grab at all
+function M.gate(grab, heard, held)
+  return grab ~= true, grab == false and (held or not heard)
 end
 
 -- a lesson word's xterm argv: the word in figlet's big type when figlet is

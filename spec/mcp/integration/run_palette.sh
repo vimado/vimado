@@ -22,18 +22,24 @@ app() { printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n' "$2" "$3"
 app marker "Marker App" "touch $tmp/app.ran"
 app bulk "Rename Files In Bulk" "touch $tmp/bulk.ran"
 app ghost "Ghost App" "$tmp/bin/ghost"
-# a name and a port per run: the kill row is a pkill by name over all of the
-# user's processes, another session's copy of this script included (#537)
+# a name and a port per run: the kill row goes by name, and another session may
+# run a copy of this script (#537)
 victim_name=vimav$$ # comm holds 15 characters
 cp "$(command -v sleep)" "$tmp/bin/$victim_name"
 "$tmp/bin/$victim_name" 300 &
 victim=$!
 pids+=("$victim")
+# the same program on another display: the machine around a trial window
+DISPLAY=:0.elsewhere "$tmp/bin/$victim_name" 300 &
+bystander=$!
+pids+=("$bystander")
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 MOCK_RESPONSE='{"type":"answer","text":"pong"}' python3 "$root/spec/ai/integration/mock_ollama.py" "$port" >/dev/null &
 pids+=($!)
 
-start_vimado "return { mcp = { allow = { 'read', 'act', 'private' } }, ai = { ollama = { host = '127.0.0.1', port = $port } } }"
+# power commands that only leave a mark, should the guard ever fail
+start_vimado "return { power = { lock = 'touch $tmp/power.ran', suspend = 'touch $tmp/power.ran',
+  reboot = 'touch $tmp/power.ran', shutdown = 'touch $tmp/power.ran' }, mcp = { allow = { 'read', 'act', 'private' } }, ai = { ollama = { host = '127.0.0.1', port = $port } } }"
 
 seq_id=100
 # mcp TOOL [ARGS]: one call in a session of its own, its text
@@ -143,6 +149,13 @@ sleep 0.3
 xdotool key Return
 sleep 0.5
 check "kill: the second Enter kills" bash -c "! kill -0 $victim 2>/dev/null"
+check "kill: not the same program outside this display" kill -0 "$bystander"
+
+# the power dialog's buttons, as pressed: cancel, lock, suspend, logout, reboot, shutdown after the close ×
+enter "lua local b, fns, awful = require('awful').button, {}, require('awful') awful.button = function(m, n, fn) fns[#fns + 1] = fn return b(m, n, fn) end require('vimado.power').open() awful.button = b for _, i in ipairs{ 3, 4, 6, 7 } do fns[i]() end"
+sleep 1
+eq "power: a trial window names each command" "$(toasts | grep -c "trial window.*touch $tmp/power.ran")" 4
+check "power: and runs none" test ! -e "$tmp/power.ran"
 
 enter "ask ping"
 sleep 1

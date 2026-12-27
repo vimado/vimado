@@ -28,6 +28,7 @@ describe("modes (#156)", function()
     }
     package.loaded["naughty"] = { notify = function(args) toasts[#toasts + 1] = args.text end }
     _G.screen = { connect_signal = function(name, fn) connected["screen " .. name] = fn end }
+    _G.client = {}
     package.loaded["awful"] = {
       keygrabber = {
         run = function(fn) grabbers[#grabbers + 1] = fn; return fn end,
@@ -58,7 +59,7 @@ describe("modes (#156)", function()
 
   after_each(function()
     io.stderr = saved.stderr
-    _G.awesome, _G.screen = saved.awesome, saved.screen
+    _G.awesome, _G.screen, _G.client = saved.awesome, saved.screen, nil
     package.loaded["awful"], package.loaded["gears"], package.loaded["vimado.modes"] = nil, nil, nil
     package.loaded["naughty"], package.loaded["vimado.insert"], package.loaded["vimado.cmdpalette"] = nil, nil, nil
   end)
@@ -75,6 +76,39 @@ describe("modes (#156)", function()
     assert.is_nil(modes.info())
     assert.are.same({ "enter", "exit" }, events())
     assert.are.same({ mode = "normal" }, signals[2][2])
+  end)
+
+  -- Xephyr takes the keyboard on Ctrl+Shift, which the mode's grab keeps from it
+  describe("Ctrl+Shift on a nested X window", function()
+    local function enter(class)
+      _G.client = { focus = { class = class } }
+      modes.register("normal", { g = { x = function() end } })
+      modes.enter("normal")
+    end
+
+    it("leaves the mode, in either order", function()
+      for _, k in ipairs({ { "Control_L", "Shift_L", "Control" }, { "Shift_R", "Control_L", "Shift" } }) do
+        enter("Xephyr")
+        press(k[1])
+        assert.are.equal("normal", modes.info().mode)
+        press(k[2], { "Mod2", k[3] })
+        assert.is_nil(modes.info())
+        assert.are.equal(0, #grabbers)
+      end
+    end)
+    it("keeps it on another window, with keys pending or with another modifier", function()
+      enter("XTerm")
+      press("Shift_L", { "Control" })
+      assert.are.equal("normal", modes.info().mode)
+      _G.client.focus = nil
+      press("Shift_L", { "Control" })
+      assert.are.equal("normal", modes.info().mode)
+      _G.client.focus = { class = "Xephyr" }
+      press("Shift_L", { "Control", "Mod4" })
+      press("g")
+      press("Shift_L", { "Control" })
+      assert.are.equal("normal", modes.info().mode)
+    end)
   end)
 
   it("ignores the entry key's releases", function()

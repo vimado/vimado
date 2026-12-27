@@ -1429,3 +1429,19 @@ describe("settings cells (#655)", function()
     assert.matches("unknown section \"mpd\"", check{ gutter_sections = { "mpd" } })
   end)
 end)
+
+describe("settings.trial_terminal", function()
+  local function has(...)
+    local set = {}
+    for _, p in ipairs{ ... } do set[p] = true end
+    return function(p) return set[p] == true end
+  end
+  it("is xterm where the configured terminal is missing", function()
+    assert.are.equal("xterm", settings.trial_terminal("kitty", has("xterm")))
+    assert.are.equal("xterm", settings.trial_terminal("foot --server", has("xterm")))
+  end)
+  it("keeps the configured one when it is there, or when xterm isn't", function()
+    assert.are.equal("kitty -1", settings.trial_terminal("kitty -1", has("kitty", "xterm")))
+    assert.are.equal("kitty", settings.trial_terminal("kitty", has()))
+  end)
+end)

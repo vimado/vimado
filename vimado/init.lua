@@ -39,6 +39,10 @@ function M.setup(opts)
   local resolved, warning = settings.resolve(opts,
     { root = config.root, path = settings.user_path(os.getenv), overlay = overlay })
   if overlay_err then warning = (warning and warning .. "\n" or "") .. overlay_err end
+  if os.getenv("VIMADO_NESTED") == "1" then
+    resolved.terminal = settings.trial_terminal(resolved.terminal,
+      function(p) return require("lgi").GLib.find_program_in_path(p) ~= nil end)
+  end
   settings.replace(config, resolved)
   -- a day/night pair (#286): config.theme becomes the id in effect now
   require("vimado.daynightsync").resolve(config)

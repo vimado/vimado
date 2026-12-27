@@ -104,9 +104,13 @@ bin/test-xephyr.sh    # or an empty desktop
 - **Press `Ctrl+Shift` in that window first.** It then gets every key and keeps the mouse inside; press
   `Ctrl+Shift` again to release both. Until then your own window manager takes the keys it uses, and what you type next
   can reach your real windows.
+- Shutdown, reboot, suspend and lock only name their command there. Volume, brightness, media keys and the programs you
+  start are real.
 - To stop, close the window or press `Ctrl-C` in the terminal.
 
 ## Quick start
+
+Cloned it above already? Skip the first line.
 
 ```bash
 git clone https://github.com/vimado/vimado.git && cd vimado

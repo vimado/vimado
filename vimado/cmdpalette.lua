@@ -210,6 +210,17 @@ local function run_lua(op)
   compat.notify{ title = T.pal_lua_result, text = gears.string.xml_escape(table.concat(lines, "\n")) }
 end
 
+-- this user's processes: fn(names, pids by name). In a trial window only its
+-- own ones (vimado.freezer.outside), else every one, and no pids: pkill takes them
+local function list_procs(user, fn)
+  local trial = not require("vimado.idle").may_act(os.getenv)
+  awful.spawn.easy_async({ "ps", "-u", user, "-o", trial and "pid=,comm=" or "comm=" }, function(out)
+    if not trial then return fn(out) end
+    local outside = require("vimado.freezer").outside
+    fn(rowsrc.own_procs(out, function(pid) return not outside(pid) end))
+  end)
+end
+
 -- a row's `op` (vimado.rowsrc). "ask" keeps the palette open on one danger row;
 -- only that row's "kill" signals anything, as an argv (no shell).
 local function run_op(op)
@@ -236,11 +247,19 @@ local function run_op(op)
     end
   elseif op.kind == "kill" then
     local T = strings()
+    local function none() compat.notify{ title = "pkill", text = T.pal_kill_none:format(op.name) } end
+    if not require("vimado.idle").may_act(os.getenv) then
+      -- a trial window: pkill would reach the whole machine. Listed again, as
+      -- the pids may have changed since the palette opened
+      list_procs(os.getenv("USER"), function(_, pids)
+        for _, pid in ipairs(pids[op.name] or {}) do awesome.kill(pid, compat.unix_signal("SIGTERM")) end
+        if not pids[op.name] then none() end
+      end)
+      return
+    end
     -- pkill exits 1 when nothing matched (the process ended meanwhile)
     awful.spawn.easy_async(op.argv, function(_, _, _, code)
-      if code == 1 then
-        compat.notify{ title = "pkill", text = T.pal_kill_none:format(op.name) }
-      end
+      if code == 1 then none() end
     end)
   elseif op.kind == "rename" then
     local t = aux.primary_tag(s)
@@ -1454,7 +1473,7 @@ function M.open(opts)
     end)
   end
   if user and user ~= "" and not scoped then
-    awful.spawn.easy_async({ "ps", "-u", user, "-o", "comm=" }, function(out)
+    list_procs(user, function(out)
       if state ~= mine then return end
       state.procs = rowsrc.parse_ps(out)
       -- the rows only show behind `kill ` (#579): typing it renders them

@@ -253,4 +253,10 @@ describe("the host's keyboard", function()
     assert.are.same({ true, false }, { tutor.gate(nil, false) })   -- no xprop: can't tell
     assert.are.same({ false, false }, { tutor.gate(true, false) })
   end)
+
+  it("holds the step back again after a release, whatever keys came before", function()
+    assert.are.same({ true, true }, { tutor.gate(false, true, true) })
+    assert.are.same({ false, false }, { tutor.gate(true, true, true) })
+    assert.are.same({ true, false }, { tutor.gate(nil, true, true) })  -- xprop went: can't tell
+  end)
 end)

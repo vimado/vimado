@@ -89,6 +89,10 @@ real=$!
 pids+=("$real")
 sleep 1
 
+# what a real session on this runtime dir has frozen (vimado/freezer.lua)
+mkdir -p "$tmp/run/vimado"
+echo "1999999999 1" >"$tmp/run/vimado/frozen"
+
 before=$(state "$tmp/home")
 HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_DATA_HOME="$tmp/home/.local/share" \
   XDG_STATE_HOME="$tmp/home/.local/state" XDG_CACHE_HOME="$tmp/home/.cache" TMPDIR="$tmp/tmp" \
@@ -108,11 +112,11 @@ if grep -q 'smoke checklist' "$log"; then fail "the tutor prints the smoke check
 
 # the control: without the grab the host does take the lesson's first key
 if enters "$tmp/host.log"; then ok "ungrabbed, mod+; is the host's"; else fail "the host never took mod+;: this test proves nothing"; fi
-xdotool key Escape
-sleep 0.4
 
+# still in the host's normal mode, whose grab would keep the keyboard from Xephyr
 xdotool key ctrl+shift
 if wait_log "$log" '^vimado: tutor: [a-z]+ grab held' 5; then ok "Ctrl+Shift: the grab is seen"; else fail "the grab was not seen"; fi
+if in_normal "$tmp/host.log"; then fail "the host kept its normal mode"; else ok "the host left its normal mode"; fi
 n=$(modes "$tmp/host.log")
 if enters "$log"; then ok "grabbed, mod+; is the lesson's"; else fail "mod+; never reached the lesson"; fi
 while read -r kind arg; do
@@ -144,6 +148,7 @@ if [[ "$after" == "$before" ]]; then ok "the home is unchanged"; else
   diff <(echo "$before") <(echo "$after") || true
 fi
 if [[ ! -s "$tmp/pkill.log" ]]; then ok "no kitty signalled"; else fail "pkill ran: $(cat "$tmp/pkill.log")"; fi
+if [[ -s "$tmp/run/vimado/frozen" ]]; then ok "the real session's frozen apps are left alone"; else fail "the nested run dropped the real session's frozen list"; fi
 if [[ -z "$(ls -A "$tmp/tmp")" ]]; then ok "no scratch left"; else fail "scratch left: $(ls -A "$tmp/tmp")"; fi
 # but for the killed X server, which awesome and the xterms report
 if grep -E '^(E: |.*error)' "$log" | grep -v 'X server'; then fail "errors in the log"; fi

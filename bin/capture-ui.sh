@@ -94,8 +94,9 @@ chmod +x "$TMP/bin/pkill"
 # process list, user column and host meters (apps, htoprc).
 cat > "$TMP/bin/ps" <<'EOF'
 #!/usr/bin/env bash
-# demo ps: the processes of the demo desktop, whatever is asked
-printf '%s\n' awesome kitty kitty kitty sh htop nvim
+# demo ps: the processes of the demo desktop, whatever is asked. All under the
+# nested awesome's pid: a nested vimado lists only processes on its own display
+printf "$PPID %s\n" awesome kitty kitty kitty sh htop nvim
 EOF
 chmod +x "$TMP/bin/ps"
 mkdir -p "$TMP/share/applications" "$TMP/home/.local/share" "$XDG_CONFIG_HOME/htop"

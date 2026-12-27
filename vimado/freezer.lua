@@ -35,10 +35,20 @@ end
 
 local function start_of(pid) return freeze.parse_start(read(("/proc/%d/stat"):format(pid))) end
 
+local function trial() return not require("vimado.idle").may_act(os.getenv) end
+
 local function state_file()
   local dir = os.getenv("XDG_RUNTIME_DIR")
   if not dir or dir == "" then return nil end
-  return dir .. "/vimado", dir .. "/vimado/frozen"
+  return dir .. "/vimado", dir .. "/vimado/" .. freeze.state_name(trial(), os.getenv("DISPLAY"))
+end
+
+-- in a trial window, is `pid` a program of the machine around it? Everything
+-- started inside inherits its display; what can't be read counts as outside
+function M.outside(pid)
+  if not trial() then return false end
+  local name = compat.somewm and "WAYLAND_DISPLAY" or "DISPLAY"
+  return not freeze.has_env(read(("/proc/%d/environ"):format(pid)), name, os.getenv(name))
 end
 
 -- keep the crash-safety file in step with `frozen`
@@ -68,6 +78,7 @@ local function facts(c)
     f.uid = freeze.parse_uid(read(("/proc/%d/status"):format(pid)))
     f.ns = link(("/proc/%d/ns/pid"):format(pid))
     f.start = start_of(pid)
+    f.outside = M.outside(pid)
   end
   return f
 end

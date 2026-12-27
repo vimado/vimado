@@ -43,7 +43,5 @@ body:
       description: >-
         awesome's error output. Where it goes depends on how you log in, for example `~/.xsession-errors`.
         If the bug also shows in a nested window, run `bin/test-xephyr.sh` in a terminal and copy what it prints.
-        Remove window titles and other private text first.
+        Remove window titles and other private text first. Leave it empty for a purely visual bug.
       render: text
-    validations:
-      required: true
