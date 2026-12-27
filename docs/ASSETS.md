@@ -2,7 +2,7 @@
 
 How every font and asset the vimado design system names reaches the user: **shipped** (in this
 repo, with its licence text), **package** (Arch / Ubuntu names) or **not needed**.
-Spec: `type.families` in the vimado artifact's `tokens.json`. `make check-assets` fails when a
+Spec: `type.families` in `tokens.json` on `docs/vimado-design`. `make check-assets` fails when a
 family there (first name only) is neither shipped nor a row in the font table below.
 
 `make install` puts the shipped faces in `share/fonts/vimado` under its `PREFIX`; a package leaves out those it

@@ -9,7 +9,7 @@ screen. See [CUSTOMIZING.md](CUSTOMIZING.md#customizing-vimado) for the layers a
 
 This guide maps an existing awesome `rc.lua` onto that data: what moves to a knob, what
 vimado already replaces and you delete, and how the rest goes onto `vimado.api`. The worked example is the
-vivid rc (`rc.custom.lua` + `vdesk.moon`, about 2900 lines: lain, menubar, MoonScript,
+author's old rc, vivid (`rc.custom.lua` + `vdesk.moon`, about 2900 lines: lain, menubar, MoonScript,
 custom modules) and its current vimado port. [KEYBINDINGS.md](KEYBINDINGS.md) is the source
 of truth for every key; [CONFIG.md](CONFIG.md) for every knob.
 
@@ -238,7 +238,7 @@ required restarts vimado; recompiling is a step of your build (`moonc mine/` wri
 The reference is a real ~2900-line config: `rc.custom.lua` (imperative awesome), its
 `vdesk.moon` (MoonScript), and custom modules (`sublimetag`, `project_tag`, `rc_utils`,
 `lain`, `keymaps/extra`, `virtual_keyboard`, `vdesk`). Its vimado port is a single
-`config.vivid.lua`. That port is the user's private config and stays out of this repo;
+`config.vivid.lua`. That port is the author's own config and isn't in this repo;
 copyable starting points are [`examples/minimal`](../examples/minimal) and
 [`examples/modular`](../examples/modular).
 
@@ -306,4 +306,4 @@ keys = {
 - The vivid port's own check was a nested session plus `bin/capture-ui.sh` for the chrome;
   see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-A feature `vimado.api` can't reach: say so on #504 rather than growing a private patch.
+A feature `vimado.api` can't reach: open an issue rather than growing a private patch.
