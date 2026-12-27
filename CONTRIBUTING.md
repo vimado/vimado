@@ -252,6 +252,8 @@ without it `test start` fails with `couldn't create allocator`.
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
 | `make test-setup` | bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server) |
+| `make install` / `make uninstall` | install vimado system-wide or remove it (`PREFIX`, `DESTDIR`, `WITHOUT_FONTS`): [INSTALL.md](INSTALL.md#system-wide) |
+| `make test-install` | make install into a throwaway `DESTDIR`, then vimado from it read-only at `/usr` with no checkout in sight (bwrap, Xvfb, Xephyr) |
 | `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME) |
@@ -306,7 +308,8 @@ release's `### API` part names the API version it ships.
 
 A release needs, in order:
 
-1. `make check` and the integration suites (`make test-integration-mcp`, `make test-integration-tutor`) pass.
+1. `make check`, the integration suites (`make test-integration-mcp`, `make test-integration-tutor`) and
+   `make test-install` pass.
 2. Fresh captures (`bin/capture-ui.sh`).
 3. `vimado/version.lua` without `-dev`, and `## Unreleased` in CHANGELOG.md renamed to `## X.Y.Z (YYYY-MM-DD)`;
    `spec/version_spec.lua` fails without that section.

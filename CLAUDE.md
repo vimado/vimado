@@ -299,6 +299,8 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
 - `make test-integration-mcp` - vimado's MCP socket and tools in awesome under xvfb
 - `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
+- `make install` / `make uninstall` - system-wide install (PREFIX, DESTDIR, WITHOUT_FONTS); a new runtime script goes in the Makefile's `RUNTIME_BIN`
+- `make test-install` - make install into a throwaway DESTDIR, run vimado from it read-only at /usr (bwrap; not in check)
 - `make test-setup` - bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server; not in check)
 - `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)

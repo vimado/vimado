@@ -101,7 +101,8 @@ git clone <this-repo> vimado && cd vimado
 $EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", keyhint = true }
 ```
 
-Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload. Flags, dependencies and the session
+Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload. For every user of the machine, with its own
+login entry beside awesome's: `sudo make install`. Flags, dependencies and the session
 env: [INSTALL.md](INSTALL.md).
 
 ## First steps
@@ -122,7 +123,7 @@ Every key is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
 | doc | what |
 |-----|------|
-| [INSTALL.md](INSTALL.md) | install.sh, dependencies, autostart units, session env, DPI |
+| [INSTALL.md](INSTALL.md) | install.sh, make install, dependencies, autostart units, session env, DPI |
 | [docs/CONFIG.md](docs/CONFIG.md) | every `config.lua` key: type, values, default |
 | [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | the guides to those keys, lines, wallpaper, themes, kitty/GTK/Qt, library use |
 | [docs/API.md](docs/API.md) | `vimado.api`, the stable API for your own Lua modules: entries, signals, versioning |

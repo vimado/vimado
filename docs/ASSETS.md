@@ -5,7 +5,9 @@ repo, with its licence text), **package** (Arch / Ubuntu names) or **not needed*
 Spec: `type.families` in the vimado artifact's `tokens.json`. `make check-assets` fails when a
 family there (first name only) is neither shipped nor a row in the font table below.
 
-`install.sh` copies the shipped faces to `~/.local/share/fonts/vimado` and prints the missing programs
+`make install` puts the shipped faces in `share/fonts/vimado` under its `PREFIX`; a package leaves out those it
+takes from the distro: `WITHOUT_FONTS="Inter JetBrainsMono"`, the two whose packages have the same version.
+`install.sh` copies them to `~/.local/share/fonts/vimado` and prints the missing programs
 for the rest. Font package names for Ubuntu 24.04 (noble) and 26.04 (resolute) were checked against Launchpad.
 
 ## Fonts
@@ -98,7 +100,8 @@ The Inter font is shipped (see Fonts), so it has no row here.
 The programs above that run for the whole session start as systemd user units
 (`systemd/user/`), not from `rc.lua` (#40). Every service is `WantedBy=graphical-session.target`
 and has `ConditionPathExists=` on its program, so a missing package skips the unit instead of
-failing it.
+failing it. `make install` starts the ones marked "yes" with `vimado-session.target` instead, for every user and
+under vimado only.
 
 | Unit | Runs | Enabled by `install.sh` |
 |------|------|-------------------------|
@@ -125,7 +128,7 @@ failing it.
 - **Enable/disable:** `systemctl --user enable --now vimado-picom.service`,
   `systemctl --user disable --now vimado-udiskie.service`. `install.sh --no-units` skips the units.
   `install.sh` leaves a `vimado-*` unit alone if it is a file or a link it did not make.
-- **XDG twins.** picom, nm-applet and the polkit agent may also ship an autostart entry. `install.sh` links
+- **XDG twins.** picom, nm-applet and the polkit agent may also ship an autostart entry. `install.sh` links (`make install` copies)
   `systemd/user/xdg-twin.conf` as a drop-in on each (`app-picom@autostart.service.d/vimado.conf`), which skips
   the entry when `XDG_CURRENT_DESKTOP` names vimado: the `vimado-*` unit is the one that runs.
 - **Lock.** The power menu's lock runs `loginctl lock-session`, and `vimado-xss-lock.service` is
