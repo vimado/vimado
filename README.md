@@ -1,39 +1,35 @@
 # 窓 vimado — a vim-like AwesomeWM manga shell
 
 **vimado** (*vee-MAH-doh*, ビマド): vi + 窓 *mado*, "window".
-A window manager that works like vim and looks like manga.
+A window manager that works like vim and looks like manga, on
+[AwesomeWM](https://awesomewm.org) v4.3.
 
-Your desktop is a document: each tag is a line, and the windows on it are its words
-([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)).
+![Line 1 in the master layout: top wibar, the gutter as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
+<sub>Line 1 · kitty, master layout. Top wibar, gutter as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
+
+Your desktop is a document: each tag is a line, and the windows on it are its words.
 You start in `insert` mode, where keys go to your apps. `mod+;` switches to `normal` mode, where
 single keys, motions, counts, marks and operators move between windows and rearrange them, and
 `visual` mode selects several windows at once. `client` mode moves and resizes a window, `media`
 mode drives the player, and `pointer` mode clicks through a 3x3 grid. Every key is in
 [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
-The look is ink on newsprint, with halftone, hard shadows and one accent ink. vimado
-runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is on the
-branch [`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design).
-
-**TUI first**: the terminal is vimado's normal window, and a session of only kittys is the wanted case.
-`mod+:` runs `!cmd` or opens `term cmd` in a new terminal, which starts in the focused one's directory and
-is named by its program, not `kitty` (so is an unnamed line: `1 nvim`); GUI clients are drawn as insets in a tone mat, like a photo in a
-manga page ([ADR 0031](https://github.com/vimado/vimado/blob/docs/adr/0031-tui-first.md),
-[docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#tui-first)).
-
-![Line 1 in the master layout: top wibar, the gutter as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
-<sub>Line 1 · kitty, master layout. Top wibar, gutter as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
-
-vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
+To try it in a window, without installing it, see [Try it first](#try-it-first).
 
 ## Features
 
 - **Modal layer** (`mod+;`, on by default): the desktop as a vim document. Tags are lines, clients
   are words: motions, counts, marks, operators and registers, plus visual, client, media and
-  pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer).
+  pointer modes. See [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#modal-layer) and
+  [ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md).
 - **One keymap**: every action has one key, and a global is `mod` + its normal-mode key (`mod+j` is
   `j`, `mod+w h` is `^W h`), run once and back to insert. The key hints show a mode's keys after a
   pause, and `?` searches them ([docs/KEYBINDINGS.md](docs/KEYBINDINGS.md#one-source)).
+- **TUI first**: the terminal is vimado's normal window, and a session of only kittys is the wanted case.
+  `mod+:` runs `!cmd` or opens `term cmd` in a new terminal, which starts in the focused one's directory and
+  is named by its program, not `kitty` (so is an unnamed line: `1 nvim`); GUI clients are drawn as insets in a tone mat, like a photo in a
+  manga page ([ADR 0031](https://github.com/vimado/vimado/blob/docs/adr/0031-tui-first.md),
+  [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#tui-first)).
 - **Dynamic lines** — a screen starts with one line (tag) and grows; a line goes when it empties
   and is labelled by its master client ([ADR 0015](https://github.com/vimado/vimado/blob/docs/adr/0015-dynamic-unnamed-lines.md)).
 - **ANSI inks** — one of 8 manga-tuned ANSI inks reskins the desktop accent.
@@ -75,7 +71,7 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
   decorations. Its notifications are the design's dunst toast (ink header, accent `✦`, hard
   shadow), and every window wears an ASCII `– □ ×` titlebar with its title centred and the
   window's property glyphs on the left (`★` on the tiled master).
-- **nahui** (in progress, four themes): dense, calm, amber on near-black. Its colours, launcher
+- **nahui** (in progress, six themes): dense, calm, amber on near-black. Its colours, launcher
   accent, top bar, titlebars and wallpaper are in.
 
 ## Screenshots
@@ -94,15 +90,36 @@ Both skins share one shell and one keymap; the prefix of the theme id picks the 
 
 All twelve themes, density, DPI, portrait screens and the rest of the tour: [docs/THEMES.md](docs/THEMES.md).
 
+## Try it first
+
+vimado's tutor runs in a window on your current X desktop, before you install anything. On Arch:
+
+```bash
+sudo pacman -S --needed awesome git xorg-server-xephyr xterm ttf-dejavu   # or any other font
+git clone https://github.com/vimado/vimado.git && cd vimado
+bin/vimado-tutor
+```
+
+- **Press `Ctrl+Shift` in that window first.** It then gets every key; press `Ctrl+Shift` again to release them. Otherwise
+  your own window manager takes the `mod` keys, and what you type next can reach your real windows.
+- To stop, close the window or press `Ctrl-C` in the terminal.
+
 ## Quick start
 
 ```bash
-git clone <this-repo> vimado && cd vimado
+git clone https://github.com/vimado/vimado.git && cd vimado
 ./install.sh                          # rc.lua -> this checkout, config, fonts, session units
 $EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", keyhint = true }
 ```
 
-Log out and choose "awesome", or `mod+shift+z R` (`ZR`) to reload. For every user of the machine, with its own
+- **You already have an `rc.lua`?** `install.sh` keeps it, and vimado stays off. Run `./install.sh --replace-rc`: it
+  backs yours up, then switches to vimado.
+- **Start it:** log out and choose "awesome". Or reload: `mod+ctrl+r` in stock awesome; later, inside vimado,
+  `mod+shift+z R`.
+- **Go back:** `./install.sh --undo` removes what it installed and names the backup of your `rc.lua`
+  ([Undo](INSTALL.md#undo)).
+
+The programs vimado's keys use, in one `pacman` line: [INSTALL.md](INSTALL.md#dependencies). For every user of the machine, with its own
 login entry beside awesome's: `sudo make install`. Flags, dependencies and the session
 env: [INSTALL.md](INSTALL.md).
 
@@ -113,9 +130,8 @@ env: [INSTALL.md](INSTALL.md).
 1. `mod+;` enters **normal** mode, where single keys move and arrange windows. `i` goes back to insert.
 2. In normal mode (and every mode but insert), `?` opens the palette on that mode's keys, so you can look one up.
 3. `mod+:` opens the command palette: apps, desk commands, keybindings, open windows and lines.
-4. `bin/vimado-tutor` (`:tutor` in the palette) teaches normal mode by doing, in hands-on lessons.
-   It runs in a nested vimado window and never touches your session, so you can try vimado from the
-   checkout before `install.sh` has run.
+4. `:tutor` in the palette (or `bin/vimado-tutor`) teaches normal mode by doing, in hands-on lessons
+   ([Try it first](#try-it-first)).
 5. `Zh` in normal mode (`mod+shift+z h` from anywhere) opens vimado's docs; the palette's `help [doc [section]]` picks one.
 
 Every key is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
@@ -135,12 +151,20 @@ Every key is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 | [docs/mcp.md](docs/mcp.md) | MCP: setup, tool tiers, dev tier, threat model |
 | [docs/ASSETS.md](docs/ASSETS.md) | fonts, programs per distro, session daemons |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | tools, make targets, the gate, nested sessions, captures |
+| [SECURITY.md](SECURITY.md) | reporting a vulnerability |
 | [CHANGELOG.md](CHANGELOG.md) | what changed |
 
 vimado AI's `type=lua` replies run arbitrary Lua inside AwesomeWM, gated only by your confirmation:
 treat the Ollama model as trusted ([docs/ai.md](docs/ai.md#security)).
 
+## Questions and bugs
+
+Open a [GitHub issue](https://github.com/vimado/vimado/issues), for questions too.
+
 ## License
 
-MIT (code). Bundled fonts under SIL OFL 1.1 — see [docs/CREDITS.md](docs/CREDITS.md).
+MIT (code). Bundled fonts under SIL OFL 1.1, but Permanent Marker under Apache 2.0: see [docs/CREDITS.md](docs/CREDITS.md).
+
+vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
+Its design system is on the branch [`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design).
 Original design: "Awesome WM · Manga Theme" (Claude Design handoff bundle).

@@ -183,6 +183,8 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- `install.sh` also names `nvim`, `less` and `xset` when they are missing: the default keys and the idle lock use them.
+  INSTALL.md has one `pacman` line for all core programs.
 - `bin/vimado-somewm` loads its own tree's `rc.lua` (#824); `-c <file>`, first, names another. `install.sh`'s entry
   passes `-c ~/.config/awesome/rc.lua`: rerun `install.sh` if you keep an `rc.lua` of your own on somewm.
 - A focus change on a framed inset no longer moves it (#812): the frame keeps its size and the wider focused
