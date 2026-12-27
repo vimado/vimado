@@ -92,16 +92,18 @@ All twelve themes, density, DPI, portrait screens and the rest of the tour: [doc
 
 ## Try it first
 
-vimado's tutor runs in a window on your current X desktop, before you install anything. On Arch:
+vimado runs in a window on your current X desktop, before you install anything. On Arch:
 
 ```bash
-sudo pacman -S --needed awesome git xorg-server-xephyr xterm ttf-dejavu   # or any other font
+sudo pacman -S --needed awesome git xorg-server-xephyr xterm xorg-xprop
 git clone https://github.com/vimado/vimado.git && cd vimado
-bin/vimado-tutor
+bin/vimado-tutor      # hands-on lessons
+bin/test-xephyr.sh    # or an empty desktop
 ```
 
-- **Press `Ctrl+Shift` in that window first.** It then gets every key; press `Ctrl+Shift` again to release them. Otherwise
-  your own window manager takes the `mod` keys, and what you type next can reach your real windows.
+- **Press `Ctrl+Shift` in that window first.** It then gets every key and keeps the mouse inside; press
+  `Ctrl+Shift` again to release both. Until then your own window manager takes the keys it uses, and what you type next
+  can reach your real windows.
 - To stop, close the window or press `Ctrl-C` in the terminal.
 
 ## Quick start

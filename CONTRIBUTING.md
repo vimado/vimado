@@ -13,7 +13,7 @@ Each level needs the ones above it. The package names are Arch's:
 # 1. make check: enough for most changes
 sudo pacman -S --needed git make diffutils lua53 busted luacheck
 # 2. bin/test-xephyr.sh, make xephyr, bin/vimado-tutor: vimado in a window (inotify-tools: -w; figlet: big letters)
-sudo pacman -S --needed awesome xorg-server-xephyr xterm inotify-tools figlet
+sudo pacman -S --needed awesome xorg-server-xephyr xterm xorg-xprop inotify-tools figlet
 # 3. make test-integration*
 sudo pacman -S --needed xorg-server-xvfb which xdotool socat jq python imagemagick gtk3 xorg-xrandr xorg-xset xorg-xwininfo
 # 4. make test-install
@@ -29,7 +29,8 @@ Ubuntu names that differ (24.04 and 26.04; `make check` passes on both, levels 2
 | `which` | `debianutils` (always installed) |
 | `python`, `gtk3` | `python3`, `gir1.2-gtk-3.0` |
 | `imagemagick` (7) | `imagemagick` (24.04 has 6, without the `magick` command) |
-| `xorg-xrandr` and `xorg-xset`, `xorg-xwininfo` | `x11-xserver-utils`, `x11-utils` |
+| `xorg-xrandr` and `xorg-xset` | `x11-xserver-utils` |
+| `xorg-xprop` and `xorg-xwininfo` | `x11-utils` |
 
 Only for special jobs:
 
@@ -68,7 +69,8 @@ On GitHub, `.github/workflows/check.yml` runs `make check` on every PR, in an Al
 
 ### Nested sessions
 
-`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w]` runs this checkout in a nested Xephyr:
+`bin/test-xephyr.sh [-d :N] [-r WxH] [-D DPI] [-m] [-s] [-w] [-c]` runs this checkout in a nested Xephyr.
+Press `Ctrl+Shift` in its window first, so it gets every key; again releases them.
 
 | flag | effect |
 |------|--------|
@@ -78,6 +80,7 @@ On GitHub, `.github/workflows/check.yml` runs `make check` on every PR, in an Al
 | `-m` | multi-head: two `-r` heads side by side (Xinerama, RandR off); no `xrandr -s` then |
 | `-s` | start the session units, pointing the shared user manager at this display until awesome quits; keeps the host session bus (see below) |
 | `-w` | restart the nested awesome 1s after the last change in `vimado/`, `rc.lua` or `theme.lua`; skipped while `make syntax` fails |
+| `-c` | print a checklist for a manual test |
 
 The nested awesome runs on a private session bus (re-exec under `dbus-run-session`, as the
 `spec/mcp/integration/run_*.sh` do), so it can't take the host's `org.freedesktop.Notifications`
