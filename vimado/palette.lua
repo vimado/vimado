@@ -39,7 +39,7 @@ local function soften()
   for k, v in pairs(P.ansi) do P.ansi_soft[k] = blend(v, P.paper, P.SOFT) end
 end
 
--- themes: every theme of the vimado design system, by spec id (vimado/tokens.lua,
+-- themes: every theme of the design system, by spec id (vimado/tokens.lua,
 -- generated from tokens.json). The id prefix is the skin (vimado/skin.lua).
 local tokens = require("vimado.tokens")
 local skin = require("vimado.skin")
