@@ -61,54 +61,71 @@ EOF
   echo "wrote $DEST/rc.lua -> $SRC"
 }
 
-# --undo: remove what this script put in the home directory, only while it is
-# still ours, then vimado-setup's part. An rc.lua it backed up is named, not moved.
-undo() {
-  local f spec to b name="vimado"
-  # the file, then its directories while they are empty, up to HOME's own
-  drop() {
-    local d="${1%/*}"
-    if [[ "$DRY" -eq 1 ]]; then
-      echo "would: remove $1"
-      return
-    fi
-    rm -f "$1"
-    echo "removed $1"
-    while [[ "$d" == "${DEST%/*}"/* || "$d" == "${WLDIR%/*}"/* || "$d" == "${FONTDIR%/*}"/* ]] &&
-      rmdir "$d" 2>/dev/null; do d="${d%/*}"; done
-  }
-  if [[ -f "$DEST/rc.lua" ]] && is_stub; then
-    drop "$DEST/rc.lua"
-    for b in "$DEST"/rc.lua.bak.* "$DEST".bak.*; do
-      [[ ! -e "$b" ]] || echo "your earlier config: $b (move it back to use it)"
-    done
+# remove a file, then its directories while they are empty, up to HOME's own
+drop() {
+  local d="${1%/*}"
+  if [[ "$DRY" -eq 1 ]]; then
+    echo "would: remove $1"
+    return
   fi
-  # enabling a unit is a link too, in graphical-session.target.wants
-  for f in "$UNITDIR/$name"-* "$UNITDIR"/graphical-session.target.wants/"$name"-*; do
+  rm -f "$1"
+  echo "removed $1"
+  while [[ "$d" == "${DEST%/*}"/* || "$d" == "${WLDIR%/*}"/* || "$d" == "${FONTDIR%/*}"/* ]] &&
+    rmdir "$d" 2>/dev/null; do d="${d%/*}"; done
+}
+
+# our unit links; enabling a unit is one too, in graphical-session.target.wants
+drop_units() {
+  local f
+  for f in "$UNITDIR"/vimado-* "$UNITDIR"/graphical-session.target.wants/vimado-*; do
     if [[ -L "$f" && "$(readlink "$f")" == */systemd/user/"${f##*/}" ]]; then drop "$f"; fi
   done
-  for f in "$UNITDIR"/app-*@autostart.service.d/"$name".conf; do
-    if [[ -L "$f" && "$(readlink "$f")" == */systemd/user/xdg-twin.conf ]]; then
-      drop "$f"
-    fi
+  for f in "$UNITDIR"/app-*@autostart.service.d/vimado.conf; do
+    if [[ -L "$f" && "$(readlink "$f")" == */systemd/user/xdg-twin.conf ]]; then drop "$f"; fi
   done
-  if [[ "$DRY" -eq 0 ]] && systemctl --user show-environment >/dev/null 2>&1; then
-    systemctl --user daemon-reload
-  fi
-  f="$WLDIR/$name.desktop"
+}
+
+drop_entry() { # the login entry, if it starts our command
+  local f="$WLDIR/vimado.desktop"
   if grep -qsE '^Exec=.*/bin/vimado-somewm( |$)' "$f"; then drop "$f"; fi
+}
+
+drop_fonts() { # the fonts this checkout has too
+  local spec to
   for spec in "${FONTS[@]}"; do
     to="$FONTDIR/${spec##*:}"
     if [[ -f "$to" ]]; then
       if cmp -s "$SRC/fonts/${spec%%:*}" "$to"; then drop "$to"; else echo "kept $to (not this checkout's)"; fi
     fi
   done
+}
+
+# --undo: remove what this script put in the home directory, only while it is
+# still ours, then vimado-setup's part. An rc.lua it backed up is named, not moved.
+undo() {
+  local b
+  if [[ -f "$DEST/rc.lua" ]] && is_stub; then
+    drop "$DEST/rc.lua"
+    for b in "$DEST"/rc.lua.bak.* "$DEST".bak.*; do
+      [[ ! -e "$b" ]] || echo "your earlier config: $b (move it back to use it)"
+    done
+  fi
+  drop_units
+  drop_entry
+  if [[ "$DRY" -eq 0 ]] && systemctl --user show-environment >/dev/null 2>&1; then
+    systemctl --user daemon-reload
+  fi
+  drop_fonts
   [[ "$DRY" -eq 1 ]] || fc-cache -f >/dev/null 2>&1 || true
   local -a args=(--undo)
   [[ "$DRY" -eq 0 ]] || args+=(-n)
   "$SRC/bin/vimado-setup" "${args[@]}"
 }
-is_stub() { [[ "$(head -n 1 "$DEST/rc.lua")" == *"$MARK"* ]]; }
+is_stub() {
+  local top
+  top="$(head -n 1 "$DEST/rc.lua")"
+  [[ "$top" == *"$MARK"* ]]
+}
 if [[ "$UNDO" -eq 1 ]]; then
   undo
   exit 0
