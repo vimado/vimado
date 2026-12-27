@@ -16,7 +16,8 @@ TOKENS_JSON ?=
 TOKENS_CAT   = $(if $(TOKENS_JSON),cat "$(TOKENS_JSON)",git show "$(TOKENS_REF):tokens.json")
 # a design system's cards: components/<Name>/ dirs with a README.md or preview.html
 CARDS = git ls-tree -r --name-only "$(1):components" | grep -E '^[^/]+/(README\.md|preview\.html)$$' | cut -d/ -f1 | sort -u
-# the manga skin's upstream, manga (t)ui, snapshotted on the orphan branch docs/manga-tui-design
+# the manga skin's upstream, manga (t)ui, snapshotted on the orphan branch docs/manga-tui-design; that branch is
+# private, so a public clone doesn't have it and check-design skips
 MANGA_REF   ?= origin/docs/manga-tui-design
 # flags for bin/bench-wm-ops.sh (make bench); AWESOME=path in the env picks the build
 BENCH_ARGS  ?=
@@ -173,7 +174,10 @@ check-assets:  ## fail if a tokens.json font family is neither in fonts/ (with a
 
 # not part of check, like check-tokens: both need the design branches, and a design change
 # shouldn't fail unrelated work. Run check-design after every artifact re-snapshot.
-check-design: check-manga-tokens check-components check-canon  ## fail if vimado's design snapshot drifted from manga (t)ui's (tokens, component ownership, text canons)
+check-design:  ## fail if vimado's design snapshot drifted from manga (t)ui's (tokens, component ownership, text canons); skipped without MANGA_REF
+	@if git rev-parse --quiet --verify "$(MANGA_REF)^{commit}" >/dev/null; then \
+	  $(MAKE) --no-print-directory check-manga-tokens check-components check-canon; \
+	else echo "check-design: skipped, no $(MANGA_REF) here (manga (t)ui's snapshot is private)"; fi
 
 # runs the vimado artifact's own tools/sync_manga.py (python3, stdlib only) on the two snapshots
 check-manga-tokens:  ## fail if vimado's manga-* tokens drifted from manga (t)ui's tokens.json
@@ -230,7 +234,7 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 test-integration-tutor:  ## replay every vimado tutor lesson's solution in awesome under xvfb
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
 
-# not part of check: CI's alpine has no bash
+# not part of check: written when CI's alpine had no bash
 test-setup:  ## bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server)
 	bash spec/install/setup.sh
 

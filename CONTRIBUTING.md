@@ -27,7 +27,7 @@ before changing `vimado/`.
 2. `bin/test-xephyr.sh` — the real functional test; `awesome -k` only parses.
 3. After UI changes, `bin/capture-ui.sh` retakes `docs/screenshot.png` and `docs/screens/`; after
    chrome size changes, `bin/capture-ui.sh -p WxH@DPI` (repeatable) retakes `docs/screens/dpi/`.
-4. After re-snapshotting a design branch, `make check-design`.
+4. After re-snapshotting a design branch, `make check-design` (skipped without the private `docs/manga-tui-design`).
 
 busted may run a newer Lua than awesome's 5.3, so a green spec doesn't prove 5.3 compatibility;
 `make syntax` does.
@@ -58,6 +58,8 @@ commit it builds, so pushing a re-snapshot triggers nothing: run `make check-des
 or start `design.yml` manually on main. The Xephyr and xvfb targets aren't in CI.
 Locally: `woodpecker lint .ci/pipelines`; `woodpecker exec --local` needs a plain clone (not a
 worktree) and skips the clone steps, so seed `.ci-refs/` yourself for `design.yml`.
+
+On GitHub, `.github/workflows/check.yml` runs the same `make check` in the same image.
 
 ### Nested sessions
 
@@ -224,7 +226,7 @@ without it `test start` fails with `couldn't create allocator`.
 | `make gen-tokens` | regenerate vimado/tokens.lua from tokens.json (`TOKENS_REF`, default `origin/docs/vimado-design`) |
 | `make check-tokens` | fail if vimado/tokens.lua is stale against tokens.json (not in `check`) |
 | `make check-assets` | fail if a tokens.json font family has neither fonts/ + licence nor a docs/ASSETS.md entry (not in `check`) |
-| `make check-design` | `check-manga-tokens` + `check-components` + `check-canon`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot) |
+| `make check-design` | `check-manga-tokens` + `check-components` + `check-canon`: vimado's design snapshot against manga (t)ui's (not in `check`; run after every re-snapshot; skipped without `MANGA_REF`, a private branch) |
 | `make check-manga-tokens` | fail if vimado's `manga-*` tokens drifted from manga (t)ui's tokens.json (runs the artifact's `tools/sync_manga.py`; needs python3) |
 | `make check-components` | fail if `tools/manga-components.json` disagrees with either snapshot's cards or the `[m]` tags in the vimado-design snapshot's README components table |
 | `make check-canon` | fail if the vimado-design snapshot's `assets/Canon/{sfx,kaomoji,ascii-art}.md` differ from manga (t)ui's `assets/` (they are copied unchanged) |
