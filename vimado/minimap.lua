@@ -4,7 +4,7 @@
 -- is a hollow ghost cell at its place (#738), no word. The cells wrap to
 -- ROWS rows of COLS (#325); a longer line shows all but one slot and a "+n"
 -- cell in the last. Pure: vimado/sidebar.lua
--- draws it (design: the vimado artifact's aux card, .wm-aux-line / .wm-aux-cell;
+-- draws it (design: the vimado design system's aux card, .wm-aux-line / .wm-aux-cell;
 -- the cell is a shogi piece, #274: a 1-2 column label over the class initial).
 local luacompat = require("vimado.luacompat")
 local utf8, idiv = luacompat.utf8, luacompat.idiv

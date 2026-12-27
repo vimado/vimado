@@ -12,8 +12,8 @@ mode drives the player, and `pointer` mode clicks through a 3x3 grid. Every key 
 [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
 The look is ink on newsprint, with halftone, hard shadows and one accent ink. vimado
-runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is the
-[vimado artifact](docs/vimado-design).
+runs on [AwesomeWM](https://awesomewm.org) v4.3, and its design system is on the
+branch [`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design).
 
 **TUI first**: the terminal is vimado's normal window, and a session of only kittys is the wanted case.
 `mod+:` runs `!cmd` or opens `term cmd` in a new terminal, which starts in the focused one's directory and

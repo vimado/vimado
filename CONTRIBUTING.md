@@ -45,7 +45,7 @@ real one changed meanwhile, by them or by a vimado you use. A new script sources
 
 ### CI
 
-Woodpecker on github.com runs the pipelines in `.ci/pipelines/` (Alpine image, busted on Lua 5.3;
+Woodpecker runs the pipelines in `.ci/pipelines/` (Alpine image, busted on Lua 5.3;
 the image tag pins the toolchain, installed by `.ci/scripts/install-deps.sh`):
 
 | Pipeline | Runs | When |
@@ -279,11 +279,10 @@ Defaults live in the Makefile. To override per machine, copy
 
 ## Design sources
 
-The design system is the [vimado artifact](docs/vimado-design),
-snapshotted on the orphan branch `docs/vimado-design` (`SOURCE.md` names the version); its
-manga-skin upstream, the [manga (t)ui artifact](docs/vimado-design),
-on `docs/manga-tui-design`. `vimado/tokens.lua`, `kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are
-generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`, `gen-onboard`): never edit them.
+The vimado design system is on the orphan branch
+[`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design) (`SOURCE.md` names the version); its
+manga-skin upstream, manga (t)ui, is on `docs/manga-tui-design`, which is private. `vimado/tokens.lua`,
+`kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`, `gen-onboard`): never edit them.
 The key tables in `docs/KEYBINDINGS.md` (between `<!-- gen:keys:<block>:start/end -->`) are
 generated from the keytables (`make gen-keys`): a row's text is its entry's `doc`, else its label;
 entries sharing a `row` (the key cell) make one row. Edit the keytable, never the table; the prose
@@ -322,5 +321,8 @@ A release needs, in order:
 - [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `chore:`...),
   atomic, imperative subject of 72 chars or less. User-facing changes get a line in
   [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
-- Branch off `main`, open a PR on the forge (`github.com`, repo `vimado/vimado`).
+- Branch off `main`, open a PR on [GitHub](https://github.com/vimado/vimado).
+- vimi, who signs some commits and comments, is the project's AI agent.
+- `#N` in code, docs and older entries refers to a private tracker from before the first public release,
+  not to a GitHub issue.
 - Non-trivial decisions are ADRs (`NNNN-title.md`, Nygard format) on the `docs/adr` branch.

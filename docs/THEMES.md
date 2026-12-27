@@ -66,7 +66,7 @@ cell for draws nothing there, so one config works across a day / night pair of d
 ### Insets
 
 TUI first (ADR 0031): terminals are the page, GUI clients insets pasted on it (#712, `insets` in
-[CUSTOMIZING.md](CUSTOMIZING.md#flavor-toggles)). Design: the vimado artifact's Insets card.
+[CUSTOMIZING.md](CUSTOMIZING.md#flavor-toggles)). Design: the vimado design system's Insets card.
 
 | part | manga | nahui |
 |---|---|---|
@@ -83,7 +83,7 @@ the wider focused border grows inward and the content shifts 1px, as a client's 
 ### Layers
 
 Floating clients are lifted off the page, sticky ones pinned to it (#733, `layers` in
-[CUSTOMIZING.md](CUSTOMIZING.md#flavor-toggles)). Design: the vimado artifact's Layers card. From the
+[CUSTOMIZING.md](CUSTOMIZING.md#flavor-toggles)). Design: the vimado design system's Layers card. From the
 outside in: lift, border, titlebar, mat (an inset's), keyline, app.
 
 | part | manga | nahui |
