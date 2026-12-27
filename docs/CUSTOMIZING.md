@@ -402,8 +402,11 @@ same name:
   undocked (its strip comes back), whatever `snap` says (#669). Never `c.dockable`: its strut
   ignores the gutter.
 - <a id="docs"></a>[`docs`](CONFIG.md#docs) — how vimado opens its own docs (#509), in the `terminal`. The palette's
-  `help [doc [section]]` lists README, INSTALL, CONFIG, CUSTOMIZING, API, KEYBINDINGS, THEMES, mcp and MIGRATING
-  from the checkout; `Zh` (`mod+shift+z h`) opens the README. `viewer` is any pager or markdown viewer,
+  `help [doc [section]]` lists README, INSTALL, CONFIG, CUSTOMIZING, API, KEYBINDINGS, THEMES, mcp, AI and MIGRATING
+  from the checkout; `Zh` (`mod+shift+z h`) opens the README. `help adr` lists the architecture decision records
+  from the orphan branch `docs/adr` with their status (`help adr 12`, `help adr 0012`, or title words such as
+  `help adr desktop vim` open one); a checkout without the branch, without git or without a repo lists none.
+  `viewer` is any pager or markdown viewer,
   e.g. `"glow -p"`; the file's path is appended, or goes where `%s` stands (`"mdcat %s"`); no shell runs, so a pipe needs a script of your own. Unset: `$PAGER`, else
   `less -R`. A section (`help customizing scratch`) opens a `less` viewer at the shortest heading holding
   those words; other viewers open the top.

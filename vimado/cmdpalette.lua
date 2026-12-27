@@ -26,6 +26,7 @@ local modes = require("vimado.modes")
 local skin = require("vimado.skin")
 local apps = require("vimado.apps")
 local appscan = require("vimado.appscan")
+local adrscan = require("vimado.adrscan")
 local lineedit = require("vimado.lineedit")
 local linenormal = require("vimado.linenormal")
 local modal = require("vimado.modal")
@@ -153,6 +154,18 @@ local function dynamic()
   -- the docs: only for a `help` query (seven io.open calls)
   local helping = require("vimado.help").parse(state.query)
   local cmd = helping and require("vimado.modes.cmd")
+  -- the ADRs (#821): git, async and cached. The empty list shows no rows; a scan
+  -- that lands with ADRs re-renders once (as appscan does)
+  local adrs
+  if helping and helping.doc == "adr" then
+    adrs = adrscan.get()
+    if adrs == nil then
+      local mine = state
+      adrscan.refresh(function(changed)
+        if state == mine and changed then M.render() end
+      end)
+    end
+  end
   -- reg (#596): what the registers hold, by client id
   local regs, reg_clients
   if rowsrc.parse_registers(state.query) then
@@ -163,7 +176,7 @@ local function dynamic()
   local delm = require("vimado.marks").parse_delmarks(state.query)
   return rowsrc.sections({ windows = data, procs = state.procs, current_tag = cur and (cur.vimado_name or ""),
     current_line = cur and cur.index, lines = #s.tags, user = user, doc_lines = doc and doc.lines,
-    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc, registers = regs, reg_clients = reg_clients,
+    docs = cmd and cmd.docs(), read = cmd and cmd.read_doc, adrs = adrs, registers = regs, reg_clients = reg_clients,
     mark_rows = delm and require("vimado.modes.cmd").mark_rows() },
     state.query, strings())
 end
@@ -234,6 +247,9 @@ local function run_op(op)
     if t then require("vimado.liner").rename(t, op.name) end
   elseif op.kind == "help" then
     require("vimado.modes.cmd").open_doc(op.path, op.heading)
+  elseif op.kind == "adr" then
+    -- git reads the branch file, vimado/adrscan writes it to a temp; async (#821)
+    require("vimado.modes.cmd").open_adr(op)
   elseif op.kind == "line_move" then
     -- :m (#230): an undoable change, like t i
     local undo = require("vimado.liner").move(aux.primary_tag(s), op.to)

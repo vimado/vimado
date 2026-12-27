@@ -13,7 +13,16 @@ M.DOCS = {
   { name = "keybindings", file = "docs/KEYBINDINGS.md", label = "KEYBINDINGS" },
   { name = "themes", file = "docs/THEMES.md", label = "THEMES" },
   { name = "mcp", file = "docs/mcp.md", label = "mcp" },
+  { name = "ai", file = "docs/ai.md", label = "AI" },
   { name = "migrating", file = "docs/MIGRATING.md", label = "MIGRATING" },
+}
+
+-- user docs under docs/ that `help` leaves out, with the reason (the spec walks
+-- the dir and fails on a file that is neither here nor in M.DOCS)
+M.EXCLUDED = {
+  ["ASSETS.md"] = "the asset manifest (fonts, images), for maintainers",
+  ["CREDITS.md"] = "credits, not a guide",
+  ["awesome-git.md"] = "notes on awesome's development branch, for maintainers",
 }
 
 M.KEYS = { viewer = true }

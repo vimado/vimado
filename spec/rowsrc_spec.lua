@@ -740,6 +740,42 @@ describe("rowsrc.help", function()
     assert.are.equal(1, #out)
     assert.are.equal("help", out[1].items[1].op.kind)
   end)
+
+  describe("help adr (#821)", function()
+    local adrs = {
+      { n = 12, num = "0012", file = "0012-the-desktop-as-a-vim-document.md",
+        slug = "the-desktop-as-a-vim-document", title = "The desktop as a vim document", status = "accepted" },
+      { n = 1, num = "0001", file = "0001-keep-fennel-and-lua.md",
+        slug = "keep-fennel-and-lua", title = "Keep Fennel and Lua side by side; Lua is primary" },
+    }
+    local function adr_items(q, list) return (rowsrc.help(q, {}, T, nil, list)[1] or { items = {} }).items end
+
+    it("lists every ADR with number, title and status", function()
+      local rows = adr_items("help adr", adrs)
+      assert.are.equal(2, #rows)
+      assert.are.equal("open ADR 0012 — The desktop as a vim document (accepted)", rows[1].label)
+      assert.are.same({ kind = "adr", file = "0012-the-desktop-as-a-vim-document.md", num = "0012" }, rows[1].op)
+      assert.are.equal("open ADR 0001 — Keep Fennel and Lua side by side; Lua is primary", rows[2].label)
+    end)
+
+    it("matches by number or title words", function()
+      assert.are.equal(1, #adr_items("help adr 12", adrs))
+      assert.are.equal("0012", adr_items("help adr 0012", adrs)[1].op.num)
+      assert.are.equal(1, #adr_items("help adr fennel lua", adrs))
+    end)
+
+    it("has no rows without a list (no git, no repo, no branch)", function()
+      assert.are.same({}, rowsrc.help("help adr", {}, T, nil, nil))
+      assert.are.same({}, rowsrc.help("help adr 12", {}, T, nil, {}))
+    end)
+
+    it("says so when a list has no match", function()
+      local none = adr_items("help adr 99", adrs)
+      assert.are.equal(1, #none)
+      assert.is_nil(none[1].op)
+      assert.matches("adr 99", none[1].label)
+    end)
+  end)
 end)
 
 describe("rowsrc.registers (#596)", function()

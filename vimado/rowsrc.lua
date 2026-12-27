@@ -479,13 +479,37 @@ function M.global(query, doc_lines, T)
   return { { title = T.pal_tags, items = { row } } }
 end
 
+-- "help adr [what]" (#821): the ADR rows, one per vimado/adr.match hit. No list (or
+-- an empty one): nothing, not even a no-match row. A miss with a list: the usual
+-- "no doc" row. The label carries the number, title and, when the branch has
+-- front matter, the status.
+function M.adr_rows(p, adrs, T)
+  if not adrs or #adrs == 0 then return {} end
+  local hits = require("vimado.adr").match(adrs, p.section)
+  if #hits == 0 then
+    return { { title = T.pal_docs, items = { { glyph = "?", keys = {},
+      label = T.pal_help_none:format(p.section ~= "" and ("adr " .. p.section) or "adr") } } } }
+  end
+  local items = {}
+  for _, a in ipairs(hits) do
+    local label = "ADR " .. a.num .. " — " .. (a.title or a.slug or a.file)
+    if a.status then label = label .. " (" .. a.status .. ")" end
+    items[#items + 1] = { glyph = "?", keys = {}, hint = "docs/adr/" .. a.file,
+      label = T.pal_help_open:format(label), op = { kind = "adr", file = a.file, num = a.num } }
+  end
+  return { { title = T.pal_docs, items = items } }
+end
+
 -- "help [doc [section]]" (#509): the docs as rows, `docs` = vimado/help.list. One doc
 -- named (exact, or the only prefix match) with a section that matches a heading: the row opens
 -- there. `read(path)` -> text|nil, for the headings (only for the one doc).
-function M.help(query, docs, T, read)
+-- "help adr [n|words]" (#821): the ADRs from `adrs` (vimado/adrscan, vimado/adr.match) instead;
+-- no rows at all when that list is empty or nil (no git, no repo, no branch).
+function M.help(query, docs, T, read, adrs)
   local help = require("vimado.help")
   local p = help.parse(query)
   if not p then return {} end
+  if p.doc == "adr" then return M.adr_rows(p, adrs, T) end
   local hits = help.match(docs, p)
   if #hits == 0 then
     return { { title = T.pal_docs, items = { { glyph = "?", label = T.pal_help_none:format(p.doc), keys = {} } } } }
@@ -620,7 +644,7 @@ function M.sections(ctx, query, T)
     move or {},
     delm or {},
     M.rename(query, ctx.current_tag, T),
-    M.help(query, ctx.docs or {}, T, ctx.read),
+    M.help(query, ctx.docs or {}, T, ctx.read, ctx.adrs),
     explicit and {} or M.windows(ctx.windows or {}, query, T),
     M.kill(ctx.procs, query, T, ctx.user),
   }) do
