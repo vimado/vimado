@@ -47,7 +47,7 @@ done
 [[ -e "/tmp/.X11-unix/X${NDISP#:}" ]] && die "display $NDISP is in use; pick another with -d"
 
 HOST_DISPLAY="$DISPLAY"
-TMP="$(mktemp -d -t manga-capture.XXXX)"
+TMP="$(mktemp -d -t vimado-capture.XXXX)"
 XPID="" APID=""
 
 stop() {
@@ -240,6 +240,19 @@ expect() { # expect SHOT WHAT EXPR: die, naming the shot, unless EXPR is true in
 expect_power() { expect "$1" "the power dialog is not open" 'require("vimado.power").is_open()'; }
 expect_image() { expect "$1" "no wallpaper image is drawn" 'require("vimado.wallpaper").image(screen.primary) ~= nil'; }
 
+expect_palette() { expect "$1" "the palette is not open" 'require("vimado.cmdpalette").query() ~= nil'; }
+
+# vimado sometimes misses the first key sent to a fresh Xephyr; it reaches nvim
+# instead, so Escape clears it there before the next try
+open_launcher() {
+  local _
+  for _ in 1 2 3; do
+    key super+r; sleep 2.5
+    [[ "$(run 'return require("vimado.cmdpalette").query() ~= nil')" == *"boolean true"* ]] && return 0
+    key Escape; sleep 0.5
+  done
+}
+
 # not through the desk menu: its power row moves with the DPI and the open lines
 open_power() { run 'require("vimado.power").open()'; sleep 1.5; }
 
@@ -265,9 +278,9 @@ if ((${#PROFILES[@]})); then
     apps
     settle $((w - 10)) $((h - 10))
     shot "$p-hero"
-    key super+r; sleep 2.5; shot "$p-launcher"
+    open_launcher; expect_palette "$p-launcher"; shot "$p-launcher"
     key Escape;  sleep 1
-    key super+shift+semicolon; sleep 1.5; shot "$p-palette"
+    key super+shift+semicolon; sleep 1.5; expect_palette "$p-palette"; shot "$p-palette"
     key Escape;  sleep 1
     DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
     key space; sleep 1; shot "$p-layout-switcher"
@@ -305,7 +318,7 @@ settle 1430 890
 shot hero
 key --delay 100 super+shift+z b; sleep 1.5; shot aux-hidden
 key --delay 100 super+shift+z b; sleep 1.2
-key super+r; sleep 2.5; shot launcher
+open_launcher; expect_palette launcher; shot launcher
 key Escape;  sleep 1
 key super+shift+semicolon; sleep 1.5; shot palette
 # #167 row sources: windows by class, then `kill <name>` stopped at its confirm row
@@ -400,7 +413,7 @@ for theme in nahui-midnight nahui-paper; do
     settle 1430 890
     key super+1; sleep 1
   fi
-  key super+r; sleep 2.5; shot "launcher-$theme"
+  open_launcher; expect_palette "launcher-$theme"; shot "launcher-$theme"
   key Escape;  sleep 1
   key super+shift+semicolon; sleep 1.5; shot "palette-$theme"
   DISPLAY="$NDISP" xdotool type --delay 80 kitty; sleep 1; shot "palette-windows-$theme"
