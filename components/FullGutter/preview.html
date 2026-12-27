@@ -1,4 +1,4 @@
-<!-- @dsCard group="Shell" height=3200 subtitle="Full-height gutter (#789, picked 1A, 2 P-A + H-A, 3B, 4B, 5B): the gutter's corner holds the launcher, a glyph-only layout cell, a tighter mode chip, one L on reveal; both skins, light and dark, 1280 and 1920 px; the launcher mark is a panel frame (#798)" -->
+<!-- @dsCard group="Shell" height=3200 subtitle="Full-height gutter (#789, picked 1A, 2 P-A + H-A, 3B, 4B, 5B): the gutter's corner holds the launcher, a glyph-only layout cell, a tighter mode chip, one L on reveal; both skins, light and dark, 1280 and 1920 px; the launcher mark is ビ (#848)" -->
 <style>
 .fg-page{padding:16px;display:flex;flex-direction:column;gap:18px;font-family:var(--wm-font-ui);color:var(--fg-1)}
 .fg-page h3{margin:0;font:600 14px/1.3 var(--wm-font-ui);color:var(--fg-1)}
@@ -153,8 +153,9 @@ var st={pt:"1",w:"mixed",fit:true};
 try{var sv=JSON.parse(localStorage.getItem("fg-state")||"null");if(sv)for(var k in sv)st[k]=sv[k];}catch(e){}
 function save(){try{localStorage.setItem("fg-state",JSON.stringify(st));}catch(e){}}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
-function LM(skin,px){var m=skin==="manga";
- return '<svg class="fg-lm" viewBox="0 0 24 24" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><path d="'+(m?"M5 6.75H17.25V17.25H5":"M5 5H19V19H5")+'" fill="none" stroke="currentColor" stroke-width="'+(m?3.5:1.75)+'" stroke-linecap="'+(m?"butt":"round")+'" stroke-linejoin="'+(m?"miter":"round")+'"/></svg>';}
+// ビ: the manga stroke is a whole number of px, as the WM draws it (3 / 4 / 5 at 22 / 28 / 36)
+function LM(skin,px){var m=skin==="manga",u=px/24;
+ return '<svg class="fg-lm" viewBox="0 0 24 24" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><path d="'+(m?"M3.82 5.45V19.09H18.55M3.82 12.55H13.09":"M4.15 6.3V19.42H17.7M4.15 12.88H12.6M13.9 3.1L15.3 7.8M18.8 3.1L20.2 7.8")+'" fill="none" stroke="currentColor" stroke-width="'+(m?Math.max(2,Math.round(3.5*u))/u:1.75)+'" stroke-linecap="'+(m?"butt":"round")+'" stroke-linejoin="'+(m?"miter":"round")+'"/>'+(m?'<path d="M12.4 2.18H14.9L16.6 8.73H14.1ZM17.3 2.18H19.8L21.5 8.73H19Z" fill="currentColor"/>':'')+'</svg>';}
 function cw(t,px){return Math.round(String(t).length*(px||6.6));}
 
 // ---------- data ----------
@@ -315,12 +316,11 @@ function lmDiagram(th){var skin=th.split("-")[0],M=skin==="manga",g="";
  for(var i=0;i<=24;i++) g+='<path d="M'+i+' 0V24M0 '+i+'H24" stroke-width="'+(i%4?".04":".09")+'"/>';
  var gc=M?'var(--launch-fg)':'var(--border-default)', go=M?.28:.7;
  var tk=function(v,x,y,a){return '<text x="'+x+'" y="'+y+'" font-size="1.05" text-anchor="'+(a||"middle")+'" fill="var(--fg-3)">'+v+'</text>';};
- var t=[5,19].map(function(v){return tk(v,v,-.55)+tk(v,-.5,v+.35,"end");}).join("");
- if(M) t+=[8.5,15.5].map(function(v){return tk(v,-.5,v+.35,"end");}).join("");
+ var t=(M?[3.82,13.09,18.55]:[4.15,12.6,17.7]).map(function(v){return tk(v,v,-.55);}).join("")+(M?[5.45,12.55,19.09]:[6.3,12.88,19.42]).map(function(v){return tk(v,-.3,v+.35,"end");}).join("");
  var bg=M?'<rect width="24" height="24" fill="var(--launch-bg)"/>':'<rect width="24" height="24" fill="var(--bg)" stroke="var(--border-subtle)" stroke-width=".06"/>';
- var gl=M?'<path d="M5 6.75H17.25V17.25H5" fill="none" stroke="var(--launch-fg)" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter"/>':'<path d="M5 5H19V19H5" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>';
- var ctr=M?'<path d="M5 6.75H17.25V17.25H5" fill="none" stroke="var(--bg)" stroke-width=".12" stroke-dasharray=".4 .3" opacity=".9"/>':'<path d="M5 5H19V19H5" fill="none" stroke="var(--fg-3)" stroke-width=".1" stroke-dasharray=".4 .3"/>';
- return '<div class="fg-lm-fig wm-root" data-theme="'+th+'"><svg viewBox="-2 -2 28 28" aria-label="'+(M?"manga":"nahui")+' mark on the 24 grid">'+bg+'<g fill="none" stroke="'+gc+'" opacity="'+go+'">'+g+'</g>'+gl+ctr+t+'</svg><div class="fg-cap">'+THEMES[th]+': the mark on the 24 grid, centreline dashed</div></div>';
+ var gl=M?'<path d="M3.82 5.45V19.09H18.55M3.82 12.55H13.09" fill="none" stroke="var(--launch-fg)" stroke-width="3.27" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M12.4 2.18H14.9L16.6 8.73H14.1ZM17.3 2.18H19.8L21.5 8.73H19Z" fill="var(--launch-fg)"/>':'<path d="M4.15 6.3V19.42H17.7M4.15 12.88H12.6M13.9 3.1L15.3 7.8M18.8 3.1L20.2 7.8" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>';
+ var ctr=M?'<path d="M3.82 5.45V19.09H18.55M3.82 12.55H13.09" fill="none" stroke="var(--bg)" stroke-width=".12" stroke-dasharray=".4 .3" opacity=".9"/>':'<path d="M4.15 6.3V19.42H17.7M4.15 12.88H12.6M13.9 3.1L15.3 7.8M18.8 3.1L20.2 7.8" fill="none" stroke="var(--fg-3)" stroke-width=".1" stroke-dasharray=".4 .3"/>';
+ return '<div class="fg-lm-fig wm-root" data-theme="'+th+'"><svg viewBox="-3.4 -2 29.4 28" aria-label="'+(M?"manga":"nahui")+' mark on the 24 grid">'+bg+'<g fill="none" stroke="'+gc+'" opacity="'+go+'">'+g+'</g>'+gl+ctr+t+'</svg><div class="fg-cap">'+THEMES[th]+': the mark on the 24 grid, centreline dashed</div></div>';
 }
 function lmTable(){
  var T=function(r){return '<tr><th scope="row">'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';};
@@ -328,13 +328,15 @@ function lmTable(){
   ["Box","24 × 24 u, drawn at <code>palette.px(22)</code>: 22 / 28 / 36 px at normal / touch / tv, so 1 u = px(22) / 24 (0.917 px at normal)","the same 24 × 24 u box and size"],
   ["Ground","<code>launch-bg</code> fills the whole box in the corner (a 22 px block on the gutter's paper); in the bar the block is the launcher cell (bar-high, 28 px wide at normal) and the box sits centred on it. #797: <code>launch-bg</code> is the viewed line's ink","none: <code>aux-bg</code> in the corner, <code>wibar-bg</code> in the bar"],
   ["Stroke ink","<code>launch-fg</code>","<code>accent</code> (= <code>launch-fg</code> in nahui)"],
-  ["Weight","<b>3.5 u</b> (3.2 px at 22), whole px when drawn: <code>max(2, round(3.5 · u))</code> = 3 / 4 / 5 px","<b>1.75 u</b> = <code>lineicons.STROKE</code> (1.6 px at 22)"],
+  ["Weight","<b>3.5 u</b>, whole px when drawn: <code>max(2, round(3.5 · u))</code> = 3 / 4 / 5 px (3 px is 3.27 u at 22, drawn above). The ticks are fills, so their weight doesn't snap: 2.5 u wide","<b>1.75 u</b> = <code>lineicons.STROKE</code> (1.6 px at 22)"],
   ["Caps, joins","butt, miter (square corners)","round, round (PropGlyphs)"],
-  ["Centreline","<code>M5 6.75H17.25V17.25H5</code>: 4 points, 3 segments, no fill","<code>M5 5H19V19H5</code>: the <code>vimado/lineicons.lua</code> path subset (M H V), id <code>launcher</code>, replacing the four tiles of #769"],
-  ["Outer extent","x 5 to 19, y 5 to 19: 14 × 14 u (12.8 px at 22)","x and y 4.125 to 19.875 (the stroke's overshoot): 15.75 u"],
-  ["The opening","x 5 to 15.5, y 8.5 to 15.5: 10.5 × 7 u (6.4 px tall at 22), open on the left","arms 14 u long, 14 u apart (centrelines), open on the left"],
-  ["As one fill","polygon <code>5,5 19,5 19,19 5,19 5,15.5 15.5,15.5 15.5,8.5 5,8.5</code> (same shape; for a code path that fills)","n/a"],
-  ["Centring","the 14 × 14 outer box is centred on (12, 12): no optical shift (tried -1 u; the open side already reads light)","the centreline box is centred on (12, 12)"]
+  ["Body, centrelines","<code>M3.82 5.45V19.09H18.55</code> and <code>M3.82 12.55H13.09</code>","<code>M4.15 6.3V19.42H17.7</code> and <code>M4.15 12.88H12.6</code>: the <code>vimado/lineicons.lua</code> path subset (M H V L), id <code>launcher</code>"],
+  ["The two ticks","fills: <code>M12.4 2.18H14.9L16.6 8.73H14.1Z</code> and <code>M17.3 2.18H19.8L21.5 8.73H19Z</code>","strokes: <code>M13.9 3.1L15.3 7.8</code> and <code>M18.8 3.1L20.2 7.8</code>"],
+  ["Outer extent","x 2.18 to 21.5, y 2.18 to 20.73 at 22 px","x 3.28 to 21.08, y 2.23 to 20.3 (with the round caps)"],
+  ["Gaps to keep","2.4 u between the ticks, 2.18 u from the ticks to the middle bar: 2 px each at 22. Closer, and the ticks run together or join the body","4.9 u between the ticks (centrelines)"],
+  ["Fitted to","the 22 px grid (1 px = 12/11 u): the body's edges fall on whole px. At 28 and 36 px the edges are softer and the shape holds","22 px as well; 28 and 36 px the same way"],
+  ["16 px copy","for a favicon; the WM draws no 16 px mark. Strokes <code>M3 6V19.5H18M3 12H12</code> at 3 u, ticks <code>M12.75 1.5H15.75L17.25 7.5H14.25Z</code> and <code>M18 1.5H21L22.5 7.5H19.5Z</code>","strokes <code>M3.75 6V18.75H17.25M3.75 12.75H12</code>, ticks upright <code>M14.25 3.75V6.75M18.75 3.75V6.75</code>"],
+  ["Centring","the outer box is centred on (11.84, 11.45), to put its edges on whole px; no further shift","the outer box is centred on (12.18, 11.26)"]
  ].map(T).join("")+'</tbody></table>';
 }
 function lmInks(th){var h='<div class="fg-lm-inks" style="background:var(--bg);padding:6px 8px;border:1px solid var(--border-subtle)">';
@@ -405,10 +407,10 @@ var POINTS={
     one(th,W,H,{gutter:true,join:"A",zen:top,mst:null,z:[180,80,1.8]},"top-edge hover"),
     one(th,W,H,{gutter:true,join:"A",zen:left,mst:null,z:[180,80,1.8]},"left-edge hover"),
     one(th,W,H,{gutter:true,join:"A",zen:{bar:1,gut:1},full:1,z:[180,80,1.8]},"fullscreen, normal mode: the L rises")]);};}}
-,"6":{t:"6 · The launcher mark: a panel frame (#798)",
-  n:'The launcher mark becomes <b>a panel frame</b> open on one side. It is drawn, not set in a font (the bar\'s mono faces have no katakana), so it is the same at every DPI: vimado/draw strokes for manga, a 24-grid line icon for nahui. It replaces manga\'s <code>▣</code> block and nahui\'s compass. One shape in both skins; the skin is the weight. <b>Picked: manga 3.5 u, nahui 1.75 u.</b> Tried and not taken: manga 3.0 (a lighter bar than the ▣ it replaces, the arms read as a bracket) and 4.0 (the opening closes to 6 u, 5.5 px at 22: it blurs). Where: the gutter\'s corner (#790), the bar\'s launcher while the gutter hides, nahui\'s compact launcher glyph (#769), the portrait row\'s head. Every number below is in grid units (u) of the 24 box, so the code copies them: <b>#799</b>.',
+,"6":{t:"6 · The launcher mark: ビ (#848)",
+  n:'The launcher mark is <b>ビ</b> (<i>bi</i>), the first kana of ビマド, vimado; the docs site uses the same mark. Picked 2026-12-26. It is drawn, not set in a font (the bar\'s mono faces have no katakana), so it is the same at every DPI: vimado/draw strokes and fills for manga, a 24-grid line icon for nahui. One shape in both skins; the skin is the weight: manga 3.5 u, nahui 1.75 u. The body is short, so the two ticks fit beside it with clear gaps. Tried and not taken: a full body with square ticks (leans to an E) and ticks in a second colour (too faint on the line inks). <b>An earlier mark, 2026-12-24 to 2026-12-26:</b> a panel frame open on one side (#798, built by #799), which had replaced manga\'s <code>▣</code> block and nahui\'s compass; its paths are in this card\'s README. Where: the gutter\'s corner (#790), the bar\'s launcher while the gutter hides, nahui\'s compact launcher glyph (#769), the portrait row\'s head. Every number below is in grid units (u) of the 24 box, so the code copies them: <b>#848</b>.',
   x:function(){return '<div class="fg-lm-wrap">'+lmDiagram("manga-kami")+lmDiagram("nahui-paper")+lmTable()+'</div>';},
-  v:[["A · a panel frame, heavy strokes in the ink block, a hairline on the 24 grid","picked",'Each row: the corner and the hidden-gutter bar launcher enlarged four times (vector, not pixels), then at normal, touch and tv density at 1:1. The mark is 22 / 28 / 36 px; the corner cell stays 80 / 96 / 124 px wide and bar-high, the bar launcher cell 28 / 40 / 64 px. Manga rows end with the block in six line inks (#797): <code>launch-fg</code> is at least 3.2:1 on every ink in Kami (yellow, the lowest), 6.4:1 or more in Yoru, Kuro and Shiro, over the 3:1 an icon needs.',"A"]],
+  v:[["A · ビ, heavy strokes in the ink block, a hairline on the 24 grid","picked",'Each row: the corner and the hidden-gutter bar launcher enlarged four times (vector, not pixels), then at normal, touch and tv density at 1:1. The mark is 22 / 28 / 36 px; the corner cell stays 80 / 96 / 124 px wide and bar-high, the bar launcher cell 28 / 40 / 64 px. Manga rows end with the block in six line inks (#797): <code>launch-fg</code> is at least 3.2:1 on every ink in Kami (yellow, the lowest), 6.4:1 or more in Yoru, Kuro and Shiro, over the 3:1 an icon needs.',"A"]],
   mk:function(v){return function(th,W){var skin=th.split("-")[0],H=H16(W)*0.3|0;
    var big=cols([zoom(th,W,H,{gutter:true,join:"A",mst:null,clip:1},80,28,3.2)+'<div class="fg-cap">corner, mark 22 px, ×3.2</div>',
      zoom(th,W,H,{gutter:false,join:"A",mst:null},60,28,3.2)+'<div class="fg-cap">gutter hidden: the bar\'s first cell, ×3.2</div>']);

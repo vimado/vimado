@@ -162,7 +162,7 @@ The gap tokens are the gaps you see. awesomewm applies `useless_gap` on every si
 
 nahui uses Lucide-style 24×24 line glyphs at a 1.5–2px stroke in `currentColor`, inlined as SVG. manga uses ASCII and box-drawing glyphs only (`▣ ◐ ◇ ¶ ▷ ⌬`) and never icon fonts. The `.wm-glyph` slot carries both, so a component names one icon and gets the right drawing. Window controls are text in both skins. Neither skin uses emoji anywhere in chrome.
 
-Logos are per skin: nahui's mark and wordmark, and manga's wordmark. vimado itself has no mark yet, so the name is set in type. App icons are nahui's 14 pictograms in `assets/Icons/` (inline them on dark grounds), with an ASCII glyph per app for manga. manga's kaomoji, SFX and ASCII canons are in `assets/Canon/`. nahui's wallpapers are in `assets/Wallpapers/`.
+Logos are per skin: nahui's mark and wordmark, and manga's wordmark. The WM's own mark is its launcher mark, ビ (FullGutter 6), and its name is set in type. App icons are nahui's 14 pictograms in `assets/Icons/` (inline them on dark grounds), with an ASCII glyph per app for manga. manga's kaomoji, SFX and ASCII canons are in `assets/Canon/`. nahui's wallpapers are in `assets/Wallpapers/`.
 
 ## Keymap (shared)
 
@@ -179,7 +179,7 @@ Layouts use awesomewm names: `tile`, `tileleft`, `tilebottom`, `fair`, `fairh` (
 | | nahui (fllowm awesomewm shell) | manga (manga shell) |
 |---|---|---|
 | Top bar | 26px glass strip, blurred | 28px `ink` strip |
-| Launch | the launcher mark, a 1.75 u hairline on the 24 grid, in `accent` | the launcher mark, 3.5 u strokes in `launch-fg`, on a `launch-bg` block (FullGutter 6) |
+| Launch | the ビ mark, a 1.75 u hairline on the 24 grid, in `accent` | the ビ mark, 3.5 u strokes in `launch-fg`, on a `launch-bg` block (FullGutter 6) |
 | Tags | number + tiny name; focus = `accent-soft` + 2px top bracket; round occupied dot | `accent` numeral + name; focus inverts to `paper`; square occupied dot top-right |
 | Middle | window tabs, the focused one an inlaid titlebar (see BarTabs); `Mod+r launcher` hint; with `titlebars_on_tiled` on: the focused client title, centred | window tabs, the focused one an inlaid titlebar (see BarTabs); with `titlebars_on_tiled` on: the tasklist, centred (see Tasklist) |
 | Right | widgets (CPU sparkline, mem, net) · tray · AI pill · plain clock | widgets · tray · clock on an `accent` block with an `ink` day badge |
