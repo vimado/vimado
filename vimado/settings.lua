@@ -114,6 +114,13 @@ S.LAYOUTS = { tile = true, tileleft = true, tilebottom = true, fair = true,
 -- the mockup's names, rejected with the awesome one rather than aliased
 S.RENAMED = { master = "tile", ["cols-2"] = "fair", mono = "max" }
 
+-- a trial window's terminal: xterm, which the trial needs anyway, where the
+-- configured one isn't installed. found(program): is it on PATH?
+function S.trial_terminal(terminal, found)
+  if not found(terminal:match("^%S+") or "") and found("xterm") then return "xterm" end
+  return terminal
+end
+
 -- a new line scrolls (ADR 0027), on a portrait screen too (the user's call,
 -- #593) (t: a table that may carry its own layout)
 function S.tag_layout(t)
