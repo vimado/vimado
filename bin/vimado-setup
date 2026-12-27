@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# bin/vimado-setup — vimado's files in your home directory (#824). Optional: vimado
+# runs on its defaults without them. Safe to rerun; never rewrites your files.
+# Usage: vimado-setup [-n]          seed config.lua, kitty's themes, session env
+#        vimado-setup --undo [-n]   remove what is still vimado's, list the rest
+#   -n, --dry-run   say what would change, change nothing
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
+NAME=vimado # in every path below; the Lua modules that write these files have it too
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+USERCONF="${VIMADO_CONFIG:-$CONF/$NAME/config.lua}"
+KITTYDIR="$CONF/kitty"
+ENVFILE="$CONF/environment.d/90-$NAME.conf"
+UNDO=0 DRY=0
+
+usage() { sed -n '4,6p' "$0" | sed 's/^# \{0,1\}//'; }
+for a in "$@"; do
+  case "$a" in
+    --undo) UNDO=1 ;;
+    -n | --dry-run) DRY=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+# act MESSAGE COMMAND...: run it and say so; with -n, only say so
+act() {
+  local msg="$1"
+  shift
+  if [[ "$DRY" -eq 1 ]]; then
+    printf 'would: %s\n' "$msg"
+  else
+    "$@"
+    printf '%s\n' "$msg"
+  fi
+}
+
+# copy FROM TO / write TO (stdin): into a directory that may not exist yet
+copy() { mkdir -p "${2%/*}" && cp "$1" "$2" && chmod u+w "$2"; } # a read-only tree's modes come along
+write() { mkdir -p "${1%/*}" && printf '%s\n' "$2" >"$1"; }
+
+# first existing x11-ssh-askpass (Arch, then Ubuntu); empty when none
+askpass_path() {
+  local p
+  for p in /usr/lib/ssh/x11-ssh-askpass /usr/bin/ssh-askpass; do
+    if [[ -x "$p" ]]; then
+      printf '%s\n' "$p"
+      return
+    fi
+  done
+}
+
+env_text() {
+  local askpass
+  askpass="$(askpass_path)"
+  askpass="${askpass:+SSH_ASKPASS=$askpass}"
+  cat <<EOF
+# written by vimado-setup; yours now, vimado never rewrites it.
+# Read by the systemd user manager (environment.d(5)), by vimado-somewm and,
+# through ~/.xinitrc, by awesome; vimado-session.sh imports these into the manager.
+# ssh passphrase prompt when there is no tty (x11-ssh-askpass)
+${askpass:-#SSH_ASKPASS=/usr/lib/ssh/x11-ssh-askpass}
+# Qt theming, opt-in (#137): uncomment, install qt6ct and set qt = true in config.lua
+#QT_QPA_PLATFORMTHEME=qt6ct
+EOF
+}
+
+# a link to some vimado tree's kitty/<same name>, maybe an older tree's
+our_theme() { [[ -L "$1" && "$(readlink "$1")" == */kitty/"${1##*/}" ]]; }
+
+setup_config() {
+  if [[ -e "$USERCONF" || -L "$USERCONF" ]]; then
+    echo "kept existing $USERCONF"
+  else
+    act "seeded $USERCONF" copy "$SRC/config.example.lua" "$USERCONF"
+  fi
+}
+
+# theme files for `kitten themes`, vimado.conf seeded once (the WM rewrites it);
+# kitty.conf is the user's: print the include, never edit it
+setup_kitty() {
+  local f t
+  [[ "$DRY" -eq 1 ]] || mkdir -p "$KITTYDIR/themes"
+  for f in "$SRC/kitty/$NAME"-*.conf; do
+    t="$KITTYDIR/themes/${f##*/}"
+    if our_theme "$t" || [[ ! -e "$t" && ! -L "$t" ]]; then
+      [[ "$DRY" -eq 1 ]] || ln -sfn "$f" "$t"
+    else
+      echo "kept $t (not ours)"
+    fi
+  done
+  # a renamed theme (#520) leaves our old link dangling
+  for t in "$KITTYDIR/themes/$NAME"-*.conf; do
+    if our_theme "$t" && [[ ! -e "$t" ]]; then act "removed stale $t" rm -f "$t"; fi
+  done
+  act "kitty themes linked into $KITTYDIR/themes" true
+  [[ -e "$KITTYDIR/$NAME.conf" ]] ||
+    act "seeded $KITTYDIR/$NAME.conf" copy "$SRC/kitty/$NAME-manga-kami.conf" "$KITTYDIR/$NAME.conf"
+  if ! grep -qsx "include $NAME.conf" "$KITTYDIR/kitty.conf"; then
+    echo "kitty: add this line to $KITTYDIR/kitty.conf to follow the vimado theme and tag ink:"
+    echo "  include $NAME.conf"
+  fi
+}
+
+# one file for the user manager (environment.d(5)) and, via a line in
+# ~/.xinitrc, for awesome: under xinit nothing reads environment.d for awesome
+# (checked in Xephyr, #136). Seeded once; the user owns it after.
+setup_env() {
+  local line
+  [[ -e "$ENVFILE" || -L "$ENVFILE" ]] || act "seeded $ENVFILE" write "$ENVFILE" "$(env_text)"
+  # shellcheck disable=SC2016 # printed for ~/.xinitrc, expanded there
+  line='set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-'"$NAME"'.conf"; set +a'
+  if ! grep -qsF -- "$line" "${XINITRC:-$HOME/.xinitrc}"; then
+    echo "session env: with startx/xinit, add this line to ~/.xinitrc before \`exec awesome\`:"
+    echo "  $line"
+  fi
+}
+
+# drop FILE: remove it, then its directories while they are empty, inside CONF and DATA only
+drop() {
+  local d="${1%/*}"
+  rm -f "$1"
+  while [[ "$d" == "$CONF"/* || "$d" == "$DATA"/* ]] && rmdir "$d" 2>/dev/null; do d="${d%/*}"; done
+}
+
+# undo_same FILE TEXT: a seed nobody edited goes, an edited one is the user's
+undo_same() {
+  [[ -f "$1" ]] || return 0
+  if [[ ! -L "$1" && "$(cat "$1")" == "$2" ]]; then
+    act "removed $1" drop "$1"
+  else
+    echo "kept $1 (edited, a link, or seeded by another version)"
+  fi
+}
+
+# undo_marked FILE LINES PATTERN: a file vimado generated says so in its first LINES
+undo_marked() {
+  [[ -f "$1" ]] || return 0
+  if [[ ! -L "$1" && "$(head -n "$2" "$1")" == *"$3"* ]]; then
+    act "removed $1" drop "$1"
+  else
+    echo "kept $1 (not vimado's)"
+  fi
+}
+
+undo() {
+  local f slot
+  undo_same "$USERCONF" "$(cat "$SRC/config.example.lua")"
+  undo_same "$ENVFILE" "$(env_text)"
+  for f in "$KITTYDIR/themes/$NAME"-*.conf; do
+    if our_theme "$f"; then act "removed $f" drop "$f"; fi
+  done
+  undo_marked "$KITTYDIR/$NAME.conf" 3 "generated by bin/gen-kitty.lua"
+  # what vimado writes while it runs: vimado/gtksync.lua, qtsync.lua, oskext.lua
+  for f in "$CONF"/gtk-{3,4}.0/settings.ini "$CONF/gtk-4.0/gtk.css"; do
+    undo_marked "$f" 1 "generated by vimado (vimado/gtk.lua)"
+  done
+  for slot in "$NAME-a" "$NAME-b"; do
+    for f in "$DATA/themes/$slot"/gtk-{3,4}.0/gtk.css; do
+      undo_marked "$f" 1 "generated by vimado (vimado/gtk.lua)"
+    done
+  done
+  for f in "$CONF/qt6ct/colors/$NAME.conf" "$CONF/qt6ct/qt6ct.conf"; do
+    undo_marked "$f" 1 "generated by vimado (vimado/qt.lua)"
+  done
+  for f in "$DATA/onboard/themes/$NAME"-*.{theme,colors}; do
+    undo_marked "$f" 4 "generated by vimado (vimado/onboard.lua)"
+  done
+
+  if grep -qsx "include $NAME.conf" "$KITTYDIR/kitty.conf"; then
+    echo "yours to remove: the line \`include $NAME.conf\` in $KITTYDIR/kitty.conf"
+  fi
+  if grep -qsF "90-$NAME.conf" "${XINITRC:-$HOME/.xinitrc}"; then
+    echo "yours to remove: the 90-$NAME.conf line in ${XINITRC:-$HOME/.xinitrc}"
+  fi
+  if [[ -e "$DATA/$NAME/ai-history.json" ]]; then echo "kept $DATA/$NAME (vimado AI's history)"; fi
+  # vimado sets these on somewm only (vimado/gtk.lua gsettings)
+  if command -v gsettings >/dev/null 2>&1 &&
+    [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" == "'$NAME-"* ]]; then
+    echo "GTK still names vimado's theme; to reset it:"
+    printf '  gsettings reset org.gnome.desktop.interface %s\n' gtk-theme font-name color-scheme
+  fi
+  echo "a vimado that is still running writes its GTK, Qt and kitty files again: log out of it first"
+}
+
+if [[ "$UNDO" -eq 1 ]]; then
+  undo
+else
+  setup_config
+  setup_kitty
+  setup_env
+fi

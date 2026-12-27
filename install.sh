@@ -6,19 +6,35 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd -P)"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/awesome"
 FONTDIR="$HOME/.local/share/fonts/vimado"
-REPLACE_RC=0; NOFONTS=0; NOUNITS=0; KEPT_RC=0
+REPLACE_RC=0; NOFONTS=0; NOUNITS=0; KEPT_RC=0; UNDO=0; DRY=0
 MARK="-- written by vimado/install.sh"
 
-usage() { echo "usage: install.sh [--replace-rc] [--no-fonts] [--no-units]"; }
+# <source in fonts/>[:<installed name>]
+FONTS=(
+  IosevkaCharon-Bold.ttf IosevkaCharonMono-Regular.ttf IosevkaCharonMono-Bold.ttf
+  darumadrop-one-v14-latin-regular.ttf:DarumadropOne-Regular.ttf
+  yusei-magic-v16-japanese_latin-regular.ttf:YuseiMagic-Regular.ttf
+  PermanentMarker-Regular.ttf CaveatBrush-Regular.ttf
+  InterTight-Regular.ttf InterTight-Medium.ttf InterTight-SemiBold.ttf InterTight-Bold.ttf
+  Inter-Regular.ttf JetBrainsMono-Regular.ttf JetBrainsMono-Medium.ttf JetBrainsMono-Bold.ttf
+)
+
+usage() { echo "usage: install.sh [--replace-rc] [--no-fonts] [--no-units] | --undo [-n]"; }
 for a in "$@"; do
   case "$a" in
     --replace-rc) REPLACE_RC=1 ;;
     --no-fonts)   NOFONTS=1 ;;
     --no-units)   NOUNITS=1 ;;
+    --undo)       UNDO=1 ;;
+    -n|--dry-run) DRY=1 ;;
     -h|--help)    usage; exit 0 ;;
     *)            usage >&2; exit 2 ;;
   esac
 done
+
+[[ "$DRY" -eq 0 || "$UNDO" -eq 1 ]] || { echo "install.sh: -n goes with --undo" >&2; exit 2; }
+UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+WLDIR="${XDG_DATA_HOME:-$HOME/.local/share}/wayland-sessions"
 
 stamp() { date +%Y%m%d%H%M%S; }
 # <path>.bak.<ts>, suffixed .N if taken: mv onto an existing backup would nest
@@ -45,6 +61,59 @@ EOF
   echo "wrote $DEST/rc.lua -> $SRC"
 }
 
+# --undo: remove what this script put in the home directory, only while it is
+# still ours, then vimado-setup's part. An rc.lua it backed up is named, not moved.
+undo() {
+  local f spec to b name="vimado"
+  # the file, then its directories while they are empty, up to HOME's own
+  drop() {
+    local d="${1%/*}"
+    if [[ "$DRY" -eq 1 ]]; then
+      echo "would: remove $1"
+      return
+    fi
+    rm -f "$1"
+    echo "removed $1"
+    while [[ "$d" == "${DEST%/*}"/* || "$d" == "${WLDIR%/*}"/* || "$d" == "${FONTDIR%/*}"/* ]] &&
+      rmdir "$d" 2>/dev/null; do d="${d%/*}"; done
+  }
+  if [[ -f "$DEST/rc.lua" ]] && is_stub; then
+    drop "$DEST/rc.lua"
+    for b in "$DEST"/rc.lua.bak.* "$DEST".bak.*; do
+      [[ ! -e "$b" ]] || echo "your earlier config: $b (move it back to use it)"
+    done
+  fi
+  # enabling a unit is a link too, in graphical-session.target.wants
+  for f in "$UNITDIR/$name"-* "$UNITDIR"/graphical-session.target.wants/"$name"-*; do
+    if [[ -L "$f" && "$(readlink "$f")" == */systemd/user/"${f##*/}" ]]; then drop "$f"; fi
+  done
+  for f in "$UNITDIR"/app-*@autostart.service.d/"$name".conf; do
+    if [[ -L "$f" && "$(readlink "$f")" == */systemd/user/xdg-twin.conf ]]; then
+      drop "$f"
+    fi
+  done
+  if [[ "$DRY" -eq 0 ]] && systemctl --user show-environment >/dev/null 2>&1; then
+    systemctl --user daemon-reload
+  fi
+  f="$WLDIR/$name.desktop"
+  if grep -qsE '^Exec=.*/bin/vimado-somewm( |$)' "$f"; then drop "$f"; fi
+  for spec in "${FONTS[@]}"; do
+    to="$FONTDIR/${spec##*:}"
+    if [[ -f "$to" ]]; then
+      if cmp -s "$SRC/fonts/${spec%%:*}" "$to"; then drop "$to"; else echo "kept $to (not this checkout's)"; fi
+    fi
+  done
+  [[ "$DRY" -eq 1 ]] || fc-cache -f >/dev/null 2>&1 || true
+  local -a args=(--undo)
+  [[ "$DRY" -eq 0 ]] || args+=(-n)
+  "$SRC/bin/vimado-setup" "${args[@]}"
+}
+is_stub() { [[ "$(head -n 1 "$DEST/rc.lua")" == *"$MARK"* ]]; }
+if [[ "$UNDO" -eq 1 ]]; then
+  undo
+  exit 0
+fi
+
 # 1-2. ~/.config/awesome/rc.lua: a stub that loads this checkout in place.
 # The rest of ~/.config/awesome is never touched.
 if [[ -d "$DEST" && "$(cd "$DEST" && pwd -P)" == "$SRC" && ! -L "$DEST" ]]; then
@@ -63,7 +132,7 @@ elif [[ -d "$DEST" ]] && is_vimado_tree "$DEST"; then
   bak="$(bak_path "$DEST")"
   mv "$DEST" "$bak"; echo "moved old copy install -> $bak (port any config.lua edits)"
   write_stub
-elif [[ ! -e "$DEST/rc.lua" && ! -L "$DEST/rc.lua" ]] || head -n 1 "$DEST/rc.lua" | grep -qF -- "$MARK"; then
+elif [[ ! -e "$DEST/rc.lua" && ! -L "$DEST/rc.lua" ]] || is_stub; then
   write_stub
 elif [[ "$REPLACE_RC" -eq 1 ]]; then
   bak="$(bak_path "$DEST/rc.lua")"
@@ -80,28 +149,16 @@ rules), so it can't be added to an existing one. To switch, rerun with
 EOF
 fi
 
-# 3. user config overlay — seeded once, never overwritten
-USERCONF="${VIMADO_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/vimado/config.lua}"
-if [ ! -e "$USERCONF" ]; then
-  mkdir -p "$(dirname "$USERCONF")"
-  cp "$SRC/config.example.lua" "$USERCONF"; echo "seeded $USERCONF"
-else
-  echo "kept existing $USERCONF"
-fi
+# 3. the user's own files: config.lua, kitty themes, session env. Also a
+# command of its own, for an install that isn't this script (#824)
+"$SRC/bin/vimado-setup"
 
 # 4. fonts — everything the design names is bundled as TTF (docs/ASSETS.md); no network fetch.
 # A missing source file warns and moves on: fonts must not abort the rc.lua install.
 if [ "$NOFONTS" -eq 0 ]; then
   mkdir -p "$FONTDIR"
   nfonts=0
-  # <source in fonts/>[:<installed name>]
-  for spec in \
-    IosevkaCharon-Bold.ttf IosevkaCharonMono-Regular.ttf IosevkaCharonMono-Bold.ttf \
-    darumadrop-one-v14-latin-regular.ttf:DarumadropOne-Regular.ttf \
-    yusei-magic-v16-japanese_latin-regular.ttf:YuseiMagic-Regular.ttf \
-    PermanentMarker-Regular.ttf CaveatBrush-Regular.ttf \
-    InterTight-Regular.ttf InterTight-Medium.ttf InterTight-SemiBold.ttf InterTight-Bold.ttf \
-    Inter-Regular.ttf JetBrainsMono-Regular.ttf JetBrainsMono-Medium.ttf JetBrainsMono-Bold.ttf; do
+  for spec in "${FONTS[@]}"; do
     from="${spec%%:*}"; to="${spec##*:}"
     if cp "$SRC/fonts/$from" "$FONTDIR/$to"; then
       nfonts=$((nfonts + 1))
@@ -120,19 +177,6 @@ fi
 # (programs in a per-distro libexec dir). core: the default keys and enabled
 # session units use it; optional: vimado degrades gracefully without it. A missing
 # program of either tier is printed, never a failure of the install.
-ASKPASS_PATHS=/usr/lib/ssh/x11-ssh-askpass:/usr/bin/ssh-askpass # Arch, then Ubuntu
-askpass_path() { # first existing x11-ssh-askpass; empty (not a failure) when none
-  local -a paths
-  local p
-  IFS=: read -ra paths <<<"$ASKPASS_PATHS"
-  for p in "${paths[@]}"; do
-    if [[ -x "$p" ]]; then
-      printf '%s\n' "$p"
-      return 0
-    fi
-  done
-  return 0
-}
 STACK=(
   "kitty|terminal|kitty|kitty|core"
   "pamixer|volume widget; amixer without it|pamixer|pamixer|core"
@@ -150,7 +194,7 @@ STACK=(
   "picom|compositing|picom|picom|optional"
   "nm-applet|network tray applet|network-manager-applet|network-manager-gnome|optional"
   "startx|start awesome from a tty (~/.xinitrc)|xorg-xinit|xinit|optional"
-  "ssh-askpass=$ASKPASS_PATHS|ssh passphrase prompt without a tty|x11-ssh-askpass|ssh-askpass|optional"
+  "ssh-askpass=/usr/lib/ssh/x11-ssh-askpass:/usr/bin/ssh-askpass|ssh passphrase prompt without a tty|x11-ssh-askpass|ssh-askpass|optional"
   "qt6ct|Qt apps follow the theme and ink (opt-in: qt = true, see docs/CUSTOMIZING.md#qt)|qt6ct|qt6ct|optional"
   "Xephyr|nested test sessions and bin/vimado-tutor: test-xephyr.sh runs vimado in a nested window|xorg-server-xephyr|xserver-xephyr|optional"
   "inotifywait|dev: test-xephyr.sh -w restarts the nested awesome on edits|inotify-tools|inotify-tools|optional"
@@ -193,69 +237,9 @@ for f in /usr/share/dbus-1/services/*.service "${XDG_DATA_HOME:-$HOME/.local/sha
   fi
 done
 
-# 5. kitty — theme files for `kitten themes`, vimado.conf seeded once (the WM
-# rewrites it); kitty.conf is the user's: print the include, never edit it
-KITTYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
-mkdir -p "$KITTYDIR/themes"
-for f in "$SRC"/kitty/vimado-*.conf; do
-  t="$KITTYDIR/themes/$(basename "$f")"
-  # a symlink to some checkout's kitty/<same name> is ours (maybe an older checkout)
-  if [[ -L "$t" && "$(readlink "$t")" == */kitty/"$(basename "$f")" ]] || [[ ! -e "$t" && ! -L "$t" ]]; then
-    ln -sfn "$f" "$t"
-  else
-    echo "kept $t (not ours)"
-  fi
-done
-# a renamed theme (#520) leaves our old link dangling
-for t in "$KITTYDIR"/themes/vimado-*.conf; do
-  if [[ -L "$t" && ! -e "$t" && "$(readlink "$t")" == */kitty/"$(basename "$t")" ]]; then
-    rm -f "$t"
-    echo "removed stale $t"
-  fi
-done
-echo "kitty themes linked into $KITTYDIR/themes"
-if [[ ! -e "$KITTYDIR/vimado.conf" ]]; then
-  cp "$SRC/kitty/vimado-manga-kami.conf" "$KITTYDIR/vimado.conf"
-  echo "seeded $KITTYDIR/vimado.conf"
-fi
-if ! grep -qsx 'include vimado.conf' "$KITTYDIR/kitty.conf"; then
-  echo "kitty: add this line to $KITTYDIR/kitty.conf to follow the vimado theme and tag ink:"
-  echo "  include vimado.conf"
-fi
-
-# 6. session env — one file for the user manager (environment.d(5)) and, via
-# a line in ~/.xinitrc, for awesome: under xinit nothing reads environment.d
-# for awesome (checked in Xephyr, #136). Seeded once; the user owns it after.
-ENVFILE="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"
-if [[ ! -e "$ENVFILE" && ! -L "$ENVFILE" ]]; then
-  mkdir -p "${ENVFILE%/*}"
-  askpass="$(askpass_path)"
-  {
-    echo "# written by vimado/install.sh; yours now, install.sh never rewrites it."
-    echo "# Read by the systemd user manager (environment.d(5)) and by awesome"
-    echo "# through ~/.xinitrc; vimado-session.sh imports these into the manager."
-    echo "# ssh passphrase prompt when there is no tty (x11-ssh-askpass)"
-    if [[ -n "$askpass" ]]; then
-      echo "SSH_ASKPASS=$askpass"
-    else
-      echo "#SSH_ASKPASS=/usr/lib/ssh/x11-ssh-askpass"
-    fi
-    echo "# Qt theming, opt-in (#137): uncomment, install qt6ct and set qt = true in config.lua"
-    echo "#QT_QPA_PLATFORMTHEME=qt6ct"
-  } >"$ENVFILE"
-  echo "seeded $ENVFILE"
-fi
-# shellcheck disable=SC2016 # printed for ~/.xinitrc, expanded there
-XINITRC_LINE='set -a; . "${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-vimado.conf"; set +a'
-if ! grep -qsF -- "$XINITRC_LINE" "${XINITRC:-$HOME/.xinitrc}"; then
-  echo "session env: with startx/xinit, add this line to ~/.xinitrc before \`exec awesome\`:"
-  echo "  $XINITRC_LINE"
-fi
-
-# 7. session daemons — systemd user units, linked like the kitty themes; the
+# 5. session daemons — systemd user units, linked like the kitty themes; the
 # core ones enabled (a missing binary only skips its unit: Condition*), the
 # optional ones (picom, nm-applet) left for the user to enable
-UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 if [[ "$NOUNITS" -eq 1 ]]; then
   :
 elif ! systemctl --user show-environment >/dev/null 2>&1; then
@@ -284,11 +268,10 @@ else
   echo "  optional: systemctl --user enable vimado-picom.service vimado-nm-applet.service"
 fi
 
-# 8. somewm session entry: display managers list ~/.local/share/wayland-sessions
+# 6. somewm session entry: display managers list ~/.local/share/wayland-sessions
 # only sometimes (greetd's tuigreet with --sessions, ly); GDM and SDDM read the
 # system dir, which takes root, so that copy is printed, not run. TryExec hides
 # the entry while somewm is not installed.
-WLDIR="${XDG_DATA_HOME:-$HOME/.local/share}/wayland-sessions"
 mkdir -p "$WLDIR"
 cat >"$WLDIR/vimado.desktop" <<DESKTOP
 [Desktop Entry]

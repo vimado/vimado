@@ -38,6 +38,7 @@ kitty themes, the [session env](#session-env) file, and links and enables the
 | `--replace-rc` | back up an existing `rc.lua` (`rc.lua.bak.<timestamp>`) and replace it |
 | `--no-fonts` | skip the font install |
 | `--no-units` | skip the systemd user units (session daemons) |
+| `--undo` | [remove what it installed](#undo); add `-n` to only print what would go |
 | `-h`, `--help` | usage |
 
 The checkout stays where you cloned it (move it => rerun). An `rc.lua` that install.sh didn't write
@@ -48,6 +49,32 @@ copy/symlink installs are migrated. Log out and choose "awesome", or `mod+shift+
 
 Overrides go in `~/.config/vimado/config.lua`, never in the checkout: [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md).
 To use vimado from your own `rc.lua` instead, see [library use](docs/CUSTOMIZING.md#use-as-a-library).
+
+### Per-user files
+
+vimado runs on its defaults with none of these. `bin/vimado-setup`, which `install.sh` calls, puts them in place;
+it is safe to rerun and never rewrites a file of yours (`-n` only prints):
+
+| file | what for |
+|------|----------|
+| `~/.config/vimado/config.lua` (or `$VIMADO_CONFIG`) | your settings, seeded once from `config.example.lua` |
+| `~/.config/kitty/themes/vimado-*.conf`, `vimado.conf` | kitty's themes (links) and the live one; you add `include vimado.conf` |
+| `~/.config/environment.d/90-vimado.conf` | the [session env](#session-env), seeded once |
+
+### Undo
+
+Log out of vimado first (a running one writes its theme files again), then:
+
+```bash
+./install.sh --undo -n      # what would go
+./install.sh --undo
+```
+
+It removes the `rc.lua` stub, the units' links, the fonts, the somewm entry, and through `bin/vimado-setup --undo`
+the per-user files plus the GTK, Qt and Onboard files vimado generates while it runs. Only what is still vimado's
+goes: links into a vimado tree, seeds nobody edited, files with vimado's marker line. The rest is kept and
+listed: an edited `config.lua` or session env, vimado AI's history, your lines in `kitty.conf` and `~/.xinitrc`.
+An `rc.lua` that `--replace-rc` backed up is named, for you to move back.
 
 ### Coming from fllowm
 

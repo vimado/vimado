@@ -24,7 +24,7 @@ BENCH_ARGS  ?=
 SOMEWM_PREFIX ?=
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua 'examples/*.lua')
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-api check-api gen-mcp check-mcp gen-themes check-themes gen-config check-config check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-api check-api gen-mcp check-mcp gen-themes check-themes gen-config check-config check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-setup test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api check-mcp check-themes check-config test  ## syntax, lint, kitty/gtk/qt/onboard/keys/api/mcp/themes/config-drift and unit tests (no X server)
@@ -214,6 +214,10 @@ test-integration-mcp:  ## vimado's MCP socket and tools in awesome under xvfb
 # 1280x800: bin/vimado-tutor's size; the script adds a two-head Xephyr run
 test-integration-tutor:  ## replay every vimado tutor lesson's solution in awesome under xvfb
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
+
+# not part of check: CI's alpine has no bash
+test-setup:  ## bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server)
+	bash spec/install/setup.sh
 
 test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX)
 	SOMEWM_PREFIX="$(SOMEWM_PREFIX)" bash spec/somewm/run.sh
