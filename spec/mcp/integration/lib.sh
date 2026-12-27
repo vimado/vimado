@@ -2,7 +2,7 @@
 # spec/mcp/integration/lib.sh — shared harness for vimado's MCP integration
 # scripts (sourced, after `set -euo pipefail`): a private XDG_RUNTIME_DIR,
 # awesome on the checkout's rc.lua, assertions, and MCP sessions through
-# bin/vimado-mcp. Callers re-exec under dbus-run-session first.
+# bin/vimado-mcp. Callers source spec/private_session.sh first.
 
 AWESOME=${AWESOME:-awesome} # the build under test, e.g. one on LuaJIT
 

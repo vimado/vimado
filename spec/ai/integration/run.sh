@@ -2,10 +2,8 @@
 # spec/ai/integration/run.sh
 set -e
 
-# Always re-exec under a private D-Bus session. Testing $DBUS_SESSION_BUS_ADDRESS is not
-# enough: a desktop session exports it, so the test awesome would share the user's bus
-# and awesome-client would talk to the wrong (or no) awesome.
-[ -z "${VIMADO_TEST_BUS:-}" ] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../../private_session.sh"
 
 MOCK_PORT=19999
 AWESOME_CONF="$(pwd)/spec/ai/integration/rc_test.lua"

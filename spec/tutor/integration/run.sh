@@ -9,7 +9,8 @@
 # Usage: run.sh [lesson]   (default: every lesson, then the extra runs)
 set -euo pipefail
 
-[[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../../private_session.sh"
 unset VIMADO_NESTED
 
 AWESOME=${AWESOME:-awesome} # the build under test, e.g. one on LuaJIT
