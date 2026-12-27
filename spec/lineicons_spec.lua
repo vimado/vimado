@@ -91,9 +91,14 @@ describe("lineicons.ops", function()
     assert.are.same({ kind = "rect", x = 2, y = 4, w = 20, h = 16, r = 2 }, lineicons.ops("floating")[1])
   end)
 
-  it("draws the launcher as the mark's centreline (#799)", function()
-    assert.are.same({ kind = "path", points = { { 5, 5 }, { 19, 5 }, { 19, 19 }, { 5, 19 } }, closed = false },
-      lineicons.ops("launcher")[1])
+  it("draws the launcher as ビ in four strokes (#848)", function()
+    local function path(...) return { kind = "path", points = { ... }, closed = false } end
+    assert.are.same({
+      path({ 4.15, 6.3 }, { 4.15, 19.42 }, { 17.7, 19.42 }),
+      path({ 4.15, 12.88 }, { 12.6, 12.88 }),
+      path({ 13.9, 3.1 }, { 15.3, 7.8 }),
+      path({ 18.8, 3.1 }, { 20.2, 7.8 }),
+    }, lineicons.ops("launcher"))
   end)
 
   it("caches per id", function()

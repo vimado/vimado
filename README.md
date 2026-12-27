@@ -1,6 +1,7 @@
 # 窓 vimado — a vim-like AwesomeWM manga shell
 
-vimado (vi + 窓, *mado*, a window) is a window manager that works like vim and looks like manga.
+**vimado** (*vee-MAH-doh*, ビマド): vi + 窓 *mado*, "window".
+A window manager that works like vim and looks like manga.
 
 Your desktop is a document: each tag is a line, and the windows on it are its words
 ([ADR 0012](https://github.com/vimado/vimado/blob/docs/adr/0012-the-desktop-as-a-vim-document.md)).

@@ -38,12 +38,19 @@ function G.unit_fit(w, h, unit)
   return (w - unit * s) / 2, (h - unit * s) / 2, s
 end
 
--- the launcher mark (#799, design FullGutter 6): a 24-unit panel frame
--- open on the left. manga draws the centreline `M5 6.75H17.25V17.25H5` at
--- MARK_STROKE (butt caps, miter joins); nahui the `launcher` line icon. `scale`
--- is px per unit; the manga stroke snaps to whole px, at least 2, as drawn.
+-- the launcher mark, ビ (#848, design FullGutter 6), in a 24-unit box. manga
+-- strokes MARK_BODY's polylines at MARK_STROKE (butt caps, miter joins) and
+-- fills MARK_TICKS; nahui draws the `launcher` line icon. `scale` is px per
+-- unit; the manga stroke snaps to whole px, at least 2, as drawn.
 G.MARK_UNIT = 24
-G.MARK_CENTRELINE = { { 5, 6.75 }, { 17.25, 6.75 }, { 17.25, 17.25 }, { 5, 17.25 } }
+G.MARK_BODY = {
+  { { 3.82, 5.45 }, { 3.82, 19.09 }, { 18.55, 19.09 } },
+  { { 3.82, 12.55 }, { 13.09, 12.55 } },
+}
+G.MARK_TICKS = {
+  { { 12.4, 2.18 }, { 14.9, 2.18 }, { 16.6, 8.73 }, { 14.1, 8.73 } },
+  { { 17.3, 2.18 }, { 19.8, 2.18 }, { 21.5, 8.73 }, { 19, 8.73 } },
+}
 G.MARK_STROKE = 3.5
 function G.mark_stroke(scale)
   return math.max(2, math.floor(G.MARK_STROKE * scale + 0.5))

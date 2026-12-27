@@ -52,7 +52,7 @@ cell for draws nothing there, so one config works across a day / night pair of d
 
 | id | manga | nahui |
 |---|---|---|
-| `launcher` | the launcher mark in the line's ink block | the launcher mark on the launch ground |
+| `launcher` | the ビ mark in the line's ink block | the ビ mark on the launch ground |
 | `aux` | the gutter toggle (▮ / ▯) | — |
 | `taglist` | tag numerals, ruled | tags with the focus bracket and occupied dot |
 | `layout` | the layout cell (fixed width, centred) | the layout pictogram |
@@ -230,7 +230,7 @@ wvkbd's), or it would push them off the screen. A layer-shell client sets its ow
 
 | | |
 |---|---|
-| ![Gutter hidden, every line in the top bar](screens/aux-hidden.png) | ![Rofi launcher](screens/launcher.png) |
+| ![Gutter hidden, every line in the top bar](screens/aux-hidden.png) | ![The launcher](screens/launcher.png) |
 | **`mod+shift+z b`** (`Zb`) hides the gutter; the top taglist then shows every line with occupancy dots. | **`mod+r`** opens the launcher: the installed apps in the palette, themed live. |
 | ![Empty tag with the SHIIN bubble over the SFX wallpaper](screens/empty-tag.png) | ![Desk menu on right-click of the desktop](screens/desk-menu.png) |
 | An **empty tag** shows the SHIIN bubble over the Cairo SFX wallpaper, in that tag's ink. | **Right-click** the desktop for the desk menu: launcher, palette, layout, restart, workspaces. |
