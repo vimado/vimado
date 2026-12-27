@@ -1,7 +1,7 @@
 # vimado — agent notes
 
-AwesomeWM v4.3 WM, two skins (manga ships, nahui to come); design system: the vimado artifact
-(docs/vimado-design). Modular `vimado/*` library + standalone `rc.lua`.
+AwesomeWM v4.3 WM, two skins (manga ships, nahui to come); design: the vimado design system,
+branch `docs/vimado-design`. Modular `vimado/*` library + standalone `rc.lua`.
 fllowm is merged in (vimado AI).
 
 ## Layout
@@ -258,14 +258,9 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
   an entry in `vimado/knobs.lua` (`make gen-config` writes `docs/CONFIG.md`), the why and examples (no defaults) in `docs/CUSTOMIZING.md`; themes/density/DPI/screens: `docs/THEMES.md`.
 - Keybinding tables are generated: edit the keytable (`label`, optional `doc` / `row`), run `make gen-keys`.
 
-## Design & forge
-- Design source: the vimado artifact (above); snapshot on orphan branch `docs/vimado-design`
-  (`SOURCE.md` names the version). Its manga-skin upstream, the manga (t)ui artifact
-  (docs/vimado-design), is snapshotted the same way on `docs/manga-tui-design`;
-  after re-snapshotting either, run `make check-design`. Orphan branch `docs/design` is the legacy
-  handoff: reference only; on conflict the artifact wins.
-- Forgejo at `github.com` (SSH `github.com`), repo `vimado/vimado`; the
-  source repo is `fllowm`.
+## Design
+- Design source: orphan branch `docs/vimado-design` (`SOURCE.md` names the version). After re-snapshotting it, run
+  `make check-design`.
 
 ## Don't
 - Don't add app/window content (jupyter/btop/vim/etc.) — those are real apps; we theme chrome only.

@@ -15,6 +15,7 @@ manga-ref/
 
 # agent / skills tooling
 .agents/
+CLAUDE.local.md
 skills-lock.json
 .worktrees/
 
