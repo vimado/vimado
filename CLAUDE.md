@@ -64,6 +64,10 @@ fllowm is merged in (vimado AI).
 - `vimado/tabdrop.lua` — the `+n` drop list (#768, BarSpace 3A): the folded clients under the bar on one vimado/draw canvas, click focuses; geometry + hit test `bartab.drop` / `drop_hit`. Runtime.
 - `vimado/help.lua` — the docs opened from the palette (`help [doc [section]]`, `Zh`, #509): doc list, `docs` knob check, viewer
   command line, argv in the terminal, section heading (`less +/`). Pure; `vimado/modes/cmd.lua` `open_doc` runs it.
+- `vimado/adr.lua` — the ADRs (the orphan branch `docs/adr`) as `help adr [n|words]` rows (#821):
+  `ls-tree` names, front-matter status and `# N.` title (`git grep` output), number / title matching, front matter
+  stripped. Pure; `vimado/adrscan.lua` runs git (local branch first, then `origin/docs/adr`; async, argv, cached),
+  `vimado/rowsrc.lua` builds the rows, `vimado/modes/cmd.lua` `open_adr` opens one.
 - `vimado/lineicons.lua` — nahui 24-grid line pictograms (PropGlyphs SVG subset) as draw ops. Pure;
   `vimado/lineicon.lua` draws one as a widget (runtime, tasklist + titlebars).
 - `vimado/bsp.lua` — the `bsp` layout's tree (#17): insert at the focused leaf, close promotes the sibling, swap. Pure;

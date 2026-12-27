@@ -415,7 +415,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `ZR` / `Z^Q` | restart / quit awesome |
 | `ga` | toggle vimado AI chat (with `ai` on; [ai.md](ai.md)) |
 | `Zz` | zen mode: hide the bars, the gutter and the idle keyhint; a hover on the screen edge or any mode brings them back, clients keep one slim title strip. Global, or per line with `zen.scope = "line"` ([CUSTOMIZING.md](CUSTOMIZING.md)); kept across a restart (`mod+shift+z z`) |
-| `Zh` | open vimado's docs (README first) in the `docs.viewer`, in the `terminal`; the palette's `help [doc [section]]` picks one ([CUSTOMIZING.md](CUSTOMIZING.md)) |
+| `Zh` | open vimado's docs (README first) in the `docs.viewer`, in the `terminal`; the palette's `help [doc [section]]` picks a doc, `help adr [n\|words]` an ADR from the `docs/adr` branch ([CUSTOMIZING.md](CUSTOMIZING.md)) |
 | `Zk` | show / hide the on-screen keyboard, docked under the focused screen (`mod+shift+z k`; also the palette's `osk` and the bar button at touch / tv; [CUSTOMIZING.md](CUSTOMIZING.md#on-screen-keyboard)) |
 | `gh` / `gl` / `gk` / `gj` / `gs` / `ge` / `gm` | scroll layout: scroll the strip one column left / right (`{n}gh`: n columns), one row up / down on a portrait screen's vertical strip (`{n}gk`: n rows), put the cursor's word at the start / end edge, centre it (no-op in other layouts; width: client mode `z H` / `z L`, a row's height also `z K` / `z J`) |
 | `^H` `^J` `^K` `^L` | move the focused floating client left / down / up / right (`{n}`: n steps; tiled: nothing, a dock stays at its edge), as `z` `h` `j` `k` `l` without client mode |

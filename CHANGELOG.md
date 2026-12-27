@@ -21,6 +21,11 @@
 ### Added
 - vimado has a version, `0.1.0-dev` (#824): MCP reports it as `vimado_state.version` and `serverInfo.version`. How it
   relates to `vimado.api`'s own, and what a release needs: CONTRIBUTING.md "Releases".
+- `help ai` and `help adr [n|words]` (#821): `docs/ai.md` joins the docs, and the palette opens the
+  architecture decision records on the orphan `docs/adr` branch (local first, then `origin/docs/adr`) by number
+  (`12`, `0012`) or title words; `help adr` lists them with their front-matter status. git runs async, as argv,
+  no shell; a checkout without the branch, without git or without a repo lists none, no error. Opens in the
+  `docs` viewer. The docs spec now fails on a `docs/*.md` file that is neither listed nor excluded.
 - The config reference, [docs/CONFIG.md](docs/CONFIG.md) (#815): every `config.lua` key with its type, accepted
   values, default and guide link, generated from the code and checked by `make check`. `help config [key]` opens it
   from the palette, agents read it as `vimado://docs/CONFIG.md`; `docs/CUSTOMIZING.md` stays the guide.
