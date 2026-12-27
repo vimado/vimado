@@ -208,7 +208,8 @@ fllowm is merged in (vimado AI).
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
   `vimado-session.target` (no-op with `VIMADO_SESSION=0`; Xephyr/capture set it, `test-xephyr.sh -s` opts in).
   `bin/vimado-setup` (#824) owns the per-user files (config seed, kitty, session env) and their `--undo`; `install.sh` calls it.
-  `bin/vimado-somewm` starts somewm on the rc (session env, bus); install.sh's wayland-sessions entry runs it (#407).
+  `bin/vimado-awesome` / `bin/vimado-somewm` start awesome / somewm on their own tree's rc.lua with the session env (#407, #824);
+  `sessions/*.desktop.in` are the login entries. `bin/vimado <command>` runs `bin/vimado-<command>`.
 
 ## Naming
 - Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**

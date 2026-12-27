@@ -84,7 +84,7 @@ local function body()
     out[#out + 1] = ""
     out[#out + 1] = "<b>" .. ui.esc("lesson " .. tutor.score(total, par)) .. "</b>"
     local nxt = tutor.LESSONS[index + 1]
-    out[#out + 1] = dim(nxt and ("next: bin/vimado-tutor " .. nxt.id) or "that was the last lesson")
+    out[#out + 1] = dim(nxt and ("next lesson: " .. nxt.id) or "that was the last lesson")
   end
   out[#out + 1] = ""
   out[#out + 1] = dim("mod+; enters normal mode, Escape leaves it")

@@ -22,19 +22,19 @@ describe("bin/vimado-somewm Lua check", function()
   setup(function()
     bash = sh("command -v bash"):gsub("%s+$", "")
     dir = sh("mktemp -d"):gsub("%s+$", "")
-    sh(("mkdir -p '%s/awesome' && touch '%s/awesome/rc.lua'"):format(dir, dir))
+    sh(("for t in dirname readlink; do ln -s \"$(command -v $t)\" '%s/'; done"):format(dir))
   end)
 
   teardown(function() sh(("rm -r '%s'"):format(dir)) end)
 
   -- version: `somewm --version`'s Lua line, nil for a somewm that prints none;
   -- libs: what the stub ldd lists, nil for no ldd at all
-  local function run(version, libs)
+  local function run(version, libs, args)
     sh(("rm -f '%s/somewm' '%s/ldd'"):format(dir, dir))
     write(dir .. "/somewm", lines("#!/bin/sh",
       'if [ "$1" = --version ]; then',
       version and ("  echo '**Lua:** " .. version .. "'") or "  exit 1",
-      "else echo STARTED desktop=$XDG_CURRENT_DESKTOP; fi"))
+      "else echo \"STARTED desktop=$XDG_CURRENT_DESKTOP args=$*\"; fi"))
     if libs then
       local body = { "#!/bin/sh" }
       for _, lib in ipairs(libs) do
@@ -42,9 +42,9 @@ describe("bin/vimado-somewm Lua check", function()
       end
       write(dir .. "/ldd", lines((table.unpack or unpack)(body)))
     end
-    sh(("chmod +x '%s'/*"):format(dir))
+    sh(("chmod +x '%s/somewm'; [ ! -e '%s/ldd' ] || chmod +x '%s/ldd'"):format(dir, dir, dir))
     local out = sh(("env -i PATH='%s' XDG_CONFIG_HOME='%s' DBUS_SESSION_BUS_ADDRESS=x "
-      .. "'%s' bin/vimado-somewm 2>&1; echo \"rc=$?\""):format(dir, dir, bash))
+      .. "'%s' bin/vimado-somewm %s 2>&1; echo \"rc=$?\""):format(dir, dir, bash, args or ""))
     return out, tonumber(out:match("rc=(%d+)"))
   end
 
@@ -104,6 +104,18 @@ describe("bin/vimado-somewm Lua check", function()
 
   it("names somewm, then vimado, as the desktop (#458)", function()
     local out = run("Lua 5.3 (compiled: Lua 5.3.6)", nil)
-    assert.truthy(out:find("desktop=somewm:vimado\n", 1, true), out)
+    assert.truthy(out:find("desktop=somewm:vimado ", 1, true), out)
+  end)
+
+  it("loads its own tree's rc.lua, or -c's (#824)", function()
+    local here = sh("pwd -P"):gsub("%s+$", "")
+    local lua = "Lua 5.3 (compiled: Lua 5.3.6)"
+    local out = run(lua, nil, "-d")
+    assert.truthy(out:find("args=-c " .. here .. "/rc.lua -d\n", 1, true), out)
+    write(dir .. "/mine.lua", "")
+    out = run(lua, nil, ("-c '%s/mine.lua' -d"):format(dir))
+    assert.truthy(out:find("args=-c " .. dir .. "/mine.lua -d\n", 1, true), out)
+    local _, code = run(lua, nil, "-c /nonexistent/rc.lua")
+    assert.are.equal(1, code)
   end)
 end)
