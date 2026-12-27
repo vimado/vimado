@@ -80,13 +80,52 @@ local function bounds(n)
   return ""
 end
 
--- values: list a string's values in place of the word (the field tables)
-local function type_text(n, values)
+-- ── lists ────────────────────────────────────────────────────────────────
+
+-- A list two places of one entry would spell out is written once, in the entry's
+-- bullets (#828). entry() sets `use(kind, field, text)`: the text, or nil where
+-- the place has to point up at it instead. `field` is nil for the entry's own.
+local use
+
+local function listed(kind, field, text)
+  local s = use(kind, field, text)
+  return s and kind .. ": " .. s or kind .. ": listed above"
+end
+
+-- is `default` every id of `items`, in any order?
+local function all_of(default, items)
+  if type(default) ~= "table" or #default ~= #items then return false end
+  local have = {}
+  for _, x in ipairs(default) do have[x] = true end
+  for _, x in ipairs(items) do
+    if not have[x] then return false end
+  end
+  return true
+end
+
+local function items_text(n)
+  -- the default already spells them
+  if all_of(n.default, ref.names(n.entry.items)) then return "the ids in the default" end
+  return strings(n.entry.items)
+end
+
+-- do the node's field rows already name every key it accepts?
+local function has_rows(n)
+  local have = {}
+  for _, c in ipairs(n.children) do have[c.name] = true end
+  for _, k in ipairs(ref.names(n.entry.names)) do
+    if not have[k] then return false end
+  end
+  return true
+end
+
+-- field: in a field table, which lists a string's values in place of the word
+local function type_text(n, field)
   local e, out = n.entry, {}
   for i, t in ipairs(n.types) do
     if t == "true" or t == "false" then t = code(t)
     elseif t == "list" then t = "list" .. (e.of and " of " .. e.of or "")
-    elseif t == "string" and values and e.values then t = strings(e.values)
+    elseif t == "string" and field and e.values then t = use("Values", field, strings(e.values)) or "one of the values above"
     elseif t == "string" and e.form then t = "string (" .. e.form .. ")"
     elseif n.types[i] == "number" or n.types[i] == "whole number" then t = t .. bounds(n) end
     out[i] = t
@@ -101,12 +140,12 @@ end
 
 local function sentence(s) return s:sub(1, 1):upper() .. s:sub(2) end
 
-local function what(parent, n)
+local function what(parent, n, field)
   local e = n.entry
   local role = ref.role(parent, n)
   local s = (role and sentence(role) .. ". " or "") .. e.text
-  if e.names then s = s .. " Keys: " .. key_names(e.names) .. "." end
-  if e.items then s = s .. " Items: " .. strings(e.items) .. "." end
+  if e.names and not has_rows(n) then s = s .. " " .. listed("Keys", field, key_names(e.names)) .. "." end
+  if e.items then s = s .. " " .. listed("Items", field, items_text(n)) .. "." end
   if e.unset then s = s .. " Unset: " .. e.unset .. "." end
   return s
 end
@@ -119,22 +158,38 @@ local function rows(knob, parent, out)
     -- a table whose keys have rows of their own doesn't repeat their defaults
     local d = #n.children > 0 and type(n.default) == "table" and next(n.default) ~= nil and n.default[1] == nil
       and "below" or default_text(n)
-    out[#out + 1] = ("| %s | %s | %s | %s |"):format(code((n.label:sub(#knob + 1):gsub("^%.", ""))), cell(type_text(n, true)), cell(d), cell(what(parent, n)))
+    local field = code((n.label:sub(#knob + 1):gsub("^%.", "")))
+    out[#out + 1] = ("| %s | %s | %s | %s |"):format(field, cell(type_text(n, field)), cell(d), cell(what(parent, n, field)))
     rows(knob, n, out)
   end
 end
 
 -- ── guide links ──────────────────────────────────────────────────────────
 
-local anchors = {} -- doc -> anchor -> link text
+local anchors = {} -- doc -> anchor -> the heading it lands under
 local function anchors_of(doc)
   if anchors[doc] then return anchors[doc] end
-  local out, fenced = {}, false
+  local out, fenced, heading = {}, false, nil
+  local alone = {} -- anchors on their own line, waiting for the heading below
   for _, line in ipairs(read_lines("docs/" .. doc)) do
     if line:match("^%s*```") then fenced = not fenced end
     local h = not fenced and line:match("^#+%s+(.-)%s*$")
-    if h then out[h:lower():gsub("[^%w%s_-]", ""):gsub("%s", "-")] = h end
-    for id in line:gmatch('<a id="([^"]+)"></a>') do out[id] = code(id) end
+    if h then
+      heading = h
+      out[h:lower():gsub("[^%w%s_-]", ""):gsub("%s", "-")] = h
+      for _, id in ipairs(alone) do out[id] = h end
+      alone = {}
+    end
+    local only = line:match('^%s*<a id="([^"]+)"></a>%s*$')
+    if only then
+      alone[#alone + 1] = only
+    else
+      for id in line:gmatch('<a id="([^"]+)"></a>') do out[id] = heading end
+      if not h and line:match("%S") then
+        for _, id in ipairs(alone) do out[id] = heading end
+        alone = {}
+      end
+    end
   end
   anchors[doc] = out
   return out
@@ -157,7 +212,7 @@ function BLOCKS.knobs()
   if not ok then fail(nodes) end
   local out = {}
   local function add(fmt, ...) out[#out + 1] = select("#", ...) > 0 and fmt:format(...) or fmt end
-  for _, n in ipairs(nodes) do
+  local function entry(n)
     local e = n.entry
     add("")
     add("### %s", n.name)
@@ -165,9 +220,9 @@ function BLOCKS.knobs()
     add("%s", e.text)
     add("")
     add("- Type: %s", type_text(n))
-    if e.values then add("- Values: %s", strings(e.values)) end
-    if e.items then add("- Items: %s", strings(e.items)) end
-    if e.names then add("- Keys: %s", key_names(e.names)) end
+    if e.values then add("- Values: %s", use("Values", nil, strings(e.values))) end
+    if e.items then add("- Items: %s", use("Items", nil, items_text(n))) end
+    if e.names and not has_rows(n) then add("- Keys: %s", use("Keys", nil, key_names(e.names))) end
     local per_field = type(n.default) == "table" and n.default[1] == nil and #n.children > 0 and #lua(n.default) > 60
     if per_field then add("- Default: per field, below")
     else add("- Default: %s%s", default_text(n), e.unset and " (" .. e.unset .. ")" or "") end
@@ -178,6 +233,36 @@ function BLOCKS.knobs()
       add("| field | type | default | what |")
       add("|---|---|---|---|")
       rows(n.name, n, out)
+    end
+  end
+  for _, n in ipairs(nodes) do
+    -- once to see which lists repeat, then again with each written once
+    local seen, shared = {}, {}
+    use = function(kind, field, text)
+      local s = seen[text]
+      if not s then
+        s = { kind = kind, text = text, fields = {}, times = 0 }
+        seen[text], shared[#shared + 1] = s, s
+      end
+      s.times = s.times + 1
+      s.fields[#s.fields + 1] = field
+      s.own = s.own or field == nil
+      return text
+    end
+    local mark = #out
+    entry(n)
+    for i = #out, mark + 1, -1 do out[i] = nil end
+    use = function(_, field, text)
+      if field == nil or seen[text].times < 2 then return text end
+    end
+    entry(n)
+    -- a repeated list the entry's own bullets don't have gets one, under Type
+    local at = mark + 6
+    for _, s in ipairs(shared) do
+      if s.times > 1 and not s.own then
+        at = at + 1
+        table.insert(out, at, ("- %s of %s: %s"):format(s.kind, table.concat(s.fields, ", "), s.text))
+      end
     end
   end
   add("")

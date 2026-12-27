@@ -51,7 +51,7 @@ Your own commands, run once per session, not again on a restart.
 - Type: list of shell strings or argv lists
 - Default: `{}`
 - Restart: needed
-- Guide: [`autostart`](CUSTOMIZING.md#autostart)
+- Guide: [Core](CUSTOMIZING.md#autostart)
 
 ### battery
 
@@ -60,7 +60,7 @@ Percent left, while discharging, at which the battery cell alerts and a toast sh
 - Type: table
 - Default: `{ critical = 5, low = 15 }`
 - Restart: needed
-- Guide: [`battery`](CUSTOMIZING.md#battery)
+- Guide: [Core](CUSTOMIZING.md#battery)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Polled cells of your own, placed by name in `wibar.left` / `center` / `right` or
 - Type: list of cells
 - Default: `{}`
 - Restart: needed
-- Guide: [`user-cells`](CUSTOMIZING.md#user-cells)
+- Guide: [Core](CUSTOMIZING.md#user-cells)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -89,27 +89,57 @@ Polled cells of your own, placed by name in `wibar.left` / `center` / `right` or
 What a middle-click on a task or a minimap cell lists for that client, in this order. `false` turns it off.
 
 - Type: `false` or list of action ids
-- Items: `"floating"`, `"sticky"`, `"ontop"`, `"maximized"`, `"line"`, `"freeze"`, `"mark"`, `"client_mode"`, `"close"`
+- Items: the ids in the default
 - Default: `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`
 - Restart: needed
-- Guide: [`client_actions`](CUSTOMIZING.md#client_actions)
+- Guide: [Core](CUSTOMIZING.md#client_actions)
 
 ### client_rules
 
 Window rules added after vimado's own, every name and value checked.
 
 - Type: list of rules
+- Keys of `[].rule`, `[].rule_any`, `[].except`, `[].except_any`: `class`, `instance`, `name`, `role`, `type`
 - Default: `{}`
 - Restart: needed
-- Guide: [`client_rules`](CUSTOMIZING.md#client_rules)
+- Guide: [Lines](CUSTOMIZING.md#client_rules)
 
 | field | type | default | what |
 |---|---|---|---|
-| `[].rule` | table | unset | Every matcher in it must match. Each is a string or a list of strings. Keys: `class`, `instance`, `name`, `role`, `type`. Unset: not looked at. |
-| `[].rule_any` | table | unset | One matcher in it is enough. Keys: `class`, `instance`, `name`, `role`, `type`. Unset: not looked at. |
-| `[].except` | table | unset | Excludes a client every matcher matches. Keys: `class`, `instance`, `name`, `role`, `type`. Unset: excludes none. |
-| `[].except_any` | table | unset | Excludes a client one matcher matches. Keys: `class`, `instance`, `name`, `role`, `type`. Unset: excludes none. |
-| `[].properties` | table | required | What a matching client gets. Keys: `above` (boolean), `below` (boolean), `border_color` (string), `border_width` (number), `floating` (boolean), `focus` (boolean), `fullscreen` (boolean), `height` (number), `hidden` (boolean), `honor_size_hints` (boolean), `master` (boolean), `maximized` (boolean), `maximized_horizontal` (boolean), `maximized_vertical` (boolean), `minimized` (boolean), `new_tag` (boolean), `ontop` (boolean), `opacity` (number), `placement`, `raise` (boolean), `screen`, `size_hints_honor` (boolean), `skip_taskbar` (boolean), `slave` (boolean), `sticky` (boolean), `switch_to_tags` (boolean), `titlebars_enabled` (boolean), `urgent` (boolean), `width` (number), `x` (number), `y` (number). |
+| `[].rule` | table | unset | Every matcher in it must match. Each is a string or a list of strings. Keys: listed above. Unset: not looked at. |
+| `[].rule_any` | table | unset | One matcher in it is enough. Keys: listed above. Unset: not looked at. |
+| `[].except` | table | unset | Excludes a client every matcher matches. Keys: listed above. Unset: excludes none. |
+| `[].except_any` | table | unset | Excludes a client one matcher matches. Keys: listed above. Unset: excludes none. |
+| `[].properties` | table | required | What a matching client gets; a property left out is awesome's choice. |
+| `[].properties.x` | number | unset | Left edge, px. |
+| `[].properties.y` | number | unset | Top edge, px. |
+| `[].properties.width` | number | unset | Width, px. |
+| `[].properties.height` | number | unset | Height, px. |
+| `[].properties.border_width` | number | unset | Border width, px. |
+| `[].properties.border_color` | string | unset | Border colour, `#rrggbb`. |
+| `[].properties.opacity` | number | unset | 0 to 1. |
+| `[].properties.floating` | boolean | unset | Float it, or keep it tiled. |
+| `[].properties.ontop` | boolean | unset | Above every other client. |
+| `[].properties.above` | boolean | unset | Above the normal clients. |
+| `[].properties.below` | boolean | unset | Below the normal clients. |
+| `[].properties.maximized` | boolean | unset | Fill the workarea. |
+| `[].properties.maximized_vertical` | boolean | unset | Fill the workarea's height. |
+| `[].properties.maximized_horizontal` | boolean | unset | Fill the workarea's width. |
+| `[].properties.fullscreen` | boolean | unset | Cover the whole screen. |
+| `[].properties.sticky` | boolean | unset | Show on every line. |
+| `[].properties.hidden` | boolean | unset | Keep it off screen. |
+| `[].properties.minimized` | boolean | unset | Start minimized. |
+| `[].properties.urgent` | boolean | unset | Mark it urgent. |
+| `[].properties.skip_taskbar` | boolean | unset | Leave it out of the tasklist. |
+| `[].properties.titlebars_enabled` | boolean | unset | Give it titlebars. |
+| `[].properties.size_hints_honor` | boolean | unset | Keep the size steps the app asks for. |
+| `[].properties.honor_size_hints` | boolean | unset | Accepted, but awesome 4.3 does nothing with it; use `size_hints_honor`. |
+| `[].properties.focus` | boolean | unset | Focus it when it appears. |
+| `[].properties.raise` | boolean | unset | Raise it when it appears. |
+| `[].properties.master` | boolean | unset | Accepted, but awesome 4.3 does nothing with it. |
+| `[].properties.slave` | boolean | unset | Accepted, but awesome 4.3 does nothing with it. |
+| `[].properties.new_tag` | boolean | unset | Open it on a new line of its own. |
+| `[].properties.switch_to_tags` | boolean | unset | Switch to the line it lands on. |
 | `[].properties.screen` | number or string | unset | A screen index or an output name. Unset: awesome's choice. |
 | `[].properties.placement` | `"center_horizontal"`, `"center_vertical"`, `"centered"`, `"closest_corner"`, `"maximize"`, `"next_to_mouse"`, `"no_offscreen"`, `"no_overlap"`, `"under_mouse"` | unset | Where the client goes on its screen. Unset: vimado's own. |
 
@@ -139,7 +169,7 @@ A client docked to a screen edge (client mode `z p`, then `h` / `j` / `k` / `l`)
 - Type: table
 - Default: `{ size = 1/3, snap = false }`
 - Restart: needed
-- Guide: [`dock`](CUSTOMIZING.md#dock)
+- Guide: [Core](CUSTOMIZING.md#dock)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -153,7 +183,7 @@ How vimado opens its own docs (`Zh`, the palette's `help`), in the `terminal`.
 - Type: table
 - Default: `{}`
 - Restart: needed
-- Guide: [`docs`](CUSTOMIZING.md#docs)
+- Guide: [Core](CUSTOMIZING.md#docs)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -166,7 +196,7 @@ The editor vimado opens, in the `terminal`: the launch letter `e`, the palette, 
 - Type: string
 - Default: `"nvim"`
 - Restart: needed
-- Guide: [`terminal`](CUSTOMIZING.md#terminal)
+- Guide: [Core](CUSTOMIZING.md#terminal)
 
 ### file_manager
 
@@ -175,7 +205,7 @@ The editor vimado opens, in the `terminal`: the launch letter `e`, the palette, 
 - Type: string
 - Default: `"thunar"`
 - Restart: needed
-- Guide: [`file_manager`](CUSTOMIZING.md#file_manager)
+- Guide: [Core](CUSTOMIZING.md#file_manager)
 
 ### fold
 
@@ -185,7 +215,7 @@ Which monitoring widgets start folded (`Zf` opens them all). `false` keeps one o
 - Keys: `bat`, `cpu`, `gpu`, `mem`, `net`, `vol`
 - Default: `{ bat = true, cpu = true, gpu = true, mem = true, net = true, vol = true }`
 - Restart: needed
-- Guide: [`fold`](CUSTOMIZING.md#fold)
+- Guide: [Core](CUSTOMIZING.md#fold)
 
 ### global_ink
 
@@ -195,7 +225,7 @@ The ink of every line not given its own.
 - Values: `"black"`, `"blue"`, `"cyan"`, `"green"`, `"magenta"`, `"red"`, `"white"`, `"yellow"`
 - Default: `"red"`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [`global_ink`](CUSTOMIZING.md#global_ink)
+- Guide: [Lines](CUSTOMIZING.md#global_ink)
 
 ### gtk
 
@@ -214,17 +244,17 @@ The side bar. `"auto"` shows it with two or more lines that hold clients; `true`
 - Values: `"auto"`
 - Default: `"auto"`
 - Restart: needed
-- Guide: [`gutter`](CUSTOMIZING.md#gutter)
+- Guide: [Core](CUSTOMIZING.md#gutter)
 
 ### gutter_sections
 
 The gutter's sections in order, each once. Those after `"taglist"` sit at its end.
 
 - Type: list of section ids, `cells` names or `function(ctx)`
-- Items: `"clock"`, `"kbd"`, `"launcher"`, `"osk"`, `"palette"`, `"player"`, `"sys"`, `"taglist"`, `"tray"`
+- Items: the ids in the default
 - Default: `{ "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" }`
 - Restart: needed
-- Guide: [`gutter_sections`](CUSTOMIZING.md#gutter_sections)
+- Guide: [Core](CUSTOMIZING.md#gutter_sections)
 
 ### gutter_side
 
@@ -234,7 +264,7 @@ The side gutter's screen edge.
 - Values: `"left"`, `"right"`
 - Default: `"left"`
 - Restart: needed
-- Guide: [`gutter_side`](CUSTOMIZING.md#gutter_side)
+- Guide: [Core](CUSTOMIZING.md#gutter_side)
 
 ### init
 
@@ -243,7 +273,7 @@ Your startup code: each `fn(ctx)` runs after vimado's setup, on every start and 
 - Type: list of functions
 - Default: `{}`
 - Restart: needed
-- Guide: [`init`](CUSTOMIZING.md#init)
+- Guide: [Core](CUSTOMIZING.md#init)
 
 ### insets
 
@@ -252,7 +282,7 @@ GUI clients sit in a tone mat, set off from terminals. `true` takes the default 
 - Type: boolean or table
 - Default: per field, below
 - Restart: needed
-- Guide: [`insets`](CUSTOMIZING.md#insets)
+- Guide: [Flavor toggles](CUSTOMIZING.md#insets)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -265,7 +295,7 @@ Key hints: `true` is a strip at the bottom; a table picks a panel and what opens
 - Type: boolean or table
 - Default: `false`
 - Restart: needed
-- Guide: [`keyhint`](CUSTOMIZING.md#keyhint)
+- Guide: [Core](CUSTOMIZING.md#keyhint)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -313,7 +343,7 @@ A shell line `mod+r` runs instead of vimado's launcher.
 - Type: string
 - Default: unset (the palette lists the installed apps)
 - Restart: needed
-- Guide: [`terminal`](CUSTOMIZING.md#terminal)
+- Guide: [Core](CUSTOMIZING.md#terminal)
 
 ### layers
 
@@ -322,7 +352,7 @@ Floating clients are lifted and sticky ones pinned.
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [`layers`](CUSTOMIZING.md#layers)
+- Guide: [Flavor toggles](CUSTOMIZING.md#layers)
 
 ### line_rules
 
@@ -331,7 +361,7 @@ Route a new client to a named line, made if missing. The first rule that matches
 - Type: list of rules
 - Default: `{}`
 - Restart: needed
-- Guide: [`line_rules`](CUSTOMIZING.md#line_rules)
+- Guide: [Lines](CUSTOMIZING.md#line_rules)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -350,7 +380,7 @@ A held button 1 on the chrome acts as its right click. `"auto"`: at touch and tv
 - Values: `"auto"`
 - Default: `"auto"`
 - Restart: needed
-- Guide: [`long_press`](CUSTOMIZING.md#long_press)
+- Guide: [Density](CUSTOMIZING.md#long_press)
 
 ### max_lines
 
@@ -359,7 +389,7 @@ Lines per screen at most, a guard against runaway growth.
 - Type: whole number, 1 to 100
 - Default: `20`
 - Restart: needed
-- Guide: [`max_lines`](CUSTOMIZING.md#max_lines)
+- Guide: [Lines](CUSTOMIZING.md#max_lines)
 
 ### mcp
 
@@ -381,7 +411,7 @@ The gutter's minimap cells.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [`minimap`](CUSTOMIZING.md#minimap)
+- Guide: [Core](CUSTOMIZING.md#minimap)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -418,7 +448,7 @@ Your own keys in vimado's modes: a mode maps keys to actions, or to sub-states (
 - Keys: `client`, `media`, `normal`, `pointer`, `visual`
 - Default: unset (vimado's keys alone)
 - Restart: needed
-- Guide: [`mode_keys`](CUSTOMIZING.md#mode_keys)
+- Guide: [Keys](CUSTOMIZING.md#mode_keys)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -433,7 +463,7 @@ Whole modes of your own, by name.
 - Type: table
 - Default: unset (vimado's modes alone)
 - Restart: needed
-- Guide: [`modes`](CUSTOMIZING.md#modes)
+- Guide: [Keys](CUSTOMIZING.md#modes)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -452,13 +482,14 @@ The modifier vimado's keys start with: `Mod4` is Super, `Mod1` Alt.
 - Type: string
 - Default: `"Mod4"`
 - Restart: needed
-- Guide: [`modkey`](CUSTOMIZING.md#modkey)
+- Guide: [Core](CUSTOMIZING.md#modkey)
 
 ### notifications
 
 Per-app notification rules, and a toast template per skin.
 
 - Type: table
+- Values of `rules[].urgency`, `rules[].preset`: `"critical"`, `"low"`, `"normal"`
 - Default: `{ rules = {}, template = {} }`
 - Restart: needed
 - Guide: [Notifications](CUSTOMIZING.md#notifications)
@@ -468,8 +499,8 @@ Per-app notification rules, and a toast template per skin.
 | `rules` | list of rules | `{}` | The first rule whose matchers all hold wins; one without matchers matches every toast. |
 | `rules[].app` | string | unset | Matcher. The sender's app name, exactly (`notify-send -a`). vimado's own toasts have none. Unset: any. |
 | `rules[].title` | string (a Lua pattern) | unset | Matcher. Searched in the title. Unset: any. |
-| `rules[].urgency` | `"critical"`, `"low"`, `"normal"` | unset | Matcher. The D-Bus hint; `normal` when the sender sets none. Unset: any. |
-| `rules[].preset` | `"critical"`, `"low"`, `"normal"` | unset | Effect. The look and default timeout of that urgency; `critical` stays until clicked. Unset: the sender's urgency. |
+| `rules[].urgency` | one of the values above | unset | Matcher. The D-Bus hint; `normal` when the sender sets none. Unset: any. |
+| `rules[].preset` | one of the values above | unset | Effect. The look and default timeout of that urgency; `critical` stays until clicked. Unset: the sender's urgency. |
 | `rules[].ink` | `"black"`, `"blue"`, `"cyan"`, `"green"`, `"magenta"`, `"red"`, `"white"`, `"yellow"` | unset | Effect. The toast's accent (dot, ✦, critical frame; nahui's edge and tile). Unset: the look's own. |
 | `rules[].timeout` | number, 0 or more | unset | Effect. Seconds on screen; `0` stays. Unset: the sender's or the preset's. |
 | `rules[].ignore` | boolean | unset | Effect. Drop the toast; the sender still gets an id. Unset: it shows. |
@@ -497,7 +528,7 @@ The command palette.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [`palette`](CUSTOMIZING.md#palette)
+- Guide: [Core](CUSTOMIZING.md#palette)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -513,7 +544,7 @@ The power dialog's shell commands, and the idle and battery actions. Logout alwa
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [`power`](CUSTOMIZING.md#power)
+- Guide: [Core](CUSTOMIZING.md#power)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -542,7 +573,7 @@ Restart awesome when `config.lua`, or a module it required, is saved and validat
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [`reload_on_save`](CUSTOMIZING.md#reload_on_save)
+- Guide: [Core](CUSTOMIZING.md#reload_on_save)
 
 ### rules
 
@@ -551,7 +582,7 @@ Raw awful rules, after `client_rules`. Only their shape is checked; prefer `clie
 - Type: list of rules
 - Default: `{}`
 - Restart: needed
-- Guide: [`rules`](CUSTOMIZING.md#rules)
+- Guide: [Lines](CUSTOMIZING.md#rules)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -593,7 +624,7 @@ A shell command that replaces Print's action.
 - Type: string
 - Default: unset (Print saves a region)
 - Restart: needed
-- Guide: [`screenshot_cmd`](CUSTOMIZING.md#screenshot_cmd)
+- Guide: [Core](CUSTOMIZING.md#screenshot_cmd)
 
 ### scroll
 
@@ -617,7 +648,7 @@ The page mark in the top-right margin (manga).
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [`show_registration`](CUSTOMIZING.md#show_registration)
+- Guide: [Flavor toggles](CUSTOMIZING.md#show_registration)
 
 ### show_registration
 
@@ -626,7 +657,7 @@ Print registration marks in the screen corners (manga).
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [`show_registration`](CUSTOMIZING.md#show_registration)
+- Guide: [Flavor toggles](CUSTOMIZING.md#show_registration)
 
 ### show_toast
 
@@ -635,7 +666,7 @@ The "ink loaded" toast at startup.
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [`show_toast`](CUSTOMIZING.md#show_toast)
+- Guide: [Flavor toggles](CUSTOMIZING.md#show_toast)
 
 ### tasklist
 
@@ -644,7 +675,7 @@ The names on the bar's tasks and tabs.
 - Type: table
 - Default: `{ max_chars = 12 }`
 - Restart: needed
-- Guide: [`tasklist`](CUSTOMIZING.md#tasklist)
+- Guide: [Core](CUSTOMIZING.md#tasklist)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -657,7 +688,7 @@ The terminal vimado starts (`mod+enter`) and runs programs in. Its program's nam
 - Type: string
 - Default: `"kitty"`
 - Restart: needed
-- Guide: [`terminal`](CUSTOMIZING.md#terminal)
+- Guide: [Core](CUSTOMIZING.md#terminal)
 
 ### terminal_cwd
 
@@ -666,7 +697,7 @@ A new terminal starts in the focused terminal's working directory, else in `$HOM
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [`terminal_cwd`](CUSTOMIZING.md#terminal_cwd)
+- Guide: [Core](CUSTOMIZING.md#terminal_cwd)
 
 ### terminal_names
 
@@ -675,7 +706,7 @@ Name a `terminal` window by the program running in it, read from its title: in t
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [`terminal_names`](CUSTOMIZING.md#terminal_names)
+- Guide: [Core](CUSTOMIZING.md#terminal_names)
 
 ### theme
 
@@ -689,8 +720,8 @@ The palette. The id's prefix picks the skin (manga, nahui); a table is a day / n
 
 | field | type | default | what |
 |---|---|---|---|
-| `day` | `"manga-kami"`, `"manga-kuro"`, `"manga-sakura"`, `"manga-shiro"`, `"manga-yami"`, `"manga-yoru"`, `"nahui-aero"`, `"nahui-midnight"`, `"nahui-paper"`, `"nahui-vaporwave"`, `"nahui-vivid"`, `"nahui-vivid-light"` | required | The theme by day. |
-| `night` | `"manga-kami"`, `"manga-kuro"`, `"manga-sakura"`, `"manga-shiro"`, `"manga-yami"`, `"manga-yoru"`, `"nahui-aero"`, `"nahui-midnight"`, `"nahui-paper"`, `"nahui-vaporwave"`, `"nahui-vivid"`, `"nahui-vivid-light"` | required | The theme by night. |
+| `day` | one of the values above | required | The theme by day. |
+| `night` | one of the values above | required | The theme by night. |
 | `at` | table | unset | When each starts, local time. Unset: only `Zt` and `bin/vimado-theme` switch. |
 | `at.day` | string (`"HH:MM"`) | required | Start of the day theme. |
 | `at.night` | string (`"HH:MM"`) | required | Start of the night theme; not the same time. |
@@ -704,12 +735,12 @@ A client's titlebars.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [`titlebar`](CUSTOMIZING.md#titlebar)
+- Guide: [Core](CUSTOMIZING.md#titlebar)
 
 | field | type | default | what |
 |---|---|---|---|
 | `foot` | boolean | `false` | A second bar under each client with its class, layout and property glyphs. |
-| `props` | list of property ids | `{ "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked", "scratch", "agent" }` | The glyphs that may show, each once; `{}` shows none. They draw in vimado's order. Items: `"master"`, `"floating"`, `"docked"`, `"sticky"`, `"ontop"`, `"maximized"`, `"fullscreen"`, `"frozen"`, `"marked"`, `"scratch"`, `"agent"`. |
+| `props` | list of property ids | `{ "master", "floating", "docked", "sticky", "ontop", "maximized", "fullscreen", "frozen", "marked", "scratch", "agent" }` | The glyphs that may show, each once; `{}` shows none. They draw in vimado's order. Items: the ids in the default. |
 
 ### titlebars_on_tiled
 
@@ -718,16 +749,17 @@ A client's titlebars.
 - Type: boolean
 - Default: `false`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [`titlebars_on_tiled`](CUSTOMIZING.md#titlebars_on_tiled)
+- Guide: [Flavor toggles](CUSTOMIZING.md#titlebars_on_tiled)
 
 ### wallpaper_images
 
 The image of each wallpaper mode: a path, or a table that rotates a directory. `false` drops one.
 
 - Type: table
+- Values of `panel.order`, `full.order`: `"name"`, `"random"`
 - Default: per field, below
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [`wallpaper_images`](CUSTOMIZING.md#wallpaper_images)
+- Guide: [Wallpaper modes](CUSTOMIZING.md#wallpaper_images)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -735,13 +767,13 @@ The image of each wallpaper mode: a path, or a table that rotates a directory. `
 | `panel.dir` | string | required | The directory whose images rotate. |
 | `panel.portrait` | string | unset | The directory for screens taller than wide. Unset: `dir` serves every screen. |
 | `panel.interval` | whole number, 5 or more | `60` | Seconds between images. |
-| `panel.order` | `"name"`, `"random"` | `"random"` | `random` never shows the same image twice in a row. |
+| `panel.order` | one of the values above | `"random"` | `random` never shows the same image twice in a row. |
 | `panel.recursive` | boolean | unset | Search subfolders too. Unset: only the top level is listed. |
 | `full` | string or table | `"wallpapers/city.svg"` | The full-bleed image, as `panel`. |
 | `full.dir` | string | required | The directory whose images rotate. |
 | `full.portrait` | string | unset | The directory for screens taller than wide. Unset: `dir` serves every screen. |
 | `full.interval` | whole number, 5 or more | `60` | Seconds between images. |
-| `full.order` | `"name"`, `"random"` | `"random"` | `random` never shows the same image twice in a row. |
+| `full.order` | one of the values above | `"random"` | `random` never shows the same image twice in a row. |
 | `full.recursive` | boolean | unset | Search subfolders too. Unset: only the top level is listed. |
 
 ### wallpaper_ink_print
@@ -751,7 +783,7 @@ Print the image in ink: grayscale and contrast (manga).
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [`wallpaper_ink_print`](CUSTOMIZING.md#wallpaper_ink_print)
+- Guide: [Wallpaper modes](CUSTOMIZING.md#wallpaper_ink_print)
 
 ### wallpaper_mode
 
@@ -761,7 +793,7 @@ Print the image in ink: grayscale and contrast (manga).
 - Values: `"full"`, `"panel"`, `"pattern"`
 - Default: `"pattern"`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [`wallpaper_mode`](CUSTOMIZING.md#wallpaper_mode)
+- Guide: [Wallpaper modes](CUSTOMIZING.md#wallpaper_mode)
 
 ### wallpaper_sfx
 
@@ -788,22 +820,23 @@ Warn when another daemon owns the notification D-Bus name. `false` for a deliber
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [`warn_notify_owner`](CUSTOMIZING.md#warn_notify_owner)
+- Guide: [Flavor toggles](CUSTOMIZING.md#warn_notify_owner)
 
 ### wibar
 
 The top bar.
 
 - Type: table
+- Items of `left`, `center`, `right`: `"launcher"`, `"aux"`, `"taglist"`, `"layout"`, `"mode"`, `"reg"`, `"hint"`, `"tasks"`, `"ctls"`, `"sys"`, `"tray"`, `"palette"`, `"osk"`, `"kbd"`, `"agent"`, `"ai"`, `"clock"`
 - Default: per field, below
 - Restart: needed
-- Guide: [`wibar`](CUSTOMIZING.md#wibar)
+- Guide: [Core](CUSTOMIZING.md#wibar)
 
 | field | type | default | what |
 |---|---|---|---|
-| `left` | list of cell ids, `cells` names or `function(ctx)` | `{ "launcher", "aux", "taglist", "layout", "mode", "reg" }` | The left cells in order. Each id once across the three lists. Items: `"launcher"`, `"aux"`, `"taglist"`, `"layout"`, `"mode"`, `"reg"`, `"hint"`, `"tasks"`, `"ctls"`, `"sys"`, `"tray"`, `"palette"`, `"osk"`, `"kbd"`, `"agent"`, `"ai"`, `"clock"`. |
-| `center` | list of cell ids, `cells` names or `function(ctx)` | `{ "hint", "tasks", "ctls" }` | The middle cells; `"tasks"` goes only here and takes the free width. Items: `"launcher"`, `"aux"`, `"taglist"`, `"layout"`, `"mode"`, `"reg"`, `"hint"`, `"tasks"`, `"ctls"`, `"sys"`, `"tray"`, `"palette"`, `"osk"`, `"kbd"`, `"agent"`, `"ai"`, `"clock"`. |
-| `right` | list of cell ids, `cells` names or `function(ctx)` | `{ "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" }` | The right cells. Items: `"launcher"`, `"aux"`, `"taglist"`, `"layout"`, `"mode"`, `"reg"`, `"hint"`, `"tasks"`, `"ctls"`, `"sys"`, `"tray"`, `"palette"`, `"osk"`, `"kbd"`, `"agent"`, `"ai"`, `"clock"`. |
+| `left` | list of cell ids, `cells` names or `function(ctx)` | `{ "launcher", "aux", "taglist", "layout", "mode", "reg" }` | The left cells in order. Each id once across the three lists. Items: listed above. |
+| `center` | list of cell ids, `cells` names or `function(ctx)` | `{ "hint", "tasks", "ctls" }` | The middle cells; `"tasks"` goes only here and takes the free width. Items: listed above. |
+| `right` | list of cell ids, `cells` names or `function(ctx)` | `{ "sys", "tray", "palette", "osk", "kbd", "agent", "ai", "clock" }` | The right cells. Items: listed above. |
 | `focus_edge` | boolean | `true` | With two or more screens, mark the focused one's bar. |
 | `clock_format` | string (a strftime format, not empty) | `"%d %b %H:%M"` | The manga clock's text after the weekday chip. |
 | `tasklist_min` | whole number, 0 or more | `2` | With `titlebars_on_tiled`, hide the tasklist below this many clients; `0` always shows it. |
@@ -815,7 +848,7 @@ Zen mode (`Zz`): the bars hide and each client keeps a slim title strip.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [`zen`](CUSTOMIZING.md#zen)
+- Guide: [Core](CUSTOMIZING.md#zen)
 
 | field | type | default | what |
 |---|---|---|---|

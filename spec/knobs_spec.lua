@@ -228,6 +228,67 @@ describe("knobs", function()
   end)
 end)
 
+-- docs/CONFIG.md as generated (check-config holds it to the generator), by entry
+local function entries()
+  local out, name = {}, nil
+  for line in io.lines("docs/CONFIG.md") do
+    local h = line:match("^### (.+)$")
+    if h then name, out[h] = h, {}
+    elseif line:match("^##? ") or line:match("^<!%-%-") then name = nil
+    elseif name then table.insert(out[name], line) end
+  end
+  return out
+end
+
+describe("docs/CONFIG.md (#828)", function()
+  it("writes an id list once per entry", function()
+    for name, lines in pairs(entries()) do
+      local seen = {}
+      for _, line in ipairs(lines) do
+        -- runs of code spans: `"a"`, `"b"` or `a` (boolean), `b`
+        local text = line:gsub(" %(%a+%)", "")
+        for run in text:gmatch("`[^`]*`[^|.:{]*") do
+          local ids = {}
+          for id in run:gmatch("`([^`]*)`,? ?") do ids[#ids + 1] = id end
+          if #ids > 1 and run:match("^`[^`]*`, `") then
+            table.sort(ids)
+            local key = table.concat(ids, " ")
+            assert.is_nil(seen[key], name .. " repeats: " .. key)
+            seen[key] = true
+          end
+        end
+      end
+    end
+  end)
+
+  it("has a row per client_rules property", function()
+    local text = table.concat(entries().client_rules, "\n")
+    for k in pairs(require("vimado.client_rules").PROPERTIES) do
+      assert.is_truthy(text:find("| `[].properties." .. k .. "` |", 1, true), k)
+    end
+  end)
+
+  it("names a guide link after a heading of its doc", function()
+    local headings = {}
+    local function of(doc)
+      if not headings[doc] then
+        headings[doc] = {}
+        for line in io.lines("docs/" .. doc) do
+          local h = line:match("^#+%s+(.-)%s*$")
+          if h then headings[doc][h] = true end
+        end
+      end
+      return headings[doc]
+    end
+    for name, lines in pairs(entries()) do
+      for _, line in ipairs(lines) do
+        local text, doc = line:match("^%- Guide: %[(.+)%]%(([%w_]+%.md)#")
+        if text then assert.is_truthy(of(doc)[text], name .. ": " .. text .. " is no heading of " .. doc) end
+      end
+    end
+  end)
+end)
+
 describe("knobref", function()
   it("resolves pointers and raises on one to nothing", function()
     assert.are.equal(require("vimado.zen").SCOPES, ref.resolve("vimado.zen#SCOPES"))

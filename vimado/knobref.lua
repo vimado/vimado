@@ -71,15 +71,16 @@ local function types(e, name, value, top)
   return { type(value) }
 end
 
-local function node(e, name, label, path, top)
+-- typed: the parent's key set names this key's type, which also makes "unset" plain
+local function node(e, name, label, path, top, typed)
   local value = path and at_path(path)
   if e.default ~= nil then value = M.resolve(e.default) end
-  local ts = types(e, name, value, top)
+  local ts = types(e, name, value, top) or (typed and { typed })
   if not ts then error(("knobs: '%s' has no type and no default to take one from"):format(label), 0) end
   for _, t in ipairs(ts) do
     if not M.LUA_TYPES[t] then error(("knobs: '%s' has an unknown type %q"):format(label, t), 0) end
   end
-  if value == nil and not e.required and not e.unset then
+  if value == nil and not e.required and not e.unset and not typed then
     error(("knobs: '%s' has no default: say what happens unset"):format(label), 0)
   end
   if value ~= nil and (e.required or e.unset) then
@@ -90,6 +91,7 @@ local function node(e, name, label, path, top)
     min = M.resolve(e.min), max = M.resolve(e.max) }
   local is_list = ts[1] == "list" and #ts == 1
   local prefix = label .. (e.map and "." .. e.map or is_list and "[]" or "") .. "."
+  local set = e.names and M.resolve(e.names) or {}
   for i, f in ipairs(e.fields or {}) do
     local below
     -- a list's or a map's entries have no default of their own in defaults.lua
@@ -97,7 +99,8 @@ local function node(e, name, label, path, top)
       below = { unpack(path) }
       below[#below + 1] = f[1]
     end
-    n.children[i] = node(f, f[1], prefix .. f[1], below)
+    local of = set[f[1]]
+    n.children[i] = node(f, f[1], prefix .. f[1], below, false, M.LUA_TYPES[of] and of or nil)
   end
   return n
 end
