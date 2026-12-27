@@ -111,14 +111,14 @@ check-keys:  ## fail if docs/KEYBINDINGS.md's key tables are stale against the k
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-keys.lua docs/KEYBINDINGS.md > "$$tmp" \
 	  && diff -u docs/KEYBINDINGS.md "$$tmp" && echo "check-keys: docs/KEYBINDINGS.md key tables are up to date"
 
-gen-mcp:  ## regenerate docs/mcp.md's tier table (gen:mcp markers) from vimado/mcp/policy.lua
+gen-mcp:  ## regenerate docs/mcp.md's tier table and tool list (gen:mcp markers) from vimado/mcp
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-mcp.lua docs/mcp.md > "$$tmp" \
-	  && cat "$$tmp" > docs/mcp.md && echo "Generated docs/mcp.md tier table"
+	  && cat "$$tmp" > docs/mcp.md && echo "Generated docs/mcp.md tier table and tool list"
 
-# part of check, like check-keys: a policy change needs make gen-mcp
-check-mcp:  ## fail if docs/mcp.md's tier table is stale against vimado/mcp/policy.lua
+# part of check, like check-keys: a policy or tool schema change needs make gen-mcp
+check-mcp:  ## fail if docs/mcp.md's tier table or tool list is stale against vimado/mcp
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-mcp.lua docs/mcp.md > "$$tmp" \
-	  && diff -u docs/mcp.md "$$tmp" && echo "check-mcp: docs/mcp.md tier table is up to date"
+	  && diff -u docs/mcp.md "$$tmp" && echo "check-mcp: docs/mcp.md tier table and tool list are up to date"
 
 gen-themes:  ## regenerate docs/THEMES.md's theme tables (gen:themes markers) from the palette
 	@tmp=$$(mktemp) && trap 'rm -f "$$tmp"' EXIT && $(LUA) bin/gen-themes.lua docs/THEMES.md > "$$tmp" \

@@ -291,7 +291,7 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make gen-onboard` / `make check-onboard` - regenerate / drift-check onboard/* from vimado/tokens.lua
 - `make gen-keys` / `make check-keys` - regenerate / drift-check docs/KEYBINDINGS.md's key tables from the keytables
 - `make gen-api` / `make check-api` - regenerate / drift-check docs/API.md's signals table from vimado.api; check-api holds its `###` sections to the entries and parses its Lua blocks
-- `make gen-mcp` / `make check-mcp` - regenerate / drift-check docs/mcp.md's tier table from vimado/mcp/policy.lua
+- `make gen-mcp` / `make check-mcp` - regenerate / drift-check docs/mcp.md's tier table and tool list from vimado/mcp
 - `make gen-themes` / `make check-themes` - regenerate / drift-check docs/THEMES.md's theme tables from the palette
 - `make gen-config` / `make check-config` - regenerate / drift-check docs/CONFIG.md's knob reference from vimado/knobs.lua and the defaults
 - `make test-integration` - vimado AI in awesome under xvfb against a mock Ollama
