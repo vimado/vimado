@@ -103,7 +103,7 @@ end
 -- builders push teardown for hooks that outlive the screen (global tag
 -- signals, ink subscriptions) onto `undo`; W.setup runs it when RandR
 -- replaces the screen, or they fire against the dead screen object. The bar's
--- launcher while the gutter hides (#799): the mark on the line's ink block
+-- launcher while the gutter hides (#799): the ビ mark on the line's ink block
 -- (vimado/gutterfoot.lua), the cell bar-high and square, mark centred
 local function launcher_button(open_cb, undo)
   local bg = wibox.widget{ square(require("vimado.gutterfoot").mark{ undo = undo, ground = false }),
@@ -1181,7 +1181,7 @@ end
 -- launch mark · tags · layout glyph · Mod+r hint | focused title |
 -- cpu/mem/net · tray · agent · AI pill · plain clock. No tasklist, no aux
 -- toggle cell (not in the design; Zb still flips the taglist).
--- the nahui launcher cell (#799): the accent mark on the launch ground
+-- the nahui launcher cell (#799): the accent ビ on the launch ground
 local function nahui_launch(open_cb)
   local bg = wibox.widget{ square(require("vimado.gutterfoot").mark{ ground = false }),
     bg = palette.role.launch_bg, widget = wibox.container.background }

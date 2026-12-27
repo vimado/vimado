@@ -24,8 +24,9 @@ local function centred(w)
   return wibox.widget{ w, halign = "center", widget = wibox.container.place }
 end
 
--- the manga mark as a vimado.draw pictogram, the design's centreline
--- stroked 3.5u (butt caps, miter joins), the stroke a whole px at this size
+-- the manga mark: ビ as a vimado.draw pictogram, the body's centrelines
+-- stroked 3.5u (butt caps, miter joins), the stroke a whole px at this size,
+-- and the two ticks filled
 local function manga_mark(size)
   local s = size / drawgeom.MARK_UNIT
   local width = drawgeom.mark_stroke(s) / s
@@ -34,14 +35,21 @@ local function manga_mark(size)
       cr:set_line_width(width)
       cr:set_line_cap("BUTT")
       cr:set_line_join("MITER")
-      local p = drawgeom.MARK_CENTRELINE
-      cr:move_to(p[1][1], p[1][2])
-      for i = 2, #p do cr:line_to(p[i][1], p[i][2]) end
+      local function trace(p)
+        cr:move_to(p[1][1], p[1][2])
+        for i = 2, #p do cr:line_to(p[i][1], p[i][2]) end
+      end
+      for _, p in ipairs(drawgeom.MARK_BODY) do trace(p) end
       cr:stroke()
+      for _, p in ipairs(drawgeom.MARK_TICKS) do
+        trace(p)
+        cr:close_path()
+      end
+      cr:fill()
     end }
 end
 
--- .bs-gbtn: the launcher mark (#799, design FullGutter 6): one shape, the
+-- .bs-gbtn: the launcher mark, ビ (#848, design FullGutter 6): one shape, the
 -- skin its weight. manga the heavy launch_fg stroke on the line's ink block
 -- (#797), nahui the accent 24-grid hairline (`launcher`). vimado/corner.lua
 -- centres it in the corner (#790); vimado/wibar.lua's bar launcher and compact

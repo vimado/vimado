@@ -75,7 +75,7 @@ function M.corner(shown, items, orient)
 end
 
 -- the launcher mark's ground (#797): manga follows the line's ink, like
--- the bar's launcher; nahui's mark is an accent hairline on the corner's own
+-- the bar's launcher; nahui's mark is an accent ビ on the corner's own
 -- ground, so it takes none.
 function M.mark_ground(skin, ink)
   if skin == "manga" then return ink end

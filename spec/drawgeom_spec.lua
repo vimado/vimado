@@ -36,16 +36,27 @@ describe("drawgeom.unit_fit", function()
   end)
 end)
 
-describe("drawgeom the launcher mark (#799)", function()
-  it("keeps the manga centreline in the 24 grid, open on the left", function()
+describe("drawgeom the launcher mark (#848)", function()
+  it("has the design's manga ビ: a stroked body and two filled ticks", function()
     assert.equal(24, G.MARK_UNIT)
-    local p = G.MARK_CENTRELINE
-    assert.equal(4, #p)
-    for _, q in ipairs(p) do
-      assert.is_true(q[1] >= 0 and q[1] <= G.MARK_UNIT and q[2] >= 0 and q[2] <= G.MARK_UNIT)
-    end
-    -- the two left ends share x: the panel opens left
-    assert.equal(p[1][1], p[4][1])
+    -- M3.82 5.45V19.09H18.55 and M3.82 12.55H13.09
+    assert.same({
+      { { 3.82, 5.45 }, { 3.82, 19.09 }, { 18.55, 19.09 } },
+      { { 3.82, 12.55 }, { 13.09, 12.55 } },
+    }, G.MARK_BODY)
+    -- M12.4 2.18H14.9L16.6 8.73H14.1Z and M17.3 2.18H19.8L21.5 8.73H19Z
+    assert.same({
+      { { 12.4, 2.18 }, { 14.9, 2.18 }, { 16.6, 8.73 }, { 14.1, 8.73 } },
+      { { 17.3, 2.18 }, { 19.8, 2.18 }, { 21.5, 8.73 }, { 19, 8.73 } },
+    }, G.MARK_TICKS)
+  end)
+
+  it("keeps the ticks two px apart and two px off the body at 22 px", function()
+    local s = 22 / G.MARK_UNIT
+    local left, right = G.MARK_TICKS[1], G.MARK_TICKS[2]
+    assert.is_true((right[1][1] - left[2][1]) * s >= 2)
+    local top = G.MARK_BODY[2][1][2] - G.mark_stroke(s) / s / 2 -- the middle bar's top edge
+    assert.is_true((top - left[3][2]) * s >= 2)
   end)
 
   it("snaps the heavy 3.5u stroke to whole px, never below 2", function()
