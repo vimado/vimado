@@ -133,7 +133,8 @@ desktop. It opens a nested vimado (`bin/test-xephyr.sh`) whose windows are the l
 xterms titled and drawn as a word (in figlet's big type when figlet is installed), on lines that
 are tags. A panel states each step's goal, echoes your keys against a par, and explains a wrong
 move. Press `ctrl+shift` in its window first, so it gets every key (again to release); until then your own window
-manager takes the keys it uses, and the next ones can reach your real windows. Restart a lesson to reset it. `bin/vimado-tutor -l` lists
+manager takes the keys it uses, and the next ones can reach your real windows. A vimado around it
+leaves its own mode for `ctrl+shift`. Restart a lesson to reset it. `bin/vimado-tutor -l` lists
 the lessons: words (`h l 0 $ e w b`), lines (`j k G gg {n}G`), opening apps (`a A I o O`),
 operators (`x p P dd yy ciw`), counts, `.` and `u`, visual mode (`v V`), finding and searching
 (`f ; , * /`), marks and the jumplist (`m '{a} '' ^O`), the `^W` keys, lines (`>{n} J >o t i`),
@@ -226,7 +227,8 @@ then the letters in order), more launched first within a match; launches count i
 `~/.cache/awesome/menu_count_file`.
 Three more sources answer to the query:
 **windows** and **lines** (a client ranks by class before name; `enter` jumps), **`kill <name>`**
-(your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out) and
+(your own processes; `enter` asks, a second `enter` runs `pkill -x`, `esc` backs out; a nested
+run lists and ends only the ones in its window) and
 **`rename <name>`** (names the cursor line for the session; a bare `rename` clears the name, and
 the master's class labels it again), **`m <address>`** (vim's `:m`, #230: moves the cursor line below
 line n, `m0` to the top, `m$` to the bottom, `m+1` one down, `m-2` one up; `u` undoes it),

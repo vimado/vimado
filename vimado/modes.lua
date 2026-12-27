@@ -238,8 +238,21 @@ local function stop_recording()
   if cur then emit("state", M.info()) end
 end
 
+-- Ctrl+Shift hands the keyboard to a nested X window (Xephyr), which can't take
+-- it while a mode grabs it, and the next keys would act on the windows here
+local function hands_over(mods, key)
+  local other = key:find("^Shift_") and "Control" or key:find("^Control_") and "Shift"
+  if not other or modal.pending(cur) ~= "" then return false end
+  local c = client.focus
+  if not (c and c.class == "Xephyr") then return false end
+  local held = {}
+  for _, m in ipairs(mods) do held[m] = true end
+  return held[other] and not (held.Mod1 or held.Mod4) or false
+end
+
 local function on_key(mods, key, event)
   if not cur then return end
+  if event == "press" and hands_over(mods, key) then return M.exit() end
   local name = modal.keyname(mods, key)
   if event == "press" then
     local fn = reserved[name] or (name == "question" and reserved["?"])
