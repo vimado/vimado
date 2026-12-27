@@ -22,9 +22,24 @@ MANGA_REF   ?= origin/docs/manga-tui-design
 BENCH_ARGS  ?=
 # somewm install prefix for make test-somewm (bin/somewm, bin/somewm-client); empty uses PATH
 SOMEWM_PREFIX ?=
+
+# make install: PREFIX is where the files will live, DESTDIR a staging root a package adds in front
+PREFIX  ?= /usr/local
+DESTDIR ?=
+# families a package takes from the distro instead, e.g. WITHOUT_FONTS="Inter JetBrainsMono" (docs/ASSETS.md)
+WITHOUT_FONTS ?=
+FONT_FAMILIES = CaveatBrush DarumadropOne Inter InterTight IosevkaCharon IosevkaCharonMono JetBrainsMono PermanentMarker YuseiMagic
+SHARE = $(DESTDIR)$(PREFIX)/share
+UNITS = $(DESTDIR)$(PREFIX)/lib/systemd/user
+# what the installed tree runs; the rest of bin/ is for developing vimado
+RUNTIME_BIN = vimado vimado-awesome vimado-somewm vimado-session.sh vimado-setup vimado-tutor vimado-mcp vimado-dmenu vimado-theme test-xephyr.sh
+# started with the vimado session, the ones install.sh enables; picom and nm-applet stay opt-in
+CORE_UNITS = vimado-polkit vimado-xss-lock vimado-udiskie vimado-xsettingsd
+# apps with an XDG autostart entry and a unit of ours, as systemd-escape spells them
+XDG_TWINS = 'app-picom' 'app-nm\x2dapplet' 'app-polkit\x2dgnome\x2dauthentication\x2dagent\x2d1'
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua 'examples/*.lua')
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-api check-api gen-mcp check-mcp gen-themes check-themes gen-config check-config check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-setup test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-api check-api gen-mcp check-mcp gen-themes check-themes gen-config check-config check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-setup test-install install uninstall test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api check-mcp check-themes check-config test  ## syntax, lint, kitty/gtk/qt/onboard/keys/api/mcp/themes/config-drift and unit tests (no X server)
@@ -218,6 +233,54 @@ test-integration-tutor:  ## replay every vimado tutor lesson's solution in aweso
 # not part of check: CI's alpine has no bash
 test-setup:  ## bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server)
 	bash spec/install/setup.sh
+
+# The tree keeps the checkout's layout, so everything resolves under config.root as it does there.
+# No git here: it runs from a release tarball. It removes nothing: uninstall before an upgrade.
+install:  ## install vimado system-wide (PREFIX, DESTDIR, WITHOUT_FONTS); see INSTALL.md
+	$(if $(filter /%,$(PREFIX)),,$(error PREFIX must be an absolute path, not '$(PREFIX)'))
+	$(if $(filter-out $(FONT_FAMILIES),$(WITHOUT_FONTS)),$(error WITHOUT_FONTS takes: $(FONT_FAMILIES)))
+	@{ find vimado examples -name '*.lua' && ls rc.lua theme.lua config.example.lua wallpapers/*.svg kitty/*.conf \
+	    README.md INSTALL.md CHANGELOG.md docs/*.md; } \
+	  | while read -r f; do install -Dm644 "$$f" "$(SHARE)/vimado/$$f" || exit 1; done
+	@for f in $(RUNTIME_BIN); do install -Dm755 "bin/$$f" "$(SHARE)/vimado/bin/$$f" || exit 1; done
+	@install -d "$(DESTDIR)$(PREFIX)/bin" "$(SHARE)/xsessions" "$(SHARE)/wayland-sessions"
+	@ln -sfn ../share/vimado/bin/vimado "$(DESTDIR)$(PREFIX)/bin/vimado"
+	@sed 's|@EXEC@|$(PREFIX)/share/vimado/bin/vimado-awesome|' sessions/vimado.desktop.in > "$(SHARE)/xsessions/vimado.desktop"
+	@sed 's|@EXEC@|$(PREFIX)/share/vimado/bin/vimado-somewm|' sessions/vimado-somewm.desktop.in > "$(SHARE)/wayland-sessions/vimado-somewm.desktop"
+	@chmod 644 "$(SHARE)/xsessions/vimado.desktop" "$(SHARE)/wayland-sessions/vimado-somewm.desktop"
+# the tree links its units: MCP's session_state lists them from there
+	@install -d "$(SHARE)/vimado/systemd/user" "$(UNITS)/vimado-session.target.wants"
+	@for f in systemd/user/vimado-*; do install -m644 "$$f" "$(UNITS)/" \
+	  && ln -sfn "../../../../lib/$$f" "$(SHARE)/vimado/$$f" || exit 1; done
+	@for u in $(CORE_UNITS); do ln -sfn "../$$u.service" "$(UNITS)/vimado-session.target.wants/$$u.service" || exit 1; done
+	@for a in $(XDG_TWINS); do install -Dm644 systemd/user/xdg-twin.conf "$(UNITS)/$$a@autostart.service.d/vimado.conf" || exit 1; done
+	@install -Dm644 LICENSE "$(SHARE)/licenses/vimado/LICENSE"
+	@for f in fonts/*.ttf; do \
+	  to=$${f#fonts/}; \
+	  case $$to in darumadrop-one-*) to=DarumadropOne-Regular.ttf ;; yusei-magic-*) to=YuseiMagic-Regular.ttf ;; esac; \
+	  case " $(WITHOUT_FONTS) " in *" $${to%%-*} "*) continue ;; esac; \
+	  install -Dm644 "$$f" "$(SHARE)/fonts/vimado/$$to" || exit 1; \
+	  for l in fonts/$${to%%-*}-*.txt fonts/$${to%%-*}-*.md; do \
+	    [ ! -e "$$l" ] || install -m644 "$$l" "$(SHARE)/licenses/vimado/" || exit 1; \
+	  done; \
+	done
+	@echo "installed vimado under $(DESTDIR)$(PREFIX); log out and choose \"vimado\""
+
+# only paths install writes; the three directories are vimado's own
+uninstall:  ## remove what make install put there (same PREFIX and DESTDIR); per-user files first: vimado setup --undo
+	$(if $(filter /%,$(PREFIX)),,$(error PREFIX must be an absolute path, not '$(PREFIX)'))
+	rm -rf "$(SHARE)/vimado" "$(SHARE)/fonts/vimado" "$(SHARE)/licenses/vimado"
+	rm -f "$(DESTDIR)$(PREFIX)/bin/vimado" "$(SHARE)/xsessions/vimado.desktop" "$(SHARE)/wayland-sessions/vimado-somewm.desktop"
+	@for u in $(CORE_UNITS); do rm -f "$(UNITS)/vimado-session.target.wants/$$u.service"; done
+	@for f in systemd/user/vimado-*; do rm -f "$(UNITS)/$${f##*/}"; done
+	@for a in $(XDG_TWINS); do rm -f "$(UNITS)/$$a@autostart.service.d/vimado.conf"; done
+	@for d in vimado-session.target $(XDG_TWINS); do \
+	  case $$d in *.target) d="$(UNITS)/$$d.wants" ;; *) d="$(UNITS)/$$d@autostart.service.d" ;; esac; \
+	  [ ! -d "$$d" ] || rmdir --ignore-fail-on-non-empty "$$d"; done
+
+# not part of check: needs bwrap, Xvfb, Xephyr and awesome
+test-install:  ## make install into a throwaway DESTDIR, then run vimado from it read-only at /usr with no checkout in sight
+	bash spec/install/system.sh
 
 test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX)
 	SOMEWM_PREFIX="$(SOMEWM_PREFIX)" bash spec/somewm/run.sh

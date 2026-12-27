@@ -1,4 +1,4 @@
-# Optional (not enabled by install.sh): lives in the wibar systray.
+# Optional (not started by default): lives in the wibar systray.
 [Unit]
 Description=NetworkManager tray applet (nm-applet)
 PartOf=graphical-session.target

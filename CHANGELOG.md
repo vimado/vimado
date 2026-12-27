@@ -19,6 +19,9 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- `make install` and `make uninstall` (#824): vimado system-wide, with `PREFIX`, `DESTDIR` and `WITHOUT_FONTS`, from a
+  tarball too. It adds "vimado" login entries beside awesome's, starts the session daemons with vimado only, and
+  neither reads nor writes `~/.config/awesome`. `install.sh` stays the way to run a checkout. INSTALL.md "System-wide".
 - `bin/vimado-awesome` (#824) starts awesome on its own tree's `rc.lua` with the session env, beside whatever is in
   `~/.config/awesome`. `bin/vimado <setup|tutor|theme|mcp|dmenu>` runs those scripts under one name, and
   `bin/vimado --version` prints the version. The scripts work through a symlink.

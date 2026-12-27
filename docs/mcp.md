@@ -16,7 +16,7 @@ and change live config. Off by default. Design and trade-offs: ADRs 0004 and 000
    ```
 3. Register the bridge with your MCP client, e.g. Claude Code:
    ```sh
-   claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp
+   claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp     # after make install: -- vimado mcp
    ```
 
 `bin/vimado-mcp` connects to the socket of `$DISPLAY` (or `-d :N` for a nested Xephyr session).

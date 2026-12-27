@@ -20,6 +20,18 @@ three interleaved rounds) vimado on it takes 0.81x stock 4.3's time from a key t
 is as fast (0.80x, 0.92x). Stock 4.3 stays the tested default; the
 difference is a few ms a key, so it matters most on slow machines.
 
+## Two ways to install
+
+| | [`install.sh`](#installsh) | [`make install`](#system-wide) |
+|---|---|---|
+| for | hacking on vimado, or one user | every user of the machine, and packages |
+| files | stay in the checkout; links from your home | a read-only copy under `PREFIX` |
+| root | no | yes, unless you stage it with `DESTDIR` |
+| login entry | "awesome" | "vimado", beside "awesome" |
+| `~/.config/awesome` | its `rc.lua` loads vimado | not read, not touched |
+
+Pick one: with both, your links in `~/.config/systemd/user` and `~/.config/awesome` stay on the checkout.
+
 ## install.sh
 
 ```bash
@@ -76,7 +88,40 @@ goes: links into a vimado tree, seeds nobody edited, files with vimado's marker 
 listed: an edited `config.lua` or session env, vimado AI's history, your lines in `kitty.conf` and `~/.xinitrc`.
 An `rc.lua` that `--replace-rc` backed up is named, for you to move back.
 
-### Coming from fllowm
+## System-wide
+
+```bash
+sudo make install                   # PREFIX=/usr/local
+```
+
+Log out and choose "vimado" (or "vimado (somewm)"). Your awesome config, if you have one, is left alone and
+"awesome" still starts it. vimado needs nothing in your home directory; for your own `config.lua`, kitty's themes
+and the [session env](#session-env) file run `vimado setup` once ([per-user files](#per-user-files)).
+
+| path under `PREFIX` | what |
+|---|---|
+| `bin/vimado` | the one command: `vimado setup`, `tutor`, `theme`, `mcp`, `dmenu`, `--version` |
+| `share/vimado` | vimado itself, laid out as the checkout, docs included. Where a guide says `bin/vimado-tutor`, type `vimado tutor` |
+| `share/xsessions`, `share/wayland-sessions` | the login entries |
+| `lib/systemd/user` | the [session daemons](#autostart) |
+| `share/fonts/vimado`, `share/licenses/vimado` | the bundled fonts, all licences |
+
+- **Session daemons** need no enabling: the polkit agent, xss-lock, udiskie and xsettingsd start with a vimado
+  session, for every user, and not with other desktops. One off: `systemctl --user mask vimado-udiskie.service`.
+  picom and nm-applet stay opt-in, as below.
+- **Login entries:** a display manager may read `/usr/share` only. If "vimado" isn't in its list:
+  `sudo ln -s /usr/local/share/xsessions/vimado.desktop /usr/share/xsessions/`.
+- **From a tty:** `exec /usr/local/share/vimado/bin/vimado-awesome` in `~/.xinitrc`.
+- **Missing programs:** only `install.sh` prints them; the list is in [docs/ASSETS.md](docs/ASSETS.md#programs).
+- **Upgrade:** `make uninstall`, then `make install`, from the new source. `make install` removes nothing.
+- **Remove:** each user first runs `vimado setup --undo` (it goes with the rest), then `sudo make uninstall`
+  with the same `PREFIX`. What vimado kept because you edited it stays in your home.
+
+**Packages** stage it: `make install DESTDIR="$pkgdir" PREFIX=/usr`. It needs no git, so a tarball will do, and
+nothing in the tree is written to at runtime. `WITHOUT_FONTS="Inter JetBrainsMono"` leaves out the families a
+distro has at the right version ([docs/ASSETS.md](docs/ASSETS.md#fonts)); depend on those instead.
+
+## Coming from fllowm
 
 Set `ai = true` ([docs/ai.md](docs/ai.md)) and remove
 `require("fllowm")` from your rc.
@@ -113,7 +158,8 @@ Package names per distro, and which programs the default keys and units rely on 
 
 ## Autostart
 
-Session daemons run as systemd user units, not from the WM: `install.sh` links
+Session daemons run as systemd user units, not from the WM. After `make install` they start by themselves
+([system-wide](#system-wide)). `install.sh` links
 `systemd/user/vimado-*` into `~/.config/systemd/user` and enables the polkit agent, xss-lock
 (the power menu's **lock** needs it), udiskie and xsettingsd; picom and nm-applet are opt-in
 (`systemctl --user enable vimado-picom.service vimado-nm-applet.service`). vimado starts
@@ -197,7 +243,7 @@ ones once `somewm` is on `PATH`):
 | wlr-randr | `wlr-randr` | arrange screens (#402), or kanshi / wdisplays | xrandr |
 | wtype | `wtype` | tests only: `make test-somewm` types modal keys with it | - |
 
-**Session**: `install.sh` writes a "vimado (somewm)" entry to
+**Session**: `make install` adds a "vimado (somewm)" entry for every display manager. `install.sh` writes one to
 `~/.local/share/wayland-sessions/vimado.desktop`, which runs `bin/vimado-somewm`. greetd (tuigreet
 `--sessions`) and ly can list that directory; GDM and SDDM read only
 `/usr/share/wayland-sessions`, so copy it there (install.sh prints the `sudo install` line). From a
