@@ -240,8 +240,8 @@ without it `test start` fails with `couldn't create allocator`.
 | `make check-keys` | fail if docs/KEYBINDINGS.md's key tables are stale against the keytables |
 | `make gen-api` | regenerate docs/API.md's signals table (between `gen:api` markers) from vimado.api |
 | `make check-api` | fail if docs/API.md is stale against vimado.api, or a Lua block doesn't parse under Lua 5.3 |
-| `make gen-mcp` | regenerate docs/mcp.md's tier table (between `gen:mcp` markers) from vimado/mcp/policy.lua |
-| `make check-mcp` | fail if docs/mcp.md's tier table is stale against vimado/mcp/policy.lua |
+| `make gen-mcp` | regenerate docs/mcp.md's tier table and tool list (between `gen:mcp` markers) from vimado/mcp |
+| `make check-mcp` | fail if docs/mcp.md's tier table or tool list is stale against vimado/mcp |
 | `make gen-themes` | regenerate docs/THEMES.md's theme tables (between `gen:themes` markers) from the palette |
 | `make check-themes` | fail if docs/THEMES.md's theme tables are stale against the palette |
 | `make gen-config` | regenerate docs/CONFIG.md's knob reference (between `gen:config` markers) from vimado/knobs.lua and vimado/defaults.lua |
