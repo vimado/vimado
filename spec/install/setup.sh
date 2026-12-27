@@ -145,6 +145,27 @@ fake_vimado_run
 run "$root/install.sh" --undo
 check "--undo leaves the home as it was" same "$before" "$(snap)"
 
+echo "== --undo without diffutils: Arch's base has no cmp"
+new_home nocmp
+mkdir -p "$HOME/.config" "$HOME/.local/share"
+before=$(snap)
+run "$root/install.sh"
+font=$(cd "$HOME" && find .local/share/fonts -name '*.ttf' | sort | head -n 1)
+# every command but diffutils' own, the stubs first
+mkdir "$tmp/nodiff"
+for dir in /usr/bin /bin; do
+  find "$dir/" -maxdepth 1 ! -type d ! -name cmp ! -name diff ! -name diff3 ! -name sdiff -exec ln -sf -t "$tmp/nodiff" {} +
+done
+nodiff() { PATH="$tmp/bin:$tmp/nodiff" run "$@"; }
+check "no cmp there" test -z "$(PATH="$tmp/bin:$tmp/nodiff" command -v cmp)"
+echo mine >"$HOME/$font"
+nodiff "$root/install.sh" --undo
+check "a font that isn't the checkout's stays" said "kept $HOME/$font (not this checkout's)"
+rm "$HOME/$font"
+(cd "$HOME" && rmdir -p "${font%/*}" 2>/dev/null) || true
+mkdir -p "$HOME/.config" "$HOME/.local/share"
+check "the rest leaves the home as it was" same "$before" "$(snap)"
+
 echo "== install.sh --replace-rc keeps the old rc.lua reachable"
 new_home replaced
 mkdir -p "$HOME/.config/awesome"

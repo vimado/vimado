@@ -139,7 +139,7 @@ awesome is the only program vimado can't start without. This line adds the ones 
 daemons use (**core** below) on Arch:
 
 ```bash
-sudo pacman -S --needed awesome git diffutils kitty neovim less pamixer brightnessctl thunar maim xclip \
+sudo pacman -S --needed awesome git kitty neovim less pamixer brightnessctl thunar maim xclip \
   xorg-xset xss-lock i3lock xsettingsd polkit-gnome udiskie
 ```
 
@@ -151,7 +151,6 @@ sudo pacman -S --needed awesome git diffutils kitty neovim less pamixer brightne
 | nvim | editor (`editor`): opens your `config.lua` from the palette | core |
 | less | opens vimado's docs (`Zh`), unless `$PAGER` or `docs.viewer` names another | core |
 | xset | X11: idle lock and screen blanking | core |
-| cmp (diffutils) | `install.sh --undo` tells vimado's fonts from yours with it | core |
 | qt6ct | Qt 6 apps themed from the tokens and ink, opt-in: `qt = true` ([Qt](docs/CUSTOMIZING.md#qt)) | optional |
 | xsettingsd | GTK 3 apps follow the tag ink live ([GTK](docs/CUSTOMIZING.md#gtk)) | core (`vimado-xsettingsd.service`) |
 | pamixer / amixer | volume widget and keys | core |

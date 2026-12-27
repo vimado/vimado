@@ -90,12 +90,18 @@ drop_entry() { # the login entry, if it starts our command
   if grep -qsE '^Exec=.*/bin/vimado-somewm( |$)' "$f"; then drop "$f"; fi
 }
 
+# sha256sum, not cmp: coreutils is everywhere, diffutils isn't in Arch's base
+same_file() {
+  local a b
+  a="$(sha256sum <"$1")" && b="$(sha256sum <"$2")" && [[ "$a" == "$b" ]]
+}
+
 drop_fonts() { # the fonts this checkout has too
   local spec to
   for spec in "${FONTS[@]}"; do
     to="$FONTDIR/${spec##*:}"
     if [[ -f "$to" ]]; then
-      if cmp -s "$SRC/fonts/${spec%%:*}" "$to"; then drop "$to"; else echo "kept $to (not this checkout's)"; fi
+      if same_file "$SRC/fonts/${spec%%:*}" "$to"; then drop "$to"; else echo "kept $to (not this checkout's)"; fi
     fi
   done
 }
