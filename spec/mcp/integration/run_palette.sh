@@ -6,7 +6,8 @@
 # run_dmenu.sh; the mode palette (`?`): run_tiers.sh.
 set -euo pipefail
 
-[[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../../private_session.sh"
 unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh

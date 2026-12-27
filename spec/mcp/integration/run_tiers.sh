@@ -4,7 +4,8 @@
 # after run.sh, under xvfb-run.
 set -euo pipefail
 
-[[ -z ${VIMADO_TEST_BUS:-} ]] && VIMADO_TEST_BUS=1 exec dbus-run-session -- "$0" "$@"
+# shellcheck source=spec/private_session.sh
+source "$(dirname "$0")/../../private_session.sh"
 # a terminal inside bin/test-xephyr.sh inherits VIMADO_NESTED=1; this test isn't nested
 unset VIMADO_NESTED
 

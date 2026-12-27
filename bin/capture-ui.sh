@@ -72,7 +72,9 @@ USERCONF="$TMP/user-config.lua"
 # a scratch XDG config too: awesome writes kitty/vimado.conf there, not into the
 # user's ~/.config/kitty, and the demo kittys include it (themed captures)
 export XDG_CONFIG_HOME="$TMP/xdg"
-mkdir -p "$XDG_CONFIG_HOME/kitty"
+# and a scratch cache: awesome keeps its launch counts and the ex history there
+export XDG_CACHE_HOME="$TMP/cache"
+mkdir -p "$XDG_CONFIG_HOME/kitty" "$XDG_CACHE_HOME"
 printf 'include vimado.conf\n' >"$XDG_CONFIG_HOME/kitty/kitty.conf"
 
 # no-op pkill: awesome's kitty reload would signal every kitty the user runs.
