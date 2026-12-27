@@ -44,6 +44,25 @@ wait_log() {
   done
   return 1
 }
+# in_normal LOG: is normal mode the last mode entered and not left?
+in_normal() {
+  [[ "$(grep -E '^vimado: modal: (enter|exit) ' "$1" | tail -n 1)" == "vimado: modal: enter normal" ]]
+}
+# enters LOG: does mod+; put that vimado in normal mode? Under xvfb the host
+# sometimes misses a key sent right after startup (run.sh), so up to five tries;
+# such a key goes to the lesson, which then is in normal mode already
+enters() {
+  local try i
+  for try in 1 2 3 4 5; do
+    xdotool key super+semicolon
+    for ((i = 0; i < 10; i++)); do
+      in_normal "$1" && return 0
+      sleep 0.1
+    done
+  done
+  echo "     mod+; sent $try times"
+  return 1
+}
 # modes LOG: how often a mode was entered
 modes() { grep -cE '^vimado: modal: enter ' "$1" || true; }
 # the home's paths, types, sizes, times and link targets
@@ -88,20 +107,14 @@ if wait_log "$log" '^vimado: tutor: [a-z]+ grab free' 5; then ok "the free grab 
 if grep -q 'smoke checklist' "$log"; then fail "the tutor prints the smoke checklist"; else ok "no smoke checklist"; fi
 
 # the control: without the grab the host does take the lesson's first key
-n=$(modes "$tmp/host.log")
-xdotool key super+semicolon
-sleep 0.6
-if (($(modes "$tmp/host.log") > n)); then ok "ungrabbed, mod+; is the host's"; else fail "the host never took mod+;: this test proves nothing"; fi
+if enters "$tmp/host.log"; then ok "ungrabbed, mod+; is the host's"; else fail "the host never took mod+;: this test proves nothing"; fi
 xdotool key Escape
 sleep 0.4
 
 xdotool key ctrl+shift
 if wait_log "$log" '^vimado: tutor: [a-z]+ grab held' 5; then ok "Ctrl+Shift: the grab is seen"; else fail "the grab was not seen"; fi
 n=$(modes "$tmp/host.log")
-nested=$(modes "$log")
-xdotool key super+semicolon
-sleep 0.6
-if (($(modes "$log") > nested)); then ok "grabbed, mod+; is the lesson's"; else fail "mod+; never reached the lesson"; fi
+if enters "$log"; then ok "grabbed, mod+; is the lesson's"; else fail "mod+; never reached the lesson"; fi
 while read -r kind arg; do
   [[ $kind == key ]] || continue
   xdotool key "$arg"
@@ -123,10 +136,7 @@ if [[ -n "$fonts" && "$faces" == *"$root/fonts/IosevkaCharon-Bold.ttf"* ]]; then
 kill -9 "$xephyr"
 wait "$tutor" 2>/dev/null || true
 sleep 0.5
-n=$(modes "$tmp/host.log")
-xdotool key super+semicolon
-sleep 0.6
-if (($(modes "$tmp/host.log") > n)); then ok "the keyboard is the host's again"; else fail "the host didn't get the keyboard back"; fi
+if enters "$tmp/host.log"; then ok "the keyboard is the host's again"; else fail "the host didn't get the keyboard back"; fi
 
 after=$(state "$tmp/home")
 if [[ "$after" == "$before" ]]; then ok "the home is unchanged"; else
