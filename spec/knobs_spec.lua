@@ -228,6 +228,74 @@ describe("knobs", function()
   end)
 end)
 
+-- docs/CONFIG.md as generated (check-config holds it to the generator), by entry
+local function entries()
+  local out, name = {}, nil
+  for line in io.lines("docs/CONFIG.md") do
+    local h = line:match("^### (.+)$")
+    if h then name, out[h] = h, {}
+    elseif line:match("^##? ") or line:match("^<!%-%-") then name = nil
+    elseif name then table.insert(out[name], line) end
+  end
+  return out
+end
+
+describe("docs/CONFIG.md (#828)", function()
+  it("writes an id list once per entry", function()
+    for name, lines in pairs(entries()) do
+      local seen = {}
+      for _, line in ipairs(lines) do
+        -- runs of code spans: `"a"`, `"b"` or `a` (boolean), `b`
+        local text = line:gsub(" %(%a+%)", "")
+        for run in text:gmatch("`[^`]*`[^|.:{]*") do
+          local ids = {}
+          for id in run:gmatch("`([^`]*)`,? ?") do ids[#ids + 1] = id end
+          if #ids > 1 and run:match("^`[^`]*`, `") then
+            table.sort(ids)
+            local key = table.concat(ids, " ")
+            assert.is_nil(seen[key], name .. " repeats: " .. key)
+            seen[key] = true
+          end
+        end
+      end
+    end
+  end)
+
+  it("has a row per client_rules property", function()
+    local text = table.concat(entries().client_rules, "\n")
+    for k in pairs(require("vimado.client_rules").PROPERTIES) do
+      assert.is_truthy(text:find("| `[].properties." .. k .. "` |", 1, true), k)
+    end
+  end)
+
+  it("names a guide link after its doc's title and a heading there", function()
+    local docs = {}
+    local function of(doc)
+      if not docs[doc] then
+        local d = { headings = {} }
+        for line in io.lines("docs/" .. doc) do
+          d.title = d.title or line:match("^#%s+(.-)%s*$")
+          local h = line:match("^##+%s+(.-)%s*$")
+          if h then d.headings[h] = true end
+        end
+        docs[doc] = d
+      end
+      return docs[doc]
+    end
+    for name, lines in pairs(entries()) do
+      for _, line in ipairs(lines) do
+        local text, doc = line:match("^%- Guide: %[(.+)%]%(([%w_]+%.md)#")
+        if text then
+          local d = of(doc)
+          local prefix = d.title .. ": "
+          local ok = text == d.title or (text:sub(1, #prefix) == prefix and d.headings[text:sub(#prefix + 1)])
+          assert.is_truthy(ok, name .. ": " .. text .. " isn't " .. doc .. "'s title and a heading")
+        end
+      end
+    end
+  end)
+end)
+
 describe("knobref", function()
   it("resolves pointers and raises on one to nothing", function()
     assert.are.equal(require("vimado.zen").SCOPES, ref.resolve("vimado.zen#SCOPES"))
