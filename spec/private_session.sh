@@ -28,8 +28,11 @@ if [[ -z ${VIMADO_TEST_BUS:-} ]]; then
   VIMADO_TEST_BUS=1 HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
     XDG_STATE_HOME=$home/.local/state XDG_CACHE_HOME=$home/.cache \
     dbus-run-session -- "$0" "$@" || rc=$?
-  if ! changed=$(diff <(printf '%s\n' "$before") <(real_state)); then
-    printf 'FAIL %s changed the real home (or a WM running there did):\n%s\n' "$0" "$changed" >&2
+  # strings, not streams: a home without any of the files is an empty string both times
+  after=$(real_state)
+  if [[ "$after" != "$before" ]]; then
+    printf 'FAIL %s changed the real home (or a WM running there did):\n' "$0" >&2
+    diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") >&2 || true
     [[ $rc -ne 0 ]] || rc=1
   fi
   exit "$rc"
