@@ -268,22 +268,29 @@ describe("docs/CONFIG.md (#828)", function()
     end
   end)
 
-  it("names a guide link after a heading of its doc", function()
-    local headings = {}
+  it("names a guide link after its doc's title and a heading there", function()
+    local docs = {}
     local function of(doc)
-      if not headings[doc] then
-        headings[doc] = {}
+      if not docs[doc] then
+        local d = { headings = {} }
         for line in io.lines("docs/" .. doc) do
-          local h = line:match("^#+%s+(.-)%s*$")
-          if h then headings[doc][h] = true end
+          d.title = d.title or line:match("^#%s+(.-)%s*$")
+          local h = line:match("^##+%s+(.-)%s*$")
+          if h then d.headings[h] = true end
         end
+        docs[doc] = d
       end
-      return headings[doc]
+      return docs[doc]
     end
     for name, lines in pairs(entries()) do
       for _, line in ipairs(lines) do
         local text, doc = line:match("^%- Guide: %[(.+)%]%(([%w_]+%.md)#")
-        if text then assert.is_truthy(of(doc)[text], name .. ": " .. text .. " is no heading of " .. doc) end
+        if text then
+          local d = of(doc)
+          local prefix = d.title .. ": "
+          local ok = text == d.title or (text:sub(1, #prefix) == prefix and d.headings[text:sub(#prefix + 1)])
+          assert.is_truthy(ok, name .. ": " .. text .. " isn't " .. doc .. "'s title and a heading")
+        end
       end
     end
   end)

@@ -166,15 +166,16 @@ end
 
 -- ── guide links ──────────────────────────────────────────────────────────
 
-local anchors = {} -- doc -> anchor -> the heading it lands under
+local anchors = {} -- doc -> anchor -> link text: the doc's title, then the heading it lands under
 local function anchors_of(doc)
   if anchors[doc] then return anchors[doc] end
-  local out, fenced, heading = {}, false, nil
+  local out, fenced, heading, title = {}, false, nil, nil
   local alone = {} -- anchors on their own line, waiting for the heading below
   for _, line in ipairs(read_lines("docs/" .. doc)) do
     if line:match("^%s*```") then fenced = not fenced end
     local h = not fenced and line:match("^#+%s+(.-)%s*$")
     if h then
+      title = title or line:match("^#%s+(.-)%s*$")
       heading = h
       out[h:lower():gsub("[^%w%s_-]", ""):gsub("%s", "-")] = h
       for _, id in ipairs(alone) do out[id] = h end
@@ -191,6 +192,8 @@ local function anchors_of(doc)
       end
     end
   end
+  if not title then fail(("docs/%s has no # title"):format(doc)) end
+  for id, h in pairs(out) do out[id] = h == title and title or title .. ": " .. h end
   anchors[doc] = out
   return out
 end

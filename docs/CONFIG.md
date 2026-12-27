@@ -24,7 +24,7 @@ vimado AI, a chat with a local Ollama (`mod+g`). `true` takes the defaults; a ta
 - Type: boolean or table
 - Default: `false`
 - Restart: needed
-- Guide: [Configuration](ai.md#configuration)
+- Guide: [vimado AI: Configuration](ai.md#configuration)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Your own commands, run once per session, not again on a restart.
 - Type: list of shell strings or argv lists
 - Default: `{}`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#autostart)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#autostart)
 
 ### battery
 
@@ -60,7 +60,7 @@ Percent left, while discharging, at which the battery cell alerts and a toast sh
 - Type: table
 - Default: `{ critical = 5, low = 15 }`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#battery)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#battery)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Polled cells of your own, placed by name in `wibar.left` / `center` / `right` or
 - Type: list of cells
 - Default: `{}`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#user-cells)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#user-cells)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -92,7 +92,7 @@ What a middle-click on a task or a minimap cell lists for that client, in this o
 - Items: the ids in the default
 - Default: `{ "floating", "sticky", "ontop", "maximized", "line", "freeze", "mark", "client_mode", "close" }`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#client_actions)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#client_actions)
 
 ### client_rules
 
@@ -102,7 +102,7 @@ Window rules added after vimado's own, every name and value checked.
 - Keys of `[].rule`, `[].rule_any`, `[].except`, `[].except_any`: `class`, `instance`, `name`, `role`, `type`
 - Default: `{}`
 - Restart: needed
-- Guide: [Lines](CUSTOMIZING.md#client_rules)
+- Guide: [Customizing vimado: Lines](CUSTOMIZING.md#client_rules)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -151,7 +151,7 @@ Bar height, hit targets, chrome font, gaps and borders.
 - Values: `"normal"`, `"touch"`, `"tv"`
 - Default: `"normal"`
 - Restart: needed
-- Guide: [Density](CUSTOMIZING.md#density)
+- Guide: [Customizing vimado: Density](CUSTOMIZING.md#density)
 
 ### dmenu
 
@@ -160,7 +160,7 @@ Serve the palette as dmenu to `bin/vimado-dmenu`. `false`: the script falls back
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [dmenu](CUSTOMIZING.md#dmenu)
+- Guide: [Customizing vimado: dmenu](CUSTOMIZING.md#dmenu)
 
 ### dock
 
@@ -169,7 +169,7 @@ A client docked to a screen edge (client mode `z p`, then `h` / `j` / `k` / `l`)
 - Type: table
 - Default: `{ size = 1/3, snap = false }`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#dock)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#dock)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -183,7 +183,7 @@ How vimado opens its own docs (`Zh`, the palette's `help`), in the `terminal`.
 - Type: table
 - Default: `{}`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#docs)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#docs)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -196,7 +196,7 @@ The editor vimado opens, in the `terminal`: the launch letter `e`, the palette, 
 - Type: string
 - Default: `"nvim"`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#terminal)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#terminal)
 
 ### file_manager
 
@@ -205,7 +205,7 @@ The editor vimado opens, in the `terminal`: the launch letter `e`, the palette, 
 - Type: string
 - Default: `"thunar"`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#file_manager)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#file_manager)
 
 ### fold
 
@@ -215,7 +215,7 @@ Which monitoring widgets start folded (`Zf` opens them all). `false` keeps one o
 - Keys: `bat`, `cpu`, `gpu`, `mem`, `net`, `vol`
 - Default: `{ bat = true, cpu = true, gpu = true, mem = true, net = true, vol = true }`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#fold)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#fold)
 
 ### global_ink
 
@@ -225,7 +225,7 @@ The ink of every line not given its own.
 - Values: `"black"`, `"blue"`, `"cyan"`, `"green"`, `"magenta"`, `"red"`, `"white"`, `"yellow"`
 - Default: `"red"`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [Lines](CUSTOMIZING.md#global_ink)
+- Guide: [Customizing vimado: Lines](CUSTOMIZING.md#global_ink)
 
 ### gtk
 
@@ -234,7 +234,7 @@ Theme GTK 3, GTK 4 and libadwaita apps from the theme and the ink.
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [GTK](CUSTOMIZING.md#gtk)
+- Guide: [Customizing vimado: GTK](CUSTOMIZING.md#gtk)
 
 ### gutter
 
@@ -244,7 +244,7 @@ The side bar. `"auto"` shows it with two or more lines that hold clients; `true`
 - Values: `"auto"`
 - Default: `"auto"`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#gutter)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#gutter)
 
 ### gutter_sections
 
@@ -254,7 +254,7 @@ The gutter's sections in order, each once. Those after `"taglist"` sit at its en
 - Items: the ids in the default
 - Default: `{ "launcher", "taglist", "sys", "player", "palette", "osk", "kbd", "tray", "clock" }`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#gutter_sections)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#gutter_sections)
 
 ### gutter_side
 
@@ -264,7 +264,7 @@ The side gutter's screen edge.
 - Values: `"left"`, `"right"`
 - Default: `"left"`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#gutter_side)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#gutter_side)
 
 ### init
 
@@ -273,7 +273,7 @@ Your startup code: each `fn(ctx)` runs after vimado's setup, on every start and 
 - Type: list of functions
 - Default: `{}`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#init)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#init)
 
 ### insets
 
@@ -282,7 +282,7 @@ GUI clients sit in a tone mat, set off from terminals. `true` takes the default 
 - Type: boolean or table
 - Default: per field, below
 - Restart: needed
-- Guide: [Flavor toggles](CUSTOMIZING.md#insets)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#insets)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -295,7 +295,7 @@ Key hints: `true` is a strip at the bottom; a table picks a panel and what opens
 - Type: boolean or table
 - Default: `false`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#keyhint)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#keyhint)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -310,7 +310,7 @@ Global keys. An id (its description in `Zs`) maps to another combo or `false`; a
 - Type: table
 - Default: unset (every key as in [KEYBINDINGS.md](KEYBINDINGS.md))
 - Restart: needed
-- Guide: [Keys](CUSTOMIZING.md#keys)
+- Guide: [Customizing vimado: Keys](CUSTOMIZING.md#keys)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -324,7 +324,7 @@ Theme kitty from the theme and the ink. Needs `include vimado.conf` in `kitty.co
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Kitty](CUSTOMIZING.md#kitty)
+- Guide: [Customizing vimado: Kitty](CUSTOMIZING.md#kitty)
 
 ### launch
 
@@ -334,7 +334,7 @@ The launch letters (`s`): a letter or a role maps to a desktop ID, a shell line,
 - Keys: `terminal`, `files`, `web`, `mail`, `editor`, `music`
 - Default: unset (the roles alone)
 - Restart: needed
-- Guide: [Your own letters](CUSTOMIZING.md#your-own-letters)
+- Guide: [Customizing vimado: Your own letters](CUSTOMIZING.md#your-own-letters)
 
 ### launcher_cmd
 
@@ -343,7 +343,7 @@ A shell line `mod+r` runs instead of vimado's launcher.
 - Type: string
 - Default: unset (the palette lists the installed apps)
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#terminal)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#terminal)
 
 ### layers
 
@@ -352,7 +352,7 @@ Floating clients are lifted and sticky ones pinned.
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Flavor toggles](CUSTOMIZING.md#layers)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#layers)
 
 ### line_rules
 
@@ -361,7 +361,7 @@ Route a new client to a named line, made if missing. The first rule that matches
 - Type: list of rules
 - Default: `{}`
 - Restart: needed
-- Guide: [Lines](CUSTOMIZING.md#line_rules)
+- Guide: [Customizing vimado: Lines](CUSTOMIZING.md#line_rules)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -380,7 +380,7 @@ A held button 1 on the chrome acts as its right click. `"auto"`: at touch and tv
 - Values: `"auto"`
 - Default: `"auto"`
 - Restart: needed
-- Guide: [Density](CUSTOMIZING.md#long_press)
+- Guide: [Customizing vimado: Density](CUSTOMIZING.md#long_press)
 
 ### max_lines
 
@@ -389,7 +389,7 @@ Lines per screen at most, a guard against runaway growth.
 - Type: whole number, 1 to 100
 - Default: `20`
 - Restart: needed
-- Guide: [Lines](CUSTOMIZING.md#max_lines)
+- Guide: [Customizing vimado: Lines](CUSTOMIZING.md#max_lines)
 
 ### mcp
 
@@ -398,7 +398,7 @@ Let an agent see and drive the session over MCP. `true` takes the default tiers.
 - Type: boolean or table
 - Default: `false`
 - Restart: needed
-- Guide: [MCP](CUSTOMIZING.md#mcp)
+- Guide: [Customizing vimado: MCP](CUSTOMIZING.md#mcp)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -411,7 +411,7 @@ The gutter's minimap cells.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#minimap)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#minimap)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -432,7 +432,7 @@ The vim-like modes. `false` leaves only the global keys that complete an action.
 - Type: boolean or table
 - Default: `true`
 - Restart: needed
-- Guide: [Modal layer](CUSTOMIZING.md#modal-layer)
+- Guide: [Customizing vimado: Modal layer](CUSTOMIZING.md#modal-layer)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -448,7 +448,7 @@ Your own keys in vimado's modes: a mode maps keys to actions, or to sub-states (
 - Keys: `client`, `media`, `normal`, `pointer`, `visual`
 - Default: unset (vimado's keys alone)
 - Restart: needed
-- Guide: [Keys](CUSTOMIZING.md#mode_keys)
+- Guide: [Customizing vimado: Keys](CUSTOMIZING.md#mode_keys)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -463,7 +463,7 @@ Whole modes of your own, by name.
 - Type: table
 - Default: unset (vimado's modes alone)
 - Restart: needed
-- Guide: [Keys](CUSTOMIZING.md#modes)
+- Guide: [Customizing vimado: Keys](CUSTOMIZING.md#modes)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -482,7 +482,7 @@ The modifier vimado's keys start with: `Mod4` is Super, `Mod1` Alt.
 - Type: string
 - Default: `"Mod4"`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#modkey)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#modkey)
 
 ### notifications
 
@@ -492,7 +492,7 @@ Per-app notification rules, and a toast template per skin.
 - Values of `rules[].urgency`, `rules[].preset`: `"critical"`, `"low"`, `"normal"`
 - Default: `{ rules = {}, template = {} }`
 - Restart: needed
-- Guide: [Notifications](CUSTOMIZING.md#notifications)
+- Guide: [Customizing vimado: Notifications](CUSTOMIZING.md#notifications)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -513,7 +513,7 @@ The on-screen keyboard (`Zk`).
 - Type: table
 - Default: `{ enabled = true, layout = "terminal" }`
 - Restart: needed
-- Guide: [On-screen keyboard](CUSTOMIZING.md#on-screen-keyboard)
+- Guide: [Customizing vimado: On-screen keyboard](CUSTOMIZING.md#on-screen-keyboard)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -528,7 +528,7 @@ The command palette.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#palette)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#palette)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -544,7 +544,7 @@ The power dialog's shell commands, and the idle and battery actions. Logout alwa
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#power)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#power)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -564,7 +564,7 @@ Theme Qt 6 apps through qt6ct. Needs `QT_QPA_PLATFORMTHEME=qt6ct` in the session
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [Qt](CUSTOMIZING.md#qt)
+- Guide: [Customizing vimado: Qt](CUSTOMIZING.md#qt)
 
 ### reload_on_save
 
@@ -573,7 +573,7 @@ Restart awesome when `config.lua`, or a module it required, is saved and validat
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#reload_on_save)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#reload_on_save)
 
 ### rules
 
@@ -582,7 +582,7 @@ Raw awful rules, after `client_rules`. Only their shape is checked; prefer `clie
 - Type: list of rules
 - Default: `{}`
 - Restart: needed
-- Guide: [Lines](CUSTOMIZING.md#rules)
+- Guide: [Customizing vimado: Lines](CUSTOMIZING.md#rules)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -600,7 +600,7 @@ Scratchpads: single windows a key shows and hides (`` ` `` then the entry's `key
 - Type: table
 - Default: unset (no scratchpads)
 - Restart: needed
-- Guide: [Scratchpads](CUSTOMIZING.md#scratchpads)
+- Guide: [Customizing vimado: Scratchpads](CUSTOMIZING.md#scratchpads)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -624,7 +624,7 @@ A shell command that replaces Print's action.
 - Type: string
 - Default: unset (Print saves a region)
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#screenshot_cmd)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#screenshot_cmd)
 
 ### scroll
 
@@ -633,7 +633,7 @@ The scroll layout's column strip.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [Scroll layout](CUSTOMIZING.md#scroll-layout)
+- Guide: [Customizing vimado: Scroll layout](CUSTOMIZING.md#scroll-layout)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -648,7 +648,7 @@ The page mark in the top-right margin (manga).
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [Flavor toggles](CUSTOMIZING.md#show_registration)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#show_registration)
 
 ### show_registration
 
@@ -657,7 +657,7 @@ Print registration marks in the screen corners (manga).
 - Type: boolean
 - Default: `false`
 - Restart: needed
-- Guide: [Flavor toggles](CUSTOMIZING.md#show_registration)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#show_registration)
 
 ### show_toast
 
@@ -666,7 +666,7 @@ The "ink loaded" toast at startup.
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Flavor toggles](CUSTOMIZING.md#show_toast)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#show_toast)
 
 ### tasklist
 
@@ -675,7 +675,7 @@ The names on the bar's tasks and tabs.
 - Type: table
 - Default: `{ max_chars = 12 }`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#tasklist)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#tasklist)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -688,7 +688,7 @@ The terminal vimado starts (`mod+enter`) and runs programs in. Its program's nam
 - Type: string
 - Default: `"kitty"`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#terminal)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#terminal)
 
 ### terminal_cwd
 
@@ -697,7 +697,7 @@ A new terminal starts in the focused terminal's working directory, else in `$HOM
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#terminal_cwd)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#terminal_cwd)
 
 ### terminal_names
 
@@ -706,7 +706,7 @@ Name a `terminal` window by the program running in it, read from its title: in t
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#terminal_names)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#terminal_names)
 
 ### theme
 
@@ -716,7 +716,7 @@ The palette. The id's prefix picks the skin (manga, nahui); a table is a day / n
 - Values: `"manga-kami"`, `"manga-kuro"`, `"manga-sakura"`, `"manga-shiro"`, `"manga-yami"`, `"manga-yoru"`, `"nahui-aero"`, `"nahui-midnight"`, `"nahui-paper"`, `"nahui-vaporwave"`, `"nahui-vivid"`, `"nahui-vivid-light"`
 - Default: `"manga-kami"`
 - Restart: needed
-- Guide: [Themes](CUSTOMIZING.md#themes)
+- Guide: [Customizing vimado: Themes](CUSTOMIZING.md#themes)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -735,7 +735,7 @@ A client's titlebars.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#titlebar)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#titlebar)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -749,7 +749,7 @@ A client's titlebars.
 - Type: boolean
 - Default: `false`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [Flavor toggles](CUSTOMIZING.md#titlebars_on_tiled)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#titlebars_on_tiled)
 
 ### wallpaper_images
 
@@ -759,7 +759,7 @@ The image of each wallpaper mode: a path, or a table that rotates a directory. `
 - Values of `panel.order`, `full.order`: `"name"`, `"random"`
 - Default: per field, below
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [Wallpaper modes](CUSTOMIZING.md#wallpaper_images)
+- Guide: [Customizing vimado: Wallpaper modes](CUSTOMIZING.md#wallpaper_images)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -783,7 +783,7 @@ Print the image in ink: grayscale and contrast (manga).
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Wallpaper modes](CUSTOMIZING.md#wallpaper_ink_print)
+- Guide: [Customizing vimado: Wallpaper modes](CUSTOMIZING.md#wallpaper_ink_print)
 
 ### wallpaper_mode
 
@@ -793,7 +793,7 @@ Print the image in ink: grayscale and contrast (manga).
 - Values: `"full"`, `"panel"`, `"pattern"`
 - Default: `"pattern"`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [Wallpaper modes](CUSTOMIZING.md#wallpaper_mode)
+- Guide: [Customizing vimado: Wallpaper modes](CUSTOMIZING.md#wallpaper_mode)
 
 ### wallpaper_sfx
 
@@ -802,7 +802,7 @@ The big sound-effect word on the wallpaper (manga). `wallpaper_sfx_jp` holds its
 - Type: string
 - Default: `"ZAWA ZAWA"`
 - Restart: not needed over MCP (`vimado_config_apply`)
-- Guide: [Wallpaper SFX](CUSTOMIZING.md#wallpaper-sfx)
+- Guide: [Customizing vimado: Wallpaper SFX](CUSTOMIZING.md#wallpaper-sfx)
 
 ### wallpaper_sfx_jp
 
@@ -811,7 +811,7 @@ Sound-effect word to kana. Your pairs are added; `false` drops one.
 - Type: table
 - Default: `{ DOON = "ドーン", ["KATA KATA"] = "カタカタ", ["KIRA KIRA"] = "キラキラ", SHIIN = "シーン", ["ZAWA ZAWA"] = "ザワザワ" }`
 - Restart: needed
-- Guide: [Wallpaper SFX](CUSTOMIZING.md#wallpaper-sfx)
+- Guide: [Customizing vimado: Wallpaper SFX](CUSTOMIZING.md#wallpaper-sfx)
 
 ### warn_notify_owner
 
@@ -820,7 +820,7 @@ Warn when another daemon owns the notification D-Bus name. `false` for a deliber
 - Type: boolean
 - Default: `true`
 - Restart: needed
-- Guide: [Flavor toggles](CUSTOMIZING.md#warn_notify_owner)
+- Guide: [Customizing vimado: Flavor toggles](CUSTOMIZING.md#warn_notify_owner)
 
 ### wibar
 
@@ -830,7 +830,7 @@ The top bar.
 - Items of `left`, `center`, `right`: `"launcher"`, `"aux"`, `"taglist"`, `"layout"`, `"mode"`, `"reg"`, `"hint"`, `"tasks"`, `"ctls"`, `"sys"`, `"tray"`, `"palette"`, `"osk"`, `"kbd"`, `"agent"`, `"ai"`, `"clock"`
 - Default: per field, below
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#wibar)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#wibar)
 
 | field | type | default | what |
 |---|---|---|---|
@@ -848,7 +848,7 @@ Zen mode (`Zz`): the bars hide and each client keeps a slim title strip.
 - Type: table
 - Default: per field, below
 - Restart: needed
-- Guide: [Core](CUSTOMIZING.md#zen)
+- Guide: [Customizing vimado: Core](CUSTOMIZING.md#zen)
 
 | field | type | default | what |
 |---|---|---|---|
