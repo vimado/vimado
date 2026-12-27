@@ -12,13 +12,13 @@ for the rest. Font package names for Ubuntu 24.04 (noble) and 26.04 (resolute) w
 
 ## Fonts
 
-All files are unmodified upstream binaries. Inter carries a Reserved Font Name: never subset,
-convert or rename it.
+All files are unmodified upstream binaries. None of the OFL texts declares a Reserved Font Name, so a subset or
+converted copy may keep the family's name; it stays under the OFL, with its licence text. Inter is a trademark of rsms.
 
 | Family | Token | How | Files, version, licence | Arch | Ubuntu |
 |--------|-------|-----|-------------------------|------|--------|
 | Inter Tight | `display`, `ui` | shipped | `fonts/InterTight-{Regular,Medium,SemiBold,Bold}.ttf`, v3.004; OFL 1.1, no RFN (`InterTight-OFL.txt`, `-AUTHORS.txt`, `-CONTRIBUTORS.txt`) | none | none |
-| Inter | `text` | shipped | `fonts/Inter-Regular.ttf`, v4.1; OFL 1.1 with RFN (`Inter-OFL.txt`) | `inter-font` | `fonts-inter` |
+| Inter | `text` | shipped | `fonts/Inter-Regular.ttf`, v4.1; OFL 1.1, no RFN (`Inter-OFL.txt`) | `inter-font` | `fonts-inter` |
 | JetBrains Mono | `mono` | shipped | `fonts/JetBrainsMono-{Regular,Medium,Bold}.ttf`, v2.304; OFL 1.1, no RFN (`JetBrainsMono-OFL.txt`, `-AUTHORS.txt`) | `ttf-jetbrains-mono` | `fonts-jetbrains-mono` |
 | Iosevka Charon | `manga-mono` | shipped | `fonts/IosevkaCharon-Bold.ttf`, v34.100; OFL 1.1 (`IosevkaCharon-LICENSE.md`) | none (`ttc-iosevka` is a different family) | none |
 | Iosevka Charon Mono | kitty in manga (not a token: kitty takes monospace faces only, #42) | shipped | `fonts/IosevkaCharonMono-{Regular,Bold}.ttf`, v34.100 (google/fonts `ofl/iosevkacharonmono`); OFL 1.1 (`IosevkaCharonMono-OFL.txt`) | none | none |
@@ -56,6 +56,8 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 |-------|----------------|-----|
 | wallpaper-midnight, wallpaper-paper (nahui wallpapers) | yes | shipped as `wallpapers/nahui-midnight.svg`, `wallpapers/nahui-paper.svg` (named by theme id); byte-identical to the design snapshot |
 | manga-cat-warrior, manga-city (wallpapers) | yes | shipped as `wallpapers/cat-warrior.svg`, `wallpapers/city.svg`; byte-identical to the design snapshot |
+| nahui-aero, nahui-vaporwave (nahui wallpapers) | yes | shipped as `wallpapers/nahui-aero.svg`, `wallpapers/nahui-vaporwave.svg`; drawn for vimado from the Cool Chess design system |
+| nahui's line pictograms (`vimado/lineicons.lua`) | yes | path data; several are [Lucide](CREDITS.md)'s, licence text in `docs/licenses/Lucide-LICENSE.txt` |
 | `assets/Icons/*.svg`, `assets/Logos/*.svg` | no (nothing in `vimado/` references them) | not needed |
 
 ## Programs

@@ -4,18 +4,27 @@
 - **Wallpapers:** `wallpapers/cat-warrior.svg`, `wallpapers/city.svg` — from the same Claude
   Design project (they carry its C2PA provenance manifest).
 - **Fonts:**
-  - Inter Tight, Inter, JetBrains Mono — SIL Open Font License 1.1 (fonts/*-OFL.txt). Inter carries a
-    Reserved Font Name: shipped unmodified. https://github.com/googlefonts/inter-gf-tight,
+  - Inter Tight, Inter, JetBrains Mono — SIL Open Font License 1.1 (fonts/*-OFL.txt), shipped
+    unmodified. https://github.com/googlefonts/inter-gf-tight,
     https://github.com/rsms/inter, https://github.com/JetBrains/JetBrainsMono
   - Full table with versions, sha256 and packages: docs/ASSETS.md
-  - Iosevka Charon (Bold) — SIL Open Font License 1.1. https://github.com/be5invis/Iosevka
+  - Iosevka Charon, Iosevka Charon Mono — SIL Open Font License 1.1 (fonts/IosevkaCharon-LICENSE.md,
+    fonts/IosevkaCharonMono-OFL.txt). https://github.com/be5invis/Iosevka
   - Darumadrop One — SIL Open Font License 1.1. https://fonts.google.com/specimen/Darumadrop+One
   - Yusei Magic — SIL Open Font License 1.1. https://fonts.google.com/specimen/Yusei+Magic
   - Permanent Marker — Apache License 2.0 (fonts/PermanentMarker-LICENSE.txt). https://fonts.google.com/specimen/Permanent+Marker
   - Caveat Brush — SIL Open Font License 1.1 (fonts/CaveatBrush-OFL.txt). https://fonts.google.com/specimen/Caveat+Brush
 - **Themes:** `nahui-vivid` and `nahui-vivid-light` use the Atelier Forest base16 palette by Bram de Haan
-  (MIT, https://github.com/atelierbram/base16-atelierforest-scheme), via vivid's vital theme. `nahui-aero` and
-  `nahui-vaporwave`, and their wallpapers, are drawn from the Cool Chess design system.
+  (MIT, docs/licenses/AtelierSchemes-LICENSE.txt, https://github.com/atelierbram/base16-atelier-schemes), via
+  vivid's vital theme. `nahui-aero` and `nahui-vaporwave`, and their wallpapers, are drawn from the author's Cool
+  Chess design system.
+- **Icons:** nahui's line pictograms (`vimado/lineicons.lua`) use shapes from Lucide (https://lucide.dev), ISC, some
+  of them from Feather by Cole Bemis, MIT; both texts are in docs/licenses/Lucide-LICENSE.txt. The same as Lucide's:
+  `agent` (arrow-left-right), `marked` (check), `maximized` (maximize-2), `ontop` (arrow-up-to-line), `docked`
+  (panel-left), `scratch` (panel-top-open), `mode` (chevron-right), `plus`, `close` and `closed` (x). `empty` is
+  Lucide's inbox with its corners cut straight. The others are vimado's, some with a stroke in common.
 - **WM:** AwesomeWM — https://awesomewm.org
-- **MCP core:** `vimado/mcp/` is ported from AwesomeCPWM (MIT).
+- **MCP core:** `vimado/mcp/` is ported from AwesomeCPWM, the author's earlier MCP server for awesome (MIT).
+- **JSON:** `vimado/vendor/dkjson.lua` by David Heiko Kolf (MIT, text in the file). http://dkolf.de/dkjson-lua/
+- **Protocol:** `bin/protocol/virtual-keyboard-unstable-v1.xml` from wlroots (MIT, text in the file).
 - Code: MIT, see LICENSE.

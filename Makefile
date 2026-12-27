@@ -240,7 +240,7 @@ install:  ## install vimado system-wide (PREFIX, DESTDIR, WITHOUT_FONTS); see IN
 	$(if $(filter /%,$(PREFIX)),,$(error PREFIX must be an absolute path, not '$(PREFIX)'))
 	$(if $(filter-out $(FONT_FAMILIES),$(WITHOUT_FONTS)),$(error WITHOUT_FONTS takes: $(FONT_FAMILIES)))
 	@{ find vimado examples -name '*.lua' && ls rc.lua theme.lua config.example.lua wallpapers/*.svg kitty/*.conf \
-	    README.md INSTALL.md CHANGELOG.md docs/*.md; } \
+	    README.md INSTALL.md CHANGELOG.md docs/*.md docs/licenses/*.txt; } \
 	  | while read -r f; do install -Dm644 "$$f" "$(SHARE)/vimado/$$f" || exit 1; done
 	@for f in $(RUNTIME_BIN); do install -Dm755 "bin/$$f" "$(SHARE)/vimado/bin/$$f" || exit 1; done
 	@install -d "$(DESTDIR)$(PREFIX)/bin" "$(SHARE)/xsessions" "$(SHARE)/wayland-sessions"

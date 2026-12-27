@@ -1,7 +1,8 @@
 -- vimado/lineicons.lua — nahui's 24-grid line pictograms as draw ops (#322).
 -- The shapes are the design's SVG (components/PropGlyphs: 1.75px stroke, round
 -- caps and joins, no fill); parse() reads the path subset they use (M L H V Z,
--- absolute and relative, implicit lineto). Pure: vimado/lineicon.lua draws them.
+-- absolute and relative, implicit lineto). Several shapes are Lucide's (ISC, docs/CREDITS.md).
+-- Pure: vimado/lineicon.lua draws them.
 local M = {}
 
 -- 24-unit stroke width the design draws them with
