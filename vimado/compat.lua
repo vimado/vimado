@@ -157,11 +157,20 @@ end
 
 -- somewm has awesome.kill but no awesome.unix_signal table of numbers; these
 -- are Linux's (x86, arm)
-local SIGNUM = { SIGCONT = 18, SIGSTOP = 19 }
+local SIGNUM = { SIGUSR1 = 10, SIGTERM = 15, SIGCONT = 18, SIGSTOP = 19 }
 
 function C.unix_signal(name)
   if C.somewm then return SIGNUM[name] end
   return awesome.unix_signal[name]
+end
+
+-- is there not a single font? Pango then still lists its aliases (Sans, ...),
+-- but every metric is 0
+function C.no_fonts()
+  local lgi = require("lgi")
+  local ctx = lgi.PangoCairo.font_map_get_default():create_context()
+  local m = ctx:get_metrics(lgi.Pango.FontDescription.from_string("sans 8"), nil)
+  return m:get_ascent() + m:get_descent() == 0
 end
 
 -- somewm's textbox has no get_preferred_size: lay the same text and font out

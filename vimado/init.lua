@@ -51,6 +51,13 @@ function M.setup(opts)
   -- sizes the pt fonts by, so px metrics grow with the type
   density.apply(palette.metrics, config.density, beautiful.xresources.get_dpi())
   skin.apply_metrics(palette.metrics, palette.skin)
+  -- without a single font (a bare X install, install.sh --no-fonts) awesome's
+  -- beautiful.load_font fails on any size that isn't a whole number: its own
+  -- "missing font" warning formats the size with %d
+  if compat.no_fonts() then
+    density.whole_points = true
+    gears.debug.print_warning("vimado: no font found, so no text shows: run ./install.sh (vimado's fonts) or install one")
+  end
   palette.scale_fonts(palette.metrics.font_scale)
   local ink       = require("vimado.ink")
   local aux       = require("vimado.aux")

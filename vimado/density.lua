@@ -49,10 +49,13 @@ function D.apply(metrics, name, dpi)
 end
 
 -- scale the trailing size of a Pango font string ("Family,Fallback Bold 9"),
--- rounded to the nearest half point
+-- rounded to the nearest half point, or whole point (vimado/init.lua, with no
+-- font installed)
+D.whole_points = false
 function D.scale_font(font, factor)
+  local step = D.whole_points and 1 or 2
   return (font:gsub("(%d+%.?%d*)%s*$", function(n)
-    local s = math.floor(tonumber(n) * factor * 2 + 0.5) / 2
+    local s = math.floor(tonumber(n) * factor * step + 0.5) / step
     return s == math.floor(s) and ("%d"):format(s) or ("%.1f"):format(s)
   end))
 end
