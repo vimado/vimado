@@ -8,7 +8,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted (design approved by the human on 2026-12-02, #271).
+Accepted (design approved by the maintainer on 2026-12-02, #271).
 
 ## Context
 

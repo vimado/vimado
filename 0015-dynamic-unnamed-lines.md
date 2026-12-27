@@ -9,7 +9,7 @@ Date: 2026-11-30
 
 ## Status
 
-Accepted (plan approved by the human on 2026-11-30, #217). Supersedes 0012's "a screen has 9
+Accepted (plan approved by the maintainer on 2026-11-30, #217). Supersedes 0012's "a screen has 9
 fixed lines" and its "Dropped" paragraph (line create and delete come back). Amends 0014's tag
 keys (`mod+1..9`, `>{n}`).
 

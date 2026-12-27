@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 ## Status
 
-Accepted (plan approved by the human on 2026-12-22, #647). Sets the shape for the pluggable-vimado
+Accepted (plan approved by the maintainer on 2026-12-22, #647). Sets the shape for the pluggable-vimado
 epic's children X2-X9 (#648-#657).
 
 ## Context

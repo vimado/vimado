@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 ## Status
 
-Accepted (#277, with the plan by the human on 2026-12-22).
+Accepted (#277, with the plan by the maintainer on 2026-12-22).
 
 ## Context
 

@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 ## Status
 
-Accepted (merged in #703; #701, folds in #697). The human picked variant B on 2026-12-22 from the three drawn
+Accepted (merged in #703; #701, folds in #697). The maintainer picked variant B on 2026-12-22 from the three drawn
 in the vimado artifact's BarTabs card, with the open questions answered as below.
 
 ## Context
@@ -43,7 +43,7 @@ Variant B, focus tab + chips. Considered (one behaviour in both skins, each skin
 - **C. Layout-aware strips.** B's bar; tiled clients keep the slim zen strip while the layout
   shows several clients, and lose it in `max`, `scroll` and one-client lines.
 
-What ships, from B and the human's answers:
+What ships, from B and the maintainer's answers:
 
 - Tabs follow the line's client order, the gutter minimap's, so tab *i* is minimap cell *i* and a
   focus change grows a tab in place.

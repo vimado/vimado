@@ -9,13 +9,12 @@ Date: 2026-11-26
 
 ## Status
 
-Accepted. Plan: `docs/plans` 2026-11-26-vivid.md. Epic: #154 (sub-issues #155-#171).
-vivid side: vivid#99. Applies 0001 (Lua is primary) and 0003 (skin dispatch).
+Accepted. Epic: #154 (sub-issues #155-#171). Applies 0001 (Lua is primary) and 0003 (skin dispatch).
 
 ## Context
 
-vivid is the owner's earlier AwesomeWM config: "Vim-like Awesome WM and modal plugins",
-in MoonScript. It has about 10k lines, 448 commits from 2017 to 2026, 50 open issues and PR #98.
+vivid is the maintainer's earlier AwesomeWM config: "Vim-like Awesome WM and modal plugins",
+in MoonScript. It has about 10k lines, 448 commits from 2017 to 2026, 50 open issues and one open PR.
 Commits since 2025 touch only its theme and titlebar.
 
 Inventory (the `experimental` branch plus `titletaskbar`):
@@ -29,19 +28,17 @@ Inventory (the `experimental` branch plus `titletaskbar`):
   vimado's versions are richer and tested. A few vivid features are missing from vimado and
   worth keeping: client/tag jump, a process killer, tag rename, hiding the tasklist at one
   client, freeze/thaw, dismiss-all, and a dev hot-reload.
-- **Health:** no tests and no CI. The modal core has undefined globals (vivace/init.moon:83,92;
-  movements.moon:61,64,144) and an export typo (cmd.moon:449), and `focus_mark` never marks
-  (visual/cmd.moon:57). Hard dependencies: the moonscript runtime, lain, rapidjson and lua-lru,
-  plus a global `vicious` that is never required. The mode display mutates `beautiful.*` and
-  calls `screen.my*._do_*_update` internals. Lua 5.3 itself is fine apart from one bare `unpack`.
+- **Health:** no tests and no CI, so a verbatim copy would bring unproven code along. Hard
+  dependencies: the moonscript runtime, lain, rapidjson and lua-lru. The mode display depends on
+  awesome internals and on changing `beautiful` at run time. Lua 5.3 itself is no obstacle.
 - **vital theme:** a base16 `beautiful` theme (Atelier Forest active; chalk, seti and snazzy
   also included) with Inter, flat surfaces, one blue focus accent and a distinct colour per mode.
 
 Options weighed:
 
 1. **Compiled MoonScript committed**, the way the Fennel AI is. This adds a third toolchain
-   (moonc and luarocks are not even installed here) and commits compiled output of untested,
-   partly broken source together with its runtime dependencies. It contradicts 0001 ("any later
+   (moonc and luarocks are not even installed here) and commits compiled output of untested
+   source together with its runtime dependencies. It contradicts 0001 ("any later
    migration goes toward Lua").
 2. **vivid stays separate behind a plugin contract.** The contract would have exactly one
    consumer, and vivid's modes reach into host internals, so the contract would be vimado's
@@ -68,8 +65,8 @@ Option 3. vimado absorbs vivid:
   (MPRIS covers it), moon eval (vimado keeps no eval path), the KDE/LXQt wrappers, the other
   base16 palettes (on request only), and vivid's awesome-derived PNG icons and CC-BY-SA
   backgrounds.
-- **vivid:** freezes. vivid#99 maps every open issue to its vimado issue or a reason, and
-  proposes closing PR #98 and archiving the repo once the epic closes. The owner decides that.
+- **vivid:** freezes. Every open issue there is mapped to its vimado issue or a reason, and the
+  proposal is to archive the repo once the epic closes. The maintainer decides that.
 
 ## Consequences
 

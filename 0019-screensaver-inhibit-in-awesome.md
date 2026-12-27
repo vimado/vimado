@@ -9,7 +9,7 @@ Date: 2026-12-05
 
 ## Status
 
-Accepted. Decided on #146 (human approval relayed by the coordinator, 2026-12-05). An exception
+Accepted. Decided on #146 (approved by the maintainer, 2026-12-05). An exception
 to 0010 for one bus service; 0010 stands for external programs.
 
 ## Context

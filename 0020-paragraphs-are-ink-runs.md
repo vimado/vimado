@@ -9,7 +9,7 @@ Date: 2026-12-10
 
 ## Status
 
-Accepted (plan approved by the human on 2026-12-10, #229). Amends 0012's paragraph motions and
+Accepted (plan approved by the maintainer on 2026-12-10, #229). Amends 0012's paragraph motions and
 0015's "one ink for every line".
 
 ## Context
