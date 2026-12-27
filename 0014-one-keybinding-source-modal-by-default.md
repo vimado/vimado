@@ -9,7 +9,7 @@ Date: 2026-11-27
 
 ## Status
 
-Accepted (plan approved by the human on 2026-11-27). Amended the same day after #211's review:
+Accepted (plan approved by the maintainer on 2026-11-27). Amended the same day after #211's review:
 overrides win clashes, Escape never passes through, and shifted digits fold on a US layout only. Amends 0011 and 0012, which kept the modal
 layer opt-in, and 0008, which named `vimado/init.lua` as the source the `send_keys` decision scan
 reads.
@@ -27,13 +27,13 @@ globals: the launcher, terminal, tags 1-9, the bars, media keys and screenshots.
 holds the keyboard, `awful.keygrabber.run` grabs it, so every global goes dead (mod+j does
 nothing in normal mode). That is one reason the layer stayed opt-in (`modal = false`).
 
-The human asked for one keybinding source that works modally, with a subset bound as global
+The maintainer asked for one keybinding source that works modally, with a subset bound as global
 keys. The mode actions are to be the source of truth, so that `modal = true` can become the
 default with no regression for people who use only global keys.
 
 Prior art:
 
-- vivid's `Vivace:export_keys(mod, keys)` (`vivace/init.moon`, vivid `experimental`) bound
+- vivid's `Vivace:export_keys(mod, keys)` (`vivace/init.moon`) bound
   `mod+k` to "run the mode once with k", so a key that opens a sub-state left you one-shot in it.
 - awesome 4.3's `awful.keygrabber{ export_keybindings = true }` binds each keygrabber key as a
   root key that starts the grabber.

@@ -9,7 +9,7 @@ Date: 2026-12-01
 
 ## Status
 
-Accepted (plan approved by the human on 2026-12-01, #220). Amends 0014: it removes the `space`
+Accepted (plan approved by the maintainer on 2026-12-01, #220). Amends 0014: it removes the `space`
 leader and replaces "a global's combo does not follow its mode key" and the `modal = false`
 golden list. It also carries out the one-shot export that 0014 left under "Not done". Amends
 0015's line keys: `space Control+o` becomes `t n`, `>o` / `>O` / `>{n}` lose their `space`
@@ -31,8 +31,7 @@ design:
   ontop while `t` is tag mode.
 
 Prior art: vivid's `run_once(key)` runs a mode as if `key` had just been pressed, and
-`export_keys(mod, keys)` binds `mod+<key>` to it (`vivace/init.moon:96-100`, vivid
-`experimental`).
+`export_keys(mod, keys)` binds `mod+<key>` to it (`vivace/init.moon`).
 
 ## Decision
 

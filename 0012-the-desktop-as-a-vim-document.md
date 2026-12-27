@@ -9,8 +9,8 @@ Date: 2026-11-27
 
 ## Status
 
-Accepted (approved by the human on 2026-11-27). Amends 0011: it replaces the interim normal-mode
-keymap from #157. Plan: `docs/plans` 2026-11-27-desktop-document.md.
+Accepted (approved by the maintainer on 2026-11-27). Amends 0011: it replaces the interim normal-mode
+keymap from #157.
 
 ## Context
 
@@ -19,13 +19,13 @@ changed tag. `w`/`b`/`e` walked clients across tags, `{`/`}` jumped to an empty 
 opened a tag, `dd`/`yy`/`p` cut, copied and pasted tags, and `zt`/`zz` reordered them
 (vivid `vivace/movements.moon`, `vivace/cmd.moon`). The port under 0011 kept the engine
 (`vimado/modal.lua`, `vimado/modes.lua`), but #157's normal mode works like an ordinary WM:
-`hjkl` move focus by direction, and the `t…`/`s…` submaps tune tags and screens. The human set
+`hjkl` move focus by direction, and the `t…`/`s…` submaps tune tags and screens. The maintainer set
 the long-term direction: vimado becomes the vim-like WM vivid set out to be, and vivid's keys
 are a reference that may be replaced.
 
 vimado constrains the metaphor in two ways. Tags are fixed slots: a tag's index carries its ink,
 `vimado::config_changed` re-inks by index (`vimado/init.lua`), and `app_tags` routes apps by index.
-And the human uses the desktop as an ordinary desktop most of the time, so the modal layer
+And the maintainer uses the desktop as an ordinary desktop most of the time, so the modal layer
 stays opt-in (`config.modal`).
 
 ## Decision

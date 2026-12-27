@@ -15,20 +15,20 @@ Accepted. Closes #40. Arch only; Ubuntu is deferred (see Consequences).
 vimado themes chrome only and leaves the rest to real apps. #40 listed the gaps that leaves: no polkit
 agent, no file manager default, no Qt theming, no power policy beyond the lock. It asked which
 LXQt parts to adopt as a companion stack, with seven open questions. By the time the plan
-(`docs/plans` 2026-11-23-daily-desktop.md) was approved, `main` already had session daemons as
+was approved, `main` already had session daemons as
 systemd user units (#87, ADR 0010), polkit-gnome in `vimado-polkit.service`, Print -> maim (#80),
 idle lock (#85) and suspend (#86).
 
 Two spikes in Xephyr (`bin/test-xephyr.sh`, `VIMADO_SESSION=0`, helpers started by hand) settled
 the rest:
 
-- **S1, toolkit and Qt theming** ([#40 comment 5116][s1]). Arch: qt6-base 6.12.0, lxqt-qtplugin,
+- **S1, toolkit and Qt theming** (#40). Arch: qt6-base 6.12.0, lxqt-qtplugin,
   lxqt-policykit and pcmanfm-qt 2.5.0, qt6ct 0.11, polkit-gnome 0.105, thunar from `extra`.
   Theme files from a scratch generator over `vimado/tokens.lua` (manga-kami, manga-yoru).
-- **S2, power daemons** ([#40 comment 5216][s2]). lxqt-powermanagement 2.5.0,
+- **S2, power daemons** (#40). lxqt-powermanagement 2.5.0,
   xfce4-power-manager 4.20.1, systemd 262, xss-lock 0.4.0. logind.conf untouched, nothing
   suspended.
-- **S3, GTK live repaint** ([#41 comment 5114][s3]): the two-slot theme flip via xsettingsd.
+- **S3, GTK live repaint** (#41): the two-slot theme flip via xsettingsd.
 
 GTK3 is a sunk cost: #41 themes GTK apps (Firefox, GIMP, file dialogs), and polkit-gnome on `main`
 already needs it. So the real question was what each option adds *on top of GTK3*.
@@ -83,7 +83,7 @@ GTK trio.
 **No lxqt-session** (#40 Q5, ruled out without a spike). Running it with
 `window_manager=awesome` would own WM launch, autostart, `lxqt-leave` and global keys, which
 conflict with ADR 0010's units, `vimado/power.lua` and awesome's keygrabber; it sets
-`XDG_CURRENT_DESKTOP=LXQt`; and it doesn't carry over to a Wayland vimado (#40 comment 2294).
+`XDG_CURRENT_DESKTOP=LXQt`; and it doesn't carry over to a Wayland vimado (#40).
 
 **No power daemon** (#40 Q6). logind + `vimado-xss-lock.service` + `config.power` cover it, and #141
 fills the gaps. Rejected, from S2:
@@ -140,7 +140,3 @@ none of the Ubuntu side was tested.
   - Whether an LXQt theme QSS could fix qtplugin's derived Base: not tried, qt6ct makes it moot.
   - Polkit dialogs under manga-yoru (both were checked on kami only); screengrab (maim stays,
     #140).
-
-[s1]: old-40
-[s2]: old-40
-[s3]: old-41

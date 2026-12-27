@@ -14,7 +14,7 @@ never author the same component in both places").
 ## Context
 
 vimado's design system (artifact, snapshot `docs/vimado-design`) draws its manga skin from manga (t)ui
-(artifact, now snapshotted on `docs/manga-tui-design`). Tokens are guarded:
+(artifact, now snapshotted on `docs/manga-tui-design`, a private branch). Tokens are guarded:
 `tools/sync_manga.py --check` derives every `manga-*` value from upstream. Components were not guarded.
 
 An audit on 2026-11-27 found what that gap allowed:

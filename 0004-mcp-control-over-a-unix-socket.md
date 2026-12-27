@@ -13,17 +13,15 @@ Accepted
 ## Context
 
 Agents (Claude via MCP) should inspect and control the live vimado session: windows, tags, layouts,
-vimado state (theme, inks, wallpaper), screenshots of the chrome. The user's AwesomeCPWM
-(MIT per its rockspec) already runs an MCP server inside awesome, but:
+vimado state (theme, inks, wallpaper), screenshots of the chrome. The maintainer's AwesomeCPWM
+(MIT) already runs an MCP server inside awesome. What it taught:
 
-- its stdio transport can't reach a live session: an MCP client spawns its server and owns its
+- a stdio transport can't reach a live session: an MCP client spawns its server and owns its
   stdin, while awesome's stdin belongs to startx or the display manager;
-- its HTTP transport binds all interfaces, makes the token optional, compares it in non-constant
-  time, and blocks the main loop for up to 5 s per stalled connection (blocking `receive` inside a
-  coroutine); it needs luasocket, which vimado doesn't ship;
-- it uses bare-name requires (`config`, `registry`), the `naughty` global, `io.popen('ls ' .. dir)`,
-  advertises `inputSchema` without enforcing it, and its `set_config` writes `beautiful`,
-  `awful.rules.rules` and `root.keys` from JSON.
+- an HTTP transport opens the session to the network, so it stands or falls with its bind address and
+  token check; a blocking read stalls the whole WM; and it needs luasocket, which vimado doesn't ship;
+- a tool's `inputSchema` protects nothing unless the server enforces it, and a config tool must not
+  write `beautiful`, rules or keys straight from JSON.
 
 vimado already declines `awful.remote` (Lua eval over D-Bus) on least-privilege grounds.
 

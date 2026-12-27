@@ -9,7 +9,7 @@ Date: 2026-12-10
 
 ## Status
 
-Accepted (plan approved by the human on 2026-12-10, #231). Follows 0012 and 0015; shaped like 0020.
+Accepted (plan approved by the maintainer on 2026-12-10, #231). Follows 0012 and 0015; shaped like 0020.
 
 ## Context
 

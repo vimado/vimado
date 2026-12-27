@@ -8,7 +8,7 @@ Date: 2026-12-19
 
 ## Status
 
-Accepted (decisions by the human on 2026-12-18 and 2026-12-19, epic #593, #606).
+Accepted (decisions by the maintainer on 2026-12-18 and 2026-12-19, epic #593, #606).
 Amended 2026-12-19: both skins run the strip left to right (#610), superseding "Direction per skin".
 Amended 2026-12-22: a vertical strip on portrait screens, top to bottom in both skins (#630).
 
@@ -20,7 +20,7 @@ the view follows focus. That is how vim shows a long line with `nowrap`, and it 
 a tag is a line, its clients are words in `mod+j` order, `j`/`k` move between lines and `h`/`l`
 between words. No awesome version exists.
 
-Two constraints come from awesome itself (S0, #593 comment 10055, on 4.3 and somewm):
+Two constraints come from awesome itself (S0, #593, on 4.3 and somewm):
 
 - A client keeps `c.screen` while its rect meets that screen; otherwise it takes the screen nearest
   its rect's top-left, and awful retags it onto that screen's selected tag. For vimado the word moves
@@ -85,7 +85,7 @@ floating client and `z s` is sticky.
 
 ## Amendment: both skins run left to right (2026-12-19, #610)
 
-Decided by the human. In manga only the strip ran right to left: the tasklist, the gutter
+Decided by the maintainer. In manga only the strip ran right to left: the tasklist, the gutter
 minimap, tag order and `h` / `l` all run left to right, so `l` moved focus left on screen while
 the tasklist's highlight moved right. Consistency wins over the manga reading direction.
 
@@ -96,7 +96,7 @@ the tasklist's highlight moved right. Consistency wins over the manga reading di
 
 ## Amendment: a vertical strip on portrait screens (2026-12-22, #630)
 
-Decided by the human (2026-12-19 and 2026-12-21). Portrait screens default to `scroll` (#610),
+Decided by the maintainer (2026-12-19 and 2026-12-21). Portrait screens default to `scroll` (#610),
 and a strip of columns there leaves each word a sliver of a narrow screen.
 
 1. **Axis and direction.** A screen taller than it is wide runs the strip top to bottom, one

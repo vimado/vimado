@@ -8,7 +8,7 @@ Date: 2026-12-19
 
 ## Status
 
-Accepted. Decided on #462 (user, 2026-12-18): option A, plus option B's `osk.cmd`. Epic #461
+Accepted. Decided on #462 (maintainer, 2026-12-18): option A, plus option B's `osk.cmd`. Epic #461
 (vimado on tablets). The design points marked *proposed* below (layout, the vimado row's place,
 screens, the key, the key states) are the recommendations of the #462 plan, kept unless the
 review of the Keyboard card changes them.

@@ -8,7 +8,7 @@ Date: 2026-11-24
 
 ## Status
 
-Accepted. Records the decision made on #40 (Q4, [comment 2895][decision], 2026-10-28) and
+Accepted. Records the decision made on #40 (Q4, 2026-10-28) and
 implemented in #87. Companion daemons are chosen in 0009.
 
 ## Context
@@ -18,7 +18,7 @@ automounter, optionally a compositor and nm-applet, and with 0009 xsettingsd. vi
 AwesomeWM config, not a session manager, and `mod+ctrl+r` re-runs the whole config, so anything
 spawned from `rc.lua` either starts again on every reload or needs a guard.
 
-Options weighed on #40 ([comment 2886][wiki], from the Arch Wiki):
+Options weighed on #40 (from the Arch Wiki):
 
 - **XDG autostart via `dex`**, from an `awful.spawn.with_shell` snippet guarded by an `xrdb` flag
   so a reload doesn't relaunch. It honours `~/.config/autostart` and `/etc/xdg/autostart`. Cost:
@@ -83,7 +83,4 @@ each Qt app loads, which only needs `QT_QPA_PLATFORMTHEME` in the env (#136). No
   install.sh prints an `.xinitrc` line that sources it before `exec awesome`. Not verified yet;
   #136's Xephyr check (`systemctl --user show-environment` and a kitty spawned from awesome) settles
   it.
-- Not tested in #87: an actual udiskie mount (no removable media on garden) and multi-seat logins.
-
-[decision]: old-40
-[wiki]: old-40
+- Not tested in #87: an actual udiskie mount (no removable media on the test machine) and multi-seat logins.
