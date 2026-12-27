@@ -248,6 +248,7 @@ without it `test start` fails with `couldn't create allocator`.
 | `make test-integration-real` | vimado AI against a real Ollama on :11434 |
 | `make test-integration-mcp` | vimado's MCP socket and tools in awesome under xvfb |
 | `make test-integration-tutor` | replay every vimado tutor lesson's solution in awesome under xvfb |
+| `make test-setup` | bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server) |
 | `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME) |

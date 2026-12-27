@@ -207,6 +207,7 @@ fllowm is merged in (vimado AI).
 - `vimado/init.lua` — `setup(opts)`: wires it together. `rc.lua` just calls it. `vimado/launcher.lua` (mod+r: apps in the palette's pick list), `vimado/spawn.lua` (awful.spawn + exit callback, #264), `fonts/`, `bin/`, `install.sh`.
 - `systemd/user/` — session daemon units; `bin/vimado-session.sh` imports the X env and starts
   `vimado-session.target` (no-op with `VIMADO_SESSION=0`; Xephyr/capture set it, `test-xephyr.sh -s` opts in).
+  `bin/vimado-setup` (#824) owns the per-user files (config seed, kitty, session env) and their `--undo`; `install.sh` calls it.
   `bin/vimado-somewm` starts somewm on the rc (session env, bus); install.sh's wayland-sessions entry runs it (#407).
 
 ## Naming
@@ -297,6 +298,7 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make test-integration-real` - vimado AI against a real Ollama on :11434
 - `make test-integration-mcp` - vimado's MCP socket and tools in awesome under xvfb
 - `make test-integration-tutor` - replay every vimado tutor lesson's solution in awesome under xvfb
+- `make test-setup` - bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server; not in check)
 - `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)
 - `make bench` - window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME)
