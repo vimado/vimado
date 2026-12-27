@@ -52,7 +52,7 @@ local function initialize(params, resources, logging)
   end
   return {
     protocolVersion = version,
-    serverInfo = { name = "vimado", version = "0.1.0" },
+    serverInfo = { name = "vimado", version = require("vimado.version") },
     capabilities = { tools = object(), resources = resources and object() or nil,
                      logging = logging and object() or nil },
     instructions = M.INSTRUCTIONS,

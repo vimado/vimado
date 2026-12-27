@@ -11,6 +11,7 @@ fllowm is merged in (vimado AI).
 - `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Config-dir modules load through `settings.config_searcher` (#648; `vimado.*` skipped). Pure.
 - `vimado/knobs.lua` — what each knob is, for `docs/CONFIG.md` (#815): text, type, values, bounds, guide anchor; defaults, value lists and key sets are
   `"vimado.zen#SCOPES"` pointers, never copies. Pure data; `vimado/knobref.lua` resolves it (pure) for `bin/gen-config.lua` and `spec/knobs_spec.lua`. A new knob needs an entry.
+- `vimado/version.lua` — vimado's own version, the one place it is written (CONTRIBUTING.md "Releases"). Pure.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.

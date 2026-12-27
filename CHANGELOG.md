@@ -19,6 +19,8 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- vimado has a version, `0.1.0-dev` (#824): MCP reports it as `vimado_state.version` and `serverInfo.version`. How it
+  relates to `vimado.api`'s own, and what a release needs: CONTRIBUTING.md "Releases".
 - `help ai` and `help adr [n|words]` (#821): `docs/ai.md` joins the docs, and the palette opens the
   architecture decision records on the orphan `docs/adr` branch (local first, then `origin/docs/adr`) by number
   (`12`, `0012`) or title words; `help adr` lists them with their front-matter status. git runs async, as argv,
