@@ -1,5 +1,7 @@
 # Changelog
 
+vimado and `vimado.api` have separate versions: the headings here are vimado's, each *API* part names `vimado.api`'s.
+
 ## Unreleased
 
 ### API
@@ -19,6 +21,8 @@
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Packages: `vimado` in the AUR, and a `.deb` for Ubuntu 24.04 and 26.04 on each GitHub release. INSTALL.md "Arch
+  (AUR)" and "Ubuntu (.deb)"; `make test-package` builds and tests both in clean containers.
 - `make install` and `make uninstall` (#824): vimado system-wide, with `PREFIX`, `DESTDIR` and `WITHOUT_FONTS`, from a
   tarball too. It adds "vimado" login entries beside awesome's, starts the session daemons with vimado only, and
   neither reads nor writes `~/.config/awesome`. `install.sh` stays the way to run a checkout. INSTALL.md "System-wide".

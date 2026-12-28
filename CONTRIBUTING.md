@@ -34,8 +34,14 @@ Level 4, `make test-install`:
 sudo pacman -S --needed bubblewrap desktop-file-utils
 ```
 
-Ubuntu names that differ (24.04 and 26.04; `make check` passes on both. Of levels 2 to 4, only the README's
-[trial](README.md#try-it-first) was run on Ubuntu, on 24.04):
+Level 5, `make test-package`:
+
+```bash
+sudo pacman -S --needed podman
+```
+
+Ubuntu names that differ (24.04 and 26.04; `make check` passes on both. Of levels 2 to 5, only the README's
+[trial](README.md#try-it-first) was run on an Ubuntu host, on 24.04; level 5 tests the `.deb` in containers of both):
 
 | Arch | Ubuntu |
 |------|--------|
@@ -80,7 +86,8 @@ real one changed meanwhile, by them or by a vimado you use. A new script sources
 ### CI
 
 On GitHub, `.github/workflows/check.yml` runs `make check` on every PR, in an Alpine image with busted on Lua 5.3
-(`.ci/scripts/install-deps.sh` installs the tools). The Xephyr and xvfb targets aren't in CI.
+(`.ci/scripts/install-deps.sh` installs the tools). `packages.yml` runs `make test-package` on PRs that touch what the
+[packages](#packages) hold, and `release.yml` on a tag. The Xephyr and other xvfb targets aren't in CI.
 
 ### Nested sessions
 
@@ -281,6 +288,7 @@ without it `test start` fails with `couldn't create allocator`.
 | `make test-setup` | bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server) |
 | `make install` / `make uninstall` | install vimado system-wide or remove it (`PREFIX`, `DESTDIR`, `WITHOUT_FONTS`): [INSTALL.md](INSTALL.md#system-wide) |
 | `make test-install` | make install into a throwaway `DESTDIR`, then vimado from it read-only at `/usr` with no checkout in sight (bwrap, Xvfb, Xephyr) |
+| `make test-package` | build the Arch package and the `.deb` and test each in a clean container (`DISTRO`, `ENGINE`, `OUT`): [Packages](#packages) |
 | `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME) |
@@ -301,6 +309,7 @@ Defaults live in the Makefile. To override per machine, copy
 | `TOKENS_JSON` | empty | local tokens.json, read instead of `TOKENS_REF` |
 | `MANGA_REF` | `origin/docs/manga-tui-design` | git ref holding the manga (t)ui snapshot (`check-design`) |
 | `BENCH_ARGS` | empty | flags for `bin/bench-wm-ops.sh` (`make bench`), e.g. `-w vimado -p warm,keys` |
+| `DISTRO` | empty (all) | which of `arch ubuntu:24.04 ubuntu:26.04` `make test-package` runs |
 | `SOMEWM_PREFIX` | empty | somewm install prefix for `make test-somewm`; empty uses `PATH` |
 
 ## Design sources
@@ -321,6 +330,20 @@ The knob reference in `docs/CONFIG.md` (between `<!-- gen:config:<block>:start/e
 point at, and `spec/knobs_spec.lua` tries every entry against the settings check. A new or changed knob needs
 its entry there; the guides in `docs/CUSTOMIZING.md` stay hand-written and link to it instead of naming defaults.
 
+## Packages
+
+`packaging/arch/PKGBUILD` and `packaging/debian/build.sh` (plain `dpkg-deb`) wrap `make install`: a new file goes in
+the Makefile, never there. The `.deb`'s version comes from `vimado/version.lua` (`0.1.0-dev` becomes `0.1.0~dev`); the
+PKGBUILD's `pkgver` is a copy that `spec/version_spec.lua` checks. A program added to
+[docs/ASSETS.md](docs/ASSETS.md#programs) also goes in the PKGBUILD's `optdepends`, `packaging/debian/control` and
+`README.Debian`; `spec/packaging_spec.lua` checks that.
+
+`make test-package` builds each package and tests it in clean Arch, Ubuntu 24.04 and 26.04 containers: namcap or
+lintian, the install, a session started from the login entry's `Exec` as a fresh user, `vimado setup` and its undo,
+the removal. It needs podman (`ENGINE=docker` for docker). The packages and a screenshot per distro land in `dist/`.
+One distro: `make test-package DISTRO=arch`. A container has no display manager, no systemd user session and no logind:
+the login screen, the session daemons, suspend and lock need a real machine.
+
 ## Releases
 
 vimado has one version, in `vimado/version.lua`; MCP reports it (`vimado_state.version`, `serverInfo`). It is
@@ -333,13 +356,38 @@ release's `### API` part names the API version it ships.
 
 A release needs, in order:
 
-1. `make check`, the integration suites (`make test-integration-mcp`, `make test-integration-tutor`) and
-   `make test-install` pass.
+1. `make check`, the integration suites (`make test-integration-mcp`, `make test-integration-tutor`),
+   `make test-install`, `make test-setup` and `make test-package` pass.
 2. Fresh captures (`bin/capture-ui.sh`).
 3. `vimado/version.lua` without `-dev`, and `## Unreleased` in CHANGELOG.md renamed to `## X.Y.Z (YYYY-MM-DD)`;
    `spec/version_spec.lua` fails without that section.
-4. The tag `vX.Y.Z` on that commit.
-5. The next version with `-dev`, and a new `## Unreleased`.
+   `pkgver` in `packaging/arch/PKGBUILD` is that version too (the spec checks it), with `pkgrel=1`.
+4. The tag `vX.Y.Z` on that commit, pushed to GitHub.
+5. `.github/workflows/release.yml` succeeds: it builds and tests the packages, then makes the GitHub release with the
+   `.deb`. It refuses a tag that isn't `vimado/version.lua`'s version.
+6. The AUR. The checksum is of the tarball GitHub makes for the tag, so the PKGBUILD in that tarball can't have it: it
+   has zeros, and `makepkg` refuses them. Fill it in in a clone of the AUR repository, never here. `updpkgsums` is in
+   `pacman-contrib`; run this in the vimado checkout, on the tag:
+
+   ```bash
+   git clone ssh://aur@aur.archlinux.org/vimado.git ../vimado-aur
+   cp packaging/arch/PKGBUILD packaging/arch/vimado.install ../vimado-aur/
+   cd ../vimado-aur
+   updpkgsums
+   makepkg -f
+   makepkg --printsrcinfo > .SRCINFO
+   ```
+
+   Look at `git diff`, install the package once (`sudo pacman -U`), then push:
+
+   ```bash
+   git add PKGBUILD vimado.install .SRCINFO
+   git commit -m "vimado X.Y.Z"
+   git push origin HEAD:master
+   ```
+7. The next version with `-dev`, and a new `## Unreleased`; `pkgver` becomes that version, without `-dev`.
+
+Only a packaging mistake to fix on the AUR: raise `pkgrel` there and here.
 
 ## Commits and decisions
 
