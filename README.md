@@ -12,7 +12,7 @@ Three layers, top to bottom:
 2. **Themes = skin × mode.** `tokens.json` has twelve themes: `nahui-midnight` (default), `nahui-paper`, `nahui-vivid`, `nahui-vivid-light`, `nahui-aero`, `nahui-vaporwave`, and manga (t)ui's six — `manga-kami`, `manga-yoru`, `manga-yami`, `manga-kuro`, `manga-shiro` and `manga-sakura`. Every colour and shadow token has a value in each. The manga values are generated from manga (t)ui's `tokens.json` by `tools/sync_manga.py` (see Upstream sync), so a new manga theme is one more column, not a redesign. Raw skin tokens (nahui's `s-*`, `r-*`, `wibar-h`; manga's `space-*`, `panel-bw`, `manga-bar-h`) keep their source names.
 3. **The `--wm-*` layer** (`components/bundle.css`). This maps the active skin's raw tokens onto one set of semantic variables (`--wm-bar-h`, `--wm-client-bw`, `--wm-font-chrome`, `--wm-ctl-close` …). Components read only `--wm-*` and the shared colour names. They never test which skin is active.
 
-Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all ten themes on one review sheet.
+Set the skin with `data-theme` on `<html>`. Any element can also carry its own `data-theme`, and the nearest one wins. That lets you put a manga panel inside a nahui page, or show all twelve themes on one review sheet.
 
 ```html
 <html data-theme="manga-kami">
@@ -50,7 +50,7 @@ python3 tools/sync_manga.py ../manga-tui/tokens.json tokens.json           # reg
 ## Rules for building with it
 
 - **Write markup once.** Never fork a component per skin. If a skin needs to draw something different in the same place, add a `--wm-*` variable to both skin blocks. If it needs to draw something extra, use a slot.
-- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, centred title, `Mod+N` key and all five controls — and each skin shows its own subset: vimado shows dot · title · key and no buttons; the manga shell shows title · `– □ ×`. The property glyphs sit on the left of a client's head; an opt-in foot carries class · layout · glyphs instead (see Client, PropGlyphs).
+- **Slots.** `.wm-only-nahui` and `.wm-only-manga` hold skin-specific content. A glyph slot `.wm-glyph` holds both a nahui line SVG and a manga ASCII glyph. Titlebars always emit every slot — focus dot, centred title, `Mod+N` key and all five controls — and each skin shows its own subset: nahui shows dot · title · key and no buttons; the manga shell shows title · `– □ ×`. The property glyphs sit on the left of a client's head; an opt-in foot carries class · layout · glyphs instead (see Client, PropGlyphs).
 - **Never use ancestor skin selectors** (`[data-theme^="manga"] .x`). They break nesting. Use a variable.
 - **Colour by role, not by hue.** Use `accent`, `primary`, `danger`, `client-border-focus`, `tag-bg-focus` and so on. Hex values and `ansi-*` belong only in terminal content and `data-ink` scopes.
 - **One accent per surface** in both skins. On the bar, accent appears only in the launch cell, the focused tag, the task rule and the clock day.
@@ -79,7 +79,7 @@ Where only one source had a component, the other skin's side is built from that 
 
 ## E-book
 
-The Book group is a reading app's surfaces: pages, prose, notes, highlights, contents, type settings and a shelf. It works in all ten themes.
+The Book group is a reading app's surfaces: pages, prose, notes, highlights, contents, type settings and a shelf. It works in all twelve themes.
 
 - **Per skin, like the rest of the kit.** The `--wm-book-*`, `--wm-hl-*`, `--wm-rbar-*`, `--wm-scrub-*`, `--wm-toc-*` and `--wm-cover-*` variables sit in a nahui block and a manga block, and their colours are roles. midnight, yoru, yami, kuro, shiro and sakura get a dark or tinted page with no extra rules. nahui-paper and manga-kami are the reference pages the values were tuned on.
 - **A reader can pin its own page**, like an e-reader's page colour: `data-theme` on `.wm-reader`, `.wm-book` or `.wm-shelf` nests inside any desktop theme. ReaderSettings' page picker offers the active skin's modes.

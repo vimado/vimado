@@ -207,8 +207,8 @@
   },
   "lastChange": {
     "by": "virgil vzqz",
-    "at": "2026-12-27T07:56:25Z",
+    "at": "2026-12-28T01:16:34Z",
     "via": "Claude Code",
-    "note": "Public release (#820): tracker links are plain #N; LICENSE and third-party licence texts added; window.Fllowm alias dropped; no token value or layout change"
+    "note": "Text fixes on the cards: twelve themes, the launcher mark on Logo and FullGutter, the Splash wordmark in both skins, titlebar slots per skin; no token value or layout change"
   }
 }
