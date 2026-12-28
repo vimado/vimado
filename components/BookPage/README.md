@@ -4,7 +4,7 @@ The reading surface: one page of a book, with a running head, an optional chapte
 
 **Manga side follows manga (t)ui `BookPage` / `BookSpread`** (adopted in its v5.2 from this card). Change the manga spec there first, then port it here; vimado owns the nahui side.
 
-**Works in all ten themes.** The book layer is a `--wm-book-*` block per skin and its colours are roles, so midnight, yoru, yami, kuro, shiro and sakura draw a dark or tinted page with no extra rules; nahui-paper and manga-kami are the reference pages. A reader can pin its own page theme, like an e-reader's page colour: put `data-theme` on `.wm-reader`, `.wm-book` or `.wm-shelf` and it nests inside any desktop theme.
+**Works in all twelve themes.** The book layer is a `--wm-book-*` block per skin and its colours are roles, so midnight, yoru, yami, kuro, shiro and sakura draw a dark or tinted page with no extra rules; nahui-paper and manga-kami are the reference pages. A reader can pin its own page theme, like an e-reader's page colour: put `data-theme` on `.wm-reader`, `.wm-book` or `.wm-shelf` and it nests inside any desktop theme.
 
 **Provide** `.wm-book` > `.wm-book-head` (book · chapter), `.wm-book-text` (the prose), `.wm-book-folio` (page number). For a chapter's first page add `hgroup.wm-book-opener` with `.wm-book-kicker`, `h1.wm-book-title` and `.wm-book-sub`, and mark the first paragraph `.lead`. `.wm-book-ribbon` hangs a bookmark from the top edge. Two pages side by side: wrap two `.wm-book` in `.wm-book-spread` (collapses to one page under 720px).
 
