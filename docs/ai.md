@@ -133,8 +133,11 @@ replies), `sysprompt` (the system prompt), `actionrules` (which windows an actio
 - `vimado/ai/spec.lua` is the AwesomeWM API reference the model reads: Markdown in a Lua long string,
   edited by hand.
 
+`busted spec/ai` runs the unit specs, on the mock in `spec/helpers/awesome_mock.lua`. `make test-integration` runs
+awesome under xvfb against a mock Ollama, `make test-integration-prompt` the same with the simple prompt widget.
+
 ```bash
-busted spec/ai                # unit specs, on the mock in spec/helpers/awesome_mock.lua
-make test-integration         # awesome under xvfb against a mock Ollama
-make test-integration-prompt  # the same with the simple prompt widget
+busted spec/ai
+make test-integration
+make test-integration-prompt
 ```

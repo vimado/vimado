@@ -15,11 +15,18 @@ of truth for every key; [CONFIG.md](CONFIG.md) for every knob.
 
 Keep the old rc as reference. Copy one knob at a time and check it in a nested session
 before you log out. `bin/test-xephyr.sh` runs the checkout's `rc.lua` with your config, on
-a private X server that never touches the real session:
+a private X server that never touches the real session.
+
+With `~/.config/vimado/config.lua`:
 
 ```bash
-bin/test-xephyr.sh                                    # ~/.config/vimado/config.lua
-VIMADO_CONFIG=$PWD/config.test.lua bin/test-xephyr.sh   # a config elsewhere
+bin/test-xephyr.sh
+```
+
+With a config elsewhere:
+
+```bash
+VIMADO_CONFIG=$PWD/config.test.lua bin/test-xephyr.sh
 ```
 
 Reload a live session with `ZR` (`mod+shift+z R`, a plain `awesome.restart()`). A user file
@@ -220,10 +227,10 @@ worst a second focus/border/wallpaper handler fighting vimado.
 ## MoonScript and Fennel
 
 vimado loads the user file with `loadfile` (`vimado/settings.lua`), so the file itself must be
-Lua. Compile a `.moon` or `.fnl` config to Lua first:
+Lua. Compile a `.moon` or `.fnl` config to Lua first (`moonc` writes `config.lua` next to its source):
 
 ```bash
-moonc config.moon                     # writes config.lua next to it
+moonc config.moon
 fennel --compile config.fnl > config.lua
 ```
 

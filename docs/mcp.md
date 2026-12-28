@@ -16,8 +16,9 @@ and change live config. Off by default. Design and trade-offs: ADRs 0004 and 000
    ```
 3. Register the bridge with your MCP client, e.g. Claude Code:
    ```sh
-   claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp     # after make install: -- vimado mcp
+   claude mcp add vimado -- /path/to/vimado/bin/vimado-mcp
    ```
+   After `make install`, end the command with `-- vimado mcp` instead.
 
 `bin/vimado-mcp` connects to the socket of `$DISPLAY` (or `-d :N` for a nested Xephyr session).
 The socket is `$XDG_RUNTIME_DIR/vimado/mcp-<display>.sock`; awesome's stderr (your session log)
@@ -271,8 +272,10 @@ set awesome's environment.
   unplugged monitor would, `resize` gives it a custom mode and position with `wlr-randr`. somewm
   v2.1.0's `fake_remove` leaves the removed screen's wiboxes raising on every later redraw.
 
+For the `dev` tier, put `mcp = { allow = { "read", "act", "dev" } }` in the config `/tmp/vimado-dev.lua`:
+
 ```sh
-VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5   # config: mcp = { allow = { "read", "act", "dev" } }
+VIMADO_CONFIG=/tmp/vimado-dev.lua bin/test-xephyr.sh -d :5
 claude mcp add vimado-dev -- /path/to/vimado/bin/vimado-mcp -d :5
 ```
 

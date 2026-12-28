@@ -94,12 +94,29 @@ All twelve themes, density, DPI, portrait screens and the rest of the tour: [doc
 
 vimado runs in a window on your current X desktop, before you install anything.
 
+Install what it needs. On Arch:
+
 ```bash
-sudo pacman -S --needed awesome git xorg-server-xephyr xterm xorg-xprop   # Arch
-sudo apt install awesome git xserver-xephyr xterm x11-utils               # Ubuntu 24.04
+sudo pacman -S --needed awesome git xorg-server-xephyr xterm xorg-xprop
+```
+
+On Ubuntu 24.04:
+
+```bash
+sudo apt install awesome git xserver-xephyr xterm x11-utils
+```
+
+Then clone it and start the hands-on lessons:
+
+```bash
 git clone https://github.com/vimado/vimado.git && cd vimado
-bin/vimado-tutor      # hands-on lessons
-bin/test-xephyr.sh    # or an empty desktop
+bin/vimado-tutor
+```
+
+Or start an empty desktop:
+
+```bash
+bin/test-xephyr.sh
 ```
 
 - **Press `Ctrl+Shift` in that window first.** It then gets every key and keeps the mouse inside; press
@@ -115,9 +132,12 @@ Cloned it above already? Skip the first line.
 
 ```bash
 git clone https://github.com/vimado/vimado.git && cd vimado
-./install.sh                          # rc.lua -> this checkout, config, fonts, session units
-$EDITOR ~/.config/vimado/config.lua     # e.g. return { theme = "manga-yoru", keyhint = true }
+./install.sh
+$EDITOR ~/.config/vimado/config.lua
 ```
+
+`install.sh` sets up an `rc.lua` that points to this checkout, your config, the fonts and the session units. In
+`config.lua` write e.g. `return { theme = "manga-yoru", keyhint = true }`.
 
 - **You already have an `rc.lua`?** `install.sh` keeps it, and vimado stays off. Run `./install.sh --replace-rc`: it
   backs yours up, then switches to vimado.
