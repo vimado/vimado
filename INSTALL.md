@@ -1,8 +1,9 @@
 # Installing vimado
 
-vimado runs on [AwesomeWM](https://awesomewm.org) **4.3**. Arch is the checked target. The Ubuntu
-package names exist in 24.04 and 26.04 ([docs/ASSETS.md](docs/ASSETS.md#programs)), but of vimado itself only the
-[trial](README.md#try-it-first) was run there, on 24.04.
+vimado runs on [AwesomeWM](https://awesomewm.org) **4.3**. Arch is the checked target: vimado is used
+and tested there. On Ubuntu 24.04 and 26.04 the [`.deb`](#ubuntu-deb) is tested in containers: its install and removal,
+`vimado setup`, and a session on a virtual screen. A login from a display manager, the session daemons, suspend and the
+lock were not tried on Ubuntu.
 
 ### Other awesome builds
 
@@ -21,17 +22,84 @@ three interleaved rounds) vimado on it takes 0.81x stock 4.3's time from a key t
 is as fast (0.80x, 0.92x). Stock 4.3 stays the tested default; the
 difference is a few ms a key, so it matters most on slow machines.
 
-## Two ways to install
+## Ways to install
 
-| | [`install.sh`](#installsh) | [`make install`](#system-wide) |
-|---|---|---|
-| for | hacking on vimado, or one user | every user of the machine, and packages |
-| files | stay in the checkout; links from your home | a read-only copy under `PREFIX` |
-| root | no | yes, unless you stage it with `DESTDIR` |
-| login entry | "awesome" | "vimado", beside "awesome" |
-| `~/.config/awesome` | its `rc.lua` loads vimado | not read, not touched |
+| | a package: [Arch](#arch-aur), [Ubuntu](#ubuntu-deb) | [`make install`](#system-wide) | [`install.sh`](#installsh) |
+|---|---|---|---|
+| for | every user of the machine | the same, on other distros | hacking on vimado, or one user |
+| files | a read-only copy in `/usr` | a read-only copy under `PREFIX` | stay in the checkout; links from your home |
+| root | yes | yes, unless you stage it with `DESTDIR` | no |
+| login entry | "vimado", beside "awesome" | "vimado", beside "awesome" | "awesome" |
+| `~/.config/awesome` | not read, not touched | not read, not touched | its `rc.lua` loads vimado |
 
-Pick one: with both, your links in `~/.config/systemd/user` and `~/.config/awesome` stay on the checkout.
+Pick one: with `install.sh` beside another, your links in `~/.config/systemd/user` and `~/.config/awesome` stay on
+the checkout.
+
+## Arch (AUR)
+
+The package is [`vimado`](https://aur.archlinux.org/packages/vimado), built from the release's source. With an AUR
+helper:
+
+```bash
+paru -S vimado
+```
+
+Or by hand:
+
+```bash
+git clone https://aur.archlinux.org/vimado.git && cd vimado
+makepkg -si
+```
+
+It depends on awesome only. The programs the default keys use are optional dependencies; the line under
+[Dependencies](#dependencies) installs them.
+
+Then log out and choose "vimado". What the package puts where, the session daemons and the login entries are
+[those of `make install`](#system-wide) with `PREFIX=/usr`. `vimado setup`, once per user, adds your own `config.lua`,
+kitty's themes and the session env ([per-user files](#per-user-files)).
+
+To remove it, each user who ran `vimado setup` first runs:
+
+```bash
+vimado setup --undo
+```
+
+Then:
+
+```bash
+sudo pacman -R vimado
+```
+
+## Ubuntu (.deb)
+
+For Ubuntu 24.04 and 26.04. Download `vimado_<version>_all.deb` from the
+[latest release](https://github.com/vimado/vimado/releases/latest), and in the directory it is in:
+
+```bash
+sudo apt install ./vimado_*_all.deb
+```
+
+apt also installs awesome and, as recommended packages, the programs the default keys use. For vimado and awesome
+alone, add `--no-install-recommends`. The other programs vimado can use are suggested packages;
+`/usr/share/doc/vimado/README.Debian` says what each is for.
+
+Then log out and choose "vimado". What the package puts where, the session daemons and the login entries are
+[those of `make install`](#system-wide) with `PREFIX=/usr`; the licences are in `/usr/share/doc/vimado/copyright`.
+`vimado setup`, once per user, adds your own `config.lua`, kitty's themes and the session env
+([per-user files](#per-user-files)).
+
+There is no apt repository: to upgrade, install the next release's `.deb` the same way. To remove it, each user who
+ran `vimado setup` first runs:
+
+```bash
+vimado setup --undo
+```
+
+Then:
+
+```bash
+sudo apt remove vimado
+```
 
 ## install.sh
 
@@ -137,7 +205,7 @@ and the [session env](#session-env) file run `vimado setup` once ([per-user file
   managers list `~/.local/share/xsessions`. For one user, use `install.sh`. If you do it anyway, `make uninstall` leaves
   vimado AI's history in `share/vimado`, but takes the fonts `install.sh` put in `share/fonts/vimado`.
 
-**Packages** stage it: `make install DESTDIR="$pkgdir" PREFIX=/usr`. It needs no git, so a tarball will do, and
+**Packages** stage it: `make install DESTDIR="$pkgdir" PREFIX=/usr`, as vimado's own do (`packaging/`). It needs no git, so a tarball will do, and
 nothing in the tree is written to at runtime. `WITHOUT_FONTS="Inter JetBrainsMono"` leaves out the families a
 distro has at the right version ([docs/ASSETS.md](docs/ASSETS.md#fonts)); depend on those instead.
 

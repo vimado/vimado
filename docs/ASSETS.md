@@ -5,8 +5,9 @@ repo, with its licence text), **package** (Arch / Ubuntu names) or **not needed*
 Spec: `type.families` in `tokens.json` on `docs/vimado-design`. `make check-assets` fails when a
 family there (first name only) is neither shipped nor a row in the font table below.
 
-`make install` puts the shipped faces in `share/fonts/vimado` under its `PREFIX`; a package leaves out those it
-takes from the distro: `WITHOUT_FONTS="Inter JetBrainsMono"`, the two whose packages have the same version.
+`make install` puts the shipped faces in `share/fonts/vimado` under its `PREFIX`. vimado's own packages ship them all; one
+that takes some from the distro leaves those out: `WITHOUT_FONTS="Inter JetBrainsMono"`, the two whose packages have
+the same version.
 `install.sh` copies them to `~/.local/share/fonts/vimado` and prints the missing programs
 for the rest. Font package names for Ubuntu 24.04 (noble) and 26.04 (resolute) were checked against Launchpad.
 
@@ -65,9 +66,11 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 The desktop stack, one row per program; `install.sh` keeps the same rows in its `STACK` table and
 prints the ones not found (print only: a missing program, core or not, never fails the install). **core**: the default keys and the enabled session units use it.
 **optional**: vimado degrades gracefully without it. The Ubuntu names were checked against
-the package lists of 24.04 (noble) and 26.04 (resolute). Of vimado itself only the
-[trial](../README.md#try-it-first) was run on Ubuntu, on 24.04. Everything else ran only on Arch, except `make check`,
-which passes on both.
+the package lists of 24.04 (noble) and 26.04 (resolute), and apt installs the core ones with vimado's `.deb`. The
+packages have these programs as dependencies too: core is *recommended* in the `.deb`, everything else *suggested*, and
+all are optional on Arch (`packaging/`, checked by `spec/packaging_spec.lua`). What was run on Ubuntu: the `.deb` in
+containers and `make check`, on both releases, and the [trial](../README.md#try-it-first), on 24.04. The programs
+themselves were tried only on Arch.
 
 | Command | Role | Arch | Ubuntu | Tier |
 |---------|------|------|---------------------|------|

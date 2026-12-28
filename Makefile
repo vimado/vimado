@@ -29,6 +29,8 @@ PREFIX  ?= /usr/local
 DESTDIR ?=
 # families a package takes from the distro instead, e.g. WITHOUT_FONTS="Inter JetBrainsMono" (docs/ASSETS.md)
 WITHOUT_FONTS ?=
+# make test-package: which of "arch ubuntu:24.04 ubuntu:26.04"; empty is all
+DISTRO ?=
 FONT_FAMILIES = CaveatBrush DarumadropOne Inter InterTight IosevkaCharon IosevkaCharonMono JetBrainsMono PermanentMarker YuseiMagic
 SHARE = $(DESTDIR)$(PREFIX)/share
 UNITS = $(DESTDIR)$(PREFIX)/lib/systemd/user
@@ -40,7 +42,7 @@ CORE_UNITS = vimado-polkit vimado-xss-lock vimado-udiskie vimado-xsettingsd
 XDG_TWINS = 'app-picom' 'app-nm\x2dapplet' 'app-polkit\x2dgnome\x2dauthentication\x2dagent\x2d1'
 LUA_FILES = $(shell git ls-files 'vimado/*.lua' rc.lua theme.lua config.example.lua 'examples/*.lua')
 
-.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-api check-api gen-mcp check-mcp gen-themes check-themes gen-config check-config check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-setup test-install install uninstall test-somewm xephyr bench
+.PHONY: check test lint syntax check-luajit syntax-luajit lint-luajit test-luajit gen-tokens check-tokens gen-kitty check-kitty gen-gtk check-gtk gen-qt check-qt gen-onboard check-onboard gen-keys check-keys gen-api check-api gen-mcp check-mcp gen-themes check-themes gen-config check-config check-examples check-assets check-design check-manga-tokens check-components check-canon test-integration test-integration-prompt test-integration-real test-integration-mcp test-integration-tutor test-setup test-install test-package install uninstall test-somewm xephyr bench
 
 # the gate: everything below that needs no X server
 check: syntax lint check-examples check-kitty check-gtk check-qt check-onboard check-keys check-api check-mcp check-themes check-config test  ## syntax, lint, kitty/gtk/qt/onboard/keys/api/mcp/themes/config-drift and unit tests (no X server)
@@ -292,6 +294,10 @@ uninstall:  ## remove what make install put there (same PREFIX and DESTDIR); per
 # not part of check: needs bwrap, Xvfb, Xephyr and awesome
 test-install:  ## make install into a throwaway DESTDIR, then run vimado from it read-only at /usr with no checkout in sight
 	bash spec/install/system.sh
+
+# not part of check: needs podman (ENGINE=docker for docker) and the network
+test-package:  ## build the Arch package and the .deb and test each in a clean container (DISTRO="arch ubuntu:24.04 ubuntu:26.04", ENGINE, OUT)
+	bash spec/install/package.sh $(DISTRO)
 
 test-somewm:  ## boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX)
 	SOMEWM_PREFIX="$(SOMEWM_PREFIX)" bash spec/somewm/run.sh

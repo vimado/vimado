@@ -1,0 +1,57 @@
+# Maintainer: vimi <vimi@vimado.org>
+# The AUR's copy of this file has the release tarball's checksum. Here it can't: this file is in that
+# tarball. The zeros make makepkg refuse until updpkgsums has run (CONTRIBUTING.md "Releases").
+pkgname=vimado
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="AwesomeWM as a vim document: modal keys, two skins, bundled fonts"
+arch=(any)
+url="https://github.com/vimado/vimado"
+license=(MIT ISC OFL-1.1 Apache-2.0)
+depends=(awesome bash)
+optdepends=(
+  'kitty: terminal'
+  'neovim: editor'
+  "less: vimado's docs"
+  'pamixer: volume widget and keys'
+  'brightnessctl: brightness keys'
+  'thunar: file manager'
+  'maim: Print keys, screenshots'
+  'xclip: Print keys, copy the shot'
+  'xss-lock: lock button, lock on suspend'
+  'i3lock: screen locker'
+  'xorg-xset: idle lock and screen blanking'
+  'xsettingsd: GTK apps follow the tag ink live'
+  'polkit-gnome: polkit agent'
+  'udiskie: automount removable media'
+  'playerctl: now-playing, media keys'
+  'mpc: now-playing'
+  'picom: compositing (opt-in unit)'
+  'network-manager-applet: network tray applet (opt-in unit)'
+  'xorg-xinit: start vimado from a tty'
+  'x11-ssh-askpass: ssh passphrase prompt without a tty'
+  'qt6ct: Qt apps follow the theme and ink'
+  'xorg-server-xephyr: vimado tutor, nested test sessions'
+  "xterm: vimado tutor's lesson windows"
+  'xorg-xprop: vimado tutor sees Ctrl+Shift'
+  'figlet: vimado tutor, big words'
+  'inotify-tools: nested test sessions that restart on edits'
+  'nvidia-utils: gpu widget'
+  'xprintidle: switch day and night only while idle'
+  'gtk3: MCP screenshots, digit keys on layouts other than us'
+  'socat: vimado mcp, vimado dmenu'
+  'curl: vimado AI'
+  'swaylock: screen locker on somewm'
+  'swayidle: idle lock, blank and suspend on somewm'
+  'wl-clipboard: Print keys on somewm, copy the shot'
+  'wlr-randr: arrange screens on somewm'
+)
+install=vimado.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install DESTDIR="$pkgdir" PREFIX=/usr
+  install -m644 docs/licenses/*.txt "$pkgdir/usr/share/licenses/$pkgname/"
+}

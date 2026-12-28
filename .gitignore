@@ -32,3 +32,6 @@ lua_modules/
 
 # per-machine make overrides (see .make.env.example)
 /.make.env
+
+# make test-package: the packages and screenshots
+/dist/

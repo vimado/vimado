@@ -1,0 +1,66 @@
+vimado for Debian and Ubuntu
+============================
+
+Log out and choose "vimado". It needs no file in your home directory.
+
+For a config.lua of your own, kitty's themes and the session environment, run
+once as your user:
+
+  vimado setup
+
+Before you remove the package, each user who ran it runs:
+
+  vimado setup --undo
+
+It keeps the files you edited. The package itself never touches a home directory.
+
+The session daemons (polkit agent, xss-lock, udiskie, xsettingsd) start with a
+vimado session and not with other desktops. To turn one off:
+
+  systemctl --user mask vimado-udiskie.service
+
+What the recommended packages are for
+-------------------------------------
+
+  kitty              terminal
+  neovim             editor
+  less               vimado's docs
+  pamixer            volume widget and keys
+  brightnessctl      brightness keys
+  thunar             file manager
+  maim               Print keys: screenshots
+  xclip              Print keys: copy the shot
+  xss-lock           lock button, lock on suspend
+  i3lock             screen locker
+  x11-xserver-utils  xset: idle lock and screen blanking
+  xsettingsd         GTK apps follow the tag ink live
+  policykit-1-gnome  polkit agent
+  udiskie            automount removable media
+  librsvg2-common    the SVG wallpapers
+
+And the suggested ones
+----------------------
+
+  playerctl              now-playing, media keys
+  mpc                    now-playing
+  picom                  compositing (opt-in unit)
+  network-manager-gnome  network tray applet (opt-in unit)
+  xinit                  start vimado from a tty
+  ssh-askpass            ssh passphrase prompt without a tty
+  qt6ct                  Qt apps follow the theme and ink
+  xserver-xephyr         vimado tutor, nested test sessions
+  xterm                  vimado tutor's lesson windows
+  x11-utils              xprop: vimado tutor sees Ctrl+Shift
+  figlet                 vimado tutor, big words
+  inotify-tools          nested test sessions that restart on edits
+  xprintidle             switch day and night only while idle
+  gir1.2-gtk-3.0         MCP screenshots, digit keys on layouts other than us
+  socat                  vimado mcp, vimado dmenu
+  curl                   vimado AI
+  swaylock               screen locker on somewm
+  swayidle               idle lock, blank and suspend on somewm
+  wl-clipboard           Print keys on somewm: copy the shot
+  wlr-randr              arrange screens on somewm
+
+The gpu widget reads nvidia-smi, from your driver's nvidia-utils package.
+vimado's docs are in /usr/share/vimado/docs.

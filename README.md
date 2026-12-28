@@ -146,9 +146,12 @@ $EDITOR ~/.config/vimado/config.lua
 - **Go back:** `./install.sh --undo` removes what it installed and names the backup of your `rc.lua`
   ([Undo](INSTALL.md#undo)).
 
-The programs vimado's keys use, in one `pacman` line: [INSTALL.md](INSTALL.md#dependencies). For every user of the machine, with its own
-login entry beside awesome's: `sudo make install`. Flags, dependencies and the session
-env: [INSTALL.md](INSTALL.md).
+Or install a package, for every user of the machine, with its own login entry beside awesome's: `vimado` from the AUR
+([Arch](INSTALL.md#arch-aur)) or the `.deb` of the latest release ([Ubuntu](INSTALL.md#ubuntu-deb) 24.04 and 26.04). On
+other distros, `sudo make install`.
+
+The programs vimado's keys use, in one `pacman` line: [INSTALL.md](INSTALL.md#dependencies). Flags, dependencies and the
+session env: [INSTALL.md](INSTALL.md).
 
 ## First steps
 
@@ -167,7 +170,7 @@ Every key is in [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
 | doc | what |
 |-----|------|
-| [INSTALL.md](INSTALL.md) | install.sh, make install, dependencies, autostart units, session env, DPI |
+| [INSTALL.md](INSTALL.md) | packages, install.sh, make install, dependencies, autostart units, session env, DPI |
 | [docs/CONFIG.md](docs/CONFIG.md) | every `config.lua` key: type, values, default |
 | [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md) | the guides to those keys, lines, wallpaper, themes, kitty/GTK/Qt, library use |
 | [docs/API.md](docs/API.md) | `vimado.api`, the stable API for your own Lua modules: entries, signals, versioning |

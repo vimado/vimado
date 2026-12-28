@@ -1,0 +1,5 @@
+# vimado's design is drawn for these builds of the fonts and it ships all of its fonts, so it looks the
+# same on every release; Ubuntu's Yusei Magic is an older build (docs/ASSETS.md "Fonts")
+vimado: duplicate-font-file *
+# "vimado --help" lists the commands, README.Debian and /usr/share/vimado/docs hold the rest
+vimado: no-manual-page *

@@ -1,0 +1,58 @@
+# The Arch package and the .deb, built and tested in clean containers (make test-package). Runs on PRs
+# that touch what is packaged, and from release.yml. It publishes nothing.
+name: packages
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/packages.yml
+      - .github/workflows/release.yml
+      - Makefile
+      - bin/**
+      - docs/ASSETS.md
+      - docs/licenses/**
+      - fonts/**
+      - packaging/**
+      - rc.lua
+      - sessions/**
+      - spec/install/**
+      - systemd/**
+      - vimado/**
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Forgejo reads this directory too
+    if: github.server_url == 'https://github.com'
+    # the image has podman, make and git
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: arch
+            distro: arch
+          # one job: the .deb built on 24.04 is the one installed on both, and the one released
+          - name: ubuntu
+            distro: ubuntu:24.04 ubuntu:26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the tag is the version in vimado/version.lua
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(bin/vimado --version | cut -d' ' -f2)"
+      - run: make test-package DISTRO="$DISTRO"
+        env:
+          DISTRO: ${{ matrix.distro }}
+      # the screenshots too when a test failed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.name }}
+          path: dist/
+          if-no-files-found: ignore
