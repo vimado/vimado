@@ -37,7 +37,7 @@ Only for special jobs:
 | tool | for |
 |------|-----|
 | luajit, busted for Lua 5.1 (Arch `lua51-busted`) | `make check-luajit` (`/usr/bin/busted` is bound to a newer Lua) |
-| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop | `bin/capture-ui.sh` |
+| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, hostname (Arch `inetutils`) | `bin/capture-ui.sh` |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
 | somewm, Xwayland, wlr-randr, wayland-protocols, libwayland-client + libxkbcommon headers | `make bench BENCH_ARGS='-b somewm …'` |
 
