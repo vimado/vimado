@@ -326,7 +326,7 @@ paragraph's ink as the accent (manga; nahui has one accent).
 |---|---|
 | ![Layout switcher, manga](screens/layout-switcher.png) | ![Layout switcher, nahui](screens/layout-switcher-nahui.png) |
 
-**Power · session dialog** (desk menu, `ZQ`, `mod+shift+z Q`): `esc` closes it; its commands come from
+**Power · session dialog** (desk menu, `power` in the palette, `ZQ`, `mod+shift+z Q`): `esc` closes it; its commands come from
 `config.power` ([CUSTOMIZING.md](CUSTOMIZING.md#core)).
 
 ## Modal layer

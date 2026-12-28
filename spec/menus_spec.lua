@@ -297,6 +297,13 @@ describe("menus.palette applications (#248)", function()
     assert.are.equal(0, #menus.filter(secs, "browser"))
   end)
 
+  it("finds the power dialog by \"power\", before the row that closes it", function()
+    for _, query in ipairs({ "power", "power dialog" }) do
+      local hits = menus.filter({ menus.palette(config, {}, "Mod4")[2], menus.palette(config, {}, "Mod4")[3] }, query)
+      assert.are.equal("power", hits[1].items[1].action)
+    end
+  end)
+
   it("falls back to the built-in rows before the first scan", function()
     assert.are.equal(#menus.apps(config), #menus.palette(config, {}, "Mod4", {})[1].items)
     assert.are.equal(#menus.apps(config), #menus.palette(config, {}, "Mod4")[1].items)

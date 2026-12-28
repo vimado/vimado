@@ -183,6 +183,7 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- The palette finds the power dialog by `power`; before, only the desk menu and `ZQ` led to it.
 - `install.sh` also names `nvim`, `less` and `xset` when they are missing: the default keys and the idle lock use them.
   INSTALL.md has one `pacman` line for all core programs.
 - `bin/vimado-somewm` loads its own tree's `rc.lua` (#824); `-c <file>`, first, names another. `install.sh`'s entry
