@@ -1,4 +1,5 @@
--- vimado/version.lua: the form of the version, and that a release has its CHANGELOG section.
+-- vimado/version.lua: the form of the version, and that a release has its CHANGELOG section
+-- and its PKGBUILD.
 local version = require("vimado.version")
 
 -- has the changelog a "## X.Y.Z (YYYY-MM-DD)" heading for `v`?
@@ -28,5 +29,13 @@ describe("vimado.version", function()
     local log = f:read("a")
     f:close()
     assert.is_true(has_section(log, version), "CHANGELOG.md has no '## " .. version .. " (YYYY-MM-DD)' section")
+  end)
+
+  -- the .deb takes it from version.lua, a PKGBUILD can't
+  it("is the PKGBUILD's pkgver, without -dev", function()
+    local f = assert(io.open("packaging/arch/PKGBUILD"))
+    local pkgver = f:read("a"):match("\npkgver=(%S+)\n")
+    f:close()
+    assert.are.equal((version:gsub("%-dev$", "")), pkgver)
   end)
 end)

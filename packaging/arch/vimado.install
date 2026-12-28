@@ -1,0 +1,9 @@
+post_install() {
+  cat <<'MSG'
+Log out and choose "vimado". It needs no file in your home directory.
+For a config.lua of your own, kitty's themes and the session env, run once as your user:
+  vimado setup
+Before you remove the package, each user who ran it runs:
+  vimado setup --undo
+MSG
+}
