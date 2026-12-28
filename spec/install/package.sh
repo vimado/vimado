@@ -32,7 +32,7 @@ for distro in "$@"; do
       exit 2
       ;;
   esac
-  "$engine" run --rm --init -v "$src:/src:ro" -v "$out:/out" "${IMAGE:-$image}" bash -c \
+  "$engine" run --rm -v "$src:/src:ro" -v "$out:/out" "${IMAGE:-$image}" bash -c \
     'mkdir /tree && tar -xzf /src/*.tar.gz -C /tree --strip-components=1 && exec bash "/tree/spec/install/$0" "$@"' \
     "$script" "$distro" ${deb:+"$deb"}
   if [[ $distro == ubuntu:* ]]; then deb="/out/vimado_${debversion/-/\~}_all.deb"; fi
