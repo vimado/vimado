@@ -85,10 +85,15 @@ A `settings.ini` or `gtk.css` of your own is kept; `gtk = false` in `config.lua`
 
 ### Undo
 
-Log out of vimado first (a running one writes its theme files again), then:
+Log out of vimado first (a running one writes its theme files again). Then see what would go:
 
 ```bash
-./install.sh --undo -n      # what would go
+./install.sh --undo -n
+```
+
+And remove it:
+
+```bash
 ./install.sh --undo
 ```
 
@@ -100,8 +105,10 @@ An `rc.lua` that `--replace-rc` backed up is named, for you to move back.
 
 ## System-wide
 
+The default is `PREFIX=/usr/local`:
+
 ```bash
-sudo make install                   # PREFIX=/usr/local
+sudo make install
 ```
 
 Log out and choose "vimado" (or "vimado (somewm)"). Your awesome config, if you have one, is left alone and
@@ -296,9 +303,12 @@ support; `vimado-somewm` refuses to start such a build.
 
 ```sh
 command -v somewm
-somewm --version | grep Lua                # good: LuaJIT 2.1.x, or compiled: Lua 5.3.x
-ldd "$(command -v somewm)" | grep -i lua   # bad: liblua5.1 or liblua5.2 without libluajit
+somewm --version | grep Lua
+ldd "$(command -v somewm)" | grep -i lua
 ```
+
+Good: `somewm --version` shows `LuaJIT 2.1.x`, or `compiled: Lua 5.3.x`. Bad: `ldd` lists `liblua5.1` or
+`liblua5.2` without `libluajit`.
 
 `ldd` may also list `liblua.so.5.5`: libinput's, for its plugins, not the Lua somewm runs.
 
@@ -348,8 +358,12 @@ before awesome starts, so kitty and GTK follow too; prefer multiples of 24
 (96/120/144/168/192):
 
 ```bash
-echo 'Xft.dpi: 144' >> ~/.Xresources   # merged by xinit/most display managers
-# in ~/.xinitrc, before `exec awesome`:
+echo 'Xft.dpi: 144' >> ~/.Xresources
+```
+
+xinit and most display managers merge that file. In `~/.xinitrc`, before `exec awesome`, add:
+
+```bash
 xrdb -merge ~/.Xresources
 xrandr --dpi 144
 ```

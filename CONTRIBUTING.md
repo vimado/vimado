@@ -7,20 +7,35 @@ Questions and bugs: open a [GitHub issue](https://github.com/vimado/vimado/issue
 
 ## Tools
 
-Each level needs the ones above it. The package names are Arch's:
+Each level needs the ones above it. The package names are Arch's.
+
+Level 1, `make check`: enough for most changes.
 
 ```bash
-# 1. make check: enough for most changes
 sudo pacman -S --needed git make diffutils lua53 busted luacheck
-# 2. bin/test-xephyr.sh, make xephyr, bin/vimado-tutor: vimado in a window (inotify-tools: -w; figlet: big letters)
+```
+
+Level 2, `bin/test-xephyr.sh`, `make xephyr`, `bin/vimado-tutor`: vimado in a window (inotify-tools: `-w`; figlet: big
+letters).
+
+```bash
 sudo pacman -S --needed awesome xorg-server-xephyr xterm xorg-xprop inotify-tools figlet
-# 3. make test-integration*
+```
+
+Level 3, `make test-integration*`:
+
+```bash
 sudo pacman -S --needed xorg-server-xvfb which xdotool socat jq python imagemagick gtk3 xorg-xrandr xorg-xset xorg-xwininfo
-# 4. make test-install
+```
+
+Level 4, `make test-install`:
+
+```bash
 sudo pacman -S --needed bubblewrap desktop-file-utils
 ```
 
-Ubuntu names that differ (24.04 and 26.04; `make check` passes on both, levels 2 to 4 were only run on Arch):
+Ubuntu names that differ (24.04 and 26.04; `make check` passes on both. Of levels 2 to 4, only the README's
+[trial](README.md#try-it-first) was run on Ubuntu, on 24.04):
 
 | Arch | Ubuntu |
 |------|--------|
