@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# spec/install/installed.sh — runs inside spec/install/system.sh's sandbox: vimado is installed in
-# a read-only /usr, HOME is empty, and there is no checkout and no git repository.
+# spec/install/installed.sh — runs inside spec/install/system.sh's sandbox, or a package's container
+# (package-lib.sh): vimado is installed in a read-only /usr, HOME is empty, and there is no checkout and
+# no git repository. SHOT=path takes a screenshot of the first session (maim).
 set -euo pipefail
 
 root=/usr/share/vimado
@@ -71,6 +72,7 @@ eq "it runs from the installed tree" "$(lua 'return require("vimado.config").roo
 eq "the bar is up" "$(lua 'return tostring(#drawin.get() > 0)')" true
 eq "the desktop is named" "$(tr '\0' '\n' <"/proc/$wm/environ" | sed -n 's/^XDG_CURRENT_DESKTOP=//p')" awesome:vimado
 check "no errors in the log" clean_log
+[[ -z ${SHOT:-} ]] || maim "$SHOT"
 stop
 check "no config was written" test ! -e "$HOME/.config/vimado" -a ! -e "$HOME/.config/awesome"
 
@@ -100,8 +102,9 @@ check "MCP serves the tokens" jq -e '.result.contents[0].text | fromjson | lengt
 for n in 10 11 12 13; do
   check "MCP serves $(r $n | jq -r '.result.contents[0].uri')" jq -e '.result.contents[0].text | length > 1000' <<<"$(r $n)" >/dev/null
 done
-# no user manager in here: asking it for the units it found is what fails; none found gives an empty list
-eq "session_state finds the units" "$(text 3 | jq -r '.systemd.error // .systemd.units | tostring | .[:17]')" "Failed to connect"
+# no user manager in here: asking it for the units it found is what fails ("to connect", or "to get properties"
+# where D-Bus tries to start one); none found gives an empty list
+eq "session_state finds the units" "$(text 3 | jq -r '.systemd.error // .systemd.units | tostring | .[:9]')" "Failed to"
 eq "vimado_state has the version" "vimado $(text 4 | jq -r .version)" "$(vimado --version)"
 eq "help finds every doc" "$(lua 'local h, c = require("vimado.help"), require("vimado.config")
   local found = h.list(c.root, function(p) local f = io.open(p); if f then f:close() end; return f ~= nil end)
