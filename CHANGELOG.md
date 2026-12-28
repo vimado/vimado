@@ -186,6 +186,7 @@
 - The palette finds the power dialog by `power`; before, only the desk menu and `ZQ` led to it.
 - `bin/capture-ui.sh` loads the checkout's own `fonts/`, so captures look right before `install.sh`, and it names
   `hostname` (Arch: `inetutils`) when that is missing.
+- The Ubuntu package names are checked against 24.04 and 26.04; the README's trial has an `apt` line.
 - `install.sh` also names `nvim`, `less` and `xset` when they are missing: the default keys and the idle lock use them.
   INSTALL.md has one `pacman` line for all core programs.
 - `bin/vimado-somewm` loads its own tree's `rc.lua` (#824); `-c <file>`, first, names another. `install.sh`'s entry

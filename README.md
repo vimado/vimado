@@ -92,10 +92,11 @@ All twelve themes, density, DPI, portrait screens and the rest of the tour: [doc
 
 ## Try it first
 
-vimado runs in a window on your current X desktop, before you install anything. On Arch:
+vimado runs in a window on your current X desktop, before you install anything.
 
 ```bash
-sudo pacman -S --needed awesome git xorg-server-xephyr xterm xorg-xprop
+sudo pacman -S --needed awesome git xorg-server-xephyr xterm xorg-xprop   # Arch
+sudo apt install awesome git xserver-xephyr xterm x11-utils               # Ubuntu 24.04
 git clone https://github.com/vimado/vimado.git && cd vimado
 bin/vimado-tutor      # hands-on lessons
 bin/test-xephyr.sh    # or an empty desktop

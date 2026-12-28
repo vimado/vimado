@@ -195,7 +195,7 @@ fi
 
 # desktop stack: print what is missing, never fail. One row per program, the
 # same rows as docs/ASSETS.md "Programs":
-#   command | role | Arch package | Ubuntu package (unverified, #142) | core/optional
+#   command | role | Arch package | Ubuntu package (24.04, 26.04) | core/optional
 # <command> is looked up on PATH; `name=/abs/a:/abs/b` checks those paths instead
 # (programs in a per-distro libexec dir). core: the default keys and enabled
 # session units use it; optional: vimado degrades gracefully without it. A missing
@@ -253,7 +253,7 @@ stack_missing() {
 }
 MISSING="$(stack_missing)"
 if [[ -n "$MISSING" ]]; then
-  printf 'not found (printed only, the install does not fail; core: default keys and session units; optional: vimado degrades gracefully; Ubuntu names unverified; docs/ASSETS.md):\n%s\n' "$MISSING"
+  printf 'not found (printed only, the install does not fail; core: default keys and session units; optional: vimado degrades gracefully; docs/ASSETS.md):\n%s\n' "$MISSING"
 fi
 # D-Bus can start any of these on the first notify-send; if that is before
 # awesome, it keeps the name (vimado warns at startup)
