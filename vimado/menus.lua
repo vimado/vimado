@@ -40,7 +40,7 @@ function M.desk(lines_, cfg)
       arg = cfg.file_manager }
   end
   items[#items + 1] = { prefix = "⏻", icon = "power", label = T("menu_power"), keys = {},
-    action = "power", danger = true }
+    search = "power dialog", action = "power", danger = true }
   return items
 end
 
@@ -166,7 +166,7 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   for _, it in ipairs(M.desk(nil, { theme_pair = cfg.theme_pair })) do
     if it.label and it.action ~= "palette" then
       local row = { glyph = it.prefix, icon = it.icon, label = it.label, keys = it.keys,
-        action = it.action, arg = it.arg, danger = it.danger }
+        action = it.action, arg = it.arg, danger = it.danger, search = it.search }
       wm[#wm + 1] = row
     end
   end

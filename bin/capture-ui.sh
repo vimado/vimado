@@ -14,7 +14,8 @@
 #       docs set, take a legibility subset per profile into
 #       <outdir>/screens/dpi/<WxH>-<DPI>-<shot>.png. Default: 1440x900 at 96.
 # Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
-# ImageMagick 7 (magick), kitty, nvim, htop.
+# ImageMagick 7 (magick), kitty, nvim, htop, hostname (Arch: inetutils).
+# fonts/ is loaded through a private fontconfig, so an uninstalled checkout has them.
 set -euo pipefail
 # a private session bus: on the host's, its awesome owns the notification name
 # and the nested vimado would toast a warning into every capture (#78)
@@ -31,14 +32,14 @@ while getopts "d:o:p:h" opt; do
     d) NDISP="$OPTARG" ;;
     o) OUT="$OPTARG" ;;
     p) PROFILES+=("$OPTARG") ;;
-    *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
 die() { printf 'capture-ui: %s\n' "$*" >&2; exit 1; }
 
 [[ -n "${DISPLAY:-}" ]] || die "DISPLAY is unset; Xephyr needs a host X session"
-for cmd in Xephyr awesome xdotool magick kitty nvim htop git; do
+for cmd in Xephyr awesome xdotool magick kitty nvim htop hostname git; do
   command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
 done
 for p in "${PROFILES[@]}"; do
@@ -100,10 +101,17 @@ printf "$PPID %s\n" awesome kitty kitty kitty sh htop nvim
 EOF
 chmod +x "$TMP/bin/ps"
 mkdir -p "$TMP/share/applications" "$TMP/home/.local/share" "$XDG_CONFIG_HOME/htop"
-# the user fonts (vimado's live there): fontconfig follows XDG_DATA_HOME
-if [[ -d "$HOME/.local/share/fonts" ]]; then
-  ln -s "$HOME/.local/share/fonts" "$TMP/home/.local/share/fonts"
-fi
+# the checkout's fonts, as in bin/test-xephyr.sh; the user's own stay out (XDG_DATA_HOME below)
+xml() { sed 's/&/\&amp;/g; s/</\&lt;/g' <<<"$1"; }
+cat >"$TMP/fonts.conf" <<EOF
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">$(xml "${FONTCONFIG_FILE:-/etc/fonts/fonts.conf}")</include>
+  <dir>$(xml "$SRC/fonts")</dir>
+</fontconfig>
+EOF
+export FONTCONFIG_FILE="$TMP/fonts.conf"
 # gdk-pixbuf finds its image loaders (glycin) and the file types through
 # XDG_DATA_DIRS too: without them no wallpaper image loads (#842)
 for d in glycin-loaders mime; do

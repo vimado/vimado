@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   check:
-    # the private forge reads this directory too; Woodpecker checks there
+    # Forgejo reads this directory too; Woodpecker checks there
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-24.04
     # the Alpine release pins the toolchain: lua5.3 5.3.6, busted 2.3.0, luacheck 1.2.0

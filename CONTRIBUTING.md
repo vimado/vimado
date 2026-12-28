@@ -37,13 +37,13 @@ Only for special jobs:
 | tool | for |
 |------|-----|
 | luajit, busted for Lua 5.1 (Arch `lua51-busted`) | `make check-luajit` (`/usr/bin/busted` is bound to a newer Lua) |
-| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop | `bin/capture-ui.sh` |
+| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, hostname (Arch `inetutils`) | `bin/capture-ui.sh` |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
 | somewm, Xwayland, wlr-randr, wayland-protocols, libwayland-client + libxkbcommon headers | `make bench BENCH_ARGS='-b somewm …'` |
 
 ## Verify
 
-1. `make check` — the gate: syntax (Lua 5.3), lint, compiled-drift, kitty/gtk/qt drift, busted. No X server.
+1. `make check` — the gate: syntax (Lua 5.3), lint, drift of the generated files, busted. No X server.
 2. `bin/test-xephyr.sh` — the real functional test; `awesome -k` only parses.
 3. After UI changes, `bin/capture-ui.sh` retakes `docs/screenshot.png` and `docs/screens/`; after
    chrome size changes, `bin/capture-ui.sh -p WxH@DPI` (repeatable) retakes `docs/screens/dpi/`.
@@ -292,7 +292,7 @@ Defaults live in the Makefile. To override per machine, copy
 
 The vimado design system is on the orphan branch
 [`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design) (`SOURCE.md` names the version). `vimado/tokens.lua`,
-`kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are generated from the first (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`, `gen-onboard`): never edit them.
+`kitty/*.conf`, `gtk/*.css` and `qt/*.conf` are generated from its `tokens.json` (`make gen-tokens`, `gen-kitty`, `gen-gtk`, `gen-qt`, `gen-onboard`): never edit them.
 The key tables in `docs/KEYBINDINGS.md` (between `<!-- gen:keys:<block>:start/end -->`) are
 generated from the keytables (`make gen-keys`): a row's text is its entry's `doc`, else its label;
 entries sharing a `row` (the key cell) make one row. Edit the keytable, never the table; the prose

@@ -3,7 +3,7 @@
 # Xephyr window inside a host vimado, which grabs the very keys the lesson
 # teaches. Checks that the runner follows Xephyr's Ctrl+Shift grab, that no key
 # of lesson 1 reaches the host while it holds, that closing the window gives the
-# keyboard back, that the bundled fonts load, and that the run leaves its home
+# keyboard back and thaws what it froze, that the bundled fonts load, and that the run leaves its home
 # as it was and signals no kitty. make test-integration-tutor runs it under
 # xvfb-run, after run.sh.
 set -euo pipefail
@@ -136,10 +136,26 @@ fonts=$(find "$tmp/tmp" -name fonts.conf)
 faces=$(FONTCONFIG_FILE="$fonts" XDG_CACHE_HOME="$tmp/fc" fc-list)
 if [[ -n "$fonts" && "$faces" == *"$root/fonts/IosevkaCharon-Bold.ttf"* ]]; then ok "the bundled fonts load"; else fail "fonts/ not in the nested fontconfig"; fi
 
+# two programs vimado froze in the window, as vimado/freezer.lua notes them; the
+# second line's start time is not its own: that pid was reused since
+start_of() { sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f20; }
+stopped() { [[ "$(sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f1)" == T ]]; }
+sleep 300 &
+froze=$!
+sleep 300 &
+reused=$!
+pids+=("$froze" "$reused")
+kill -STOP "$froze" "$reused"
+printf '%d %d\n' "$froze" "$(start_of "$froze")" "$reused" 1 >"$tmp/run/vimado/frozen-$disp"
+
 # the window dies while it holds the keyboard
 kill -9 "$xephyr"
 wait "$tutor" 2>/dev/null || true
 sleep 0.5
+if ! stopped "$froze"; then ok "closing the window thaws what was frozen in it"; else fail "a frozen program stays stopped after the window closed"; fi
+if stopped "$reused"; then ok "a reused pid is left alone"; else fail "the thaw woke a pid that isn't its own"; fi
+if [[ ! -e "$tmp/run/vimado/frozen-$disp" && -e "$tmp/run/vimado/frozen" ]]; then ok "only the window's own note is gone"; else fail "the notes of frozen pids are wrong"; fi
+kill -CONT "$reused"
 if enters "$tmp/host.log"; then ok "the keyboard is the host's again"; else fail "the host didn't get the keyboard back"; fi
 
 after=$(state "$tmp/home")

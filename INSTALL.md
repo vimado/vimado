@@ -1,7 +1,8 @@
 # Installing vimado
 
-vimado runs on [AwesomeWM](https://awesomewm.org) **4.3**. Arch is the checked target; Ubuntu
-package names are unverified ([docs/ASSETS.md](docs/ASSETS.md#programs)).
+vimado runs on [AwesomeWM](https://awesomewm.org) **4.3**. Arch is the checked target. The Ubuntu
+package names exist in 24.04 and 26.04 ([docs/ASSETS.md](docs/ASSETS.md#programs)), but of vimado itself only the
+[trial](README.md#try-it-first) was run there, on 24.04.
 
 ### Other awesome builds
 

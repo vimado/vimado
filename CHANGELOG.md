@@ -183,6 +183,10 @@
   side. `titlebar.props` lists `docked` after `floating`; a `props` list of your own needs it added to show it.
 
 ### Changed
+- The palette finds the power dialog by `power`; before, only the desk menu and `ZQ` led to it.
+- `bin/capture-ui.sh` loads the checkout's own `fonts/`, so captures look right before `install.sh`, and it names
+  `hostname` (Arch: `inetutils`) when that is missing.
+- The Ubuntu package names are checked against 24.04 and 26.04; the README's trial has an `apt` line.
 - `install.sh` also names `nvim`, `less` and `xset` when they are missing: the default keys and the idle lock use them.
   INSTALL.md has one `pacman` line for all core programs.
 - `bin/vimado-somewm` loads its own tree's `rc.lua` (#824); `-c <file>`, first, names another. `install.sh`'s entry
@@ -210,6 +214,8 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- Closing the window of `bin/test-xephyr.sh` or the tutor thaws the programs that were frozen in it. Before, they stayed
+  stopped until the next trial on the same display.
 - A nested run (`bin/test-xephyr.sh`, the tutor) no longer acts on the machine around it. The power dialog's lock,
   suspend, reboot and shutdown name their command in a toast, a `power.*` of your own too (logout still quits the
   nested awesome). `kill <name>` lists and ends only the window's own processes, freeze refuses any other, and
