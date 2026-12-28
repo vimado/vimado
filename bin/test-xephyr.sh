@@ -71,10 +71,26 @@ command -v Xephyr >/dev/null || { echo "install xorg-server-xephyr first"; exit 
 echo "config syntax check..."
 "$AWESOME" -k -c "$SRC/rc.lua"
 
+# What vimado froze here (vimado/freezer.lua) stays stopped when the window is
+# closed: awesome then dies without its exit signal. Thaw it, by the start time,
+# so a reused pid is left alone; the programs then end with their display.
+FROZEN="${XDG_RUNTIME_DIR:-/nonexistent}/vimado/frozen-${DISP##*:}"
+thaw_left() {
+  local pid start stat
+  local -a f
+  [[ -f "$FROZEN" ]] || return 0
+  while read -r pid start; do
+    stat="$(cat "/proc/$pid/stat" 2>/dev/null)" || continue
+    read -ra f <<<"${stat##*) }"   # from the state on: the start time is the 20th
+    [[ "${f[19]}" != "$start" ]] || kill -CONT "$pid" 2>/dev/null || true
+  done <"$FROZEN"
+  rm -f "$FROZEN"
+}
+
 # set before launching anything; INT/TERM too, since bash skips EXIT traps on
 # untrapped signals and background jobs ignore Ctrl-C -> orphaned Xephyr.
 XPID="" APID="" WPID="" SCRATCH=""
-trap '[[ -z "$WPID" ]] || pkill -P "$WPID" 2>/dev/null || true; kill $WPID $APID $XPID 2>/dev/null || true; [[ -z "$SCRATCH" ]] || rm -rf "$SCRATCH"' EXIT
+trap '[[ -z "$WPID" ]] || pkill -P "$WPID" 2>/dev/null || true; kill $WPID $APID $XPID 2>/dev/null || true; thaw_left; [[ -z "$SCRATCH" ]] || rm -rf "$SCRATCH"' EXIT
 trap 'exit 130' INT TERM
 
 [[ "$RES" =~ ^[0-9]+x[0-9]+$ ]] || { echo "bad -r '$RES'; want WxH" >&2; exit 2; }

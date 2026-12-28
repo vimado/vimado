@@ -210,6 +210,8 @@
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- Closing the window of `bin/test-xephyr.sh` or the tutor thaws the programs that were frozen in it. Before, they stayed
+  stopped until the next trial on the same display.
 - A nested run (`bin/test-xephyr.sh`, the tutor) no longer acts on the machine around it. The power dialog's lock,
   suspend, reboot and shutdown name their command in a toast, a `power.*` of your own too (logout still quits the
   nested awesome). `kill <name>` lists and ends only the window's own processes, freeze refuses any other, and
