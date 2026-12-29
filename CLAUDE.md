@@ -1,6 +1,6 @@
 # vimado — agent notes
 
-AwesomeWM v4.3 WM, two skins (manga ships, nahui to come); design: the vimado design system,
+AwesomeWM v4.3 WM, two skins (manga the default, nahui); design: the vimado design system,
 branch `docs/vimado-design`. Modular `vimado/*` library + standalone `rc.lua`.
 fllowm is merged in (vimado AI).
 

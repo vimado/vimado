@@ -14,6 +14,10 @@ single keys, motions, counts, marks and operators move between windows and rearr
 mode drives the player, and `pointer` mode clicks through a 3x3 grid. Every key is in
 [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 
+If the manga look is too much, set `theme = "nahui-midnight"`: the same desktop and keys in a calm, dense dark skin.
+
+![The nahui skin: the same desktop in amber on near-black](docs/screens/theme-nahui-midnight.png)
+
 To try it in a window, without installing it, see [Try it first](#try-it-first).
 
 ## Features
@@ -63,16 +67,20 @@ To try it in a window, without installing it, see [Try it first](#try-it-first).
 
 ## Skins
 
-Both skins share one shell and one keymap; the prefix of the theme id picks the skin
+Both skins share one shell, one keymap and every feature; the prefix of the theme id picks the skin
 ([docs/THEMES.md](docs/THEMES.md#themes)).
 
-- **manga** (ships, six themes): ink on newsprint, halftone, hard shadows. Numbered taglist,
+- **manga** (default, six themes): ink on newsprint, halftone, hard shadows. Numbered taglist,
   glyph layout indicator, a Cairo-drawn SFX wallpaper, an ink launcher and print-page
   decorations. Its notifications are the design's dunst toast (ink header, accent `✦`, hard
   shadow), and every window wears an ASCII `– □ ×` titlebar with its title centred and the
   window's property glyphs on the left (`★` on the tiled master).
-- **nahui** (in progress, six themes): dense, calm, amber on near-black. Its colours, launcher
-  accent, top bar, titlebars and wallpaper are in.
+- **nahui** (six themes): dense and calm, amber on near-black or on paper, with two blue, one glass and one
+  neon palette beside them. One accent for every line, 1px borders, line pictograms instead of
+  glyphs, sentence case, no sound effects. The focused window's tab wears an accent bracket, GUI
+  clients a hatched mat, and a floating window a thin echo of its frame. Its toasts are raised cards
+  with an icon tile, its wallpaper is a quiet gradient or picture, and the launcher, palette, menus,
+  power dialog, on-screen keyboard and vimado AI are all drawn in the same look.
 
 ## Screenshots
 

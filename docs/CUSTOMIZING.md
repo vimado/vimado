@@ -326,7 +326,7 @@ same name:
 
   <a id="wibar-slots"></a>`left`, `center`, `right` (#650): the bar's cells in order, one list each, for both skins;
   the defaults in the [reference](CONFIG.md#wibar) are the stock bars. Built-in ids: `launcher`, `aux` (manga's gutter toggle), `taglist`,
-  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`; it shortens to `Mod+r`, then hides, while the bar tabs want its room; leave it out to never show it), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
+  `layout`, `mode`, `reg`, `hint` (nahui's `Mod+r launcher`; it shortens to `Mod+r`, then hides, while the bar tabs want its room, and it is hidden while the gutter shows the launcher; leave it out to never show it), `tasks` (the bar tabs, see `titlebars_on_tiled`; the old look: manga's tasklist, nahui's focused title),
   `ctls` (the focused client's □ ×; empty with bar tabs, whose focus tab carries them), `sys` (nahui's monitoring cells), `tray`, `palette`, `osk`, `kbd`, `agent`,
   `ai`, `clock`; an id the active skin has no cell for draws nothing there (per-skin looks:
   [THEMES.md](THEMES.md#the-top-bar-per-skin)). Each id at most once across the three lists; `tasks` only in
@@ -373,7 +373,7 @@ same name:
   client mode (only with `modal`). Any subset in any order, each id once; `false` turns the middle-click off. vimado lists `close`
   last so the first row, which `enter` runs at once, is never destructive: keep it off the top.
 - <a id="battery"></a>[`battery`](CONFIG.md#battery) — percent left, while discharging, at which the `bat`
-  cell (side bar in manga, the bar in nahui) turns to the alert colour and a toast shows, once
+  cell (the gutter's; in nahui the bar's while the gutter hides) turns to the alert colour and a toast shows, once
   per crossing; critical stays up until dismissed. Read from `/sys/class/power_supply` every
   60 s; a machine without a battery gets no cell. The action at critical is
   `power.critical_action`.
@@ -962,8 +962,10 @@ leaves the seat without a keyboard until a modifier changes.
 
 ## Themes
 Set [`theme`](CONFIG.md#theme) to one of the ids in the reference ([pictures](THEMES.md)) and restart awesome (`ZR`). The id prefix
-picks the skin: the `nahui-` ids select the nahui skin, which so far changes the colours, the launcher accent, the
-8px screen edge, the top bar, the titlebars and the wallpaper (see *Wallpaper modes*). The old ids `paper` and `night` were renamed to `manga-kami` and
+picks the skin: the `manga-` ids the manga skin, the `nahui-` ids the calmer nahui one. A skin draws every part of the
+shell in its own look and words it in its own voice; keys, knobs and features are the same in both, and
+[THEMES.md](THEMES.md#the-top-bar-per-skin) lists what differs. nahui keeps one accent on every line, where manga takes
+the line's ink. The old ids `paper` and `night` were renamed to `manga-kami` and
 `manga-yoru`; using them skips your config with a notification naming the new id. `nahui-forest` and `nahui-forest-light`
 (#520) still load as `nahui-vivid` and `nahui-vivid-light`, with a toast naming the new id, until a later release.
 

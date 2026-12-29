@@ -218,6 +218,13 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- nahui, rechecked against its design: the launcher mark shows once while the gutter is up; the layout cell has a
+  tooltip; the focused tab's bracket and hatch run over its window controls; the palette's placeholder is readable,
+  its rows have line pictograms and sentence case; the desk menu draws nahui's keycaps; the gutter's clock and folded
+  widgets no longer wrap or clip at 32px; the tutor's panel is a raised card.
+- The palette's modes section and the key hint strip print punctuation keys as characters: `mod+;`, not
+  `MOD4+SEMICOLON`. Naming an unnamed line no longer shows an empty hint.
+- The vivid themes no longer log a missing wallpaper at every start; they draw a plain ground.
 - The empty line's card shows its whole hint at any DPI: at 100 dpi, among others, it was one pixel too narrow and cut
   "mod+r to launch" short.
 - Toasts opened before the bars exist (the welcome, a config or startup error) appear below the top bar instead of over
