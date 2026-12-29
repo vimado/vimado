@@ -62,9 +62,18 @@ local function colours(c, focus_look)
   return nahui() and role.fg_3 or role.task_fg_normal
 end
 
+-- the focus mark: manga a 2px underline, nahui a 2px top bracket
+local function focus_mark(cr, w, h)
+  local rule = palette.dpx(2)
+  cr:set_source(gears.color(ink.current().color))
+  cr:rectangle(0, nahui() and 0 or h - rule, w, rule)
+  cr:fill()
+end
+
 -- one control: a hit_min-wide canvas, the glyph (manga) or pictogram (nahui),
 -- hover as the old `ctls` cell (#517). Runs vimado/modes/cmd.lua's action.
--- nahui: the tab's bracket, hatch and, after the last one, divider run on over them
+-- The tab's focus mark, inset tone and, after the last one, divider run on over
+-- them; a hovered control covers the tone, never the mark
 local function control(e, client_of, last)
   local role = palette.role
   local width = math.max(palette.px(22), palette.metrics.hit_min)
@@ -85,20 +94,26 @@ local function control(e, client_of, last)
       cr:set_source(gears.color(fill or role.task_bg_focus))
       cr:rectangle(0, 0, cw, ch)
       cr:fill()
-      if nahui() then
-        cr:set_source(gears.color(ink.current().color))
-        cr:rectangle(0, 0, cw, palette.dpx(2))
+      local tone, c = inset.chip_tone(palette.skin), client_of()
+      local toned = c and c.valid and insetmat.is(c)
+      if toned and tone.band then
+        local band = palette.dpx(tone.band)
+        insetmat.paint(cr, tone, 0, ch - band, cw, band, false)
+      elseif toned and not hot then
+        insetmat.paint(cr, tone, 0, 0, cw, ch, false)
+        local pw, ph = glyph:width(ctx, e.glyph) + palette.dpx(6), math.floor(ch * 0.6)
+        cr:set_source(gears.color(role.task_bg_focus))
+        cr:rectangle((cw - pw) / 2, math.floor((ch - ph) / 2), pw, ph)
         cr:fill()
-        local tone, c = inset.chip_tone(palette.skin), client_of()
-        if tone.band and c and c.valid and insetmat.is(c) then
-          local band = palette.dpx(tone.band)
-          insetmat.paint(cr, tone, 0, ch - band, cw, band, false)
-        end
-        if last then
-          cr:set_source(gears.color(B.divider()))
-          cr:rectangle(cw - palette.dpx(1), 0, palette.dpx(1), ch)
-          cr:fill()
-        end
+      end
+      focus_mark(cr, cw, ch)
+      if last then
+        local div = B.divider()
+        cr:set_source(type(div) == "string" and gears.color(div) or div)
+        cr:rectangle(cw - palette.dpx(1), 0, palette.dpx(1), ch)
+        cr:fill()
+      end
+      if nahui() then
         local size = palette.px(14)
         cr:save()
         cr:translate(math.floor((cw - size) / 2), math.floor((ch - size) / 2))
@@ -194,15 +209,10 @@ local function make_tab(self, c, s)
   local function paint(_, cr, w, h, ctx)
     local accent = ink.current().color
     local look = st.look
-    local joined = nahui() and st.ctls -- the controls carry the tab on to its divider
+    local joined = st.ctls -- the controls carry the tab on to its divider
     if look then
       cr:set_source(gears.color(role.task_bg_focus))
       cr:rectangle(0, 0, w, h)
-      cr:fill()
-      -- the focus mark: manga a 2px underline, nahui a 2px top bracket
-      cr:set_source(gears.color(accent))
-      local rule = palette.dpx(2)
-      cr:rectangle(0, nahui() and 0 or h - rule, w, rule)
       cr:fill()
     end
     local r = bartab.body(w, sizes(ctx, true))
@@ -216,9 +226,9 @@ local function make_tab(self, c, s)
         local band = palette.dpx(t.band)
         insetmat.paint(cr, t, 0, h - band, w - (joined and 0 or palette.dpx(1)), band, false)
       elseif st.compact then
-        insetmat.paint(cr, t, 0, 0, w - palette.dpx(1), h, false)
+        insetmat.paint(cr, t, 0, 0, w - (joined and 0 or palette.dpx(1)), h, false)
       else
-        insetmat.paint(cr, t, 0, 0, w - palette.dpx(1), h, false)
+        insetmat.paint(cr, t, 0, 0, w - (joined and 0 or palette.dpx(1)), h, false)
         local ph = math.floor(h * 0.6)
         local py = math.floor((h - ph) / 2)
         local function plate(x, pw) cr:rectangle(x - gap / 2, py, pw + gap, ph) end
@@ -234,6 +244,7 @@ local function make_tab(self, c, s)
         cr:fill()
       end
     end
+    if look then focus_mark(cr, w, h) end -- over the tone, as on the controls
     if not joined then
       local div = B.divider()
       cr:set_source(type(div) == "string" and gears.color(div) or div)
