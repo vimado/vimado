@@ -238,7 +238,8 @@ test-integration-tutor:  ## replay every vimado tutor lesson's solution in aweso
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/run.sh
 	xvfb-run -a -s "-screen 0 1280x800x24" bash spec/tutor/integration/nested.sh
 
-# not part of check: written when CI's alpine had no bash
+# not part of check: GitHub's check.yml runs it as a step of its own (Woodpecker doesn't);
+# needs bash, lua5.3 and GNU find and ln, which busybox alone lacks
 test-setup:  ## bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server)
 	bash spec/install/setup.sh
 
