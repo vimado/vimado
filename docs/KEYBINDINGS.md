@@ -581,6 +581,9 @@ Undo goes on normal mode's stack: `u` from normal undoes a visual change.
 | `p` `h` `j` `k` `l` | dock the client to the left / bottom / top / right screen edge: it floats, the layout tiles the rest (`dock.size`, 1/3, for a tiled client; a floating one keeps its size); the same key or `pp` undocks. `H` `L` / `K` `J` resize it at its edge; `h` `j` `k` `l` and `g1`…`g9` leave a dock be |
 <!-- gen:keys:client:end -->
 
+Freeze (`z`) refuses awesome itself and session programs such as the lock, the audio server and the bus. Two windows of
+one process freeze together.
+
 ![Client mode chip, manga-kami](screens/modal-manga-kami-client.png)
 
 ### Media mode

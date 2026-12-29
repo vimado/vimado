@@ -117,6 +117,9 @@ Xinerama head as a screen, and the MCP dev tool `fake_screen` can add and remove
 (`spec/mcp/integration/run_multihead.sh` tests the multi-head keys and screens coming and going). The MCP `dev` tier ([docs/mcp.md](docs/mcp.md#dev-tier-nested-sessions-only))
 drives a nested session from an agent.
 
+A nested run keeps its cache and vimado AI's history in a throwaway directory and leaves your kitty and GTK files alone.
+Its power dialog only names the commands, and `kill` and freeze reach only programs started in that window.
+
 ### Tutor lessons
 
 vimado tutor (`bin/vimado-tutor`, ADR 0018) runs a lesson from `vimado/tutor.lua` in a nested session.
@@ -403,7 +406,7 @@ Only a packaging mistake to fix on the AUR: raise `pkgrel` there and here.
   [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
 - Branch off `main`, open a PR on [GitHub](https://github.com/vimado/vimado).
 - vimi, who signs some commits and comments, is the project's AI agent.
-- `#N` in code, docs and older CHANGELOG entries, and `old-N` in commit messages, are numbers from a private
+- `#N` in code and docs, and `old-N` in commit messages, are numbers from a private
   tracker from before the first public release. They are not GitHub issues.
 - Non-trivial decisions are ADRs (`NNNN-title.md`, Nygard format) on the `docs/adr` branch.
 

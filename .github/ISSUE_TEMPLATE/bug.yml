@@ -35,7 +35,7 @@ body:
     id: vimado
     attributes:
       label: vimado version
-      description: "`git rev-parse --short HEAD` in the checkout, or `vimado --version` after `make install`"
+      description: "`vimado --version` after an install, `git rev-parse --short HEAD` in a checkout"
   - type: textarea
     id: log
     attributes:

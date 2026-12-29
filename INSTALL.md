@@ -346,8 +346,7 @@ tty, run `bin/vimado-somewm` directly. It sets `XDG_SESSION_TYPE=wayland` and
 `XDG_CURRENT_DESKTOP=somewm:vimado` (somewm's portal config matches the first name), sources the
 [session env](#session-env) file as `~/.xinitrc` does on X, uses the systemd user bus when the
 login left no `DBUS_SESSION_BUS_ADDRESS` (else `dbus-run-session`), and starts somewm on its own tree's
-`rc.lua`; the entry passes `-c ~/.config/awesome/rc.lua`, so an `rc.lua` you kept stays in use
-(rerun `install.sh` if your entry is from before #824).
+`rc.lua`; the entry passes `-c ~/.config/awesome/rc.lua`, so an `rc.lua` you kept stays in use.
 
 vimado then imports `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE`, `XDG_CURRENT_DESKTOP` and the session bus
 into the systemd user manager and D-Bus activation and starts `vimado-session.target`, as on X. The
@@ -387,7 +386,7 @@ Good: `somewm --version` shows `LuaJIT 2.1.x`, or `compiled: Lua 5.3.x`. Bad: `l
 ## Tablets
 
 vimado has no tablet mode yet (epic #461: rotation, touch mapping, tablet mode and fold policy are not built).
-What is on main works on a touch screen with a keyboard-less session:
+What there is works on a touch screen with a keyboard-less session:
 
 - `density = "touch"`: 40px bar, 44px hit targets ([docs/THEMES.md](docs/THEMES.md#density)).
 - Long press as right click, on by default at `touch` (`long_press`, [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#density)).

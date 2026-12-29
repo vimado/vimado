@@ -334,6 +334,10 @@ same name:
   (without `tasks` the center cells pack from the left of the middle). A list replaces its default whole, so
   `wibar = { right = { "tray", "clock" } }` drops the right side's other cells and keeps `left` and `center`;
   `center = {}` empties the middle. An unknown id or a repeat refuses the config file (toasted, as any bad knob).
+  While the gutter hides, `taglist` is a small minimap: a card per line, the viewed one on top with its windows as
+  pieces, the others numbered at its sides (a closed fold shows its range). Urgent lines take the urgent border colour,
+  a letter mark shows on its card. A click views a line, a scroll steps through them.
+
   Your own cell is a `function(ctx)` returning a widget (an [`api.draw`](API.md#apidraw) canvas, row or label, so
   it can follow the skin), or `nil` for none. vimado calls it once per screen when it builds that screen's bar and
   never undoes what it did: subscribe once in an `init` function, not in the builder. A builder that raises or
@@ -534,6 +538,8 @@ Keys: [KEYBINDINGS](KEYBINDINGS.md#global-keys).
   the functions. An endless loop in a callback still freezes awesome.
 
 ## Wallpaper modes
+vimado sets the wallpaper only when its own changes, so one another program sets (`feh`) stays until then.
+
 - <a id="wallpaper_mode"></a>[`wallpaper_mode`](CONFIG.md#wallpaper_mode) — the screen default:
   - `"pattern"` — Cairo paper noise + halftone, no image.
   - `"panel"` — the image framed as one manga koma on the desk, captioned `fig. NN · desk`
