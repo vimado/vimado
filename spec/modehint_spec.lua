@@ -314,3 +314,40 @@ describe("modehint taps (#465)", function()
     assert.is_nil(modehint.line_at(5, 30, 0))
   end)
 end)
+
+describe("modehint strip margins", function()
+  local density = require("vimado.density")
+  -- palette.px at a DPI, normal density: chrome_scale is dpi / 96
+  local function px_at(dpi) return function(n) return density.px(n, dpi / 96) end end
+
+  it("adds the margin twice as drawn, where px(28) alone rounds short", function()
+    local px = px_at(100)
+    -- 14 rounds up on its own at 100 dpi: 15 + 15 is 30, px(28) only 29
+    assert.are.equal(15, modehint.margin(px))
+    assert.are.equal(29, px(28))
+    assert.are.equal(230, modehint.outer_width(200, px))
+    assert.are.equal(200, modehint.inner_width(230, px))
+  end)
+
+  it("keeps the text's whole width inside the margins at every DPI", function()
+    for _, dpi in ipairs({ 96, 100, 120, 144, 168 }) do
+      local px = px_at(dpi)
+      local outer = modehint.outer_width(311, px)
+      assert.are.equal(311, outer - 2 * modehint.margin(px), dpi)
+      assert.are.equal(311, modehint.inner_width(outer, px), dpi)
+      assert.are.equal(1280 - 2 * 12 - 2 * modehint.margin(px), modehint.room(1280, 12, px), dpi)
+    end
+  end)
+
+  it("hits the last item at the text's right edge", function()
+    local px = px_at(100)
+    local widths, sep = { 40, 60 }, 10
+    local rows = modehint.wrap(widths, sep, modehint.room(1280, 12, px))
+    local bar_w = modehint.outer_width(110, px)
+    local box_w = modehint.inner_width(bar_w, px)
+    -- a tap 1 px inside the bar's right margin's start: still the last item
+    local x = bar_w - modehint.margin(px) - 1
+    assert.are.equal(2, modehint.hit(widths, sep, rows, 10, box_w, x - modehint.margin(px), 5))
+    assert.is_nil(modehint.hit(widths, sep, rows, 10, box_w, x + 1 - modehint.margin(px), 5))
+  end)
+end)

@@ -205,6 +205,18 @@ function M.hit(widths, sep, rows, line_h, box_w, x, y)
   return nil
 end
 
+-- the strip's and the panel's side margin, a 96-dpi px literal sized by px
+-- (palette.px). Their widths add the margin twice as drawn: px(28) rounds on
+-- its own and comes out 1 px short of 2 * px(14) wherever 14 rounds up.
+M.MARGIN = 14
+function M.margin(px) return px(M.MARGIN) end
+-- a strip or panel holding text_w px of text
+function M.outer_width(text_w, px) return text_w + 2 * px(M.MARGIN) end
+-- the text a strip or panel of outer_w px holds
+function M.inner_width(outer_w, px) return outer_w - 2 * px(M.MARGIN) end
+-- the widest a row's text may be in a work area wa_w px wide, gap px clear of each edge
+function M.room(wa_w, gap, px) return M.inner_width(wa_w - 2 * gap, px) end
+
 -- the line of a panel column (n lines of equal height in `height` px) under y,
 -- or nil
 function M.line_at(y, height, n)
