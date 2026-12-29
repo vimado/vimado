@@ -11,8 +11,8 @@ function M.keys(cmd)
   local ROW = "`m{a-z}`, `'{a-z}`"
   return {
     m = { label = "set mark", patterns = { { "%a", { set, label = "set mark" } } }, row = ROW,
-          doc = "mark the focused client / jump to it, across lines; the letters show as a bubble on its task and "
-            .. "in the nahui titlebar; kept across a restart, dropped with the client; while `'` waits for the letter a box "
+          doc = "mark the focused client / jump to it, across lines; the letters show as a badge on its bar tab and "
+            .. "its minimap cell; kept across a restart, dropped with the client; while `'` waits for the letter a box "
             .. "lists the marks with their line numbers (hidden once the letter is typed or the key is cancelled)" },
     ["'"] = { label = "mark", patterns = { { "%a", { jump, label = "jump to mark" }, row = ROW } } },
   }
