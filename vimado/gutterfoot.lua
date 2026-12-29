@@ -199,9 +199,11 @@ end
 function G.block(s, ids, head, trash, edge, rule)
   local px = palette.px
   local box = { spacing = px(6), layout = wibox.layout.fixed.vertical }
+  -- nahui's 24px digits need the room in a 32px gutter: 3px a side, not 4
+  local side = px(head and 6 or palette.skin == "nahui" and 3 or 4)
   for _, id in ipairs(ids) do box[#box + 1] = item(s, id, trash) end
   return wibox.widget{
-    { box, left = px(head and 6 or 4), right = px(head and 6 or 4), top = px(head and 4 or 6),
+    { box, left = side, right = side, top = px(head and 4 or 6),
       bottom = px(head and 4 or 6), widget = wibox.container.margin },
     top = head and 0 or edge, bottom = head and edge or 0, color = rule, widget = wibox.container.margin }
 end

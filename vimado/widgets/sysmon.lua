@@ -14,6 +14,23 @@ local draw = require("vimado.draw")
 
 local M = {}
 
+-- a folded cell's text: the letter hugs its value, "n23K" (16px at 8px) must
+-- fit half the 32px column
+local function folded_markup(letter, value, col)
+  return "<span letter_spacing='-1024' foreground='"..palette.role.aux_label.."'>"
+    ..letter.."</span><span letter_spacing='-320' foreground='"..col.."'>"..value.."</span>"
+end
+
+-- the width of fold.PAIR on screen s, its gap aside
+function M.pair_width(s)
+  local w = 0
+  for _, p in ipairs(fold.PAIR) do
+    w = w + (compat.preferred_size(wibox.widget{ font = palette.fonts.mono_2xs,
+      markup = folded_markup(p[1], p[2], palette.role.aux_fg), widget = wibox.widget.textbox }, s))
+  end
+  return w
+end
+
 -- side bar cell (.side-widget): label over value, ink on paper; inline when
 -- the gutter runs horizontally (portrait). Folded (#326, .wm-aux-sys.is-folded):
 -- one textbox, the label's lower-case letter then the value, half the column
@@ -47,9 +64,7 @@ function M.cell(label, horizontal)
     local col = c.alert and ink.current().color or palette.role.aux_fg
     if c.folded then
       -- alerts colour the value only, never the letter
-      -- the letter hugs its value: "n23K" (16px at 8px) must fit half the 32px column
-      both.markup = "<span letter_spacing='-1024' foreground='"..palette.role.aux_label.."'>"
-        ..fold.label(label, true).."</span><span letter_spacing='-320' foreground='"..col.."'>"..fold.short(c.text).."</span>"
+      both.markup = folded_markup(fold.label(label, true), fold.short(c.text), col)
     else
       val.markup = "<span foreground='"..col.."'>"..c.text.."</span>"
     end

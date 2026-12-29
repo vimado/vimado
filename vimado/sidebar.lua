@@ -936,10 +936,16 @@ local function build_sys(s, horiz, trash, pause)
     top = horiz and 0 or 2, bottom = horiz and 0 or 2, left = horiz and 6 or 0, right = horiz and 6 or 0,
     widget = wibox.container.margin }
 
+  local pair_w = not horiz and sysmon.pair_width(s) + palette.dpx(4) or 0
+  local function single()
+    return fold.single(palette.skin, gutter.width(s) - skin.traits[palette.skin].gutter_edge, pair_w)
+  end
+  local one
   local function layout()
+    one = not horiz and single()
     box:reset()
     for _, id in ipairs(ids) do folds[id](folder.is_folded(id)) end
-    local rows = horiz and fold.rows(ids, function() return false end) or fold.rows(ids, folder.is_folded)
+    local rows = horiz and fold.rows(ids, function() return false end) or fold.rows(ids, folder.is_folded, one)
     for _, row in ipairs(rows) do
       if horiz or not folder.is_folded(row[1]) then
         cells[row[1]].bottom = horiz and 0 or 1
@@ -966,6 +972,12 @@ local function build_sys(s, horiz, trash, pause)
   layout()
   awesome.connect_signal("vimado::fold", layout)
   trash[#trash + 1] = function() awesome.disconnect_signal("vimado::fold", layout) end
+  if not horiz then
+    -- a wider line widens the gutter: the pairs come back
+    local function on_width(sc) if sc == s and s.valid and single() ~= one then layout() end end
+    awesome.connect_signal("vimado::gutter_width", on_width)
+    trash[#trash + 1] = function() awesome.disconnect_signal("vimado::gutter_width", on_width) end
+  end
   return section(box, horiz)
 end
 
