@@ -41,10 +41,10 @@ The package is [`vimado`](https://aur.archlinux.org/packages/vimado), built from
 helper:
 
 ```bash
-paru -S vimado
+paru -Syu vimado
 ```
 
-Or by hand:
+Or by hand, after a full upgrade (`sudo pacman -Syu`), since `makepkg -si` installs awesome from your last sync:
 
 ```bash
 git clone https://aur.archlinux.org/vimado.git && cd vimado
@@ -212,10 +212,10 @@ distro has at the right version ([docs/ASSETS.md](docs/ASSETS.md#fonts)); depend
 ## Dependencies
 
 awesome is the only program vimado can't start without. This line adds the ones its default keys and session
-daemons use (**core** below) on Arch:
+daemons use (**core** below) on Arch. `-Syu` also upgrades the system: Arch doesn't support partial upgrades.
 
 ```bash
-sudo pacman -S --needed awesome git kitty neovim less pamixer brightnessctl thunar maim xclip \
+sudo pacman -Syu --needed awesome git kitty neovim less pamixer brightnessctl thunar maim xclip \
   xorg-xset xss-lock i3lock xsettingsd polkit-gnome udiskie
 ```
 
