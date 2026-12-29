@@ -1,0 +1,35 @@
+# Version updates for what is pinned and nothing else bumps: the actions in .github/workflows (by SHA, the
+# version in the comment) and the docs site's Python packages. One grouped PR per ecosystem a week, after a
+# week's cooldown, so a release that is pulled again in its first days never reaches a PR.
+# Not covered, as Dependabot can't read them: the workflows' `container: alpine:…` (it pins the toolchain;
+# bump it by hand with .ci/), the apk packages it installs, packaging/ and vimado/vendor/.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Mexico_City
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: pip
+    directory: /site
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Mexico_City
+    cooldown:
+      default-days: 7
+    groups:
+      site:
+        patterns: ['*']
+    commit-message:
+      prefix: chore(site)
