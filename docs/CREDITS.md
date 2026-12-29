@@ -24,6 +24,8 @@
   (panel-left), `scratch` (panel-top-open), `mode` (chevron-right), `plus`, `close` and `closed` (x). `empty` is
   Lucide's inbox with its corners cut straight. The others are vimado's, some with a stroke in common.
 - **WM:** AwesomeWM — https://awesomewm.org
+- **Earlier work:** howm by Harvey Hunt (2014, https://github.com/HarveyHunt/howm), an early window manager with
+  vim's operators, counts and motions on windows. vimado uses none of its code (howm is GPL-2.0, vimado is MIT).
 - **MCP core:** `vimado/mcp/` is ported from AwesomeCPWM, the author's earlier MCP server for awesome (MIT).
 - **JSON:** `vimado/vendor/dkjson.lua` by David Heiko Kolf (MIT, text in the file). http://dkolf.de/dkjson-lua/
 - **Protocol:** `bin/protocol/virtual-keyboard-unstable-v1.xml` from wlroots (MIT, text in the file).

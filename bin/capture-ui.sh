@@ -275,6 +275,9 @@ check_log() {
   fi
 }
 
+# bin/record-demo.sh sources this file for the setup and helpers above
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
+
 # ── profile mode: legibility subset per WxH@DPI ─────────────────────────────
 if ((${#PROFILES[@]})); then
   SHOTS=(hero launcher palette layout-switcher desk-menu keyhint power notify)

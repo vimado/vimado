@@ -4,6 +4,11 @@
 A window manager that works like vim and looks like manga, on
 [AwesomeWM](https://awesomewm.org) v4.3.
 
+![vimado in normal mode, keys captioned: dip cuts a paragraph of three lines, six windows; p puts them back below the next line; 2u undoes both; 2x cuts two windows of six and . cuts two more; 2u brings them back](docs/demo.gif)
+
+`dip` cuts a paragraph (here three tags, six windows), `p` puts it back somewhere else and `u` undoes. `2x` cuts
+two windows and `.` repeats it.
+
 ![Line 1 in the master layout: top wibar, the gutter as the document's minimap, sys widgets and now-playing](docs/screenshot.png)
 <sub>Line 1 · kitty, master layout. Top wibar, gutter as the minimap (a cell per client), sys widgets and the rotated now-playing strip.</sub>
 

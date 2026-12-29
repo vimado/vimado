@@ -58,7 +58,8 @@ Only for special jobs:
 | tool | for |
 |------|-----|
 | luajit, busted for Lua 5.1 (Arch `lua51-busted`) | `make check-luajit` (`/usr/bin/busted` is bound to a newer Lua) |
-| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, hostname (Arch `inetutils`) | `bin/capture-ui.sh` |
+| xdotool, ImageMagick 7 (`magick`), kitty, nvim, htop, hostname (Arch `inetutils`) | `bin/capture-ui.sh`, `bin/record-demo.sh` |
+| chromium, thunar, tumbler (thunar's thumbnails) | `bin/record-demo.sh`: the recording's two GUI apps, to show that the keys work on any window |
 | xterm, a C compiler with libX11 + libXtst headers | `make bench` (`bin/bench-wm-ops.sh`) |
 | somewm, Xwayland, wlr-randr, wayland-protocols, libwayland-client + libxkbcommon headers | `make bench BENCH_ARGS='-b somewm …'` |
 
@@ -151,6 +152,12 @@ Xephyr at 96 dpi with demo terminals, a fake `mpc` and a scratch config, and wri
 a legibility subset per profile into `docs/screens/dpi/`. It asks the nested vimado before the launcher, power and
 image wallpaper shots, and stops, naming the shot and writing nothing, when the launcher, the dialog or the image
 isn't there.
+
+`bin/record-demo.sh [-d :N] [-o outdir]` remakes `docs/demo.gif`, the README's recording, with the same setup
+and tools, plus chromium and thunar on scratch profiles. It types its key table into the nested vimado and takes
+a frame per key once the windows have settled and the GUI apps have painted; the time a frame is held and the
+caption strip are added when encoding. It stops, writing nothing, when a command leaves other windows on the
+lines than the table says. Commit only a final version: each one stays in the history.
 
 ### Benchmarks
 
