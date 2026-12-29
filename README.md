@@ -85,8 +85,9 @@ Then log out and choose "awesome".
   switches to vimado.
 - `./install.sh --undo` removes what it installed and names the backup ([Undo](INSTALL.md#undo)).
 
-Settings are one Lua table in `config.lua`, for example `return { theme = "manga-yoru", keyhint = true }`. The programs
-the default keys use, such as kitty, are listed in [INSTALL.md](INSTALL.md#dependencies).
+Settings are one Lua table in `config.lua`, for example `return { theme = "manga-yoru", keyhint = true }`. A change
+takes effect when awesome restarts: `mod+shift+z R`. Your windows and lines stay. The programs the default keys use, such
+as kitty, are listed in [INSTALL.md](INSTALL.md#dependencies).
 
 **Known limits:**
 
@@ -113,6 +114,9 @@ the default keys use, such as kitty, are listed in [INSTALL.md](INSTALL.md#depen
 
 **Desktop**
 
+- **A whole shell:** notifications, volume and brightness display, lock and blanking when idle, a power dialog, an
+  on-screen keyboard, scratchpads, and two layouts of its own, `bsp` and `scroll`
+  ([docs/CUSTOMIZING.md](docs/CUSTOMIZING.md)).
 - **Terminals first:** a terminal is named by the program in it and opens in the focused one's directory. Other apps get
   a patterned mat, like a photo pasted on the page ([more](docs/CUSTOMIZING.md#tui-first)).
 
