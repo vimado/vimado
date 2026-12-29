@@ -913,3 +913,31 @@ describe("rowsrc.windows with a terminal's program (#710)", function()
     assert.are.equal("~/dev", sec.items[2].label) -- sorted by the label shown
   end)
 end)
+
+describe("nahui's row pictograms", function()
+  local lineicons = require("vimado.lineicons")
+  local function icons(secs)
+    assert.is_true(#secs > 0)
+    for _, sec in ipairs(secs) do
+      for _, it in ipairs(sec.items) do
+        assert.is_string(it.icon, it.label)
+        assert.is_true(#lineicons.ops(it.icon) > 0)
+      end
+    end
+  end
+  it("every dynamic row names one beside manga's glyph", function()
+    local data = { clients = { { name = "notes", class = "kitty", tag = 1, ref = "a" },
+      { name = "pinned", class = "mpv", tag = 1, ref = "b", sticky = true } }, tags = { { index = 1, name = "n", ref = "t" } } }
+    icons(rowsrc.windows(data, "n", T))
+    icons(rowsrc.insert_windows(data, "n", T))
+    icons(rowsrc.kill({ { name = "sleep", count = 1 } }, "kill sl", T, "me"))
+    icons(rowsrc.lua("= 1", T))
+    icons(rowsrc.rename("rename x", "", T))
+    icons(rowsrc.registers("reg", {}, {}, T))
+    icons(rowsrc.delmarks("delm!", {}, T))
+    icons(rowsrc.help("help", { { label = "README", file = "README.md", path = "/x", name = "readme" } }, T))
+  end)
+  it("naming an unnamed line has no empty hint", function()
+    assert.is_nil(rowsrc.rename("rename x", "", T)[1].items[1].hint)
+  end)
+end)

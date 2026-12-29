@@ -367,7 +367,7 @@ for theme in "${THEMES[@]}"; do
   shot "theme-$theme"
 done
 
-for theme in manga-kami manga-yoru; do
+for theme in manga-kami manga-yoru nahui-midnight; do
   set_theme "$theme"
   start 1440x900 notify-rc.lua
   apps
@@ -411,6 +411,14 @@ DISPLAY="$NDISP" xdotool keydown super; sleep 0.3
 key space; sleep 1; shot layout-switcher-nahui
 key shift+space; sleep 0.5
 DISPLAY="$NDISP" xdotool keyup super; sleep 1
+
+# nahui's own empty line, desk menu and power dialog
+key --delay 100 super+t n; sleep 2; shot empty-tag-nahui-midnight
+DISPLAY="$NDISP" xdotool mousemove 420 200 click 3; sleep 1; shot desk-menu-nahui-midnight
+key Escape; sleep 1
+open_power; expect_power power-nahui-midnight; shot power-nahui-midnight
+key Escape; sleep 1
+key super+1; sleep 1
 
 # the launcher and palette in nahui's look (#483), both modes
 for theme in nahui-midnight nahui-paper; do
@@ -488,10 +496,10 @@ check_log
 mkdir -p "$OUT/screens"
 png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"
 for name in aux-hidden launcher palette palette-windows palette-kill empty-tag desk-menu power layout-switcher layout-switcher-nahui portrait wall-panel wall-full keyhint density-tv osk-manga-kami osk-nahui-midnight \
-  notify-manga-kami notify-manga-yoru "${THEMES[@]/#/theme-}" \
+  notify-manga-kami notify-manga-yoru notify-nahui-midnight empty-tag-nahui-midnight desk-menu-nahui-midnight power-nahui-midnight "${THEMES[@]/#/theme-}" \
   $(for t in nahui-midnight nahui-paper; do printf 'launcher-%s palette-%s palette-windows-%s ' "$t" "$t" "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal window; do printf 'keyhint-mode-%s-%s keyhint-panel-%s-%s ' "$t" "$m" "$t" "$m"; done; printf 'marks-%s ' "$t"; done) \
   $(for t in manga-kami nahui-midnight; do for m in normal pending visual client media pointer; do printf 'modal-%s-%s ' "$t" "$m"; done; printf 'registers-%s registers-palette-%s ' "$t" "$t"; done); do
   png8 "$TMP/raw/$name.png" "$OUT/screens/$name.png"
 done
-printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,launcher-nahui-*,palette-nahui-*,palette-windows-nahui-*,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,osk-*,notify-manga-kami,notify-manga-yoru,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"
+printf 'capture-ui: wrote %s and %s/{aux-hidden,launcher,palette,palette-windows,palette-kill,empty-tag,desk-menu,power,layout-switcher,layout-switcher-nahui,launcher-nahui-*,palette-nahui-*,palette-windows-nahui-*,portrait,wall-panel,wall-full,keyhint,keyhint-mode-*,keyhint-panel-*,marks-*,modal-*,density-tv,osk-*,notify-*,empty-tag-nahui-midnight,desk-menu-nahui-midnight,power-nahui-midnight,theme-*}.png\n' "$OUT/screenshot.png" "$OUT/screens"

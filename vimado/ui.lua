@@ -54,13 +54,42 @@ end
 -- border and a 1.5px hard shadow. The 12px text box stands in for CSS
 -- line-height 1 (Pango's own line is ~15px and would stretch the row).
 -- U.KBD() holds its metrics: the palette's canvas rows draw the same cap (#578).
+-- nahui's .wm-kbd: surface-2 under fg-2, a 1px border with a 2px bottom, r-1
+-- corners, no shadow, 20px tall and at least as wide.
 function U.KBD()
   local cs = palette.metrics.chrome_scale
   return { font = palette.fonts.mono_sm, text_h = palette.px(12), left = palette.px(6), right = palette.px(6),
     top = palette.px(3), bottom = palette.px(4), border = 1.5 * cs, shadow = 1.5 * cs }
 end
 
+local function kbd_nahui(text)
+  local role, px = palette.role, palette.px
+  local line = palette.over(palette.theme, "border_default", role.surface_2)
+  local label = draw.label{ font = palette.fonts.mono_sm, markup = true }
+  local markup = "<span foreground='" .. role.fg_2 .. "'>" .. U.esc(text) .. "</span>"
+  local bw, h = px(1), px(20)
+  local function rounded(cr, w, bh) gears.shape.rounded_rect(cr, w, bh, px(4)) end
+  return wibox.widget{ draw.canvas{ name = "vimado.ui.kbd",
+    size = function()
+      local s = awful.screen.focused()
+      return math.max(px(20), label:width({ dpi = s and s.dpi or 96 }, markup) + 2 * px(6)), h
+    end,
+    paint = function(_, cr, w, _, ctx)
+      cr:set_source(gears.color(line))
+      rounded(cr, w, h)
+      cr:fill()
+      cr:save()
+      cr:translate(bw, bw)
+      cr:set_source(gears.color(role.surface_2))
+      rounded(cr, w - 2 * bw, h - bw - px(2))
+      cr:fill()
+      cr:restore()
+      label:draw(cr, ctx, markup, 0, 0, w, h - px(1))
+    end }, valign = "center", widget = wibox.container.place }
+end
+
 function U.kbd(text)
+  if palette.skin == "nahui" then return kbd_nahui(text) end
   local k = U.KBD()
   return U.hard_shadow(wibox.widget{
     {

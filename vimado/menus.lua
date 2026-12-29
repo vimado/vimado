@@ -6,7 +6,9 @@
 local unpack = require("vimado.luacompat").unpack
 local modehint = require("vimado.modehint")
 local lines = require("vimado.lines")
-local T = require("vimado.skin").t
+local skin = require("vimado.skin")
+local T = skin.t
+local function worded(label) return skin.row_label(skin.active, label) end
 
 local M = {}
 
@@ -100,7 +102,9 @@ local MODS = { Control = "ctl", Shift = "shift", Mod1 = "alt" }
 local KEYS = { Return = "enter", space = "spc", Escape = "esc", Tab = "tab", Print = "print",
   XF86AudioRaiseVolume = "vol+", XF86AudioLowerVolume = "vol-", XF86AudioMute = "mute",
   XF86AudioPlay = "play", XF86AudioNext = "next", XF86AudioPrev = "prev",
-  XF86MonBrightnessUp = "bri+", XF86MonBrightnessDown = "bri-" }
+  XF86MonBrightnessUp = "bri+", XF86MonBrightnessDown = "bri-",
+  semicolon = ";", colon = ":", comma = ",", period = ".", slash = "/", question = "?", apostrophe = "'",
+  bracketleft = "[", bracketright = "]", minus = "-", equal = "=", grave = "`", backslash = "\\" }
 local GROUP_GLYPH = { launcher = "▣", layout = "田", tag = "#", client = "▢", awesome = "↻",
   media = "✦" }
 local GROUP_ICON = { launcher = "terminal", layout = "layout", tag = "line", client = "client", awesome = "restart",
@@ -111,6 +115,14 @@ local function keycap(key)
   -- keycodes 10..19 are the digit row 1..9, 0 (bound by code: layout-proof)
   if code and code >= 10 and code <= 19 then return tostring((code - 9) % 10) end
   return KEYS[key] or key:lower()
+end
+M.keycap = keycap
+
+-- a combo ("Mod4+semicolon") as the menus print it ("mod+;")
+function M.combo(combo, modkey)
+  local out = {}
+  for p in combo:gmatch("[^+]+") do out[#out + 1] = p == modkey and "mod" or MODS[p] or keycap(p) end
+  return table.concat(out, "+")
 end
 
 -- awful.key.hotkeys records ({ mod, key, description, group }) -> palette
@@ -124,8 +136,8 @@ function M.keys(hotkeys, modkey)
       local keys = {}
       for _, m in ipairs(hk.mod or {}) do keys[#keys + 1] = m == modkey and "mod" or MODS[m] or m:lower() end
       local cap = keycap(hk.key)
-      local label, n = hk.description:gsub("%f[%d]%d+%f[%D]", "n")
-      local row = { glyph = GROUP_GLYPH[hk.group] or "›", icon = GROUP_ICON[hk.group] or "mode", label = hk.description,
+      local label, n = worded(hk.description):gsub("%f[%d]%d+%f[%D]", "n")
+      local row = { glyph = GROUP_GLYPH[hk.group] or "›", icon = GROUP_ICON[hk.group] or "mode", label = worded(hk.description),
         hint = hk.group, keys = keys, hotkey = i }
       local one
       if n > 0 and cap:match("^%d$") then
@@ -142,8 +154,8 @@ function M.keys(hotkeys, modkey)
     end
   end
   -- mockup keys.txt lines that aren't awful.key bindings: desk menu actions
-  rows[#rows + 1] = { glyph = "×", icon = "close", label = "close launcher, menus, power dialog", keys = { "esc" }, action = "close" }
-  rows[#rows + 1] = { glyph = "☰", icon = "layout", label = "awesome menu", hint = "root", keys = { "right-click" },
+  rows[#rows + 1] = { glyph = "×", icon = "close", label = worded("close launcher, menus, power dialog"), keys = { "esc" }, action = "close" }
+  rows[#rows + 1] = { glyph = "☰", icon = "layout", label = worded("awesome menu"), hint = "root", keys = { "right-click" },
     action = "menu" }
   return rows
 end
@@ -192,15 +204,15 @@ end
 -- (vimado/modes.lua run_in, #507): `mode` names it, `mode_keys` are the keys; a
 -- row that needs a key of yours (f{c}, m{a}) stops before it and waits. modes: the list of
 -- vimado/modes.lua modes(); note: the key that enters normal mode, or nil
-function M.modes(modes, note)
+function M.modes(modes, note, modkey)
   local items = {}
   for _, m in ipairs(modes) do
     for _, leaf in ipairs(modehint.leaves(m.keytable)) do
-      items[#items + 1] = { glyph = "›", icon = "mode", label = leaf.label, hint = m.label, keys = leaf.keys,
+      items[#items + 1] = { glyph = "›", icon = "mode", label = worded(leaf.label), hint = m.label, keys = leaf.keys,
         mode = m.name, mode_keys = leaf.path or leaf.prefix }
     end
   end
-  return { title = "modes", note = note, items = items }
+  return { title = "modes", note = note and M.combo(note, modkey), items = items }
 end
 
 -- info: vimado.modes.info() -> the mode palette's one section (#220): the
@@ -211,7 +223,7 @@ function M.mode_rows(info)
   local items = {}
   for _, leaf in ipairs(modehint.leaves(info.table)) do
     if leaf.path then
-      items[#items + 1] = { glyph = "›", icon = "mode", label = leaf.label, keys = leaf.keys, mode_keys = leaf.path }
+      items[#items + 1] = { glyph = "›", icon = "mode", label = worded(leaf.label), keys = leaf.keys, mode_keys = leaf.path }
     end
   end
   local title = info.mode_label or info.mode

@@ -528,7 +528,7 @@ end
 local function search_update(query)
   -- an empty query in normal mode still shows its block
   local shown = query ~= "" or state.normal ~= nil
-  local markup = query_span(shown and query_markup(state.line, true) or span(palette.role.fg_4, state.search_hint))
+  local markup = query_span(shown and query_markup(state.line, true) or span(state.look.nahui and palette.role.fg_3 or palette.role.fg_4, state.search_hint))
   if state.search_markup ~= markup then
     state.search_box.markup = markup
     state.search_markup = markup
@@ -1438,7 +1438,7 @@ function M.open(opts)
   -- A preset query (t c) leaves them out: its key's own row would match first
   local modal_modes = (scoped or opts.query) and {} or modes.modes()
   if #modal_modes > 0 then
-    sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key)
+    sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key, config.modkey)
   end
   -- the desk menu's layout row shows the live layout, like the mockup
   local lay = awful.layout.get(s)

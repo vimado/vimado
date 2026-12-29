@@ -20,6 +20,17 @@ describe("fold knob (#326)", function()
   end)
 end)
 
+describe("folded rows in a narrow gutter", function()
+  local function yes() return true end
+  it("nahui: one cell to a row when a pair is wider than the room", function()
+    assert.is_true(fold.single("nahui", 31, 37))
+    assert.is_false(fold.single("nahui", 37, 37))
+    assert.are.same({ { "cpu" }, { "mem" }, { "net" } }, fold.rows({ "cpu", "mem", "net" }, yes, true))
+    assert.are.same({ { "cpu", "mem" }, { "net" } }, fold.rows({ "cpu", "mem", "net" }, yes, false))
+  end)
+  it("manga keeps the grid", function() assert.is_false(fold.single("manga", 30, 37)) end)
+end)
+
 describe("fold state (#326)", function()
   it("folds a widget whose default folds, until the widgets open", function()
     assert.is_true(fold.folded(ALL, false, "cpu"))

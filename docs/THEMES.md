@@ -7,8 +7,8 @@ How vimado looks, and how it adapts to the screen. The knobs are in
 ## Themes
 
 `theme = "<id>"` in your `config.lua` (restart to apply) picks one of the vimado design system's
-themes. The id prefix picks the skin: the **manga** themes, and the **nahui** ones, in
-progress (#32): its colours, launcher accent, top bar, titlebars and wallpaper so far
+themes. The id prefix picks the skin: **manga** (ink on newsprint, loud) or **nahui** (dense, calm).
+Both have the same features and keys; only the drawing and the wording differ
 ([CUSTOMIZING.md](CUSTOMIZING.md#themes)).
 
 ### manga
@@ -53,15 +53,19 @@ cell for draws nothing there, so one config works across a day / night pair of d
 | id | manga | nahui |
 |---|---|---|
 | `launcher` | the ビ mark in the line's ink block | the ビ mark on the launch ground |
-| `aux` | the gutter toggle (▮ / ▯) | — |
+| `aux` | the gutter toggle (▮ / ▯) | —, by design: nothing marks a hidden gutter (see below) |
 | `taglist` | tag numerals, ruled | tags with the focus bracket and occupied dot |
 | `layout` | the layout cell (fixed width, centred) | the layout pictogram |
 | `mode`, `reg` | the mode chip, the register chip | the same, in nahui's look |
-| `hint` | — | `Mod+r launcher`, `Mod+r` or nothing, as the bar tabs leave room (#707) |
+| `hint` | — | `Mod+r launcher`, `Mod+r` or nothing, as the bar tabs leave room (#707); nothing while the gutter shows, whose corner holds the launcher |
 | `tasks` | bar tabs (#701): the focus tab on `task-bg-focus` with the 2px `task-rule-focus` underline, the app upper-case, mono `– □ ×`; dashed `ink-3` dividers. Old look (`titlebars_on_tiled = true`): the tasklist | bar tabs: the focus tab on `task-bg-focus` with a 2px `accent` top bracket, the 5px focus dot, sentence case, line-pictogram `– □ ×`; `border-subtle` dividers. Old look: the focused client's `app · title` |
 | `ctls` | the old look's □ × (empty with bar tabs) | the same |
-| `sys` | — (the gutter holds them) | the cpu / mem / net / vol / battery cells |
+| `sys` | — (the gutter holds them) | the cpu / mem / net / vol / battery cells, while the gutter hides |
 | `tray`, `palette`, `osk`, `kbd`, `agent`, `ai`, `clock` | the tray, the touch buttons, the keyboard chip, the agent cell, the AI pill, the clock | the same, in nahui's look |
+
+Without a keyboard, nahui's gutter shows and hides from the palette: type or tap to "Toggle gutter". At `touch`
+and `tv` density the bar has a palette button and an on-screen keyboard button for it. `gutter = "auto"` shows the
+gutter by itself once two lines hold windows.
 
 ### Insets
 
@@ -240,6 +244,15 @@ wvkbd's), or it would push them off the screen. A layer-shell client sets its ow
 | `wallpaper_mode = "panel"`: your image as one **koma** on the desk. | `wallpaper_mode = "full"`: the image **full bleed**. |
 | ![Notifications: a normal and a critical toast, top right](screens/notify-manga-kami.png) | ![Notifications in the manga-yoru theme](screens/notify-manga-yoru.png) |
 | **Notifications** in the tag's ink; critical ones turn red. `×` dismisses. | The same toasts in **manga-yoru**. |
+
+The same surfaces in nahui (`nahui-midnight`):
+
+| | |
+|---|---|
+| ![An empty line in nahui: a small card over the gradient](screens/empty-tag-nahui-midnight.png) | ![The desk menu in nahui, with line pictograms](screens/desk-menu-nahui-midnight.png) |
+| An **empty line** says "Nothing here yet." and names the launcher's key. | The **desk menu**, on the raised surface. |
+| ![The power dialog in nahui](screens/power-nahui-midnight.png) | ![Toasts in nahui: normal, critical, low and vimado AI](screens/notify-nahui-midnight.png) |
+| The **power dialog** says how many windows would close. | **Notifications**: a critical one has the accent all round, vimado AI's is violet. |
 
 The command palette, the layout switcher and every modal mode are shown in
 [KEYBINDINGS.md](KEYBINDINGS.md).

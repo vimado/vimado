@@ -196,20 +196,20 @@ function M.rows(query, ctx, T)
   local glyph = sh and "!" or "▸"
   local items = {}
   if p.line == "" and sh then
-    items[1] = { glyph = glyph, label = T.pal_sh_hint, keys = {} }
+    items[1] = { glyph = glyph, icon = "terminal", label = T.pal_sh_hint, keys = {} }
   elseif p.line == "" then
-    items[1] = { glyph = glyph, label = T.pal_term_open, keys = {}, op = { kind = "term", line = "" } }
+    items[1] = { glyph = glyph, icon = "terminal", label = T.pal_term_open, keys = {}, op = { kind = "term", line = "" } }
   else
-    items[1] = { glyph = glyph, label = (sh and T.pal_sh_run or T.pal_term_run):format(p.line),
+    items[1] = { glyph = glyph, icon = "terminal", label = (sh and T.pal_sh_run or T.pal_term_run):format(p.line),
       hint = sh and T.pal_sh_note or nil, keys = {}, op = { kind = p.kind, line = p.line } }
   end
   for _, line in ipairs(M.history_matches(p, ctx.history, M.MAX_HISTORY_ROWS)) do
-    items[#items + 1] = { glyph = glyph, label = line, hint = T.pal_ex_history, keys = {},
+    items[#items + 1] = { glyph = glyph, icon = "terminal", label = line, hint = T.pal_ex_history, keys = {},
       op = { kind = p.kind, line = line }, complete = p.prefix .. line }
   end
   for _, n in ipairs(M.path_matches(p, ctx.names, M.MAX_PATH_ROWS)) do
     if n ~= p.line then
-      items[#items + 1] = { glyph = glyph, label = n, hint = "$PATH", keys = {},
+      items[#items + 1] = { glyph = glyph, icon = "terminal", label = n, hint = "$PATH", keys = {},
         op = { kind = p.kind, line = n }, complete = p.prefix .. n .. " " }
     end
   end

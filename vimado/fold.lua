@@ -73,11 +73,12 @@ function M.interval(base, folded)
 end
 
 -- the vertical gutter's rows: consecutive folded widgets two to a row, an
--- open one on a row of its own (.wm-aux-sys.is-folded: a 2-column grid)
-function M.rows(ids, is_folded)
+-- open one on a row of its own (.wm-aux-sys.is-folded: a 2-column grid).
+-- single: folded ones a row each too (M.single)
+function M.rows(ids, is_folded, single)
   local rows, half = {}, nil
   for _, id in ipairs(ids) do
-    if not is_folded(id) then
+    if single or not is_folded(id) then
       half = nil
       rows[#rows + 1] = { id }
     elseif half then
@@ -90,6 +91,14 @@ function M.rows(ids, is_folded)
   end
   return rows
 end
+
+-- the widest pair the gutter meets, as folded cells print it
+M.PAIR = { { "g", "99" }, { "n", "99K" } }
+
+-- whether folded widgets go one to a row: nahui's mono is wider than manga's,
+-- and a pair of `pair` px would wrap in the 32px gutter's `room`. manga keeps
+-- the grid: its narrow mono fits what the widgets really show.
+function M.single(skin, room, pair) return skin == "nahui" and pair > room end
 
 -- ── persistence: across awesome.restart(), dropped at logout ──────────
 

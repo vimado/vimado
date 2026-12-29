@@ -373,7 +373,7 @@ document whose lines come and go ([ADR 0015](https://github.com/vimado/vimado/bl
 | `f{c}` / `F{c}`, `;` / `,` | next / previous client on the line whose class starts with `c`; repeat |
 | `*` / `#` | next / previous client of the focused client's class, on any line |
 | `^O` / `^I`, `''` | back / forward through jumps (`G`, `gg`, `{`, `}`, `*`, `#`); back to the last one (vim's `` ` `` is gone: `'` does the same here). Jumps follow their line when lines above it come or go; a jump on a deleted line is dropped |
-| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a bubble on its task and in the nahui titlebar; kept across a restart, dropped with the client; while `'` waits for the letter a box lists the marks with their line numbers (hidden once the letter is typed or the key is cancelled) |
+| `m{a-z}`, `'{a-z}` | mark the focused client / jump to it, across lines; the letters show as a badge on its bar tab and its minimap cell; kept across a restart, dropped with the client; while `'` waits for the letter a box lists the marks with their line numbers (hidden once the letter is typed or the key is cancelled) |
 | `/`, `n` / `N` | search clients: `/` opens the palette scoped to windows (class or name) and jumps to the pick, then returns to normal mode; `n` / `N` go to the next / previous match of the last query, wrapping across lines (a jump; also a motion: `dn`) |
 | `gt` / `gT` / `{n}gt` | next / previous screen / screen n |
 | `gu` | jump to the urgent client |
@@ -444,8 +444,8 @@ or a `"x` cancels it, as in vim.
 
 | | |
 |---|---|
-| ![Letter marks as bubbles on the tasks, manga-kami](screens/marks-manga-kami.png) | ![Letter marks in the titlebar, nahui-midnight](screens/marks-nahui-midnight.png) |
-| marks `a` and `b` on their tasks (manga) | in the titlebar (nahui) |
+| ![Letter marks on the bar tab, manga-kami](screens/marks-manga-kami.png) | ![Letter marks on the bar tab, nahui-midnight](screens/marks-nahui-midnight.png) |
+| marks `a` and `b` on their tab and minimap cell (manga) | the same in nahui |
 
 ### Tag leader
 

@@ -522,8 +522,13 @@ local function draw_nahui(cr, w, h, wall)
   if not img then
     path = ("%swallpapers/%s.svg"):format(config.root, palette.theme)
     local err
-    img, err = cover("nahui", path, w, h, false)
-    if not img and not warned[path] then
+    -- the vivid themes ship none: the plain ground is theirs
+    local f = io.open(path)
+    if f then
+      f:close()
+      img, err = cover("nahui", path, w, h, false)
+    end
+    if f and not img and not warned[path] then
       warned[path] = true
       gears.debug.print_warning(("vimado: wallpaper %s: %s; using the plain ground"):format(path, err))
     end

@@ -64,7 +64,10 @@ local function rich(str)
     return "<span foreground='" .. accent .. "'><b>" .. k .. "</b></span>"
   end))
 end
-local function dim(str) return "<span foreground='" .. palette.ink_4 .. "'>" .. ui.esc(str) .. "</span>" end
+local function dim(str)
+  local col = palette.skin == "nahui" and palette.role.fg_2 or palette.ink_4
+  return "<span foreground='" .. col .. "'>" .. ui.esc(str) .. "</span>"
+end
 
 local function body()
   local out = {}
@@ -117,11 +120,15 @@ local function draw()
   panel.visible = true
 end
 
+-- manga: the ink block of its hint strip. nahui: raised as its toasts are, so
+-- the accent keys read on it
 local function make_panel()
+  local nahui, role = palette.skin == "nahui", palette.role
   text = wibox.widget{ font = palette.fonts.mono, wrap = "word_char", widget = wibox.widget.textbox }
   panel = wibox{
     screen = s, visible = false, ontop = true, type = "dock", input_passthrough = true,
-    bg = palette.ink, fg = palette.paper,
+    bg = nahui and role.surface_4 or palette.ink, fg = nahui and role.fg_1 or palette.paper,
+    border_width = nahui and palette.dpx(1) or 0, border_color = nahui and role.border_raised or nil,
     widget = wibox.widget{ text, left = palette.px(14), right = palette.px(14), top = palette.px(10),
                            bottom = palette.px(10), widget = wibox.container.margin },
   }

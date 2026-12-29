@@ -19,6 +19,7 @@ local compat = require("vimado.compat")
 local config = require("vimado.config")
 local ui = require("vimado.ui")
 local capscache = require("vimado.capscache")
+local menus = require("vimado.menus")
 local modehint = require("vimado.modehint")
 
 local contrast = require("vimado.contrast")
@@ -71,7 +72,7 @@ end
 local function key_label(hk)
   local parts = {}
   for _, m in ipairs(hk.mod) do parts[#parts + 1] = m == config.modkey and "Mod" or m end
-  parts[#parts + 1] = hk.key
+  parts[#parts + 1] = menus.keycap(hk.key)
   return parts
 end
 
