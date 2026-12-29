@@ -64,7 +64,8 @@ end
 
 -- one control: a hit_min-wide canvas, the glyph (manga) or pictogram (nahui),
 -- hover as the old `ctls` cell (#517). Runs vimado/modes/cmd.lua's action.
-local function control(e, client_of)
+-- nahui: the tab's bracket, hatch and, after the last one, divider run on over them
+local function control(e, client_of, last)
   local role = palette.role
   local width = math.max(palette.px(22), palette.metrics.hit_min)
   local glyph = draw.label{ font = palette.fonts.mono, markup = true }
@@ -85,6 +86,19 @@ local function control(e, client_of)
       cr:rectangle(0, 0, cw, ch)
       cr:fill()
       if nahui() then
+        cr:set_source(gears.color(ink.current().color))
+        cr:rectangle(0, 0, cw, palette.dpx(2))
+        cr:fill()
+        local tone, c = inset.chip_tone(palette.skin), client_of()
+        if tone.band and c and c.valid and insetmat.is(c) then
+          local band = palette.dpx(tone.band)
+          insetmat.paint(cr, tone, 0, ch - band, cw, band, false)
+        end
+        if last then
+          cr:set_source(gears.color(B.divider()))
+          cr:rectangle(cw - palette.dpx(1), 0, palette.dpx(1), ch)
+          cr:fill()
+        end
         local size = palette.px(14)
         cr:save()
         cr:translate(math.floor((cw - size) / 2), math.floor((ch - size) / 2))
@@ -180,6 +194,7 @@ local function make_tab(self, c, s)
   local function paint(_, cr, w, h, ctx)
     local accent = ink.current().color
     local look = st.look
+    local joined = nahui() and st.ctls -- the controls carry the tab on to its divider
     if look then
       cr:set_source(gears.color(role.task_bg_focus))
       cr:rectangle(0, 0, w, h)
@@ -199,7 +214,7 @@ local function make_tab(self, c, s)
       local t = inset.chip_tone(palette.skin)
       if t.band then
         local band = palette.dpx(t.band)
-        insetmat.paint(cr, t, 0, h - band, w - palette.dpx(1), band, false)
+        insetmat.paint(cr, t, 0, h - band, w - (joined and 0 or palette.dpx(1)), band, false)
       elseif st.compact then
         insetmat.paint(cr, t, 0, 0, w - palette.dpx(1), h, false)
       else
@@ -219,10 +234,12 @@ local function make_tab(self, c, s)
         cr:fill()
       end
     end
-    local div = B.divider()
-    cr:set_source(type(div) == "string" and gears.color(div) or div)
-    cr:rectangle(w - palette.dpx(1), 0, palette.dpx(1), h)
-    cr:fill()
+    if not joined then
+      local div = B.divider()
+      cr:set_source(type(div) == "string" and gears.color(div) or div)
+      cr:rectangle(w - palette.dpx(1), 0, palette.dpx(1), h)
+      cr:fill()
+    end
     if st.compact then
       -- glyph-only (#768): glyph, minimap label, mark, centred; name in the tooltip
       local k = compact(ctx)
@@ -318,8 +335,8 @@ local function make_tab(self, c, s)
 
   local ctls = wibox.layout.fixed.horizontal()
   local cools = {}
-  for _, e in ipairs(bartab.CONTROLS) do
-    local w = control(e, function() return c end)
+  for i, e in ipairs(bartab.CONTROLS) do
+    local w = control(e, function() return c end, i == #bartab.CONTROLS)
     cools[#cools + 1] = w.cool
     ctls:add(w)
   end
@@ -421,7 +438,7 @@ local function make_tab(self, c, s)
       or #st.props ~= #plist or st.wide ~= wide or ctls.visible ~= ctl_on
     drawn = key
     st.wide, st.look, st.label, st.text, st.props, st.mark = wide, look, label, text, plist, c.vimado_mark or ""
-    st.glyph, st.cell, st.gut = glyph, cell, gut
+    st.glyph, st.cell, st.gut, st.ctls = glyph, cell, gut, ctl_on
     pad = chip_pad()
     if wide then st.compact = false end
     -- other tasks show the window title: vimado_widget_tree withholds it without the MCP private tier
