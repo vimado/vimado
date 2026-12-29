@@ -22,6 +22,23 @@ case " $* " in *" enable "*)
   for a; do case $a in *.service) ln -sf "$(readlink "$u/$a")" "$u/graphical-session.target.wants/$a" ;; esac; done ;;
 esac
 EOF
+# a box without systemd (CI's alpine) has no systemd-escape: escape as it does,
+# / to - and \xNN for the rest of what isn't [A-Za-z0-9:_.] or is a leading .
+command -v systemd-escape >/dev/null || cat >"$tmp/bin/systemd-escape" <<'EOF'
+#!/usr/bin/env bash
+out=()
+for s; do
+  e=""
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    if [[ $c == / ]]; then e+=-
+    elif [[ $c == [A-Za-z0-9:_] || ($c == . && $i -gt 0) ]]; then e+=$c
+    else e+=$(printf '\\x%02x' "'$c"); fi
+  done
+  out+=("$e")
+done
+echo "${out[*]}"
+EOF
 chmod +x "$tmp"/bin/*
 
 fails=0
