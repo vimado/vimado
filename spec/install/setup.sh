@@ -176,6 +176,33 @@ check "the stub is gone" missing "$HOME/.config/awesome/rc.lua"
 check "the backup is there" grep -qx -- '-- my rc' "$HOME"/.config/awesome/rc.lua.bak.*
 check "and named" said "your earlier config: $HOME/.config/awesome/rc.lua.bak."
 
+echo "== install.sh from a second checkout: optional units the user enabled move along"
+second="$tmp/second"
+mkdir "$second"
+cp -R "$root"/{install.sh,bin,config.example.lua,fonts,kitty,sessions,systemd,vimado} "$second/"
+new_home moved
+mkdir -p "$HOME/.config" "$HOME/.local/share"
+units="$HOME/.config/systemd/user"
+wants="$units/graphical-session.target.wants"
+picom="$wants/vimado-picom.service" applet="$wants/vimado-nm-applet.service"
+run "$root/install.sh"
+run systemctl --user enable vimado-picom.service
+run "$second/install.sh"
+check "an enabled one points at the second checkout" same "$second/systemd/user/vimado-picom.service" "$(readlink "$picom")"
+check "one that was off stays off" missing "$applet"
+check "no link points at the first checkout" same "" "$(find "$units" -type l -lname "$root/*")"
+ln -s /gone/systemd/user/vimado-nm-applet.service "$applet" # a deleted checkout's
+ln -sfn /elsewhere/picom.service "$picom"           # the user's own unit under our name
+run "$second/install.sh"
+check "a link to something else stays" same /elsewhere/picom.service "$(readlink "$picom")"
+check "and is named" said "kept $picom (not ours)"
+check "one to another install's unit is renewed" same "$second/systemd/user/vimado-nm-applet.service" "$(readlink "$applet")"
+ln -sfn "$root/systemd/user/vimado-picom.service" "$picom"
+run "$second/install.sh"
+run "$second/install.sh" --undo
+check "--undo removes the renewed links" missing "$picom"
+check "both of them" missing "$applet"
+
 echo "== install.sh keeps an rc.lua that isn't its own"
 new_home foreign
 mkdir -p "$HOME/.config/awesome"
