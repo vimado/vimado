@@ -18,10 +18,6 @@ for _, mod in ipairs({ "busted.runner", "cliargs", "lfs", "luassert", "mediator"
   end
 end
 
--- With lgi for 5.1 installed vimado/digitrow.lua gets a real Gdk, and Gdk.init exits the
--- whole run when there is no display. `make test` has no lgi either.
-package.preload.lgi = function() error("lgi is hidden in unit tests", 0) end
-
 -- the innermost `file.lua:line: message` of a failure; nil for a module that only
 -- failed because an earlier require of it did
 local function cause(message)

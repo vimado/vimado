@@ -67,8 +67,8 @@ Each level needs the ones above it. The package names are Arch's.
 
 Install a level with `sudo pacman -Syu --needed` and its packages.
 
-Ubuntu names that differ (24.04 and 26.04; `make check` passes on both. Of levels 2 to 5, only the README's
-[trial](README.md#try-it-first) was run on an Ubuntu host, on 24.04; level 5 tests the `.deb` in containers of both):
+Ubuntu names that differ, on 24.04 and 26.04. In containers of both, `make check` passes, the README's
+[trial](README.md#try-it-first) was tried, and level 5 tests the `.deb`. The rest of levels 2 to 5 was not run on Ubuntu:
 
 | Arch | Ubuntu |
 |------|--------|

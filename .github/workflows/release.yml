@@ -1,4 +1,4 @@
-# A v* tag: build and test the packages, then make the GitHub release with the .deb on it.
+# A v* tag: build and test the packages, then make the GitHub release with both on it.
 # The AUR push is by hand (docs/MAINTAINING.md "Releases").
 name: release
 
@@ -24,9 +24,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: arch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
           name: ubuntu
+      # the files the tests installed. By full name, so that a missing one stops it before there is a release
       - run: |
-          gh release create "$GITHUB_REF_NAME" vimado_*.deb --verify-tag --title "vimado ${GITHUB_REF_NAME#v}" \
+          files=("vimado-${GITHUB_REF_NAME#v}-1-any.pkg.tar.zst" "vimado_${GITHUB_REF_NAME#v}_all.deb")
+          sha256sum "${files[@]}"
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --title "vimado ${GITHUB_REF_NAME#v}" \
             --notes "What changed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md"
         env:
           GH_TOKEN: ${{ github.token }}

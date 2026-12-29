@@ -32,10 +32,10 @@ vimado runs in a window on your current X desktop, before you install it. Get wh
 upgrades your system, since Arch doesn't support partial upgrades):
 
 ```bash
-sudo pacman -Syu --needed awesome git xorg-server-xephyr xterm xorg-xprop
+sudo pacman -Syu --needed awesome git xorg-server-xephyr xterm xorg-xprop less
 ```
 
-On Ubuntu 24.04:
+On Ubuntu 24.04 or 26.04 (tried in containers of both):
 
 ```bash
 sudo apt install awesome git xserver-xephyr xterm x11-utils
@@ -66,7 +66,8 @@ bin/test-xephyr.sh
 **A package** serves every user of the machine and adds a "vimado" login entry beside awesome's. Your awesome config is
 left alone.
 
-- **Arch:** `vimado` from the AUR ([how](INSTALL.md#arch-aur)).
+- **Arch:** the `.pkg.tar.zst` of the [latest release](https://github.com/vimado/vimado/releases/latest)
+  ([how](INSTALL.md#arch)).
 - **Ubuntu 24.04 and 26.04:** the `.deb` of the [latest release](https://github.com/vimado/vimado/releases/latest)
   ([how](INSTALL.md#ubuntu-deb)).
 - **Other distros:** `sudo make install` from a checkout ([how](INSTALL.md#system-wide)).
@@ -187,7 +188,8 @@ Open a [GitHub issue](https://github.com/vimado/vimado/issues), for questions to
 
 ## License
 
-MIT (code). Bundled fonts under SIL OFL 1.1, but Permanent Marker under Apache 2.0: see [docs/CREDITS.md](docs/CREDITS.md).
+vimado's code is [MIT](LICENSE). Bundled third-party work keeps its own licence: the fonts SIL OFL 1.1 (Permanent Marker:
+Apache 2.0), some icon shapes, colours and files ISC or MIT. [docs/CREDITS.md](docs/CREDITS.md) lists them all.
 
 vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
 Its design system is on the branch [`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design).

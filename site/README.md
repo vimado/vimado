@@ -47,7 +47,6 @@ also publishes it with GitHub Pages.
 | from | what |
 |---|---|
 | `README.md`, `INSTALL.md`, `CONTRIBUTING.md`, `docs/*.md` | the guides, and the generated tables (config keys, keys, MCP tools, API signals) |
-| `CHANGELOG.md` | whether a version is out: the "not released yet" notices go away with the first `## X.Y.Z` |
 | `vimado/api.lua`, `bin/vimado` | function descriptions, the command's usage text |
 | `docs/screenshot.png`, `docs/screens/`, `docs/demo.gif`, `fonts/` | captures and the recording, as WebP; fonts, cut to the characters in use |
 | `origin/docs/adr` | the decisions |

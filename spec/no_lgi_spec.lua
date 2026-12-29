@@ -1,0 +1,8 @@
+-- the unit specs must not depend on what is installed (spec/helpers/no_lgi.lua)
+describe("the busted run", function()
+  it("hides lgi", function()
+    local ok, err = pcall(require, "lgi")
+    assert.is_false(ok)
+    assert.matches("hidden in unit tests", tostring(err))
+  end)
+end)

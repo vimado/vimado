@@ -1,5 +1,9 @@
 # Credits
 
+vimado's own code is MIT ([LICENSE](../LICENSE)). Bundled third-party work keeps its own licence: the fonts (SIL OFL 1.1,
+Permanent Marker: Apache 2.0; texts in `fonts/`), Lucide icon shapes (ISC and MIT), the Atelier Forest colours, dkjson
+and the virtual keyboard protocol (MIT). Where each comes from:
+
 - **Design:** "Awesome WM · Manga Theme" — Claude Design handoff bundle.
 - **Wallpapers:** `wallpapers/city.svg` — from the same Claude Design project (it carries its C2PA
   provenance manifest). `wallpapers/cat-warrior.svg` — drawn for vimado in code by its AI agent, vimi, at the
@@ -32,4 +36,3 @@
 - **MCP core:** `vimado/mcp/` is ported from AwesomeCPWM, the author's earlier MCP server for awesome (MIT).
 - **JSON:** `vimado/vendor/dkjson.lua` by David Heiko Kolf (MIT, text in the file). http://dkolf.de/dkjson-lua/
 - **Protocol:** `bin/protocol/virtual-keyboard-unstable-v1.xml` from wlroots (MIT, text in the file).
-- Code: MIT, see LICENSE.

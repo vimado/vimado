@@ -1,6 +1,7 @@
 -- vimado/palettebody.lua — the palette body's lines as one canvas paints them
 -- (#578): section titles, rows and the group breaks, scrolled so the
--- selection shows, stacked into y offsets, and the line under a pointer.
+-- selection shows, stacked into y offsets, the line under a pointer, and the
+-- card kept inside the workarea.
 -- Pure; vimado/cmdpalette.lua measures the heights and paints.
 local M = {}
 
@@ -39,6 +40,22 @@ function M.place(lines, top, shown, height)
     y = y + h
   end
   return out, y
+end
+
+-- how many lines to show when a card `height` tall outgrows `room`: `shown`
+-- less the overflow in lines of at least `step` px, at least one
+function M.fewer(shown, height, room, step)
+  if height <= room then return shown end
+  return math.max(1, shown - math.ceil((height - room) / step))
+end
+
+-- the card's top in an area { y, height }: centred when it opens (y nil), then
+-- where it was, so the search box stays put while typing changes the list. A
+-- list that grew past the area's bottom (the app scan landing, taller rows
+-- scrolled in) moves it up. Whole px: manga's 1.5px rules make heights fractional
+function M.top(y, height, area)
+  y = y or area.y + math.floor((area.height - height) / 2)
+  return math.max(area.y, math.min(y, math.floor(area.y + area.height - height)))
 end
 
 -- the placed entry under y, nil outside them

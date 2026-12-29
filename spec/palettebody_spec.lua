@@ -47,4 +47,28 @@ describe("palettebody", function()
     local placed = body.place(lines, 5, 4, function() return 10 end)
     assert.are.equal(2, #placed)
   end)
+
+  it("shows fewer lines when the card outgrows the workarea", function()
+    assert.are.equal(16, body.fewer(16, 774, 774, 22))
+    assert.are.equal(15, body.fewer(16, 775, 774, 22))
+    assert.are.equal(12, body.fewer(16, 860, 774, 22))
+    assert.are.equal(1, body.fewer(3, 900, 100, 22))
+  end)
+
+  -- a 1280x800 screen under a 26px bar
+  local wa = { y = 26, height = 774 }
+
+  it("centres the card when it opens and keeps its top while the list shrinks", function()
+    assert.are.equal(84, body.top(nil, 658, wa))
+    assert.are.equal(84, body.top(84, 200, wa))
+    assert.are.equal(84, body.top(84, 716, wa))
+  end)
+
+  it("moves the card up when the list grows past the workarea's bottom", function()
+    assert.are.equal(345, body.top(nil, 136, wa))
+    assert.are.equal(144, body.top(345, 656, wa))
+    assert.are.equal(143, body.top(345, 656.5, wa))
+    assert.are.equal(26, body.top(84, 774, wa))
+    assert.are.equal(26, body.top(84, 900, wa))
+  end)
 end)
