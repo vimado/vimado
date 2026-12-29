@@ -1372,7 +1372,7 @@ for p in pages:
         lambda m: re.sub(r' data-(?:midnight|paper)="[^"]+"', '', m[0]) if f'src="{m[1]}"' in p['html'] else m[0],
         p['html'],
     )
-hero = image('A vimado desktop in manga-kami: the bar, the gutter, htop and nvim', 'docs/screenshot.png')
+hero = image('A vimado desktop in manga-kami: three lines in the gutter, an editor, a file manager and a prompt, and the cat on the wallpaper', 'docs/screenshot.png')
 demo = next(m for m in re.finditer(r'!\[([^\]]*)\]\((docs/demo\.gif)\)', src['README']))
 data_home = dict(released=RELEASED, demo=recording(R / demo[2], demo[1]), shot=hero)
 shown = ''.join(p['html'] for p in pages) + hero

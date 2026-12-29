@@ -23,7 +23,8 @@ Modes decide where your keys go. In **insert** mode, where you start, they go to
 mode to move between windows and rearrange them (`mod` is Super by default). From there, **visual** selects several windows,
 **client** moves and resizes one, **media** drives the music player, and **pointer** clicks without a mouse.
 
-![Two terminals side by side, htop and nvim, in the manga-kami theme: the bar with a tab per window on top, the gutter on the left](docs/screenshot.png)
+![A desktop in the manga-kami theme: an editor, a file manager in its patterned mat and a prompt over a wallpaper of a cat in a cape; a tab per window in the bar, three lines in the gutter on the left](docs/screenshot.png)
+<sub>Line 1 of three: an editor in its column, a file manager and a prompt floating. The left side column shows a piece per window.</sub>
 
 ## Try it first
 
@@ -144,13 +145,13 @@ Two skins share every key and feature, with six themes each ([docs/THEMES.md](do
 |---|---|
 | ![Command palette: apps, desk commands and keybindings in one search](docs/screens/palette.png) | ![Normal mode: the mode chip in the bar and the mode-coloured border](docs/screens/modal-manga-kami-normal.png) |
 | **`mod+:`**: one search over apps, desk commands, keybindings, windows and lines. | **Normal mode**: the chip in the bar, the focused window in the mode's colour. |
-| ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Notifications: a normal and a critical toast, top right](docs/screens/notify-manga-kami.png) |
+| ![Panel wallpaper: an inked image framed as a koma on the desk](docs/screens/wall-panel.png) | ![Four notifications, top right: a finished job, a red one for a low battery, the playing track, and vimado AI](docs/screens/notify-manga-kami.png) |
 | `wallpaper_mode = "panel"`: your image as one **koma** (コマ, a manga panel) on the desk. | **Notifications** in the accent ink; critical ones turn red. |
 
 | | | |
 |---|---|---|
-| ![manga-kami](docs/screens/theme-manga-kami.png) | ![manga-yoru](docs/screens/theme-manga-yoru.png) | ![nahui-midnight](docs/screens/theme-nahui-midnight.png) |
-| `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `nahui-midnight` amber on near-black |
+| ![manga-kami: black ink on cream paper, a red accent](docs/screens/theme-manga-kami.png) | ![manga-yoru: cream on dark blue, a coral accent](docs/screens/theme-manga-yoru.png) | ![nahui-vaporwave: pink and cyan on dark purple, a sunset over a grid](docs/screens/theme-nahui-vaporwave.png) |
+| `manga-kami` 紙 newsprint (default) | `manga-yoru` 夜 indigo night | `nahui-vaporwave` pink and cyan at sunset |
 
 All twelve themes, density, DPI, portrait screens and the rest of the tour: [docs/THEMES.md](docs/THEMES.md).
 
