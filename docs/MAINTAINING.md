@@ -36,10 +36,13 @@ A release needs, in order:
    `pkgver` in `packaging/arch/PKGBUILD` is that version too (the spec checks it), with `pkgrel=1`.
 4. The tag `vX.Y.Z` on that commit, pushed to GitHub.
 5. `.github/workflows/release.yml` succeeds: it builds and tests the packages, then makes the GitHub release with the
-   `.deb`. It refuses a tag that isn't `vimado/version.lua`'s version.
-6. The AUR. The checksum is of the tarball GitHub makes for the tag, so the PKGBUILD in that tarball can't have it: it
-   has zeros, and `makepkg` refuses them. Fill it in in a clone of the AUR repository, never here. `updpkgsums` is in
-   `pacman-contrib`; run this in the vimado checkout, on the tag:
+   two it tested, `vimado-X.Y.Z-1-any.pkg.tar.zst` and `vimado_X.Y.Z_all.deb`; without either there is no release. It
+   refuses a tag that isn't `vimado/version.lua`'s version.
+6. The AUR. This waits for an account there: new registrations are paused (December 2026). Until then Arch users take
+   the package from the GitHub release ([INSTALL.md](../INSTALL.md#arch)). The checksum is of the tarball GitHub makes
+   for the tag, so the PKGBUILD in that tarball can't have it: it has zeros, and `makepkg` refuses them. Fill it in in
+   a clone of the AUR repository, never here. `updpkgsums` is in `pacman-contrib`; run this in the vimado checkout, on
+   the tag:
 
    ```bash
    git clone ssh://aur@aur.archlinux.org/vimado.git ../vimado-aur
