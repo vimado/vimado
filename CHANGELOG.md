@@ -218,6 +218,10 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
   darkens to `#5c5cd3` so the letter passes 4.5:1, from design snapshot 1798009879-751c.
 
 ### Fixed
+- The empty line's card shows its whole hint at any DPI: at 100 dpi, among others, it was one pixel too narrow and cut
+  "mod+r to launch" short.
+- Toasts opened before the bars exist (the welcome, a config or startup error) appear below the top bar instead of over
+  it. On awesome 4.3 every open toast now follows a change of the workarea.
 - Closing the window of `bin/test-xephyr.sh` or the tutor thaws the programs that were frozen in it. Before, they stayed
   stopped until the next trial on the same display.
 - A nested run (`bin/test-xephyr.sh`, the tutor) no longer acts on the machine around it. The power dialog's lock,
