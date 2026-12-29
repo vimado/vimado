@@ -1331,7 +1331,7 @@ for p in sorted(pages, key=lambda p: p['kind'] == 'ref'):
             h.append(M.blocks(part.split('\n')))
         elif part[0] == 'command':
             h.append(
-                '<h2 id="command">The vimado command</h2><p>After <code>make install</code> it is <code>vimado</code>. In a checkout it is <code>bin/vimado</code>.</p>'
+                '<h2 id="command">The vimado command</h2><p>After a package or <code>make install</code> it is <code>vimado</code>. In a checkout it is <code>bin/vimado</code>.</p>'
                 + M.blocks(
                     [
                         '```',
