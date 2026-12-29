@@ -466,6 +466,23 @@ local function inset()
   end
 end
 
+-- 4.3 naughty places a box on the workarea of that moment and again only when
+-- another opens or closes: a toast from before the bars (the welcome, a config
+-- or startup error) would stay on them. Move each stack with its corner.
+local function follow(s, old)
+  local wa = s.workarea
+  local dx, dy = wa.x - old.x, wa.y - old.y
+  local dw, dh = wa.width - old.width, wa.height - old.height
+  for pos, list in pairs(naughty.notifications[s] or {}) do
+    local x = pos:match("right") and dx + dw or pos:match("middle") and dx + dw / 2 or dx
+    local y = pos:match("bottom") and dy + dh or dy
+    for _, n in ipairs(list) do
+      local g = n.box:geometry()
+      n.box:geometry({ x = g.x + x, y = g.y + y })
+    end
+  end
+end
+
 -- somewm's request::display: one naughty.layout.box per notification. A
 -- click anywhere closes it, an action's click runs that action instead; a
 -- failed build falls back to naughty's stock box, so the toast still shows.
@@ -555,6 +572,7 @@ function N.setup()
     naughty.connect_signal("request::display", display)
     if compat.somewm then screen.connect_signal("property::workarea", inset) end
   else
+    screen.connect_signal("property::workarea", follow)
     local notify = naughty.notify
     naughty.notify = function(args)
       local r = nrules.match(rules, { app = args.appname, title = args.title, urgency = urgency_of(args) })
