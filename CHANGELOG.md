@@ -4,6 +4,11 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 
 ## Unreleased
 
+### Fixed
+
+- The command palette and the launcher stay inside the screen when their list grows after they opened, as it does when the
+  installed apps are found. In nahui at 1280x800 the footer and the last rows were below the edge.
+
 ## 0.1.0 (2026-12-29)
 
 The first public release. vimado turns [AwesomeWM](https://awesomewm.org) 4.3 into a window manager that edits like vim

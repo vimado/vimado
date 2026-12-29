@@ -1095,15 +1095,13 @@ function M.render(keep)
   -- so the foot stays on it
   while height > wa.height and (state.fit or LINES) > 1 do
     local step = state.grid and v.metrics.cell.h + v.metrics.cell.gap or palette.metrics.hit_min
-    state.fit = math.max(1, (state.fit or LINES) - math.ceil((height - wa.height) / step))
+    state.fit = palettebody.fewer(state.fit or LINES, height, wa.height, step)
     body_update(groups)
     height = v.chrome_h + v.body_h
   end
   height = math.min(height, wa.height)
-  -- centre on the frame, not the frame + shadow; keep the top fixed while
-  -- filtering shrinks the list so the search box doesn't jump
   if popup.height ~= height then popup.height = height end
-  if not state.y then state.y = wa.y + math.max(0, math.floor((wa.height - height) / 2)) end
+  state.y = palettebody.top(state.y, height, wa)
   if popup.y ~= state.y then popup.y = state.y end
   if popup.widget ~= v.root then popup.widget = v.root end
   state.groups = groups
