@@ -3,15 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c43d2e' d='M0 0h24v24H0z'/%3E%3Cpath fill='none' stroke='%23efe7d2' stroke-width='3' d='M3 6V19.5H18M3 12H12'/%3E%3Cpath fill='%23efe7d2' d='M12.75 1.5H15.75L17.25 7.5H14.25ZM18 1.5H21L22.5 7.5H19.5Z'/%3E%3C/svg%3E">
-<title>vimado docs</title>
+<title>vimado: a window manager that edits like vim and looks like manga</title>
+<meta name="description" content="vimado is a window manager on AwesomeWM 4.3. Your desktop is a vim document: tags are lines, windows are words, with motions, registers, macros and undo.">
+<link rel="canonical" href="https://vimado.org/">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vimado">
+<meta property="og:url" content="https://vimado.org/">
+<meta property="og:title" content="vimado: a window manager that edits like vim and looks like manga">
+<meta property="og:description" content="Your desktop is a vim document: tags are lines, windows are words. On AwesomeWM 4.3.">
+<meta property="og:image" content="https://vimado.org/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The vimado logo and a cat in a scarf, drawn as a manga panel">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="site.css">
+<noscript><style>.bar > :not(.home), nav.row { display: none !important; }</style></noscript>
 </head>
 <body class="body-home">
-<noscript><p style="margin:0;padding:12px 16px">This site needs JavaScript. The same docs are Markdown files in <a href="https://github.com/vimado/vimado#documentation">the repository</a>.</p></noscript>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="bar">
-  <a class="home" href="#home" aria-label="vimado, home"></a>
+  <a class="home" href="#home" aria-label="vimado, home"><noscript>vimado</noscript></a>
   <button type="button" class="gtoggle" aria-pressed="true" aria-label="Show the gutter" title="Show or hide the gutter (Zb)"></button>
   <nav class="lines-in-bar" aria-label="Sections"></nav>
   <button type="button" class="search" aria-haspopup="dialog" aria-label="Search the docs"><kbd>:</kbd><span>Search the docs</span></button>
@@ -20,7 +32,12 @@
 </header>
 <div class="pop" id="themes" role="radiogroup" aria-label="Theme" hidden></div>
 <nav class="gutter" aria-label="Pages"></nav>
-<main id="main" tabindex="-1" style="outline:0"></main>
+<main id="main" tabindex="-1" style="outline:0"><noscript><div class="page">
+<h1>A window manager that edits like vim and looks like manga</h1>
+<p>vimado runs on AwesomeWM 4.3. Your desktop is a document: each tag is a line, and the windows on it are its words.</p>
+<p>This site needs JavaScript. The same docs are Markdown files in <a href="https://github.com/vimado/vimado">the repository</a>:</p>
+<!-- docs -->
+</div></noscript></main>
 <div class="sheet" id="sheet" hidden></div>
 <nav class="row" aria-label="Sections"></nav>
 <dialog class="palette" aria-label="Search the docs">

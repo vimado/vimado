@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="manga-kami">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- absolute paths: the host answers with this file at any depth -->
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Page not found, vimado</title>
+<script>
+{ // the reader's theme, by the rule at the end of site.js
+  let t; try { t = localStorage.getItem('vimado-theme'); } catch {}
+  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'manga-yoru' : 'manga-kami');
+}
+</script>
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/site.css">
+</head>
+<body class="nogut">
+<header class="bar"><a class="home" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.27" aria-hidden="true"><path d="M3.82 5.45V19.09H18.55M3.82 12.55H13.09"/><path stroke="none" fill="currentColor" d="M12.4 2.18H14.9L16.6 8.73H14.1ZM17.3 2.18H19.8L21.5 8.73H19Z"/></svg><span class="brand">vimado</span></a></header>
+<main class="stage" style="grid-template-columns:minmax(0,1fr)"><article class="client focus"><div class="page">
+<h1>Page not found</h1>
+<p class="lead">There is nothing at this address.</p>
+<p>The docs are one page: start at the <a href="/">home page</a> and search with <span class="kbd">:</span> there.</p>
+</div></article></main>
+</body>
+</html>
