@@ -149,15 +149,16 @@ it after changing a lesson, the runner or a key a lesson uses.
 
 ### Captures
 
-`bin/capture-ui.sh [-d :N] [-o outdir] [-p WxH@DPI]...` runs a temp copy of the working tree in
+`bin/capture-ui.sh [-d :N] [-o outdir] [-m | -p WxH@DPI...]` runs a temp copy of the working tree in
 Xephyr at 96 dpi with demo terminals, a fake `mpc` and a scratch config, and writes PNG8 images:
 `docs/screenshot.png` and `docs/screens/*.png` (the images the docs embed), or with `-p`
-a legibility subset per profile into `docs/screens/dpi/`. It asks the nested vimado before the launcher, power and
+a legibility subset per profile into `docs/screens/dpi/`. `-m` takes only `docs/screenshot.png`, the README's main
+picture. It asks the nested vimado before the launcher, power and
 image wallpaper shots, and stops, naming the shot and writing nothing, when the launcher, the dialog or the image
 isn't there.
 
 `bin/record-demo.sh [-d :N] [-o outdir]` remakes `docs/demo.gif`, the README's recording, with the same setup
-and tools, plus chromium and thunar on scratch profiles. It types its key table into the nested vimado and takes
+and tools, plus chromium on a scratch profile. It types its key table into the nested vimado and takes
 a frame per key once the windows have settled and the GUI apps have painted; the time a frame is held and the
 caption strip are added when encoding. It stops, writing nothing, when a command leaves other windows on the
 lines than the table says. Commit only a final version: each one stays in the history.
