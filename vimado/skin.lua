@@ -517,6 +517,14 @@ end
 -- S.text for the active skin
 function S.t(key) return S.text(S.active, key) end
 
+-- a key's label (lower-case in the keytables and the hint strip) as a palette
+-- row or menu entry words it: nahui in sentence case, manga as it is. The
+-- project's name stays lower-case.
+function S.row_label(skin, label)
+  if skin ~= "nahui" or label:find("^vimado%f[%A]") then return label end
+  return (label:gsub("^%l", string.upper))
+end
+
 -- merge the skin's overrides for metrics.density into metrics, in place.
 -- Call after density.apply (vimado.setup), which resets the gap keys; the
 -- overrides are 96-dpi px like the density table, scaled by its dpi_scale.

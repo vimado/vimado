@@ -412,3 +412,23 @@ describe("row pictograms (#487)", function()
     end
   end)
 end)
+
+describe("nahui wording and key names", function()
+  local skin = require("vimado.skin")
+  after_each(function() skin.use("manga") end)
+  local modes = { { name = "normal", label = "normal", keytable = { h = { function() end, label = "focus left" } } } }
+  it("puts key labels in sentence case in nahui only", function()
+    local hk = { { mod = { "Mod4" }, key = "b", description = "toggle gutter", group = "awesome" } }
+    assert.are.equal("toggle gutter", menus.keys(hk, "Mod4")[1].label)
+    assert.are.equal("focus left", menus.modes(modes).items[1].label)
+    skin.use("nahui")
+    assert.are.equal("Toggle gutter", menus.keys(hk, "Mod4")[1].label)
+    assert.are.equal("Focus left", menus.modes(modes).items[1].label)
+    assert.are.equal("vimado tutor", skin.row_label("nahui", "vimado tutor"))
+  end)
+  it("prints punctuation keys as characters", function()
+    assert.are.equal(";", menus.keycap("semicolon"))
+    assert.are.equal("mod+;", menus.modes(modes, "Mod4+semicolon", "Mod4").note)
+    assert.are.equal("ctl+mod+/", menus.combo("Control+Mod4+slash", "Mod4"))
+  end)
+end)

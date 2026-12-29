@@ -1438,7 +1438,7 @@ function M.open(opts)
   -- A preset query (t c) leaves them out: its key's own row would match first
   local modal_modes = (scoped or opts.query) and {} or modes.modes()
   if #modal_modes > 0 then
-    sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key)
+    sections[#sections + 1] = menus.modes(modal_modes, config.modal and config.modal.key, config.modkey)
   end
   -- the desk menu's layout row shows the live layout, like the mockup
   local lay = awful.layout.get(s)
