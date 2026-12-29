@@ -23,7 +23,7 @@ die() {
 }
 [[ -n ${XDG_RUNTIME_DIR:-} ]] || die "XDG_RUNTIME_DIR is not set"
 [[ -n $display ]] || die "no display: set DISPLAY or pass -d :N"
-command -v socat >/dev/null || die "socat not found (pacman -S socat / apt install socat)"
+command -v socat >/dev/null || die "socat not found (pacman -Syu socat / apt install socat)"
 
 # same name as vimado/mcp/transport.lua socket_path: keep the two in step
 id=${display##*:}

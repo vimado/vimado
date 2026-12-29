@@ -11,6 +11,7 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 - vimado tutor's panel starts with the key that comes first, `mod+;`, whenever a step's keys would go to the window
   instead. It was the dim last line.
 - The README's trial line for Arch installs `less`, which opens the docs (`mod+shift+z h`).
+- The hints for a missing `socat` or `inotify-tools` name `pacman -Syu`: Arch doesn't support partial upgrades.
 
 ## 0.1.0 (2026-12-29)
 

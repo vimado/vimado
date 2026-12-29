@@ -63,7 +63,7 @@ fi
 
 command -v Xephyr >/dev/null || { echo "install xorg-server-xephyr first"; exit 1; }
 [[ "$WATCH" -eq 0 ]] || command -v inotifywait >/dev/null ||
-  { echo "-w needs inotify-tools (pacman -S inotify-tools | apt install inotify-tools)" >&2; exit 1; }
+  { echo "-w needs inotify-tools (pacman -Syu inotify-tools | apt install inotify-tools)" >&2; exit 1; }
 # another nested session may own it; Xephyr would fail late and awesome would
 # then attach to that session instead
 [[ -e "/tmp/.X11-unix/X${DISP#:}" ]] && { echo "display $DISP is in use; pick another with -d" >&2; exit 1; }
