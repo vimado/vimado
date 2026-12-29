@@ -4,7 +4,7 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 
 ## 0.1.0 (2026-12-29)
 
-The first public release. vimado is a window manager setup for [AwesomeWM](https://awesomewm.org) 4.3 that works like
+The first public release. vimado is a window manager setup for [AwesomeWM](https://awesomewm.org) 4.3 that edits like
 vim and looks like manga:
 
 - The desktop is a vim document. Tags are lines, windows are words, and motions, counts, operators, registers, marks,

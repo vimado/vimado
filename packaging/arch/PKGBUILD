@@ -4,7 +4,7 @@
 pkgname=vimado
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="AwesomeWM as a vim document: modal keys, two skins, bundled fonts"
+pkgdesc="Window manager that edits like vim and looks like manga, on AwesomeWM"
 arch=(any)
 url="https://github.com/vimado/vimado"
 license=(MIT ISC OFL-1.1 Apache-2.0)
