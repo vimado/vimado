@@ -359,6 +359,7 @@ function M.setup(opts)
   for _, w in ipairs(key_warnings) do gears.debug.print_warning("vimado: " .. w) end
   for _, w in ipairs(user_warnings) do user_note(w) end
   bindings.installed = bound
+  require("vimado.menus").shifted = require("vimado.digitrow").shifted
   local gkeys, ckeys = {}, {}
   local direct_undo  -- modal = false: mod+u's stack across presses
   -- a normal-mode key path, as a global runs it: through the modes, or

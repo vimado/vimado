@@ -186,4 +186,10 @@ describe("xkbmap.levels", function()
   it("is empty for a keysym the group lacks", function()
     assert.are.same({}, xkbmap.levels(map, "at", 0))
   end)
+
+  it("names what Shift types on a key, per layout", function()
+    assert.are.equal("semicolon", xkbmap.shifted(map, "comma", 0))
+    assert.are.equal("period", xkbmap.shifted(map, "semicolon", 1)) -- fr
+    assert.is_nil(xkbmap.shifted(map, "semicolon", 0))
+  end)
 end)

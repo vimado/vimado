@@ -415,7 +415,7 @@ end)
 
 describe("nahui wording and key names", function()
   local skin = require("vimado.skin")
-  after_each(function() skin.use("manga") end)
+  after_each(function() skin.use("manga"); menus.shifted = nil end)
   local modes = { { name = "normal", label = "normal", keytable = { h = { function() end, label = "focus left" } } } }
   it("puts key labels in sentence case in nahui only", function()
     local hk = { { mod = { "Mod4" }, key = "b", description = "toggle gutter", group = "awesome" } }
@@ -430,5 +430,16 @@ describe("nahui wording and key names", function()
     assert.are.equal(";", menus.keycap("semicolon"))
     assert.are.equal("mod+;", menus.modes(modes, "Mod4+semicolon", "Mod4").note)
     assert.are.equal("ctl+mod+/", menus.combo("Control+Mod4+slash", "Mod4"))
+  end)
+  it("prints shift with punctuation as the character it types: mod+: is not mod+;", function()
+    assert.are.equal("mod+:", menus.combo("Mod4+Shift+semicolon", "Mod4"))
+    assert.are.equal("mod+shift+r", menus.combo("Mod4+Shift+r", "Mod4"))
+    assert.are.same({ "mod", ":" }, menus.keys({ { mod = { "Mod4", "Shift" }, key = "semicolon",
+      description = "command palette" } }, "Mod4")[1].keys)
+    -- de: normal mode's key is shift+comma, which types ;
+    menus.shifted = function(k) return k == "comma" and ";" or nil end
+    assert.are.equal("mod+;", menus.combo("Mod4+Shift+comma", "Mod4"))
+    assert.are.equal("mod+:", menus.combo("Mod4+Shift+semicolon", "Mod4"))
+    menus.shifted = nil
   end)
 end)

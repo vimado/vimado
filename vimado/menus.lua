@@ -5,6 +5,7 @@
 --          { prefix, label, keys = {...}, action, arg?, danger? }
 local unpack = require("vimado.luacompat").unpack
 local modehint = require("vimado.modehint")
+local bindings = require("vimado.bindings")
 local lines = require("vimado.lines")
 local skin = require("vimado.skin")
 local T = skin.t
@@ -118,11 +119,28 @@ local function keycap(key)
 end
 M.keycap = keycap
 
+-- base keysym -> the character Shift types on it, on the user's layout
+-- (vimado/digitrow.lua shifted, set by vimado/init.lua); nil: the US one
+M.shifted = nil
+
+-- a combo's modifiers and key as they are read: Mod4+Shift+semicolon is mod+:
+function M.typed(mods, key) return bindings.typed(mods, key, M.shifted) end
+
+-- the same as keycaps: { "mod", "shift", "r" }
+function M.caps(mods, key, modkey)
+  local out = {}
+  mods, key = M.typed(mods, key)
+  for _, m in ipairs(mods) do out[#out + 1] = m == modkey and "mod" or MODS[m] or m:lower() end
+  out[#out + 1] = keycap(key)
+  return out
+end
+
 -- a combo ("Mod4+semicolon") as the menus print it ("mod+;")
 function M.combo(combo, modkey)
-  local out = {}
-  for p in combo:gmatch("[^+]+") do out[#out + 1] = p == modkey and "mod" or MODS[p] or keycap(p) end
-  return table.concat(out, "+")
+  local parts = {}
+  for p in combo:gmatch("[^+]+") do parts[#parts + 1] = p end
+  local key = table.remove(parts)
+  return table.concat(M.caps(parts, key, modkey), "+")
 end
 
 -- awful.key.hotkeys records ({ mod, key, description, group }) -> palette
@@ -133,9 +151,8 @@ function M.keys(hotkeys, modkey)
   local rows, seen = {}, {}
   for i, hk in ipairs(hotkeys or {}) do
     if hk.description and hk.key then
-      local keys = {}
-      for _, m in ipairs(hk.mod or {}) do keys[#keys + 1] = m == modkey and "mod" or MODS[m] or m:lower() end
-      local cap = keycap(hk.key)
+      local keys = M.caps(hk.mod or {}, hk.key, modkey)
+      local cap = table.remove(keys)
       local label, n = worded(hk.description):gsub("%f[%d]%d+%f[%D]", "n")
       local row = { glyph = GROUP_GLYPH[hk.group] or "›", icon = GROUP_ICON[hk.group] or "mode", label = worded(hk.description),
         hint = hk.group, keys = keys, hotkey = i }
