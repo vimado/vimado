@@ -39,7 +39,7 @@ describe("vimado.media library search (#248)", function()
   it("turns listall output into one pick row per path", function()
     local rows = media.library_rows("a/b.flac\n\n  \nc d/é.mp3\n")
     assert.are.equal(2, #rows)
-    assert.are.same({ glyph = "✦", label = "c d/é.mp3", path = "c d/é.mp3", keys = {} }, rows[2])
+    assert.are.same({ glyph = "✦", icon = "music", label = "c d/é.mp3", path = "c d/é.mp3", keys = {} }, rows[2])
     assert.are.same({}, media.library_rows(nil))
   end)
 

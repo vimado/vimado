@@ -78,7 +78,7 @@ function M.windows(data, query, T)
       -- a sticky client (#737) is on every line: no mod+n reaches it
       local keys = (not c.sticky and c.tag and c.tag >= 1 and c.tag <= 9) and { "mod", tostring(c.tag) } or {}
       local hint = c.sticky and PINNED:format(T.prop_sticky or "sticky", c.class or "?") or c.class
-      items[#items + 1] = { glyph = c.sticky and PIN or "▢",
+      items[#items + 1] = { glyph = c.sticky and PIN or "▢", icon = c.sticky and "sticky" or "client",
         label = (c.label and c.label ~= "" and c.label) or (c.name ~= "" and c.name) or (c.class or "?"),
         hint = hint, keys = keys, op = { kind = "jump", client = c.ref } }
     end
@@ -88,7 +88,7 @@ function M.windows(data, query, T)
   for _, t in ipairs(data.tags or {}) do
     local label = lines.label(t.index, t.name)
     if has(label, lower(q)) then
-      tags[#tags + 1] = { glyph = "#", label = label, hint = T.pal_line_hint:format(t.index),
+      tags[#tags + 1] = { glyph = "#", icon = "line", label = label, hint = T.pal_line_hint:format(t.index),
         keys = t.index <= 9 and { "mod", tostring(t.index) } or {}, op = { kind = "view", tag = t.ref } }
     end
   end
@@ -112,7 +112,7 @@ function M.insert_windows(data, query, T, focus)
   if not sec then return {} end
   local items, last = {}, nil
   for _, it in ipairs(sec.items) do
-    local row = { glyph = it.glyph, label = it.label, hint = it.hint, keys = it.keys,
+    local row = { glyph = it.glyph, icon = it.icon, label = it.label, hint = it.hint, keys = it.keys,
       op = { kind = "place", client = it.op.client } }
     if it.op.client == focus then last = row else items[#items + 1] = row end
   end
@@ -174,7 +174,7 @@ function M.kill(procs, query, T, user)
   local pre, rest = {}, {}
   for _, p in ipairs(procs or {}) do
     local l = lower(p.name)
-    local row = { glyph = "×", label = p.name, hint = p.count > 1 and ("×" .. p.count) or nil,
+    local row = { glyph = "×", icon = "close", label = p.name, hint = p.count > 1 and ("×" .. p.count) or nil,
       keys = {}, danger = true, op = { kind = "ask", name = p.name, count = p.count } }
     if l:sub(1, #q) == q then pre[#pre + 1] = row
     elseif l:find(q, 1, true) then rest[#rest + 1] = row end
@@ -196,13 +196,13 @@ function M.confirm(op, T, user)
   if op.global then
     -- g/pat/close (#595): the one row that closes them
     return { { title = T.pal_tags, note = T.pal_note_cancel, items = {
-      { glyph = "×", label = T.close_ask:format(op.count), hint = T.pal_confirm_close, keys = {}, danger = true,
+      { glyph = "×", icon = "close", label = T.close_ask:format(op.count), hint = T.pal_confirm_close, keys = {}, danger = true,
         op = op.global },
     } } }
   end
   local label = op.count > 1 and T.pal_kill_n:format(op.name, op.count) or T.pal_kill_1:format(op.name)
   return { { title = T.pal_procs, note = T.pal_note_cancel, items = {
-    { glyph = "×", label = label, hint = T.pal_confirm, keys = {}, danger = true,
+    { glyph = "×", icon = "close", label = label, hint = T.pal_confirm, keys = {}, danger = true,
       op = { kind = "kill", name = op.name,
         argv = { "pkill", "-x", "-u", user, "--", M.ere_escape(op.name) } } },
   } } }
@@ -233,9 +233,9 @@ function M.lua(query, T)
   local chunk = trim(show and rest:sub(2) or rest)
   local row
   if chunk == "" then
-    row = { glyph = "λ", label = T.pal_lua_hint, keys = {} }
+    row = { glyph = "λ", icon = "palette", label = T.pal_lua_hint, keys = {} }
   else
-    row = { glyph = "λ", label = (show and T.pal_lua_eval or T.pal_lua_run):format(chunk), keys = {},
+    row = { glyph = "λ", icon = "palette", label = (show and T.pal_lua_eval or T.pal_lua_run):format(chunk), keys = {},
       op = { kind = "lua", chunk = show and "return " .. chunk or chunk, show = show } }
   end
   return { { title = T.pal_lua, items = { row } } }
@@ -269,13 +269,13 @@ function M.rename(query, current, T)
   local name = M.clean_name(arg)
   local row
   if name then
-    row = { glyph = "✎", label = T.pal_rename:format(name), hint = current, keys = {},
+    row = { glyph = "✎", icon = "editor", label = T.pal_rename:format(name), hint = current ~= "" and current or nil, keys = {},
       op = { kind = "rename", name = name } }
   elseif current ~= "" and trim(arg) == "" then
-    row = { glyph = "✎", label = T.pal_rename_clear, hint = current, keys = {},
+    row = { glyph = "✎", icon = "editor", label = T.pal_rename_clear, hint = current, keys = {},
       op = { kind = "rename", name = "" } }
   else
-    row = { glyph = "✎", label = T.pal_rename_hint, keys = {} }
+    row = { glyph = "✎", icon = "editor", label = T.pal_rename_hint, keys = {} }
   end
   return { { title = T.pal_tags, items = { row } } }
 end
@@ -439,9 +439,9 @@ function M.line_move(query, cur, count, T)
   local to = lines.ex_move(cur, count, addr)
   local row
   if to then
-    row = { glyph = "↕", label = T.pal_line_move:format(cur, to), keys = {}, op = { kind = "line_move", to = to } }
+    row = { glyph = "↕", icon = "line", label = T.pal_line_move:format(cur, to), keys = {}, op = { kind = "line_move", to = to } }
   else
-    row = { glyph = "↕", label = T.pal_line_stays:format(cur), keys = {} }
+    row = { glyph = "↕", icon = "line", label = T.pal_line_stays:format(cur), keys = {} }
   end
   return { { title = T.pal_tags, items = { row } } }
 end
@@ -478,14 +478,14 @@ function M.global(query, doc_lines, T)
   local hit = lines.global_match(doc_lines, g.pat, g.invert)
   local row
   if g.bad then
-    row = { glyph = "g", label = T.pal_global_bad:format(g.bad), keys = {} }
+    row = { glyph = "g", icon = "line", label = T.pal_global_bad:format(g.bad), keys = {} }
   elseif not g.cmd then
-    row = { glyph = "g", label = T.pal_global_hint:format(#hit), keys = {} }
+    row = { glyph = "g", icon = "line", label = T.pal_global_hint:format(#hit), keys = {} }
   elseif #hit == 0 then
-    row = { glyph = "g", label = T.pal_global_none, keys = {} }
+    row = { glyph = "g", icon = "line", label = T.pal_global_none, keys = {} }
   else
     local op = { kind = "global", cmd = g.cmd, register = g.register, lines = hit }
-    row = { glyph = "g", label = T["pal_global_" .. g.cmd]:format(line_list(hit)), keys = {}, op = op }
+    row = { glyph = "g", icon = "line", label = T["pal_global_" .. g.cmd]:format(line_list(hit)), keys = {}, op = op }
     if g.cmd == "close" then
       -- closing can't be undone: more than one client asks first (#595)
       local n = M.close_count(doc_lines, hit)
@@ -504,14 +504,14 @@ function M.adr_rows(p, adrs, T)
   if not adrs or #adrs == 0 then return {} end
   local hits = require("vimado.adr").match(adrs, p.section)
   if #hits == 0 then
-    return { { title = T.pal_docs, items = { { glyph = "?", keys = {},
+    return { { title = T.pal_docs, items = { { glyph = "?", icon = "notes", keys = {},
       label = T.pal_help_none:format(p.section ~= "" and ("adr " .. p.section) or "adr") } } } }
   end
   local items = {}
   for _, a in ipairs(hits) do
     local label = "ADR " .. a.num .. " — " .. (a.title or a.slug or a.file)
     if a.status then label = label .. " (" .. a.status .. ")" end
-    items[#items + 1] = { glyph = "?", keys = {}, hint = "docs/adr/" .. a.file,
+    items[#items + 1] = { glyph = "?", icon = "notes", keys = {}, hint = "docs/adr/" .. a.file,
       label = T.pal_help_open:format(label), op = { kind = "adr", file = a.file, num = a.num } }
   end
   return { { title = T.pal_docs, items = items } }
@@ -529,12 +529,12 @@ function M.help(query, docs, T, read, adrs)
   if p.doc == "adr" then return M.adr_rows(p, adrs, T) end
   local hits = help.match(docs, p)
   if #hits == 0 then
-    return { { title = T.pal_docs, items = { { glyph = "?", label = T.pal_help_none:format(p.doc), keys = {} } } } }
+    return { { title = T.pal_docs, items = { { glyph = "?", icon = "notes", label = T.pal_help_none:format(p.doc), keys = {} } } } }
   end
   local items = {}
   for _, d in ipairs(hits) do
     local heading = #hits == 1 and p.section ~= "" and read and help.heading(read(d.path) or "", p.section)
-    items[#items + 1] = { glyph = "?", keys = {}, hint = d.file,
+    items[#items + 1] = { glyph = "?", icon = "notes", keys = {}, hint = d.file,
       label = heading and T.pal_help_at:format(d.label, heading) or T.pal_help_open:format(d.label),
       op = { kind = "help", path = d.path, heading = heading or nil } }
   end
@@ -574,13 +574,13 @@ function M.registers(query, list, clients, T)
       if #words > 0 then
         local hint = cut > 0 and T.pal_reg_cut:format(cut) or T.pal_reg_copied:format(#e.ids)
         if e.linewise then hint = hint .. " · " .. T.pal_reg_lines end
-        items[#items + 1] = { glyph = '"', label = r.name .. "  " .. table.concat(words, " · "),
+        items[#items + 1] = { glyph = '"', icon = "client", label = r.name .. "  " .. table.concat(words, " · "),
           hint = hint, keys = {}, op = { kind = "put", register = r.name } }
       end
     end
   end
   if #items == 0 then
-    return { { title = T.pal_registers, items = { { glyph = '"', label = T.pal_reg_none, keys = {} } } } }
+    return { { title = T.pal_registers, items = { { glyph = '"', icon = "client", label = T.pal_reg_none, keys = {} } } } }
   end
   return { { title = T.pal_registers, note = T.pal_note_put, items = items } }
 end
@@ -594,16 +594,16 @@ function M.delmarks(query, set, T)
   if not target then return nil end
   local items = {}
   if target == true then
-    items[1] = { glyph = "'", label = T.pal_delm_all, keys = {}, op = { kind = "delmarks", all = true } }
+    items[1] = { glyph = "'", icon = "marked", label = T.pal_delm_all, keys = {}, op = { kind = "delmarks", all = true } }
   elseif #target > 0 then
-    items[1] = { glyph = "'", label = T.pal_delm:format(table.concat(target)), keys = {},
+    items[1] = { glyph = "'", icon = "marked", label = T.pal_delm:format(table.concat(target)), keys = {},
       op = { kind = "delmarks", letters = target } }
   else
     for _, r in ipairs(set or {}) do
-      items[#items + 1] = { glyph = "'", label = T.pal_delm:format(r.letter), hint = T.pal_line_hint:format(r.line),
+      items[#items + 1] = { glyph = "'", icon = "marked", label = T.pal_delm:format(r.letter), hint = T.pal_line_hint:format(r.line),
         keys = {}, op = { kind = "delmarks", letters = { r.letter } } }
     end
-    if #items == 0 then items[1] = { glyph = "'", label = T.pal_delm_none, keys = {} } end
+    if #items == 0 then items[1] = { glyph = "'", icon = "marked", label = T.pal_delm_none, keys = {} } end
   end
   return { { title = T.pal_marks, note = T.pal_note_delm, items = items } }
 end

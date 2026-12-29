@@ -110,7 +110,7 @@ end
 function M.library_rows(out)
   local rows = {}
   for line in (out or ""):gmatch("[^\n]+") do
-    if line:find("%S") then rows[#rows + 1] = { glyph = "✦", label = M.utf8_clean(line), path = line, keys = {} } end
+    if line:find("%S") then rows[#rows + 1] = { glyph = "✦", icon = "music", label = M.utf8_clean(line), path = line, keys = {} } end
   end
   return rows
 end
