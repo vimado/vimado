@@ -108,7 +108,7 @@ local function dialog()
   }
 
   local head_label = nahui
-    and { markup = "<span foreground='" .. role.fg_3 .. "'>" .. T("power_head") .. "</span>",
+    and { markup = "<span foreground='" .. role.fg_2 .. "'>" .. T("power_head") .. "</span>",
           font = palette.fonts.ui_sm, widget = wibox.widget.textbox }
     or { markup = "<span letter_spacing='1400'>" .. T("power_head"):upper() .. "</span>",
          font = palette.fonts.mono_sm, widget = wibox.widget.textbox }
@@ -144,7 +144,7 @@ local function dialog()
         close,
         layout = wibox.layout.align.horizontal,
       },
-      bg = nahui and role.surface_4 or role.primary, fg = nahui and role.fg_3 or role.primary_fg,
+      bg = nahui and role.surface_4 or role.primary, fg = nahui and role.fg_2 or role.primary_fg,
       widget = wibox.container.background,
     },
     {

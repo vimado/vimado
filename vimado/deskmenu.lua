@@ -50,9 +50,15 @@ function M.hide()
   if popup then popup.visible = false; popup = nil end
 end
 
+-- headings, icons and line numbers: nahui fg-2, as fg-3 is 2.5:1 on surface-4
+-- in nahui-midnight
+local function quiet()
+  return palette.skin == "nahui" and palette.role.fg_2 or palette.role.fg_3
+end
+
 local function section(text)
   return wibox.widget{
-    { markup = "<span letter_spacing='1400' foreground='" .. palette.role.fg_3 .. "'>"
+    { markup = "<span letter_spacing='1400' foreground='" .. quiet() .. "'>"
         .. ui.esc(text:upper()) .. "</span>",
       font = palette.fonts.mono_xs, widget = wibox.widget.textbox },
     left = palette.px(12), right = palette.px(12), top = palette.px(6), bottom = palette.px(2), widget = wibox.container.margin,
@@ -80,11 +86,11 @@ local function row(it, prefix, accent)
   local normal = { bg = ground(), fg = base }
   local hot = { bg = it.danger and palette.role.danger or palette.role.menu_active_bg, fg = it.danger and palette.role.accent_fg or palette.role.menu_active_fg }
   -- nahui: the row's line pictogram (#487) in the prefix slot, recoloured on hover
-  local icon = palette.skin == "nahui" and it.icon and lineicon.new(it.icon, palette.role.fg_3, palette.px(14)) or nil
+  local icon = palette.skin == "nahui" and it.icon and lineicon.new(it.icon, quiet(), palette.px(14)) or nil
   local pre = icon and wibox.widget{ icon, forced_width = palette.px(14), valign = "center", widget = wibox.container.place }
     or wibox.widget{ forced_width = palette.px(14), font = palette.fonts.mono, widget = wibox.widget.textbox }
   local function paint_prefix(h)
-    local c = it.danger and (h and palette.role.accent_fg or palette.role.danger) or (h and accent or palette.role.fg_3)
+    local c = it.danger and (h and palette.role.accent_fg or palette.role.danger) or (h and accent or quiet())
     if icon then icon.color = c; return end
     pre.markup = "<span foreground='" .. c .. "'>" .. ui.esc(prefix or "") .. "</span>"
   end

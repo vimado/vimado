@@ -66,7 +66,7 @@ M.PAINTED = {
   { "fg_1", "surface_4", "wibar: agent tooltip", "nahui" },
   { "fg_1", "agent_soft", "notification: agent head, icon tile" },
   { "fg_1", "danger_soft", "toast: agent danger head" },
-  { "fg_2", "surface_4", "toast: agent line" },
+  { "fg_2", "surface_4", "toast: agent line, body, meta; desk menu headings, icons, line numbers; power dialog head" },
   { "danger", "surface_4", "toast: alert head", "nahui" },
   { "mix(titlebar_fg,titlebar_bg,70)", "titlebar_bg", "titlebar: path", "nahui" },
   { "mix(titlebar_fg_focus,titlebar_bg_focus,70)", "titlebar_bg_focus", "titlebar: focused path", "nahui" },

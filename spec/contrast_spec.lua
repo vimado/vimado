@@ -264,6 +264,22 @@ describe("mark bubble and marks list (#490)", function()
   end
 end)
 
+-- nahui's raised surfaces (desk menu, toasts, power dialog, OSD): the main text
+-- and the quieter fg-2, which must still read as the quieter one.
+describe("text on nahui's surface-4", function()
+  for id, t in pairs(tokens.themes) do
+    if skin.of(id) == "nahui" then
+      it(id .. ": fg-1 and fg-2 reach 4.5:1, fg-2 the dimmer", function()
+        local rows = {}
+        for _, r in ipairs(contrast.report(t, "nahui")) do rows[r.fg .. "/" .. r.bg] = r end
+        local main, quiet = rows["fg_1/surface_4"], rows["fg_2/surface_4"]
+        assert.is_true(main.aa and quiet.aa, ("%s %.2f %.2f"):format(id, main.ratio, quiet.ratio))
+        assert.is_true(quiet.ratio < main.ratio)
+      end)
+    end
+  end
+end)
+
 -- #158: the mode-* marks and task-mark are drawn as borders, rules and rings,
 -- never as text, so they need 3:1 (WCAG 1.4.11) on surface_0 in every nahui theme.
 describe("mode and task-mark tokens (#158)", function()
