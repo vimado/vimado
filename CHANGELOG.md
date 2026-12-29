@@ -4,6 +4,13 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 
 ## Unreleased
 
+### Breaking
+
+- `client_rules` refuses `honor_size_hints`, `master` and `slave`: awesome did nothing with them, so a rule that set
+  them did nothing either. A config that uses one now starts on the defaults with a toast. Write `size_hints_honor`
+  for `honor_size_hints`. Drop `master` and `slave`, or call `awful.client.setmaster(c)` from a
+  [`rules`](docs/CONFIG.md#rules) callback.
+
 ### Fixed
 
 - `install.sh` run from another checkout now moves the link of an optional service you enabled (picom, nm-applet)

@@ -133,11 +133,8 @@ Window rules added after vimado's own, every name and value checked.
 | `[].properties.skip_taskbar` | boolean | unset | Leave it out of the tasklist. |
 | `[].properties.titlebars_enabled` | boolean | unset | Give it titlebars. |
 | `[].properties.size_hints_honor` | boolean | unset | Keep the size steps the app asks for. |
-| `[].properties.honor_size_hints` | boolean | unset | Accepted, but awesome 4.3 does nothing with it; use `size_hints_honor`. |
 | `[].properties.focus` | boolean | unset | Focus it when it appears. |
 | `[].properties.raise` | boolean | unset | Raise it when it appears. |
-| `[].properties.master` | boolean | unset | Accepted, but awesome 4.3 does nothing with it. |
-| `[].properties.slave` | boolean | unset | Accepted, but awesome 4.3 does nothing with it. |
 | `[].properties.new_tag` | boolean | unset | Open it on a new line of its own. |
 | `[].properties.switch_to_tags` | boolean | unset | Switch to the line it lands on. |
 | `[].properties.screen` | number or string | unset | A screen index or an output name. Unset: awesome's choice. |
