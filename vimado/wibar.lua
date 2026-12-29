@@ -120,6 +120,16 @@ local function layout_glyph(l, glyph)
   glyph.markup = "<span size='larger'>" .. span(palette.paper, layouts.glyph(l)) .. "</span>"
 end
 
+-- both skins' layout cell tooltip, `master · mod+space`: the key comes from the
+-- installed bindings at hover time, so a `keys` override shows
+local function layout_tip(w, s)
+  local layoutcell = require("vimado.layoutcell")
+  ui.tooltip{ objects = { w }, timer_function = function()
+    return esc(layoutcell.tip(layouts.label(awful.layout.get(s)),
+      layoutcell.key(require("vimado.bindings").installed, config.modkey)))
+  end }
+end
+
 local function layoutbox(s, undo)
   local layoutcell = require("vimado.layoutcell")
   local glyph = wibox.widget{ widget = wibox.widget.textbox, font = palette.fonts.mono }
@@ -155,11 +165,7 @@ local function layoutbox(s, undo)
   local wrap = wibox.widget{
     { box, left = pad, right = pad, widget = wibox.container.margin },
     widget = wibox.container.background }
-  -- the key comes from the installed bindings at hover time: a `keys` override shows
-  ui.tooltip{ objects = { wrap }, timer_function = function()
-    return esc(layoutcell.tip(layouts.label(awful.layout.get(s)),
-      layoutcell.key(require("vimado.bindings").installed, config.modkey)))
-  end }
+  layout_tip(wrap, s)
   wrap:buttons(gears.table.join(
     hold.button(function() awful.layout.inc(1, s) end, function() awful.layout.inc(-1, s) end),
     awful.button({}, 3, function() awful.layout.inc(-1, s) end)))
@@ -1274,6 +1280,7 @@ local function nahui_layout(s, undo)
   undo[#undo + 1] = function() tag.disconnect_signal("property::layout", upd) end
   upd()
   local cell = square(pict)
+  layout_tip(cell, s)
   cell:buttons(gears.table.join(
     hold.button(function() awful.layout.inc(1, s) end, function() awful.layout.inc(-1, s) end),
     awful.button({}, 3, function() awful.layout.inc(-1, s) end)))
