@@ -2,5 +2,6 @@ return {
   default = {
     lpath = "./?.lua;./?/init.lua",
     pattern = "_spec",
+    helper = "spec/helpers/no_lgi.lua",
   },
 }
