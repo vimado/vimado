@@ -25,6 +25,7 @@ local actions = {
   launcher = function() launcher.open() end,
   palette  = function() cmdpalette.open() end,
   layout   = function() awful.layout.inc(1) end,
+  gutter   = function() require("vimado.modes.cmd").gutter() end,
   restart  = function() awesome.restart() end,
   config   = function() require("vimado.modes.cmd").open_config() end,
   daynight = function() require("vimado.daynightsync").toggle() end,
@@ -161,7 +162,7 @@ local function build(s)
   local entries, parts = {}, {}
   local live = {}
   for i, t in ipairs(s.tags) do live[i] = { name = t.name } end
-  for _, it in ipairs(menus.desk(live, config)) do
+  for _, it in ipairs(menus.desk(live, config, require("vimado.bindings").installed)) do
     if it.section then entries[#entries + 1] = section(it.section)
     elseif it.sep then entries[#entries + 1] = false
     else

@@ -20,13 +20,30 @@ local M = {}
 -- menu stays as designed
 local function daynight() return { prefix = "◐", icon = "daynight", label = T("menu_daynight"), keys = { "mod", "shift", "z", "t" }, action = "daynight" } end
 
-function M.desk(lines_, cfg)
+-- the keycaps of a normal-mode action from the installed bindings
+-- (vimado.bindings.installed), so a `keys` override shows: its own global by
+-- `id`, else its prefix's and the keys after it (path); none when neither is bound
+function M.action_keys(installed, id, path, modkey)
+  local prefix
+  for _, b in ipairs(installed or {}) do
+    if b.id == id and not b.prefix then return M.caps(b.mods, b.key, modkey) end
+    if b.prefix and b.mode == "normal" and #b.keys == 1 and b.keys[1] == path[1] then prefix = b end
+  end
+  if not prefix then return {} end
+  local keys = M.caps(prefix.mods, prefix.key, modkey)
+  for i = 2, #path do keys[#keys + 1] = path[i] end
+  return keys
+end
+
+function M.desk(lines_, cfg, installed)
   local items = {
     { section = T("menu_wm") },
     { prefix = "▣", icon = "terminal", label = T("menu_launcher"),   keys = { "mod", "r" },        action = "launcher" },
     { prefix = ">", icon = "palette", label = T("menu_palette"), keys = { "mod", ":" },        action = "palette" },
     -- prefix filled in at open time with the live layout glyph
     { prefix = nil, icon = "layout", label = T("menu_layout"),    keys = { "mod", "spc" },      action = "layout" },
+    { prefix = "◧", icon = "docked", label = T("menu_gutter"),
+      keys = M.action_keys(installed, "toggle gutter", { "Z", "b" }, cfg and cfg.modkey), action = "gutter" },
     { prefix = "↻", icon = "restart", label = T("menu_restart"), keys = { "mod", "shift", "z", "R" }, action = "restart" },
   }
   if cfg and cfg.theme_pair then items[#items + 1] = daynight() end
@@ -178,7 +195,7 @@ function M.keys(hotkeys, modkey)
 end
 
 -- the command palette (mockup launcher.jsx Palette): applications, the desk
--- menu's commands, every keybinding. Rows: { glyph, label, hint?, keys,
+-- menu's commands (its gutter row is a key's row there already), every keybinding. Rows: { glyph, label, hint?, keys,
 -- action?, arg?, hotkey?, each?, danger? }: every row does something on
 -- Enter (#507). app_rows: the installed apps (vimado/apps.lua rows, #248),
 -- after M.pinned; nil or empty (no scan yet) falls back to M.apps.
@@ -193,7 +210,7 @@ function M.palette(cfg, hotkeys, modkey, app_rows, tutoring)
   end
   local wm = {}
   for _, it in ipairs(M.desk(nil, { theme_pair = cfg.theme_pair })) do
-    if it.label and it.action ~= "palette" then
+    if it.label and it.action ~= "palette" and it.action ~= "gutter" then
       local row = { glyph = it.prefix, icon = it.icon, label = it.label, keys = it.keys,
         action = it.action, arg = it.arg, danger = it.danger, search = it.search }
       wm[#wm + 1] = row
