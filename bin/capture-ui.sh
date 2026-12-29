@@ -7,14 +7,16 @@
 # personal shell config or paths leak, and a scratch user config.
 # Writes PNG8-quantized images to docs/screenshot.png and docs/screens/.
 #
-# Usage: bin/capture-ui.sh [-d :N] [-o outdir] [-p WxH@DPI]...
+# Usage: bin/capture-ui.sh [-d :N] [-o outdir] [-m | -p WxH@DPI...]
 #   -d  nested display to use (default :6); must be free
 #   -o  output dir (default: <repo>/docs)
 #   -p  display profile, repeatable (e.g. -p 1920x1200@144): instead of the
 #       docs set, take a legibility subset per profile into
 #       <outdir>/screens/dpi/<WxH>-<DPI>-<shot>.png. Default: 1440x900 at 96.
+#   -m  only the main picture, docs/screenshot.png
 # Requires a running X session (DISPLAY), Xephyr, awesome, xdotool,
-# ImageMagick 7 (magick), kitty, nvim, htop, hostname (Arch: inetutils).
+# ImageMagick 7 (magick), kitty, nvim, htop, hostname (Arch: inetutils); for the
+# main picture thunar and tumbler (its thumbnails).
 # fonts/ is loaded through a private fontconfig, so an uninstalled checkout has them.
 set -euo pipefail
 # a private session bus: on the host's, its awesome owns the notification name
@@ -26,13 +28,15 @@ NDISP=":6"
 OUT="$SRC/docs"
 DPI=96
 PROFILES=()
+MAIN=""
 
-while getopts "d:o:p:h" opt; do
+while getopts "d:o:p:mh" opt; do
   case "$opt" in
     d) NDISP="$OPTARG" ;;
     o) OUT="$OPTARG" ;;
     p) PROFILES+=("$OPTARG") ;;
-    *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    m) MAIN=1 ;;
+    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 
@@ -275,6 +279,163 @@ check_log() {
   fi
 }
 
+# ── demo windows one at a time, two GUI apps among them (bin/record-demo.sh, the main picture) ──
+count() { run 'return #client.get()' | sed -n 's/^ *double //p'; }
+
+spawn() { # spawn CMD...: a client on the cursor line, once it has painted
+  local before now; before="$(count)"
+  (cd "$TMP/cfg" && DISPLAY="$NDISP" HOME="$TMP/home" XDG_DATA_HOME="$TMP/home/.local/share" \
+    ENV=/dev/null LESSHISTFILE=- exec "$@" >>"$TMP/apps.log" 2>&1) &
+  for _ in $(seq 200); do now="$(count)"; [[ "$now" == "$before" ]] || break; sleep 0.1; done
+  [[ "$now" != "$before" ]] || die "$1 opened no window; nothing written"
+  settled "$TMP/raw/spawn.png"
+}
+# a steady cursor: a blinking one differs from frame to frame
+win() { spawn kitty -o cursor_blink_interval=0 -e "$@"; }
+
+# the GUI windows in view, as class=WxH+X+Y
+guis() {
+  run 'local r = {}
+    for _, c in ipairs(screen.primary.clients) do
+      local g = c:geometry()
+      if c.class ~= "kitty" then r[#r + 1] = ("%s=%dx%d+%d+%d"):format(c.class, g.width, g.height, g.x, g.y) end
+    end
+    return table.concat(r, " ")' | sed -n 's/^ *string "\(.*\)"$/\1/p'
+}
+
+# thunar draws a generic icon until a thumbnail is there, and for good if none
+# comes: look for each picture's commonest colour in its window
+thumbnails() { # thumbnails FILE GEOMETRY
+  local color
+  for color in "${PICTURE_COLORS[@]}"; do
+    (($(magick "$1" -crop "$2" +repage -shave 24x24 -fuzz 2% -fill black +opaque "$color" \
+      -fill white -opaque "$color" -format '%[fx:round(mean*w*h)]' info:) > 400)) || return 1
+  done
+}
+
+settled() { # settled FILE: the screen once two shots agree and the GUI windows have painted
+  local f="$1" last="" now g blank
+  for _ in $(seq 40); do
+    DISPLAY="$NDISP" import -window root "$f"
+    now="$(magick "$f" -format '%#' info:)" blank=""
+    # a window that maps before it paints is one flat colour inside its inset
+    for g in $(guis); do
+      [[ "$g" != Thunar=* ]] || thumbnails "$f" "${g#*=}" || blank=1
+      (($(magick "$f" -crop "${g#*=}" +repage -shave 24x24 -format '%k' info:) > 16)) || blank=1
+    done
+    [[ "$now" == "$last" && -z "$blank" ]] && return 0
+    last="$now"; sleep 0.4
+  done
+  die "$f: the screen did not settle, or a GUI window stayed blank or without thumbnails; nothing written"
+}
+
+# word wrap everywhere: a word broken at the window's edge reads as cut off
+prompt='PS1="kaito@arch-tenshi ~ \$ "; export PS1; exec sh -i'
+shell() { win sh -c "$1; $prompt"; }
+edit() { win nvim --clean -n -c 'set linebreak display= fillchars=lastline:\ ' "$1"; }
+page() { win less --wordwrap "$1"; }
+
+gui_setup() { # scratch profiles for the GUI apps; before start
+  # xfconfd and tumblerd are started by the bus, which is older than the scratch
+  # dirs: without this they would use the user's own ~/.config and ~/.cache
+  HOME="$TMP/home" dbus-update-activation-environment HOME XDG_CONFIG_HOME XDG_CACHE_HOME >/dev/null 2>&1
+  # a nested vimado writes its GTK theme only with a runtime dir of its own; not
+  # under $TMP, whose path can be too long for a socket
+  RUN="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/vimado-demo.XXXX")"
+  trap 'cleanup; rm -rf "$RUN"' EXIT
+  export XDG_RUNTIME_DIR="$RUN"
+  mkdir -p "$TMP/home/pictures" "$XDG_CONFIG_HOME/xfce4/xfconf/xfce-perchannel-xml" "$TMP/chromium/Default"
+  # one row of pictures: a second one would be cut off in the smallest tile
+  PICTURE_COLORS=()
+  while read -r name wallpaper; do
+    cp "$SRC/wallpapers/$wallpaper.svg" "$TMP/home/pictures/$name.svg"
+    PICTURE_COLORS+=("$(magick "$SRC/wallpapers/$wallpaper.svg" -resize 256x -alpha off -depth 8 \
+      -format %c histogram:info: | sort -rn | sed -n '1s/.*\(#[0-9A-F]\{6\}\).*/\1/p')")
+  done <<'EOF'
+city city
+meadow nahui-aero
+sunset nahui-vaporwave
+EOF
+  # no side pane (it lists this machine's places and disks) and no path bar
+  cat >"$XDG_CONFIG_HOME/xfce4/xfconf/xfce-perchannel-xml/thunar.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="thunar" version="1.0">
+  <property name="last-side-pane" type="string" value="THUNAR_SIDEPANE_TYPE_HIDDEN_SHORTCUTS"/>
+  <property name="last-location-bar" type="string" value="void"/>
+  <property name="last-menubar-visible" type="bool" value="false"/>
+  <property name="last-statusbar-visible" type="bool" value="false"/>
+  <property name="misc-window-title-style" type="string" value="THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX"/>
+  <property name="last-icon-view-zoom-level" type="string" value="THUNAR_ZOOM_LEVEL_200_PERCENT"/>
+  <property name="last-view" type="string" value="ThunarIconView"/>
+  <property name="misc-volume-management" type="bool" value="false"/>
+</channel>
+EOF
+  # the window manager's frame, not chromium's own title bar
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$TMP/chromium/Default/Preferences"
+  cp "$SRC/wallpapers/cat-warrior.svg" "$TMP/home/cat-warrior.svg"
+  cat >"$TMP/home/cat-warrior.html" <<'EOF'
+<!doctype html><meta charset="utf-8"><title>cat-warrior</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#efe6d2}
+img{width:100%;height:100%;object-fit:contain;display:block}</style>
+<img src="cat-warrior.svg" alt="">
+EOF
+}
+
+files() { spawn thunar --window "$TMP/home/pictures"; }
+browse() { # no network: a proxy nobody listens on; a size, or it opens maximized
+  TMPDIR="$RUN" spawn chromium --user-data-dir="$TMP/chromium" --app="file://$TMP/home/$1.html" --no-first-run \
+    --no-default-browser-check --password-store=basic --disable-background-networking \
+    --disable-component-update --disable-sync --proxy-server=127.0.0.1:9 --window-size=400,400
+}
+
+# the README's main picture: three lines, on the first a tiled editor, a GUI app
+# in its mat and a prompt, over the cat. Type large enough to read at 800 px
+hero() {
+  gui_setup
+  local conf='return {
+  theme = "manga-kami",
+  wallpaper_mode = "panel",
+  gutter = true,
+
+  -- firefox opens on a line named web
+  line_rules = {
+    { class = "firefox", line = "web" },
+  },
+
+  -- mod+F2 opens this file, as Zc does
+  keys = { ["mod+F2"] = { "Z", "c" } },
+}'
+  printf '%s\n' "$conf" >"$USERCONF"
+  printf -- '-- ~/.config/vimado/config.lua\n%s\n' "$conf" >"$TMP/cfg/config.lua"
+  local big=(kitty -o cursor_blink_interval=0 -o font_size=16 -e) paper='hi Normal guibg=NONE ctermbg=NONE'
+  start 1440x900
+  # the pointer on the bar: a window re-tiled under it would take the focus
+  DISPLAY="$NDISP" xdotool mousemove 720 2
+  spawn "${big[@]}" nvim --clean -n -c "$paper" -c 'set noruler fillchars=eob:\ ' config.lua
+  files
+  spawn "${big[@]}" sh -c "printf '%s\n' 'kaito@arch-tenshi ~ \$ vimado --version'; bin/vimado --version; $prompt"
+  key --delay 100 super+t n; sleep 1
+  spawn "${big[@]}" htop -p "$APID"
+  spawn "${big[@]}" sh -c "$prompt"
+  key --delay 100 super+t n; sleep 1
+  spawn "${big[@]}" less CHANGELOG.md
+  key super+1; sleep 1
+  run 'for _, c in ipairs(screen.primary.selected_tag:clients()) do
+    if c.class == "Thunar" then c.floating = true; c:geometry{ x = 230, y = 610, width = 490, height = 230 }
+    elseif c.name ~= "config.lua" and not c.name:find("NVIM") and not c.name:find("nvim") then
+      c.floating = true; c:geometry{ x = 960, y = 700, width = 440, height = 150 }
+    end
+  end' >/dev/null
+  sleep 5   # outlast the startup toast
+  settled "$TMP/raw/hero.png"
+  expect_image hero
+  expect hero "not three lines of 3, 2 and 1 windows, two floating" '(function()
+    local n, float = {}, 0
+    for i, t in ipairs(screen.primary.tags) do n[i] = #t:clients() end
+    for _, c in ipairs(screen.primary.clients) do if c.floating then float = float + 1 end end
+    return table.concat(n, " ") == "3 2 1" and float == 2 end)()'
+}
+
 # bin/record-demo.sh sources this file for the setup and helpers above
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
 
@@ -321,12 +482,14 @@ if ((${#PROFILES[@]})); then
   exit 0
 fi
 
+command -v thunar >/dev/null || die "missing dependency: thunar"
+[[ -z "$MAIN" ]] || { hero; stop; check_log; png8 "$TMP/raw/hero.png" "$OUT/screenshot.png"; exit 0; }
+
 # ── captures ────────────────────────────────────────────────────────────────
 set_theme manga-kami
 start 1440x900
 apps
 settle 1430 890
-shot hero
 key --delay 100 super+shift+z b; sleep 1.5; shot aux-hidden
 key --delay 100 super+shift+z b; sleep 1.2
 open_launcher; expect_palette launcher; shot launcher
@@ -493,6 +656,8 @@ for theme in manga-kami nahui-midnight; do
   stop
 done
 
+hero
+stop
 check_log
 
 # ── write PNG8 (no visible loss on this palette, ~3x smaller) ───────────────

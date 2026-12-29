@@ -183,8 +183,9 @@ page(
     'vimado',
     'vi',
     'What vimado is',
-    'A window manager that works like vim and looks like manga.',
+    'A window manager that edits like vim and looks like manga.',
     body('README', next(s[1] for s in SEC['README'] if s[0] == 1)),
+    sec('README', 'How it works'),
     sec('README', 'Features'),
     sec('README', 'Skins'),
     sec('README', 'Questions and bugs'),
@@ -204,9 +205,9 @@ page(
     'install',
     'in',
     'Install',
-    'From a checkout for yourself, or for every user of the machine.',
+    'As a package for every user of the machine, or from a checkout for yourself.',
     ('unreleased',),
-    sec('README', 'Quick start'),
+    body('README', 'Install'),
     ('command',),
     *[
         sec('INSTALL', t)
@@ -1371,7 +1372,7 @@ for p in pages:
         lambda m: re.sub(r' data-(?:midnight|paper)="[^"]+"', '', m[0]) if f'src="{m[1]}"' in p['html'] else m[0],
         p['html'],
     )
-hero = image('A vimado desktop in manga-kami: the bar, the gutter, htop and nvim', 'docs/screenshot.png')
+hero = image('A vimado desktop in manga-kami: three lines in the gutter, an editor, a file manager and a prompt, and the cat on the wallpaper', 'docs/screenshot.png')
 demo = next(m for m in re.finditer(r'!\[([^\]]*)\]\((docs/demo\.gif)\)', src['README']))
 data_home = dict(released=RELEASED, demo=recording(R / demo[2], demo[1]), shot=hero)
 shown = ''.join(p['html'] for p in pages) + hero

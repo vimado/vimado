@@ -24,6 +24,8 @@ Both have the same features and keys; only the drawing and the wording differ
 | `manga-sakura` 桜 blossom pink | ![manga-sakura](screens/theme-manga-sakura.png) | `#ad2c45` | `#f8e7ea` | `#2b1519` |
 <!-- gen:themes:manga:end -->
 
+Toasts have an ink header, an accent `✦` before the title and a hard shadow. `★` marks the tiled master.
+
 ### nahui
 
 <!-- gen:themes:nahui:start -->
@@ -36,6 +38,8 @@ Both have the same features and keys; only the drawing and the wording differ
 | `nahui-aero` Frutiger Aero glass, meadow wallpaper | ![nahui-aero](screens/theme-nahui-aero.png) | `#1769aa` | `#eaf8ff` | `#0d3b66` |
 | `nahui-vaporwave` sunset pink and cyan, grid wallpaper | ![nahui-vaporwave](screens/theme-nahui-vaporwave.png) | `#ff71ce` | `#12051f` | `#fff3ff` |
 <!-- gen:themes:nahui:end -->
+
+One accent serves every line. Toasts are raised cards with an icon tile.
 
 `nahui-vivid` and `nahui-vivid-light` were `nahui-forest` and `nahui-forest-light` before #520. The old ids
 still load, with a startup toast naming the new one; they will be dropped in a later release.

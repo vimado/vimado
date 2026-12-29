@@ -7,7 +7,7 @@ Homepage: https://github.com/vimado/vimado
 Depends: awesome (>= 4.3)
 Recommends: kitty, neovim, less, pamixer, brightnessctl, thunar, maim, xclip, xss-lock, i3lock, x11-xserver-utils, xsettingsd, policykit-1-gnome, udiskie, librsvg2-common
 Suggests: playerctl, mpc, picom, network-manager-gnome, xinit, ssh-askpass, qt6ct, xserver-xephyr, xterm, x11-utils, figlet, inotify-tools, xprintidle, gir1.2-gtk-3.0, socat, curl, swaylock, swayidle, wl-clipboard, wlr-randr
-Description: AwesomeWM as a vim document, with modal keys and two skins
+Description: window manager that edits like vim and looks like manga
  vimado is a window manager setup for AwesomeWM 4.3 in plain Lua. The desktop
  is a vim document: tags are lines, windows are words, and vim's motions,
  operators and text objects work on them. It has bars, a command palette,

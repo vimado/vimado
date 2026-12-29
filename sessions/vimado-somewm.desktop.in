@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=vimado (somewm)
-Comment=vimado on somewm, the Wayland AwesomeWM
+Comment=Edits like vim and looks like manga, on somewm (Wayland)
 Exec=@EXEC@
 TryExec=somewm
 Type=Application
