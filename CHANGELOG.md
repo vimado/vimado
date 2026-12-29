@@ -10,6 +10,7 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
   installed apps are found. In nahui at 1280x800 the footer and the last rows were below the edge.
 - vimado tutor's panel starts with the key that comes first, `mod+;`, whenever a step's keys would go to the window
   instead. It was the dim last line.
+- The README's trial line for Arch installs `less`, which opens the docs (`mod+shift+z h`).
 
 ## 0.1.0 (2026-12-29)
 

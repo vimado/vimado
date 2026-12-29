@@ -32,7 +32,7 @@ vimado runs in a window on your current X desktop, before you install it. Get wh
 upgrades your system, since Arch doesn't support partial upgrades):
 
 ```bash
-sudo pacman -Syu --needed awesome git xorg-server-xephyr xterm xorg-xprop
+sudo pacman -Syu --needed awesome git xorg-server-xephyr xterm xorg-xprop less
 ```
 
 On Ubuntu 24.04:
