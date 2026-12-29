@@ -48,8 +48,6 @@ def sections(text):
     return out + [cur]
 
 
-# from the first numbered section on: no doc has to remember to drop the notice
-RELEASED = bool(re.search(r'^## \d+\.\d+', (R / 'CHANGELOG.md').read_text(), re.M))
 SEC = {k: sections(v) for k, v in src.items()}
 used = set()
 
@@ -213,12 +211,11 @@ page(
     'in',
     'Install',
     'As a package for every user of the machine, or from a checkout for yourself.',
-    ('unreleased',),
     body('README', 'Install'),
     ('command',),
     *[
         sec('INSTALL', t)
-        for t in ('Ways to install', 'Arch (AUR)', 'Ubuntu (.deb)', 'install.sh', 'System-wide')
+        for t in ('Ways to install', 'Arch', 'Ubuntu (.deb)', 'install.sh', 'System-wide')
     ],
     sec('INSTALL', 'Dependencies'),
 )
@@ -1332,13 +1329,6 @@ for p in sorted(pages, key=lambda p: p['kind'] == 'ref'):
         CUR = getattr(part, 'doc', C)
         if isinstance(part, str):
             h.append(M.blocks(part.split('\n')))
-        elif part[0] == 'unreleased':
-            if not RELEASED:
-                h.append(
-                    '<div class="gone part"><b>vimado is not released yet.</b><p>There is no package to download: the AUR package and the '
-                    '<code>.deb</code> below come with the first release. Until then, install from a checkout, with '
-                    '<a href="#start-install/installsh">install.sh</a> or <a href="#start-install/system-wide">make install</a>.</p></div>'
-                )
         elif part[0] == 'command':
             h.append(
                 '<h2 id="command">The vimado command</h2><p>After <code>make install</code> it is <code>vimado</code>. In a checkout it is <code>bin/vimado</code>.</p>'
@@ -1429,7 +1419,7 @@ for p in pages:
     )
 hero = image('A vimado desktop in manga-kami: three lines in the gutter, an editor, a file manager and a prompt, and the cat on the wallpaper', 'docs/screenshot.png')
 demo = next(m for m in re.finditer(r'!\[([^\]]*)\]\((docs/demo\.gif)\)', src['README']))
-data_home = dict(released=RELEASED, demo=recording(R / demo[2], demo[1]), shot=hero)
+data_home = dict(demo=recording(R / demo[2], demo[1]), shot=hero)
 shown = ''.join(p['html'] for p in pages) + hero
 shots = {n: f for n, f in shots.items() if n not in TWINS or f'shots/{n}.webp' in shown}
 lost = sorted(n for n in shots if not any(f'shots/{n}.webp' in p['html'] + hero for p in pages))
