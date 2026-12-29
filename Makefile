@@ -309,3 +309,14 @@ xephyr:  ## run vimado in a nested Xephyr display (functional test)
 
 bench:  ## window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME)
 	bin/bench-wm-ops.sh $(BENCH_ARGS)
+
+# docs/MAINTAINING.md "Releases", steps 3 and 7. They edit tracked files (vimado/version.lua, CHANGELOG.md,
+# packaging/arch/PKGBUILD) and nothing else: no commit, no tag, no push. Not part of check.
+.PHONY: release-prep release-next
+release-prep:  ## step 3 of a release: VERSION=X.Y.Z into vimado/version.lua, the PKGBUILD and CHANGELOG.md's Unreleased, dated DATE (default today)
+	$(if $(VERSION),,$(error usage: make release-prep VERSION=X.Y.Z [DATE=YYYY-MM-DD]))
+	@$(LUA) bin/release-prep.lua release "$(VERSION)" "$(or $(DATE),$(shell date +%F))"
+
+release-next:  ## step 7 of a release: main carries VERSION=X.Y.Z with -dev and a new Unreleased section
+	$(if $(VERSION),,$(error usage: make release-next VERSION=X.Y.Z))
+	@$(LUA) bin/release-prep.lua next "$(VERSION)"
