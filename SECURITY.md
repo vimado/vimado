@@ -8,7 +8,8 @@ Please don't open a public issue. Report it in private on GitHub: open the repos
 The address `vimi@vimado.org` in the commits is not a contact: mail to it may never be read.
 
 Say what an attacker needs (a local process, a web page, a chat model's answer), what they get, and how to
-reproduce it. Only the current `main` gets fixes; there is no release yet.
+reproduce it. Fixes go to `main` and the next release; older releases don't
+get them.
 
 ## Where to look
 

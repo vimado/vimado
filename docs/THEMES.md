@@ -221,6 +221,9 @@ strip below or above the gutter empty, where on X the gutter runs past it. The g
 #435, leaves the bottom's reserves free (vimado's keyboard, a bottom dock, an external keyboard's zone such as
 wvkbd's), or it would push them off the screen. A layer-shell client sets its own zone; vimado only makes room.
 
+**Text** (somewm draws it, not vimado): a title too long for its titlebar is cut at a word, without an ellipsis, and
+letter spacing is not drawn.
+
 **Compositor effects**: what vimado used of picom, and where it comes from on somewm.
 
 | effect | vimado on X | on somewm |
