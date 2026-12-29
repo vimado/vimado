@@ -63,8 +63,8 @@ cell for draws nothing there, so one config works across a day / night pair of d
 | `sys` | — (the gutter holds them) | the cpu / mem / net / vol / battery cells, while the gutter hides |
 | `tray`, `palette`, `osk`, `kbd`, `agent`, `ai`, `clock` | the tray, the touch buttons, the keyboard chip, the agent cell, the AI pill, the clock | the same, in nahui's look |
 
-Without a keyboard, nahui's gutter shows and hides from the palette: type or tap to "Toggle gutter". At `touch`
-and `tv` density the bar has a palette button and an on-screen keyboard button for it. `gutter = "auto"` shows the
+Without a keyboard, nahui's gutter shows and hides from the desk menu: right-click the desktop (at `touch` and
+`tv` density, hold a finger on it) and pick "Toggle gutter". The palette has the same row. `gutter = "auto"` shows the
 gutter by itself once two lines hold windows.
 
 ### Insets

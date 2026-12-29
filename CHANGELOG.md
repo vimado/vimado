@@ -21,6 +21,8 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
   text or `{ text, alert, level }`. Part of 1.0.0, which is unreleased.
 
 ### Added
+- Desk menu: a "toggle gutter" row (`Zb`), so the gutter shows and hides with the mouse alone, in both skins. Its
+  keycaps follow the `keys` knob.
 - Packages: `vimado` in the AUR, and a `.deb` for Ubuntu 24.04 and 26.04 on each GitHub release. INSTALL.md "Arch
   (AUR)" and "Ubuntu (.deb)"; `make test-package` builds and tests both in clean containers.
 - `make install` and `make uninstall` (#824): vimado system-wide, with `PREFIX`, `DESTDIR` and `WITHOUT_FONTS`, from a
@@ -222,8 +224,11 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
   tooltip; the focused tab's bracket and hatch run over its window controls; the palette's placeholder is readable,
   its rows have line pictograms and sentence case; the desk menu draws nahui's keycaps; the gutter's clock and folded
   widgets no longer wrap or clip at 32px; the tutor's panel is a raised card.
-- The palette's modes section and the key hint strip print punctuation keys as characters: `mod+;`, not
-  `MOD4+SEMICOLON`. Naming an unnamed line no longer shows an empty hint.
+- nahui's small text on raised surfaces is readable in all six themes (5.1:1 or more, was 2.5:1 in nahui-midnight):
+  desk menu headings, icons and line numbers, the toasts' time and source, the power dialog's head.
+- manga's focused bar tab carries its underline, screentone and divider over the window controls.
+- The palette's modes section, the key hint strip and the key help print punctuation keys as characters: `mod+;`, not
+  `MOD4+SEMICOLON`, and `mod+:` for the palette, not `Mod+Shift+;`: the character shift types on your layout. Naming an unnamed line no longer shows an empty hint.
 - The vivid themes no longer log a missing wallpaper at every start; they draw a plain ground.
 - The empty line's card shows its whole hint at any DPI: at 100 dpi, among others, it was one pixel too narrow and cut
   "mod+r to launch" short.
