@@ -56,7 +56,8 @@ Licence texts are the upstream files, byte for byte, renamed only to sit next to
 | Asset | Used by the WM | How |
 |-------|----------------|-----|
 | wallpaper-midnight, wallpaper-paper (nahui wallpapers) | yes | shipped as `wallpapers/nahui-midnight.svg`, `wallpapers/nahui-paper.svg` (named by theme id); byte-identical to the design snapshot |
-| manga-cat-warrior, manga-city (wallpapers) | yes | shipped as `wallpapers/cat-warrior.svg`, `wallpapers/city.svg`; byte-identical to the design snapshot |
+| manga-city (wallpaper) | yes | shipped as `wallpapers/city.svg`; byte-identical to the design snapshot |
+| cat-warrior (wallpaper) | yes | `wallpapers/cat-warrior.svg`; drawn for vimado in code by its AI agent, vimi ([credits](CREDITS.md)), and replaces the design snapshot's manga-cat-warrior. Its lettering is paths: no font |
 | nahui-aero, nahui-vaporwave (nahui wallpapers) | yes | shipped as `wallpapers/nahui-aero.svg`, `wallpapers/nahui-vaporwave.svg`; drawn for vimado from the Cool Chess design system |
 | nahui's line pictograms (`vimado/lineicons.lua`) | yes | path data; several are [Lucide](CREDITS.md)'s, licence text in `docs/licenses/Lucide-LICENSE.txt` |
 | `assets/Icons/*.svg`, `assets/Logos/*.svg` | no (nothing in `vimado/` references them) | not needed |
