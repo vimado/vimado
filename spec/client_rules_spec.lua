@@ -50,6 +50,20 @@ describe("client_rules.check", function()
     assert.matches("unknown key 'callback'", check{ { properties = { callback = "x" } } })
   end)
 
+  it("refuses properties awesome does nothing with, naming what to use", function()
+    assert.matches("properties%.honor_size_hints: .*use 'size_hints_honor'",
+      check{ { properties = { honor_size_hints = true } } })
+    assert.matches("properties%.master: awesome ignores it .*setmaster",
+      check{ { properties = { master = true } } })
+    assert.matches("properties%.slave: awesome ignores it .*setslave",
+      check{ { properties = { slave = false } } })
+    assert.is_nil(check{ { properties = { size_hints_honor = false } } })
+  end)
+
+  it("accepts no property it also refuses", function()
+    for k in pairs(cr.NO_EFFECT) do assert.is_nil(cr.PROPERTIES[k], k) end
+  end)
+
   it("rejects bad property value types", function()
     assert.matches("floating must be true or false",
       check{ { properties = { floating = "yes" } } })
