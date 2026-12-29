@@ -4,6 +4,11 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 
 ## Unreleased
 
+### Added
+
+- An Arch package on the release page, beside the `.deb`: download it and install it with `sudo pacman -U`
+  ([INSTALL.md](INSTALL.md#arch)). The AUR, which 0.1.0 names, takes no new accounts for now; a package there comes later.
+
 ### Fixed
 
 - The command palette and the launcher stay inside the screen when their list grows after they opened, as it does when the

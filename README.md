@@ -66,7 +66,8 @@ bin/test-xephyr.sh
 **A package** serves every user of the machine and adds a "vimado" login entry beside awesome's. Your awesome config is
 left alone.
 
-- **Arch:** `vimado` from the AUR ([how](INSTALL.md#arch-aur)).
+- **Arch:** the `.pkg.tar.zst` of the [latest release](https://github.com/vimado/vimado/releases/latest)
+  ([how](INSTALL.md#arch)).
 - **Ubuntu 24.04 and 26.04:** the `.deb` of the [latest release](https://github.com/vimado/vimado/releases/latest)
   ([how](INSTALL.md#ubuntu-deb)).
 - **Other distros:** `sudo make install` from a checkout ([how](INSTALL.md#system-wide)).

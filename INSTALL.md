@@ -24,7 +24,7 @@ difference is a few ms a key, so it matters most on slow machines.
 
 ## Ways to install
 
-| | a package: [Arch](#arch-aur), [Ubuntu](#ubuntu-deb) | [`make install`](#system-wide) | [`install.sh`](#installsh) |
+| | a package: [Arch](#arch), [Ubuntu](#ubuntu-deb) | [`make install`](#system-wide) | [`install.sh`](#installsh) |
 |---|---|---|---|
 | for | every user of the machine | the same, on other distros | hacking on vimado, or one user |
 | files | a read-only copy in `/usr` | a read-only copy under `PREFIX` | stay in the checkout; links from your home |
@@ -35,21 +35,23 @@ difference is a few ms a key, so it matters most on slow machines.
 Pick one: with `install.sh` beside another, your links in `~/.config/systemd/user` and `~/.config/awesome` stay on
 the checkout.
 
-## Arch (AUR)
+## Arch
 
-The package is [`vimado`](https://aur.archlinux.org/packages/vimado), built from the release's source. With an AUR
-helper:
-
-```bash
-paru -Syu vimado
-```
-
-Or by hand, after a full upgrade (`sudo pacman -Syu`), since `makepkg -si` installs awesome from your last sync:
+Download `vimado-<version>-1-any.pkg.tar.zst` from the
+[latest release](https://github.com/vimado/vimado/releases/latest). Upgrade the system first, since the package brings
+in awesome and Arch doesn't support partial upgrades:
 
 ```bash
-git clone https://aur.archlinux.org/vimado.git && cd vimado
-makepkg -si
+sudo pacman -Syu
 ```
+
+Then, in the directory the download is in:
+
+```bash
+sudo pacman -U ./vimado-*-any.pkg.tar.zst
+```
+
+Give pacman the file, not its address: for a package from the web it wants a signature, and this one has none.
 
 It depends on awesome only. The programs the default keys use are optional dependencies; the line under
 [Dependencies](#dependencies) installs them.
@@ -58,7 +60,8 @@ Then log out and choose "vimado". What the package puts where, the session daemo
 [those of `make install`](#system-wide) with `PREFIX=/usr`. `vimado setup`, once per user, adds your own `config.lua`,
 kitty's themes and the session env ([per-user files](#per-user-files)).
 
-To remove it, each user who ran `vimado setup` first runs:
+It doesn't update by itself: `pacman -Syu` leaves it as it is. To upgrade, install the next release's package the same
+way. An AUR package comes later. To remove it, each user who ran `vimado setup` first runs:
 
 ```bash
 vimado setup --undo
