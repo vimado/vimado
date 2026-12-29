@@ -2,6 +2,8 @@
 
 vimado and `vimado.api` have separate versions: the headings here are vimado's, each *API* part names `vimado.api`'s.
 
+## Unreleased
+
 ## 0.1.0 (2026-12-29)
 
 The first public release. vimado turns [AwesomeWM](https://awesomewm.org) 4.3 into a window manager that edits like vim
