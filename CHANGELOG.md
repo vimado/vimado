@@ -8,6 +8,8 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 
 - The command palette and the launcher stay inside the screen when their list grows after they opened, as it does when the
   installed apps are found. In nahui at 1280x800 the footer and the last rows were below the edge.
+- vimado tutor's panel starts with the key that comes first, `mod+;`, whenever a step's keys would go to the window
+  instead. It was the dim last line.
 
 ## 0.1.0 (2026-12-29)
 

@@ -132,7 +132,7 @@ A combo something else already holds is skipped with a warning in awesome's log,
 desktop. It opens a nested vimado (`bin/test-xephyr.sh`) whose windows are the lesson's words,
 xterms titled and drawn as a word (in figlet's big type when figlet is installed), on lines that
 are tags. A panel states each step's goal, echoes your keys against a par, and explains a wrong
-move. Press `ctrl+shift` in its window first, so it gets every key (again to release); until then your own window
+move. Its first line asks for `mod+;` while the step's keys would go to the window. Press `ctrl+shift` in its window first, so it gets every key (again to release); until then your own window
 manager takes the keys it uses, and the next ones can reach your real windows. A vimado around it
 leaves its own mode for `ctrl+shift`. Restart a lesson to reset it. `bin/vimado-tutor -l` lists
 the lessons: words (`h l 0 $ e w b`), lines (`j k G gg {n}G`), opening apps (`a A I o O`),

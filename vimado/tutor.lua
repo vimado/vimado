@@ -471,6 +471,13 @@ function M.gate(grab, heard, held)
   return grab ~= true, grab == false and (held or not heard)
 end
 
+-- must the mode key come before the step's keys? While no mode runs they type
+-- into the lesson's window. mode: vimado.modes.info().mode or nil; palette: is
+-- it open (it has the keys then). A lesson in insert mode needs no mode
+function M.mode_first(lesson, state, mode, palette)
+  return state == "step" and not lesson.insert and mode == nil and not palette
+end
+
 -- a lesson word's xterm argv: the word in figlet's big type when figlet is
 -- installed, else in a large font; class: its WM_CLASS class (lesson.classes,
 -- for `f` and `*`), else XTerm's. Words are [a-z]+ (spec), safe in sh -c.

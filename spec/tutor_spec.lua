@@ -259,4 +259,15 @@ describe("the host's keyboard", function()
     assert.are.same({ false, false }, { tutor.gate(true, true, true) })
     assert.are.same({ true, false }, { tutor.gate(nil, true, true) })  -- xprop went: can't tell
   end)
+
+  it("asks for the mode key first wherever a step's keys would reach the window", function()
+    local words, vanilla = tutor.find("words"), tutor.find("vanilla")
+    assert.is_true(tutor.mode_first(words, "step", nil, false))
+    assert.is_false(tutor.mode_first(words, "step", "normal", false))
+    assert.is_false(tutor.mode_first(words, "step", "client", false))
+    assert.is_false(tutor.mode_first(words, "step", nil, true))  -- the pick list has the keys
+    assert.is_false(tutor.mode_first(words, "setup", nil, false))
+    assert.is_false(tutor.mode_first(words, "done", nil, false))
+    assert.is_false(tutor.mode_first(vanilla, "step", nil, false))  -- insert mode throughout
+  end)
 end)

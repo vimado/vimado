@@ -70,16 +70,24 @@ local function dim(str)
 end
 
 local function body()
-  local out = {}
+  local out, strings = {}, require("vimado.skin").strings[palette.skin]
   local ask, hold = false, false
   if host then ask, hold = tutor.gate(grab, heard, held) end
   if ask then
-    out[1] = "<b>" .. rich(require("vimado.skin").strings[palette.skin].tutor_grab) .. "</b>"
+    out[1] = "<b>" .. rich(strings.tutor_grab) .. "</b>"
     out[2] = ""
   end
+  -- a held step has one key to press, ctrl+shift; the scores of a finished lesson stay
+  hold = hold and state ~= "done"
+  local info = require("vimado.modes").info()
+  local mode_first = not hold
+    and tutor.mode_first(lesson, state, info and info.mode, require("vimado.cmdpalette").query() ~= nil)
+  if mode_first then
+    out[#out + 1] = "<b>" .. rich(strings.tutor_mode) .. "</b>"
+    out[#out + 1] = ""
+  end
   out[#out + 1] = "<b>" .. ui.esc("vimado tutor · " .. lesson.title) .. "</b>"
-  -- the scores of a finished lesson stay: no key to press there
-  if hold and state ~= "done" then return table.concat(out, "\n") end
+  if hold then return table.concat(out, "\n") end
   if state == "setup" then
     out[#out + 1] = dim("opening the lesson's windows...")
   elseif state == "step" then
@@ -103,8 +111,10 @@ local function body()
     local nxt = tutor.LESSONS[index + 1]
     out[#out + 1] = dim(nxt and ("next lesson: " .. nxt.id) or "that was the last lesson")
   end
-  out[#out + 1] = ""
-  out[#out + 1] = dim("mod+; enters normal mode, Escape leaves it")
+  if not mode_first then
+    out[#out + 1] = ""
+    out[#out + 1] = dim("mod+; enters normal mode, Escape leaves it")
+  end
   return table.concat(out, "\n")
 end
 
@@ -280,7 +290,8 @@ function M.start(id)
     draw()
     recheck()
   end)
-  for _, sig in ipairs({ "vimado::modal", "vimado::lines", "vimado::folds", "vimado::paragraphs" }) do
+  for _, sig in ipairs({ "vimado::modal", "vimado::lines", "vimado::folds", "vimado::paragraphs",
+      "vimado::palette" }) do
     awesome.connect_signal(sig, recheck)
   end
   for _, sig in ipairs({ "manage", "unmanage", "tagged", "untagged", "focus", "swapped",
