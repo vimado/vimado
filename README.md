@@ -176,7 +176,9 @@ All twelve themes, density, DPI, portrait screens and the rest of the tour: [doc
 | [docs/API.md](docs/API.md) | `vimado.api`, the stable API for your own Lua modules |
 | [docs/mcp.md](docs/mcp.md), [docs/ai.md](docs/ai.md) | agents over MCP; the Ollama chat |
 | [docs/ASSETS.md](docs/ASSETS.md) | fonts, programs per distro, session daemons |
-| [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) | working on vimado; reporting a vulnerability |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) | sending a change; reporting a vulnerability |
+| [docs/MAKE.md](docs/MAKE.md), [docs/BENCHMARKS.md](docs/BENCHMARKS.md), [docs/somewm-tests.md](docs/somewm-tests.md) | make targets, benchmarks, testing on somewm |
+| [docs/MAINTAINING.md](docs/MAINTAINING.md) | packages, releases |
 | [CHANGELOG.md](CHANGELOG.md) | what changed |
 
 ## Questions and bugs

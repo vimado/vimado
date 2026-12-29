@@ -248,7 +248,7 @@ stack_missing() {
       found=1
     fi
     [[ "$found" -eq 1 ]] ||
-      printf '  %-13s %-8s %s (pacman -S %s | apt install %s)\n' "$name" "$tier" "$role" "$arch" "$ubuntu"
+      printf '  %-13s %-8s %s (pacman -Syu %s | apt install %s)\n' "$name" "$tier" "$role" "$arch" "$ubuntu"
   done
 }
 MISSING="$(stack_missing)"
