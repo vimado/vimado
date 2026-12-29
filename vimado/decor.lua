@@ -126,9 +126,11 @@ local function build(s)
   local tw1, th1 = compat.preferred_size(title, s)
   local tw2, th2 = compat.preferred_size(hint, s)
   local th0 = art and art.forced_height or 0
-  bubble.width = math.max(math.ceil(math.max(tw1, tw2)), art and art_h or 0) + palette.dpx(28)
+  -- the margins as the container takes them: dpx(28) can round 1px under 2 * dpx(14)
+  local pad = 2 * palette.dpx(14)
+  bubble.width = math.max(math.ceil(math.max(tw1, tw2)), art and art_h or 0) + pad
   bubble.x = s.geometry.x + math.floor((s.geometry.width - bubble.width) / 2)
-  bubble.height = th0 + th1 + th2 + palette.dpx(28)
+  bubble.height = th0 + th1 + th2 + pad
   bubble.y = s.geometry.y + math.floor((s.geometry.height - bubble.height) / 2)
   local function refresh_bubble()
     local t = aux.primary_tag(s)
