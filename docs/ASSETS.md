@@ -69,8 +69,8 @@ prints the ones not found (print only: a missing program, core or not, never fai
 **optional**: vimado degrades gracefully without it. The Ubuntu names were checked against
 the package lists of 24.04 (noble) and 26.04 (resolute), and apt installs the core ones with vimado's `.deb`. The
 packages have these programs as dependencies too: core is *recommended* in the `.deb`, everything else *suggested*, and
-all are optional on Arch (`packaging/`, checked by `spec/packaging_spec.lua`). What was run on Ubuntu: the `.deb` in
-containers and `make check`, on both releases, and the [trial](../README.md#try-it-first), on 24.04. The programs
+all are optional on Arch (`packaging/`, checked by `spec/packaging_spec.lua`). What was run on Ubuntu, in
+containers of both releases: the `.deb`, `make check` and the [trial](../README.md#try-it-first). The programs
 themselves were tried only on Arch.
 
 | Command | Role | Arch | Ubuntu | Tier |

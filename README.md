@@ -35,7 +35,7 @@ upgrades your system, since Arch doesn't support partial upgrades):
 sudo pacman -Syu --needed awesome git xorg-server-xephyr xterm xorg-xprop less
 ```
 
-On Ubuntu 24.04:
+On Ubuntu 24.04 or 26.04 (tried in containers of both):
 
 ```bash
 sudo apt install awesome git xserver-xephyr xterm x11-utils
