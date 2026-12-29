@@ -1303,16 +1303,17 @@ local function nahui_hint(s, undo)
     text_levels[i] = math.ceil((compat.preferred_size(tb))) + 2 * palette.pad(10)
   end
   text_levels[#texts + 1] = 0
-  -- #769: with the gutter shown one launcher glyph (click: the launcher,
-  -- tooltip: its key), on the tight padding; the tabs still take its room
+  -- with the gutter shown nothing: the corner holds the launcher (#790) and the
+  -- tabs take the room. A launcher left out of the gutter keeps one glyph here
+  -- (#769; click: the launcher, tooltip: its key), on the tight padding
   local glyph_pad = gutteritems.fit(true, 8)
   local glyph_levels = { palette.px(16) + 2 * palette.pad(glyph_pad), 0 }
-  local compact
+  local compact, gone
   local want
   local tip = ui.tooltip{ objects = {}, text = "Mod+r" }
   local function draw_level()
     local last = compact and 1 or #texts
-    w.visible = h.level <= last
+    w.visible = not gone and h.level <= last
     if not w.visible then return end
     if compact then return end
     tb.markup = markup(h.level)
@@ -1331,20 +1332,24 @@ local function nahui_hint(s, undo)
   local function mode(sc)
     if sc ~= s or not s.valid then return end
     local on = gutteritems.compact(s.vimado_gutter_shown)
-    if on == compact then return end
-    compact = on
-    h.levels, h.level = on and glyph_levels or text_levels, 1
+    local out = gutteritems.corner(s.vimado_gutter_shown, s.vimado_gutter_items,
+      s.manga_aux_mode and s.manga_aux_mode.orient)
+    if on == compact and out == gone then return end
+    compact, gone = on, out
+    h.levels, h.level = out and { 0 } or on and glyph_levels or text_levels, 1
     w.left, w.right = palette.pad(on and glyph_pad or 10), palette.pad(on and glyph_pad or 10)
     w.widget = on and glyph or tb
     if on then tip:add_to_object(w) else tip:remove_from_object(w); tb.markup = markup(1) end
-    w.visible = true
+    w.visible = not out
   end
   w:buttons(gears.table.join(awful.button({}, 1, function()
     if compact then require("vimado.launcher").open() end
   end)))
   awesome.connect_signal("vimado::gutter_shown", mode)
+  awesome.connect_signal("vimado::gutter_items", mode)
   undo[#undo + 1] = function()
     awesome.disconnect_signal("vimado::gutter_shown", mode)
+    awesome.disconnect_signal("vimado::gutter_items", mode)
     tip:remove_from_object(w)
     tip.visible = false
   end

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # spec/mcp/integration/run_nahuibar.sh — nahui's bar while the gutter shows (#769):
-# the bar's sys monitor is not polled twice (the gutter's runs), the launcher
-# hint is one glyph; with the gutter hidden the bar's sys runs again.
+# the bar's sys monitor is not polled twice (the gutter's runs) and its launcher
+# hint gives its room up (the corner holds the launcher); with the gutter hidden
+# both come back. Then the palette in nahui: a key row, a window, a line command.
 # make test-integration-mcp runs it.
 set -euo pipefail
 
@@ -11,7 +12,7 @@ unset VIMADO_NESTED
 
 # shellcheck source=spec/mcp/integration/lib.sh
 source "$(dirname "$0")/lib.sh"
-start_vimado "return { theme = 'nahui-midnight', gutter = true, mcp = true }"
+start_vimado "return { theme = 'nahui-midnight', gutter = true, mcp = { allow = { 'read', 'act', 'private' } } }"
 
 seq_id=100
 mcp() {
@@ -33,3 +34,23 @@ eq "gutter hidden: the bar's sys polls again" "$([[ $(polled) -gt 0 ]] && echo t
 mcp vimado_ui '{"what":"gutter","action":"toggle"}' >/dev/null
 sleep 0.5
 eq "gutter shown again: the bar's sys stops" "$(polled)" 0
+
+enter() {
+  mcp vimado_ui '{"what":"cmdpalette","action":"open"}' >/dev/null
+  xdotool type --delay 40 "$1"
+  sleep 0.3
+  xdotool key Return
+  sleep 0.5
+}
+toasts() { mcp list_notifications '{"limit":3}' | jq -r '.notifications[] | .title + ": " + .text'; }
+hint='"hint " .. require("awful").screen.focused().vimado_hint.levels[1]'
+enter "= $hint"
+check "gutter shown: the hint takes no room" grep -Eq 'hint 0([^0-9.]|$)' <(toasts)
+enter "toggle gutter"
+enter "= $hint"
+check "palette: 'toggle gutter' hides it, the hint is back" grep -Eq 'hint [1-9]' <(toasts)
+enter "rename mail"
+eq "palette: a line command" "$(mcp list_tags | jq -c '[.tags[] | select(.selected)][0].name')" '"mail"'
+check "no Lua error on the way" quiet 'attempt to\|stack traceback'
+
+finish
