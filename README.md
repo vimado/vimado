@@ -114,8 +114,8 @@ as kitty, are listed in [INSTALL.md](INSTALL.md#dependencies).
 
 **Desktop**
 
-- **A whole shell:** notifications, volume and brightness display, lock and blanking when idle, a power dialog, an
-  on-screen keyboard, scratchpads, and two layouts of its own, `bsp` and `scroll`
+- **A whole shell:** notifications, volume and brightness display, screen lock and blanking when idle, a power
+  dialog, an on-screen keyboard, scratchpads, and two layouts of its own, `bsp` and `scroll`
   ([docs/CUSTOMIZING.md](docs/CUSTOMIZING.md)).
 - **Terminals first:** a terminal is named by the program in it and opens in the focused one's directory. Other apps get
   a patterned mat, like a photo pasted on the page ([more](docs/CUSTOMIZING.md#tui-first)).
