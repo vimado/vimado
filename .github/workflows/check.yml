@@ -1,8 +1,10 @@
-# make check on every PR (drafts included): the GitHub twin of .ci/pipelines/check.yml.
+# make check on every PR (drafts included) and every push to main: the GitHub twin of .ci/pipelines/check.yml.
 # No X server; the Xephyr and xvfb targets stay manual.
 name: check
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

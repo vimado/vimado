@@ -19,6 +19,7 @@ H = Path(__file__).resolve().parent
 R = H.parent  # the checkout: its docs are the site's text
 SRCDIR = H / 'src'
 OUT = H / 'out'
+PAGE = ('index.html', '404.html', 'site.css', 'site.js')  # the hand-written files
 TOKENS = json.loads(adrs.git('show', 'origin/docs/vimado-design:tokens.json'))
 shutil.rmtree(OUT, ignore_errors=True)
 OUT.mkdir()
@@ -805,9 +806,17 @@ SKIP = {
     ('README', 'Documentation'),  # an index of files: here the gutter is the index
     ('CONTRIBUTING', 'Maintainers only'),  # needs a private branch
 }
+# docs/*.md that the site doesn't cut into pages; links to them go to the repository
+SKIPDOC = {
+    'CONFIG',  # placed whole: the Config keys page
+    'awesome-git',  # for people who test vimado on an unreleased awesome
+}
 left = [(k, t) for k in SEC for l, t, _ in SEC[k] if l and (k, t) not in used | SKIP]
+left += sorted(f.name for f in (R / 'docs').glob('*.md') if f.stem not in DOCS.keys() | SKIPDOC)
 if left:
-    print('doc sections on no page:', left)
+    sys.exit(f'docs on no page: {left}\nGive each a page in site/build.py, or name it in SKIP or SKIPDOC.')
+if gone := {(k, t) for k, t in SKIP if t not in {s[1] for s in SEC[k]}}:
+    sys.exit(f'SKIP names sections that are gone: {gone}')
 CUR = None
 BLOB = REPO + '/blob/main/'
 # Issues in the private tracker and design artifacts: readers can't open either.
@@ -1359,12 +1368,21 @@ print(len(pages), 'pages', {l: sum(p['line'] == l for p in pages) for l, _ in LI
 
 # ---- check internal links
 ids = {p['id']: set(re.findall(r' id="([^"]+)"', p['html'])) for p in pages}
+
+
+def dead(a):
+    pid, _, h = a.partition('/')
+    return a not in ('home', 'main') and (pid not in ids or bool(h) and h not in ids[pid])
+
+
 bad = [
     (p['id'], a)
     for p in pages
     for a in re.findall(r'href="#([^"]+)"', p['html'])
-    if a != 'home' and (a.split('/')[0] not in ids or '/' in a and a.split('/')[1] not in ids[a.split('/')[0]])
+    if dead(a)
 ]
+# the links written by hand; the script's `${...}` ones come from the page list
+bad += [(f, a) for f in PAGE for a in re.findall(r'href="#([\w/-]+)"', (SRCDIR / f).read_text()) if dead(a)]
 # a page that already shows both skins side by side keeps them so
 for p in pages:
     p['html'] = re.sub(
@@ -1437,8 +1455,7 @@ if low := contrast.failures(TOKENS, themes):
 # ---- fonts, subset to what the pages use
 chars = set(
     json.dumps(data, ensure_ascii=False)
-    + css_src
-    + ''.join((SRCDIR / f).read_text() for f in ('index.html', 'site.js'))
+    + ''.join((SRCDIR / f).read_text() for f in PAGE)
 ) | {chr(c) for c in range(32, 127)}
 
 
@@ -1486,8 +1503,15 @@ fcss = ''.join(
 )
 (OUT / 'fonts.css').write_text(fcss)
 (OUT / 'themes.css').write_text('/* Generated from tokens.json of the design system. */\n' + tcss)
-for f in ('index.html', 'site.css', 'site.js'):
-    shutil.copyfile(SRCDIR / f, OUT / f)
+for f in SRCDIR.iterdir():
+    shutil.copyfile(f, OUT / f.name)
+# without JavaScript the page is this list, and what a search engine without it reads
+index = ''.join(
+    f'<li><a href="{BLOB}{f}">{esc(next(s[1] for s in SEC[k] if s[0] == 1).replace('`', ''))}</a></li>' for k, f in DOCS.items()
+)
+t = (OUT / 'index.html').read_text()
+assert '<!-- docs -->' in t
+(OUT / 'index.html').write_text(t.replace('<!-- docs -->', f'<ul>{index}</ul>'))
 (OUT / 'shots').mkdir(exist_ok=True)
 for n, f in sorted(shots.items()):
     im = Image.open(f).convert('RGB')
@@ -1511,3 +1535,31 @@ print(
     (OUT / 'pages.js').stat().st_size // 1024,
     'KB',
 )
+
+# ---- check the output as a host serves it
+SITE = 'https://vimado.org/'
+LIMIT = {'pages.js': 1000, 'fonts.css': 350, 'social.png': 300}  # KB, uncompressed
+LIMIT_SHOT, LIMIT_ALL = 1500, 8000
+wrong = []
+refs = [('pages.js', u) for p in pages for u in re.findall(r' (?:src|data-\w+)="(shots/[^"]+)"', p['html'])]
+for f in ('index.html', '404.html'):
+    t = (OUT / f).read_text()
+    refs += [(f, u) for u in re.findall(r'<(?:link|script|img)\b[^>]* (?:href|src)="([^"]+)"', t)]
+    refs += [(f, u) for u in re.findall(r'<meta property="og:image" content="([^"]+)"', t)]
+for f in ('fonts.css', 'themes.css', 'site.css'):
+    refs += [(f, u) for u in re.findall(r'url\(["\']?([^"\')]+)', (OUT / f).read_text())]
+for f, u in refs:
+    # the site's own address is only for tags that need a full one; anything else loads from another host
+    if not u.startswith('data:') and not (OUT / (u.removeprefix(SITE).lstrip('/') or 'index.html')).is_file():
+        wrong.append(f'{f} loads {u}: not in the output')
+size = {str(f.relative_to(OUT)): f.stat().st_size // 1024 for f in OUT.rglob('*') if f.is_file()}
+wrong += [
+    f'{f}: {n} KB, the limit is {m}'
+    for f, n in size.items()
+    if n > (m := LIMIT_SHOT if f.startswith('shots/') else LIMIT.get(f, 100))
+]
+if sum(size.values()) > LIMIT_ALL:
+    wrong.append(f'the site: {sum(size.values())} KB, the limit is {LIMIT_ALL}')
+if wrong:
+    sys.exit('the output is wrong:\n' + '\n'.join(wrong))
+print(len(size), 'files', sum(size.values()), 'KB, checked')

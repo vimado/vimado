@@ -4,6 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const { repo, lines, pages, knobs, themes, home } = window.VIMADO_DOCS, byId = Object.fromEntries(pages.map(p => [p.id, p]));
 const of = l => pages.filter(p => p.line === l && !p.adr), ADRS = pages.filter(p => p.adr), first = l => of(l)[0].id;
 const store = { get(k) { try { return localStorage.getItem('vimado-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('vimado-' + k, v); } catch {} } };
+const HOME = document.title;
 const root = document.documentElement, body = document.body, main = $('#main');
 const nahui = () => root.dataset.theme.startsWith('nahui');
 // ビ, vimado's launcher mark: brush strokes in manga, a hairline in nahui (the design system's FullGutter card)
@@ -77,7 +78,7 @@ const go = (focus) => {
   const p = byId[id] || null, same = p && page === p; page = p;
   themePop(false); sheet(null); if ($('.palette').open) $('.palette').close();
   body.classList.toggle('body-home', !p); body.classList.toggle('body-doc', !!p);
-  if (!same) { chrome(p); p ? doc(p) : landing(); captures(); recordings(); document.title = (p ? p.title + ', ' : '') + 'vimado docs'; }
+  if (!same) { chrome(p); p ? doc(p) : landing(); captures(); recordings(); document.title = p ? p.title + ', vimado docs' : HOME; }
   const el = a && document.getElementById(a);
   if (el) { el.scrollIntoView(); settle(el); } else if (!same) scrollTo(0, 0);
   if (focus) main.focus({ preventScroll: true });

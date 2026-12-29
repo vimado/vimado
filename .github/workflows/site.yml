@@ -1,0 +1,71 @@
+# The docs site, https://vimado.org: built and checked on PRs that touch what it is made from, and published
+# from main with GitHub Pages. Setup and what site/build.py checks: site/README.md.
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths: &sources
+      - .github/workflows/site.yml
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - INSTALL.md
+      - README.md
+      - bin/vimado
+      - docs/**
+      - fonts/**
+      - site/**
+      - vimado/api.lua
+  pull_request:
+    paths: *sources
+  # also after a push to docs/adr or docs/vimado-design, which starts nothing by itself
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one at a time on main, build included: an older build can't be published over a newer one
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # Forgejo reads this directory too; a fork may lack the docs/* branches
+    if: github.server_url == 'https://github.com' && github.repository == 'vimado/vimado'
+    runs-on: ubuntu-24.04
+    # the Alpine release pins the toolchain: python 3.14
+    container: alpine:3.25.0
+    steps:
+      # git before the checkout, or it downloads a tarball; GNU tar for upload-pages-artifact
+      - run: apk add --no-cache git python3 tar
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # every branch: the site reads origin/docs/adr and origin/docs/vimado-design
+          fetch-depth: 0
+      - name: build and check
+        run: |
+          git config --global --add safe.directory '*'
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --only-binary :all: -r site/requirements.txt
+          /tmp/venv/bin/python site/build.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/out
+
+  publish:
+    needs: build
+    # skipped until a maintainer has turned Pages on and set the variable: deploying before that fails
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES == 'on'
+    runs-on: ubuntu-24.04
+    permissions:
+      # the only job that writes; it runs no code from the repository
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
