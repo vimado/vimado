@@ -1,8 +1,9 @@
 # Credits
 
 - **Design:** "Awesome WM · Manga Theme" — Claude Design handoff bundle.
-- **Wallpapers:** `wallpapers/cat-warrior.svg`, `wallpapers/city.svg` — from the same Claude
-  Design project (they carry its C2PA provenance manifest).
+- **Wallpapers:** `wallpapers/city.svg` — from the same Claude Design project (it carries its C2PA
+  provenance manifest). `wallpapers/cat-warrior.svg` — drawn for vimado in code by its AI agent, vimi, at the
+  author's direction; its lettering is hand-drawn paths, no font.
 - **Fonts:**
   - Inter Tight, Inter, JetBrains Mono — SIL Open Font License 1.1 (fonts/*-OFL.txt), shipped
     unmodified. https://github.com/googlefonts/inter-gf-tight,
