@@ -71,8 +71,9 @@ end
 -- "Mod4" is the config's modkey, shown as Mod; other modifiers keep their name
 local function key_label(hk)
   local parts = {}
-  for _, m in ipairs(hk.mod) do parts[#parts + 1] = m == config.modkey and "Mod" or m end
-  parts[#parts + 1] = menus.keycap(hk.key)
+  local mods, key = menus.typed(hk.mod, hk.key)
+  for _, m in ipairs(mods) do parts[#parts + 1] = m == config.modkey and "Mod" or m end
+  parts[#parts + 1] = menus.keycap(key)
   return parts
 end
 

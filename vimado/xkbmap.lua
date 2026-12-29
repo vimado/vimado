@@ -115,4 +115,14 @@ function X.levels(map, name, group)
   return out
 end
 
+-- the shifted keysym of the key whose unshifted one is `name` in `group`, or nil
+function X.shifted(map, name, group)
+  local first
+  for code in pairs(map) do
+    local base, sym = two_levels(map, code, group)
+    if base == name and sym and (not first or code < first.code) then first = { code = code, sym = sym } end
+  end
+  return first and first.sym
+end
+
 return X

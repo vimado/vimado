@@ -59,7 +59,7 @@ To try it in a window, without installing it, see [Try it first](#try-it-first).
   for vimado AI.
 - **Themed apps**: kitty, GTK 3/4 and (opt-in) Qt 6 apps are generated from the same tokens and
   follow the ink live. See [docs/CUSTOMIZING.md](docs/CUSTOMIZING.md#kitty).
-- **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, restart, workspaces,
+- **Desk menu** on right-click of the desktop: launcher, palette, layout cycle, gutter toggle, restart, workspaces,
   and a **power · session** dialog (lock / suspend / logout / reboot / shutdown).
 - **MCP** (opt-in): an agent such as Claude Code inspects and drives the session over a local
   socket, in permission tiers, with no eval. See [docs/mcp.md](docs/mcp.md).

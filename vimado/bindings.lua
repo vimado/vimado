@@ -511,6 +511,28 @@ local SHIFTED_NAMES = { colon = "semicolon", quotedbl = "apostrophe", question =
   braceleft = "bracketleft", braceright = "bracketright", greater = "period", less = "comma",
   plus = "equal", bar = "backslash", underscore = "minus", asciitilde = "grave" }
 
+-- the US character Shift types on a base punctuation key's keysym
+local SHIFT_CHAR = {}
+for name, base in pairs(SHIFTED_NAMES) do
+  for char, p in pairs(M.PUNCT) do
+    if p[2] and p[1] == base then SHIFT_CHAR[base] = char; SHIFT_CHAR[name] = char end
+  end
+end
+
+-- a combo as it is read, not bound: Shift with a punctuation key is the
+-- character they type, without the Shift ({ "Mod4", "Shift" }, "semicolon" ->
+-- { "Mod4" }, ":"). shifted(keysym) -> that character on the user's layout, or
+-- nil (the US one stands in). Anything else comes back as given.
+function M.typed(mods, key, shifted)
+  local base = M.PUNCT[key] and M.PUNCT[key][1] or key
+  local us = SHIFT_CHAR[base]
+  if not us then return mods, key end
+  local out = {}
+  for _, m in ipairs(mods) do if m ~= "Shift" then out[#out + 1] = m end end
+  if #out == #mods then return mods, key end
+  return out, shifted and shifted(base) or us
+end
+
 -- a keygrabber press (mods, key) -> the combo derive() keys bindings by:
 -- Shift+J is Shift+j, " " is space
 function M.grabbed(mods, key, ignore)

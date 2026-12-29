@@ -27,7 +27,7 @@ Your own actions join the keytables the same way (`mode_keys`, and `keys` action
 [normal mode](#normal-mode), from anywhere (`vimado/bindings.lua`):
 
 - An uppercase key adds `shift` (`G` is `mod+shift+g`), and a symbol is its key (`:` is
-  `mod+shift+;` on a US layout).
+  `mod+shift+;` on a US layout; the menus and hints print it as `mod+:`).
 - A key that completes an action runs it at once, with no mode: `mod+j` is the next line, `mod+p`
   puts, `mod+r` opens the launcher.
 - A key that opens more keys runs one command in normal mode, as vivid's `run_once` did, then

@@ -23,7 +23,9 @@ local gdk            -- { Gdk, keymap } | false (no typelib)
 local km             -- somewm: xkbmap.parse's keymap | false (no xkbcli)
 local hooked = false
 
-local function drop() cache, km = nil, nil end
+local shifted = {}   -- base keysym -> the character Shift types on it | false
+
+local function drop() cache, km, shifted = nil, nil, {} end
 
 local function hook()
   if hooked then return end
@@ -130,6 +132,33 @@ function M.levels(name)
     end
   end
   return out
+end
+
+-- the character Shift types on the key whose unshifted keysym is `name`
+-- ("semicolon" -> ":", on de "comma" -> ";"), in M.levels' group; nil without
+-- the keymap or such a key. For bindings.typed; kept until xkb changes.
+function M.shifted(name)
+  hook()
+  if shifted[name] ~= nil then return shifted[name] or nil end
+  local out
+  if compat.somewm then
+    local m = somewm_map()
+    local sym = m and xkbmap.shifted(m, name, active_group())
+    out = sym and char(sym)
+  else
+    local g = lib()
+    local want = g and luacompat.tointeger(g.Gdk.keyval_from_name(name))
+    for code = 8, (want and want ~= 0) and 255 or 0 do
+      if luacompat.tointeger(g.keymap:translate_keyboard_state(code, {}, 0)) == want then
+        local kv = luacompat.tointeger(g.keymap:translate_keyboard_state(code, { SHIFT_MASK = true }, 0))
+        local u = kv and kv ~= 0 and g.Gdk.keyval_to_unicode(kv)
+        if u and u > 32 then out = utf8.char(u) end
+        break
+      end
+    end
+  end
+  shifted[name] = out ~= "" and out or false
+  return shifted[name] or nil
 end
 
 -- the whole keymap in xkbmap.parse's shape ({ [code] = { [group] = { plain,

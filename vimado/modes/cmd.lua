@@ -586,7 +586,24 @@ function M.open_adr(op)
     require("vimado.spawn").run(help.argv(cfg.terminal, help.viewer(cfg.docs, os.getenv), path))
   end)
 end
-function M.help() require("awful.hotkeys_popup").show_help() end
+-- awesome's popup reads awful.key.hotkeys on its first show: it gets the keys as
+-- the menus print them (mod+: , not mod+Shift+;), the records stay as they are.
+-- The development branch and somewm record keys in another shape: theirs is left
+function M.help()
+  if compat.somewm or compat.git then return require("awful.hotkeys_popup").show_help() end
+  local menus = require("vimado.menus")
+  local records, shown = awful.key.hotkeys, {}
+  for i, hk in pairs(records) do
+    local mods, key = menus.typed(hk.mod or {}, hk.key)
+    local cap = menus.keycap(key)
+    if cap:match("^%p$") then key = gears.string.xml_escape(cap) end -- the popup's text is markup
+    shown[i] = setmetatable({ mod = mods, key = key }, { __index = hk })
+  end
+  awful.key.hotkeys = shown
+  local ok, err = pcall(require("awful.hotkeys_popup").show_help)
+  awful.key.hotkeys = records
+  if not ok then error(err, 0) end
+end
 function M.volume(how) require("vimado.osd").volume(how) end
 function M.brightness(how) require("vimado.osd").brightness(how) end
 

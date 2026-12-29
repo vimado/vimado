@@ -207,7 +207,7 @@ local function nahui_card(n, c, lk)
       col, layout = wibox.layout.fixed.horizontal,
     }
   else
-    col:add(wibox.widget{ text(palette.fonts.mono_xs, role.fg_3,
+    col:add(wibox.widget{ text(palette.fonts.mono_xs, role.fg_2,
       ui.esc(string.format("%s · %s", os.date("%H:%M"), lk.app:lower()))),
       top = px(8), widget = wibox.container.margin })
     local acts = wibox.layout.fixed.horizontal()

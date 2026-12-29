@@ -7,26 +7,47 @@ local live = { { name = "kitty" }, { name = "" }, { name = "web" } }
 describe("menus.desk", function()
   local items = menus.desk(live)
 
-  it("opens with the awesome wm section and its four actions", function()
+  it("opens with the awesome wm section and its actions", function()
     assert.are.equal("awesome wm", items[1].section)
     assert.are.equal("launcher", items[2].action)
     assert.are.equal("palette", items[3].action)
     assert.are.same({ "mod", ":" }, items[3].keys)
     assert.are.equal("layout", items[4].action)
-    assert.are.equal("restart", items[5].action)
-    assert.are.same({ "mod", "shift", "z", "R" }, items[5].keys)
-    assert.are.equal("config", items[6].action)
-    assert.is_true(items[7].sep)
-    assert.are.equal("lines", items[8].section)
+    assert.are.equal("gutter", items[5].action)
+    assert.are.equal("restart", items[6].action)
+    assert.are.same({ "mod", "shift", "z", "R" }, items[6].keys)
+    assert.are.equal("config", items[7].action)
+    assert.is_true(items[8].sep)
+    assert.are.equal("lines", items[9].section)
   end)
 
   it("adds the day/night toggle only with a theme pair (#286)", function()
     for _, it in ipairs(items) do assert.is_not.equal("daynight", it.action) end
     local paired = menus.desk(live, { theme_pair = { day = "manga-kami", night = "manga-yoru" } })
-    assert.are.equal("daynight", paired[6].action)
-    assert.are.same({ "mod", "shift", "z", "t" }, paired[6].keys)
-    assert.are.equal("config", paired[7].action)
-    assert.is_true(paired[8].sep)
+    assert.are.equal("daynight", paired[7].action)
+    assert.are.same({ "mod", "shift", "z", "t" }, paired[7].keys)
+    assert.are.equal("config", paired[8].action)
+    assert.is_true(paired[9].sep)
+  end)
+
+  it("puts the installed keys on the gutter row, a `keys` override too", function()
+    local bindings = require("vimado.bindings")
+    local kt = require("vimado.modes.normal").keytable({})
+    local function keys(over)
+      local paths, ids = bindings.user_paths(kt, over)
+      local bound = bindings.derive(bindings.entries(kt, paths), { modkey = "Mod4", modal = true, keys = ids })
+      return menus.desk(live, { modkey = "Mod4" }, bound)[5].keys
+    end
+    assert.are.same({ "mod", "shift", "z", "b" }, keys(nil))
+    assert.are.same({ "mod", "f5" }, keys({ ["mod+F5"] = { "Z", "b" } }))
+    assert.are.same({ "mod", "f6", "b" }, keys({ ["quit keys"] = "mod+F6" }))
+    assert.are.same({}, keys({ ["quit keys"] = false }))
+  end)
+
+  it("lists the gutter once in the palette: as its key's row, not the menu's", function()
+    for _, s in ipairs(menus.palette(config, {}, "Mod4")) do
+      for _, it in ipairs(s.items) do assert.is_not.equal("gutter", it.action) end
+    end
   end)
 
   it("lists every live line by its label with mod+n (ADR 0015)", function()
@@ -415,7 +436,7 @@ end)
 
 describe("nahui wording and key names", function()
   local skin = require("vimado.skin")
-  after_each(function() skin.use("manga") end)
+  after_each(function() skin.use("manga"); menus.shifted = nil end)
   local modes = { { name = "normal", label = "normal", keytable = { h = { function() end, label = "focus left" } } } }
   it("puts key labels in sentence case in nahui only", function()
     local hk = { { mod = { "Mod4" }, key = "b", description = "toggle gutter", group = "awesome" } }
@@ -430,5 +451,16 @@ describe("nahui wording and key names", function()
     assert.are.equal(";", menus.keycap("semicolon"))
     assert.are.equal("mod+;", menus.modes(modes, "Mod4+semicolon", "Mod4").note)
     assert.are.equal("ctl+mod+/", menus.combo("Control+Mod4+slash", "Mod4"))
+  end)
+  it("prints shift with punctuation as the character it types: mod+: is not mod+;", function()
+    assert.are.equal("mod+:", menus.combo("Mod4+Shift+semicolon", "Mod4"))
+    assert.are.equal("mod+shift+r", menus.combo("Mod4+Shift+r", "Mod4"))
+    assert.are.same({ "mod", ":" }, menus.keys({ { mod = { "Mod4", "Shift" }, key = "semicolon",
+      description = "command palette" } }, "Mod4")[1].keys)
+    -- de: normal mode's key is shift+comma, which types ;
+    menus.shifted = function(k) return k == "comma" and ";" or nil end
+    assert.are.equal("mod+;", menus.combo("Mod4+Shift+comma", "Mod4"))
+    assert.are.equal("mod+:", menus.combo("Mod4+Shift+semicolon", "Mod4"))
+    menus.shifted = nil
   end)
 end)
