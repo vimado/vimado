@@ -187,7 +187,8 @@ Open a [GitHub issue](https://github.com/vimado/vimado/issues), for questions to
 
 ## License
 
-MIT (code). Bundled fonts under SIL OFL 1.1, but Permanent Marker under Apache 2.0: see [docs/CREDITS.md](docs/CREDITS.md).
+vimado's code is [MIT](LICENSE). Bundled third-party work keeps its own licence: the fonts SIL OFL 1.1 (Permanent Marker:
+Apache 2.0), some icon shapes, colours and files ISC or MIT. [docs/CREDITS.md](docs/CREDITS.md) lists them all.
 
 vimado takes in two earlier projects: **fllowm** (the AI layer) and **vivid** (the modal layer).
 Its design system is on the branch [`docs/vimado-design`](https://github.com/vimado/vimado/tree/docs/vimado-design).
