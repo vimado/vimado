@@ -528,7 +528,7 @@ end
 local function search_update(query)
   -- an empty query in normal mode still shows its block
   local shown = query ~= "" or state.normal ~= nil
-  local markup = query_span(shown and query_markup(state.line, true) or span(palette.role.fg_4, state.search_hint))
+  local markup = query_span(shown and query_markup(state.line, true) or span(state.look.nahui and palette.role.fg_3 or palette.role.fg_4, state.search_hint))
   if state.search_markup ~= markup then
     state.search_box.markup = markup
     state.search_markup = markup
