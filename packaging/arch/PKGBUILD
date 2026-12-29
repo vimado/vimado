@@ -2,7 +2,7 @@
 # The AUR's copy of this file has the release tarball's checksum. Here it can't: this file is in that
 # tarball. The zeros make makepkg refuse until updpkgsums has run (docs/MAINTAINING.md "Releases").
 pkgname=vimado
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="Window manager that edits like vim and looks like manga, on AwesomeWM"
 arch=(any)

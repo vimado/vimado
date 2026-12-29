@@ -288,6 +288,12 @@ else
     mkdir -p "$d"
     link_unit xdg-twin.conf "$d/vimado.conf"
   done
+  # enable below renews the standard units' links; an optional one the user
+  # enabled has its own, moved along but never created
+  for unit in vimado-picom.service vimado-nm-applet.service; do
+    wanted="$UNITDIR/graphical-session.target.wants/$unit"
+    [[ ! -L "$wanted" ]] || link_unit "$unit" "$wanted"
+  done
   systemctl --user daemon-reload
   systemctl --user enable --quiet vimado-polkit.service vimado-xss-lock.service vimado-udiskie.service vimado-xsettingsd.service
   echo "session units linked into $UNITDIR; enabled polkit, xss-lock, udiskie, xsettingsd"

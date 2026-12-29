@@ -2,6 +2,13 @@
 
 vimado and `vimado.api` have separate versions: the headings here are vimado's, each *API* part names `vimado.api`'s.
 
+## Unreleased
+
+### Fixed
+
+- `install.sh` run from another checkout now moves the link of an optional service you enabled (picom, nm-applet)
+  there too. It stayed on the old checkout.
+
 ## 0.1.1 (2026-12-29)
 
 ### Added
