@@ -38,7 +38,7 @@ if [[ -n ${SOMEWM_PREFIX:-} ]]; then
 fi
 for b in somewm somewm-client; do
   command -v "$b" >/dev/null || {
-    echo "ERROR: $b not found; build somewm v2.1.0 and set SOMEWM_PREFIX (CONTRIBUTING.md)" >&2
+    echo "ERROR: $b not found; build somewm v2.1.0 and set SOMEWM_PREFIX (docs/somewm-tests.md)" >&2
     exit 2
   }
 done

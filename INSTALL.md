@@ -318,7 +318,7 @@ source. The Lua it is built on decides the lgi 0.9.2 it loads:
 | plain Lua 5.1 / 5.2 | no, `vimado-somewm` refuses it | - |
 
 wlroots comes as a bundled meson wrap. Keep PAM and systemd on for a real session (the test prefix in
-[CONTRIBUTING.md](CONTRIBUTING.md#somewm) turns them off):
+[docs/somewm-tests.md](docs/somewm-tests.md) turns them off):
 
 ```sh
 git clone --depth 1 -b v2.1.0 https://github.com/trip-zip/somewm ~/.cache/somewm-src
@@ -355,7 +355,7 @@ polkit agent and udiskie run on either display.
 
 **Test** without a session: `make test-somewm SOMEWM_PREFIX=<prefix>` boots vimado on somewm's
 headless host (private bus, no host display); details in
-[CONTRIBUTING.md](CONTRIBUTING.md#somewm).
+[docs/somewm-tests.md](docs/somewm-tests.md).
 
 ### Troubleshooting: empty screen
 

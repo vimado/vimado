@@ -772,7 +772,7 @@ also need `socat`, `jq`, `xterm` (the harness's window and `spawn_test_client`'s
 
 ### somewm
 
-On somewm (`CONTRIBUTING.md` "somewm") the tools answer through `vimado/compat.lua`: window ids
+On somewm ([somewm-tests.md](somewm-tests.md)) the tools answer through `vimado/compat.lua`: window ids
 are somewm's client ids (what `somewm-client` prints; a Wayland client has no X window),
 `vimado_widget_tree` reads Clay's solved tree (widget names and boxes as on 4.3), `list_rules` and
 `list_keys` read `ruled.client` and somewm's `awful.key`, and `screenshot` crops

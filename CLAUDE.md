@@ -11,7 +11,7 @@ fllowm is merged in (vimado AI).
 - `vimado/settings.lua` — resolve defaults < user `config.lua` < `setup{}` opts; validate. Config-dir modules load through `settings.config_searcher` (#648; `vimado.*` skipped). Pure.
 - `vimado/knobs.lua` — what each knob is, for `docs/CONFIG.md` (#815): text, type, values, bounds, guide anchor; defaults, value lists and key sets are
   `"vimado.zen#SCOPES"` pointers, never copies. Pure data; `vimado/knobref.lua` resolves it (pure) for `bin/gen-config.lua` and `spec/knobs_spec.lua`. A new knob needs an entry.
-- `vimado/version.lua` — vimado's own version, the one place it is written (CONTRIBUTING.md "Releases"). Pure.
+- `vimado/version.lua` — vimado's own version, the one place it is written (docs/MAINTAINING.md "Releases"). Pure.
 - `vimado/config.lua` — the live resolved table (+ `root`, the checkout dir). Pure.
 - `vimado/ink.lua` — active accent + subscriber bus (per-tag ink). Pure.
 - `vimado/kitty.lua` — kitty colours from tokens (`render`/`conf`); `kitty/*.conf` GENERATED (`make gen-kitty`). Pure.
@@ -209,7 +209,7 @@ fllowm is merged in (vimado AI).
   `vimado-session.target` (no-op with `VIMADO_SESSION=0`; Xephyr/capture set it, `test-xephyr.sh -s` opts in).
   `bin/vimado-setup` (#824) owns the per-user files (config seed, kitty, session env) and their `--undo`; `install.sh` calls it.
   `bin/vimado-awesome` / `bin/vimado-somewm` start awesome / somewm on their own tree's rc.lua with the session env (#407, #824);
-  `sessions/*.desktop.in` are the login entries. `packaging/` wraps `make install` for Arch and Ubuntu (CONTRIBUTING.md "Packages"). `bin/vimado <command>` runs `bin/vimado-<command>`.
+  `sessions/*.desktop.in` are the login entries. `packaging/` wraps `make install` for Arch and Ubuntu (docs/MAINTAINING.md "Packages"). `bin/vimado <command>` runs `bin/vimado-<command>`.
 
 ## Naming
 - Project/namespace = **vimado** (`vimado.*`, `~/.config/vimado`, `$VIMADO_CONFIG`). **manga** and **nahui**
@@ -254,7 +254,8 @@ Kill only your own PIDs: other sessions run the same `awesome -c …/rc.lua`.
 
 ## Docs
 - README: identity, features, key shots, doc index only. Install/deps/session env: `INSTALL.md`; make targets
-  (`sync:commands` block), tools, captures: `CONTRIBUTING.md`. New keys/modes: `docs/KEYBINDINGS.md`; new knobs:
+  (`sync:commands` block): `docs/MAKE.md`; tools, captures: `CONTRIBUTING.md`; benchmarks: `docs/BENCHMARKS.md`;
+  somewm tests: `docs/somewm-tests.md`; packages, releases: `docs/MAINTAINING.md`. New keys/modes: `docs/KEYBINDINGS.md`; new knobs:
   an entry in `vimado/knobs.lua` (`make gen-config` writes `docs/CONFIG.md`), the why and examples (no defaults) in `docs/CUSTOMIZING.md`; themes/density/DPI/screens: `docs/THEMES.md`.
 - Keybinding tables are generated: edit the keytable (`label`, optional `doc` / `row`), run `make gen-keys`.
 

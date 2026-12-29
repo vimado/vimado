@@ -23,6 +23,10 @@ M.EXCLUDED = {
   ["ASSETS.md"] = "the asset manifest (fonts, images), for maintainers",
   ["CREDITS.md"] = "credits, not a guide",
   ["awesome-git.md"] = "notes on awesome's development branch, for maintainers",
+  ["BENCHMARKS.md"] = "how to run the benchmarks, for contributors",
+  ["MAINTAINING.md"] = "packages and releases, for maintainers",
+  ["MAKE.md"] = "make targets and variables, for contributors",
+  ["somewm-tests.md"] = "testing vimado on somewm, for contributors",
 }
 
 M.KEYS = { viewer = true }

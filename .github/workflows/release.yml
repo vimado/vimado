@@ -1,5 +1,5 @@
 # A v* tag: build and test the packages, then make the GitHub release with the .deb on it.
-# The AUR push is by hand (CONTRIBUTING.md "Releases").
+# The AUR push is by hand (docs/MAINTAINING.md "Releases").
 name: release
 
 on:

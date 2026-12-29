@@ -28,6 +28,7 @@ DOCS = {
     **{k: f'docs/{k}.md' for k in 'CUSTOMIZING KEYBINDINGS THEMES API mcp ai MIGRATING ASSETS CREDITS'.split()},
 }
 DOCS['CONTRIBUTING'] = 'CONTRIBUTING.md'
+DOCS |= {k: f'docs/{k}.md' for k in ('MAKE', 'BENCHMARKS', 'somewm-tests', 'MAINTAINING')}
 src = {k: (R / v).read_text() for k, v in DOCS.items()}
 
 
@@ -84,6 +85,11 @@ def sec(doc, title, sub=True, level=None):
 def body(doc, title):
     used.add((doc, title))
     return part('\n'.join(next(s for s in SEC[doc] if s[1] == title)[2]), doc, [(slug(title), False)])
+
+
+def whole(doc):
+    """A doc that is a page of its own: its intro and every ## section."""
+    return [body(doc, s[1]) if s[0] == 1 else sec(doc, s[1]) for s in SEC[doc] if s[0] in (1, 2)]
 
 
 # CUSTOMIZING: every top-level "- `key`" bullet is one knob
@@ -665,22 +671,39 @@ page(
     'contributing',
     'co',
     'Contributing',
-    'Tools, commits and where the design comes from.',
+    'The way to a first change, what is welcome, and the tools.',
     body('CONTRIBUTING', 'Contributing to vimado'),
+    sec('CONTRIBUTING', 'Your first change'),
+    sec('CONTRIBUTING', 'What is welcome'),
+    sec('CONTRIBUTING', 'Commits and pull requests'),
     sec('CONTRIBUTING', 'Tools'),
-    sec('CONTRIBUTING', 'Commits and decisions'),
-    sec('CONTRIBUTING', 'Packages'),
-    sec('CONTRIBUTING', 'Releases'),
-    sec('CONTRIBUTING', 'Design sources'),
 )
 page(
     'dev',
     'verify',
     've',
     'Test a change',
-    'The gate, nested sessions, captures and benchmarks.',
-    sec('CONTRIBUTING', 'Verify'),
-    sec('CONTRIBUTING', 'somewm'),
+    'The gate, nested sessions, captures, generated files and tutor lessons.',
+    *[
+        sec('CONTRIBUTING', t)
+        for t in ('Verify', 'Nested sessions', 'Captures', 'Generated files', 'Tutor lessons')
+    ],
+)
+page(
+    'dev',
+    'somewm',
+    'sw',
+    'Test on somewm',
+    'What the test on the Wayland backend covers, and how to build somewm for it.',
+    *whole('somewm-tests'),
+)
+page(
+    'dev',
+    'bench',
+    'be',
+    'Benchmarks',
+    'Time window management in vimado and in stock awesome.',
+    *whole('BENCHMARKS'),
 )
 page(
     'dev',
@@ -688,8 +711,17 @@ page(
     'mk',
     'Make targets',
     'Every make target, and the variables they take.',
-    sec('CONTRIBUTING', 'Make targets'),
-    sec('CONTRIBUTING', 'Make variables'),
+    *whole('MAKE'),
+)
+page(
+    'dev',
+    'maintaining',
+    'ma',
+    'Maintaining',
+    'How the packages and a release are made.',
+    body('MAINTAINING', 'Maintaining vimado'),
+    sec('MAINTAINING', 'Packages'),
+    sec('MAINTAINING', 'Releases'),
 )
 page(
     'dev',
@@ -759,6 +791,10 @@ first = {
     'MIGRATING': 'start-migrating',
     'ASSETS': 'start-programs',
     'CONTRIBUTING': 'dev-contributing',
+    'MAKE': 'dev-make',
+    'BENCHMARKS': 'dev-bench',
+    'somewm-tests': 'dev-somewm',
+    'MAINTAINING': 'dev-maintaining',
     'CREDITS': 'start-vimado',
 }
 special = {
@@ -803,7 +839,8 @@ used.add(('mcp', 'Tools'))
 SKIP = {
     ('README', 'Screenshots'),  # the same captures as THEMES.md's tour
     ('README', 'Documentation'),  # an index of files: here the gutter is the index
-    ('CONTRIBUTING', 'Maintainers only'),  # needs a private branch
+    ('MAINTAINING', 'Design snapshots'),  # needs a private branch
+    ('MAINTAINING', 'Woodpecker'),  # needs a private forge
 }
 left = [(k, t) for k in SEC for l, t, _ in SEC[k] if l and (k, t) not in used | SKIP]
 if left:
