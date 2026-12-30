@@ -184,8 +184,8 @@ local function panel_setup(s)
   local box = wibox{
     screen = s, visible = false, ontop = true, type = "dock", bg = L.bg, fg = L.key,
     shape = L.shape, border_width = L.border and palette.dpx(1) or 0, border_color = L.border,
-    widget = wibox.widget{ body, left = palette.px(14), right = palette.px(14), top = palette.px(8),
-                           bottom = palette.px(8), widget = wibox.container.margin },
+    widget = wibox.widget{ body, left = modehint.margin(palette.px), right = modehint.margin(palette.px),
+                           top = palette.px(8), bottom = palette.px(8), widget = wibox.container.margin },
   }
   local mode, shown, timer = nil, false, nil
 
@@ -236,7 +236,7 @@ local function panel_setup(s)
     end
     -- the widest key and label decide how many columns the work area takes
     local wa = s.workarea
-    local room = wa.width - 2 * palette.metrics.gap_outer - palette.px(28)
+    local room = modehint.room(wa.width, palette.metrics.gap_outer, palette.px)
     local colw = compat.fit({ screen = s, dpi = s.dpi }, column(strip.items), room, wa.height)
     local n = math.max(1, math.floor((room + cols.spacing) / (colw + cols.spacing)))
     local rows = modehint.rows_for(#strip.items, n)
@@ -292,13 +292,14 @@ function K.setup(s)
     screen = s, visible = false, ontop = true, type = "dock",
     bg = look().bg, fg = look().key, height = palette.metrics.wibar_height,
     shape = look().shape, border_width = look().border and palette.dpx(1) or 0, border_color = look().border,
-    widget = wibox.widget{ tb, left = palette.px(14), right = palette.px(14), widget = wibox.container.margin },
+    widget = wibox.widget{ tb, left = modehint.margin(palette.px), right = modehint.margin(palette.px),
+                           widget = wibox.container.margin },
   }
 
   local function place()
     local wa = s.workarea  -- already clear of the gutter (left column / bottom row)
     local w, h = compat.preferred_size(tb, s)
-    w = w + palette.px(28)
+    w = modehint.outer_width(w, palette.px)
     bar.width = w
     -- one row keeps the bar's height; more rows add their text height (#329)
     bar.height = palette.metrics.wibar_height + math.ceil(h * (rows - 1) / rows)
@@ -319,7 +320,7 @@ function K.setup(s)
     else
       local strip = modehint.strip(mode)
       if not strip then tb.markup = ""; return end
-      local room = s.workarea.width - 2 * palette.metrics.gap_outer - palette.px(28)
+      local room = modehint.room(s.workarea.width, palette.metrics.gap_outer, palette.px)
       laid = wrapped(mode_spans(strip, ink.current().color, L, mode.mode), room, probe, s, L)
     end
     tb.markup, rows = strip_markup(laid)
@@ -329,8 +330,8 @@ function K.setup(s)
   local function item_at(x, y)
     if not laid then return nil end
     local _, h = compat.preferred_size(tb, s)
-    local i = modehint.hit(laid.widths, laid.sep_w, laid.rows, h / rows, bar.width - palette.px(28),
-      x - palette.px(14), y - (bar.height - h) / 2)
+    local i = modehint.hit(laid.widths, laid.sep_w, laid.rows, h / rows, modehint.inner_width(bar.width, palette.px),
+      x - modehint.margin(palette.px), y - (bar.height - h) / 2)
     return i and laid.spans[i].act and i or nil
   end
   bar:connect_signal("button::press", function(_, x, y, button)

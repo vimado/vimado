@@ -13,6 +13,8 @@ vimado and `vimado.api` have separate versions: the headings here are vimado's, 
 
 ### Fixed
 
+- The key hint strip (`keyhint = true`) shows its whole text at every DPI. Where its 14 px margins rounded up, as at
+  100 dpi, it was 1 px too narrow and cut the text short.
 - `install.sh` run from another checkout now moves the link of an optional service you enabled (picom, nm-applet)
   there too. It stayed on the old checkout.
 
