@@ -50,6 +50,7 @@ How to use them for a change: [CONTRIBUTING.md](../CONTRIBUTING.md#verify).
 | `make install` / `make uninstall` | install vimado system-wide or remove it (`PREFIX`, `DESTDIR`, `WITHOUT_FONTS`): [INSTALL.md](../INSTALL.md#system-wide) |
 | `make test-install` | make install into a throwaway `DESTDIR`, then vimado from it read-only at `/usr` with no checkout in sight (bwrap, Xvfb, Xephyr) |
 | `make test-package` | build the Arch package and the `.deb` and test each in a clean container (`DISTRO`, `ENGINE`, `OUT`): [Packages](MAINTAINING.md#packages) |
+| `make release-prep` / `make release-next` | step 3 / step 7 of a release: `VERSION=X.Y.Z` (and `DATE`) into vimado/version.lua, CHANGELOG.md and the PKGBUILD; no commit, tag or push: [Releases](MAINTAINING.md#releases) |
 | `make test-somewm` | boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX) |
 | `make xephyr` | run vimado in a nested Xephyr display (functional test) |
 | `make bench` | window-management latency, vimado vs the stock rc.lua, and vimado's felt scenarios (palette, launcher, modes, folds, restart), in nested Xephyr (BENCH_ARGS, AWESOME) |
