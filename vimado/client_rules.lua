@@ -25,12 +25,20 @@ M.PROPERTIES = {
   maximized_horizontal = "boolean", fullscreen = "boolean", sticky = "boolean",
   hidden = "boolean", minimized = "boolean", urgent = "boolean",
   skip_taskbar = "boolean", titlebars_enabled = "boolean",
-  size_hints_honor = "boolean", honor_size_hints = "boolean",
+  size_hints_honor = "boolean",
   -- rules control
-  focus = "boolean", raise = "boolean", master = "boolean", slave = "boolean",
+  focus = "boolean", raise = "boolean",
   new_tag = "boolean", switch_to_tags = "boolean",
   -- resolved by vimado/init.lua
   screen = "screen", placement = "placement",
+}
+
+-- properties awful.rules sets on the client and nothing reads, on awesome 4.3,
+-- its development branch and somewm alike: refused with what to use instead
+M.NO_EFFECT = {
+  honor_size_hints = "awesome has no such property; use 'size_hints_honor'",
+  master = "awesome ignores it in a rule; a 'rules' callback can call awful.client.setmaster(c)",
+  slave = "awesome ignores it in a rule; a 'rules' callback can call awful.client.setslave(c)",
 }
 
 -- argument-free placement names that map to awful.placement.<name>
@@ -116,6 +124,9 @@ function M.check(rules)
     end
     for _, pk in ipairs(sorted_keys(props)) do
       local want = M.PROPERTIES[pk]
+      if M.NO_EFFECT[pk] then
+        return ("%s.properties.%s: %s"):format(where, pk, M.NO_EFFECT[pk])
+      end
       if not want then
         return ("%s.properties: unknown key '%s'"):format(where, pk)
       end
