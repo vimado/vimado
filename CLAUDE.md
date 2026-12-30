@@ -298,6 +298,7 @@ Override make vars (LUA, TOKENS_*) in untracked `.make.env`; see `.make.env.exam
 - `make install` / `make uninstall` - system-wide install (PREFIX, DESTDIR, WITHOUT_FONTS); a new runtime script goes in the Makefile's `RUNTIME_BIN`
 - `make test-install` - make install into a throwaway DESTDIR, run vimado from it read-only at /usr (bwrap; not in check)
 - `make test-package` - build packaging/'s Arch package and .deb and test each in a clean container (DISTRO, ENGINE, OUT; podman; not in check)
+- `make release-prep` / `make release-next` - steps 3 and 7 of a release (VERSION=X.Y.Z, DATE): version.lua, CHANGELOG.md, PKGBUILD; no commit, tag or push (not in check)
 - `make test-setup` - bin/vimado-setup, install.sh and their --undo in throwaway homes (no X server; not in check)
 - `make test-somewm` - boot vimado headless under somewm, list the widgets Clay refuses, MCP + modal keys with Wayland clients (SOMEWM_PREFIX; not in check)
 - `make xephyr` - run vimado in a nested Xephyr display (functional test)

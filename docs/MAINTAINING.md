@@ -31,10 +31,13 @@ A release needs, in order:
 1. `make check`, the integration suites (`make test-integration-mcp`, `make test-integration-tutor`),
    `make test-install`, `make test-setup` and `make test-package` pass.
 2. Fresh captures (`bin/capture-ui.sh`).
-3. `vimado/version.lua` without `-dev`, and `## Unreleased` in CHANGELOG.md renamed to `## X.Y.Z (YYYY-MM-DD)`;
-   `spec/version_spec.lua` fails without that section.
-   `pkgver` in `packaging/arch/PKGBUILD` is that version too (the spec checks it), with `pkgrel=1`.
-4. The tag `vX.Y.Z` on that commit, pushed to GitHub.
+3. `make release-prep VERSION=X.Y.Z` (`DATE=YYYY-MM-DD`, default today (UTC)): `vimado/version.lua` without `-dev`,
+   `## Unreleased` in CHANGELOG.md renamed to `## X.Y.Z (YYYY-MM-DD)`, and `pkgver=X.Y.Z` with `pkgrel=1` in
+   `packaging/arch/PKGBUILD`; `spec/version_spec.lua` checks all three. It refuses a version that isn't after the last
+   release, a `version.lua` without `-dev`, an empty Unreleased and a tag that exists. It commits, tags and pushes
+   nothing: run `make check`, commit and merge.
+4. The tag `vX.Y.Z` on that commit, pushed to GitHub. Tag the merged commit, not main before the merge:
+   `git show vX.Y.Z:vimado/version.lua` must say `X.Y.Z` before the push, or step 5 stops (0.1.1's first tag did).
 5. `.github/workflows/release.yml` succeeds: it builds and tests the packages, then makes the GitHub release with the
    two it tested, `vimado-X.Y.Z-1-any.pkg.tar.zst` and `vimado_X.Y.Z_all.deb`; without either there is no release. It
    refuses a tag that isn't `vimado/version.lua`'s version.
@@ -67,7 +70,8 @@ A release needs, in order:
    git commit -m "vimado X.Y.Z"
    git push origin HEAD:master
    ```
-7. The next version with `-dev`, and a new `## Unreleased`; `pkgver` becomes that version, without `-dev`.
+7. `make release-next VERSION=X.Y.Z` with the next version: `vimado/version.lua` gets it with `-dev`, CHANGELOG.md a
+   new `## Unreleased` above the release, the PKGBUILD `pkgver=X.Y.Z` (no `-dev`) and `pkgrel=1`. Commit it.
 
 Only a packaging mistake to fix on the AUR: raise `pkgrel` there and here.
 
