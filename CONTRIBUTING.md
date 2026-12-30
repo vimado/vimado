@@ -48,10 +48,10 @@ what each module does (*Layout*), which modules must not load awesome (*Conventi
 - `#N` in code and docs, and `old-N` in commit messages, are numbers from a private
   tracker from before the first public release. They are not GitHub issues.
 
-On GitHub, `.github/workflows/check.yml` runs `make check` on every PR and every push to `main`, in an Alpine image with
-busted on Lua 5.3 (`.ci/scripts/install-deps.sh` installs the tools). `packages.yml` runs `make test-package` on PRs that
-touch what the [packages](docs/MAINTAINING.md#packages) hold, and `release.yml` on a tag. The Xephyr and other xvfb
-targets aren't in CI: run those yourself when your change needs them.
+On GitHub, `.github/workflows/check.yml` runs `make check` and `make test-setup` on every PR and every push to `main`,
+in an Alpine image with busted on Lua 5.3 (`.ci/scripts/install-deps.sh` installs the tools). `packages.yml` runs
+`make test-package` on PRs that touch what the [packages](docs/MAINTAINING.md#packages) hold, and `release.yml` on a tag.
+The Xephyr and other xvfb targets aren't in CI: run those yourself when your change needs them.
 
 ## Tools
 

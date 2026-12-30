@@ -1,4 +1,5 @@
-# make check on every PR (drafts included) and every push to main: the GitHub twin of .ci/pipelines/check.yml.
+# make check on every PR (drafts included) and every push to main: the GitHub twin of .ci/pipelines/check.yml,
+# plus make test-setup, which Woodpecker doesn't run.
 # No X server; the Xephyr and xvfb targets stay manual.
 name: check
 
@@ -26,3 +27,6 @@ jobs:
           persist-credentials: false
       - run: ./.ci/scripts/install-deps.sh
       - run: make check
+      # spec/install/setup.sh needs GNU find (-printf, -lname) and ln -t; busybox has neither
+      - run: apk add --no-cache findutils coreutils
+      - run: make test-setup
